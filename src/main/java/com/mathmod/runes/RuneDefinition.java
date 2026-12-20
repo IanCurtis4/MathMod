@@ -135,6 +135,15 @@ public record RuneDefinition(
             return this;
         }
 
+        /** The purity declared so far, if any. Used by pack registration to inherit executor purity. */
+        public java.util.Optional<RunePurity> declaredPurity() {
+            return java.util.Optional.ofNullable(purity);
+        }
+
+        public String declaredExecutorKey() {
+            return executorKey == null ? "" : executorKey.trim();
+        }
+
         public Builder material(String itemOrTag, int quantity) {
             materialRequirements.add(new MaterialRequirement(itemOrTag, quantity));
             return this;
@@ -164,8 +173,10 @@ public record RuneDefinition(
         }
 
         public RuneDefinition build() {
-            RunePurity resolvedPurity = purity == null ? RunePurity.infer(executorKey) : purity;
-            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, resolvedPurity, executorKey, params, enabled);
+            if (purity == null) {
+                throw new IllegalStateException("Rune '" + id + "' must declare its purity (PURE, OBSERVATION or EFFECT)");
+            }
+            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled);
         }
     }
 }

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProgramNormalizerTest {
@@ -77,9 +78,27 @@ class ProgramNormalizerTest {
     }
 
     @Test
-    void unknownExecutorsDefaultToEffectSemantics() {
-        assertEquals(RunePurity.EFFECT, RunePurity.infer("pack:arbitrary_executor"));
-        assertEquals(RunePurity.PURE, RunePurity.infer("number_multiply"));
-        assertEquals(RunePurity.OBSERVATION, RunePurity.infer("entity_velocities"));
+    void runesWithoutDeclaredPurityCannotBeBuilt() {
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
+                com.mathmod.runes.RuneDefinition.builder("pack:undeclared")
+                        .output(com.mathmod.runes.RuneType.NUMBER)
+                        .executorKey("number_multiply")
+                        .build());
+        assertTrue(failure.getMessage().contains("pack:undeclared"));
+    }
+
+    @Test
+    void builtInPurityIsDeclaredAndCorrectsFormerMisclassifications() {
+        RuneRegistry registry = registry();
+        for (String id : List.of("region_union", "region_intersection", "region_difference", "solid_of_revolution")) {
+            assertEquals(RunePurity.PURE, registry.find("mathmod:" + id).orElseThrow().purity(), id);
+        }
+        for (String id : List.of("environmental_field", "project_environmental_channel")) {
+            assertEquals(RunePurity.OBSERVATION, registry.find("mathmod:" + id).orElseThrow().purity(), id);
+        }
+        assertEquals(RunePurity.PURE, registry.builtInExecutorPurity("number_multiply").orElseThrow());
+        assertEquals(RunePurity.OBSERVATION, registry.builtInExecutorPurity("entity_velocities").orElseThrow());
+        assertEquals(RunePurity.EFFECT, registry.builtInExecutorPurity("push_self").orElseThrow());
+        assertTrue(registry.builtInExecutorPurity("pack:arbitrary_executor").isEmpty());
     }
 }

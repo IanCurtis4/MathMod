@@ -123,7 +123,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             } else {
                 player.displayClientMessage(Component.translatable(
                         "item.mathmod.programmed_talisman.invalid",
-                        result.issues().size()
+                        result.issues().stream()
+                                .filter(issue -> issue.severity() == com.mathmod.runes.ValidationIssue.Severity.ERROR)
+                                .count()
                 ), true);
             }
             return true;
@@ -163,7 +165,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             } else {
                 player.displayClientMessage(Component.translatable(
                         "item.mathmod.programmed_talisman.invalid",
-                        result.issues().size()
+                        result.issues().stream()
+                                .filter(issue -> issue.severity() == com.mathmod.runes.ValidationIssue.Severity.ERROR)
+                                .count()
                 ), true);
             }
             return true;

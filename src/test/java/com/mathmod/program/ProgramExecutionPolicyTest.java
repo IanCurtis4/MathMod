@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
+import com.mathmod.runes.RunePurity;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
 import com.mathmod.runes.ValidationIssue;
@@ -23,6 +24,7 @@ class ProgramExecutionPolicyTest {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("constant_number")
+                .purity(RunePurity.PURE)
                 .build());
         ProgramGraph graph = new ProgramGraph(
                 List.of(new ProgramNode("number", "test:number")),
@@ -49,6 +51,7 @@ class ProgramExecutionPolicyTest {
                 .output(RuneType.UNIT)
                 .budgetCost(1)
                 .executorKey("future_javascript_runtime")
+                .purity(RunePurity.EFFECT)
                 .build());
         ProgramGraph graph = new ProgramGraph(
                 List.of(new ProgramNode("future", "test:future")),
@@ -70,6 +73,7 @@ class ProgramExecutionPolicyTest {
                 .output(RuneType.UNIT)
                 .budgetCost(12)
                 .executorKey("debug_marker")
+                .purity(RunePurity.EFFECT)
                 .build());
         ProgramGraph graph = new ProgramGraph(
                 List.of(new ProgramNode("unit", "test:expensive_unit")),
@@ -124,12 +128,14 @@ class ProgramExecutionPolicyTest {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(1)
                 .executorKey("resistance_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:execute")
                 .input("plan", RuneType.EFFECT_PLAN)
                 .output(RuneType.UNIT)
                 .budgetCost(1)
                 .executorKey("execute_effect_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
         return registry;
     }

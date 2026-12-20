@@ -10,9 +10,21 @@ public record ProgramExecutionResult(
         String messageKey,
         List<Object> messageArguments,
         Map<String, Integer> itemDeficits,
-        Map<String, Integer> attributeDeficits
+        Map<String, Integer> attributeDeficits,
+        List<ProgramSaturation> saturations
 ) {
+    public ProgramExecutionResult(
+            boolean success,
+            String messageKey,
+            List<Object> messageArguments,
+            Map<String, Integer> itemDeficits,
+            Map<String, Integer> attributeDeficits
+    ) {
+        this(success, messageKey, messageArguments, itemDeficits, attributeDeficits, List.of());
+    }
+
     public ProgramExecutionResult {
+        saturations = saturations == null ? List.of() : List.copyOf(saturations);
         messageKey = messageKey == null ? "" : messageKey;
         messageArguments = messageArguments == null ? List.of() : List.copyOf(messageArguments);
         itemDeficits = itemDeficits == null || itemDeficits.isEmpty()
@@ -25,6 +37,15 @@ public record ProgramExecutionResult(
 
     public static ProgramExecutionResult success(String messageKey) {
         return new ProgramExecutionResult(true, messageKey, List.of(), Map.of(), Map.of());
+    }
+
+    public static ProgramExecutionResult success(String messageKey, List<ProgramSaturation> saturations) {
+        return new ProgramExecutionResult(true, messageKey, List.of(), Map.of(), Map.of(), saturations);
+    }
+
+    /** True when at least one server envelope cut a requested value (MR-02). */
+    public boolean saturated() {
+        return !saturations.isEmpty();
     }
 
     public static ProgramExecutionResult failure(String messageKey, Object... messageArguments) {

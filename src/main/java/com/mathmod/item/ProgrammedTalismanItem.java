@@ -54,6 +54,9 @@ public class ProgrammedTalismanItem extends Item {
                                     : ProgramMessageComponents.executionResult(result),
                             true
                     );
+                    if (result.success() && result.saturated()) {
+                        serverPlayer.sendSystemMessage(ProgramMessageComponents.saturationNotice(result.saturations()));
+                    }
                 }
             }
         }

@@ -13,6 +13,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("constant_number")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_from_numbers")
@@ -22,12 +23,14 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(3)
                 .executorKey("vector_from_numbers")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:self_player")
                 .output(RuneType.PLAYER)
                 .budgetCost(1)
                 .executorKey("self_player")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:player_position")
@@ -35,6 +38,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("player_position")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:look_vector")
@@ -42,6 +46,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(2)
                 .executorKey("look_vector")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:player_frame")
@@ -49,6 +54,7 @@ public final class BuiltInRunes {
                 .output(RuneType.FRAME)
                 .budgetCost(2)
                 .executorKey("player_frame")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:transform_local_vector")
@@ -57,6 +63,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(2)
                 .executorKey("transform_local_vector")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:scale_vector")
@@ -65,6 +72,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(2)
                 .executorKey("scale_vector")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_add")
@@ -73,6 +81,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_add")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_subtract")
@@ -81,6 +90,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_subtract")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_multiply")
@@ -89,6 +99,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_multiply")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_divide")
@@ -97,6 +108,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_divide")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_clamp")
@@ -106,6 +118,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_clamp")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_round")
@@ -113,6 +126,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("number_round")
+                .purity(RunePurity.PURE)
                 .build());
 
         for (ScalarOperations.Descriptor descriptor : ScalarOperations.descriptors()) {
@@ -130,6 +144,7 @@ public final class BuiltInRunes {
                     .output(descriptor.output())
                     .budgetCost(descriptor.budgetCost())
                     .executorKey(descriptor.executorKey())
+                    .purity(RunePurity.PURE)
                     .build());
         }
 
@@ -139,6 +154,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("resonance", 1)
                 .executorKey("number_sin")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:number_cos")
@@ -147,6 +163,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("resonance", 1)
                 .executorKey("number_cos")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:finite_difference")
@@ -158,6 +175,7 @@ public final class BuiltInRunes {
                 .attribute("continuity", 1)
                 .attribute("precision", 1)
                 .executorKey("finite_difference")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:simpson_integral")
@@ -170,6 +188,7 @@ public final class BuiltInRunes {
                 .attribute("continuity", 2)
                 .attribute("precision", 1)
                 .executorKey("simpson_integral")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:living_density_field")
@@ -178,6 +197,7 @@ public final class BuiltInRunes {
                 .attribute("information", 1)
                 .attribute("spatial", 1)
                 .executorKey("living_density_field")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:environmental_field")
@@ -186,6 +206,7 @@ public final class BuiltInRunes {
                 .attribute("information", 1)
                 .attribute("spatial", 1)
                 .executorKey("environmental_field")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:project_environmental_channel")
@@ -195,6 +216,7 @@ public final class BuiltInRunes {
                 .attribute("information", 1)
                 .attribute("precision", 1)
                 .executorKey("project_environmental_channel")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:field_gradient")
@@ -207,6 +229,7 @@ public final class BuiltInRunes {
                 .attribute("spatial", 2)
                 .attribute("precision", 1)
                 .executorKey("field_gradient")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:dimensional_survey")
@@ -216,6 +239,7 @@ public final class BuiltInRunes {
                 .attribute("spatial", 2)
                 .attribute("precision", 1)
                 .executorKey("dimensional_survey")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_add")
@@ -224,6 +248,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("vector_add")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_subtract")
@@ -232,6 +257,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("vector_subtract")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_normalize")
@@ -239,6 +265,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("vector_normalize")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_length")
@@ -246,6 +273,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("vector_length")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_dot")
@@ -254,6 +282,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("vector_dot")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_cross")
@@ -263,6 +292,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("orientation", 1)
                 .executorKey("vector_cross")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_project")
@@ -272,6 +302,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("orientation", 1)
                 .executorKey("vector_project")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_reflect")
@@ -281,6 +312,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("orientation", 1)
                 .executorKey("vector_reflect")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_distance")
@@ -289,6 +321,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("vector_distance")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:cyclic_element")
@@ -298,6 +331,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("symmetry", 1)
                 .executorKey("cyclic_element")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:cyclic_compose")
@@ -307,6 +341,7 @@ public final class BuiltInRunes {
                 .budgetCost(1)
                 .attribute("symmetry", 1)
                 .executorKey("cyclic_compose")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:cyclic_inverse")
@@ -315,6 +350,7 @@ public final class BuiltInRunes {
                 .budgetCost(1)
                 .attribute("symmetry", 1)
                 .executorKey("cyclic_inverse")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:cyclic_rotate_y")
@@ -325,6 +361,7 @@ public final class BuiltInRunes {
                 .attribute("symmetry", 1)
                 .attribute("orientation", 1)
                 .executorKey("cyclic_rotate_y")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:sphere_region")
@@ -333,6 +370,7 @@ public final class BuiltInRunes {
                 .output(RuneType.REGION)
                 .budgetCost(2)
                 .executorKey("sphere_region")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:box_region")
@@ -341,6 +379,7 @@ public final class BuiltInRunes {
                 .output(RuneType.REGION)
                 .budgetCost(2)
                 .executorKey("box_region")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:region_union")
@@ -349,6 +388,7 @@ public final class BuiltInRunes {
                 .output(RuneType.REGION)
                 .budgetCost(1)
                 .executorKey("region_union")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:region_intersection")
@@ -357,6 +397,7 @@ public final class BuiltInRunes {
                 .output(RuneType.REGION)
                 .budgetCost(1)
                 .executorKey("region_intersection")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:region_difference")
@@ -365,6 +406,7 @@ public final class BuiltInRunes {
                 .output(RuneType.REGION)
                 .budgetCost(1)
                 .executorKey("region_difference")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:solid_of_revolution")
@@ -375,6 +417,7 @@ public final class BuiltInRunes {
                 .attribute("spatial", 2)
                 .attribute("precision", 1)
                 .executorKey("solid_of_revolution")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:fill_region")
@@ -384,23 +427,28 @@ public final class BuiltInRunes {
                 .attribute("spatial", 3)
                 .attribute("stability", 2)
                 .executorKey("fill_region")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:materialize_construct")
                 .input("region", RuneType.REGION).output(RuneType.CONSTRUCT_BODY).budgetCost(5)
-                .attribute("spatial", 2).executorKey("materialize_construct").build());
+                .attribute("spatial", 2).executorKey("materialize_construct").purity(RunePurity.EFFECT)
+                .build());
         registry.register(RuneDefinition.builder("mathmod:compress_construct")
                 .input("body", RuneType.CONSTRUCT_BODY).input("scale", RuneType.NUMBER)
                 .output(RuneType.CONSTRUCT_BODY).budgetCost(3).attribute("precision", 2)
-                .executorKey("compress_construct").build());
+                .executorKey("compress_construct").purity(RunePurity.EFFECT)
+                .build());
         registry.register(RuneDefinition.builder("mathmod:spin_construct")
                 .input("body", RuneType.CONSTRUCT_BODY).input("axis", RuneType.VEC3).input("speed", RuneType.NUMBER)
                 .output(RuneType.CONSTRUCT_BODY).budgetCost(3).attribute("orientation", 2)
-                .executorKey("spin_construct").build());
+                .executorKey("spin_construct").purity(RunePurity.EFFECT)
+                .build());
         registry.register(RuneDefinition.builder("mathmod:launch_construct")
                 .input("body", RuneType.CONSTRUCT_BODY).input("origin", RuneType.VEC3).input("velocity", RuneType.VEC3)
                 .output(RuneType.UNIT).budgetCost(7).attribute("motion", 2).attribute("spatial", 2)
-                .executorKey("launch_construct").build());
+                .executorKey("launch_construct").purity(RunePurity.EFFECT)
+                .build());
 
         registry.register(RuneDefinition.builder("mathmod:region_contains")
                 .input("region", RuneType.REGION)
@@ -408,6 +456,7 @@ public final class BuiltInRunes {
                 .output(RuneType.BOOL)
                 .budgetCost(1)
                 .executorKey("region_contains")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:sample_region")
@@ -416,6 +465,7 @@ public final class BuiltInRunes {
                 .budgetCost(4)
                 .attribute("precision", 1)
                 .executorKey("sample_region")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:raycast_block")
@@ -425,6 +475,7 @@ public final class BuiltInRunes {
                 .budgetCost(4)
                 .attribute("precision", 1)
                 .executorKey("raycast_block")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:ray_hit_position")
@@ -432,6 +483,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("ray_hit_position")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:blink_self_to_hit")
@@ -442,6 +494,7 @@ public final class BuiltInRunes {
                 .material("minecraft:ender_pearl", 1)
                 .attribute("spatial", 2)
                 .executorKey("blink_self_to_hit")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:push_self")
@@ -451,12 +504,14 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("motion", 1)
                 .executorKey("push_self")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:anchor_origin")
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("anchor_origin")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:consume_nearby_item")
@@ -464,6 +519,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(4)
                 .executorKey("consume_nearby_item")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:spawn_item")
@@ -472,6 +528,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("arcane", 1)
                 .executorKey("spawn_item")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:pulse_nearby_entities")
@@ -480,6 +537,7 @@ public final class BuiltInRunes {
                 .budgetCost(6)
                 .attribute("force", 1)
                 .executorKey("pulse_nearby_entities")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:nearby_entities")
@@ -488,6 +546,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("information", 1)
                 .executorKey("nearby_entities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:sense_nearby_entities")
@@ -496,6 +555,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("information", 1)
                 .executorKey("sense_nearby_entities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:filter_entities")
@@ -503,6 +563,7 @@ public final class BuiltInRunes {
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(1)
                 .executorKey("filter_entities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:filter_entities_in_region")
@@ -511,6 +572,7 @@ public final class BuiltInRunes {
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(2)
                 .executorKey("filter_entities_in_region")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:nearest_entities")
@@ -519,6 +581,7 @@ public final class BuiltInRunes {
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(2)
                 .executorKey("nearest_entities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:farthest_entities")
@@ -527,6 +590,7 @@ public final class BuiltInRunes {
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(2)
                 .executorKey("farthest_entities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:entity_positions")
@@ -534,6 +598,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(1)
                 .executorKey("entity_positions")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:entity_velocities")
@@ -542,6 +607,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("information", 1)
                 .executorKey("entity_velocities")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vector_lengths")
@@ -549,6 +615,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER_LIST)
                 .budgetCost(2)
                 .executorKey("vector_lengths")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:sum_numbers")
@@ -556,6 +623,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("sum_numbers")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:mean_number")
@@ -564,6 +632,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("precision", 1)
                 .executorKey("mean_number")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:max_number")
@@ -571,6 +640,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("max_number")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:count_entities")
@@ -578,6 +648,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("count_entities")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:nearby_blocks")
@@ -586,6 +657,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("information", 1)
                 .executorKey("nearby_blocks")
+                .purity(RunePurity.OBSERVATION)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:block_positions")
@@ -593,6 +665,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(1)
                 .executorKey("block_positions")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:filter_blocks_in_region")
@@ -601,6 +674,7 @@ public final class BuiltInRunes {
                 .output(RuneType.BLOCK_POS_LIST)
                 .budgetCost(2)
                 .executorKey("filter_blocks_in_region")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:count_blocks")
@@ -608,6 +682,7 @@ public final class BuiltInRunes {
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("count_blocks")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:average_position")
@@ -615,6 +690,7 @@ public final class BuiltInRunes {
                 .output(RuneType.VEC3)
                 .budgetCost(2)
                 .executorKey("average_position")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:emit_anchor_redstone")
@@ -624,6 +700,7 @@ public final class BuiltInRunes {
                 .budgetCost(3)
                 .attribute("continuity", 1)
                 .executorKey("emit_anchor_redstone")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:push_entities_plan")
@@ -634,6 +711,7 @@ public final class BuiltInRunes {
                 .material("minecraft:amethyst_shard", 1)
                 .attribute("force", 2)
                 .executorKey("push_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:player_as_entity_list")
@@ -641,6 +719,7 @@ public final class BuiltInRunes {
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(1)
                 .executorKey("player_as_entity_list")
+                .purity(RunePurity.PURE)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:heal_entities_plan")
@@ -650,6 +729,7 @@ public final class BuiltInRunes {
                 .budgetCost(6)
                 .attribute("restoration", 2)
                 .executorKey("heal_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:cleanse_entities_plan")
@@ -659,6 +739,7 @@ public final class BuiltInRunes {
                 .material("mathmod:vital_salt", 1)
                 .attribute("restoration", 2)
                 .executorKey("cleanse_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:resistance_entities_plan")
@@ -672,6 +753,7 @@ public final class BuiltInRunes {
                 .attribute("vitality", 3)
                 .attribute("stability", 2)
                 .executorKey("resistance_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:absorption_entities_plan")
@@ -685,6 +767,7 @@ public final class BuiltInRunes {
                 .attribute("vitality", 4)
                 .attribute("stability", 2)
                 .executorKey("absorption_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:speed_entities_plan")
@@ -695,6 +778,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("haste", 2)
                 .executorKey("speed_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:invisibility_entities_plan")
@@ -705,6 +789,7 @@ public final class BuiltInRunes {
                 .budgetCost(7)
                 .attribute("concealment", 2)
                 .executorKey("invisibility_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:night_vision_entities_plan")
@@ -715,6 +800,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .attribute("sight", 2)
                 .executorKey("night_vision_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:wither_entities_plan")
@@ -725,6 +811,7 @@ public final class BuiltInRunes {
                 .budgetCost(8)
                 .attribute("decay", 2)
                 .executorKey("wither_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:soul_bind_entities_plan")
@@ -736,6 +823,7 @@ public final class BuiltInRunes {
                 .attribute("binding", 2)
                 .attribute("soul", 1)
                 .executorKey("soul_bind_entities_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:vital_infusion_plan")
@@ -747,6 +835,7 @@ public final class BuiltInRunes {
                 .attribute("infusion", 2)
                 .attribute("vitality", 2)
                 .executorKey("vital_infusion_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:parsimony_plan")
@@ -758,6 +847,7 @@ public final class BuiltInRunes {
                 .attribute("metamagic", 4)
                 .attribute("economy", 4)
                 .executorKey("parsimony_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:conservation_plan")
@@ -769,6 +859,7 @@ public final class BuiltInRunes {
                 .attribute("metamagic", 4)
                 .attribute("conservation", 4)
                 .executorKey("conservation_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:combine_effect_plans")
@@ -778,6 +869,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("stability", 1)
                 .executorKey("combine_effect_plans")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:execute_effect_plan")
@@ -785,6 +877,7 @@ public final class BuiltInRunes {
                 .output(RuneType.UNIT)
                 .budgetCost(1)
                 .executorKey("execute_effect_plan")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         registry.register(RuneDefinition.builder("mathmod:debug_marker")
@@ -792,6 +885,7 @@ public final class BuiltInRunes {
                 .output(RuneType.UNIT)
                 .budgetCost(2)
                 .executorKey("debug_marker")
+                .purity(RunePurity.EFFECT)
                 .build());
 
         setTier(registry, RuneTier.REFINED, List.of(

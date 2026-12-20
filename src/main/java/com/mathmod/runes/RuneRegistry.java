@@ -61,6 +61,22 @@ public final class RuneRegistry {
         return updated;
     }
 
+    /**
+     * Purity declared by the built-in ({@code mathmod:}) rune that owns a trusted executor key.
+     * Pack runes reuse trusted executors, so they inherit that declaration.
+     */
+    public synchronized Optional<RunePurity> builtInExecutorPurity(String executorKey) {
+        if (executorKey == null || executorKey.isBlank()) {
+            return Optional.empty();
+        }
+        String key = executorKey.trim();
+        return definitions.values().stream()
+                .filter(definition -> definition.id().startsWith("mathmod:"))
+                .filter(definition -> definition.executorKey().equals(key))
+                .map(RuneDefinition::purity)
+                .findFirst();
+    }
+
     public synchronized Collection<RuneDefinition> definitions() {
         return List.copyOf(definitions.values());
     }

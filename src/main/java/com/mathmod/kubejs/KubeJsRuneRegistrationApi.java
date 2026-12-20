@@ -10,6 +10,7 @@ import com.mathmod.util.NamespacedId;
 import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.MaterialRequirement;
 import com.mathmod.runes.RuneDefinition;
+import com.mathmod.runes.RunePurity;
 import com.mathmod.runes.RuneRegistry;
 
 import java.util.Collection;
@@ -76,6 +77,14 @@ public final class KubeJsRuneRegistrationApi {
     public RuneDefinition rune(String id, Consumer<RuneDefinition.Builder> config) {
         RuneDefinition.Builder builder = RuneDefinition.builder(id);
         config.accept(builder);
+        if (builder.declaredPurity().isEmpty()) {
+            String executorKey = builder.declaredExecutorKey();
+            RunePurity inherited = runeRegistry.builtInExecutorPurity(executorKey)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Rune '" + id + "' must declare purity: executor '" + executorKey
+                                    + "' has no built-in purity to inherit"));
+            builder.purity(inherited);
+        }
         return runeRegistry.registerOrReplace(builder.build());
     }
 

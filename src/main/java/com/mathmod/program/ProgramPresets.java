@@ -520,7 +520,7 @@ public final class ProgramPresets {
                         new ProgramNode("nearby", "mathmod:nearby_entities", Map.of(
                                 "predicate", "any_living",
                                 "radius", "8",
-                                "limit", "16"
+                                "limit", "8"
                         )),
                         new ProgramNode("filtered", "mathmod:filter_entities", Map.of("predicate", "non_player_living")),
                         new ProgramNode("positions", "mathmod:entity_positions"),
@@ -552,7 +552,7 @@ public final class ProgramPresets {
                         new ProgramNode("nearby", "mathmod:nearby_entities", Map.of(
                                 "predicate", "any_living",
                                 "radius", "6",
-                                "limit", "12"
+                                "limit", "8"
                         )),
                         new ProgramNode("filtered", "mathmod:filter_entities", Map.of("predicate", "non_player_living")),
                         new ProgramNode("nearest", "mathmod:nearest_entities", Map.of("limit", "6")),
@@ -581,7 +581,7 @@ public final class ProgramPresets {
     }
 
     public static ProgramGraph horizonWard() {
-        return entityPushPreset("hostile", true, 9, 4, 0.0D, 0.42D, 0.0D);
+        return entityPushPreset("hostile", true, 8, 4, 0.0D, 0.42D, 0.0D);
     }
 
     public static ProgramGraph restorationEquation() {
@@ -789,7 +789,7 @@ public final class ProgramPresets {
                         new ProgramNode("nearby", "mathmod:nearby_entities", Map.of(
                                 "predicate", predicate,
                                 "radius", Integer.toString(radius),
-                                "limit", "12"
+                                "limit", "8"
                         )),
                         new ProgramNode("selected", selectorRune, Map.of("limit", Integer.toString(limit))),
                         new ProgramNode("x", "mathmod:constant_number", Map.of("value", Double.toString(x))),

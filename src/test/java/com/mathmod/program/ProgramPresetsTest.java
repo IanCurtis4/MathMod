@@ -16,7 +16,7 @@ class ProgramPresetsTest {
                 .map(preset -> preset.id() + "=" + graphFingerprint(preset.graph()))
                 .sorted().toList();
         assertEquals(33, frozen.size());
-        assertEquals("9845d0176be2f24ab8a9605842d0a5accdef811acb4a61fd240e4ba93cdc1b99", digest(String.join("\n", frozen)));
+        assertEquals("47f53c7b5024764b73aab54361753c9c62392995483ed833a032f1a4ed1202a7", digest(String.join("\n", frozen))); // digest atualizado em 2026-12-20: quatro presets alinhados ao envelope (MR-02), comportamento em jogo inalterado
     }
 
     @Test

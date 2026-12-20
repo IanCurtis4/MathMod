@@ -173,6 +173,7 @@ public final class ProgramExecutionPolicy {
         List<ValidationIssue> issues = new ArrayList<>(base.issues());
         issues.addAll(ScalarDomainValidator.closedDomainIssues(effectiveGraph, runeRegistry));
         issues.addAll(P9EffectPolicy.structuralIssues(effectiveGraph, runeRegistry));
+        issues.addAll(ProgramSaturationAnalyzer.staticIssues(effectiveGraph, runeRegistry));
 
         if (base.outputType() != null && base.outputType() != RuneType.UNIT) {
             issues.add(ValidationIssue.localizedError(

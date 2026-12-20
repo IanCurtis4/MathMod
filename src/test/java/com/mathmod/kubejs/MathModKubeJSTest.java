@@ -67,6 +67,7 @@ class MathModKubeJSTest {
                 .orElseThrow()
                 .tier());
         assertEquals(8, registry.find("mathmod:push_self").orElseThrow().budgetCost());
+        assertEquals(com.mathmod.runes.RunePurity.EFFECT, registry.find("test:anchor_ping").orElseThrow().purity());
         assertEquals(3, registry.find("mathmod:push_self").orElseThrow().tier().level());
         assertEquals(1, registry.find("mathmod:push_self").orElseThrow().materialRequirements().size());
         assertTrue(registry.find("mathmod:push_self").orElseThrow().attributeRequirements().stream()

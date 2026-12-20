@@ -23,6 +23,35 @@ public final class ProgramMessageComponents {
         return Component.translatable(result.messageKey(), arguments.toArray());
     }
 
+    /** MR-02: tells the caster which server envelopes cut a requested value during the cast. */
+    public static Component saturationNotice(List<ProgramSaturation> saturations) {
+        MutableComponent entries = Component.empty();
+        int shown = Math.min(3, saturations.size());
+        for (int index = 0; index < shown; index++) {
+            ProgramSaturation saturation = saturations.get(index);
+            if (index > 0) {
+                entries.append(", ");
+            }
+            entries.append(Component.translatable(
+                    "item.mathmod.programmed_talisman.saturation_entry",
+                    saturationParameter(saturation.parameter()),
+                    ProgramSaturationAnalyzer.format(saturation.requested()),
+                    ProgramSaturationAnalyzer.format(saturation.applied())
+            ));
+        }
+        if (saturations.size() > shown) {
+            entries.append(Component.translatable(
+                    "item.mathmod.programmed_talisman.saturation_more",
+                    saturations.size() - shown
+            ));
+        }
+        return Component.translatable("item.mathmod.programmed_talisman.saturated", entries);
+    }
+
+    public static Component saturationParameter(String parameter) {
+        return Component.translatableWithFallback("saturation.mathmod.parameter." + parameter, parameter);
+    }
+
     public static Component successfulCast(Component programName) {
         return Component.translatable("item.mathmod.programmed_talisman.executed_named", programName);
     }

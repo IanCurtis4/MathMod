@@ -185,24 +185,29 @@ class ProgramValidatorTest {
         registry.register(RuneDefinition.builder("test:number")
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:number_passthrough")
                 .input("value", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:self")
                 .output(RuneType.PLAYER)
                 .budgetCost(1)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:attribute_field")
                 .output(RuneType.ATTRIBUTE_FIELD)
                 .budgetCost(1)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:gradient")
                 .input("field", RuneType.SCALAR_FIELD)
                 .output(RuneType.VEC3)
                 .budgetCost(1)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:vector")
                 .input("x", RuneType.NUMBER)
@@ -210,12 +215,14 @@ class ProgramValidatorTest {
                 .input("z", RuneType.NUMBER)
                 .output(RuneType.VEC3)
                 .budgetCost(2)
+                .purity(RunePurity.EFFECT)
                 .build());
         registry.register(RuneDefinition.builder("test:move")
                 .input("player", RuneType.PLAYER)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.UNIT)
                 .budgetCost(3)
+                .purity(RunePurity.EFFECT)
                 .build());
         return registry;
     }

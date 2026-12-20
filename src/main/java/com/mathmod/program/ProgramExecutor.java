@@ -98,7 +98,7 @@ public final class ProgramExecutor {
             runtime.evaluate(graph.outputNodeId());
             escrow.settle(caster.getRandom());
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
-            return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed");
+            return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
             escrow.restore();
             return ProgramExecutionResult.failure(exception.messageKey());
@@ -120,7 +120,7 @@ public final class ProgramExecutor {
         try {
             Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin));
             runtime.evaluate(graph.outputNodeId());
-            return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed");
+            return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey());
         }
@@ -158,6 +158,7 @@ public final class ProgramExecutor {
         private final Map<String, Object> valuesByNode = new HashMap<>();
         private final CastFieldSampleCache fieldSampleCache = new CastFieldSampleCache();
         private final FieldProviderPublication fieldProviders = FieldProviderServices.snapshot();
+        private final Map<String, ProgramSaturation> saturations = new java.util.LinkedHashMap<>();
 
         private Runtime(ProgramGraph graph, ServerLevel level, ServerPlayer caster, Vec3 origin, BlockPos anchorPos) {
             this.graph = graph;
@@ -498,7 +499,7 @@ public final class ProgramExecutor {
 
         private SpatialRegion sphereRegion(ProgramNode node) {
             Vec3 center = finiteVector(vectorInput(node, "center"));
-            double radius = boundedNumber(numberInput(node, "radius"), 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+            double radius = limitedFinite(node, "radius", numberInput(node, "radius"), 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS);
             return new SphereSpatialRegion(center, radius);
         }
 
@@ -507,6 +508,13 @@ public final class ProgramExecutor {
             Vec3 second = finiteVector(vectorInput(node, "max"));
             Vec3 center = first.add(second).scale(0.5D);
             double halfMax = ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT * 0.5D;
+            double requestedExtent = Math.max(
+                    Math.abs(first.x - second.x),
+                    Math.max(Math.abs(first.y - second.y), Math.abs(first.z - second.z))
+            );
+            if (requestedExtent > ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT) {
+                recordSaturation(node, "extent", requestedExtent, ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT);
+            }
             Vec3 halfSize = new Vec3(
                     Math.min(Math.abs(first.x - second.x) * 0.5D, halfMax),
                     Math.min(Math.abs(first.y - second.y) * 0.5D, halfMax),
@@ -589,7 +597,9 @@ public final class ProgramExecutor {
 
         private List<Vec3> sampleRegion(ProgramNode node) {
             SpatialRegion region = regionInput(node, "region");
-            double step = boundedNumber(
+            double step = limitedFinite(
+                    node,
+                    "step",
                     doubleConstant(node, "step", 1.0D),
                     ProgramExecutionPolicy.MIN_REGION_SAMPLE_STEP,
                     ProgramExecutionPolicy.MAX_REGION_SAMPLE_STEP
@@ -624,7 +634,7 @@ public final class ProgramExecutor {
             Vec3 position = vectorInput(node, "position");
             String itemSelector = itemSelectorConstant(node, "item", AnchorPresetConfig.sacrificeSelector());
             int count = intConstant(node, "count", 1, 1, 64);
-            double radius = clamp(doubleConstant(node, "radius", 2.5D), 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 2.5D), 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS);
             validateItemSelector(itemSelector);
             AABB bounds = new AABB(
                     position.x - radius,
@@ -689,8 +699,8 @@ public final class ProgramExecutor {
 
         private Object pulseNearbyEntities(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
-            double radius = clamp(doubleConstant(node, "radius", 4.0D), 0.5D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS);
-            double strength = clamp(doubleConstant(node, "strength", 0.8D), 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS);
+            double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
             AABB bounds = new AABB(
                     position.x - radius,
                     position.y - radius,
@@ -757,7 +767,7 @@ public final class ProgramExecutor {
         private List<Entity> nearbyEntities(ProgramNode node, boolean requireTargets) {
             Vec3 center = vectorInput(node, "center");
             String predicate = node.constants().getOrDefault("predicate", "non_player_living");
-            double radius = clamp(doubleConstant(node, "radius", 4.0D), 0.25D, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS);
             int limit = intConstant(node, "limit", 4, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
             AABB bounds = new AABB(
                     center.x - radius,
@@ -869,7 +879,7 @@ public final class ProgramExecutor {
         private List<BlockPos> nearbyBlocks(ProgramNode node) {
             Vec3 center = vectorInput(node, "center");
             String selector = node.constants().getOrDefault("selector", "any");
-            double radius = clamp(doubleConstant(node, "radius", 3.0D), 0.0D, ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS);
             int limit = intConstant(node, "limit", 16, 1, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE);
             int wholeRadius = (int) Math.ceil(radius);
             BlockPos centerPos = BlockPos.containing(center);
@@ -928,8 +938,10 @@ public final class ProgramExecutor {
             if (anchorPos == null || !(level.getBlockEntity(anchorPos) instanceof RuneAnchorBlockEntity anchor)) {
                 throw new ProgramExecutionException("block.mathmod.rune_anchor.execute_requires_anchor");
             }
-            int power = Math.max(0, Math.min(15, (int) Math.round(numberInput(node, "power"))));
-            double seconds = boundedNumber(
+            int power = (int) limited(node, "power", Math.round(numberInput(node, "power")), 0.0D, 15.0D);
+            double seconds = limitedFinite(
+                    node,
+                    "duration",
                     numberInput(node, "duration"),
                     0.05D,
                     ProgramExecutionPolicy.MAX_ANCHOR_SIGNAL_DURATION_TICKS / 20.0D
@@ -1016,15 +1028,15 @@ public final class ProgramExecutor {
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
-            if (vector.length() > ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH) {
-                vector = vector.normalize().scale(ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH);
-            }
+            vector = limitedLength(node, "vector_length", vector, ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH);
             return new EntityPushEffectPlan(targets, vector);
         }
 
         private EffectPlan healEntitiesPlan(ProgramNode node) {
             List<Entity> targets = entityListInput(node, "entities");
-            double amount = boundedNumber(
+            double amount = limitedFinite(
+                    node,
+                    "amount",
                     numberInput(node, "amount"),
                     0.0D,
                     ProgramExecutionPolicy.MAX_HEAL_AMOUNT
@@ -1082,12 +1094,14 @@ public final class ProgramExecutor {
         }
 
         private int effectDurationTicks(ProgramNode node, int maxDurationTicks) {
-            double seconds = boundedNumber(numberInput(node, "duration"), 0.05D, maxDurationTicks / 20.0D);
+            double seconds = limitedFinite(node, "duration", numberInput(node, "duration"), 0.05D, maxDurationTicks / 20.0D);
             return Math.max(1, Math.min(maxDurationTicks, (int) Math.round(seconds * 20.0D)));
         }
 
         private int effectAmplifier(ProgramNode node) {
-            double level = boundedNumber(
+            double level = limitedFinite(
+                    node,
+                    "level",
                     numberInput(node, "level"),
                     1.0D,
                     ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER + 1.0D
@@ -1099,7 +1113,9 @@ public final class ProgramExecutor {
         }
 
         private int defensiveEffectAmplifier(ProgramNode node) {
-            double level = boundedNumber(
+            double level = limitedFinite(
+                    node,
+                    "level",
                     numberInput(node, "level"),
                     1.0D,
                     ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER + 1.0D
@@ -1202,7 +1218,11 @@ public final class ProgramExecutor {
             String value = node.constants().getOrDefault(constantName, Integer.toString(defaultValue));
             try {
                 int parsed = Integer.parseInt(value);
-                return Math.max(min, Math.min(max, parsed));
+                int applied = Math.max(min, Math.min(max, parsed));
+                if (applied != parsed) {
+                    recordSaturation(node, constantName, parsed, applied);
+                }
+                return applied;
             } catch (NumberFormatException exception) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_constant");
             }
@@ -1231,7 +1251,7 @@ public final class ProgramExecutor {
 
         private BlockHitResult raycastBlock(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
-            double range = clamp(numberInput(node, "range"), 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE);
+            double range = limited(node, "range", numberInput(node, "range"), 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE);
             Vec3 start = player.getEyePosition();
             Vec3 end = start.add(player.getLookAngle().normalize().scale(range));
             return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
@@ -1279,9 +1299,7 @@ public final class ProgramExecutor {
         private Object pushSelf(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
             Vec3 vector = vectorInput(node, "vector");
-            if (vector.length() > ProgramExecutionPolicy.MAX_PUSH_LENGTH) {
-                vector = vector.normalize().scale(ProgramExecutionPolicy.MAX_PUSH_LENGTH);
-            }
+            vector = limitedLength(node, "vector_length", vector, ProgramExecutionPolicy.MAX_PUSH_LENGTH);
             player.push(vector);
             player.hurtMarked = true;
             player.hasImpulse = true;
@@ -1514,6 +1532,40 @@ public final class ProgramExecutor {
 
         private static double clamp(double value, double min, double max) {
             return Math.max(min, Math.min(max, value));
+        }
+
+        /** Applies a server envelope and records the cut when it changes the requested value (MR-02). */
+        private double limited(ProgramNode node, String parameter, double value, double min, double max) {
+            double applied = clamp(value, min, max);
+            if (Double.compare(applied, value) != 0) {
+                recordSaturation(node, parameter, value, applied);
+            }
+            return applied;
+        }
+
+        private double limitedFinite(ProgramNode node, String parameter, double value, double min, double max) {
+            if (!Double.isFinite(value)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_constant");
+            }
+            return limited(node, parameter, value, min, max);
+        }
+
+        private Vec3 limitedLength(ProgramNode node, String parameter, Vec3 vector, double maxLength) {
+            double length = vector.length();
+            if (length > maxLength) {
+                recordSaturation(node, parameter, length, maxLength);
+                return vector.normalize().scale(maxLength);
+            }
+            return vector;
+        }
+
+        private void recordSaturation(ProgramNode node, String parameter, double requested, double applied) {
+            ProgramSaturation saturation = new ProgramSaturation(node.id(), node.runeId(), parameter, requested, applied);
+            saturations.putIfAbsent(saturation.key(), saturation);
+        }
+
+        private List<ProgramSaturation> saturations() {
+            return List.copyOf(saturations.values());
         }
 
         private static double boundedNumber(double value, double min, double max) {

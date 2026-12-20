@@ -1526,16 +1526,17 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                     MathGuiTheme.GREEN,
                     2
             ));
+            appendValidationWarnings(lines, validation);
         } else if (validation != null) {
             lines.addAll(wrappedGraphLines(
-                    Component.translatable("screen.mathmod.rune_programmer.invalid", validation.issues().size()),
+                    Component.translatable("screen.mathmod.rune_programmer.invalid", errorCount(validation)),
                     MathGuiTheme.CORAL,
                     1
             ));
             for (ValidationIssue issue : validation.issues()) {
                 lines.addAll(wrappedGraphLines(
                         validationIssueComponent(issue),
-                        MathGuiTheme.CORAL_SOFT,
+                        issue.severity() == ValidationIssue.Severity.WARNING ? MathGuiTheme.GOLD : MathGuiTheme.CORAL_SOFT,
                         Integer.MAX_VALUE
                 ));
             }
@@ -1820,20 +1821,36 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                     MathGuiTheme.GREEN,
                     2
             ));
+            appendValidationWarnings(lines, validation);
         } else {
             lines.addAll(wrappedGraphLines(
-                    Component.translatable("screen.mathmod.rune_programmer.invalid", validation.issues().size()),
+                    Component.translatable("screen.mathmod.rune_programmer.invalid", errorCount(validation)),
                     MathGuiTheme.CORAL,
                     1
             ));
             for (ValidationIssue issue : validation.issues()) {
                 lines.addAll(wrappedGraphLines(
                         validationIssueComponent(issue),
-                        MathGuiTheme.CORAL_SOFT,
+                        issue.severity() == ValidationIssue.Severity.WARNING ? MathGuiTheme.GOLD : MathGuiTheme.CORAL_SOFT,
                         Integer.MAX_VALUE
                 ));
             }
         }
+    }
+
+    /** MR-02: saturation warnings do not block a valid proof but stay visible before inscription. */
+    private void appendValidationWarnings(List<GraphLine> lines, ValidationResult validation) {
+        for (ValidationIssue issue : validation.issues()) {
+            if (issue.severity() == ValidationIssue.Severity.WARNING) {
+                lines.addAll(wrappedGraphLines(validationIssueComponent(issue), MathGuiTheme.GOLD, Integer.MAX_VALUE));
+            }
+        }
+    }
+
+    private static long errorCount(ValidationResult validation) {
+        return validation.issues().stream()
+                .filter(issue -> issue.severity() == ValidationIssue.Severity.ERROR)
+                .count();
     }
 
     private Component validationIssueComponent(ValidationIssue issue) {
