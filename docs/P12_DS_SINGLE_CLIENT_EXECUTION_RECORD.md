@@ -13,6 +13,18 @@
 > to create a different immutable artifact/batch and rerun DS-01 from a clean
 > checkpoint. Nothing below converts the old batch into a pass.
 
+> New artifact supersession, 2026-08-03: batch
+> `2026-08-03-b153579f` is frozen in
+> `docs/P12_DS_2026_08_03_IMMUTABLE_BATCH.md`. The old batch below remains the
+> historical failure record. Clean DS-01 execution must create a new evidence
+> record under the new batch identity.
+
+> Clean-rerun closure, 2026-08-05: the new batch DS-01 is `DONE` with `ACCEPT`
+> under `docs/P12_DS_01_2026_08_05_GATE_ACCEPTANCE.md`. DS-02 is `DONE` with
+> `ACCEPT` under `docs/P12_DS_02_2026_08_05_GATE_ACCEPTANCE.md`; DS-03 alone is
+> `READY`;
+> nothing below converts the old batch into a pass.
+
 ## Immutable identity
 
 ```text
@@ -139,9 +151,9 @@ and a clean rerun.
 
 | Row | State | Next evidence boundary |
 | --- | --- | --- |
-| DS-01 | `FAIL` — `CLIENT_CRASH / AUTHORITY_RISK` in the old batch; new rerun `READY` | new JAR/batch and full clean-checkpoint rerun |
-| DS-02 | `BLOCKED` | accepted DS-01 correction and rerun |
-| DS-03 | `BLOCKED` | accepted DS-01 correction and rerun |
+| DS-01 | `FAIL` — `CLIENT_CRASH / AUTHORITY_RISK` in this old batch; new-batch rerun `DONE` (`ACCEPT`) | closed by `P12_DS_01_2026_08_05_GATE_ACCEPTANCE.md` |
+| DS-02 | `DONE` (`ACCEPT`) on the new batch | closed by `P12_DS_02_2026_08_05_GATE_ACCEPTANCE.md` |
+| DS-03 | `READY` on the new batch | fresh-world lowered functional proof before/after reconnect |
 | DS-04 | `BLOCKED` | accepted DS-01 correction and rerun |
 | DS-05 | `BLOCKED` | accepted DS-01 correction and rerun |
 | DS-06 | `BACKLOG` | two distinct authenticated clients; not passed or waived |

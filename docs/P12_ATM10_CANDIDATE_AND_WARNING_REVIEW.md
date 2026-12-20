@@ -5,6 +5,11 @@
 **Status:** `MANUAL_TEST_READY`  
 **Artifact class:** test candidate, not an immutable P12-DS artifact
 
+> Final supersession, 2026-08-03: after the successful manual result and a
+> clean source commit, the byte-identical JAR was rebuilt and frozen as batch
+> `2026-08-03-b153579f` in
+> `docs/P12_DS_2026_08_03_IMMUTABLE_BATCH.md`.
+
 ## 1. Candidate identity
 
 The accepted P12-TM-05F source was rebuilt with:

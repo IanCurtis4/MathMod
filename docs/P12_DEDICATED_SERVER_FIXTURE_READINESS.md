@@ -17,6 +17,15 @@
 > `docs/P12_TM_05F_FINAL_GATE_ACCEPTANCE.md`. A new immutable artifact/batch
 > and clean DS-01 rerun are now authorized; the failed old batch is not reusable.
 
+> Immutable batch update, 2026-08-03: commit
+> `b153579fe96315b76094232f39ec2ceff98b596c` and MathMod JAR SHA-256
+> `3ADA2D5D79640EC3304C58E4B95DC2CEAAA818B3F5F9570C4A8533E42630FD8D`
+> are frozen as batch `2026-08-03-b153579f` in
+> `docs/P12_DS_2026_08_03_IMMUTABLE_BATCH.md`. Clean DS-01 is `DONE` with
+> `ACCEPT` under `docs/P12_DS_01_2026_08_05_GATE_ACCEPTANCE.md`; DS-02 alone is
+> now `DONE` with `ACCEPT` under
+> `docs/P12_DS_02_2026_08_05_GATE_ACCEPTANCE.md`; DS-03 alone is `READY`.
+
 > Operational supersession, 2026-08-02: `P12-FX-01` is `DONE` with `ACCEPT`
 > under `docs/P12_FX_01_FINAL_GATE_ACCEPTANCE.md`. The immutable standalone
 > DS-02 recheck closed FX-R3. DS-06 remains a separate unpassed multiplayer
