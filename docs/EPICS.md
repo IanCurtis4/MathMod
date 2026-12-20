@@ -587,6 +587,9 @@ Do not combine N2-N6 into one implementation change. Each slice has a separate r
   planning, and a non-mutating Dimensional Survey theorem.
 - Ambient attributes are observations, not mana and not substitutes for fixed
   witnesses, catalysts, exact items, or escrow.
+- Amended 2026-12-19 (`W0_WORLD_LAYER_DECISIONS.md` §3): dedicated,
+  rate-limited generator blocks may turn the ambient field into the mod's own
+  stored resource; readings inside a proof still never pay.
 - Model sequence: Sol, Terra High, Terra Medium, and Luna content/evidence
   complete for P13.
 - Luna evidence includes the starter `mathmod:resonance` channel, bilingual

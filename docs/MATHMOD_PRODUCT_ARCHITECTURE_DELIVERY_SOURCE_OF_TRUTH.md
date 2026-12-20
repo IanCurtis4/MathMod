@@ -61,7 +61,7 @@ A mathematical primitive is valuable when it supports multiple unrelated proofs.
 
 It means MathMod makes a stable promise:
 
-> A player can discover mathematical knowledge, construct a typed proof, inspect and correct it, prepare its resources, inscribe it, execute it safely, and share or reopen its authoring source without requiring knowledge of the mod's Java implementation.
+> A player can discover mathematical knowledge, construct a typed proof, inspect and correct it, prepare its resources, inscribe it, execute it safely, and share or reopen its authoring source without requiring knowledge of the mod's Java implementation, and build the places where larger proofs hold.
 
 A `1.0.0` release must provide:
 
@@ -78,6 +78,7 @@ A `1.0.0` release must provide:
 - bounded collection and decision operations;
 - documented pack extension points;
 - migration, reconnect, reload, dedicated-server, accessibility, and localization evidence.
+- a world layer: functional magic blocks, at least one ritual structure, structure-gated tiers, and dimensional constants (see `W0_WORLD_LAYER_DECISIONS.md`).
 
 The following do **not** block `1.0.0`:
 
@@ -316,6 +317,15 @@ These rules apply to every future epic.
 - Every epic must contain a player-visible vertical slice.
 - Every feature must have a discovery route, success feedback, failure feedback, and teaching surface.
 - A large subsystem is not complete because its classes compile.
+
+### 5.7 World and place
+
+Added 2026-12-19; see `W0_WORLD_LAYER_DECISIONS.md`.
+
+- The talisman states *what*; the place decides *how much, where, and for how long*. Area, long duration, autonomy, and tiers III–IV require a built place; personal, short, low-magnitude effects stay in the talisman.
+- Structures are server-validated observations that precede effects. They never bypass envelopes or the server safety ceiling.
+- Each dimension may carry a declarative constants profile (range scale, aspect bans and factors). Missing profiles inherit the Overworld. Blocked aspects fail before any effect and consume nothing.
+- Ambient values read by a proof never pay costs. The ambient field may generate the mod's own resource only through dedicated, rate-limited generator blocks that never force-load chunks.
 
 ---
 
@@ -671,6 +681,7 @@ MathMod has two top-level tracks.
 - P14: transactional mutation;
 - P15-A: entity-only field dynamics;
 - P15-B: terrain effects.
+- W1–W8: world layer (Cost Ledger hooks, balance, dimensional constants, magic blocks, chalk glyphs, structures and tiers, rituals, optional Ponder); see `W0_WORLD_LAYER_DECISIONS.md`.
 
 ### 8.2 Authoring and identity track
 
@@ -2164,7 +2175,7 @@ Do not promote these before their dependencies:
 - TeX macro execution;
 - terrain field effects before P14;
 - physical damage derived directly from P11 metadata;
-- ambient fields as mana or free payment;
+- ambient fields as mana or free payment (ambient generation only through rate-limited generator blocks, per `W0_WORLD_LAYER_DECISIONS.md`);
 - authoring metadata inside `ProgramGraph`.
 
 ---

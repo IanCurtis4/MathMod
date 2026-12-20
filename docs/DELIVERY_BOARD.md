@@ -10,7 +10,7 @@
 
 **Board owner:** Sol
 
-**Last updated:** 2026-08-02
+**Last updated:** 2026-12-19 (world layer W0–W8 added)
 
 ---
 
@@ -370,7 +370,15 @@ Therefore:
   `docs/P12_ATM10_CANDIDATE_AND_WARNING_REVIEW.md`; its AllTheTweaks warning is
   an intentional pack-owned `allthetweaks -> AFTER bcc` override, not a MathMod
   incompatibility. The candidate is not immutable because the repository is
-  not yet clean/committed.
+  not yet clean/committed. That condition was subsequently closed: commit
+  `b153579fe96315b76094232f39ec2ceff98b596c` and JAR SHA-256
+  `3ADA2D5D79640EC3304C58E4B95DC2CEAAA818B3F5F9570C4A8533E42630FD8D`
+  are frozen as batch `2026-08-03-b153579f` under
+  `docs/P12_DS_2026_08_03_IMMUTABLE_BATCH.md`. The clean authenticated DS-01
+  rerun is `DONE` with `ACCEPT` under
+  `docs/P12_DS_01_2026_08_05_GATE_ACCEPTANCE.md`. DS-02 is also `DONE` with
+  `ACCEPT` under `docs/P12_DS_02_2026_08_05_GATE_ACCEPTANCE.md`; DS-03 alone is
+  `READY`.
 
 ---
 
@@ -438,7 +446,7 @@ Therefore:
 | `P12-TM-03F` | Terra Medium | `DONE` (`ACCEPT`) | R1-R4 closed through F2 | external runtime recheck |
 | `P12-TM-03F2` | Terra Medium | `DONE` (`ACCEPT`) | reproducible real-load GameTest; 59/59 global | external runtime recheck |
 | `P12-DS-MP` | Sol + operator | `BACKLOG` | two distinct authenticated accounts | DS-06 multiplayer evidence |
-| `P12-DS` | Sol + operator | `READY` | accepted P12-TM-05F | new immutable artifact and clean DS-01 rerun |
+| `P12-DS` | Sol + operator | `IN_PROGRESS` | DS-01/DS-02 `DONE` (`ACCEPT`) | DS-03 lowered functional proof row |
 | `P12-TM-04` | Terra Medium | `DONE` (`ACCEPT`) | DS01-R1/R2 and R6 closed | `P12-SOL-03` presentation contract |
 | `P12-SOL-03` | Sol | `DONE` (`ACCEPT`) | accepted `P12-TM-04` handoff | bounded third-line presentation contract |
 | `P12-TM-05` | Terra Medium | `DONE` (`ACCEPT`) | R1-R3 closed through F | statement presentation gate |
@@ -448,18 +456,26 @@ Therefore:
 | `A0-SOL-LU-01` | Sol | `DONE` (`ACCEPT`) | completed Luna inventory | `A0-LU-01` |
 | `A0-LU-01` | Luna | `DONE` | accepted content and evidence | A0-4/A0-5 content |
 | `A0-LU-01F` | Luna | `DONE` (`ACCEPT`) | findings LU-R1–LU-R3 | A0-4/A0-5 content |
+| `W0` | owner | `DONE` (`ACCEPT`) | owner decisions 2026-12-19 | `W1` |
+| `W1` | — | `BACKLOG` | MR-01, MR-02 | Cost Ledger (MR-04), 8 quantities (MR-06), aspect tags, place-modifier ledger line |
+| `W2` | — | `BACKLOG` | `W1` | balance B1–B6 + magnitude cost (MR-05) |
+| `W3` | — | `BACKLOG` | `W1` | dimensional constants profiles |
+| `W4` | — | `BACKLOG` | `W1` | Demonstration Table, Witness Pedestal, Remainder, Cistern, Gnomon, Witness Press |
+| `W5` | — | `BACKLOG` | `W4` | chalk floor glyphs |
+| `W6` | — | `BACKLOG` | `W4` | multiblock structure engine + structure-gated tiers |
+| `W7` | — | `BACKLOG` | `W6` | rituals, one per tradition |
+| `W8` | — | `BACKLOG` | `W7` | optional Ponder integration |
 
 ### Tasks that may be dispatched now
 
 ```text
-P12-DS (single-client only; begin with new artifact and clean DS-01)
+P12-DS (single-client only; execute DS-03 on a fresh world)
 ```
 
 ### Tasks that must not be dispatched yet
 
 ```text
 A0-6 external sources
-P12-DS
 P12-DS-MP
 P12-M
 P14/P15 terrain or dynamics expansion
@@ -473,7 +489,7 @@ Use these four role threads as the stable pipeline:
 
 | Thread | Current assignment | Next assignment |
 |---|---|---|
-| Sol | `P12-TM-05F` accepted | create new immutable batch and execute clean DS-01 rerun |
+| Sol | DS-02 accepted on batch `2026-08-03-b153579f` | prepare and execute DS-03 only |
 | Terra High | `L0-TH-01` complete with `APPROVE` | wait for later semantic gate |
 | Terra Medium | `P12-TM-05F` `DONE` with `ACCEPT` | wait for DS evidence findings, if any |
 | Luna | `L0-LU-02` accepted | wait for a later content gate |
@@ -1343,7 +1359,9 @@ The L0 sequence is closed and the next product priority is frozen in
 `docs/P12_FOUNDATION_BETA_COMPLETION_CONTRACT.md`. Only:
 
 ```text
-Single-client `P12-DS` is `READY`; DS-06 remains in the separate
+Single-client `P12-DS` is `IN_PROGRESS` on frozen batch
+`2026-08-03-b153579f`; DS-01 is `DONE` with `ACCEPT`, DS-02 is `READY`, and
+DS-06 remains in the separate
 `P12-DS-MP` backlog.
 ```
 
@@ -1397,7 +1415,10 @@ P12-SOL-01 DONE (ACCEPT)
     -> P12-SOL-03 DONE (ACCEPT)
     -> P12-TM-05 DONE (ACCEPT)
     -> P12-TM-05F DONE (ACCEPT)
-    -> P12-DS READY (NEW IMMUTABLE ARTIFACT + CLEAN DS-01 RERUN)
+    -> P12-DS IN_PROGRESS (BATCH 2026-08-03-b153579f)
+    -> P12-DS DS-01 DONE (ACCEPT)
+    -> P12-DS DS-02 DONE (ACCEPT)
+    -> P12-DS DS-03 READY
     -> P12-DS-MP BACKLOG
     -> P12-M BLOCKED
 ```
@@ -1519,16 +1540,13 @@ The task must name:
 
 Open or update the threads in this order:
 
-1. Complete the manual full-ATM10 candidate check recorded in
-   `docs/P12_ATM10_CANDIDATE_AND_WARNING_REVIEW.md`.
-2. Commit the accepted repository state, prove a clean tree, then create the
-   new immutable JAR/batch and rerun DS-01 from a clean checkpoint.
-3. Do not start DS-02 or any later single-client row until the new DS-01 result
-   is accepted.
-4. Keep DS-06/two-client evidence in `P12-DS-MP BACKLOG`; it is neither a pass
+1. Keep the minimal P12 client set carrying frozen batch
+   `2026-08-03-b153579f` and execute DS-03 from its own fresh world.
+2. Do not start DS-04 or any later single-client row until DS-03 is accepted.
+3. Keep DS-06/two-client evidence in `P12-DS-MP BACKLOG`; it is neither a pass
    nor a prerequisite for the single-client recheck.
-5. Keep Luna and Terra High idle.
-6. Keep A0-6 external loaders in `BACKLOG`; the W4 decision requires a future
+4. Keep Luna and Terra High idle.
+5. Keep A0-6 external loaders in `BACKLOG`; the W4 decision requires a future
    Sol-owned contract before any semantic review or implementation.
 
 Do not start external loaders, persistence/schema changes, mutable functional
@@ -1588,7 +1606,10 @@ P12-SOL-01 DONE (ACCEPT)
     -> P12-SOL-03 DONE (ACCEPT)
     -> P12-TM-05 DONE (ACCEPT)
     -> P12-TM-05F DONE (ACCEPT)
-    -> P12-DS READY (NEW IMMUTABLE ARTIFACT + CLEAN DS-01 RERUN)
+    -> P12-DS IN_PROGRESS (BATCH 2026-08-03-b153579f)
+    -> P12-DS DS-01 DONE (ACCEPT)
+    -> P12-DS DS-02 DONE (ACCEPT)
+    -> P12-DS DS-03 READY
     -> P12-DS-MP BACKLOG
     -> P12-M BLOCKED
 

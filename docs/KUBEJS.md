@@ -103,7 +103,7 @@ Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`.
 - `setAnchorSacrifice(selector, count, radius)`: configures the sacrifice selector used by built-in sacrifice anchor presets.
 - `setOfferingSparkDrop(itemId, count)`: configures the item conjured by the Offering Spark preset.
 - `setWardingPulse(radius, strength)`: configures the non-player entity push preset.
-- `rune(id)`: starts a chainable rune definition builder.
+- `rune(id)`: starts a chainable rune definition builder. Pack runes cannot declare purity: they inherit the purity (pure, observation or effect) declared by the built-in rune that owns the same executor key. A rune whose executor has no built-in owner is rejected at load time (MR-01).
 - `epiphany(id)`: starts a declarative epiphany builder.
 - `discovery(id)`: starts a declarative discovery-grant builder.
 - `knowledgeAlias(kind, alias, target)`: registers a migration alias for one
