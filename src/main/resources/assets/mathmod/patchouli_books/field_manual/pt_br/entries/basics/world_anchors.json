@@ -4,7 +4,7 @@
   "icon": "mathmod:rune_anchor",
   "sortnum": 3,
   "extra_recipe_mappings": {
-    "mathmod:rune_anchor": 0,
+    "mathmod:rune_anchor": 6,
     "mathmod:chalk": 1
   },
   "pages": [
@@ -36,6 +36,12 @@
       "type": "patchouli:text",
       "title": "Transdutor cinético",
       "text": "Este teorema observa entidades em oito blocos, calcula a média de seus módulos de velocidade e a converte em potência de redstone de 0 a 15.$(br2)A medida é instantânea: ao realizar a prova, a âncora mantém o resultado por dez segundos. Realize-a novamente para obter uma nova leitura."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:rune_anchor",
+      "title": "Âncora rúnica",
+      "text": "Quebrar uma âncora a devolve vazia. O giz não é gasto, então você pode inscrevê-la de novo."
     }
   ]
 }

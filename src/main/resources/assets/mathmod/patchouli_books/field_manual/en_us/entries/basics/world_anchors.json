@@ -4,7 +4,7 @@
   "icon": "mathmod:rune_anchor",
   "sortnum": 3,
   "extra_recipe_mappings": {
-    "mathmod:rune_anchor": 0,
+    "mathmod:rune_anchor": 6,
     "mathmod:chalk": 1
   },
   "pages": [
@@ -36,6 +36,12 @@
       "type": "patchouli:text",
       "title": "Kinetic Transducer",
       "text": "This theorem observes entities within eight blocks, takes the mean magnitude of their velocities, and converts it into redstone power from 0 to 15.$(br2)The measurement is a snapshot: enacting the proof holds that result for ten seconds. Enact it again to sample anew."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:rune_anchor",
+      "title": "Rune Anchor",
+      "text": "Breaking an anchor returns it empty. Chalk is not spent, so you can inscribe it again."
     }
   ]
 }

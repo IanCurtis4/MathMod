@@ -19,7 +19,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "basics/current_state", 2);
         addEntry(targets, "basics/documentation_track", 1);
         addEntry(targets, "basics/field_ledger", 4);
-        addEntry(targets, "basics/world_anchors", 5);
+        addEntry(targets, "basics/world_anchors", 7);
         addEntry(targets, "lore/convergence", 2);
         addEntry(targets, "lore/bound_measure", 2);
         addEntry(targets, "lore/cartographer_chests", 2);
