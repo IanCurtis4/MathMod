@@ -27,6 +27,18 @@
       "type": "patchouli:text",
       "title": "A Small Proof",
       "text": "Mathemagicians begin with small proofs because every premise, witness, and result can be inspected.$(br2)Master Hop from typed runes to world effect before composing longer conjectures."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk",
+      "title": "Rune Chalk",
+      "text": "Calcite surrounds amethyst geodes. Add bone meal to make 4 chalk."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:programmed_talisman",
+      "title": "Programmed Talisman",
+      "text": "Gold, paper, an amethyst shard, and chalk. Then find a feather for Hop."
     }
   ]
 }

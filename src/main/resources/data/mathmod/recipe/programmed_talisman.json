@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " G ",
+    "PAP",
+    " C "
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "P": { "item": "minecraft:paper" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "C": { "item": "mathmod:chalk" }
+  },
+  "result": {
+    "id": "mathmod:programmed_talisman",
+    "count": 1
+  }
+}

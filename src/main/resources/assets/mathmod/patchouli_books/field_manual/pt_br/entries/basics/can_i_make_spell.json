@@ -27,6 +27,18 @@
       "type": "patchouli:text",
       "title": "Uma prova pequena",
       "text": "Matemágicos começam com provas pequenas porque cada premissa, testemunho e resultado pode ser inspecionado.$(br2)Domine Pulo, das runas tipadas ao efeito no mundo, antes de compor conjecturas mais longas."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk",
+      "title": "Giz rúnico",
+      "text": "A calcita envolve os geodos de ametista. Junte farinha de osso para fazer 4 gizes."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:programmed_talisman",
+      "title": "Talismã programável",
+      "text": "Ouro, papel, um fragmento de ametista e giz. Depois, consiga uma pena para o Pulo."
     }
   ]
 }

@@ -1,0 +1,73 @@
+package com.mathmod.assets;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+/** A new player must reach the talisman and the table from early vanilla items alone. */
+class SurvivalStartRecipeTest {
+    private static final Path DATA = Path.of("src/main/resources/data/mathmod");
+
+    @Test
+    void talismanAndTableComeFromEarlyVanillaItemsWithoutACycle() throws Exception {
+        Set<String> vanilla = new TreeSet<>();
+        collectVanilla("programmed_talisman", new LinkedHashSet<>(), vanilla);
+        collectVanilla("demonstration_table", new LinkedHashSet<>(), vanilla);
+        assertEquals(new TreeSet<>(Set.of(
+                "minecraft:calcite", "minecraft:bone_meal", "minecraft:gold_ingot", "minecraft:paper",
+                "minecraft:amethyst_shard", "#minecraft:planks", "minecraft:book", "minecraft:lapis_lazuli"
+        )), vanilla);
+    }
+
+    @Test
+    void newRecipesUnlockInTheRecipeBook() throws Exception {
+        for (String id : List.of("chalk", "programmed_talisman")) {
+            JsonObject advancement = read(DATA.resolve("advancement/recipes/misc/" + id + ".json"));
+            assertEquals("mathmod:" + id,
+                    advancement.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+        }
+    }
+
+    private static void collectVanilla(String id, Set<String> path, Set<String> vanilla) throws Exception {
+        assertFalse(path.contains(id), "recipe cycle: " + path + " -> " + id);
+        Set<String> next = new LinkedHashSet<>(path);
+        next.add(id);
+        JsonObject recipe = read(DATA.resolve("recipe/" + id + ".json"));
+        assertEquals("mathmod:" + id, recipe.getAsJsonObject("result").get("id").getAsString());
+        for (String ingredient : ingredients(recipe)) {
+            if (ingredient.startsWith("mathmod:")) {
+                collectVanilla(ingredient.substring("mathmod:".length()), next, vanilla);
+            } else {
+                vanilla.add(ingredient);
+            }
+        }
+    }
+
+    private static List<String> ingredients(JsonObject recipe) {
+        List<JsonElement> entries = new ArrayList<>();
+        if (recipe.has("key")) {
+            recipe.getAsJsonObject("key").entrySet().forEach(entry -> entries.add(entry.getValue()));
+        } else {
+            recipe.getAsJsonArray("ingredients").forEach(entries::add);
+        }
+        return entries.stream().map(JsonElement::getAsJsonObject)
+                .map(entry -> entry.has("item") ? entry.get("item").getAsString() : "#" + entry.get("tag").getAsString())
+                .toList();
+    }
+
+    private static JsonObject read(Path path) throws Exception {
+        return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
+    }
+}

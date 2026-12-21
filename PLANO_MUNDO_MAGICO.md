@@ -57,7 +57,8 @@ Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste 
 - [x] **E2.3** **B3** Parcimônia percentual: −25% por nível, arredonda para cima, só em requisitos ≥ 3, teto de 50%. Feito em 21/12/2026.
 - [x] **E2.4** **B4** Absorção e Resistência não renovam enquanto o efeito estiver ativo. Feito em 21/12/2026.
 - [x] **E2.5** **B5** Tier declarado em toda runa (T1–T4 conforme a análise, §6.1); bootstrap falha se faltar. Feito em 21/12/2026; construtos e sólido de revolução ficaram em T2 (`docs/E2_BALANCE.md`).
-- [x] **E2.6** **B6** Receita da Mesa de Demonstração sem Tinta Axiomática (madeira, livro, giz, lápis-lazúli). Feito em 21/12/2026. Giz e talismã ainda não têm receita nem outra fonte na sobrevivência.
+- [x] **E2.6** **B6** Receita da Mesa de Demonstração sem Tinta Axiomática (madeira, livro, giz, lápis-lazúli). Feito em 21/12/2026.
+- [x] **E2.10** Início na sobrevivência: receitas de giz e talismã com materiais vanilla do mundo superior. Feito em 21/12/2026. A Âncora Rúnica ainda não tem forma de obtenção.
 - [ ] **E2.7** MR-05: custo por magnitude (impulso, alvos, cura, duração × nível) aplicado aos 34 teoremas.
 - [ ] **E2.8** Tabela antes/depois publicada (ponto de partida: análise §6.3) e aviso na UI para talismãs inscritos cujo custo mudou.
 - [x] **E2.9** Selo Recursivo não consumido paga a Parcimônia sozinho desde a fusão das grandezas (antes: 2 Tintas Axiomáticas). Analisado em 21/12/2026: com B2, 1 estrela do Nether paga 64 Parcimônias; recomendação de manter os valores em `docs/E2_BALANCE.md`.
