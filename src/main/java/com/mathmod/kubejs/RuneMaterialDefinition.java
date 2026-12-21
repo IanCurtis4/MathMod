@@ -1,15 +1,23 @@
 package com.mathmod.kubejs;
 
+import com.mathmod.runes.ProgramQuantities;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * A material a proof can spend or hold as a catalyst.
+ *
+ * <p>{@code declaredAttributes} keeps the names as declared, so declaring the same name twice still
+ * replaces its amount. Costs and UI read {@link #attributes()}, which is in canonical quantities.
+ */
 public record RuneMaterialDefinition(
         String id,
         String itemOrTag,
         int budgetBonus,
         int tier,
         boolean consumed,
-        Map<String, Integer> attributes,
+        Map<String, Integer> declaredAttributes,
         String displayTranslationKey
 ) {
     public RuneMaterialDefinition(String id, String itemOrTag, int budgetBonus, int tier) {
@@ -42,7 +50,7 @@ public record RuneMaterialDefinition(
         }
         id = id.trim();
         itemOrTag = itemOrTag.trim();
-        attributes = sanitizeAttributes(attributes);
+        declaredAttributes = sanitizeAttributes(declaredAttributes);
         displayTranslationKey = displayTranslationKey == null || displayTranslationKey.isBlank()
                 ? null
                 : displayTranslationKey.trim();
@@ -55,7 +63,7 @@ public record RuneMaterialDefinition(
         if (amount <= 0) {
             throw new IllegalArgumentException("amount must be positive");
         }
-        Map<String, Integer> nextAttributes = new LinkedHashMap<>(attributes);
+        Map<String, Integer> nextAttributes = new LinkedHashMap<>(declaredAttributes);
         nextAttributes.put(attribute.trim(), amount);
         return new RuneMaterialDefinition(
                 id,
@@ -75,7 +83,7 @@ public record RuneMaterialDefinition(
                 budgetBonus,
                 tier,
                 nextConsumed,
-                attributes,
+                declaredAttributes,
                 displayTranslationKey
         );
     }
@@ -87,7 +95,7 @@ public record RuneMaterialDefinition(
                 budgetBonus,
                 nextTier,
                 consumed,
-                attributes,
+                declaredAttributes,
                 displayTranslationKey
         );
     }
@@ -102,13 +110,18 @@ public record RuneMaterialDefinition(
                 budgetBonus,
                 tier,
                 consumed,
-                attributes,
+                declaredAttributes,
                 translationKey
         );
     }
 
     public int attributeAmount(String attribute) {
-        return attributes.getOrDefault(attribute, 0);
+        return attributes().getOrDefault(ProgramQuantities.canonical(attribute), 0);
+    }
+
+    /** Contribution per quantity; declared names that share a quantity are added together. */
+    public Map<String, Integer> attributes() {
+        return ProgramQuantities.canonicalAmounts(declaredAttributes);
     }
 
     public String fallbackDisplayName() {

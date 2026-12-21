@@ -69,7 +69,7 @@ class AnchorProgramPresetTest {
         assertTrue(result.valid(), result.issues().toString());
         assertTrue(result.budgetUsed() <= graph.budgetLimit());
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("information"));
-        assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("spatial"));
+        assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("space"));
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("precision"));
     }
 
@@ -81,7 +81,7 @@ class AnchorProgramPresetTest {
         assertTrue(result.valid(), result.issues().toString());
         assertTrue(result.budgetUsed() <= graph.budgetLimit());
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("information"));
-        assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("spatial"));
+        assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("space"));
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("precision"));
     }
 }

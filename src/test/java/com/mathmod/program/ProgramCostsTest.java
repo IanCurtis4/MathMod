@@ -26,7 +26,7 @@ class ProgramCostsTest {
 
         Map<String, Integer> requirements = ProgramCosts.attributeRequirementsFor(workspace.toGraph());
 
-        assertEquals(1, requirements.get("continuity"));
+        assertEquals(1, requirements.get("duration"));
         assertEquals(5, requirements.get("precision"));
     }
 
@@ -65,7 +65,7 @@ class ProgramCostsTest {
         );
 
         assertFalse(withoutLoadout.success());
-        assertEquals(1, withoutLoadout.missingAttributes().get("motion"));
+        assertEquals(1, withoutLoadout.missingAttributes().get("energy"));
 
         ProgramCostPlan withLoadout = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.hop(),
@@ -85,7 +85,7 @@ class ProgramCostsTest {
         ProgramCostPlan plan = ProgramCosts.planForAvailableSelectors(ProgramPresets.hop(), inventory, false);
 
         assertTrue(plan.success());
-        assertEquals(1, plan.attributeRequirements().get("motion"));
+        assertEquals(1, plan.attributeRequirements().get("energy"));
         assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:feather")));
     }
 
@@ -101,7 +101,7 @@ class ProgramCostsTest {
         assertTrue(plan.success());
         assertEquals(1, plan.fixedRequirements().get("minecraft:amethyst_shard"));
         assertEquals(1, plan.attributeRequirements().get("information"));
-        assertEquals(2, plan.attributeRequirements().get("force"));
+        assertEquals(2, plan.attributeRequirements().get("energy"));
         assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:amethyst_shard")));
         assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:redstone")));
     }
@@ -180,7 +180,7 @@ class ProgramCostsTest {
         assertTrue(plan.missingItems().isEmpty());
         assertEquals("item.mathmod.programmed_talisman.execute_missing_attributes", result.messageKey());
         assertTrue(result.messageArguments().isEmpty());
-        assertEquals(Map.of("motion", 1), result.attributeDeficits());
+        assertEquals(Map.of("energy", 1), result.attributeDeficits());
 
         ProgramExecutionResult executionResult = ProgramExecutionResult.failure(result);
         assertEquals(result.attributeDeficits(), executionResult.attributeDeficits());
@@ -299,26 +299,27 @@ class ProgramCostsTest {
 
     @Test
     void parsimonyDiscountsAttributesButNeverTier() {
-        List<ResourceSelection> oneInk = List.of(new ResourceSelection("axiomatic_ink", 1));
-        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1);
+        List<ResourceSelection> inkAndDiamond = List.of(
+                new ResourceSelection("axiomatic_ink", 1), new ResourceSelection("diamond", 1));
+        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1, "minecraft:diamond", 1);
 
         ProgramCostPlan base = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
-                oneInk,
+                inkAndDiamond,
                 inventory,
                 false
         );
         ProgramCostPlan discounted = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
-                oneInk,
+                inkAndDiamond,
                 inventory,
                 false,
                 new CastModifiers(1, 0.0D)
         );
 
-        assertEquals(Map.of("metamagic", 4, "economy", 4), base.originalAttributeRequirements());
+        assertEquals(Map.of("stability", 8), base.originalAttributeRequirements());
         assertEquals(base.originalAttributeRequirements(), base.attributeRequirements());
-        assertEquals(Map.of("metamagic", 3, "economy", 3), discounted.attributeRequirements());
+        assertEquals(Map.of("stability", 7), discounted.attributeRequirements());
         assertFalse(base.success());
         assertTrue(discounted.success());
         assertEquals(base.requiredTier(), discounted.requiredTier());
@@ -345,16 +346,16 @@ class ProgramCostsTest {
     }
 
     @Test
-    void conservationRecommendationUsesOnlyItsDualAttributeCatalyst() {
+    void conservationRecommendationUsesOnlyItsStabilityCatalyst() {
         List<ResourceSelection> recommended = ProgramResources.recommendedFor(
                 ProgramPresets.conservationLemma()
         );
 
-        assertEquals(List.of(new ResourceSelection("recursive_seal", 2)), recommended);
+        assertEquals(List.of(new ResourceSelection("recursive_seal", 1)), recommended);
         ProgramCostPlan plan = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.conservationLemma(),
                 recommended,
-                Map.of("mathmod:recursive_seal", 2),
+                Map.of("mathmod:recursive_seal", 1),
                 false
         );
         assertTrue(plan.success());

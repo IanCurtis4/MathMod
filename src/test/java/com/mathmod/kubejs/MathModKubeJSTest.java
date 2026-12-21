@@ -71,7 +71,7 @@ class MathModKubeJSTest {
         assertEquals(3, registry.find("mathmod:push_self").orElseThrow().tier().level());
         assertEquals(1, registry.find("mathmod:push_self").orElseThrow().materialRequirements().size());
         assertTrue(registry.find("mathmod:push_self").orElseThrow().attributeRequirements().stream()
-                .anyMatch(requirement -> requirement.attribute().equals("motion") && requirement.amount() == 2));
+                .anyMatch(requirement -> requirement.attribute().equals("energy") && requirement.amount() == 3));
         assertFalse(registry.find("mathmod:raycast_block").orElseThrow().enabled());
         assertTrue(registry.find("test:anchor_ping").isPresent());
         assertEquals(RuneType.UNIT, registry.find("test:anchor_ping").orElseThrow().outputType());
@@ -100,20 +100,20 @@ class MathModKubeJSTest {
 
         RuneMaterialDefinition quartz = material(api, "quartz");
         assertFalse(quartz.consumed());
-        assertEquals(2, quartz.attributeAmount("resonance"));
+        assertEquals(2, quartz.attributeAmount("information"));
         assertEquals(1, quartz.attributeAmount("precision"));
 
         RuneMaterialDefinition copper = material(api, "copper");
         assertTrue(copper.consumed());
-        assertEquals(2, copper.attributeAmount("continuity"));
+        assertEquals(2, copper.attributeAmount("duration"));
 
         RuneMaterialDefinition lapis = material(api, "lapis");
         assertFalse(lapis.consumed());
-        assertEquals(2, lapis.attributeAmount("symmetry"));
+        assertEquals(2, lapis.attributeAmount("space"));
 
         RuneMaterialDefinition prismarine = material(api, "prismarine");
         assertFalse(prismarine.consumed());
-        assertEquals(2, prismarine.attributeAmount("orientation"));
+        assertEquals(3, prismarine.attributeAmount("space"));
     }
 
     @Test
@@ -122,22 +122,20 @@ class MathModKubeJSTest {
 
         RuneMaterialDefinition vitalSalt = material(api, "vital_salt");
         assertTrue(vitalSalt.consumed());
-        assertEquals(3, vitalSalt.attributeAmount("restoration"));
-        assertEquals(1, vitalSalt.attributeAmount("vitality"));
+        assertEquals(4, vitalSalt.attributeAmount("vitality"));
 
         RuneMaterialDefinition noctilucentLens = material(api, "noctilucent_lens");
         assertFalse(noctilucentLens.consumed());
-        assertEquals(3, noctilucentLens.attributeAmount("sight"));
+        assertEquals(3, noctilucentLens.attributeAmount("information"));
 
         RuneMaterialDefinition bindingResin = material(api, "binding_resin");
         assertTrue(bindingResin.consumed());
-        assertEquals(3, bindingResin.attributeAmount("binding"));
-        assertEquals(2, bindingResin.attributeAmount("soul"));
+        assertEquals(4, bindingResin.attributeAmount("stability"));
+        assertEquals(2, bindingResin.attributeAmount("vitality"));
 
         RuneMaterialDefinition homuncularMatrix = material(api, "homuncular_matrix");
         assertFalse(homuncularMatrix.consumed());
-        assertEquals(3, homuncularMatrix.attributeAmount("infusion"));
-        assertEquals(3, homuncularMatrix.attributeAmount("vitality"));
+        assertEquals(6, homuncularMatrix.attributeAmount("vitality"));
         assertEquals(2, homuncularMatrix.attributeAmount("stability"));
     }
 
@@ -148,14 +146,12 @@ class MathModKubeJSTest {
         RuneMaterialDefinition ink = material(api, "axiomatic_ink");
         assertEquals(4, ink.tier());
         assertTrue(ink.consumed());
-        assertEquals(3, ink.attributeAmount("metamagic"));
-        assertEquals(3, ink.attributeAmount("economy"));
+        assertEquals(6, ink.attributeAmount("stability"));
 
         RuneMaterialDefinition seal = material(api, "recursive_seal");
         assertEquals(4, seal.tier());
         assertFalse(seal.consumed());
-        assertEquals(3, seal.attributeAmount("metamagic"));
-        assertEquals(3, seal.attributeAmount("conservation"));
+        assertEquals(8, seal.attributeAmount("stability"));
     }
 
     @Test

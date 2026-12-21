@@ -16,13 +16,13 @@ disagree, the P9 policy controls new effects.
 | Rune | Inputs | Output | Default evidence |
 | --- | --- | --- | --- |
 | `player_as_entity_list` | `player` | `entity_list` | none |
-| `heal_entities_plan` | `entities`, `amount` | `effect_plan` | restoration 2 |
-| `speed_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | haste 2 |
-| `invisibility_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | concealment 2 |
-| `night_vision_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | sight 2 |
-| `wither_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | decay 2 |
-| `soul_bind_entities_plan` | `entities`, `anchor`, `duration` | `effect_plan` | binding 2, soul 1 |
-| `vital_infusion_plan` | `entities`, `duration`, `level` | `effect_plan` | infusion 2, vitality 2 |
+| `heal_entities_plan` | `entities`, `amount` | `effect_plan` | vitality 2 |
+| `speed_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | energy 2 |
+| `invisibility_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | vitality 2 |
+| `night_vision_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | information 2 |
+| `wither_entities_plan` | `entities`, `duration`, `level` | `effect_plan` | vitality 2 |
+| `soul_bind_entities_plan` | `entities`, `anchor`, `duration` | `effect_plan` | stability 2, vitality 1 |
+| `vital_infusion_plan` | `entities`, `duration`, `level` | `effect_plan` | vitality 4 |
 | `combine_effect_plans` | `first`, `second` | `effect_plan` | none |
 
 `combine_effect_plans` is composition, not execution. Composite plans still have one explicit effect boundary.
@@ -42,13 +42,13 @@ disagree, the P9 policy controls new effects.
 
 | Material id | Item | Role | Attributes | Budget | Tier |
 | --- | --- | --- | --- | --- | --- |
-| `vital_salt` | `mathmod:vital_salt` | consumed | restoration 3, vitality 1 | 4 | 2 |
-| `mercurial_draught` | `mathmod:mercurial_draught` | consumed | haste 3, transmutation 1 | 4 | 2 |
-| `umbral_powder` | `mathmod:umbral_powder` | consumed | concealment 3, decay 1 | 4 | 2 |
-| `noctilucent_lens` | `mathmod:noctilucent_lens` | catalyst | sight 3, precision 1 | 4 | 2 |
-| `grave_salt` | `mathmod:grave_salt` | consumed | decay 3, soul 1 | 4 | 2 |
-| `binding_resin` | `mathmod:binding_resin` | consumed | binding 3, soul 2, stability 1 | 6 | 3 |
-| `homuncular_matrix` | `mathmod:homuncular_matrix` | catalyst | infusion 3, vitality 3, stability 2 | 8 | 3 |
+| `vital_salt` | `mathmod:vital_salt` | consumed | vitality 4 | 4 | 2 |
+| `mercurial_draught` | `mathmod:mercurial_draught` | consumed | energy 4 | 4 | 2 |
+| `umbral_powder` | `mathmod:umbral_powder` | consumed | vitality 4 | 4 | 2 |
+| `noctilucent_lens` | `mathmod:noctilucent_lens` | catalyst | information 3, precision 1 | 4 | 2 |
+| `grave_salt` | `mathmod:grave_salt` | consumed | vitality 4 | 4 | 2 |
+| `binding_resin` | `mathmod:binding_resin` | consumed | stability 4, vitality 2 | 6 | 3 |
+| `homuncular_matrix` | `mathmod:homuncular_matrix` | catalyst | vitality 6, stability 2 | 8 | 3 |
 
 The recipes encode correspondences recognizable from Minecraft ingredients: glistering melon and sugar for restoration, redstone and iron for acceleration, fermentation and ink for concealment, golden carrot and prismarine for sight, and soul sand for decay or binding. They are pack-editable defaults rather than universal lore.
 

@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Attributes",
-      "text": "The first attributes are motion, force, precision, spatial, information, arcane, mechanical, and stability.$(br2)Examples: push_self needs motion, raycast needs precision, target queries need information, and blink needs spatial."
+      "text": "Every attribute is one of 8 quantities: Energy, Inertia, Space, Duration, Information, Precision, Stability, and Vitality.$(br2)Examples: push_self needs Energy, raycast needs Precision, target queries need Information, and blink needs Space."
     },
     {
       "type": "patchouli:text",

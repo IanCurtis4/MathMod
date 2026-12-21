@@ -1,11 +1,21 @@
 package com.mathmod.runes;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
+/**
+ * A typed rune and what it demands.
+ *
+ * <p>{@code attributeRequirements} is in canonical quantities and is what costs use.
+ * {@code declaredAttributeNames} keeps the names given to the builder, only so recommendations can
+ * break ties towards a material of the same flavour; it never pays or blocks anything.
+ */
 public record RuneDefinition(
         String id,
         List<RuneInput> inputs,
@@ -17,7 +27,9 @@ public record RuneDefinition(
         RunePurity purity,
         String executorKey,
         Map<String, String> params,
-        boolean enabled
+        boolean enabled,
+        Set<RuneAspect> aspects,
+        Set<String> declaredAttributeNames
 ) {
     public RuneDefinition {
         if (id == null || id.isBlank()) {
@@ -38,9 +50,11 @@ public record RuneDefinition(
         id = id.trim();
         inputs = List.copyOf(inputs);
         materialRequirements = List.copyOf(materialRequirements);
-        attributeRequirements = List.copyOf(attributeRequirements);
+        attributeRequirements = ProgramQuantities.merge(attributeRequirements);
         executorKey = executorKey == null ? "" : executorKey.trim();
         params = Map.copyOf(params);
+        aspects = RuneAspect.orderedCopy(aspects);
+        declaredAttributeNames = Set.copyOf(declaredAttributeNames);
     }
 
     public Optional<RuneInput> input(String name) {
@@ -50,39 +64,39 @@ public record RuneDefinition(
     }
 
     public RuneDefinition withEnabled(boolean nextEnabled) {
-        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, nextEnabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, nextEnabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withBudgetCost(int nextBudgetCost) {
-        return new RuneDefinition(id, inputs, outputType, nextBudgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, nextBudgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withTier(RuneTier nextTier) {
-        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, nextTier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, nextTier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withPurity(RunePurity nextPurity) {
-        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, nextPurity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, nextPurity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withMaterialRequirement(MaterialRequirement requirement) {
         List<MaterialRequirement> nextRequirements = new ArrayList<>(materialRequirements);
         nextRequirements.add(requirement);
-        return new RuneDefinition(id, inputs, outputType, budgetCost, nextRequirements, attributeRequirements, tier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, nextRequirements, attributeRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withoutMaterialRequirements() {
-        return new RuneDefinition(id, inputs, outputType, budgetCost, List.of(), attributeRequirements, tier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, List.of(), attributeRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withAttributeRequirement(AttributeRequirement requirement) {
         List<AttributeRequirement> nextRequirements = new ArrayList<>(attributeRequirements);
         nextRequirements.add(requirement);
-        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, nextRequirements, tier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, nextRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
     }
 
     public RuneDefinition withoutAttributeRequirements() {
-        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, List.of(), tier, purity, executorKey, params, enabled);
+        return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, List.of(), tier, purity, executorKey, params, enabled, aspects, Set.of());
     }
 
     public static Builder builder(String id) {
@@ -95,6 +109,8 @@ public record RuneDefinition(
         private final List<MaterialRequirement> materialRequirements = new ArrayList<>();
         private final List<AttributeRequirement> attributeRequirements = new ArrayList<>();
         private final Map<String, String> params = new LinkedHashMap<>();
+        private final Set<String> declaredAttributeNames = new HashSet<>();
+        private final Set<RuneAspect> aspects = EnumSet.noneOf(RuneAspect.class);
         private RuneType outputType = RuneType.UNIT;
         private int budgetCost;
         private RuneTier tier = RuneTier.FUNDAMENTAL;
@@ -151,6 +167,12 @@ public record RuneDefinition(
 
         public Builder attribute(String attribute, int amount) {
             attributeRequirements.add(new AttributeRequirement(attribute, amount));
+            declaredAttributeNames.add(attribute.trim());
+            return this;
+        }
+
+        public Builder aspect(RuneAspect aspect) {
+            aspects.add(aspect);
             return this;
         }
 
@@ -176,7 +198,7 @@ public record RuneDefinition(
             if (purity == null) {
                 throw new IllegalStateException("Rune '" + id + "' must declare its purity (PURE, OBSERVATION or EFFECT)");
             }
-            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled);
+            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
         }
     }
 }

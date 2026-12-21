@@ -1,7 +1,8 @@
 package com.mathmod.program;
 
+import com.mathmod.runes.ProgramQuantities;
+
 import java.util.Locale;
-import java.util.Set;
 
 /**
  * MR-04: the four questions every cost line answers.
@@ -21,22 +22,13 @@ public enum CostAxis {
     MAGNITUDE,
     PRECISION;
 
-    private static final Set<String> WORK_ATTRIBUTES = Set.of("information", "sight", "resonance");
-    private static final Set<String> PRECISION_ATTRIBUTES = Set.of("precision");
-
-    /**
-     * Axis of a legacy attribute id. Until the 8 quantities land (MR-06), attributes that are
-     * neither information-like nor precision count as magnitude.
-     */
+    /** Axis of a quantity (or legacy alias). Anything but information and precision is magnitude. */
     public static CostAxis forAttribute(String attribute) {
-        String key = attribute == null ? "" : attribute.trim().toLowerCase(Locale.ROOT);
-        if (WORK_ATTRIBUTES.contains(key)) {
-            return WORK;
-        }
-        if (PRECISION_ATTRIBUTES.contains(key)) {
-            return PRECISION;
-        }
-        return MAGNITUDE;
+        return switch (ProgramQuantities.canonical(attribute)) {
+            case ProgramQuantities.INFORMATION -> WORK;
+            case ProgramQuantities.PRECISION -> PRECISION;
+            default -> MAGNITUDE;
+        };
     }
 
     public String translationKey() {

@@ -160,20 +160,24 @@ class AssetCoverageTest {
     }
 
     @Test
-    void everyBuiltInResourceAttributeHasBilingualPresentation() {
+    void everyQuantityAndAspectHasBilingualPresentation() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");
         RuneRegistry registry = new RuneRegistry();
         BuiltInRunes.registerAll(registry);
         KubeJsRuneRegistrationApi api = new KubeJsRuneRegistrationApi(registry);
-        Set<String> attributes = new LinkedHashSet<>();
+        Set<String> attributes = new LinkedHashSet<>(com.mathmod.runes.ProgramQuantities.canonicalIds());
 
         registry.definitions().forEach(definition -> definition.attributeRequirements()
                 .forEach(requirement -> attributes.add(requirement.attribute())));
         api.materials().forEach(material -> attributes.addAll(material.attributes().keySet()));
 
-        for (String attribute : attributes) {
-            String key = ProgramAttributes.translationKey(attribute);
+        Set<String> keys = new LinkedHashSet<>();
+        attributes.forEach(attribute -> keys.add(ProgramAttributes.translationKey(attribute)));
+        for (com.mathmod.runes.RuneAspect aspect : com.mathmod.runes.RuneAspect.values()) {
+            keys.add(aspect.translationKey());
+        }
+        for (String key : keys) {
             assertTrue(english.has(key), "Missing English " + key);
             assertTrue(portuguese.has(key), "Missing PT-BR " + key);
             assertFalse(english.get(key).getAsString().isBlank(), "Blank English " + key);

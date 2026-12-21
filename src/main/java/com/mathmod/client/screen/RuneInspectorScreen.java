@@ -1,5 +1,7 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.runes.AttributeRequirement;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.program.ProgramSurface;
 import com.mathmod.program.ScopedFunctionalProjection;
 import net.minecraft.client.gui.GuiGraphics;
@@ -249,7 +251,9 @@ public final class RuneInspectorScreen extends Screen {
             lines.add(Component.translatable("screen.mathmod.rune_inspector.materials", String.join(", ", node.materials())));
         }
         if (!node.attributes().isEmpty()) {
-            lines.add(Component.translatable("screen.mathmod.rune_inspector.attributes", String.join(", ", node.attributes())));
+            lines.add(Component.translatable("screen.mathmod.rune_inspector.attributes",
+                    ProgramMessageComponents.attributes(node.attributes().stream().collect(java.util.stream.Collectors.toMap(
+                            AttributeRequirement::attribute, AttributeRequirement::amount, Integer::sum, java.util.LinkedHashMap::new)))));
         }
         int row = projectionBottom + 5;
         for (Component line : lines) {

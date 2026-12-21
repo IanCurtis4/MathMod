@@ -5,6 +5,7 @@ import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.ProgramValidator;
 import com.mathmod.runes.RuneTier;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +16,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public final class ProgramResources {
     private ProgramResources() {
@@ -80,10 +83,45 @@ public final class ProgramResources {
         return recommendedFor(graph, MathModRuneBootstrap.registry(), materials());
     }
 
+    /**
+     * Deterministic preparation for a proof. Materials from other mods may not be installed, so
+     * they are considered only when Minecraft and MathMod materials cannot cover the proof.
+     */
     static List<ResourceSelection> recommendedFor(
             ProgramGraph graph,
             com.mathmod.runes.RuneRegistry runes,
             List<RuneMaterialDefinition> materials
+    ) {
+        List<RuneMaterialDefinition> nativeMaterials = materials.stream()
+                .filter(ProgramResources::isNativeMaterial)
+                .toList();
+        Recommendation preferred = recommend(graph, runes, materials, nativeMaterials);
+        return preferred.complete()
+                ? preferred.selections()
+                : recommend(graph, runes, materials, materials).selections();
+    }
+
+    /** Whether some alternative of the selector is an item or tag of Minecraft or MathMod. */
+    static boolean isNativeMaterial(RuneMaterialDefinition material) {
+        for (String token : material.itemOrTag().split(",")) {
+            String id = token.trim();
+            id = id.startsWith("#") ? id.substring(1) : id;
+            if (id.startsWith("minecraft:") || id.startsWith("mathmod:")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private record Recommendation(List<ResourceSelection> selections, boolean complete) {
+    }
+
+    /** {@code materials} resolves fixed items; only {@code allowed} materials may be added. */
+    private static Recommendation recommend(
+            ProgramGraph graph,
+            com.mathmod.runes.RuneRegistry runes,
+            List<RuneMaterialDefinition> materials,
+            List<RuneMaterialDefinition> allowed
     ) {
         Map<String, Integer> selected = new LinkedHashMap<>();
         Map<String, Integer> providedAttributes = new LinkedHashMap<>();
@@ -109,7 +147,11 @@ public final class ProgramResources {
         int missingBudget = Math.max(0, budgetUsed - graph.budgetLimit() - budgetBonus);
         Map<String, Integer> missingAttributes = missingAttributes(requiredAttributes, providedAttributes);
 
-        List<RuneMaterialDefinition> candidates = materials.stream()
+        Set<String> declaredNames = graph.nodes().stream()
+                .flatMap(node -> runes.find(node.runeId()).stream())
+                .flatMap(definition -> definition.declaredAttributeNames().stream())
+                .collect(Collectors.toSet());
+        List<RuneMaterialDefinition> candidates = allowed.stream()
                 .sorted(Comparator
                         .comparingInt(RuneMaterialDefinition::tier)
                         .thenComparingInt(RuneMaterialDefinition::budgetBonus)
@@ -141,6 +183,7 @@ public final class ProgramResources {
                                     requiredAttributes,
                                     needsBudgetContribution
                             ))
+                            .thenComparing(material -> sharesDeclaredName(material, declaredNames, currentMissingAttributes))
                             .thenComparingInt(material -> -material.tier())
                             .thenComparingInt(material -> -material.budgetBonus())
                             .thenComparing(RuneMaterialDefinition::id, Comparator.reverseOrder()))
@@ -159,7 +202,21 @@ public final class ProgramResources {
             missingBudget = Math.max(0, budgetUsed - graph.budgetLimit() - budgetBonus);
         }
 
-        return selections(selected);
+        return new Recommendation(
+                selections(selected),
+                missingAttributes.isEmpty() && missingBudget == 0 && providedTier >= requiredTier
+        );
+    }
+
+    /** Tie-break only: the material was declared with the same name as a still missing demand. */
+    private static boolean sharesDeclaredName(
+            RuneMaterialDefinition material,
+            Set<String> declaredNames,
+            Map<String, Integer> missingAttributes
+    ) {
+        return material.declaredAttributes().keySet().stream()
+                .anyMatch(name -> declaredNames.contains(name)
+                        && missingAttributes.containsKey(ProgramQuantities.canonical(name)));
     }
 
     public static Optional<RuneMaterialDefinition> materialForSelector(String selector) {

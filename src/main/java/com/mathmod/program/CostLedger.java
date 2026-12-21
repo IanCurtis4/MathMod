@@ -4,6 +4,7 @@ import com.mathmod.runes.MaterialRequirement;
 import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 
@@ -60,7 +61,7 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
             }
             int surcharge = surcharges.getOrDefault(node.id(), 0);
             if (surcharge > 0) {
-                lines.add(new CostLedgerLine(CostAxis.PRECISION, node.id(), node.runeId(), "precision",
+                lines.add(new CostLedgerLine(CostAxis.PRECISION, node.id(), node.runeId(), ProgramQuantities.PRECISION,
                         surcharge, CostLedgerLine.PRECISION_SURCHARGE));
             }
         }

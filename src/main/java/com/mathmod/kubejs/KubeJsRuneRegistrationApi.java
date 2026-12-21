@@ -85,6 +85,7 @@ public final class KubeJsRuneRegistrationApi {
                                     + "' has no built-in purity to inherit"));
             builder.purity(inherited);
         }
+        runeRegistry.builtInExecutorAspects(builder.declaredExecutorKey()).forEach(builder::aspect);
         return runeRegistry.registerOrReplace(builder.build());
     }
 

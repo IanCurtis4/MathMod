@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Atributos",
-      "text": "Os primeiros atributos são motion, force, precision, spatial, information, arcane, mechanical e stability.$(br2)Exemplos: push_self exige motion, raycast exige precision, consultas de alvo exigem information e blink exige spatial."
+      "text": "Todo atributo é uma de 8 grandezas: Energia, Inércia, Espaço, Duração, Informação, Precisão, Estabilidade e Vitalidade.$(br2)Exemplos: push_self exige Energia, raycast exige Precisão, consultas de alvo exigem Informação e blink exige Espaço."
     },
     {
       "type": "patchouli:text",

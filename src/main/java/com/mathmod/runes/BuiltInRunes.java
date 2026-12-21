@@ -447,6 +447,7 @@ public final class BuiltInRunes {
         registry.register(RuneDefinition.builder("mathmod:launch_construct")
                 .input("body", RuneType.CONSTRUCT_BODY).input("origin", RuneType.VEC3).input("velocity", RuneType.VEC3)
                 .output(RuneType.UNIT).budgetCost(7).attribute("motion", 2).attribute("spatial", 2)
+                .aspect(RuneAspect.KINETIC)
                 .executorKey("launch_construct").purity(RunePurity.EFFECT)
                 .build());
 
@@ -493,6 +494,7 @@ public final class BuiltInRunes {
                 .budgetCost(7)
                 .material("minecraft:ender_pearl", 1)
                 .attribute("spatial", 2)
+                .aspect(RuneAspect.SPATIAL)
                 .executorKey("blink_self_to_hit")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -503,6 +505,7 @@ public final class BuiltInRunes {
                 .output(RuneType.UNIT)
                 .budgetCost(5)
                 .attribute("motion", 1)
+                .aspect(RuneAspect.KINETIC)
                 .executorKey("push_self")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -536,6 +539,7 @@ public final class BuiltInRunes {
                 .output(RuneType.UNIT)
                 .budgetCost(6)
                 .attribute("force", 1)
+                .aspect(RuneAspect.KINETIC)
                 .executorKey("pulse_nearby_entities")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -710,6 +714,7 @@ public final class BuiltInRunes {
                 .budgetCost(5)
                 .material("minecraft:amethyst_shard", 1)
                 .attribute("force", 2)
+                .aspect(RuneAspect.KINETIC)
                 .executorKey("push_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -728,6 +733,7 @@ public final class BuiltInRunes {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(6)
                 .attribute("restoration", 2)
+                .aspect(RuneAspect.VITAL)
                 .executorKey("heal_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -738,6 +744,7 @@ public final class BuiltInRunes {
                 .budgetCost(6)
                 .material("mathmod:vital_salt", 1)
                 .attribute("restoration", 2)
+                .aspect(RuneAspect.VITAL)
                 .executorKey("cleanse_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -752,6 +759,7 @@ public final class BuiltInRunes {
                 .material("mathmod:homuncular_matrix", 1)
                 .attribute("vitality", 3)
                 .attribute("stability", 2)
+                .aspect(RuneAspect.VITAL)
                 .executorKey("resistance_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -766,6 +774,7 @@ public final class BuiltInRunes {
                 .material("mathmod:homuncular_matrix", 1)
                 .attribute("vitality", 4)
                 .attribute("stability", 2)
+                .aspect(RuneAspect.VITAL)
                 .executorKey("absorption_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -777,6 +786,7 @@ public final class BuiltInRunes {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(5)
                 .attribute("haste", 2)
+                .aspect(RuneAspect.KINETIC)
                 .executorKey("speed_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -788,6 +798,7 @@ public final class BuiltInRunes {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(7)
                 .attribute("concealment", 2)
+                .aspect(RuneAspect.UMBRAL)
                 .executorKey("invisibility_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -799,6 +810,7 @@ public final class BuiltInRunes {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(5)
                 .attribute("sight", 2)
+                .aspect(RuneAspect.SENSORY)
                 .executorKey("night_vision_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -810,6 +822,7 @@ public final class BuiltInRunes {
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(8)
                 .attribute("decay", 2)
+                .aspect(RuneAspect.UMBRAL)
                 .executorKey("wither_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -822,6 +835,7 @@ public final class BuiltInRunes {
                 .budgetCost(9)
                 .attribute("binding", 2)
                 .attribute("soul", 1)
+                .aspect(RuneAspect.UMBRAL)
                 .executorKey("soul_bind_entities_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -834,6 +848,7 @@ public final class BuiltInRunes {
                 .budgetCost(9)
                 .attribute("infusion", 2)
                 .attribute("vitality", 2)
+                .aspect(RuneAspect.VITAL)
                 .executorKey("vital_infusion_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -846,6 +861,7 @@ public final class BuiltInRunes {
                 .budgetCost(10)
                 .attribute("metamagic", 4)
                 .attribute("economy", 4)
+                .aspect(RuneAspect.METAMAGIC)
                 .executorKey("parsimony_plan")
                 .purity(RunePurity.EFFECT)
                 .build());
@@ -858,6 +874,7 @@ public final class BuiltInRunes {
                 .budgetCost(10)
                 .attribute("metamagic", 4)
                 .attribute("conservation", 4)
+                .aspect(RuneAspect.METAMAGIC)
                 .executorKey("conservation_plan")
                 .purity(RunePurity.EFFECT)
                 .build());

@@ -651,7 +651,7 @@ public final class UiPreviewHarness {
         if (PREVIEW.equalsIgnoreCase("cast-missing-attribute")) {
             Component expected = Component.translatable(
                     "item.mathmod.programmed_talisman.execute_missing_attributes",
-                    ProgramMessageComponents.attributes(Map.of("motion", 1))
+                    ProgramMessageComponents.attributes(Map.of("energy", 1))
             );
             Component actual = overlayMessage(minecraft);
             if (actual == null || !actual.getString().equals(expected.getString())) {
@@ -2437,7 +2437,7 @@ public final class UiPreviewHarness {
                     && (!alchemicalVitalInfusionJourney()
                     || minecraft.player.getInventory().countItem(ModItems.VITAL_SALT.get()) == 0)
                     && (!metamagicParsimonyJourney()
-                    || minecraft.player.getInventory().countItem(ModItems.AXIOMATIC_INK.get()) == 1)
+                    || minecraft.player.getInventory().countItem(ModItems.AXIOMATIC_INK.get()) == 2)
                     && (!metamagicConservationJourney()
                     || minecraft.player.getInventory().countItem(ModItems.RECURSIVE_SEAL.get()) == 2)
                     && firstSpellStepTicks >= 6) {
@@ -2835,6 +2835,10 @@ public final class UiPreviewHarness {
             int sealsBefore = serverPlayer.getInventory().countItem(ModItems.RECURSIVE_SEAL.get());
             double maxHealthBefore = serverPlayer.getMaxHealth();
             Vec3 movementBefore = serverPlayer.getDeltaMovement();
+            if (metamagicParsimonyJourney()) {
+                // One Recursive Seal also covers Stability 8; this journey checks the consumed witness.
+                ProgramResources.set(talisman, List.of(new ResourceSelection("axiomatic_ink", 2)));
+            }
             var costPlan = PlayerProgramCosts.planFor(
                     serverPlayer,
                     firstSpellJourneyGraph(),
@@ -2871,15 +2875,14 @@ public final class UiPreviewHarness {
                     firstSpellFailure = "Normal talisman use did not apply Parsimony";
                     return;
                 }
-                serverPlayer.getInventory().add(new ItemStack(ModItems.AXIOMATIC_INK.get(), 1));
+                serverPlayer.getInventory().add(new ItemStack(ModItems.AXIOMATIC_INK.get(), 2));
                 var nextPlan = PlayerProgramCosts.planFor(
                         serverPlayer,
                         ProgramPresets.axiomOfParsimony(),
-                        List.of(new ResourceSelection("axiomatic_ink", 1))
+                        List.of(new ResourceSelection("axiomatic_ink", 2))
                 );
                 if (!nextPlan.success()
-                        || nextPlan.attributeRequirements().getOrDefault("metamagic", 0) != 3
-                        || nextPlan.attributeRequirements().getOrDefault("economy", 0) != 3) {
+                        || nextPlan.attributeRequirements().getOrDefault("stability", 0) != 7) {
                     firstSpellFailure = "Active Parsimony did not discount the following cast";
                     return;
                 }

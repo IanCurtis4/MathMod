@@ -1,11 +1,13 @@
 package com.mathmod.program;
 
+import com.mathmod.runes.ProgramQuantities;
+
 public final class ProgramAttributes {
     private ProgramAttributes() {
     }
 
     public static String translationKey(String attribute) {
-        return "attribute.mathmod." + attribute;
+        return "attribute.mathmod." + ProgramQuantities.canonical(attribute);
     }
 
     public static String fallbackLabel(String attribute) {

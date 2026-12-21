@@ -45,8 +45,8 @@ Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste 
 
 - [x] **E1.1** MR-01 e MR-02 (pureza explícita, aviso de saturação). Feito em 20/12/2026: 539 testes e 60 GameTests passando. O analisador achou 4 teoremas cortados em silêncio (life_centroid, hostile_lift, vector_wave, horizon_ward), alinhados a limite 8 / raio 8.
 - [x] **E1.2** Livro-Razão com os 4 eixos (complexidade, trabalho, magnitude, precisão), cada linha com origem. Feito em 20/12/2026: modelo `CostLedger` que explica o custo atual sem mudar valores, seção na tela de recursos, modificadores de metamagia listados à parte; 543 testes e 60 GameTests passando.
-- [ ] **E1.3** 8 grandezas com os 31 atributos antigos como aliases (decidido em 06/12).
-- [ ] **E1.4** **Tags de aspecto** em runas e planos de efeito (`aquático`, `ígneo`, `vital`, `espacial`, `sombrio`…). São o que permite a E3 dizer "magia de água não funciona no Nether" sem lista fixa de runas.
+- [x] **E1.3** 8 grandezas com os atributos antigos como apelidos (decidido em 06/12). Feito em 21/12/2026: `ProgramQuantities`; 557 testes e 60 GameTests passando; impacto em `docs/E1_3_QUANTITIES_IMPACT.md`.
+- [x] **E1.4** **Tags de aspecto** em runas e planos de efeito (`aquático`, `ígneo`, `vital`, `espacial`, `sombrio`…). São o que permite a E3 dizer "magia de água não funciona no Nether" sem lista fixa de runas. Feito em 21/12/2026: `RuneAspect` por runa e por prova, `aspect(id)` no KubeJS, ainda sem efeito na execução.
 - [x] **E1.5** Linha reservada para modificadores de lugar: `CostLedgerModifier` com os tipos `dimension`, `structure` e `pedestal` reservados (20/12/2026).
 - **Aceite:** toda prova mostra o Livro-Razão linha a linha; GameTests de custo dos 34 teoremas atualizados.
 
@@ -60,6 +60,7 @@ Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste 
 - [ ] **E2.6** **B6** Receita da Mesa de Demonstração sem Tinta Axiomática (madeira, livro, giz, lápis-lazúli).
 - [ ] **E2.7** MR-05: custo por magnitude (impulso, alvos, cura, duração × nível) aplicado aos 34 teoremas.
 - [ ] **E2.8** Tabela antes/depois publicada (ponto de partida: análise §6.3) e aviso na UI para talismãs inscritos cujo custo mudou.
+- [ ] **E2.9** Selo Recursivo não consumido paga a Parcimônia sozinho desde a fusão das grandezas (antes: 2 Tintas Axiomáticas). Rever junto com B2 e B3.
 - **Aceite:** nenhum teorema com custo zero por cast; nenhum spam sem limite; GameTests cobrindo cooldown, durabilidade e não renovação.
 
 ## E3 — Constantes dimensionais (novo, pedido do autor)

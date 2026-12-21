@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.runes.ProgramQuantities;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -85,10 +86,13 @@ public final class ProgramMessageComponents {
     }
 
     public static Component attribute(String attribute) {
-        return Component.translatableWithFallback(
+        Component label = Component.translatableWithFallback(
                 ProgramAttributes.translationKey(attribute),
                 ProgramAttributes.fallbackLabel(attribute)
         );
+        return ProgramQuantities.isCanonical(ProgramQuantities.canonical(attribute))
+                ? label
+                : Component.translatable("screen.mathmod.pack_attribute", label);
     }
 
     private static Component selector(String selector) {

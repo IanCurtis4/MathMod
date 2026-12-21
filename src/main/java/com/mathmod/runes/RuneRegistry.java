@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 
 public final class RuneRegistry {
@@ -66,6 +67,15 @@ public final class RuneRegistry {
      * Pack runes reuse trusted executors, so they inherit that declaration.
      */
     public synchronized Optional<RunePurity> builtInExecutorPurity(String executorKey) {
+        return builtInExecutorOwner(executorKey).map(RuneDefinition::purity);
+    }
+
+    /** Aspects of the built-in rune that owns a trusted executor key; pack runes inherit them. */
+    public synchronized Set<RuneAspect> builtInExecutorAspects(String executorKey) {
+        return builtInExecutorOwner(executorKey).map(RuneDefinition::aspects).orElse(Set.of());
+    }
+
+    private Optional<RuneDefinition> builtInExecutorOwner(String executorKey) {
         if (executorKey == null || executorKey.isBlank()) {
             return Optional.empty();
         }
@@ -73,7 +83,6 @@ public final class RuneRegistry {
         return definitions.values().stream()
                 .filter(definition -> definition.id().startsWith("mathmod:"))
                 .filter(definition -> definition.executorKey().equals(key))
-                .map(RuneDefinition::purity)
                 .findFirst();
     }
 

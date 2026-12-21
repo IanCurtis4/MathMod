@@ -25,10 +25,10 @@ const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')
 MathMod.material('allthemodium', 'allthemodium:allthemodium_ingot', 24, 4)
 MathMod.material('source_gem', '#forge:gems/source', 8, 2)
 MathMod.setMaterialTranslationKey('source_gem', 'material.example.source_gem')
-MathMod.addMaterialAttribute('source_gem', 'arcane', 3)
+MathMod.addMaterialAttribute('source_gem', 'stability', 3)
 
 MathMod.setRuneBudget('mathmod:push_self', 8)
-MathMod.addRuneAttributeRequirement('mathmod:push_self', 'motion', 2)
+MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 2)
 MathMod.addRuneMaterialRequirement('mathmod:push_self', '#forge:gems/diamond', 2)
 MathMod.clearRuneMaterialRequirements('mathmod:blink_self_to_hit')
 MathMod.disableRune('mathmod:raycast_block')
@@ -82,11 +82,41 @@ In the Resources GUI, a material backed by one exact registered item uses that i
 
 ## Resource Attributes
 
-Attributes are stable balance ids shared by rune requirements and material contributions. Built-in ids are `arcane`, `continuity`, `force`, `information`, `mechanical`, `motion`, `orientation`, `precision`, `resonance`, `spatial`, `stability`, and `symmetry`.
+Requirements and material contributions are measured in 8 quantities. Use these ids in new scripts. The older attribute names are still accepted as aliases:
 
-Advanced-mathematics defaults add four specialist mappings: quartz is a retained resonance/precision catalyst, copper is a consumed continuity witness, lapis lazuli is a retained symmetry catalyst, and prismarine crystals are a retained orientation catalyst. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
+| Quantity | Accepted older names |
+| --- | --- |
+| `energy` | `force`, `motion`, `haste`, `transmutation` |
+| `inertia` | `mechanical` |
+| `space` | `spatial`, `orientation`, `symmetry` |
+| `duration` | `continuity` |
+| `information` | `sight`, `resonance` |
+| `precision` | none |
+| `stability` | `binding`, `conservation`, `economy`, `metamagic`, `arcane` |
+| `vitality` | `restoration`, `infusion`, `decay`, `soul`, `concealment` |
 
-Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`. MathMod provides EN/PT-BR translations for every built-in id. A pack-defined attribute without a translation receives a readable id-derived fallback, so `ancient_entropy` appears as `Ancient Entropy` instead of raw snake case. A resource pack may define the matching translation key when it needs localized or setting-specific terminology.
+Aliases are read when a script declares them, and names that share a quantity are added together: a material with `restoration` 3 and `vitality` 1 contributes `vitality` 4. Calling `addMaterialAttribute` again with the same name still replaces that name's amount. Built-in materials are declared with the older names, so `addMaterialAttribute('ender_pearl', 'spatial', 5)` replaces the pearl's 3, while `'space'` adds to it.
+
+A name outside this table does not fail. It stays a pack attribute that only matches the same name, counts as magnitude in the Cost Ledger, and is labelled `(pack)` on screen so it is not mistaken for a quantity.
+
+Advanced-mathematics defaults add four specialist mappings: quartz is a retained information/precision catalyst, copper is a consumed duration witness, and lapis lazuli and prismarine crystals are retained space catalysts. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
+
+Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`. MathMod provides EN/PT-BR translations for the 8 quantities. A pack-defined attribute without a translation receives a readable id-derived fallback, so `ancient_entropy` appears as `Ancient Entropy` instead of raw snake case. A resource pack may define the matching translation key when it needs localized or setting-specific terminology.
+
+## Rune Aspects
+
+An aspect says what kind of magic a rune is, separately from what it costs. The known ids are `aquatic`, `igneous`, `vital`, `spatial`, `umbral`, `kinetic`, `sensory`, and `metamagic`. No built-in rune uses `aquatic` or `igneous` yet.
+
+```js
+MathMod.rune('pack:tide_mark')
+  .input('position', 'vec3')
+  .output('unit')
+  .executorKey('debug_marker')
+  .aspect('aquatic')
+  .register()
+```
+
+Call `aspect(id)` once per aspect. An unknown id throws while the startup script loads, naming the rune and the known ids. A pack rune also inherits the aspects of the built-in rune that owns its `executorKey`, as it does purity, so a rune that runs `heal_entities_plan` is always `vital`. Aspects have no effect on casting yet; dimensional profiles will use them.
 
 ## API
 
@@ -103,7 +133,7 @@ Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`.
 - `setAnchorSacrifice(selector, count, radius)`: configures the sacrifice selector used by built-in sacrifice anchor presets.
 - `setOfferingSparkDrop(itemId, count)`: configures the item conjured by the Offering Spark preset.
 - `setWardingPulse(radius, strength)`: configures the non-player entity push preset.
-- `rune(id)`: starts a chainable rune definition builder. Pack runes cannot declare purity: they inherit the purity (pure, observation or effect) declared by the built-in rune that owns the same executor key. A rune whose executor has no built-in owner is rejected at load time (MR-01).
+- `rune(id)`: starts a chainable rune definition builder. Its `aspect(id)` method declares a known aspect. Pack runes cannot declare purity: they inherit the purity (pure, observation or effect) declared by the built-in rune that owns the same executor key. A rune whose executor has no built-in owner is rejected at load time (MR-01).
 - `epiphany(id)`: starts a declarative epiphany builder.
 - `discovery(id)`: starts a declarative discovery-grant builder.
 - `knowledgeAlias(kind, alias, target)`: registers a migration alias for one
@@ -186,15 +216,15 @@ MathMod registers these defaults through the same material API available to pack
 
 | Id | Selector | Consumed | Attributes |
 | --- | --- | --- | --- |
-| `vital_salt` | `mathmod:vital_salt` | yes | restoration 3, vitality 1 |
-| `mercurial_draught` | `mathmod:mercurial_draught` | yes | haste 3, transmutation 1 |
-| `umbral_powder` | `mathmod:umbral_powder` | yes | concealment 3, decay 1 |
-| `noctilucent_lens` | `mathmod:noctilucent_lens` | no | sight 3, precision 1 |
-| `grave_salt` | `mathmod:grave_salt` | yes | decay 3, soul 1 |
-| `binding_resin` | `mathmod:binding_resin` | yes | binding 3, soul 2, stability 1 |
-| `homuncular_matrix` | `mathmod:homuncular_matrix` | no | infusion 3, vitality 3, stability 2 |
-| `axiomatic_ink` | `mathmod:axiomatic_ink` | yes | metamagic 3, economy 3 |
-| `recursive_seal` | `mathmod:recursive_seal` | no | metamagic 3, conservation 3, stability 2 |
+| `vital_salt` | `mathmod:vital_salt` | yes | vitality 4 |
+| `mercurial_draught` | `mathmod:mercurial_draught` | yes | energy 4 |
+| `umbral_powder` | `mathmod:umbral_powder` | yes | vitality 4 |
+| `noctilucent_lens` | `mathmod:noctilucent_lens` | no | information 3, precision 1 |
+| `grave_salt` | `mathmod:grave_salt` | yes | vitality 4 |
+| `binding_resin` | `mathmod:binding_resin` | yes | stability 4, vitality 2 |
+| `homuncular_matrix` | `mathmod:homuncular_matrix` | no | vitality 6, stability 2 |
+| `axiomatic_ink` | `mathmod:axiomatic_ink` | yes | stability 6 |
+| `recursive_seal` | `mathmod:recursive_seal` | no | stability 8 |
 
 Packs may replace these selectors with tags or cross-mod items, change their values, or change consumption. Prefer attribute requirements on alchemical runes over fixed item requirements so alternate material systems remain viable.
 

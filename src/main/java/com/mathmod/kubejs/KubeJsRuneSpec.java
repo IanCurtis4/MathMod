@@ -1,5 +1,6 @@
 package com.mathmod.kubejs;
 
+import com.mathmod.runes.RuneAspect;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneType;
 
@@ -9,6 +10,7 @@ import java.util.List;
 public final class KubeJsRuneSpec {
     private final String id;
     private final List<InputSpec> inputs = new ArrayList<>();
+    private final List<RuneAspect> aspects = new ArrayList<>();
     private String outputType = RuneType.UNIT.id();
     private int budgetCost;
     private int tier = 1;
@@ -47,6 +49,16 @@ public final class KubeJsRuneSpec {
         return this;
     }
 
+    /** Declares one known aspect. An unknown id fails while the startup script loads. */
+    public KubeJsRuneSpec aspect(String aspectId) {
+        try {
+            aspects.add(RuneAspect.byId(aspectId));
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalArgumentException("Rune '" + id + "': " + exception.getMessage(), exception);
+        }
+        return this;
+    }
+
     public KubeJsRuneSpec enabled(boolean nextEnabled) {
         enabled = nextEnabled;
         return this;
@@ -61,6 +73,7 @@ public final class KubeJsRuneSpec {
             builder.budgetCost(budgetCost);
             builder.tier(tier);
             builder.executorKey(executorKey);
+            aspects.forEach(builder::aspect);
             builder.enabled(enabled);
         }));
     }

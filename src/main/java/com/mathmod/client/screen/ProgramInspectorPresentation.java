@@ -4,6 +4,7 @@ import com.mathmod.program.NormalizedValue;
 import com.mathmod.program.ProgramNormalization;
 import com.mathmod.program.ProgramNormalizer;
 import com.mathmod.program.ProgramSurface;
+import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
@@ -58,8 +59,7 @@ final class ProgramInspectorPresentation {
                     definition == null ? 0 : definition.budgetCost(),
                     definition == null ? List.of() : definition.materialRequirements().stream()
                             .map(requirement -> requirement.quantity() + "x " + requirement.itemOrTag()).toList(),
-                    definition == null ? List.of() : definition.attributeRequirements().stream()
-                            .map(requirement -> requirement.attribute() + " " + requirement.amount()).toList(),
+                    definition == null ? List.of() : definition.attributeRequirements(),
                     formula(node, definition, incoming.getOrDefault(node.id(), List.of())),
                     normalized.map(ProgramInspectorPresentation::valueText).orElse("dynamic"),
                     normalized.isPresent(),
@@ -204,7 +204,7 @@ final class ProgramInspectorPresentation {
             String outputType,
             int budgetCost,
             List<String> materials,
-            List<String> attributes,
+            List<AttributeRequirement> attributes,
             String formula,
             String normalizedValue,
             boolean normalized,

@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Exemplo",
-      "text": "const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')$(br2)MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'force', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'motion', 1)"
+      "text": "const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')$(br2)MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'energy', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 1)"
     },
     {
       "type": "patchouli:text",
