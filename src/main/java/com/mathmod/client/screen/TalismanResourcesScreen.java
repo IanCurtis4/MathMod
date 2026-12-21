@@ -564,9 +564,49 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             addSection(lines, "screen.mathmod.talisman_resources.attributes");
             addMap(lines, "screen.mathmod.talisman_resources.required", costPlan.attributeRequirements(), TEXT_COLOR);
             addMap(lines, "screen.mathmod.talisman_resources.provided", costPlan.providedAttributes(), GOOD_COLOR);
+            graph.ifPresent(value -> addCostLedger(lines, value, costPlan));
         });
         graph.ifPresent(value -> addConstructPreview(lines, value));
         return lines;
+    }
+
+    /** MR-04: the Cost Ledger, totals per axis and then each demand with its origin step. */
+    private void addCostLedger(List<Line> lines, com.mathmod.runes.ProgramGraph graph, ProgramCostPlan plan) {
+        com.mathmod.program.CostLedger ledger = com.mathmod.program.CostLedger.of(
+                graph,
+                com.mathmod.runes.MathModRuneBootstrap.registry(),
+                plan.modifiers()
+        );
+        addSection(lines, "screen.mathmod.talisman_resources.ledger");
+        addWrapped(lines, Component.translatable(
+                "screen.mathmod.talisman_resources.ledger.totals",
+                ledger.total(com.mathmod.program.CostAxis.COMPLEXITY),
+                ledger.total(com.mathmod.program.CostAxis.WORK),
+                ledger.total(com.mathmod.program.CostAxis.MAGNITUDE),
+                ledger.total(com.mathmod.program.CostAxis.PRECISION)
+        ), HEADER_COLOR);
+        for (com.mathmod.program.CostLedgerLine line : ledger.lines()) {
+            Component source = line.isItem()
+                    ? ProgramMessageComponents.selectors(java.util.Map.of(line.source().substring("item:".length()), line.amount()))
+                    : "budget".equals(line.source())
+                    ? Component.translatable("screen.mathmod.talisman_resources.ledger.budget")
+                    : ProgramMessageComponents.attribute(line.source());
+            addWrapped(lines, Component.translatable(
+                    "screen.mathmod.talisman_resources.ledger.line",
+                    Component.translatable(line.axis().translationKey()),
+                    line.isItem() ? "" : "+" + line.amount(),
+                    source,
+                    line.runeId().replace("mathmod:", ""),
+                    Component.translatable("screen.mathmod.talisman_resources.ledger.origin." + line.origin())
+            ), TEXT_COLOR);
+        }
+        for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {
+            addWrapped(lines, Component.translatable(
+                    "screen.mathmod.talisman_resources.ledger.modifier",
+                    modifier.source().replace("mathmod:", ""),
+                    com.mathmod.program.ProgramSaturationAnalyzer.format(modifier.value())
+            ), MUTED_COLOR);
+        }
     }
 
     private void addConstructPreview(List<Line> lines, com.mathmod.runes.ProgramGraph graph) {

@@ -44,10 +44,10 @@ Ordem de trabalho: E0 → E1 → (E2 e E3 em paralelo) → E4 → E5 e E6 → E7
 Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste plano:
 
 - [x] **E1.1** MR-01 e MR-02 (pureza explícita, aviso de saturação). Feito em 20/12/2026: 539 testes e 60 GameTests passando. O analisador achou 4 teoremas cortados em silêncio (life_centroid, hostile_lift, vector_wave, horizon_ward), alinhados a limite 8 / raio 8.
-- [ ] **E1.2** Livro-Razão com os 4 eixos (complexidade, trabalho, magnitude, precisão), cada linha com origem.
+- [x] **E1.2** Livro-Razão com os 4 eixos (complexidade, trabalho, magnitude, precisão), cada linha com origem. Feito em 20/12/2026: modelo `CostLedger` que explica o custo atual sem mudar valores, seção na tela de recursos, modificadores de metamagia listados à parte; 543 testes e 60 GameTests passando.
 - [ ] **E1.3** 8 grandezas com os 31 atributos antigos como aliases (decidido em 06/12).
 - [ ] **E1.4** **Tags de aspecto** em runas e planos de efeito (`aquático`, `ígneo`, `vital`, `espacial`, `sombrio`…). São o que permite a E3 dizer "magia de água não funciona no Nether" sem lista fixa de runas.
-- [ ] **E1.5** Linha reservada no Livro-Razão para **modificadores de lugar** (dimensão, estrutura, pedestal), mesmo antes de existirem, para não mudar o formato depois.
+- [x] **E1.5** Linha reservada para modificadores de lugar: `CostLedgerModifier` com os tipos `dimension`, `structure` e `pedestal` reservados (20/12/2026).
 - **Aceite:** toda prova mostra o Livro-Razão linha a linha; GameTests de custo dos 34 teoremas atualizados.
 
 ## E2 — Balanceamento (depois do Livro-Razão)

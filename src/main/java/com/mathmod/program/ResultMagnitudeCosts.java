@@ -18,10 +18,15 @@ public final class ResultMagnitudeCosts {
     }
 
     public static Map<String, Integer> attributeRequirements(ProgramGraph graph) {
-        return legacyAttributeRequirements(graph);
+        int total = precisionSurchargesByNode(graph).values().stream().mapToInt(Integer::intValue).sum();
+        return total > 0 ? Map.of("precision", total) : Map.of();
     }
 
-    private static Map<String, Integer> legacyAttributeRequirements(ProgramGraph graph) {
+    /**
+     * Precision surcharge contributed by each closed non-linear node, in graph order.
+     * The Cost Ledger uses this to attribute the surcharge to its origin node (MR-04).
+     */
+    public static Map<String, Integer> precisionSurchargesByNode(ProgramGraph graph) {
         Map<String, ProgramNode> nodes = new HashMap<>();
         graph.nodes().forEach(node -> nodes.put(node.id(), node));
         Map<String, Map<String, String>> inputs = new HashMap<>();
@@ -29,7 +34,7 @@ public final class ResultMagnitudeCosts {
             inputs.computeIfAbsent(edge.toNodeId(), ignored -> new HashMap<>())
                     .put(edge.inputName(), edge.fromNodeId());
         }
-        Map<String, Integer> requirements = new LinkedHashMap<>();
+        Map<String, Integer> surcharges = new LinkedHashMap<>();
         graph.nodes().stream()
                 .filter(node -> node.runeId().equals("mathmod:finite_difference")
                         || node.runeId().equals("mathmod:simpson_integral")
@@ -41,11 +46,11 @@ public final class ResultMagnitudeCosts {
                     if (result.isPresent()) {
                         int amount = precisionSurcharge(result.getAsDouble());
                         if (amount > 0) {
-                            requirements.merge("precision", amount, Integer::sum);
+                            surcharges.merge(node.id(), amount, Integer::sum);
                         }
                     }
                 });
-        return Map.copyOf(requirements);
+        return java.util.Collections.unmodifiableMap(surcharges);
     }
 
     private static OptionalDouble evaluate(
@@ -197,7 +202,7 @@ public final class ResultMagnitudeCosts {
         double apply(double a, double b, double c, double d);
     }
 
-    static int precisionSurcharge(double result) {
+    public static int precisionSurcharge(double result) {
         double magnitude = Math.abs(result);
         if (!Double.isFinite(magnitude) || magnitude <= 1.0D) {
             return 0;
