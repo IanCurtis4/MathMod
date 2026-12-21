@@ -99,7 +99,7 @@ Aliases are read when a script declares them, and names that share a quantity ar
 
 A name outside this table does not fail. It stays a pack attribute that only matches the same name, counts as magnitude in the Cost Ledger, and is labelled `(pack)` on screen so it is not mistaken for a quantity.
 
-Advanced-mathematics defaults add four specialist mappings: quartz is a retained information/precision catalyst, copper is a consumed duration witness, and lapis lazuli and prismarine crystals are retained space catalysts. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
+Advanced-mathematics defaults add four specialist mappings: quartz is an information/precision catalyst, copper is a consumed duration witness, and lapis lazuli and prismarine crystals are space catalysts. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
 
 Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`. MathMod provides EN/PT-BR translations for the 8 quantities. A pack-defined attribute without a translation receives a readable id-derived fallback, so `ancient_entropy` appears as `Ancient Entropy` instead of raw snake case. A resource pack may define the matching translation key when it needs localized or setting-specific terminology.
 
@@ -122,7 +122,7 @@ Call `aspect(id)` once per aspect. An unknown id throws while the startup script
 
 - `material(id, itemOrTag, budgetBonus, tier)`: registers a material definition for future crafting/budget systems.
 - `setMaterialTranslationKey(id, translationKey)`: assigns the client translation key used by the material catalog, tooltip, and narration.
-- `setMaterialTier(id, tier)`: changes a material tier. Built-in rune tiers use levels 1 through 4.
+- `setMaterialTier(id, tier)`: changes a material tier. Built-in rune tiers use levels 1 through 4. Non-consumed materials lose one unit every 64 uses.
 - `addMaterialAttribute(id, attribute, amount)`: adds an abstract attribute contribution to a registered material.
 - `setRuneBudget(runeId, budgetCost)`: changes the compile-time budget cost of an existing rune.
 - `setRuneTier(runeId, tier)`: changes the tier required by an existing rune.

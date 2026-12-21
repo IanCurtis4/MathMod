@@ -256,12 +256,12 @@ class ProgramCostsTest {
     @Test
     void highTierFillerDoesNotReplaceAContributingWitness() {
         MathModKubeJS.material("test_orientation", "minecraft:stone", 0, 1);
-        MathModKubeJS.addMaterialAttribute("test_orientation", "orientation", 2);
+        MathModKubeJS.addMaterialAttribute("test_orientation", "orientation", 3);
         MathModKubeJS.material("unrelated_relic", "minecraft:nether_star", 0, 4);
         MathModKubeJS.addMaterialAttribute("unrelated_relic", "metamagic", 4);
 
         ProgramCostPlan fillerPlan = ProgramCosts.planForAvailableSelectors(
-                ProgramPresets.orthogonalStep(),
+                ProgramPresets.quarterTurn(),
                 List.of(
                         new ResourceSelection("feather", 1),
                         new ResourceSelection("test_orientation", 1),
@@ -281,7 +281,7 @@ class ProgramCostsTest {
         assertEquals(1, fillerPlan.providedTier().level());
 
         ProgramCostPlan witnessPlan = ProgramCosts.planForAvailableSelectors(
-                ProgramPresets.orthogonalStep(),
+                ProgramPresets.quarterTurn(),
                 List.of(
                         new ResourceSelection("feather", 1),
                         new ResourceSelection("prismarine", 1)
@@ -299,19 +299,19 @@ class ProgramCostsTest {
 
     @Test
     void parsimonyDiscountsAttributesButNeverTier() {
-        List<ResourceSelection> inkAndDiamond = List.of(
-                new ResourceSelection("axiomatic_ink", 1), new ResourceSelection("diamond", 1));
-        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1, "minecraft:diamond", 1);
+        List<ResourceSelection> oneInk = List.of(
+                new ResourceSelection("axiomatic_ink", 1));
+        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1);
 
         ProgramCostPlan base = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
-                inkAndDiamond,
+                oneInk,
                 inventory,
                 false
         );
         ProgramCostPlan discounted = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
-                inkAndDiamond,
+                oneInk,
                 inventory,
                 false,
                 new CastModifiers(1, 0.0D)
@@ -319,7 +319,7 @@ class ProgramCostsTest {
 
         assertEquals(Map.of("stability", 8), base.originalAttributeRequirements());
         assertEquals(base.originalAttributeRequirements(), base.attributeRequirements());
-        assertEquals(Map.of("stability", 7), discounted.attributeRequirements());
+        assertEquals(Map.of("stability", 6), discounted.attributeRequirements());
         assertFalse(base.success());
         assertTrue(discounted.success());
         assertEquals(base.requiredTier(), discounted.requiredTier());
@@ -337,7 +337,7 @@ class ProgramCostsTest {
         );
 
         assertTrue(snapshot.success());
-        assertEquals(0, snapshot.modifiers().attributeDiscount());
+        assertEquals(0, snapshot.modifiers().parsimonyLevel());
         assertEquals(2, snapshot.lines().stream()
                 .filter(line -> line.id().equals("axiomatic_ink"))
                 .findFirst()

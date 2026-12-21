@@ -5,6 +5,7 @@
 - Every rune has a `RuneTier`: Fundamental (I), Refined (II), Arcane (III), or Metamagical (IV).
 - A graph requires the highest tier among its runes.
 - Tier I is the baseline. Tier II-IV require a selected or fixed material of sufficient tier that actually contributes a required attribute, necessary budget, or fixed selector.
+- Every built-in rune declares its tier; registration fails without one. Pack runes default to tier I.
 - The cost planner exposes required and provided tier. Unrelated high-tier filler does not unlock a graph.
 
 ## Cast Snapshot
@@ -17,8 +18,8 @@ Anchors do not have a player inventory or player effects and remain outside this
 
 - Registered beneficial effect: `mathmod:parsimony`.
 - Tier-IV rune: `mathmod:parsimony_plan`.
-- Reduces every positive attribute requirement by one per effect level.
-- Reduction is capped at two and no requirement falls below one.
+- Reduces attribute requirements of 3 or more by 25% per effect level, capped at 50%, rounded up.
+- Requirements of 1 or 2 are unchanged, so no proof becomes free.
 - Fixed item requirements, budget, and rune tier are unchanged.
 
 ## Conservation
@@ -27,7 +28,7 @@ Anchors do not have a player inventory or player effects and remain outside this
 - Tier-IV rune: `mathmod:conservation_plan`.
 - Each consumed unit independently survives with a 15% chance per effect level, capped at 45%.
 - Full planned availability is checked before execution.
-- Catalysts are never rolled because they were not consumable.
+- Catalysts are never rolled. Their wear is deterministic: 64 uses spend one unit.
 
 ## Default Tier-IV Witnesses
 
@@ -40,13 +41,13 @@ Both are craftable and configurable through the material API.
 
 ## Acceptance Evidence
 
-- `metamagic-parsimony-cast` consumes two Axiomatic Ink before granting Parsimony, then validates a follow-up plan at reduced attribute requirements (stability 8 to 7).
+- `metamagic-parsimony-cast` consumes two Axiomatic Ink before granting Parsimony, then validates a follow-up plan at reduced attribute requirements (stability 8 to 6).
 - `metamagic-conservation-cast` preserves two Recursive Seal catalysts and validates the Conservation effect.
 - Pure tests cover contributing-tier rejection, unrelated high-tier filler, recommendation quality, attribute floors, immutable base cost, and per-unit conservation rolls.
 - The dedicated GameTest distribution loads MathMod without client classes. No world GameTest functions are registered yet.
 
 ## Deferred
 
-- Percentage attribute reductions, fixed-item discounts, shared-party buffs, duration extension, and automatic rune substitution. P9 also freezes these exclusions for new defensive and transmutation effects until cost telemetry and a new player-policy review exist.
+- Fixed-item discounts, shared-party buffs, duration extension, and automatic rune substitution. P9 also freezes these exclusions for new defensive and transmutation effects until cost telemetry and a new player-policy review exist.
 - Additional tier gates tied to progression, discoveries, manuscripts, or professions.
 - Permanent metamagic or arbitrary KubeJS execution callbacks.

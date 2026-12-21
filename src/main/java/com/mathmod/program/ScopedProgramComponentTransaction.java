@@ -17,6 +17,11 @@ final class ScopedProgramComponentTransaction {
     record State(ProgramGraph program, boolean hasProgram, ScopedSourceEnvelope source, boolean hasSource,
                  String name, boolean hasName, List<ResourceSelection> resources, boolean hasResources,
                  GuidedWorkspaceState guided, boolean hasGuided, List<String> actions, boolean hasActions) {
+        /** An absent component captures as null, so an empty value marked absent must compare equal to it. */
+        State {
+            program=hasProgram?program:null; source=hasSource?source:null; name=hasName?name:null;
+            resources=hasResources?resources:null; guided=hasGuided?guided:null; actions=hasActions?actions:null;
+        }
         static State capture(ItemStack stack) {
             ProgramGraph p=stack.get(ModDataComponents.PROGRAM.get()); ScopedSourceEnvelope s=stack.get(ModDataComponents.PROGRAM_SCOPED_SOURCE.get());
             String n=stack.get(ModDataComponents.PROGRAM_NAME.get()); List<ResourceSelection> r=stack.get(ModDataComponents.PROGRAM_RESOURCES.get());

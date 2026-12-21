@@ -2,7 +2,9 @@ package com.mathmod.client.screen;
 
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.network.OpenResourceHelpPayload;
+import com.mathmod.program.CastCooldown;
 import com.mathmod.program.PlayerProgramCosts;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.program.ProgramCostLine;
 import com.mathmod.program.ProgramCostPlan;
 import com.mathmod.program.ProgramCosts;
@@ -535,6 +537,10 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     ? "screen.mathmod.talisman_resources.ready"
                     : "screen.mathmod.talisman_resources.missing"), costPlan.success() ? GOOD_COLOR : BAD_COLOR);
             addOutstandingRequirements(lines, costPlan);
+            addWrapped(lines, Component.translatable(
+                    "screen.mathmod.talisman_resources.cooldown",
+                    com.mathmod.program.ProgramSaturationAnalyzer.format(CastCooldown.seconds(costPlan.budgetUsed()))
+            ), MUTED_COLOR);
         } else {
             addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.empty"), TEXT_COLOR);
         }
@@ -602,9 +608,8 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
         }
         for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {
             addWrapped(lines, Component.translatable(
-                    "screen.mathmod.talisman_resources.ledger.modifier",
-                    modifier.source().replace("mathmod:", ""),
-                    com.mathmod.program.ProgramSaturationAnalyzer.format(modifier.value())
+                    "screen.mathmod.talisman_resources.ledger.modifier." + modifier.source().replace("mathmod:", ""),
+                    Math.round(modifier.value() * 100.0D)
             ), MUTED_COLOR);
         }
     }
@@ -678,6 +683,13 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             addWrapped(lines, ProgramMessageComponents.selectors(
                     Map.of(line.selector(), line.quantity())
             ), color);
+            if (!line.consumed() && !minecraft.player.getAbilities().instabuild) {
+                addWrapped(lines, Component.translatable(
+                        "screen.mathmod.talisman_resources.catalyst_wear",
+                        minecraft.player.getData(ModAttachments.CATALYST_WEAR)
+                                .castsUntilSpent(line.id(), line.quantity())
+                ), MUTED_COLOR);
+            }
         }
     }
 

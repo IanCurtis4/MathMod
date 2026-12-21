@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.runes.ProgramGraph;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,7 +50,7 @@ public final class PlayerProgramCosts {
     }
 
     /**
-     * Removes the maximum possible payment before an effect mutates the world. Callers must settle
+     * Removes the maximum possible payment, including catalyst units due to wear, before an effect mutates the world. Callers must settle
      * after success or restore on failure; conservation refunds are applied only during settlement.
      */
     public static CostEscrow escrowPlanned(ServerPlayer player, ProgramCostPlan plan) {
@@ -62,28 +63,35 @@ public final class PlayerProgramCosts {
 
         Inventory inventory = player.getInventory();
         List<Withdrawal> withdrawals = new ArrayList<>();
+        CatalystWear wear = player.getData(ModAttachments.CATALYST_WEAR);
         for (ProgramCostLine line : plan.lines()) {
+            int quantity = line.quantity();
             if (!line.consumed()) {
+                CatalystWear.Charge charge = wear.charge(line.id(), line.quantity());
+                wear = charge.wear();
+                quantity = charge.unitsSpent();
+            }
+            if (quantity == 0) {
                 continue;
             }
-            List<StackTake> takes = takeFrom(inventory.items, false, line.selector(), line.quantity());
+            List<StackTake> takes = takeFrom(inventory.items, false, line.selector(), quantity);
             int removed = takes.stream().mapToInt(take -> take.stack().getCount()).sum();
-            if (removed < line.quantity()) {
-                takes.addAll(takeFrom(inventory.offhand, true, line.selector(), line.quantity() - removed));
+            if (removed < quantity) {
+                takes.addAll(takeFrom(inventory.offhand, true, line.selector(), quantity - removed));
             }
             int total = takes.stream().mapToInt(take -> take.stack().getCount()).sum();
-            if (total < line.quantity()) {
+            if (total < quantity) {
                 restore(inventory, takes);
                 withdrawals.forEach(withdrawal -> PlayerProgramCosts.restore(inventory, withdrawal.takes()));
                 inventory.setChanged();
                 player.containerMenu.broadcastChanges();
                 return null;
             }
-            withdrawals.add(new Withdrawal(line, List.copyOf(takes)));
+            withdrawals.add(new Withdrawal(quantity, line.consumed(), List.copyOf(takes)));
         }
         inventory.setChanged();
         player.containerMenu.broadcastChanges();
-        return new CostEscrow(player, plan, withdrawals, false);
+        return new CostEscrow(player, plan, withdrawals, wear, false);
     }
 
     public static ProgramCostPlan planFor(Player player, ProgramGraph graph) {
@@ -188,18 +196,26 @@ public final class PlayerProgramCosts {
         private final ServerPlayer player;
         private final ProgramCostPlan plan;
         private final List<Withdrawal> withdrawals;
+        private final CatalystWear settledWear;
         private final boolean creative;
         private boolean closed;
 
-        private CostEscrow(ServerPlayer player, ProgramCostPlan plan, List<Withdrawal> withdrawals, boolean creative) {
+        private CostEscrow(
+                ServerPlayer player,
+                ProgramCostPlan plan,
+                List<Withdrawal> withdrawals,
+                CatalystWear settledWear,
+                boolean creative
+        ) {
             this.player = player;
             this.plan = plan;
             this.withdrawals = List.copyOf(withdrawals);
+            this.settledWear = settledWear;
             this.creative = creative;
         }
 
         private static CostEscrow creative(ServerPlayer player, ProgramCostPlan plan) {
-            return new CostEscrow(player, plan, List.of(), true);
+            return new CostEscrow(player, plan, List.of(), null, true);
         }
 
         public void settle(RandomSource random) {
@@ -209,12 +225,18 @@ public final class PlayerProgramCosts {
             if (!creative) {
                 Inventory inventory = player.getInventory();
                 for (Withdrawal withdrawal : withdrawals) {
+                    if (!withdrawal.conservable()) {
+                        continue;
+                    }
                     int consumed = ConservationRolls.consumedQuantity(
-                            withdrawal.line().quantity(),
+                            withdrawal.quantity(),
                             plan.modifiers().conservationChance(),
                             random::nextDouble
                     );
-                    restoreQuantity(inventory, withdrawal.takes(), withdrawal.line().quantity() - consumed);
+                    restoreQuantity(inventory, withdrawal.takes(), withdrawal.quantity() - consumed);
+                }
+                if (!settledWear.equals(player.getData(ModAttachments.CATALYST_WEAR))) {
+                    player.setData(ModAttachments.CATALYST_WEAR, settledWear);
                 }
                 inventory.setChanged();
                 player.containerMenu.broadcastChanges();
@@ -248,7 +270,8 @@ public final class PlayerProgramCosts {
         }
     }
 
-    private record Withdrawal(ProgramCostLine line, List<StackTake> takes) {
+    /** Conservation may refund consumed witnesses, never a catalyst unit worn out by use. */
+    private record Withdrawal(int quantity, boolean conservable, List<StackTake> takes) {
     }
 
     private record StackTake(boolean offhand, int slot, ItemStack stack) {

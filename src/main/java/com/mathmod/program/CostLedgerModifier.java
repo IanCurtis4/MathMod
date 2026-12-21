@@ -9,10 +9,12 @@ package com.mathmod.program;
  *
  * @param kind   modifier family
  * @param source stable id of what applies it (effect id, dimension id, structure id)
- * @param value  numeric strength in the modifier's own unit (discount, chance, scale)
+ * @param value  numeric strength in the modifier's own unit (discount as a fraction, chance, scale)
  */
 public record CostLedgerModifier(String kind, String source, double value) {
     public static final String METAMAGIC = "metamagic";
+    public static final String PARSIMONY = "mathmod:parsimony";
+    public static final String CONSERVATION = "mathmod:conservation";
     public static final String DIMENSION = "dimension";
     public static final String STRUCTURE = "structure";
     public static final String PEDESTAL = "pedestal";

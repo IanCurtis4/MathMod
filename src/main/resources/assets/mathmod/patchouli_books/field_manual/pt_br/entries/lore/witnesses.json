@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "O que permanece",
-      "text": "Um $(thing)catalisador$() não é gasto. Ele mantém uma construção coerente, aumenta o orçamento disponível ou permite uma relação mais exigente.$(br2)A tela de recursos separa testemunhos de catalisadores. Passe o cursor sobre um material para saber se ele é consumido ou se estabiliza a prova."
+      "text": "Um $(thing)catalisador$() se desgasta devagar: cada 64 usos gastam uma unidade. Ele mantém uma construção coerente, aumenta o orçamento disponível ou permite uma relação mais exigente.$(br2)A tela de recursos separa testemunhos de catalisadores. Passe o cursor sobre um material para saber se ele é consumido ou se estabiliza a prova."
     }
   ]
 }

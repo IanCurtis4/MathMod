@@ -73,7 +73,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:homuncular_matrix",
       "title": "Matriz homuncular",
-      "text": "Catalisador. Uma matriz estável para infusão e vitalidade. É exigida como evidência, mas sobrevive à inscrição."
+      "text": "Catalisador. Uma matriz estável para infusão e vitalidade. É exigida como evidência, e uma é gasta a cada 64 usos."
     },
     {
       "type": "patchouli:text",
@@ -93,7 +93,7 @@
     {
       "type": "patchouli:text",
       "title": "Lema de resistência",
-      "text": "Resistência concede Resistência a dano II ao conjurador por um intervalo limitado. A duração é uma entrada numérica com teto de 30 segundos. O Sal Vital é consumido; a Matriz homuncular permanece como catalisador."
+      "text": "Resistência concede Resistência a dano II ao conjurador por um intervalo limitado. A duração é uma entrada numérica com teto de 30 segundos. O Sal Vital é consumido; a Matriz homuncular apenas se desgasta.$(br2)Resistência e Absorção não podem ser renovadas enquanto ativas."
     },
     {
       "type": "patchouli:text",

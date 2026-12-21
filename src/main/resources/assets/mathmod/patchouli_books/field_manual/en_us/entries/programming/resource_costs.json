@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Budget Items",
-      "text": "Registered materials can add budget. Lower-tier budget items are consumed when selected by the plan.$(br2)Tier 4 materials are catalysts by default: they must be present, but they are not consumed."
+      "text": "Registered materials can add budget. Lower-tier budget items are consumed when selected by the plan.$(br2)Catalysts must be present and wear with use: every 64 uses spend one unit. The count is per material and survives death."
     }
   ]
 }

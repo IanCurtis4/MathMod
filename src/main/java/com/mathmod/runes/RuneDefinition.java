@@ -113,7 +113,8 @@ public record RuneDefinition(
         private final Set<RuneAspect> aspects = EnumSet.noneOf(RuneAspect.class);
         private RuneType outputType = RuneType.UNIT;
         private int budgetCost;
-        private RuneTier tier = RuneTier.FUNDAMENTAL;
+        private RuneTier tier;
+        private boolean tierRequired;
         private RunePurity purity;
         private String executorKey = "";
         private boolean enabled = true;
@@ -194,11 +195,21 @@ public record RuneDefinition(
             return this;
         }
 
+        /** Built-in runes must state their tier. Pack runes may omit it and start at tier I. */
+        Builder requireDeclaredTier() {
+            this.tierRequired = true;
+            return this;
+        }
+
         public RuneDefinition build() {
             if (purity == null) {
                 throw new IllegalStateException("Rune '" + id + "' must declare its purity (PURE, OBSERVATION or EFFECT)");
             }
-            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, tier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
+            if (tier == null && tierRequired) {
+                throw new IllegalStateException("Built-in rune '" + id + "' must declare its tier");
+            }
+            RuneTier declaredTier = tier == null ? RuneTier.FUNDAMENTAL : tier;
+            return new RuneDefinition(id, inputs, outputType, budgetCost, materialRequirements, attributeRequirements, declaredTier, purity, executorKey, params, enabled, aspects, declaredAttributeNames);
         }
     }
 }

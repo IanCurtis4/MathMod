@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.program.CastCooldown;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramCosts;
@@ -42,7 +43,7 @@ public class ProgrammedTalismanItem extends Item {
                 case PROGRAMMER -> openProgrammer(serverPlayer, usedHand);
                 case RESOURCES -> openResources(serverPlayer, usedHand);
                 case CAST -> {
-                    ProgramExecutionResult result = ProgramExecutor.execute(stack, serverPlayer);
+                    ProgramExecutionResult result = cast(stack, serverPlayer);
                     serverPlayer.displayClientMessage(
                             result.success()
                                     ? ProgramMessageComponents.successfulCast(
@@ -61,6 +62,22 @@ public class ProgrammedTalismanItem extends Item {
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /**
+     * Casts and, on success, starts the vanilla item cooldown. It is keyed by item, so every
+     * talisman the player carries shares it.
+     */
+    public static ProgramExecutionResult cast(ItemStack stack, ServerPlayer player) {
+        if (player.getCooldowns().isOnCooldown(stack.getItem())) {
+            return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_cooldown");
+        }
+        ProgramExecutionResult result = ProgramExecutor.execute(stack, player);
+        if (result.success() && !player.getAbilities().instabuild) {
+            int complexity = ProgramStorage.validate(ProgramStorage.get(stack).orElseThrow()).budgetUsed();
+            player.getCooldowns().addCooldown(stack.getItem(), CastCooldown.ticks(complexity));
+        }
+        return result;
     }
 
     public static void openProgrammer(ServerPlayer serverPlayer, InteractionHand usedHand) {

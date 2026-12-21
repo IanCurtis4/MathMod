@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Itens de orçamento",
-      "text": "Materiais registrados podem aumentar o orçamento. Itens de orçamento de nível baixo são consumidos quando escolhidos pelo plano.$(br2)Materiais de nível 4 são catalisadores por padrão: precisam estar presentes, mas não são consumidos."
+      "text": "Materiais registrados podem aumentar o orçamento. Itens de orçamento de nível baixo são consumidos quando escolhidos pelo plano.$(br2)Catalisadores precisam estar presentes e se desgastam: cada 64 usos gastam uma unidade. A contagem é por material e continua após a morte."
     }
   ]
 }

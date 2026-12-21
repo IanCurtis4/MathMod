@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "O MVP do MathMod não usa mana nem tempo de recarga de magia.$(br2)Em vez disso, cada runa consome orçamento ao compilar. Materiais melhores podem aumentar o limite de um talismã ou âncora."
+      "text": "O MathMod não usa mana.$(br2)Cada runa consome orçamento ao compilar. Materiais melhores podem aumentar o limite de um talismã ou âncora.$(br2)Após uma conjuração bem-sucedida, todos os seus talismãs descansam por meio segundo mais um décimo de segundo por ponto de complexidade."
     },
     {
       "type": "patchouli:text",

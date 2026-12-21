@@ -7,7 +7,9 @@ Gerado em 21/12/2026, comparando o código antes e depois da fusão. Nenhum valo
 1. **Recomendação automática, já corrigida.** Logo após a fusão, provas simples passaram a recomendar `allthemodium`, de outro mod. Agora só entram materiais do Minecraft e do MathMod, a menos que eles não cubram a prova. Em empate, vale o material declarado com o mesmo nome antigo da runa: a cura recomenda Sal Vital. Os 34 teoremas têm cobertura sem outros mods.
 2. **Um Selo Recursivo paga a Parcimônia sem ser consumido.** Antes, ela gastava 2 Tintas Axiomáticas. A `conservation_lemma` caiu de 2 selos para 1.
 3. **A Parcimônia desconta menos.** O desconto é por atributo. Onde dois atributos viraram um, ele vale uma vez só: a própria Parcimônia ia de 4 + 4 para 3 + 3 e agora vai de 8 para 7. Também afeta `quarter_turn`, `vital_infusion`, `conservation_lemma` e `cavalieri_projectile`.
-4. **Dois nomes fora da tabela decidida:** `mechanical` → inertia e `transmutation` → energy, a confirmar. Nenhum teorema exige inertia hoje.
+4. **Dois nomes fora da tabela original, já decididos:** `mechanical` → inertia e `transmutation` → energy. Nenhum teorema exige inertia hoje.
+
+**Atualização da E2 (21/12/2026).** Os itens 2 e 3 descrevem o estado logo após a E1.3. Agora o selo perde 1 unidade a cada 64 usos, e a Parcimônia desconta 25% por nível em requisitos de 3 ou mais. Os tiers também mudaram. Ver `docs/E2_BALANCE.md`.
 
 ## Requisitos e novos pagantes
 

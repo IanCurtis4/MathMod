@@ -2437,7 +2437,7 @@ public final class UiPreviewHarness {
                     && (!alchemicalVitalInfusionJourney()
                     || minecraft.player.getInventory().countItem(ModItems.VITAL_SALT.get()) == 0)
                     && (!metamagicParsimonyJourney()
-                    || minecraft.player.getInventory().countItem(ModItems.AXIOMATIC_INK.get()) == 2)
+                    || minecraft.player.getInventory().countItem(ModItems.AXIOMATIC_INK.get()) == 1)
                     && (!metamagicConservationJourney()
                     || minecraft.player.getInventory().countItem(ModItems.RECURSIVE_SEAL.get()) == 2)
                     && firstSpellStepTicks >= 6) {
@@ -2875,14 +2875,14 @@ public final class UiPreviewHarness {
                     firstSpellFailure = "Normal talisman use did not apply Parsimony";
                     return;
                 }
-                serverPlayer.getInventory().add(new ItemStack(ModItems.AXIOMATIC_INK.get(), 2));
+                serverPlayer.getInventory().add(new ItemStack(ModItems.AXIOMATIC_INK.get(), 1));
                 var nextPlan = PlayerProgramCosts.planFor(
                         serverPlayer,
                         ProgramPresets.axiomOfParsimony(),
-                        List.of(new ResourceSelection("axiomatic_ink", 2))
+                        List.of(new ResourceSelection("axiomatic_ink", 1))
                 );
                 if (!nextPlan.success()
-                        || nextPlan.attributeRequirements().getOrDefault("stability", 0) != 7) {
+                        || nextPlan.attributeRequirements().getOrDefault("stability", 0) != 6) {
                     firstSpellFailure = "Active Parsimony did not discount the following cast";
                     return;
                 }

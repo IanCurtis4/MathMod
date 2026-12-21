@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.knowledge.PlayerKnowledge;
+import com.mathmod.program.CatalystWear;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -20,6 +21,16 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(PlayerKnowledge.CODEC)
+                    )
+                    .build());
+
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CatalystWear>> CATALYST_WEAR =
+            ATTACHMENTS.register("catalyst_wear", () -> AttachmentType.builder(CatalystWear::empty)
+                    .serialize(CatalystWear.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(CatalystWear.CODEC)
                     )
                     .build());
 

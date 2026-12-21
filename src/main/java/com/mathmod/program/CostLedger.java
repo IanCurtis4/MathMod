@@ -67,11 +67,11 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
         }
         List<CostLedgerModifier> modifiers = new ArrayList<>();
         CastModifiers applied = castModifiers == null ? CastModifiers.none() : castModifiers;
-        if (applied.attributeDiscount() > 0) {
-            modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, "mathmod:parsimony", applied.attributeDiscount()));
+        if (applied.parsimonyLevel() > 0) {
+            modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, CostLedgerModifier.PARSIMONY, applied.parsimonyPercent() / 100.0D));
         }
         if (applied.conservationChance() > 0.0D) {
-            modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, "mathmod:conservation", applied.conservationChance()));
+            modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, CostLedgerModifier.CONSERVATION, applied.conservationChance()));
         }
         return new CostLedger(lines, modifiers);
     }

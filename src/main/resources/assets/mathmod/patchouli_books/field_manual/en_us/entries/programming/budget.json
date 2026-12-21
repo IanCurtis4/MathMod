@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "MathMod does not plan to use mana or spell cooldowns in the MVP.$(br2)Instead, each rune contributes to a compile-time budget. Better materials can later increase the budget of a talisman or anchor."
+      "text": "MathMod uses no mana.$(br2)Each rune contributes to a compile-time budget. Better materials can later increase the budget of a talisman or anchor.$(br2)After a successful cast, all your talismans rest for half a second plus a tenth of a second per point of complexity."
     },
     {
       "type": "patchouli:text",

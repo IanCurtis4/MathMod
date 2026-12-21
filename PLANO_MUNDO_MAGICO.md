@@ -52,15 +52,15 @@ Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste 
 
 ## E2 — Balanceamento (depois do Livro-Razão)
 
-- [ ] **E2.1** **B1** Cooldown por prova: `10 + 2 × complexidade` ticks, por talismã, visível no item.
-- [ ] **E2.2** **B2** Catalisadores não consumidos ganham durabilidade (64 usos). Quando E4.2 existir, passam a funcionar só em pedestal.
-- [ ] **E2.3** **B3** Parcimônia percentual: −25% por nível, arredonda para cima, só em requisitos ≥ 3.
-- [ ] **E2.4** **B4** Absorção e Resistência não renovam enquanto o efeito estiver ativo.
-- [ ] **E2.5** **B5** Tier declarado em toda runa (T1–T4 conforme a análise, §6.1); bootstrap falha se faltar.
-- [ ] **E2.6** **B6** Receita da Mesa de Demonstração sem Tinta Axiomática (madeira, livro, giz, lápis-lazúli).
+- [x] **E2.1** **B1** Cooldown por prova: `10 + 2 × complexidade` ticks, comum a todos os talismãs, visível no item e na tela de recursos. Feito em 21/12/2026.
+- [x] **E2.2** **B2** Catalisadores não consumidos ganham durabilidade (64 usos), contada por jogador e por material. Feito em 21/12/2026. Quando E4.2 existir, passam a funcionar só em pedestal.
+- [x] **E2.3** **B3** Parcimônia percentual: −25% por nível, arredonda para cima, só em requisitos ≥ 3, teto de 50%. Feito em 21/12/2026.
+- [x] **E2.4** **B4** Absorção e Resistência não renovam enquanto o efeito estiver ativo. Feito em 21/12/2026.
+- [x] **E2.5** **B5** Tier declarado em toda runa (T1–T4 conforme a análise, §6.1); bootstrap falha se faltar. Feito em 21/12/2026; construtos e sólido de revolução ficaram em T2 (`docs/E2_BALANCE.md`).
+- [x] **E2.6** **B6** Receita da Mesa de Demonstração sem Tinta Axiomática (madeira, livro, giz, lápis-lazúli). Feito em 21/12/2026. Giz e talismã ainda não têm receita nem outra fonte na sobrevivência.
 - [ ] **E2.7** MR-05: custo por magnitude (impulso, alvos, cura, duração × nível) aplicado aos 34 teoremas.
 - [ ] **E2.8** Tabela antes/depois publicada (ponto de partida: análise §6.3) e aviso na UI para talismãs inscritos cujo custo mudou.
-- [ ] **E2.9** Selo Recursivo não consumido paga a Parcimônia sozinho desde a fusão das grandezas (antes: 2 Tintas Axiomáticas). Rever junto com B2 e B3.
+- [x] **E2.9** Selo Recursivo não consumido paga a Parcimônia sozinho desde a fusão das grandezas (antes: 2 Tintas Axiomáticas). Analisado em 21/12/2026: com B2, 1 estrela do Nether paga 64 Parcimônias; recomendação de manter os valores em `docs/E2_BALANCE.md`.
 - **Aceite:** nenhum teorema com custo zero por cast; nenhum spam sem limite; GameTests cobrindo cooldown, durabilidade e não renovação.
 
 ## E3 — Constantes dimensionais (novo, pedido do autor)

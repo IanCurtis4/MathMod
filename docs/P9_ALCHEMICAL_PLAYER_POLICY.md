@@ -10,7 +10,8 @@ P9 expands the existing `effect_plan` language with defensible temporary
 effects: cleansing, resistance, absorption, and tightly controlled item
 transmutation. It also establishes what a future permanent infusion must prove
 before it can exist. The mod continues to use exact items as its only cast
-resource: P9 introduces neither mana nor cooldowns.
+resource, with no mana. Since E2.1, a successful talisman cast also starts a
+shared cooldown of 10 + 2 x complexity ticks.
 
 P9 is constrained by the P8 transaction boundary, the P11 physical-profile
 contract, the existing tier system, and player ownership. A visually helpful
@@ -82,11 +83,12 @@ effect mutation. If a target becomes invalid after escrow but before mutation,
 the escrow is restored and the cast fails. After a valid effect mutates a
 target, payment is final even if particles or sound fail to present.
 
-Catalysts are validated and retained; consumed items are the only inputs that
-can receive the existing Conservation roll. Parsimony reduces positive
-attribute requirements under its current floor, but never fixed items,
+Catalysts are validated and wear: every 64 uses spend one unit, held in the same
+escrow. Consumed items are the only inputs that can receive the existing
+Conservation roll. Parsimony reduces attribute requirements of 3 or more by 25%
+per level (at most 50%, rounded up), but never fixed items,
 target policy, tier, effect duration cap, or effect magnitude. P9 adds no new
-percentage, fixed-item, target-count, or duration metamagic discounts.
+fixed-item, target-count, or duration metamagic discounts.
 
 ## Balance Bands
 
@@ -103,8 +105,9 @@ numeric value.
 
 The global execution budget remains a graph-complexity limit, not a currency.
 The selected reagent's declared attributes and exact quantities remain the
-visible price. Repeated casts have no hidden cooldown, escalating charge, or
-mana drain; their limiting factor is the consumed item plan and the normal
+visible price. The cooldown is shown on the resources screen, and repeated casts
+have no escalating charge or mana drain; their other limiting factors are the
+consumed item plan and the normal
 temporary-effect lifecycle.
 
 P9-A defensive effects use the following maximums, regardless of rune graph
@@ -113,8 +116,8 @@ shape:
 | Effect | Player policy | Duration | Amplifier / amount | Refresh rule |
 | --- | --- | ---: | --- | --- |
 | Cleansing | self only | instant | remove up to three allowlisted harmful effects | never removes beneficial effects |
-| Resistance | self or one non-player living target | 30 seconds | levels I-II | weaker casts cannot shorten or downgrade a stronger active effect |
-| Absorption | self or one non-player living target | 30 seconds | 4 or 8 temporary health points | never accumulates beyond the strongest active instance |
+| Resistance | self or one non-player living target | 30 seconds | levels I-II | refused without cost while any Resistance is active |
+| Absorption | self or one non-player living target | 30 seconds | 4 or 8 temporary health points | refused without cost while any Absorption is active |
 | Vital Infusion | existing target policy until P9-A migration | existing cap | existing registered modifier | remains temporary; no persistent attribute write |
 
 The allowlisted cleansing set starts with vanilla harmful effects only. It
@@ -199,7 +202,7 @@ must not serialize its modifiers into player data or present it as permanent.
 - Implemented: one-target preflight, pre-mutation exact-item escrow, and
   failure restoration on the shared talisman path.
 - Implemented: cleansing, resistance, and absorption; the Homuncular Matrix
-  is retained as a catalyst while Vital Salt is consumed.
+  wears as a catalyst while Vital Salt is consumed.
 - Implemented: structural validation plus a dedicated-server anchor rejection
   test. Player-target, escrow, refresh, full-output, and reload fixtures
   remain targeted follow-up coverage rather than implicit guarantees.

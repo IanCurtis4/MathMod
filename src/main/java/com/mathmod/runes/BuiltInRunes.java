@@ -1,7 +1,5 @@
 package com.mathmod.runes;
 
-import java.util.List;
-
 import com.mathmod.program.ScalarOperations;
 
 public final class BuiltInRunes {
@@ -9,14 +7,16 @@ public final class BuiltInRunes {
     }
 
     public static void registerAll(RuneRegistry registry) {
-        registry.register(RuneDefinition.builder("mathmod:constant_number")
+        registry.register(builtIn("mathmod:constant_number")
+                .tier(RuneTier.FUNDAMENTAL)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
                 .executorKey("constant_number")
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_from_numbers")
+        registry.register(builtIn("mathmod:vector_from_numbers")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("x", RuneType.NUMBER)
                 .input("y", RuneType.NUMBER)
                 .input("z", RuneType.NUMBER)
@@ -26,14 +26,16 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:self_player")
+        registry.register(builtIn("mathmod:self_player")
+                .tier(RuneTier.FUNDAMENTAL)
                 .output(RuneType.PLAYER)
                 .budgetCost(1)
                 .executorKey("self_player")
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:player_position")
+        registry.register(builtIn("mathmod:player_position")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .output(RuneType.VEC3)
                 .budgetCost(1)
@@ -41,7 +43,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:look_vector")
+        registry.register(builtIn("mathmod:look_vector")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .output(RuneType.VEC3)
                 .budgetCost(2)
@@ -49,7 +52,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:player_frame")
+        registry.register(builtIn("mathmod:player_frame")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .output(RuneType.FRAME)
                 .budgetCost(2)
@@ -57,7 +61,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:transform_local_vector")
+        registry.register(builtIn("mathmod:transform_local_vector")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("frame", RuneType.FRAME)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -66,7 +71,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:scale_vector")
+        registry.register(builtIn("mathmod:scale_vector")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("vector", RuneType.VEC3)
                 .input("factor", RuneType.NUMBER)
                 .output(RuneType.VEC3)
@@ -75,7 +81,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_add")
+        registry.register(builtIn("mathmod:number_add")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.NUMBER)
                 .input("b", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
@@ -84,7 +91,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_subtract")
+        registry.register(builtIn("mathmod:number_subtract")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.NUMBER)
                 .input("b", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
@@ -93,7 +101,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_multiply")
+        registry.register(builtIn("mathmod:number_multiply")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.NUMBER)
                 .input("b", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
@@ -102,7 +111,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_divide")
+        registry.register(builtIn("mathmod:number_divide")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.NUMBER)
                 .input("b", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
@@ -111,7 +121,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_clamp")
+        registry.register(builtIn("mathmod:number_clamp")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("value", RuneType.NUMBER)
                 .input("min", RuneType.NUMBER)
                 .input("max", RuneType.NUMBER)
@@ -121,7 +132,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_round")
+        registry.register(builtIn("mathmod:number_round")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("value", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -130,7 +142,8 @@ public final class BuiltInRunes {
                 .build());
 
         for (ScalarOperations.Descriptor descriptor : ScalarOperations.descriptors()) {
-            RuneDefinition.Builder builder = RuneDefinition.builder(descriptor.runeId());
+            RuneDefinition.Builder builder = builtIn(descriptor.runeId())
+                    .tier(RuneTier.FUNDAMENTAL);
             for (String input : descriptor.inputNames()) {
                 builder.input(
                         input,
@@ -148,7 +161,8 @@ public final class BuiltInRunes {
                     .build());
         }
 
-        registry.register(RuneDefinition.builder("mathmod:number_sin")
+        registry.register(builtIn("mathmod:number_sin")
+                .tier(RuneTier.REFINED)
                 .input("angle", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
                 .budgetCost(2)
@@ -157,7 +171,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:number_cos")
+        registry.register(builtIn("mathmod:number_cos")
+                .tier(RuneTier.REFINED)
                 .input("angle", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
                 .budgetCost(2)
@@ -166,7 +181,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:finite_difference")
+        registry.register(builtIn("mathmod:finite_difference")
+                .tier(RuneTier.REFINED)
                 .input("start", RuneType.NUMBER)
                 .input("end", RuneType.NUMBER)
                 .input("step", RuneType.NUMBER)
@@ -178,7 +194,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:simpson_integral")
+        registry.register(builtIn("mathmod:simpson_integral")
+                .tier(RuneTier.REFINED)
                 .input("start", RuneType.NUMBER)
                 .input("midpoint", RuneType.NUMBER)
                 .input("end", RuneType.NUMBER)
@@ -191,7 +208,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:living_density_field")
+        registry.register(builtIn("mathmod:living_density_field")
+                .tier(RuneTier.REFINED)
                 .output(RuneType.SCALAR_FIELD)
                 .budgetCost(2)
                 .attribute("information", 1)
@@ -200,7 +218,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:environmental_field")
+        registry.register(builtIn("mathmod:environmental_field")
+                .tier(RuneTier.REFINED)
                 .output(RuneType.ATTRIBUTE_FIELD)
                 .budgetCost(2)
                 .attribute("information", 1)
@@ -209,7 +228,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:project_environmental_channel")
+        registry.register(builtIn("mathmod:project_environmental_channel")
+                .tier(RuneTier.REFINED)
                 .input("field", RuneType.ATTRIBUTE_FIELD)
                 .output(RuneType.SCALAR_FIELD)
                 .budgetCost(2)
@@ -219,7 +239,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:field_gradient")
+        registry.register(builtIn("mathmod:field_gradient")
+                .tier(RuneTier.ARCANE)
                 .input("field", RuneType.SCALAR_FIELD)
                 .input("point", RuneType.VEC3)
                 .input("step", RuneType.NUMBER)
@@ -232,7 +253,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:dimensional_survey")
+        registry.register(builtIn("mathmod:dimensional_survey")
+                .tier(RuneTier.METAMAGICAL)
                 .output(RuneType.UNIT)
                 .budgetCost(11)
                 .attribute("information", 3)
@@ -242,7 +264,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_add")
+        registry.register(builtIn("mathmod:vector_add")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.VEC3)
                 .input("b", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -251,7 +274,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_subtract")
+        registry.register(builtIn("mathmod:vector_subtract")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.VEC3)
                 .input("b", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -260,7 +284,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_normalize")
+        registry.register(builtIn("mathmod:vector_normalize")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.VEC3)
                 .budgetCost(1)
@@ -268,7 +293,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_length")
+        registry.register(builtIn("mathmod:vector_length")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -276,7 +302,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_dot")
+        registry.register(builtIn("mathmod:vector_dot")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.VEC3)
                 .input("b", RuneType.VEC3)
                 .output(RuneType.NUMBER)
@@ -285,7 +312,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_cross")
+        registry.register(builtIn("mathmod:vector_cross")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.VEC3)
                 .input("b", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -295,7 +323,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_project")
+        registry.register(builtIn("mathmod:vector_project")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("vector", RuneType.VEC3)
                 .input("onto", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -305,7 +334,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_reflect")
+        registry.register(builtIn("mathmod:vector_reflect")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("vector", RuneType.VEC3)
                 .input("normal", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -315,7 +345,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_distance")
+        registry.register(builtIn("mathmod:vector_distance")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("a", RuneType.VEC3)
                 .input("b", RuneType.VEC3)
                 .output(RuneType.NUMBER)
@@ -324,7 +355,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:cyclic_element")
+        registry.register(builtIn("mathmod:cyclic_element")
+                .tier(RuneTier.REFINED)
                 .input("order", RuneType.NUMBER)
                 .input("value", RuneType.NUMBER)
                 .output(RuneType.CYCLIC_ELEMENT)
@@ -334,7 +366,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:cyclic_compose")
+        registry.register(builtIn("mathmod:cyclic_compose")
+                .tier(RuneTier.REFINED)
                 .input("a", RuneType.CYCLIC_ELEMENT)
                 .input("b", RuneType.CYCLIC_ELEMENT)
                 .output(RuneType.CYCLIC_ELEMENT)
@@ -344,7 +377,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:cyclic_inverse")
+        registry.register(builtIn("mathmod:cyclic_inverse")
+                .tier(RuneTier.REFINED)
                 .input("element", RuneType.CYCLIC_ELEMENT)
                 .output(RuneType.CYCLIC_ELEMENT)
                 .budgetCost(1)
@@ -353,7 +387,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:cyclic_rotate_y")
+        registry.register(builtIn("mathmod:cyclic_rotate_y")
+                .tier(RuneTier.REFINED)
                 .input("element", RuneType.CYCLIC_ELEMENT)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.VEC3)
@@ -364,7 +399,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:sphere_region")
+        registry.register(builtIn("mathmod:sphere_region")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("center", RuneType.VEC3)
                 .input("radius", RuneType.NUMBER)
                 .output(RuneType.REGION)
@@ -373,7 +409,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:box_region")
+        registry.register(builtIn("mathmod:box_region")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("min", RuneType.VEC3)
                 .input("max", RuneType.VEC3)
                 .output(RuneType.REGION)
@@ -382,7 +419,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:region_union")
+        registry.register(builtIn("mathmod:region_union")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("first", RuneType.REGION)
                 .input("second", RuneType.REGION)
                 .output(RuneType.REGION)
@@ -391,7 +429,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:region_intersection")
+        registry.register(builtIn("mathmod:region_intersection")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("first", RuneType.REGION)
                 .input("second", RuneType.REGION)
                 .output(RuneType.REGION)
@@ -400,7 +439,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:region_difference")
+        registry.register(builtIn("mathmod:region_difference")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("first", RuneType.REGION)
                 .input("second", RuneType.REGION)
                 .output(RuneType.REGION)
@@ -409,7 +449,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:solid_of_revolution")
+        registry.register(builtIn("mathmod:solid_of_revolution")
+                .tier(RuneTier.REFINED)
                 .input("origin", RuneType.VEC3)
                 .input("axis", RuneType.VEC3)
                 .output(RuneType.REGION)
@@ -420,7 +461,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:fill_region")
+        registry.register(builtIn("mathmod:fill_region")
+                .tier(RuneTier.ARCANE)
                 .input("region", RuneType.REGION)
                 .output(RuneType.UNIT)
                 .budgetCost(6)
@@ -430,28 +472,33 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:materialize_construct")
+        registry.register(builtIn("mathmod:materialize_construct")
+                .tier(RuneTier.REFINED)
                 .input("region", RuneType.REGION).output(RuneType.CONSTRUCT_BODY).budgetCost(5)
                 .attribute("spatial", 2).executorKey("materialize_construct").purity(RunePurity.EFFECT)
                 .build());
-        registry.register(RuneDefinition.builder("mathmod:compress_construct")
+        registry.register(builtIn("mathmod:compress_construct")
+                .tier(RuneTier.REFINED)
                 .input("body", RuneType.CONSTRUCT_BODY).input("scale", RuneType.NUMBER)
                 .output(RuneType.CONSTRUCT_BODY).budgetCost(3).attribute("precision", 2)
                 .executorKey("compress_construct").purity(RunePurity.EFFECT)
                 .build());
-        registry.register(RuneDefinition.builder("mathmod:spin_construct")
+        registry.register(builtIn("mathmod:spin_construct")
+                .tier(RuneTier.REFINED)
                 .input("body", RuneType.CONSTRUCT_BODY).input("axis", RuneType.VEC3).input("speed", RuneType.NUMBER)
                 .output(RuneType.CONSTRUCT_BODY).budgetCost(3).attribute("orientation", 2)
                 .executorKey("spin_construct").purity(RunePurity.EFFECT)
                 .build());
-        registry.register(RuneDefinition.builder("mathmod:launch_construct")
+        registry.register(builtIn("mathmod:launch_construct")
+                .tier(RuneTier.REFINED)
                 .input("body", RuneType.CONSTRUCT_BODY).input("origin", RuneType.VEC3).input("velocity", RuneType.VEC3)
                 .output(RuneType.UNIT).budgetCost(7).attribute("motion", 2).attribute("spatial", 2)
                 .aspect(RuneAspect.KINETIC)
                 .executorKey("launch_construct").purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:region_contains")
+        registry.register(builtIn("mathmod:region_contains")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("region", RuneType.REGION)
                 .input("position", RuneType.VEC3)
                 .output(RuneType.BOOL)
@@ -460,7 +507,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:sample_region")
+        registry.register(builtIn("mathmod:sample_region")
+                .tier(RuneTier.REFINED)
                 .input("region", RuneType.REGION)
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(4)
@@ -469,7 +517,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:raycast_block")
+        registry.register(builtIn("mathmod:raycast_block")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .input("range", RuneType.NUMBER)
                 .output(RuneType.RAY_HIT)
@@ -479,7 +528,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:ray_hit_position")
+        registry.register(builtIn("mathmod:ray_hit_position")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("hit", RuneType.RAY_HIT)
                 .output(RuneType.VEC3)
                 .budgetCost(1)
@@ -487,7 +537,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:blink_self_to_hit")
+        registry.register(builtIn("mathmod:blink_self_to_hit")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .input("hit", RuneType.RAY_HIT)
                 .output(RuneType.UNIT)
@@ -499,7 +550,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:push_self")
+        registry.register(builtIn("mathmod:push_self")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.UNIT)
@@ -510,14 +562,16 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:anchor_origin")
+        registry.register(builtIn("mathmod:anchor_origin")
+                .tier(RuneTier.FUNDAMENTAL)
                 .output(RuneType.VEC3)
                 .budgetCost(1)
                 .executorKey("anchor_origin")
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:consume_nearby_item")
+        registry.register(builtIn("mathmod:consume_nearby_item")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("position", RuneType.VEC3)
                 .output(RuneType.VEC3)
                 .budgetCost(4)
@@ -525,7 +579,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:spawn_item")
+        registry.register(builtIn("mathmod:spawn_item")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("position", RuneType.VEC3)
                 .output(RuneType.UNIT)
                 .budgetCost(5)
@@ -534,7 +589,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:pulse_nearby_entities")
+        registry.register(builtIn("mathmod:pulse_nearby_entities")
+                .tier(RuneTier.REFINED)
                 .input("position", RuneType.VEC3)
                 .output(RuneType.UNIT)
                 .budgetCost(6)
@@ -544,7 +600,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:nearby_entities")
+        registry.register(builtIn("mathmod:nearby_entities")
+                .tier(RuneTier.REFINED)
                 .input("center", RuneType.VEC3)
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(5)
@@ -553,7 +610,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:sense_nearby_entities")
+        registry.register(builtIn("mathmod:sense_nearby_entities")
+                .tier(RuneTier.REFINED)
                 .input("center", RuneType.VEC3)
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(5)
@@ -562,7 +620,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:filter_entities")
+        registry.register(builtIn("mathmod:filter_entities")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(1)
@@ -570,7 +629,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:filter_entities_in_region")
+        registry.register(builtIn("mathmod:filter_entities_in_region")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("region", RuneType.REGION)
                 .output(RuneType.ENTITY_LIST)
@@ -579,7 +639,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:nearest_entities")
+        registry.register(builtIn("mathmod:nearest_entities")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("origin", RuneType.VEC3)
                 .output(RuneType.ENTITY_LIST)
@@ -588,7 +649,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:farthest_entities")
+        registry.register(builtIn("mathmod:farthest_entities")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("origin", RuneType.VEC3)
                 .output(RuneType.ENTITY_LIST)
@@ -597,7 +659,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:entity_positions")
+        registry.register(builtIn("mathmod:entity_positions")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(1)
@@ -605,7 +668,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:entity_velocities")
+        registry.register(builtIn("mathmod:entity_velocities")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(2)
@@ -614,7 +678,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vector_lengths")
+        registry.register(builtIn("mathmod:vector_lengths")
+                .tier(RuneTier.REFINED)
                 .input("vectors", RuneType.VEC3_LIST)
                 .output(RuneType.NUMBER_LIST)
                 .budgetCost(2)
@@ -622,7 +687,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:sum_numbers")
+        registry.register(builtIn("mathmod:sum_numbers")
+                .tier(RuneTier.REFINED)
                 .input("values", RuneType.NUMBER_LIST)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -630,7 +696,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:mean_number")
+        registry.register(builtIn("mathmod:mean_number")
+                .tier(RuneTier.REFINED)
                 .input("values", RuneType.NUMBER_LIST)
                 .output(RuneType.NUMBER)
                 .budgetCost(2)
@@ -639,7 +706,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:max_number")
+        registry.register(builtIn("mathmod:max_number")
+                .tier(RuneTier.REFINED)
                 .input("values", RuneType.NUMBER_LIST)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -647,7 +715,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:count_entities")
+        registry.register(builtIn("mathmod:count_entities")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -655,7 +724,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:nearby_blocks")
+        registry.register(builtIn("mathmod:nearby_blocks")
+                .tier(RuneTier.REFINED)
                 .input("center", RuneType.VEC3)
                 .output(RuneType.BLOCK_POS_LIST)
                 .budgetCost(5)
@@ -664,7 +734,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.OBSERVATION)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:block_positions")
+        registry.register(builtIn("mathmod:block_positions")
+                .tier(RuneTier.REFINED)
                 .input("blocks", RuneType.BLOCK_POS_LIST)
                 .output(RuneType.VEC3_LIST)
                 .budgetCost(1)
@@ -672,7 +743,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:filter_blocks_in_region")
+        registry.register(builtIn("mathmod:filter_blocks_in_region")
+                .tier(RuneTier.REFINED)
                 .input("blocks", RuneType.BLOCK_POS_LIST)
                 .input("region", RuneType.REGION)
                 .output(RuneType.BLOCK_POS_LIST)
@@ -681,7 +753,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:count_blocks")
+        registry.register(builtIn("mathmod:count_blocks")
+                .tier(RuneTier.REFINED)
                 .input("blocks", RuneType.BLOCK_POS_LIST)
                 .output(RuneType.NUMBER)
                 .budgetCost(1)
@@ -689,7 +762,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:average_position")
+        registry.register(builtIn("mathmod:average_position")
+                .tier(RuneTier.REFINED)
                 .input("positions", RuneType.VEC3_LIST)
                 .output(RuneType.VEC3)
                 .budgetCost(2)
@@ -697,7 +771,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:emit_anchor_redstone")
+        registry.register(builtIn("mathmod:emit_anchor_redstone")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("power", RuneType.NUMBER)
                 .input("duration", RuneType.NUMBER)
                 .output(RuneType.UNIT)
@@ -707,7 +782,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:push_entities_plan")
+        registry.register(builtIn("mathmod:push_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("vector", RuneType.VEC3)
                 .output(RuneType.EFFECT_PLAN)
@@ -719,7 +795,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:player_as_entity_list")
+        registry.register(builtIn("mathmod:player_as_entity_list")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)
                 .output(RuneType.ENTITY_LIST)
                 .budgetCost(1)
@@ -727,7 +804,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:heal_entities_plan")
+        registry.register(builtIn("mathmod:heal_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("amount", RuneType.NUMBER)
                 .output(RuneType.EFFECT_PLAN)
@@ -738,7 +816,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:cleanse_entities_plan")
+        registry.register(builtIn("mathmod:cleanse_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .output(RuneType.EFFECT_PLAN)
                 .budgetCost(6)
@@ -749,7 +828,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:resistance_entities_plan")
+        registry.register(builtIn("mathmod:resistance_entities_plan")
+                .tier(RuneTier.ARCANE)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -764,7 +844,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:absorption_entities_plan")
+        registry.register(builtIn("mathmod:absorption_entities_plan")
+                .tier(RuneTier.ARCANE)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -779,7 +860,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:speed_entities_plan")
+        registry.register(builtIn("mathmod:speed_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -791,7 +873,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:invisibility_entities_plan")
+        registry.register(builtIn("mathmod:invisibility_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -803,7 +886,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:night_vision_entities_plan")
+        registry.register(builtIn("mathmod:night_vision_entities_plan")
+                .tier(RuneTier.REFINED)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -815,7 +899,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:wither_entities_plan")
+        registry.register(builtIn("mathmod:wither_entities_plan")
+                .tier(RuneTier.ARCANE)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -827,7 +912,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:soul_bind_entities_plan")
+        registry.register(builtIn("mathmod:soul_bind_entities_plan")
+                .tier(RuneTier.ARCANE)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("anchor", RuneType.VEC3)
                 .input("duration", RuneType.NUMBER)
@@ -840,7 +926,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:vital_infusion_plan")
+        registry.register(builtIn("mathmod:vital_infusion_plan")
+                .tier(RuneTier.ARCANE)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -853,7 +940,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:parsimony_plan")
+        registry.register(builtIn("mathmod:parsimony_plan")
+                .tier(RuneTier.METAMAGICAL)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -866,7 +954,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:conservation_plan")
+        registry.register(builtIn("mathmod:conservation_plan")
+                .tier(RuneTier.METAMAGICAL)
                 .input("entities", RuneType.ENTITY_LIST)
                 .input("duration", RuneType.NUMBER)
                 .input("level", RuneType.NUMBER)
@@ -879,7 +968,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:combine_effect_plans")
+        registry.register(builtIn("mathmod:combine_effect_plans")
+                .tier(RuneTier.ARCANE)
                 .input("first", RuneType.EFFECT_PLAN)
                 .input("second", RuneType.EFFECT_PLAN)
                 .output(RuneType.EFFECT_PLAN)
@@ -889,7 +979,8 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:execute_effect_plan")
+        registry.register(builtIn("mathmod:execute_effect_plan")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("plan", RuneType.EFFECT_PLAN)
                 .output(RuneType.UNIT)
                 .budgetCost(1)
@@ -897,37 +988,17 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
-        registry.register(RuneDefinition.builder("mathmod:debug_marker")
+        registry.register(builtIn("mathmod:debug_marker")
+                .tier(RuneTier.FUNDAMENTAL)
                 .input("position", RuneType.VEC3)
                 .output(RuneType.UNIT)
                 .budgetCost(2)
                 .executorKey("debug_marker")
                 .purity(RunePurity.EFFECT)
                 .build());
-
-        setTier(registry, RuneTier.REFINED, List.of(
-                "number_sin", "number_cos", "finite_difference", "simpson_integral",
-                "living_density_field", "environmental_field", "project_environmental_channel", "field_gradient", "dimensional_survey",
-                "vector_cross", "vector_project", "vector_reflect",
-                "cyclic_element", "cyclic_compose", "cyclic_inverse", "cyclic_rotate_y",
-                "sample_region", "solid_of_revolution", "fill_region", "materialize_construct",
-                "compress_construct", "spin_construct", "launch_construct", "raycast_block", "blink_self_to_hit",
-                "nearby_entities", "nearby_blocks", "push_entities_plan",
-                "heal_entities_plan", "cleanse_entities_plan", "speed_entities_plan", "invisibility_entities_plan",
-                "night_vision_entities_plan", "wither_entities_plan"
-        ));
-        setTier(registry, RuneTier.ARCANE, List.of(
-                "soul_bind_entities_plan", "vital_infusion_plan", "resistance_entities_plan",
-                "absorption_entities_plan", "combine_effect_plans"
-        ));
-        setTier(registry, RuneTier.METAMAGICAL, List.of(
-                "parsimony_plan", "conservation_plan"
-        ));
     }
 
-    private static void setTier(RuneRegistry registry, RuneTier tier, List<String> paths) {
-        for (String path : paths) {
-            registry.update("mathmod:" + path, definition -> definition.withTier(tier));
-        }
+    private static RuneDefinition.Builder builtIn(String id) {
+        return RuneDefinition.builder(id).requireDeclaredTier();
     }
 }

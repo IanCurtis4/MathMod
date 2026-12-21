@@ -3,14 +3,14 @@
   "category": "misc",
   "pattern": [
     "PBP",
-    "CAC",
+    "CLC",
     "PPP"
   ],
   "key": {
-    "P": { "item": "minecraft:oak_planks" },
+    "P": { "tag": "minecraft:planks" },
     "B": { "item": "minecraft:book" },
     "C": { "item": "mathmod:chalk" },
-    "A": { "item": "mathmod:axiomatic_ink" }
+    "L": { "item": "minecraft:lapis_lazuli" }
   },
   "result": {
     "id": "mathmod:demonstration_table",

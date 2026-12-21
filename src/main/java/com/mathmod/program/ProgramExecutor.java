@@ -1765,16 +1765,10 @@ public final class ProgramExecutor {
                 if (livingEntity == null) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
                 }
-                MobEffectInstance existing = livingEntity.getEffect(effect);
-                if (existing != null && existing.getAmplifier() > amplifier) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_no_effect");
+                if (livingEntity.hasEffect(effect)) {
+                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_effect_active");
                 }
-                int appliedAmplifier = existing == null ? amplifier : Math.max(existing.getAmplifier(), amplifier);
-                int appliedDuration = existing == null ? duration : Math.max(existing.getDuration(), duration);
-                if (existing != null && existing.getAmplifier() == appliedAmplifier && existing.getDuration() >= appliedDuration) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_no_effect");
-                }
-                livingEntity.addEffect(new MobEffectInstance(effect, appliedDuration, appliedAmplifier, false, true, true));
+                livingEntity.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true));
                 level.sendParticles(particles,
                         livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() * 0.6D, livingEntity.getZ(),
                         10, 0.25D, 0.3D, 0.25D, 0.02D);

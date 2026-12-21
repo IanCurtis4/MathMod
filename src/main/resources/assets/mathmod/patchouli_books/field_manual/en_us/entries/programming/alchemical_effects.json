@@ -73,7 +73,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:homuncular_matrix",
       "title": "Homuncular Matrix",
-      "text": "Catalyst. A stable matrix for infusion and vitality. It is required as evidence, but survives inscription."
+      "text": "Catalyst. A stable matrix for infusion and vitality. It is required as evidence, and one is spent every 64 uses."
     },
     {
       "type": "patchouli:text",
@@ -93,7 +93,7 @@
     {
       "type": "patchouli:text",
       "title": "Resistance Lemma",
-      "text": "Resistance grants a bounded Damage Resistance II interval to the caster. Its duration is a numerical input capped at 30 seconds. Vital Salt is consumed; the Homuncular Matrix remains as a catalyst."
+      "text": "Resistance grants a bounded Damage Resistance II interval to the caster. Its duration is a numerical input capped at 30 seconds. Vital Salt is consumed; the Homuncular Matrix only wears.$(br2)Resistance and Absorption cannot be renewed while active."
     },
     {
       "type": "patchouli:text",

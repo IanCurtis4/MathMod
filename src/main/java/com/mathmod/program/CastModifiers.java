@@ -3,13 +3,16 @@ package com.mathmod.program;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public record CastModifiers(int attributeDiscount, double conservationChance) {
-    public static final int MAX_ATTRIBUTE_DISCOUNT = 2;
+public record CastModifiers(int parsimonyLevel, double conservationChance) {
+    public static final int MAX_PARSIMONY_LEVEL = 2;
+    public static final int PARSIMONY_PERCENT_PER_LEVEL = 25;
+    /** Requirements below this are left alone, so cheap proofs never become free. */
+    public static final int PARSIMONY_MINIMUM_REQUIREMENT = 3;
     public static final double CONSERVATION_CHANCE_PER_LEVEL = 0.15D;
     public static final double MAX_CONSERVATION_CHANCE = 0.45D;
 
     public CastModifiers {
-        attributeDiscount = Math.max(0, Math.min(MAX_ATTRIBUTE_DISCOUNT, attributeDiscount));
+        parsimonyLevel = Math.max(0, Math.min(MAX_PARSIMONY_LEVEL, parsimonyLevel));
         conservationChance = Math.max(0.0D, Math.min(MAX_CONSERVATION_CHANCE, conservationChance));
     }
 
@@ -17,13 +20,22 @@ public record CastModifiers(int attributeDiscount, double conservationChance) {
         return new CastModifiers(0, 0.0D);
     }
 
+    public int parsimonyPercent() {
+        return parsimonyLevel * PARSIMONY_PERCENT_PER_LEVEL;
+    }
+
     public Map<String, Integer> applyAttributeDiscount(Map<String, Integer> requirements) {
-        if (attributeDiscount == 0 || requirements.isEmpty()) {
+        if (parsimonyLevel == 0 || requirements.isEmpty()) {
             return requirements;
         }
         Map<String, Integer> adjusted = new LinkedHashMap<>();
-        requirements.forEach((attribute, amount) ->
-                adjusted.put(attribute, Math.max(1, amount - attributeDiscount)));
-        return Map.copyOf(adjusted);
+        requirements.forEach((attribute, amount) -> adjusted.put(attribute, discounted(amount)));
+        return adjusted;
+    }
+
+    private int discounted(int amount) {
+        return amount < PARSIMONY_MINIMUM_REQUIREMENT
+                ? amount
+                : Math.ceilDiv(amount * (100 - parsimonyPercent()), 100);
     }
 }
