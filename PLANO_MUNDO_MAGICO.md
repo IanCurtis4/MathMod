@@ -94,8 +94,9 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 - [ ] **E4.4** **Cisterna do Resto**: armazena Resto (capacidade fixa), mostra o nível, entrega Resto a rituais e à Âncora num raio; comparador lê o nível.
 - [ ] **E4.5** **Gnômon (gerador ambiental, exceção da invariante 9)**: gera Resto devagar conforme o campo ambiental local (canal `resonance`: dimensão, bioma, altura, hora). Limites: taxa máxima por bloco, **um Gnômon ativo por chunk** (ou rendimento decrescente), só com chunk carregado normalmente, nada de force-load. Também lê o campo por redstone.
 - [ ] **E4.6** **Prensa de Testemunhas**: converte materiais em testemunhas preparadas de uma grandeza, sem mudar o valor total (só reduz a variedade no inventário).
-- [ ] **E4.7** Âncora Rúnica consome Resto como alternativa a sacrifício de ametista.
+- [x] **E4.7** Âncora Rúnica consome Resto como alternativa a sacrifício de ametista.
 - [ ] **E4.8** Receitas, texturas, loot de aldeão matemágico, entradas Patchouli e EN/PT-BR para cada bloco.
+- **Primeira parte pronta:** Gnômon, Cisterna e Âncora paga com Resto. E4.4 e E4.5 seguem abertas pelos rituais, pela hora do dia e pelo ritmo em dados; E4.8, pelos outros blocos e pelo aldeão. Detalhes em `docs/E4_MAGIC_BLOCKS.md`.
 - **Aceite:** um jogador de sobrevivência monta Mesa + 2 Pedestais + Cisterna + Gnômon e vê o Resto acumular e ser gasto, com tudo explicado no Livro-Razão.
 
 ## E5 — Glifos de giz

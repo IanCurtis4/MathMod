@@ -72,7 +72,7 @@ class DimensionTheoremsTest {
     void sizesAndTheBlinkLimitAreNotMultipliedAsWrittenReach() {
         for (RangeEnvelope envelope : RangeEnvelope.values()) {
             boolean size = envelope == RangeEnvelope.REGION_RADIUS || envelope == RangeEnvelope.REGION_BOX;
-            boolean once = !size && envelope != RangeEnvelope.BLINK;
+            boolean once = !size && envelope != RangeEnvelope.CISTERN && envelope != RangeEnvelope.BLINK;
             assertEquals(once ? 6.0D : 3.0D, NETHER.asked(envelope, 3.0D), envelope.name());
             assertEquals(3.0D, OVERWORLD.asked(envelope, 3.0D), envelope.name());
         }

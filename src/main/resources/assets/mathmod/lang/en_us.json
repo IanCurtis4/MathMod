@@ -73,7 +73,7 @@
   "block.mathmod.rune_anchor.executed": "\u2234 The anchor's proof takes effect.",
   "block.mathmod.rune_anchor.execute_invalid": "The anchor's inscription is invalid.",
   "block.mathmod.rune_anchor.execute_failed": "The anchor's proof produced no effect.",
-  "block.mathmod.rune_anchor.missing_sacrifice": "Witness missing: nearby amethyst shard.",
+  "block.mathmod.rune_anchor.missing_sacrifice": "Witness missing: nearby amethyst shard, or 4 Remainder in a nearby Cistern.",
   "block.mathmod.rune_anchor.status": "Inscribed theorem: %s.",
   "block.mathmod.rune_anchor.status_signal": "Inscribed theorem: %s. Signal: %s/15 for %ss.",
   "block.mathmod.rune_anchor.status_empty": "This anchor has no inscription.",
@@ -910,5 +910,14 @@
   "mathmod.dimension.minecraft.the_end": "End",
   "item.mathmod.programmed_talisman.execute_region_invalid": "Execution failed: invalid region. It may be too large, occupied or protected.",
   "screen.mathmod.dimension_constants.reach": "%s written, %s here (same cost)",
-  "item.mathmod.programmed_talisman.execute_lava": "Execution failed: the destination is in lava. Nothing was spent."
+  "item.mathmod.programmed_talisman.execute_lava": "Execution failed: the destination is in lava. Nothing was spent.",
+  "block.mathmod.gnomon": "Gnomon",
+  "block.mathmod.gnomon.tooltip": "Slowly turns the local field into Remainder.",
+  "block.mathmod.gnomon.status": "Remainder per hour here: %1$s. Next unit: %2$s%%.",
+  "block.mathmod.gnomon.status_no_cistern": "Remainder per hour here: %1$s. Next unit: %2$s%%. No Cistern with room in this chunk, up to %3$s blocks away.",
+  "block.mathmod.remainder_cistern": "Remainder Cistern",
+  "block.mathmod.remainder_cistern.tooltip": "Stores Remainder for nearby Anchors. Breaking it loses the content.",
+  "block.mathmod.remainder_cistern.status": "Remainder: %s of %s.",
+  "block.mathmod.rune_anchor.executed_remainder": "∴ The anchor's proof takes effect. Remainder spent: %s.",
+  "range_envelope.mathmod.cistern": "cistern %s"
 }

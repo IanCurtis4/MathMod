@@ -1,6 +1,8 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.GnomonBlock;
+import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RuneAnchorBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.Block;
@@ -27,6 +29,23 @@ public final class ModBlocks {
                     .mapColor(MapColor.WOOD)
                     .strength(2.5F)
                     .sound(SoundType.WOOD))
+    );
+
+    public static final DeferredBlock<GnomonBlock> GNOMON = BLOCKS.register(
+            "gnomon",
+            () -> new GnomonBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(1.5F)
+                    .sound(SoundType.DEEPSLATE)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<RemainderCisternBlock> REMAINDER_CISTERN = BLOCKS.register(
+            "remainder_cistern",
+            () -> new RemainderCisternBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_ORANGE)
+                    .strength(1.5F)
+                    .sound(SoundType.COPPER))
     );
 
     private ModBlocks() {

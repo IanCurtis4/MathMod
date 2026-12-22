@@ -16,6 +16,8 @@ import java.util.Set;
 
 public final class ProgramExecutionPolicy {
     public static final double MAX_PUSH_LENGTH = 1.5D;
+    /** Remainder an anchor takes from a Cistern in place of one amethyst shard. */
+    public static final int REMAINDER_PER_AMETHYST = 4;
     public static final double MAX_RAYCAST_RANGE = 32.0D;
     public static final double MAX_BLINK_RANGE = 16.0D;
     public static final double MAX_SACRIFICE_RADIUS = 6.0D;

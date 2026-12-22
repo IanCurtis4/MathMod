@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "mathmod:block/remainder_cistern_end",
+    "side": "mathmod:block/remainder_cistern_side_2"
+  }
+}

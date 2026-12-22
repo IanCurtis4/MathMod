@@ -25,6 +25,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CHALK.get());
                         output.accept(ModItems.RUNE_ANCHOR.get());
                         output.accept(ModItems.DEMONSTRATION_TABLE.get());
+                        output.accept(ModItems.GNOMON.get());
+                        output.accept(ModItems.REMAINDER_CISTERN.get());
                         for (var discovery : com.mathmod.knowledge.KnowledgeDefinitions.discoveries()) {
                             ItemStack manuscript = new ItemStack(ModItems.FIELD_MANUSCRIPT.get());
                             manuscript.set(

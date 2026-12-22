@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.DescribedBlockItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.ProgrammedTalismanItem;
@@ -33,6 +34,16 @@ public final class ModItems {
     public static final DeferredItem<BlockItem> DEMONSTRATION_TABLE = ITEMS.register(
             "demonstration_table",
             () -> new BlockItem(ModBlocks.DEMONSTRATION_TABLE.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<DescribedBlockItem> GNOMON = ITEMS.register(
+            "gnomon",
+            () -> new DescribedBlockItem(ModBlocks.GNOMON.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<DescribedBlockItem> REMAINDER_CISTERN = ITEMS.register(
+            "remainder_cistern",
+            () -> new DescribedBlockItem(ModBlocks.REMAINDER_CISTERN.get(), new Item.Properties())
     );
 
     public static final DeferredItem<FieldManuscriptItem> FIELD_MANUSCRIPT = ITEMS.register(

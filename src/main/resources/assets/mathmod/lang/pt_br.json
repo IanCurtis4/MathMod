@@ -73,7 +73,7 @@
   "block.mathmod.rune_anchor.executed": "\u2234 A prova da âncora produz efeito.",
   "block.mathmod.rune_anchor.execute_invalid": "A inscrição da âncora é inválida.",
   "block.mathmod.rune_anchor.execute_failed": "A prova da âncora não produziu efeito.",
-  "block.mathmod.rune_anchor.missing_sacrifice": "Testemunho ausente: fragmento de ametista próximo.",
+  "block.mathmod.rune_anchor.missing_sacrifice": "Testemunho ausente: fragmento de ametista próximo, ou 4 de Resto em uma Cisterna próxima.",
   "block.mathmod.rune_anchor.status": "Teorema inscrito: %s.",
   "block.mathmod.rune_anchor.status_signal": "Teorema inscrito: %s. Sinal: %s/15 por %ss.",
   "block.mathmod.rune_anchor.status_empty": "Esta âncora não tem inscrição.",
@@ -910,5 +910,14 @@
   "mathmod.dimension.minecraft.the_end": "End",
   "item.mathmod.programmed_talisman.execute_region_invalid": "Falha ao executar: região inválida. Ela pode ser grande demais, estar ocupada ou protegida.",
   "screen.mathmod.dimension_constants.reach": "%s na prova, %s aqui (mesmo custo)",
-  "item.mathmod.programmed_talisman.execute_lava": "Falha ao executar: o destino está na lava. Nada foi gasto."
+  "item.mathmod.programmed_talisman.execute_lava": "Falha ao executar: o destino está na lava. Nada foi gasto.",
+  "block.mathmod.gnomon": "Gnômon",
+  "block.mathmod.gnomon.tooltip": "Transforma aos poucos o campo local em Resto.",
+  "block.mathmod.gnomon.status": "Resto por hora aqui: %1$s. Próxima unidade: %2$s%%.",
+  "block.mathmod.gnomon.status_no_cistern": "Resto por hora aqui: %1$s. Próxima unidade: %2$s%%. Nenhuma Cisterna com espaço neste chunk, a até %3$s blocos.",
+  "block.mathmod.remainder_cistern": "Cisterna do Resto",
+  "block.mathmod.remainder_cistern.tooltip": "Guarda Resto para Âncoras próximas. Quebrá-la perde o conteúdo.",
+  "block.mathmod.remainder_cistern.status": "Resto: %s de %s.",
+  "block.mathmod.rune_anchor.executed_remainder": "∴ A prova da âncora produz efeito. Resto gasto: %s.",
+  "range_envelope.mathmod.cistern": "cisterna %s"
 }

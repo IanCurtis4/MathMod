@@ -1,0 +1,65 @@
+# E4: blocos mágicos, primeira parte
+
+Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seção 3. Esta parte fecha um ciclo inteiro na sobrevivência: o Gnômon gera Resto, a Cisterna guarda e a Âncora gasta.
+
+O Resto é um número guardado na Cisterna. Não é item, então funis e canos de itens não o movem.
+
+## Gnômon (`mathmod:gnomon`)
+
+- **Receita:** relógio em cima; ametista, giz rúnico e ametista no meio; 3 ardósias profundas brutas embaixo.
+- **Ritmo:** de 2,5 a 10 unidades por hora, conforme a força da ressonância no lugar. O sinal do campo não importa. O ritmo não muda com a hora do dia.
+- **Comparador:** lê a força do campo, de 0 a 15.
+- **Mão vazia:** mostra o ritmo, a próxima unidade e se achou uma Cisterna.
+
+## Cisterna do Resto (`mathmod:remainder_cistern`)
+
+- **Receita:** cobre, vidro e cobre em cima; vidro, giz rúnico e vidro no meio; 3 ardósias profundas brutas embaixo.
+- **Capacidade:** 64. Os lados mostram o nível em 5 estágios, e o comparador lê de 0 a 15.
+- **Quebrar:** devolve o bloco vazio. O conteúdo se perde.
+
+## Âncora Rúnica
+
+Se a prova pede ametista e não há oferenda no chão, a Âncora tira 4 de Resto por fragmento. O valor sai de uma única Cisterna ao alcance, tudo ou nada. Uma oferenda no chão é usada primeiro. Se um pack troca o sacrifício por um item que não aceita ametista, o Resto não o substitui.
+
+## Distância
+
+A Cisterna precisa estar a até 4 blocos em cada eixo. O valor segue o `range_scale` da dimensão: 8 no Nether e 2 no End, com teto de 8. O Gnômon só procura no próprio chunk. A Âncora pode achar uma Cisterna em chunk vizinho, se ele já estiver carregado.
+
+## Por que o ritmo não se burla
+
+O trabalho feito fica no chunk, em `mathmod:gnomon_clock`, e segue o tempo do mundo.
+
+| Tentativa | Resultado |
+| --- | --- |
+| Quebrar e recolocar | O progresso continua de onde estava. |
+| Vários Gnômons no chunk | Dividem o mesmo tempo. O total não passa de 10 por hora. |
+| Acelerar o bloco com outro mod | Ticks no mesmo instante não contam. |
+| Funis | O Resto não é item. |
+| Deixar o chunk descarregado | O tempo parado não conta. Cada passo vale no máximo 1 segundo. |
+| Ficar sem Cisterna para acumular | Só 1 unidade pronta espera. |
+
+Um Gnômon em cada chunk vizinho rende em cada um deles, porque o limite é por chunk. Cada um precisa da própria Cisterna. Acelerar o tempo do mundo inteiro, com `/tick`, também acelera o Gnômon.
+
+## Quanto rende
+
+Uma prova de Âncora com sacrifício custa 4 de Resto, o mesmo que 1 ametista.
+
+| Força do campo | Resto por hora | Provas de Âncora por hora | Cisterna cheia em |
+| --- | --- | --- | --- |
+| 0 | 2,5 | 0,6 | 25,6 h |
+| 15 (máximo) | 10 | 2,5 | 6,4 h |
+
+A Cisterna cheia paga 16 provas. Com Faísca de Oferenda, o máximo é 2,5 pós de pedra luminosa por hora por chunk, e o jogador precisa ativar a Âncora a cada vez.
+
+## Trabalho do servidor
+
+Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com uma unidade pronta, no máximo a cada 5 segundos, em até 8 blocos por eixo, e nunca carrega chunks. A ressonância é lida de novo só quando os dados do ambiente recarregam ou o bloco é carregado.
+
+## Falta na E4
+
+- Mesa de Demonstração funcional (E4.1) e Pedestal de Testemunha (E4.2).
+- Excedente de um cast virar Resto (E4.3).
+- Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
+- Prensa de Testemunhas (E4.6) e itens novos no aldeão matemágico (E4.8).
+- Ritmo, capacidade e preço em arquivo de dados. A W0 pede o ritmo como dado; por enquanto são números no código.
+- Linha do Resto no Livro-Razão. Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto.

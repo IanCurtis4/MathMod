@@ -16,7 +16,9 @@ public enum RangeEnvelope {
     ENTITY_PULSE(ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
     BLOCK_QUERY(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS, 8.0D, true, "nearby_blocks"),
     REGION_RADIUS(ProgramExecutionPolicy.MAX_REGION_RADIUS, 12.0D, false, "sphere_region", "solid_of_revolution"),
-    REGION_BOX(ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT, 24.0D, false, "box_region");
+    REGION_BOX(ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT, 24.0D, false, "box_region"),
+    /** From a Gnomon or an Anchor to its Remainder Cistern. No rune uses it. */
+    CISTERN(4.0D, 8.0D, false);
 
     private final double base;
     private final double ceiling;

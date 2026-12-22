@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.GnomonClock;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.program.CatalystWear;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -32,6 +33,12 @@ public final class ModAttachments {
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(CatalystWear.CODEC)
                     )
+                    .build());
+
+    /** Kept by the chunk, so the Gnomon rate does not depend on how many blocks work in it. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<GnomonClock>> GNOMON_CLOCK =
+            ATTACHMENTS.register("gnomon_clock", () -> AttachmentType.builder(GnomonClock::empty)
+                    .serialize(GnomonClock.CODEC)
                     .build());
 
     private ModAttachments() {

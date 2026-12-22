@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
@@ -47,6 +48,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -142,6 +144,10 @@ public final class ProgramExecutor {
         try {
             Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin), constants, false);
             runtime.evaluate(graph.outputNodeId());
+            if (runtime.remainderSpent > 0) {
+                return new ProgramExecutionResult(true, "block.mathmod.rune_anchor.executed_remainder",
+                        List.of(runtime.remainderSpent), Map.of(), Map.of(), runtime.saturations());
+            }
             return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey());
@@ -186,6 +192,7 @@ public final class ProgramExecutor {
         private final DimensionConstants constants;
         /** Observes only: a rune that would consume something returns its value without doing it. */
         private final boolean preview;
+        private int remainderSpent;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
         private final Map<String, Object> valuesByNode = new HashMap<>();
@@ -701,7 +708,25 @@ public final class ProgramExecutor {
                 return position;
             }
 
+            if (anchorPos != null && payWithRemainder(itemSelector, count)) {
+                return position;
+            }
             throw new ProgramExecutionException("block.mathmod.rune_anchor.missing_sacrifice");
+        }
+
+        /** Only stands in for amethyst, so a pack that asks for a dearer offering is not undercut. */
+        private boolean payWithRemainder(String itemSelector, int count) {
+            if (!ItemSelectors.matches(new ItemStack(Items.AMETHYST_SHARD), itemSelector)) {
+                return false;
+            }
+            int price = count * ProgramExecutionPolicy.REMAINDER_PER_AMETHYST;
+            boolean paid = RemainderCisternBlockEntity.nearest(level, anchorPos, null, cistern -> cistern.amount() >= price)
+                    .map(cistern -> cistern.take(price))
+                    .orElse(false);
+            if (paid) {
+                remainderSpent += price;
+            }
+            return paid;
         }
 
         private Object spawnItem(ProgramNode node) {

@@ -1,0 +1,43 @@
+{
+  "name": "The Remainder",
+  "category": "mathmod:environment",
+  "icon": "mathmod:gnomon",
+  "sortnum": 3,
+  "extra_recipe_mappings": {
+    "mathmod:gnomon": 1,
+    "mathmod:remainder_cistern": 2
+  },
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "What a place holds beyond its balance can be gathered as $(thing)Remainder$(). A Gnomon gathers it, a Cistern stores it, and a Rune Anchor spends it.$(br2)Remainder is a quantity, not an item: it cannot be carried or moved by hoppers."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:gnomon",
+      "title": "Gnomon",
+      "text": "Works while its chunk is loaded. A comparator reads the local field, from 0 to 15."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:remainder_cistern",
+      "title": "Remainder Cistern",
+      "text": "Holds 64. A comparator reads the level. Breaking it loses the content."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where to build",
+      "text": "Place the Cistern in the same chunk as the Gnomon, up to 4 blocks away in each direction. In the Nether the distance is 8; in the End, 2.$(br2)Use the Gnomon with an empty hand to see its rate and whether it found a Cistern."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A slow hand",
+      "text": "The stronger the resonance, positive or negative, the faster the work: from 2.5 to 10 units an hour.$(br2)A chunk works at one pace. More Gnomons in it, or a new one in place of the old, do not hurry it. Without room, only one finished unit waits."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Paying an Anchor",
+      "text": "When a proof asks an Anchor for amethyst and there is none nearby, the Anchor takes 4 Remainder for each shard from one Cistern in reach.$(br2)An offering on the ground is always used first. Talismans do not use Remainder."
+    }
+  ]
+}
