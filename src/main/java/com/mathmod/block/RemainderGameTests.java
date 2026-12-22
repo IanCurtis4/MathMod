@@ -3,6 +3,9 @@ package com.mathmod.block;
 import com.mathmod.MathMod;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramExecutor;
+import com.mathmod.program.ProgramPresets;
+import com.mathmod.program.ProgramStorage;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -168,6 +171,49 @@ public final class RemainderGameTests {
             clear(level, base);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void castLeftoverGoesToTheNearestCisternWithRoom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper, 310);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.getAbilities().instabuild = false;
+        ItemStack dash = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+        ProgramStorage.saveValidated(dash, ProgramPresets.dash());
+        try {
+            helper.assertTrue(castDash(helper, player, dash, base).remainderStored() == 0, "without a Cistern it is lost");
+            RemainderCisternBlockEntity near = cistern(level, base.east());
+            RemainderCisternBlockEntity far = cistern(level, base.east(3));
+            near.add(RemainderCisternBlockEntity.CAPACITY);
+            helper.assertTrue(castDash(helper, player, dash, base).remainderStored() == 1 && far.amount() == 1,
+                    "a full Cistern must be passed over");
+            near.take(1);
+            helper.assertTrue(RemainderCisternBlockEntity.store(level, base, 3) == 1 && far.amount() == 1,
+                    "one Cistern takes what fits, and the rest is lost");
+
+            near.take(10);
+            player.getInventory().clearContent();
+            player.setPos(Vec3.atBottomCenterOf(base));
+            helper.assertFalse(ProgramExecutor.execute(dash, player).success(), "a cast without items must fail");
+            player.getAbilities().instabuild = true;
+            helper.assertTrue(ProgramExecutor.execute(dash, player).remainderStored() == 0, "creative spends nothing");
+            helper.assertTrue(near.amount() == RemainderCisternBlockEntity.CAPACITY - 10 && far.amount() == 1,
+                    "neither may fill a Cistern");
+        } finally {
+            clear(level, base);
+        }
+        helper.succeed();
+    }
+
+    private static ProgramExecutionResult castDash(GameTestHelper helper, ServerPlayer player, ItemStack dash, BlockPos from) {
+        player.setPos(Vec3.atBottomCenterOf(from));
+        player.getInventory().clearContent();
+        player.getInventory().items.set(0, new ItemStack(Items.AMETHYST_SHARD));
+        ProgramExecutionResult result = ProgramExecutor.execute(dash, player);
+        helper.assertTrue(result.success() && player.getInventory().countItem(Items.AMETHYST_SHARD) == 0, "got " + result.messageKey());
+        return result;
     }
 
     @GameTest(template = "empty")

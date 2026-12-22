@@ -59,7 +59,8 @@ public class ProgrammedTalismanItem extends Item {
                                 ProgramNameComponents.displayName(
                                         stack,
                                         ProgramStorage.get(stack).orElseThrow()
-                                )
+                                ),
+                                result.remainderStored()
                         )
                         : ProgramMessageComponents.executionResult(result),
                 true

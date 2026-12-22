@@ -120,6 +120,12 @@ public final class ProgramMessageComponents {
         return Component.translatable("item.mathmod.programmed_talisman.executed_named", programName);
     }
 
+    public static Component successfulCast(Component programName, int remainderStored) {
+        return remainderStored == 0
+                ? successfulCast(programName)
+                : Component.translatable("item.mathmod.programmed_talisman.executed_remainder", programName, remainderStored);
+    }
+
     public static Component selectors(Map<String, Integer> selectors) {
         MutableComponent result = Component.empty();
         boolean first = true;

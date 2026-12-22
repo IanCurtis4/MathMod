@@ -47,6 +47,19 @@ O Resto é um número guardado na Cisterna. Não é item, então funis e canos d
 
 Se a prova pede ametista e não há oferenda no chão, a Âncora tira 4 de Resto por fragmento. O valor sai de uma única Cisterna ao alcance, tudo ou nada. Uma oferenda no chão é usada primeiro. Se um pack troca o sacrifício por um item que não aceita ametista, o Resto não o substitui.
 
+## Sobra de um lançamento
+
+Os itens costumam pagar mais atributos do que a prova pede. Parte dessa sobra vira Resto.
+
+- **Quanto:** metade da sobra, arredondada para baixo. A sobra conta só até o total que a prova pede. Assim, empilhar itens baratos em uma prova pequena não rende mais.
+- **O que conta:** só itens gastos. Catalisadores ficam com o jogador e não deixam sobra. Itens devolvidos pela Conservação também não. No criativo não há sobra.
+- **Parcimônia:** a prova pede menos, então a sobra dos mesmos itens pode crescer.
+- **Onde fica:** na Cisterna com espaço mais próxima do ponto onde o jogador estava ao lançar, na mesma distância das Âncoras. O que não cabe nela se perde. Sem Cisterna, a sobra se perde, como antes.
+- **Quando:** só em lançamentos que dão certo.
+- **Na tela de magias:** a Cisterna aparece no fim da receita com `+N`, acesa se há uma por perto e apagada se não há. O Livro-Razão dos recursos mostra a mesma conta. A tela não sabe se a Cisterna está cheia; a mensagem do lançamento diz quanto entrou de fato.
+
+Das 34 provas prontas, 23 deixam sobra: 18 deixam 1, 4 deixam 2 e o Manto Alquímico deixa 4. Quatro lançamentos de Dash gastam 4 ametistas e devolvem 4 de Resto, o preço de 1 ametista na Âncora.
+
 ## Distância
 
 A Cisterna precisa estar a até 4 blocos em cada eixo. O valor segue o `range_scale` da dimensão: 8 no Nether e 2 no End, com teto de 8. O Gnômon só procura no próprio chunk. A Âncora pode achar uma Cisterna em chunk vizinho, se ele já estiver carregado.
@@ -83,8 +96,7 @@ Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com
 
 ## Falta na E4
 
-- Excedente de um cast virar Resto (E4.3).
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
 - Prensa de Testemunhas (E4.6) e itens novos no aldeão matemágico (E4.8).
 - Ritmo, capacidade e preço em arquivo de dados. A W0 pede o ritmo como dado; por enquanto são números no código.
-- Linha do Resto no Livro-Razão. Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto.
+- Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto de Resto.

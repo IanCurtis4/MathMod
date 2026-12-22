@@ -38,6 +38,11 @@
       "type": "patchouli:text",
       "title": "Pagar uma Âncora",
       "text": "Quando a prova pede ametista a uma Âncora e não há nenhuma por perto, a Âncora tira 4 de Resto por fragmento de uma Cisterna ao alcance.$(br2)Uma oferenda no chão sempre é usada primeiro. Talismãs não usam Resto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a magia deixa",
+      "text": "Os itens costumam pagar mais do que a magia pede. Metade da sobra vira Resto em uma Cisterna a até 4 blocos de você. Sem ela, a sobra se perde.$(br2)A sobra conta só até o custo da própria magia. Itens que a Conservação devolve não deixam nada."
     }
   ]
 }

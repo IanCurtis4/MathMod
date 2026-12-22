@@ -1,5 +1,6 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.client.formula.FormulaBox;
 import com.mathmod.client.formula.FormulaComposer;
 import com.mathmod.client.formula.FormulaGlyph;
@@ -10,6 +11,7 @@ import com.mathmod.knowledge.KnowledgeRequirement;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.network.InscribeFormulaPayload;
 import com.mathmod.network.OpenProgrammerHelpPayload;
+import com.mathmod.program.CastRemainder;
 import com.mathmod.program.CostLedger;
 import com.mathmod.program.CostLedgerLine;
 import com.mathmod.program.CostLedgerModifier;
@@ -103,8 +105,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     }
 
     /** What the held talisman and the inventory say about the current formula. */
-    private record Snapshot(ProgramGraph inscribed, boolean current, ProgramCostPlan plan, Map<String, Integer> held) {
-        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of());
+    private record Snapshot(ProgramGraph inscribed, boolean current, ProgramCostPlan plan, Map<String, Integer> held,
+                            int remainder, boolean cisternNear) {
+        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of(), 0, false);
 
         private boolean prepared() {
             return current && plan != null && plan.success();
@@ -287,7 +290,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         ItemStack stack = heldStack();
         ProgramGraph inscribed = ProgramStorage.get(stack).orElse(null);
         if (graph == null) {
-            return new Snapshot(inscribed, false, null, Map.of());
+            return new Snapshot(inscribed, false, null, Map.of(), 0, false);
         }
         // The factored theorem is stored as its lowered graph, next to its own source.
         boolean factored = spell.preset() != null && spell.preset().id().equals("mathmod:factored_leap")
@@ -297,7 +300,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 current ? ProgramResources.get(stack) : ProgramResources.recommendedFor(graph));
         Map<String, Integer> held = new LinkedHashMap<>();
         neededItems(plan).keySet().forEach(selector -> held.put(selector, countHeld(selector) + onPedestals(plan, selector)));
-        return new Snapshot(inscribed, current, plan, held);
+        int remainder = CastRemainder.units(plan);
+        boolean cisternNear = remainder > 0 && RemainderCisternBlockEntity.nearest(
+                minecraft.level, minecraft.player.blockPosition(), null, cistern -> true).isPresent();
+        return new Snapshot(inscribed, current, plan, held, remainder, cisternNear);
     }
 
     private static Map<String, Integer> neededItems(ProgramCostPlan plan) {
@@ -1171,6 +1177,16 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         return slots;
     }
 
+    /** Where the talisman stands in the recipe, after everything that pays for it. */
+    private static int talismanX(List<RecipeSlot> slots) {
+        return slots.isEmpty() ? 20 : slots.getLast().x() + (slots.getLast().item() ? 28 : 21) + 14;
+    }
+
+    /** Where the leftover stands, after the talisman. */
+    private static int remainderX(List<RecipeSlot> slots) {
+        return talismanX(slots) + 32;
+    }
+
     private void renderRecipe(GuiGraphics graphics) {
         Rect area = desk.recipe();
         int x = leftPos + area.x();
@@ -1183,7 +1199,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         }
         int end = 6;
         int lastQuantity = 6;
-        for (RecipeSlot slot : recipeSlots()) {
+        List<RecipeSlot> slots = recipeSlots();
+        for (RecipeSlot slot : slots) {
             int slotX = x + slot.x();
             int slotY = y + RECIPE_ICON_Y;
             if (slot.item()) {
@@ -1209,10 +1226,19 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
             blit(graphics, FormulaGlyph.PAYS.texture(), x + lastQuantity + 1, y + 10, 9, 7);
         }
         blit(graphics, FormulaGlyph.ENTERS.texture(), x + end + 1, y + 10, 9, 7);
-        int talismanX = x + end + 14;
+        int talismanX = x + talismanX(slots);
         paintSlot(graphics, talismanX, y + RECIPE_ICON_Y, snapshot.prepared() ? MathGuiTheme.GOLD
                 : snapshot.current() ? MathGuiTheme.GREEN : MathGuiTheme.GRID);
         graphics.renderItem(heldStack(), talismanX + 1, y + RECIPE_ICON_Y + 1);
+        if (snapshot.remainder() > 0) {
+            int remainderX = x + remainderX(slots);
+            blit(graphics, FormulaGlyph.ENTERS.texture(), remainderX - 13, y + 10, 9, 7);
+            paintSlot(graphics, remainderX, y + RECIPE_ICON_Y, snapshot.cisternNear() ? MathGuiTheme.TEAL : MathGuiTheme.GRID);
+            graphics.renderItem(new ItemStack(ModItems.REMAINDER_CISTERN.get()), remainderX + 1, y + RECIPE_ICON_Y + 1);
+            String count = "+" + snapshot.remainder();
+            graphics.drawString(font, count, remainderX + 9 - font.width(count) / 2, y + 23,
+                    snapshot.cisternNear() ? MathGuiTheme.TEAL : MathGuiTheme.MUTED, false);
+        }
     }
 
     /** A small item over a tile: where the tile stands apart from the others. */
@@ -1296,7 +1322,16 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         } else if (over(desk.recipe(), mouseX, mouseY)) {
             int x = mouseX - leftPos - desk.recipe().x();
             int y = mouseY - topPos - desk.recipe().y();
-            recipeSlots().stream().filter(slot -> x >= slot.x() && x < slot.x() + 18 && y >= RECIPE_ICON_Y && y < RECIPE_ICON_Y + 18)
+            List<RecipeSlot> slots = recipeSlots();
+            int remainderX = remainderX(slots);
+            if (snapshot.remainder() > 0 && x >= remainderX && x < remainderX + 18 && y >= RECIPE_ICON_Y && y < RECIPE_ICON_Y + 18) {
+                lines.add(Component.translatable(KEY + "remainder", snapshot.remainder()));
+                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "remainder.why")));
+                lines.add(MathGuiTheme.tooltipSecondary(snapshot.cisternNear()
+                        ? Component.translatable(KEY + "remainder.stored")
+                        : Component.translatable(KEY + "remainder.lost", RemainderCisternBlockEntity.reach(minecraft.level))));
+            }
+            slots.stream().filter(slot -> x >= slot.x() && x < slot.x() + 18 && y >= RECIPE_ICON_Y && y < RECIPE_ICON_Y + 18)
                     .findFirst().ifPresent(slot -> {
                         lines.add(Component.translatable(KEY + "costs",
                                 costName(slot.item() ? "item:" + slot.source() : slot.source()), slot.amount()));

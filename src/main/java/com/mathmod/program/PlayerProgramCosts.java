@@ -99,7 +99,7 @@ public final class PlayerProgramCosts {
                 player.containerMenu.broadcastChanges();
                 return null;
             }
-            withdrawals.add(new Withdrawal(quantity, line.consumed(), List.copyOf(takes)));
+            withdrawals.add(new Withdrawal(quantity, line, List.copyOf(takes)));
         }
         inventory.setChanged();
         player.containerMenu.broadcastChanges();
@@ -233,14 +233,17 @@ public final class PlayerProgramCosts {
             return new CostEscrow(player, plan, List.of(), List.of(), null, true);
         }
 
-        public void settle(RandomSource random) {
+        /** @return the Remainder this payment leaves for a Cistern to store */
+        public int settle(RandomSource random) {
             if (closed) {
-                return;
+                return 0;
             }
+            int remainder = 0;
             if (!creative) {
                 Inventory inventory = player.getInventory();
+                Map<String, Integer> returned = new LinkedHashMap<>();
                 for (Withdrawal withdrawal : withdrawals) {
-                    if (!withdrawal.conservable()) {
+                    if (!withdrawal.line().consumed()) {
                         continue;
                     }
                     int consumed = ConservationRolls.consumedQuantity(
@@ -248,8 +251,12 @@ public final class PlayerProgramCosts {
                             plan.modifiers().conservationChance(),
                             random::nextDouble
                     );
-                    restoreQuantity(inventory, withdrawal.takes(), withdrawal.quantity() - consumed);
+                    int kept = withdrawal.quantity() - consumed;
+                    restoreQuantity(inventory, withdrawal.takes(), kept);
+                    withdrawal.line().attributes().forEach((attribute, amount) ->
+                            returned.merge(attribute, amount / withdrawal.quantity() * kept, Integer::sum));
                 }
+                remainder = CastRemainder.units(plan, returned);
                 if (!settledWear.equals(player.getData(ModAttachments.CATALYST_WEAR))) {
                     player.setData(ModAttachments.CATALYST_WEAR, settledWear);
                 }
@@ -258,6 +265,7 @@ public final class PlayerProgramCosts {
                 player.containerMenu.broadcastChanges();
             }
             closed = true;
+            return remainder;
         }
 
         public void restore() {
@@ -288,7 +296,7 @@ public final class PlayerProgramCosts {
     }
 
     /** Conservation may refund consumed witnesses, never a catalyst unit worn out by use. */
-    private record Withdrawal(int quantity, boolean conservable, List<StackTake> takes) {
+    private record Withdrawal(int quantity, ProgramCostLine line, List<StackTake> takes) {
     }
 
     private record StackTake(boolean offhand, int slot, ItemStack stack) {

@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -39,8 +40,11 @@ public class RemainderCisternBlockEntity extends BlockEntity {
         return newerData == null ? CAPACITY - amount : 0;
     }
 
-    public void add(int units) {
-        setAmount(amount + Math.min(room(), Math.max(0, units)));
+    /** @return how much of it fitted */
+    public int add(int units) {
+        int added = Math.min(room(), Math.max(0, units));
+        setAmount(amount + added);
+        return added;
     }
 
     /** Takes all of it or nothing. */
@@ -72,13 +76,13 @@ public class RemainderCisternBlockEntity extends BlockEntity {
     }
 
     /** Blocks between a Cistern and the block that uses it, following the dimension. */
-    public static int reach(ServerLevel level) {
+    public static int reach(Level level) {
         return (int) DimensionConstantsServices.forLevel(level).limit(RangeEnvelope.CISTERN);
     }
 
     /** Nearest matching Cistern in loaded chunks. Never loads a chunk. */
     public static Optional<RemainderCisternBlockEntity> nearest(
-            ServerLevel level, BlockPos center, @Nullable ChunkPos onlyChunk, Predicate<RemainderCisternBlockEntity> filter) {
+            Level level, BlockPos center, @Nullable ChunkPos onlyChunk, Predicate<RemainderCisternBlockEntity> filter) {
         int reach = reach(level);
         RemainderCisternBlockEntity nearest = null;
         double nearestDistance = Double.MAX_VALUE;
@@ -96,6 +100,17 @@ public class RemainderCisternBlockEntity extends BlockEntity {
             }
         }
         return Optional.ofNullable(nearest);
+    }
+
+    /**
+     * Puts what a cast left over in the nearest Cistern with room. The rest is lost (E4.3).
+     *
+     * @return how much of it was stored
+     */
+    public static int store(ServerLevel level, BlockPos center, int units) {
+        return units <= 0 ? 0 : nearest(level, center, null, cistern -> cistern.room() > 0)
+                .map(cistern -> cistern.add(units))
+                .orElse(0);
     }
 
     @Override

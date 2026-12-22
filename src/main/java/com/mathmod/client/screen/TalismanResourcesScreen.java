@@ -653,6 +653,11 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     Math.round(modifier.value() * 100.0D)
             ), MUTED_COLOR);
         }
+        int remainder = com.mathmod.program.CastRemainder.units(plan);
+        if (remainder > 0) {
+            addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.ledger.remainder", remainder,
+                    com.mathmod.block.RemainderCisternBlockEntity.reach(minecraft.level)), MUTED_COLOR);
+        }
     }
 
     private void addConstructPreview(List<Line> lines, com.mathmod.runes.ProgramGraph graph) {

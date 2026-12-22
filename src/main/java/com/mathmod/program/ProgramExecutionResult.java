@@ -11,8 +11,20 @@ public record ProgramExecutionResult(
         List<Object> messageArguments,
         Map<String, Integer> itemDeficits,
         Map<String, Integer> attributeDeficits,
-        List<ProgramSaturation> saturations
+        List<ProgramSaturation> saturations,
+        int remainderStored
 ) {
+    public ProgramExecutionResult(
+            boolean success,
+            String messageKey,
+            List<Object> messageArguments,
+            Map<String, Integer> itemDeficits,
+            Map<String, Integer> attributeDeficits,
+            List<ProgramSaturation> saturations
+    ) {
+        this(success, messageKey, messageArguments, itemDeficits, attributeDeficits, saturations, 0);
+    }
+
     public ProgramExecutionResult(
             boolean success,
             String messageKey,
@@ -41,6 +53,11 @@ public record ProgramExecutionResult(
 
     public static ProgramExecutionResult success(String messageKey, List<ProgramSaturation> saturations) {
         return new ProgramExecutionResult(true, messageKey, List.of(), Map.of(), Map.of(), saturations);
+    }
+
+    /** The same result, with the Remainder that a Cistern took in from this cast (E4.3). */
+    ProgramExecutionResult withRemainderStored(int units) {
+        return new ProgramExecutionResult(success, messageKey, messageArguments, itemDeficits, attributeDeficits, saturations, units);
     }
 
     /** True when at least one server envelope cut a requested value (MR-02). */

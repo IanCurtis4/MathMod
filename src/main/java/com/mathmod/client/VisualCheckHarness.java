@@ -293,6 +293,13 @@ public final class VisualCheckHarness {
             shot("desk-pedestal-" + size[0]);
             server(minecraft, player -> player.serverLevel().setBlockAndUpdate(
                     STAGE.offset(-2, 0, 2), Blocks.AIR.defaultBlockState()));
+            // What the proof leaves over, without a Cistern and then with one.
+            hoverDesk(minecraft, 207, -46);
+            shot("desk-remainder-lost-" + size[0]);
+            cistern(minecraft, true);
+            hoverDesk(minecraft, 207, -46);
+            shot("desk-remainder-stored-" + size[0]);
+            cistern(minecraft, false);
             run(8, () -> moveCursor(minecraft, 1.0D, 1.0D));
             run(8, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
             shot("desk-new-1-" + size[0]);
@@ -320,6 +327,21 @@ public final class VisualCheckHarness {
             hoverDesk(minecraft, 45, -14);
             shot("desk-in-hand-" + size[0]);
             close(minecraft);
+            // A cast that leaves something in the Cistern beside the caster.
+            cistern(minecraft, true);
+            server(minecraft, player -> {
+                ItemStack stack = talisman(ProgramPresets.conservationLemma());
+                player.getInventory().clearContent();
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                for (var item : List.of(ModItems.AXIOMATIC_INK.get(), ModItems.RECURSIVE_SEAL.get(), Items.COPPER_INGOT)) {
+                    player.getInventory().add(new ItemStack(item, 6));
+                }
+                player.getCooldowns().removeCooldown(stack.getItem());
+                ProgrammedTalismanItem.castAndReport(stack, player);
+                player.removeAllEffects();
+            });
+            shot("desk-remainder-cast-" + size[0]);
+            cistern(minecraft, false);
         }
     }
 
@@ -413,7 +435,7 @@ public final class VisualCheckHarness {
                 "basics/can_i_make_spell", new int[]{4, 6},
                 "basics/world_anchors", new int[]{6},
                 "environment/local_constants", new int[]{0, 2, 4},
-                "environment/remainder", new int[]{0, 2, 4},
+                "environment/remainder", new int[]{0, 2, 4, 6},
                 "lore/witnesses", new int[]{0, 2},
                 "programming/alchemical_effects", new int[]{12, 16},
                 "programming/budget", new int[]{0},
@@ -649,6 +671,13 @@ public final class VisualCheckHarness {
         run(20, () -> { });
     }
 
+    /** Puts a Cistern within reach of the player at the desk, or takes it away. */
+    private static void cistern(Minecraft minecraft, boolean present) {
+        server(minecraft, player -> player.serverLevel().setBlockAndUpdate(STAGE.offset(2, 0, 2),
+                (present ? ModBlocks.REMAINDER_CISTERN.get() : Blocks.AIR).defaultBlockState()));
+        run(20, () -> { });
+    }
+
     private static void use(Minecraft minecraft, BlockPos pos) {
         server(minecraft, player -> player.serverLevel().getBlockState(pos).useWithoutItem(
                 player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
@@ -693,6 +722,7 @@ public final class VisualCheckHarness {
     private static boolean takeShot(String name) {
         if (waited == 1) {
             if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-pedestal-")
+                    && !name.startsWith("desk-remainder-")
                     && !name.startsWith("desk-in-hand-")) {
                 moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
             }

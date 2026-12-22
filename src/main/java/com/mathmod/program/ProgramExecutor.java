@@ -107,16 +107,20 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure(exception.messageKey());
         }
 
+        // The spell may move the caster: what is left over stays where it was cast.
+        ServerLevel level = caster.serverLevel();
+        BlockPos place = caster.blockPosition();
         PlayerProgramCosts.CostEscrow escrow = PlayerProgramCosts.escrowPlanned(caster, plan);
         if (escrow == null) {
             return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_missing_items");
         }
         try {
-            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), false);
+            Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, modifiers.constants(), false);
             runtime.evaluate(graph.outputNodeId());
-            escrow.settle(caster.getRandom());
+            int stored = RemainderCisternBlockEntity.store(level, place, escrow.settle(caster.getRandom()));
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
-            return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations());
+            return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations())
+                    .withRemainderStored(stored);
         } catch (ProgramExecutionException exception) {
             escrow.restore();
             return ProgramExecutionResult.failure(exception.messageKey());

@@ -38,6 +38,11 @@
       "type": "patchouli:text",
       "title": "Paying an Anchor",
       "text": "When a proof asks an Anchor for amethyst and there is none nearby, the Anchor takes 4 Remainder for each shard from one Cistern in reach.$(br2)An offering on the ground is always used first. Talismans do not use Remainder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What spells leave",
+      "text": "Items often pay more than a spell asks. Half of what is left over becomes Remainder in a Cistern up to 4 blocks from you. Without one, it is lost.$(br2)The leftover counts only up to the cost of the spell itself. Items that Conservation gives back leave nothing."
     }
   ]
 }
