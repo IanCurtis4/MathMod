@@ -108,6 +108,33 @@ class ProgramCostsTest {
     }
 
     @Test
+    void pedestalSuppliesOnlyCatalysts() {
+        Map<String, Integer> consumed = Map.of("minecraft:amethyst_shard", 1, "minecraft:iron_ingot", 1);
+        ProgramGraph lift = ProgramPresets.liftNearbyEntities();
+        List<ResourceSelection> recommended = ProgramResources.recommendedFor(lift);
+
+        ProgramCostPlan without = ProgramCosts.planForAvailableSelectors(lift, recommended, consumed, false, CastModifiers.none());
+        assertEquals(Map.of("minecraft:quartz", 1), without.missingItems());
+
+        ProgramCostPlan served = ProgramCosts.planForAvailableSelectors(lift, recommended, consumed, false,
+                pedestals(Map.of("quartz", 3, "prismarine", 1)));
+        assertTrue(served.success());
+        assertEquals(Map.of("quartz", 1), served.modifiers().pedestals(), "only what the proof asks for");
+        assertTrue(CostLedger.of(lift, com.mathmod.runes.MathModRuneBootstrap.registry(), served.modifiers()).modifiers()
+                .contains(new CostLedgerModifier(CostLedgerModifier.PEDESTAL, "quartz", 1.0D)));
+
+        ProgramCostPlan spent = ProgramCosts.planForAvailableSelectors(lift, recommended, Map.of("minecraft:quartz", 1), false,
+                pedestals(Map.of("amethyst", 5, "iron", 5)));
+        assertEquals(java.util.Set.of("minecraft:amethyst_shard", "minecraft:iron_ingot"), spent.missingItems().keySet(),
+                "a witness that is spent must be carried");
+    }
+
+    private static CastModifiers pedestals(Map<String, Integer> units) {
+        return new CastModifiers(0, 0.0D, com.mathmod.dimension.DimensionConstants.neutral(
+                com.mathmod.dimension.DimensionConstants.OVERWORLD), units);
+    }
+
+    @Test
     void budgetMaterialsCanRaiseEffectiveBudget() {
         Map<String, Integer> inventory = Map.of(
                 "minecraft:feather", 1,

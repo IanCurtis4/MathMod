@@ -575,9 +575,10 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
 
         plan.ifPresent(costPlan -> {
             addSection(lines, "screen.mathmod.talisman_resources.consumed");
-            addCostLines(lines, costPlan.lines().stream().filter(ProgramCostLine::consumed).toList(), TEXT_COLOR);
+            addCostLines(lines, costPlan.lines().stream().filter(ProgramCostLine::consumed).toList(), Map.of(), TEXT_COLOR);
             addSection(lines, "screen.mathmod.talisman_resources.catalysts");
-            addCostLines(lines, costPlan.lines().stream().filter(line -> !line.consumed()).toList(), TEXT_COLOR);
+            addCostLines(lines, costPlan.lines().stream().filter(line -> !line.consumed()).toList(),
+                    costPlan.modifiers().pedestals(), TEXT_COLOR);
 
             addSection(lines, "screen.mathmod.talisman_resources.attributes");
             addMap(lines, "screen.mathmod.talisman_resources.required", costPlan.attributeRequirements(), TEXT_COLOR);
@@ -640,6 +641,11 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
         for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {
             if (modifier.kind().equals(com.mathmod.program.CostLedgerModifier.DIMENSION)) {
                 addWrapped(lines, ProgramMessageComponents.dimensionRange(modifier.source(), modifier.value()), MUTED_COLOR);
+                continue;
+            }
+            if (modifier.kind().equals(com.mathmod.program.CostLedgerModifier.PEDESTAL)) {
+                addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.ledger.modifier.pedestal",
+                        materialDisplayName(modifier.source()), Math.round(modifier.value())), MUTED_COLOR);
                 continue;
             }
             addWrapped(lines, Component.translatable(
@@ -709,7 +715,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
         }
     }
 
-    private void addCostLines(List<Line> lines, List<ProgramCostLine> costLines, int color) {
+    private void addCostLines(List<Line> lines, List<ProgramCostLine> costLines, Map<String, Integer> pedestals, int color) {
         if (costLines.isEmpty()) {
             addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.none"), MUTED_COLOR);
             return;
@@ -719,10 +725,13 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                 .forEach(line -> totals.merge(line.selector(), line.quantity(), Integer::sum));
         totals.forEach((selector, quantity) ->
                 addWrapped(lines, ProgramMessageComponents.selectors(Map.of(selector, quantity)), color));
+        Map<String, Integer> standing = new java.util.LinkedHashMap<>(pedestals);
         for (ProgramCostLine line : costLines) {
             if (line.consumed()) {
                 continue;
             }
+            int served = Math.min(line.quantity(), standing.getOrDefault(line.id(), 0));
+            standing.merge(line.id(), -served, Integer::sum);
             addWrapped(lines, ProgramMessageComponents.selectors(
                     Map.of(line.selector(), line.quantity())
             ), color);
@@ -730,7 +739,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                 addWrapped(lines, Component.translatable(
                         "screen.mathmod.talisman_resources.catalyst_wear",
                         minecraft.player.getData(ModAttachments.CATALYST_WEAR)
-                                .castsUntilSpent(line.id(), line.quantity())
+                                .castsUntilSpent(line.id(), line.quantity() - served, served)
                 ), MUTED_COLOR);
             }
         }

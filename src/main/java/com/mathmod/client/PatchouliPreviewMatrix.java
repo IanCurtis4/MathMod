@@ -30,7 +30,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "lore/runes_and_types", 2);
         addEntry(targets, "lore/rotated_horizon", 2);
         addEntry(targets, "lore/weighted_gathering", 2);
-        addEntry(targets, "lore/witnesses", 2);
+        addEntry(targets, "lore/witnesses", 4);
         addEntry(targets, "programming/beta_theorems", 8);
         addEntry(targets, "programming/budget", 2);
         addEntry(targets, "programming/alchemical_effects", 18);

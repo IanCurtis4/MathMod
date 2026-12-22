@@ -3,6 +3,9 @@
   "category": "mathmod:lore",
   "icon": "minecraft:amethyst_shard",
   "sortnum": 3,
+  "extra_recipe_mappings": {
+    "mathmod:witness_pedestal": 2
+  },
   "pages": [
     {
       "type": "patchouli:text",
@@ -12,6 +15,17 @@
       "type": "patchouli:text",
       "title": "O que permanece",
       "text": "Um $(thing)catalisador$() se desgasta devagar: cada 64 usos gastam uma unidade. Ele mantém uma construção coerente, aumenta o orçamento disponível ou permite uma relação mais exigente.$(br2)A tela de recursos separa testemunhos de catalisadores. Passe o cursor sobre um material para saber se ele é consumido ou se estabiliza a prova."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:witness_pedestal",
+      "title": "Pedestal",
+      "text": "Segura um catalisador. Use-o de novo para pegar o item de volta. Um comparador sente se há algo nele."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O lugar do testemunho",
+      "text": "Um catalisador no pedestal serve as magias que você lança a até 4 blocos dele, sem precisar estar no inventário, e se desgasta pela metade: uma unidade a cada 128 usos.$(br2)O pedestal precisa de uma Mesa de demonstração ou Âncora rúnica a até 4 blocos. No Nether a distância é 8; no End, 2."
     }
   ]
 }

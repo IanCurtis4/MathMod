@@ -296,7 +296,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         ProgramCostPlan plan = PlayerProgramCosts.planFor(minecraft.player, graph,
                 current ? ProgramResources.get(stack) : ProgramResources.recommendedFor(graph));
         Map<String, Integer> held = new LinkedHashMap<>();
-        neededItems(plan).keySet().forEach(selector -> held.put(selector, countHeld(selector)));
+        neededItems(plan).keySet().forEach(selector -> held.put(selector, countHeld(selector) + onPedestals(plan, selector)));
         return new Snapshot(inscribed, current, plan, held);
     }
 
@@ -306,6 +306,13 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
             needed.merge(line.selector(), line.quantity(), Integer::sum);
         }
         return needed;
+    }
+
+    /** Units of this catalyst that Witness Pedestals hold for this proof. */
+    private static int onPedestals(ProgramCostPlan plan, String selector) {
+        return plan.lines().stream().filter(line -> !line.consumed() && line.selector().equals(selector))
+                .map(ProgramCostLine::id).distinct()
+                .mapToInt(material -> plan.modifiers().pedestals().getOrDefault(material, 0)).sum();
     }
 
     private int countHeld(String selector) {
@@ -1090,11 +1097,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 if (locked(entry.preset())) {
                     graphics.fill(x - 1, y - 1, x + 17, y + 17, MathGuiTheme.LOCKED_VEIL);
                 } else if (tableOnly.contains(entry.preset())) {
-                    graphics.pose().pushPose();
-                    graphics.pose().translate(x + 9, y + 9, 0.0F);
-                    graphics.pose().scale(0.5F, 0.5F, 1.0F);
-                    graphics.renderItem(table(), 0, 0);
-                    graphics.pose().popPose();
+                    paintMark(graphics, table(), x + 9, y + 9);
                 }
             }
         }
@@ -1188,6 +1191,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 int held = snapshot.held().getOrDefault(slot.source(), 0);
                 paintSlot(graphics, slotX, slotY, missing ? MathGuiTheme.CORAL : MathGuiTheme.GREEN);
                 paintItem(graphics, slot.source(), slot.amount(), slotX + 1, slotY + 1);
+                if (onPedestals(snapshot.plan(), slot.source()) > 0) {
+                    paintPedestal(graphics, slotX + 1, slotY + 1);
+                }
                 String count = Math.min(held, 99) + "/" + slot.amount();
                 graphics.drawString(font, count, slotX + 9 - font.width(count) / 2, y + 23,
                         missing ? MathGuiTheme.CORAL_SOFT : MathGuiTheme.GREEN, false);
@@ -1207,6 +1213,26 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         paintSlot(graphics, talismanX, y + RECIPE_ICON_Y, snapshot.prepared() ? MathGuiTheme.GOLD
                 : snapshot.current() ? MathGuiTheme.GREEN : MathGuiTheme.GRID);
         graphics.renderItem(heldStack(), talismanX + 1, y + RECIPE_ICON_Y + 1);
+    }
+
+    /** A small item over a tile: where the tile stands apart from the others. */
+    private static void paintMark(GuiGraphics graphics, ItemStack mark, int x, int y) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(x, y, 100.0F);
+        graphics.pose().scale(0.5F, 0.5F, 1.0F);
+        graphics.renderItem(mark, 0, 0);
+        graphics.pose().popPose();
+    }
+
+    /** A tiny pedestal in the corner of a tile: a Witness Pedestal holds this catalyst. */
+    private static void paintPedestal(GuiGraphics graphics, int x, int y) {
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, 200.0F);
+        graphics.fill(x, y, x + 8, y + 7, MathGuiTheme.SURFACE_ROW);
+        graphics.fill(x, y, x + 7, y + 2, MathGuiTheme.TEAL);
+        graphics.fill(x + 2, y + 2, x + 5, y + 4, MathGuiTheme.TEAL);
+        graphics.fill(x + 1, y + 4, x + 6, y + 6, MathGuiTheme.TEAL);
+        graphics.pose().popPose();
     }
 
     private static void paintSlot(GuiGraphics graphics, int x, int y, int color) {
@@ -1275,7 +1301,13 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                         lines.add(Component.translatable(KEY + "costs",
                                 costName(slot.item() ? "item:" + slot.source() : slot.source()), slot.amount()));
                         if (slot.item()) {
-                            lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + (consumed(slot.source()) ? "spent" : "kept"))));
+                            int served = onPedestals(snapshot.plan(), slot.source());
+                            if (served < slot.amount()) {
+                                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + (consumed(slot.source()) ? "spent" : "kept"))));
+                            }
+                            if (served > 0) {
+                                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "pedestal", served)));
+                            }
                         }
                         String source = slot.item() ? "item:" + slot.source() : slot.source();
                         lines.addAll(origins(line -> line.source().equals(source)));

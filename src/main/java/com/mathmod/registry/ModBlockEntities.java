@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.GnomonBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.WitnessPedestalBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -34,6 +35,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("remainder_cistern", () -> new BlockEntityType<>(
                     RemainderCisternBlockEntity::new,
                     Set.of(ModBlocks.REMAINDER_CISTERN.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WitnessPedestalBlockEntity>> WITNESS_PEDESTAL =
+            BLOCK_ENTITIES.register("witness_pedestal", () -> new BlockEntityType<>(
+                    WitnessPedestalBlockEntity::new,
+                    Set.of(ModBlocks.WITNESS_PEDESTAL.get()),
                     null
             ));
 

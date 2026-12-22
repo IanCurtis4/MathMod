@@ -3,6 +3,9 @@
   "category": "mathmod:lore",
   "icon": "minecraft:amethyst_shard",
   "sortnum": 3,
+  "extra_recipe_mappings": {
+    "mathmod:witness_pedestal": 2
+  },
   "pages": [
     {
       "type": "patchouli:text",
@@ -12,6 +15,17 @@
       "type": "patchouli:text",
       "title": "What Remains",
       "text": "A $(thing)catalyst$() wears slowly: every 64 uses spend one unit. It keeps a construction coherent, increases its available budget, or permits a more demanding relation.$(br2)The resource screen separates witnesses from catalysts. Hover a material there to read whether it is consumed or stabilizing the proof."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:witness_pedestal",
+      "title": "Witness Pedestal",
+      "text": "Holds one catalyst. Use it again to take the item back. A comparator senses whether it holds something."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Place for the Witness",
+      "text": "A catalyst on the pedestal serves the spells you cast within 4 blocks of it, without being in your inventory, and wears half as fast: one unit every 128 uses.$(br2)The pedestal needs a Demonstration Table or a Rune Anchor within 4 blocks. In the Nether the distance is 8; in the End, 2."
     }
   ]
 }

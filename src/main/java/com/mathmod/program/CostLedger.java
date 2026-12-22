@@ -73,6 +73,8 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
         if (applied.conservationChance() > 0.0D) {
             modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, CostLedgerModifier.CONSERVATION, applied.conservationChance()));
         }
+        applied.pedestals().forEach((material, units) ->
+                modifiers.add(new CostLedgerModifier(CostLedgerModifier.PEDESTAL, material, units)));
         return new CostLedger(lines, modifiers, LocalReach.of(graph, registry, applied.constants()));
     }
 

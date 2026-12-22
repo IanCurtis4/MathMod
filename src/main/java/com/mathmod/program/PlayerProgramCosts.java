@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.block.WitnessPedestals;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.runes.ProgramGraph;
 import net.minecraft.core.NonNullList;
@@ -10,7 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.RandomSource;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 public final class PlayerProgramCosts {
     private PlayerProgramCosts() {
@@ -63,13 +66,21 @@ public final class PlayerProgramCosts {
 
         Inventory inventory = player.getInventory();
         List<Withdrawal> withdrawals = new ArrayList<>();
+        List<WitnessPedestals.Take> pedestalTakes = new ArrayList<>();
+        Map<String, Integer> standing = new LinkedHashMap<>(plan.modifiers().pedestals());
         CatalystWear wear = player.getData(ModAttachments.CATALYST_WEAR);
         for (ProgramCostLine line : plan.lines()) {
             int quantity = line.quantity();
             if (!line.consumed()) {
-                CatalystWear.Charge charge = wear.charge(line.id(), line.quantity());
+                int served = ProgramCosts.takeStanding(standing, line);
+                CatalystWear.Charge charge = wear.charge(line.id(), line.quantity() - served, served);
                 wear = charge.wear();
                 quantity = charge.unitsSpent();
+                if (quantity > 0 && served > 0) {
+                    List<WitnessPedestals.Take> worn = WitnessPedestals.take(player, line.id(), Math.min(quantity, served));
+                    pedestalTakes.addAll(worn);
+                    quantity -= worn.size();
+                }
             }
             if (quantity == 0) {
                 continue;
@@ -83,6 +94,7 @@ public final class PlayerProgramCosts {
             if (total < quantity) {
                 restore(inventory, takes);
                 withdrawals.forEach(withdrawal -> PlayerProgramCosts.restore(inventory, withdrawal.takes()));
+                pedestalTakes.forEach(take -> take.restore(player));
                 inventory.setChanged();
                 player.containerMenu.broadcastChanges();
                 return null;
@@ -91,7 +103,7 @@ public final class PlayerProgramCosts {
         }
         inventory.setChanged();
         player.containerMenu.broadcastChanges();
-        return new CostEscrow(player, plan, withdrawals, wear, false);
+        return new CostEscrow(player, plan, withdrawals, pedestalTakes, wear, false);
     }
 
     public static ProgramCostPlan planFor(Player player, ProgramGraph graph) {
@@ -196,6 +208,7 @@ public final class PlayerProgramCosts {
         private final ServerPlayer player;
         private final ProgramCostPlan plan;
         private final List<Withdrawal> withdrawals;
+        private final List<WitnessPedestals.Take> pedestalTakes;
         private final CatalystWear settledWear;
         private final boolean creative;
         private boolean closed;
@@ -204,18 +217,20 @@ public final class PlayerProgramCosts {
                 ServerPlayer player,
                 ProgramCostPlan plan,
                 List<Withdrawal> withdrawals,
+                List<WitnessPedestals.Take> pedestalTakes,
                 CatalystWear settledWear,
                 boolean creative
         ) {
             this.player = player;
             this.plan = plan;
             this.withdrawals = List.copyOf(withdrawals);
+            this.pedestalTakes = List.copyOf(pedestalTakes);
             this.settledWear = settledWear;
             this.creative = creative;
         }
 
         private static CostEscrow creative(ServerPlayer player, ProgramCostPlan plan) {
-            return new CostEscrow(player, plan, List.of(), null, true);
+            return new CostEscrow(player, plan, List.of(), List.of(), null, true);
         }
 
         public void settle(RandomSource random) {
@@ -238,6 +253,7 @@ public final class PlayerProgramCosts {
                 if (!settledWear.equals(player.getData(ModAttachments.CATALYST_WEAR))) {
                     player.setData(ModAttachments.CATALYST_WEAR, settledWear);
                 }
+                pedestalTakes.forEach(WitnessPedestals.Take::settle);
                 inventory.setChanged();
                 player.containerMenu.broadcastChanges();
             }
@@ -251,6 +267,7 @@ public final class PlayerProgramCosts {
             if (!creative) {
                 Inventory inventory = player.getInventory();
                 withdrawals.forEach(withdrawal -> PlayerProgramCosts.restore(inventory, withdrawal.takes()));
+                pedestalTakes.forEach(take -> take.restore(player));
                 inventory.setChanged();
                 player.containerMenu.broadcastChanges();
             }

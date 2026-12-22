@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
@@ -286,6 +287,12 @@ public final class VisualCheckHarness {
             shot("desk-table-cost-" + size[0]);
             hoverDesk(minecraft, -25, -87);
             shot("desk-table-runes-" + size[0]);
+            // The quartz of the same proof on a Witness Pedestal.
+            pedestal(minecraft, STAGE.offset(-2, 0, 2), new ItemStack(Items.QUARTZ));
+            hoverDesk(minecraft, 131, -46);
+            shot("desk-pedestal-" + size[0]);
+            server(minecraft, player -> player.serverLevel().setBlockAndUpdate(
+                    STAGE.offset(-2, 0, 2), Blocks.AIR.defaultBlockState()));
             run(8, () -> moveCursor(minecraft, 1.0D, 1.0D));
             run(8, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
             shot("desk-new-1-" + size[0]);
@@ -407,7 +414,7 @@ public final class VisualCheckHarness {
                 "basics/world_anchors", new int[]{6},
                 "environment/local_constants", new int[]{0, 2, 4},
                 "environment/remainder", new int[]{0, 2, 4},
-                "lore/witnesses", new int[]{0},
+                "lore/witnesses", new int[]{0, 2},
                 "programming/alchemical_effects", new int[]{12, 16},
                 "programming/budget", new int[]{0},
                 "programming/kubejs", new int[]{0},
@@ -501,6 +508,10 @@ public final class VisualCheckHarness {
         stand(minecraft, new Vec3(1.6D, 201.0D, 1.0D), 28.0F, 45.0F);
         use(minecraft, table);
         shot("world-table");
+        pedestal(minecraft, STAGE.offset(1, 0, 3), new ItemStack(ModItems.NOCTILUCENT_LENS.get()));
+        pedestal(minecraft, STAGE.offset(-1, 0, 3), ItemStack.EMPTY);
+        use(minecraft, STAGE.offset(-1, 0, 3));
+        shot("world-pedestals");
     }
 
     private static void items(Minecraft minecraft) {
@@ -510,7 +521,8 @@ public final class VisualCheckHarness {
             player.getInventory().clearContent();
             ItemStack[] stacks = {new ItemStack(ModItems.GNOMON.get()), new ItemStack(ModItems.REMAINDER_CISTERN.get()),
                     new ItemStack(ModItems.RUNE_ANCHOR.get()), new ItemStack(ModItems.CHALK.get()),
-                    new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()), new ItemStack(ModItems.DEMONSTRATION_TABLE.get())};
+                    new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()), new ItemStack(ModItems.DEMONSTRATION_TABLE.get()),
+                    new ItemStack(ModItems.WITNESS_PEDESTAL.get())};
             for (int i = 0; i < stacks.length; i++) {
                 player.getInventory().setItem(i, stacks[i]);
             }
@@ -627,6 +639,16 @@ public final class VisualCheckHarness {
         run(40, () -> { });
     }
 
+    private static void pedestal(Minecraft minecraft, BlockPos pos, ItemStack catalyst) {
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(pos, ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+            if (!catalyst.isEmpty() && player.serverLevel().getBlockEntity(pos) instanceof WitnessPedestalBlockEntity pedestal) {
+                pedestal.setItem(catalyst.copy());
+            }
+        });
+        run(20, () -> { });
+    }
+
     private static void use(Minecraft minecraft, BlockPos pos) {
         server(minecraft, player -> player.serverLevel().getBlockState(pos).useWithoutItem(
                 player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
@@ -670,7 +692,8 @@ public final class VisualCheckHarness {
 
     private static boolean takeShot(String name) {
         if (waited == 1) {
-            if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-in-hand-")) {
+            if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-pedestal-")
+                    && !name.startsWith("desk-in-hand-")) {
                 moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
             }
             return false;

@@ -13,6 +13,17 @@ Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seções 1 e 3.
 
 Dos 34 teoremas, 11 são de Tier I: hop, dash, arc_leap, recoil, right_angle, planar_dash, oblique_leap, orthogonal_step, blink, ray_marker e factored_leap. Os outros 23 precisam da mesa.
 
+## Pedestal de testemunho (`mathmod:witness_pedestal`)
+
+- **Receita:** ardósia bruta, giz rúnico e ardósia bruta em cima; ardósia bruta no centro; 3 ardósias brutas embaixo.
+- **Usar com um catalisador** coloca uma unidade. Usar de novo devolve o item. Testemunhos que a magia gasta são recusados.
+- **Quando serve:** o conjurador está a até 4 blocos do pedestal, e há uma Mesa de demonstração ou Âncora rúnica a até 4 blocos dele. A distância é a mesma da Cisterna: 8 no Nether e 2 no End.
+- **O que muda:** o catalisador no pedestal vale como se estivesse no inventário e se desgasta pela metade, uma unidade a cada 128 usos. No inventário continua valendo, com 64 usos.
+- **Desgaste:** a conta fica no jogador, por material. Tirar, trocar ou quebrar o pedestal não perdoa nada.
+- **Ordem:** o pedestal é usado antes do inventário. Se a prova pede 3 unidades e há 1 no pedestal, as outras 2 vêm do inventário.
+- **Livro-Razão:** a unidade servida aparece como modificador `pedestal`.
+- **Comparador:** 15 com um item, 0 vazio. Funis não alcançam o item.
+
 ## Ciclo do Resto
 
 Esta parte fecha um ciclo inteiro na sobrevivência: o Gnômon gera Resto, a Cisterna guarda e a Âncora gasta.
@@ -72,7 +83,6 @@ Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com
 
 ## Falta na E4
 
-- Pedestal de Testemunha (E4.2).
 - Excedente de um cast virar Resto (E4.3).
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
 - Prensa de Testemunhas (E4.6) e itens novos no aldeão matemágico (E4.8).

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DCD",
+    " D ",
+    "DDD"
+  ],
+  "key": {
+    "C": {
+      "item": "mathmod:chalk"
+    },
+    "D": {
+      "item": "minecraft:cobbled_deepslate"
+    }
+  },
+  "result": {
+    "id": "mathmod:witness_pedestal",
+    "count": 1
+  }
+}

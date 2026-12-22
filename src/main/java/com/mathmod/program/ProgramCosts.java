@@ -148,7 +148,8 @@ public final class ProgramCosts {
 
         budgetBonus = lines.stream().mapToInt(ProgramCostLine::budgetBonus).sum();
         Map<String, Integer> missingAttributes = missingAttributes(attributeRequirements, providedAttributes);
-        Map<String, Integer> missingItems = missingItems(lines, availability, creative);
+        CastModifiers served = modifiers.servedPedestals(lines);
+        Map<String, Integer> missingItems = missingItems(lines, availability, creative, served.pedestals());
         RuneTier providedTier = contributingTier(
                 lines,
                 originalAttributeRequirements,
@@ -169,7 +170,7 @@ public final class ProgramCosts {
                 missingItems,
                 requiredTier,
                 providedTier,
-                modifiers,
+                served,
                 false
         );
     }
@@ -351,14 +352,17 @@ public final class ProgramCosts {
     private static Map<String, Integer> missingItems(
             List<ProgramCostLine> lines,
             ToIntFunction<String> availability,
-            boolean creative
+            boolean creative,
+            Map<String, Integer> pedestals
     ) {
         if (creative) {
             return Map.of();
         }
+        Map<String, Integer> standing = new LinkedHashMap<>(pedestals);
         Map<String, Integer> requiredBySelector = new LinkedHashMap<>();
         for (ProgramCostLine line : lines) {
-            requiredBySelector.merge(line.selector(), line.quantity(), Integer::sum);
+            int carried = line.quantity() - (line.consumed() ? 0 : takeStanding(standing, line));
+            requiredBySelector.merge(line.selector(), carried, Integer::sum);
         }
         Map<String, Integer> missing = new LinkedHashMap<>();
         for (Map.Entry<String, Integer> entry : requiredBySelector.entrySet()) {
@@ -368,6 +372,13 @@ public final class ProgramCosts {
             }
         }
         return java.util.Collections.unmodifiableMap(new LinkedHashMap<>(missing));
+    }
+
+    /** Units of this catalyst line that a pedestal covers, taken off what is left there. */
+    static int takeStanding(Map<String, Integer> standing, ProgramCostLine line) {
+        int units = Math.min(line.quantity(), standing.getOrDefault(line.id(), 0));
+        standing.merge(line.id(), -units, Integer::sum);
+        return units;
     }
 
     private static int countMatching(Map<String, Integer> availableSelectors, String selector) {

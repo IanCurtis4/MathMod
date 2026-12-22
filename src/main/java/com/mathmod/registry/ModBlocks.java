@@ -5,6 +5,7 @@ import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.WitnessPedestalBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
@@ -46,6 +47,15 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_ORANGE)
                     .strength(1.5F)
                     .sound(SoundType.COPPER))
+    );
+
+    public static final DeferredBlock<WitnessPedestalBlock> WITNESS_PEDESTAL = BLOCKS.register(
+            "witness_pedestal",
+            () -> new WitnessPedestalBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(1.5F)
+                    .sound(SoundType.DEEPSLATE)
+                    .noOcclusion())
     );
 
     private ModBlocks() {

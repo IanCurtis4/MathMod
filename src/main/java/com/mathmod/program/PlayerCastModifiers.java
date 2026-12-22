@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.block.WitnessPedestals;
 import com.mathmod.registry.ModMobEffects;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
@@ -15,7 +16,8 @@ public final class PlayerCastModifiers {
         return new CastModifiers(
                 parsimonyLevel,
                 conservationLevel * CastModifiers.CONSERVATION_CHANCE_PER_LEVEL,
-                com.mathmod.dimension.DimensionConstantsServices.forLevel(entity.level())
+                com.mathmod.dimension.DimensionConstantsServices.forLevel(entity.level()),
+                WitnessPedestals.catalysts(entity)
         );
     }
 

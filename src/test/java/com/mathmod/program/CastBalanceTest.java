@@ -54,6 +54,26 @@ class CastBalanceTest {
     }
 
     @Test
+    void pedestalHalvesTheWearAndMovingTheCatalystForgivesNothing() {
+        CatalystWear wear = CatalystWear.empty();
+        assertEquals(128, wear.castsUntilSpent("quartz", 0, 1));
+        for (int cast = 1; cast < 128; cast++) {
+            CatalystWear.Charge charge = wear.charge("quartz", 0, 1);
+            assertEquals(0, charge.unitsSpent());
+            wear = charge.wear();
+        }
+        assertEquals(1, wear.castsUntilSpent("quartz", 0, 1));
+        assertEquals(1, wear.charge("quartz", 0, 1).unitsSpent());
+        assertEquals(CatalystWear.empty(), wear.charge("quartz", 0, 1).wear());
+
+        // One cast on the pedestal and one in hand make one use and a half, whatever the order.
+        CatalystWear mixed = CatalystWear.empty().charge("quartz", 0, 1).wear().charge("quartz", 1).wear();
+        assertEquals(CatalystWear.empty().charge("quartz", 1, 1).wear(), mixed);
+        assertEquals(1, mixed.charge("quartz", 0, 125).unitsSpent());
+        assertEquals(0, mixed.charge("quartz", 0, 124).unitsSpent());
+    }
+
+    @Test
     void wearSurvivesSaving() {
         CatalystWear wear = new CatalystWear(Map.of("quartz", 63, "homuncular_matrix", 7));
         var saved = CatalystWear.CODEC.encodeStart(JsonOps.INSTANCE, wear).getOrThrow();
