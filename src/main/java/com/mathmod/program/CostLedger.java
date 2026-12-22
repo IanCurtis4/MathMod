@@ -33,9 +33,10 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
     }
 
     public static CostLedger of(ProgramGraph graph, RuneRegistry registry, CastModifiers castModifiers) {
+        CastModifiers applied = castModifiers == null ? CastModifiers.none() : castModifiers;
         List<CostLedgerLine> lines = new ArrayList<>();
         Map<String, List<CostLedgerLine>> attributeLines = new LinkedHashMap<>();
-        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, registry)) {
+        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, registry, applied.constants())) {
             attributeLines.computeIfAbsent(line.nodeId(), ignored -> new ArrayList<>()).add(line);
         }
         for (ProgramNode node : graph.nodes()) {
@@ -60,7 +61,10 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
             }
         }
         List<CostLedgerModifier> modifiers = new ArrayList<>();
-        CastModifiers applied = castModifiers == null ? CastModifiers.none() : castModifiers;
+        if (applied.constants().rangeScale() != 1.0D) {
+            modifiers.add(new CostLedgerModifier(CostLedgerModifier.DIMENSION,
+                    applied.constants().dimensionId(), applied.constants().rangeScale()));
+        }
         if (applied.parsimonyLevel() > 0) {
             modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, CostLedgerModifier.PARSIMONY, applied.parsimonyPercent() / 100.0D));
         }

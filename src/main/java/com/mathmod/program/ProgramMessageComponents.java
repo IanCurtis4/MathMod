@@ -1,5 +1,8 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramQuantities;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -51,6 +54,52 @@ public final class ProgramMessageComponents {
 
     public static Component saturationParameter(String parameter) {
         return Component.translatableWithFallback("saturation.mathmod.parameter." + parameter, parameter);
+    }
+
+    public static Component dimension(String dimensionId) {
+        String path = dimensionId.substring(dimensionId.indexOf(':') + 1);
+        // Vanilla has no names for its own dimensions; other mods name theirs with dimension.<ns>.<path>.
+        String prefix = dimensionId.startsWith("minecraft:") ? "mathmod.dimension." : "dimension.";
+        return Component.translatableWithFallback(
+                prefix + dimensionId.replace(':', '.').replace('/', '.'), ProgramAttributes.fallbackLabel(path));
+    }
+
+    /** "Local constants (Nether): range x2", the same line for the status and the ledger. */
+    public static Component dimensionRange(String dimensionId, double rangeScale) {
+        return Component.translatable("screen.mathmod.dimension_constants.range",
+                dimension(dimensionId), ProgramSaturationAnalyzer.format(rangeScale));
+    }
+
+    /** The limits the proof is subject to here, or empty when it uses none of them. */
+    public static java.util.Optional<Component> dimensionLimits(ProgramGraph graph, DimensionConstants constants) {
+        MutableComponent entries = Component.empty();
+        var limits = constants.limitsFor(graph, MathModRuneBootstrap.registry());
+        limits.forEach((envelope, limit) -> {
+            if (!entries.getSiblings().isEmpty()) {
+                entries.append(", ");
+            }
+            entries.append(Component.translatable(envelope.translationKey(), ProgramSaturationAnalyzer.format(limit)));
+        });
+        return limits.isEmpty()
+                ? java.util.Optional.empty()
+                : java.util.Optional.of(Component.translatable("screen.mathmod.dimension_constants.limits", entries));
+    }
+
+    /** Warning shown before the cast when the dimension forbids a step of the proof. */
+    public static java.util.Optional<Component> dimensionWarning(ProgramGraph graph, DimensionConstants constants) {
+        return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked -> Component.translatable(
+                "item.mathmod.programmed_talisman.execute_dimension_blocked",
+                blockedArguments(blocked, constants.dimensionId())));
+    }
+
+    public static Component rune(String runeId) {
+        return Component.translatableWithFallback("rune." + runeId.replace(':', '.'), runeId);
+    }
+
+    /** Aspect, dimension and rune: the arguments of every "forbidden here" message. */
+    public static Object[] blockedArguments(DimensionConstants.BlockedRune blocked, String dimensionId) {
+        return new Object[]{
+                Component.translatable(blocked.aspect().translationKey()), dimension(dimensionId), rune(blocked.runeId())};
     }
 
     public static Component successfulCast(Component programName) {

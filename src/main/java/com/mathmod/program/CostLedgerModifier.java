@@ -3,8 +3,8 @@ package com.mathmod.program;
 /**
  * Something outside the proof that changes what it costs or how far it reaches (MR-04, E1.5).
  *
- * <p>Kinds: {@code metamagic} today (Parsimony, Conservation); {@code dimension},
- * {@code structure} and {@code pedestal} are reserved for the world layer (W3, W4, W6) so the
+ * <p>Kinds: {@code metamagic} (Parsimony, Conservation) and {@code dimension} (range scale);
+ * {@code structure} and {@code pedestal} are reserved for the world layer (W4, W6) so the
  * ledger format does not change when they arrive.
  *
  * @param kind   modifier family

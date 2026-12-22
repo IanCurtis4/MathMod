@@ -1014,7 +1014,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
     private ValidationResult validatePreview(ProgramGraph graph, List<ResourceSelection> resources) {
         if (minecraft != null && minecraft.player != null) {
             ProgramCostPlan plan = PlayerProgramCosts.planFor(minecraft.player, graph, resources);
-            return ProgramStorage.validateExecutable(graph, plan.budgetBonus());
+            return ProgramStorage.validateExecutable(graph, plan.budgetBonus(), plan.modifiers().constants());
         }
         return ProgramStorage.validateExecutable(graph);
     }
@@ -1708,6 +1708,15 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
         lines.add(GraphLine.sectionHeading(Component.translatable(inscribed
                 ? "screen.mathmod.rune_programmer.resources_inscribed"
                 : "screen.mathmod.rune_programmer.resources_projected").getString(), MathGuiTheme.MUTED));
+        var constants = plan.modifiers().constants();
+        ProgramMessageComponents.dimensionWarning(preview, constants)
+                .ifPresent(warning -> lines.addAll(wrappedGraphLines(warning, MathGuiTheme.CORAL, 4)));
+        if (constants.rangeScale() != 1.0D) {
+            lines.addAll(wrappedGraphLines(ProgramMessageComponents.dimensionRange(
+                    constants.dimensionId(), constants.rangeScale()), MathGuiTheme.GOLD, 2));
+            ProgramMessageComponents.dimensionLimits(preview, constants)
+                    .ifPresent(limits -> lines.addAll(wrappedGraphLines(limits, MathGuiTheme.IVORY, 3)));
+        }
         if (!plan.fixedRequirements().isEmpty()) {
             lines.addAll(wrappedGraphLines(
                     Component.translatable(
@@ -3365,11 +3374,13 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                 : validation != null && validation.valid();
         boolean resourcesReady = false;
         if (inscribed && minecraft != null && minecraft.player != null) {
-            resourcesReady = PlayerProgramCosts.planFor(
+            ProgramCostPlan plan = PlayerProgramCosts.planFor(
                     minecraft.player,
                     preview,
                     ProgramResources.get(currentStack())
-            ).success();
+            );
+            resourcesReady = plan.success()
+                    && ProgramMessageComponents.dimensionWarning(preview, plan.modifiers().constants()).isEmpty();
         }
         return ProofWorkflowState.resolve(
                 hasPreview,

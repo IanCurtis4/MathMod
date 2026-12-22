@@ -137,6 +137,7 @@ Brechas que as regras aprovadas deixam abertas:
 2. **Tetos do total:** um empurrão que já custa 12 ou um dano que já custa 8 não encarece com mais alvos.
 3. **Informação de graça:** quartzo e lente pagam a consulta só com desgaste.
 4. **Volume:** `fill_region` e os construtos não cobram pelo tamanho.
+5. **Cura pequena em grupo:** curar até 2 de vida custa o mesmo para 1 a 4 alvos, porque o custo base da runa não é multiplicado pelos alvos.
 
 No sentido contrário, uma lista que pode ter 8 alvos paga por 8 mesmo que só encontre 1. Resistência, Absorção e Purificação só aceitam 1 alvo ao conjurar, então vale limitar a lista a 1. E dois empurrões em grupos diferentes pagam como se atingissem os mesmos alvos, porque o servidor não sabe disso antes de conjurar.
 

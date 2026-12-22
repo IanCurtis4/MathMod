@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 /**
  * What kind of magic a rune is, independent of what it costs.
  *
- * <p>Each rune declares its aspects in its {@link RuneDefinition}. Nothing reads them during
- * execution yet: dimensional constants (plan step E3) will block or amplify a proof by aspect.
+ * <p>Each rune declares its aspects in its {@link RuneDefinition}. A dimension
+ * profile can block a proof by aspect; see {@code DimensionConstants}.
  */
 public enum RuneAspect {
     AQUATIC,
@@ -24,7 +24,7 @@ public enum RuneAspect {
     SENSORY,
     METAMAGIC;
 
-    /** Stable id used by packs and, later, by dimension profiles. */
+    /** Stable id used by packs and dimension profiles. */
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

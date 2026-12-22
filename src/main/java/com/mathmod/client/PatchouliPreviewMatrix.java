@@ -50,6 +50,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "programming/typed_graphs", 4);
         addEntry(targets, "programming/inspector", 4);
         addEntry(targets, "environment/correspondence", 6);
+        addEntry(targets, "environment/local_constants", 4);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

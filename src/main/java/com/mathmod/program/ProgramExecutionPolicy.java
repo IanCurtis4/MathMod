@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.ProgramValidator;
@@ -159,6 +160,13 @@ public final class ProgramExecutionPolicy {
     }
 
     public static ValidationResult validateExecutable(ProgramGraph graph, RuneRegistry runeRegistry, int budgetBonus) {
+        return validateExecutable(graph, runeRegistry, budgetBonus,
+                DimensionConstants.neutral(DimensionConstants.OVERWORLD));
+    }
+
+    /** The constants only change the saturation warnings, never whether the proof is valid. */
+    public static ValidationResult validateExecutable(
+            ProgramGraph graph, RuneRegistry runeRegistry, int budgetBonus, DimensionConstants constants) {
         int effectiveBudgetLimit = Math.min(
                 ProgramValidator.MAX_BUDGET_LIMIT,
                 graph.budgetLimit() + Math.max(0, budgetBonus)
@@ -173,7 +181,7 @@ public final class ProgramExecutionPolicy {
         List<ValidationIssue> issues = new ArrayList<>(base.issues());
         issues.addAll(ScalarDomainValidator.closedDomainIssues(effectiveGraph, runeRegistry));
         issues.addAll(P9EffectPolicy.structuralIssues(effectiveGraph, runeRegistry));
-        issues.addAll(ProgramSaturationAnalyzer.staticIssues(effectiveGraph, runeRegistry));
+        issues.addAll(ProgramSaturationAnalyzer.staticIssues(effectiveGraph, runeRegistry, constants));
 
         if (base.outputType() != null && base.outputType() != RuneType.UNIT) {
             issues.add(ValidationIssue.localizedError(

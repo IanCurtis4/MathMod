@@ -76,12 +76,13 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
   - `blocked_aspects`: aspectos que não funcionam (ex.: Nether bloqueia `aquático`).
   - `amplified_aspects` / `weakened_aspects` com fator (ex.: Nether amplifica `ígneo`; End amplifica `espacial`, enfraquece `vital`).
   - `gravity_scale` reservado para a D2 (força sustentada), sem efeito até lá.
-- [ ] **E3.2** Perfis padrão para Overworld, Nether e End; dimensões sem perfil herdam o Overworld. Modpacks (ATM10) podem adicionar perfis por datapack ou KubeJS (só declarativo).
-- [ ] **E3.3** Aplicação no servidor: o envelope efetivo = envelope base × `range_scale`, sempre com o **teto de segurança** do servidor (MR-L4); nada passa dele.
-- [ ] **E3.4** Validação: prova com aspecto bloqueado falha **antes** de qualquer efeito, sem consumir nada, com mensagem clara ("magias aquáticas não se sustentam no Nether").
-- [ ] **E3.5** Livro-Razão mostra a linha "Constantes do Nether: alcance ×2,0" e a faixa de envelope já escalada.
+- [x] **E3.2** Perfis padrão para Overworld, Nether e End; dimensões sem perfil herdam o Overworld. Modpacks (ATM10) podem adicionar perfis por datapack ou KubeJS (só declarativo).
+- [x] **E3.3** Aplicação no servidor: o envelope efetivo = envelope base × `range_scale`, sempre com o **teto de segurança** do servidor (MR-L4); nada passa dele.
+- [x] **E3.4** Validação: prova com aspecto bloqueado falha **antes** de qualquer efeito, sem consumir nada, com mensagem clara ("magias aquáticas não se sustentam no Nether").
+- [x] **E3.5** Livro-Razão mostra a linha "Constantes do Nether: alcance ×2,0" e a faixa de envelope já escalada.
 - [ ] **E3.6** Lore: uma entrada de manual e um manuscrito sobre "constantes locais" (a Convergência responde a relações, e as relações dependem do lugar).
-- [ ] **E3.7** GameTests: mesma prova em três dimensões dá três envelopes; aspecto bloqueado falha sem custo; teto de segurança respeitado.
+- [x] **E3.7** GameTests: mesma prova em três dimensões dá três envelopes; aspecto bloqueado falha sem custo; teto de segurança respeitado.
+- **Falta na E3:** `magnitude_scale` e aspectos amplificados/enfraquecidos (E3.1, aceitos no arquivo mas sem efeito) e o manuscrito (E3.6; a entrada do manual já existe). Detalhes em `docs/E3_DIMENSION_CONSTANTS.md`.
 - **Aceite:** jogador vê, antes do cast, que alcance e regras mudaram por estar em outra dimensão.
 
 ## E4 — Blocos mágicos

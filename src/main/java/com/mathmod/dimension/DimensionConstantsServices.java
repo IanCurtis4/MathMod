@@ -1,0 +1,65 @@
+package com.mathmod.dimension;
+
+import net.minecraft.world.level.Level;
+
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * Published profiles by dimension id. The server loads them from datapacks and sends the same
+ * table to clients, so the screen and the cast resolve identical values. The two sides are kept
+ * apart because an integrated server shares this class with its client.
+ */
+public final class DimensionConstantsServices {
+    private static volatile Map<String, DimensionConstants> server = Map.of();
+    private static volatile Map<String, DimensionConstants> client = Map.of();
+
+    private DimensionConstantsServices() {
+    }
+
+    public static DimensionConstants forLevel(Level level) {
+        return resolve(level.isClientSide ? client : server, level.dimension().location().toString());
+    }
+
+    /** A dimension without a profile inherits the Overworld one, which is neutral unless a pack changes it. */
+    static DimensionConstants resolve(Map<String, DimensionConstants> profiles, String dimensionId) {
+        DimensionConstants own = profiles.get(dimensionId);
+        if (own != null) {
+            return own;
+        }
+        DimensionConstants overworld = profiles.get(DimensionConstants.OVERWORLD);
+        return overworld == null ? DimensionConstants.neutral(dimensionId) : overworld.in(dimensionId);
+    }
+
+    public static Map<String, DimensionConstants> serverProfiles() {
+        return server;
+    }
+
+    public static void publishServer(Map<String, DimensionConstants> profiles) {
+        server = Map.copyOf(profiles);
+    }
+
+    public static void publishClient(Map<String, DimensionConstants> profiles) {
+        client = Map.copyOf(profiles);
+    }
+
+    /** Keeps a world's last good profiles from leaking into the next world opened in the same game. */
+    public static void reset() {
+        server = Map.of();
+    }
+
+    static Map<String, DimensionConstants> merge(
+            Map<String, DimensionConstants> previous,
+            Map<String, DimensionConstants> loaded,
+            Iterable<String> rejected
+    ) {
+        Map<String, DimensionConstants> result = new TreeMap<>(loaded);
+        for (String dimension : rejected) {
+            DimensionConstants lastGood = previous.get(dimension);
+            if (lastGood != null) {
+                result.put(dimension, lastGood);
+            }
+        }
+        return result;
+    }
+}

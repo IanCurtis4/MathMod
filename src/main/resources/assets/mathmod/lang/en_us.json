@@ -893,5 +893,19 @@
   "screen.mathmod.rune_inspector.functional.row.let": "let",
   "rune.mathmod.dimensional_survey": "Dimensional survey",
   "item.mathmod.chalk.anchor_dimensional_survey_saved": "Anchor inscribed: Dimensional Survey.",
-  "block.mathmod.rune_anchor.preset.dimensional_survey": "Dimensional Survey"
+  "block.mathmod.rune_anchor.preset.dimensional_survey": "Dimensional Survey",
+  "item.mathmod.programmed_talisman.execute_dimension_blocked": "The %1$s aspect cannot be sustained here (%2$s). Rune that prevents the cast: %3$s. Nothing was spent.",
+  "item.mathmod.programmed_talisman.execute_solid_too_large": "This solid is larger than this place allows.",
+  "screen.mathmod.dimension_constants.range": "Local constants (%s): range limits ×%s",
+  "screen.mathmod.dimension_constants.limits": "Limits here: %s",
+  "range_envelope.mathmod.raycast": "ray %s",
+  "range_envelope.mathmod.blink": "blink %s",
+  "range_envelope.mathmod.target_query": "creature search %s",
+  "range_envelope.mathmod.entity_pulse": "pulse %s",
+  "range_envelope.mathmod.block_query": "block search %s",
+  "range_envelope.mathmod.region_radius": "region radius %s",
+  "range_envelope.mathmod.region_box": "box side %s",
+  "mathmod.dimension.minecraft.overworld": "Overworld",
+  "mathmod.dimension.minecraft.the_nether": "Nether",
+  "mathmod.dimension.minecraft.the_end": "End"
 }

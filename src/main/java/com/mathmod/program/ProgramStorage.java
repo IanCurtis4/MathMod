@@ -66,6 +66,13 @@ public final class ProgramStorage {
         return ProgramExecutionPolicy.validateExecutable(graph, MathModRuneBootstrap.registry(), budgetBonus);
     }
 
+    /** For screens: saturation warnings follow the limits of the dimension the player is in. */
+    public static ValidationResult validateExecutable(
+            ProgramGraph graph, int budgetBonus, com.mathmod.dimension.DimensionConstants constants) {
+        MathModRuneBootstrap.bootstrap();
+        return ProgramExecutionPolicy.validateExecutable(graph, MathModRuneBootstrap.registry(), budgetBonus, constants);
+    }
+
     public static Optional<RuneDefinition> definition(String runeId) {
         MathModRuneBootstrap.bootstrap();
         return MathModRuneBootstrap.registry().find(runeId);

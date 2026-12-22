@@ -1,0 +1,27 @@
+{
+  "name": "Constantes locais",
+  "category": "mathmod:environment",
+  "icon": "minecraft:lodestone",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A Convergência responde a relações, e as relações dependem do lugar. Uma prova mantém sua forma em toda dimensão; o quanto ela pode alcançar, não.$(br2)Cada dimensão tem suas $(thing)constantes locais$(). A tela de recursos as mostra antes de conjurar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Três lugares conhecidos",
+      "text": "$(li)Superfície: limites de alcance x1.$(li)Nether: limites de alcance x2, e o aspecto aquático não se sustenta.$(li)End: limites de alcance x0,5.$(br2)Uma dimensão que ninguém mediu segue a Superfície."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limites, não desejos",
+      "text": "As constantes mudam o máximo que uma prova pode alcançar, não o número escrito nela. Uma busca de 8 blocos continua com 8 no Nether; uma que pede 14 é cortada para 8 na Superfície e lá alcança 14.$(br2)No End, o que passa do limite menor é cortado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Aspectos proibidos",
+      "text": "Uma prova com aspecto proibido falha antes de começar: sem material, sem desgaste de catalisador, sem recarga. A mensagem diz a runa e a dimensão.$(br2)Âncoras seguem a dimensão onde estão. Modpacks podem medir outros lugares com um datapack."
+    }
+  ]
+}

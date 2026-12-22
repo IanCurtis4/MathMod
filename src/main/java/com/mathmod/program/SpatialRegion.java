@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.RangeEnvelope;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -123,9 +124,9 @@ record RevolutionSpatialRegion(
                 || lower >= upper
                 || innerRadius < 0.0D
                 || innerRadius > outerRadius
-                || outerRadius > ProgramExecutionPolicy.MAX_REGION_RADIUS
+                || outerRadius > RangeEnvelope.REGION_RADIUS.ceiling()
                 || Math.sqrt(Math.max(lower * lower, upper * upper) + outerRadius * outerRadius)
-                > ProgramExecutionPolicy.MAX_REGION_RADIUS) {
+                > RangeEnvelope.REGION_RADIUS.ceiling()) {
             throw new IllegalArgumentException("Invalid solid of revolution");
         }
         axis = axis.normalize();

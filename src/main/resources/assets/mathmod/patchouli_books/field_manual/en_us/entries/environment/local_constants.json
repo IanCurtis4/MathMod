@@ -1,0 +1,27 @@
+{
+  "name": "Local Constants",
+  "category": "mathmod:environment",
+  "icon": "minecraft:lodestone",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The Convergence answers to relations, and relations depend on the place. A proof keeps its form in every dimension; how far it may reach does not.$(br2)Each dimension has its own $(thing)local constants$(). The resources screen shows them before you cast."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Three known places",
+      "text": "$(li)Overworld: range limits x1.$(li)Nether: range limits x2, and the aquatic aspect cannot be sustained.$(li)End: range limits x0.5.$(br2)A dimension nobody has measured follows the Overworld."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limits, not wishes",
+      "text": "The constants change the most a proof may reach, not the number written in it. A search of 8 blocks stays at 8 in the Nether; one that asks for 14 is cut to 8 in the Overworld and reaches 14 there.$(br2)In the End, whatever passes the smaller limit is cut."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Forbidden aspects",
+      "text": "A proof with a forbidden aspect fails before it begins: no material, no catalyst wear, no cooldown. The message names the rune and the dimension.$(br2)Anchors follow the dimension they stand in. Packs may measure other places with a datapack."
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -28,7 +30,10 @@ final class ValueBounds {
     private final Map<String, Vector> vectors = new HashMap<>();
     private final Set<String> visiting = new HashSet<>();
 
-    ValueBounds(ProgramGraph graph, RuneRegistry registry) {
+    private final double raycastLimit;
+
+    ValueBounds(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
+        raycastLimit = constants.limit(RangeEnvelope.RAYCAST);
         for (ProgramNode node : graph.nodes()) {
             nodes.put(node.id(), node);
             executorKeys.put(node.id(), registry.find(node.runeId()).map(RuneDefinition::executorKey).orElse(""));
@@ -63,8 +68,8 @@ final class ValueBounds {
     double rayRange(String nodeId, String input) {
         String ray = source(nodeId, input);
         return executorKey(ray).equals("raycast_block")
-                ? upper(ray, "range", 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE)
-                : ProgramExecutionPolicy.MAX_RAYCAST_RANGE;
+                ? upper(ray, "range", 0.0D, raycastLimit)
+                : raycastLimit;
     }
 
     static double constant(ProgramNode node, String name, double fallback, double min, double max) {

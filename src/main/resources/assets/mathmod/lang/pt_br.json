@@ -893,5 +893,19 @@
   "screen.mathmod.rune_inspector.functional.row.let": "let",
   "rune.mathmod.dimensional_survey": "Levantamento dimensional",
   "item.mathmod.chalk.anchor_dimensional_survey_saved": "\u00c2ncora inscrita: Levantamento dimensional.",
-  "block.mathmod.rune_anchor.preset.dimensional_survey": "Levantamento dimensional"
+  "block.mathmod.rune_anchor.preset.dimensional_survey": "Levantamento dimensional",
+  "item.mathmod.programmed_talisman.execute_dimension_blocked": "O aspecto %1$s não se sustenta aqui (%2$s). Runa que impede a conjuração: %3$s. Nada foi gasto.",
+  "item.mathmod.programmed_talisman.execute_solid_too_large": "Este sólido é maior do que este lugar permite.",
+  "screen.mathmod.dimension_constants.range": "Constantes locais (%s): limites de alcance ×%s",
+  "screen.mathmod.dimension_constants.limits": "Limites aqui: %s",
+  "range_envelope.mathmod.raycast": "raio visual %s",
+  "range_envelope.mathmod.blink": "Blink %s",
+  "range_envelope.mathmod.target_query": "busca de criaturas %s",
+  "range_envelope.mathmod.entity_pulse": "pulso %s",
+  "range_envelope.mathmod.block_query": "busca de blocos %s",
+  "range_envelope.mathmod.region_radius": "raio de região %s",
+  "range_envelope.mathmod.region_box": "lado da caixa %s",
+  "mathmod.dimension.minecraft.overworld": "Superfície",
+  "mathmod.dimension.minecraft.the_nether": "Nether",
+  "mathmod.dimension.minecraft.the_end": "End"
 }

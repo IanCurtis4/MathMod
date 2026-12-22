@@ -1,6 +1,9 @@
 package com.mathmod.program;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.effect.SoulBoundEffect;
 import com.mathmod.field.CastFieldSampleCache;
 import com.mathmod.field.FieldCalculus;
@@ -57,6 +60,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -82,6 +86,10 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_invalid");
         }
 
+        Optional<ProgramExecutionResult> forbidden = forbiddenBy(modifiers.constants(), graph);
+        if (forbidden.isPresent()) {
+            return forbidden.get();
+        }
         if (!plan.success()) {
             return ProgramExecutionResult.failure(ProgramCostResult.failure(plan));
         }
@@ -94,7 +102,7 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_missing_items");
         }
         try {
-            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null);
+            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants());
             runtime.evaluate(graph.outputNodeId());
             escrow.settle(caster.getRandom());
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
@@ -117,13 +125,27 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.execute_p9_player_only");
         }
 
+        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
+        if (forbidden.isPresent()) {
+            return forbidden.get();
+        }
+
         try {
-            Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin));
+            Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin), constants);
             runtime.evaluate(graph.outputNodeId());
             return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey());
         }
+    }
+
+    /** Checked before any payment, so a forbidden proof spends nothing and starts no cooldown. */
+    private static Optional<ProgramExecutionResult> forbiddenBy(DimensionConstants constants, ProgramGraph graph) {
+        return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked ->
+                ProgramExecutionResult.failure(
+                        "item.mathmod.programmed_talisman.execute_dimension_blocked",
+                        ProgramMessageComponents.blockedArguments(blocked, constants.dimensionId())));
     }
 
     private static boolean hasFillMaterialConflict(ProgramGraph graph, ProgramCostPlan plan) {
@@ -153,6 +175,7 @@ public final class ProgramExecutor {
         private final ServerPlayer caster;
         private final Vec3 origin;
         private final BlockPos anchorPos;
+        private final DimensionConstants constants;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
         private final Map<String, Object> valuesByNode = new HashMap<>();
@@ -160,12 +183,13 @@ public final class ProgramExecutor {
         private final FieldProviderPublication fieldProviders = FieldProviderServices.snapshot();
         private final Map<String, ProgramSaturation> saturations = new java.util.LinkedHashMap<>();
 
-        private Runtime(ProgramGraph graph, ServerLevel level, ServerPlayer caster, Vec3 origin, BlockPos anchorPos) {
+        private Runtime(ProgramGraph graph, ServerLevel level, ServerPlayer caster, Vec3 origin, BlockPos anchorPos, DimensionConstants constants) {
             this.graph = graph;
             this.level = level;
             this.caster = caster;
             this.origin = origin;
             this.anchorPos = anchorPos;
+            this.constants = constants;
             for (ProgramNode node : graph.nodes()) {
                 nodesById.put(node.id(), node);
                 ProgramStorage.definition(node.runeId()).ifPresent(definition -> definitionsByNode.put(node.id(), definition));
@@ -499,7 +523,7 @@ public final class ProgramExecutor {
 
         private SpatialRegion sphereRegion(ProgramNode node) {
             Vec3 center = finiteVector(vectorInput(node, "center"));
-            double radius = limitedFinite(node, "radius", numberInput(node, "radius"), 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+            double radius = limitedFinite(node, "radius", numberInput(node, "radius"), 0.0D, constants.limit(RangeEnvelope.REGION_RADIUS));
             return new SphereSpatialRegion(center, radius);
         }
 
@@ -507,13 +531,13 @@ public final class ProgramExecutor {
             Vec3 first = finiteVector(vectorInput(node, "min"));
             Vec3 second = finiteVector(vectorInput(node, "max"));
             Vec3 center = first.add(second).scale(0.5D);
-            double halfMax = ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT * 0.5D;
+            double halfMax = constants.limit(RangeEnvelope.REGION_BOX) * 0.5D;
             double requestedExtent = Math.max(
                     Math.abs(first.x - second.x),
                     Math.max(Math.abs(first.y - second.y), Math.abs(first.z - second.z))
             );
-            if (requestedExtent > ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT) {
-                recordSaturation(node, "extent", requestedExtent, ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT);
+            if (requestedExtent > constants.limit(RangeEnvelope.REGION_BOX)) {
+                recordSaturation(node, "extent", requestedExtent, constants.limit(RangeEnvelope.REGION_BOX));
             }
             Vec3 halfSize = new Vec3(
                     Math.min(Math.abs(first.x - second.x) * 0.5D, halfMax),
@@ -524,14 +548,20 @@ public final class ProgramExecutor {
         }
 
         private SpatialRegion solidOfRevolution(ProgramNode node) {
+            double outer = doubleConstant(node, "outer", 1.0D);
+            double lower = doubleConstant(node, "lower", -1.0D);
+            double upper = doubleConstant(node, "upper", 1.0D);
+            if (Math.sqrt(Math.max(lower * lower, upper * upper) + outer * outer) > constants.limit(RangeEnvelope.REGION_RADIUS)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_solid_too_large");
+            }
             try {
                 return new RevolutionSpatialRegion(
                         finiteVector(vectorInput(node, "origin")),
                         finiteVector(vectorInput(node, "axis")),
                         doubleConstant(node, "inner", 0.0D),
-                        doubleConstant(node, "outer", 1.0D),
-                        doubleConstant(node, "lower", -1.0D),
-                        doubleConstant(node, "upper", 1.0D)
+                        outer,
+                        lower,
+                        upper
                 );
             } catch (IllegalArgumentException exception) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_constant");
@@ -699,7 +729,7 @@ public final class ProgramExecutor {
 
         private Object pulseNearbyEntities(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, constants.limit(RangeEnvelope.ENTITY_PULSE));
             double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
             AABB bounds = new AABB(
                     position.x - radius,
@@ -767,7 +797,7 @@ public final class ProgramExecutor {
         private List<Entity> nearbyEntities(ProgramNode node, boolean requireTargets) {
             Vec3 center = vectorInput(node, "center");
             String predicate = node.constants().getOrDefault("predicate", "non_player_living");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, constants.limit(RangeEnvelope.TARGET_QUERY));
             int limit = intConstant(node, "limit", 4, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
             AABB bounds = new AABB(
                     center.x - radius,
@@ -879,7 +909,7 @@ public final class ProgramExecutor {
         private List<BlockPos> nearbyBlocks(ProgramNode node) {
             Vec3 center = vectorInput(node, "center");
             String selector = node.constants().getOrDefault("selector", "any");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, constants.limit(RangeEnvelope.BLOCK_QUERY));
             int limit = intConstant(node, "limit", 16, 1, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE);
             int wholeRadius = (int) Math.ceil(radius);
             BlockPos centerPos = BlockPos.containing(center);
@@ -1251,7 +1281,7 @@ public final class ProgramExecutor {
 
         private BlockHitResult raycastBlock(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
-            double range = limited(node, "range", numberInput(node, "range"), 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE);
+            double range = limited(node, "range", numberInput(node, "range"), 0.0D, constants.limit(RangeEnvelope.RAYCAST));
             Vec3 start = player.getEyePosition();
             Vec3 end = start.add(player.getLookAngle().normalize().scale(range));
             return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
@@ -1280,7 +1310,7 @@ public final class ProgramExecutor {
 
             BlockPos targetBlock = hitResult.getBlockPos().relative(hitResult.getDirection());
             Vec3 target = Vec3.atBottomCenterOf(targetBlock);
-            if (target.distanceTo(player.position()) > ProgramExecutionPolicy.MAX_BLINK_RANGE + 1.0D) {
+            if (target.distanceTo(player.position()) > constants.limit(RangeEnvelope.BLINK) + 1.0D) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_miss");
             }
             if (!level.noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(target))) {

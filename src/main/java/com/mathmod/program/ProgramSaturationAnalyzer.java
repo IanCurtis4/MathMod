@@ -1,5 +1,7 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -43,7 +45,7 @@ public final class ProgramSaturationAnalyzer {
             Map.entry("spawn_item", List.of(
                     Envelope.constant("count", 1.0D, ProgramExecutionPolicy.MAX_SPAWNED_ITEM_COUNT))),
             Map.entry("pulse_nearby_entities", List.of(
-                    Envelope.constant("radius", 0.5D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS),
+                    Envelope.range("radius", Source.CONSTANT, 0.5D, RangeEnvelope.ENTITY_PULSE),
                     Envelope.constant("strength", 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH))),
             Map.entry("nearby_entities", targetQuery()),
             Map.entry("sense_nearby_entities", targetQuery()),
@@ -52,15 +54,15 @@ public final class ProgramSaturationAnalyzer {
             Map.entry("farthest_entities", List.of(
                     Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE))),
             Map.entry("nearby_blocks", List.of(
-                    Envelope.constant("radius", 0.0D, ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS),
+                    Envelope.range("radius", Source.CONSTANT, 0.0D, RangeEnvelope.BLOCK_QUERY),
                     Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE))),
             Map.entry("sample_region", List.of(
                     Envelope.constant("step", ProgramExecutionPolicy.MIN_REGION_SAMPLE_STEP, ProgramExecutionPolicy.MAX_REGION_SAMPLE_STEP),
                     Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_REGION_SAMPLE_POINTS))),
             Map.entry("sphere_region", List.of(
-                    Envelope.number("radius", 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS))),
+                    Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
             Map.entry("raycast_block", List.of(
-                    Envelope.number("range", 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE))),
+                    Envelope.range("range", Source.NUMBER, 0.0D, RangeEnvelope.RAYCAST))),
             Map.entry("emit_anchor_redstone", List.of(
                     Envelope.number("power", 0.0D, 15.0D),
                     Envelope.number("duration", 0.05D, ProgramExecutionPolicy.MAX_ANCHOR_SIGNAL_DURATION_TICKS / 20.0D))),
@@ -88,6 +90,10 @@ public final class ProgramSaturationAnalyzer {
 
     /** Static saturation predictions, one per node parameter. Never blocks execution. */
     public static List<ProgramSaturation> predict(ProgramGraph graph, RuneRegistry registry) {
+        return predict(graph, registry, DimensionConstants.neutral(DimensionConstants.OVERWORLD));
+    }
+
+    public static List<ProgramSaturation> predict(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
         Map<String, Map<String, String>> inputs = new HashMap<>();
         for (ProgramEdge edge : graph.edges()) {
             inputs.computeIfAbsent(edge.toNodeId(), ignored -> new HashMap<>()).put(edge.inputName(), edge.fromNodeId());
@@ -114,7 +120,7 @@ public final class ProgramSaturationAnalyzer {
                             : folded(fold(sourceId, nodesById, inputs, registry, new HashSet<>()), envelope.source());
                 }
                 requested.ifPresent(value -> {
-                    double applied = Math.max(envelope.min(), Math.min(envelope.max(), value));
+                    double applied = Math.max(envelope.min(), Math.min(envelope.max(constants), value));
                     if (Double.compare(applied, value) != 0) {
                         String parameter = envelope.source() == Source.VECTOR_LENGTH ? "vector_length" : envelope.parameter();
                         saturations.add(new ProgramSaturation(node.id(), node.runeId(), parameter, value, applied));
@@ -126,8 +132,8 @@ public final class ProgramSaturationAnalyzer {
     }
 
     /** {@link #predict} as validation warnings for the inscription and inspection surfaces. */
-    public static List<ValidationIssue> staticIssues(ProgramGraph graph, RuneRegistry registry) {
-        return predict(graph, registry).stream()
+    public static List<ValidationIssue> staticIssues(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
+        return predict(graph, registry, constants).stream()
                 .map(saturation -> ValidationIssue.localizedWarning(
                         saturation.nodeId(),
                         "Value " + format(saturation.requested()) + " for '" + saturation.parameter()
@@ -283,7 +289,7 @@ public final class ProgramSaturationAnalyzer {
 
     private static List<Envelope> targetQuery() {
         return List.of(
-                Envelope.constant("radius", 0.25D, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS),
+                Envelope.range("radius", Source.CONSTANT, 0.25D, RangeEnvelope.TARGET_QUERY),
                 Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE)
         );
     }
@@ -308,7 +314,19 @@ public final class ProgramSaturationAnalyzer {
         VECTOR_LENGTH
     }
 
-    private record Envelope(String parameter, Source source, double min, double max) {
+    private record Envelope(String parameter, Source source, double min, double max, RangeEnvelope scaled) {
+        Envelope(String parameter, Source source, double min, double max) {
+            this(parameter, source, min, max, null);
+        }
+
+        static Envelope range(String parameter, Source source, double min, RangeEnvelope scaled) {
+            return new Envelope(parameter, source, min, scaled.base(), scaled);
+        }
+
+        double max(DimensionConstants constants) {
+            return scaled == null ? max : constants.limit(scaled);
+        }
+
         static Envelope constant(String parameter, double min, double max) {
             return new Envelope(parameter, Source.CONSTANT, min, max);
         }

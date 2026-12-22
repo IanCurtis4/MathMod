@@ -1,15 +1,22 @@
 package com.mathmod.program;
 
+import com.mathmod.dimension.DimensionConstants;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public record CastModifiers(int parsimonyLevel, double conservationChance) {
+/** What surrounds a cast, read once: active metamagic and the constants of the dimension. */
+public record CastModifiers(int parsimonyLevel, double conservationChance, DimensionConstants constants) {
     public static final int MAX_PARSIMONY_LEVEL = 2;
     public static final int PARSIMONY_PERCENT_PER_LEVEL = 25;
     /** Requirements below this are left alone, so cheap proofs never become free. */
     public static final int PARSIMONY_MINIMUM_REQUIREMENT = 3;
     public static final double CONSERVATION_CHANCE_PER_LEVEL = 0.15D;
     public static final double MAX_CONSERVATION_CHANCE = 0.45D;
+
+    public CastModifiers(int parsimonyLevel, double conservationChance) {
+        this(parsimonyLevel, conservationChance, DimensionConstants.neutral(DimensionConstants.OVERWORLD));
+    }
 
     public CastModifiers {
         parsimonyLevel = Math.max(0, Math.min(MAX_PARSIMONY_LEVEL, parsimonyLevel));

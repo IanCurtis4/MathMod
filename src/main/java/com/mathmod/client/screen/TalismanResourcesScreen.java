@@ -533,9 +533,20 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     Component.translatable(costPlan.requiredTier().translationKey()),
                     Component.translatable(costPlan.providedTier().translationKey())
             ), costPlan.missingTier() ? BAD_COLOR : GOOD_COLOR);
-            addWrapped(lines, Component.translatable(costPlan.success()
-                    ? "screen.mathmod.talisman_resources.ready"
-                    : "screen.mathmod.talisman_resources.missing"), costPlan.success() ? GOOD_COLOR : BAD_COLOR);
+            var constants = costPlan.modifiers().constants();
+            var forbidden = ProgramMessageComponents.dimensionWarning(graph.orElseThrow(), constants);
+            if (forbidden.isPresent()) {
+                addWrapped(lines, forbidden.get(), BAD_COLOR);
+            }
+            if (forbidden.isEmpty() || !costPlan.success()) {
+                addWrapped(lines, Component.translatable(costPlan.success()
+                        ? "screen.mathmod.talisman_resources.ready"
+                        : "screen.mathmod.talisman_resources.missing"), costPlan.success() ? GOOD_COLOR : BAD_COLOR);
+            }
+            addWrapped(lines, ProgramMessageComponents.dimensionRange(
+                    constants.dimensionId(), constants.rangeScale()), HEADER_COLOR);
+            ProgramMessageComponents.dimensionLimits(graph.orElseThrow(), constants)
+                    .ifPresent(limits -> addWrapped(lines, limits, TEXT_COLOR));
             addOutstandingRequirements(lines, costPlan);
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.cooldown",
@@ -625,6 +636,10 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             ), TEXT_COLOR);
         }
         for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {
+            if (modifier.kind().equals(com.mathmod.program.CostLedgerModifier.DIMENSION)) {
+                addWrapped(lines, ProgramMessageComponents.dimensionRange(modifier.source(), modifier.value()), MUTED_COLOR);
+                continue;
+            }
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.ledger.modifier." + modifier.source().replace("mathmod:", ""),
                     Math.round(modifier.value() * 100.0D)

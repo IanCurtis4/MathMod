@@ -14,7 +14,8 @@ public final class PlayerCastModifiers {
         int conservationLevel = effectLevel(entity, ModMobEffects.CONSERVATION);
         return new CastModifiers(
                 parsimonyLevel,
-                conservationLevel * CastModifiers.CONSERVATION_CHANCE_PER_LEVEL
+                conservationLevel * CastModifiers.CONSERVATION_CHANCE_PER_LEVEL,
+                com.mathmod.dimension.DimensionConstantsServices.forLevel(entity.level())
         );
     }
 

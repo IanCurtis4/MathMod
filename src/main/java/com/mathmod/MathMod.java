@@ -4,6 +4,7 @@ import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.integration.patchouli.FieldManualOpenScheduler;
 import com.mathmod.program.ConstructFlightManager;
 import com.mathmod.knowledge.KnowledgeCommands;
+import com.mathmod.dimension.DimensionConstantsReloadListener;
 import com.mathmod.knowledge.KnowledgeEvents;
 import com.mathmod.knowledge.KnowledgeDefinitions;
 import com.mathmod.knowledge.KnowledgeDefinitionReloadListener;
@@ -72,6 +73,9 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(ManuscriptDefinitionReloadListener::register);
         NeoForge.EVENT_BUS.addListener(PhysicalProfileReloadListener::register);
         NeoForge.EVENT_BUS.addListener(EnvironmentalFieldReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(DimensionConstantsReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(DimensionConstantsReloadListener::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(DimensionConstantsReloadListener::onServerStopped);
     }
 
     public static ResourceLocation id(String path) {
