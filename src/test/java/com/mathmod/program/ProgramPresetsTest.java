@@ -95,7 +95,8 @@ class ProgramPresetsTest {
 
         assertEquals(1, requirements.get("mathmod:vital_salt"));
         assertEquals(1, requirements.get("mathmod:homuncular_matrix"));
-        assertTrue(ProgramResources.recommendedFor(ProgramPresets.resistanceLemma()).isEmpty());
+        assertEquals(java.util.List.of(new ResourceSelection("copper", 1)),
+                ProgramResources.recommendedFor(ProgramPresets.resistanceLemma()));
     }
 
     @Test

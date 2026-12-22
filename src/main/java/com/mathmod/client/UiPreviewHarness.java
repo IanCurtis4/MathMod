@@ -2428,14 +2428,14 @@ public final class UiPreviewHarness {
                 throw new IllegalStateException(firstSpellFailure);
             }
             if (firstSpellCastComplete
-                    && (alchemicalVitalInfusionJourney() || metamagicJourney()
+                    && (alchemicalVitalInfusionJourney() || metamagicJourney() || advancedHarmonicJourney()
                     || minecraft.player.getInventory().countItem(Items.FEATHER) == 0)
                     && (!advancedHarmonicJourney()
                     || minecraft.player.getInventory().countItem(Items.QUARTZ) == 1)
                     && (!alchemicalVitalInfusionJourney()
                     || minecraft.player.getInventory().countItem(ModItems.HOMUNCULAR_MATRIX.get()) == 1)
                     && (!alchemicalVitalInfusionJourney()
-                    || minecraft.player.getInventory().countItem(ModItems.VITAL_SALT.get()) == 0)
+                    || minecraft.player.getInventory().countItem(Items.REDSTONE) == 0)
                     && (!metamagicParsimonyJourney()
                     || minecraft.player.getInventory().countItem(ModItems.AXIOMATIC_INK.get()) == 1)
                     && (!metamagicConservationJourney()
@@ -2830,14 +2830,15 @@ public final class UiPreviewHarness {
             int feathersBefore = serverPlayer.getInventory().countItem(Items.FEATHER);
             int quartzBefore = serverPlayer.getInventory().countItem(Items.QUARTZ);
             int matrixBefore = serverPlayer.getInventory().countItem(ModItems.HOMUNCULAR_MATRIX.get());
-            int vitalSaltBefore = serverPlayer.getInventory().countItem(ModItems.VITAL_SALT.get());
+            int redstoneBefore = serverPlayer.getInventory().countItem(Items.REDSTONE);
             int inkBefore = serverPlayer.getInventory().countItem(ModItems.AXIOMATIC_INK.get());
             int sealsBefore = serverPlayer.getInventory().countItem(ModItems.RECURSIVE_SEAL.get());
             double maxHealthBefore = serverPlayer.getMaxHealth();
             Vec3 movementBefore = serverPlayer.getDeltaMovement();
             if (metamagicParsimonyJourney()) {
                 // One Recursive Seal also covers Stability 8; this journey checks the consumed witness.
-                ProgramResources.set(talisman, List.of(new ResourceSelection("axiomatic_ink", 2)));
+                ProgramResources.set(talisman, List.of(
+                        new ResourceSelection("axiomatic_ink", 2), new ResourceSelection("copper", 2)));
             }
             var costPlan = PlayerProgramCosts.planFor(
                     serverPlayer,
@@ -2857,11 +2858,11 @@ public final class UiPreviewHarness {
             int feathersAfter = serverPlayer.getInventory().countItem(Items.FEATHER);
             int quartzAfter = serverPlayer.getInventory().countItem(Items.QUARTZ);
             int matrixAfter = serverPlayer.getInventory().countItem(ModItems.HOMUNCULAR_MATRIX.get());
-            int vitalSaltAfter = serverPlayer.getInventory().countItem(ModItems.VITAL_SALT.get());
+            int redstoneAfter = serverPlayer.getInventory().countItem(Items.REDSTONE);
             int inkAfter = serverPlayer.getInventory().countItem(ModItems.AXIOMATIC_INK.get());
             int sealsAfter = serverPlayer.getInventory().countItem(ModItems.RECURSIVE_SEAL.get());
             Vec3 movementAfter = serverPlayer.getDeltaMovement();
-            if (!alchemicalVitalInfusionJourney() && !metamagicJourney()
+            if (!alchemicalVitalInfusionJourney() && !metamagicJourney() && !advancedHarmonicJourney()
                     && (feathersBefore != 1 || feathersAfter != 0)) {
                 firstSpellFailure = "Normal talisman use did not consume exactly one feather";
                 return;
@@ -2879,7 +2880,7 @@ public final class UiPreviewHarness {
                 var nextPlan = PlayerProgramCosts.planFor(
                         serverPlayer,
                         ProgramPresets.axiomOfParsimony(),
-                        List.of(new ResourceSelection("axiomatic_ink", 1))
+                        List.of(new ResourceSelection("axiomatic_ink", 1), new ResourceSelection("copper", 2))
                 );
                 if (!nextPlan.success()
                         || nextPlan.attributeRequirements().getOrDefault("stability", 0) != 6) {
@@ -2900,8 +2901,8 @@ public final class UiPreviewHarness {
                     firstSpellFailure = "Vital Infusion did not preserve its Homuncular Matrix catalyst";
                     return;
                 }
-                if (vitalSaltBefore != 2 || vitalSaltAfter != 0) {
-                    firstSpellFailure = "Vital Infusion did not consume exactly two Vital Salt";
+                if (redstoneBefore != 1 || redstoneAfter != 0) {
+                    firstSpellFailure = "Vital Infusion did not consume exactly one redstone";
                     return;
                 }
                 if (serverPlayer.getEffect(ModMobEffects.VITAL_INFUSION) == null) {
@@ -3410,7 +3411,7 @@ public final class UiPreviewHarness {
                 if (serverPlayer.getInventory().offhand.get(slot).is(Items.FEATHER)
                         || serverPlayer.getInventory().offhand.get(slot).is(Items.QUARTZ)
                         || serverPlayer.getInventory().offhand.get(slot).is(ModItems.HOMUNCULAR_MATRIX.get())
-                        || serverPlayer.getInventory().offhand.get(slot).is(ModItems.VITAL_SALT.get())
+                        || serverPlayer.getInventory().offhand.get(slot).is(Items.REDSTONE)
                         || serverPlayer.getInventory().offhand.get(slot).is(ModItems.AXIOMATIC_INK.get())
                         || serverPlayer.getInventory().offhand.get(slot).is(ModItems.RECURSIVE_SEAL.get())) {
                     serverPlayer.getInventory().offhand.set(slot, ItemStack.EMPTY);
@@ -3418,23 +3419,30 @@ public final class UiPreviewHarness {
             }
             for (int slot = 0; slot < serverPlayer.getInventory().items.size(); slot++) {
                 if (serverPlayer.getInventory().items.get(slot).is(Items.QUARTZ)
+                        || serverPlayer.getInventory().items.get(slot).is(Items.AMETHYST_SHARD)
+                        || serverPlayer.getInventory().items.get(slot).is(Items.COPPER_INGOT)
                         || serverPlayer.getInventory().items.get(slot).is(ModItems.HOMUNCULAR_MATRIX.get())
-                        || serverPlayer.getInventory().items.get(slot).is(ModItems.VITAL_SALT.get())
+                        || serverPlayer.getInventory().items.get(slot).is(Items.REDSTONE)
                         || serverPlayer.getInventory().items.get(slot).is(ModItems.AXIOMATIC_INK.get())
                         || serverPlayer.getInventory().items.get(slot).is(ModItems.RECURSIVE_SEAL.get())) {
                     serverPlayer.getInventory().items.set(slot, ItemStack.EMPTY);
                 }
             }
             serverPlayer.setItemInHand(InteractionHand.MAIN_HAND, previewTalisman());
-            if (!alchemicalVitalInfusionJourney() && !metamagicJourney()) {
+            if (!alchemicalVitalInfusionJourney() && !metamagicJourney() && !advancedHarmonicJourney()) {
                 serverPlayer.getInventory().add(new ItemStack(Items.FEATHER, 1));
             }
             if (advancedHarmonicJourney()) {
                 serverPlayer.getInventory().add(new ItemStack(Items.QUARTZ, 1));
+                serverPlayer.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 1));
             }
             if (alchemicalVitalInfusionJourney()) {
                 serverPlayer.getInventory().add(new ItemStack(ModItems.HOMUNCULAR_MATRIX.get(), 1));
-                serverPlayer.getInventory().add(new ItemStack(ModItems.VITAL_SALT.get(), 2));
+                serverPlayer.getInventory().add(new ItemStack(Items.REDSTONE, 1));
+            }
+            if (metamagicJourney()) {
+                // Two copper pay each cast's Duration; the spare two fund the follow-up Parsimony plan.
+                serverPlayer.getInventory().add(new ItemStack(Items.COPPER_INGOT, 4));
             }
             if (metamagicParsimonyJourney()) {
                 serverPlayer.getInventory().add(new ItemStack(ModItems.AXIOMATIC_INK.get(), 2));

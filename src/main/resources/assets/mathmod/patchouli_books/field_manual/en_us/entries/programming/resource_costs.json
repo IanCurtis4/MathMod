@@ -37,6 +37,16 @@
       "type": "patchouli:text",
       "title": "Budget Items",
       "text": "Registered materials can add budget. Lower-tier budget items are consumed when selected by the plan.$(br2)Catalysts must be present and wear with use: every 64 uses spend one unit. The count is per material and survives death."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Stronger Magic",
+      "text": "Stronger effects cost more: faster pushes, longer or higher-level effects, more healing, larger searches, and longer blinks.$(br2)Known values are charged after server limits. A value known only while casting is charged at its limit. The Cost Ledger names each reason."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When Costs Change",
+      "text": "If a talisman costs more or less than when it was inscribed, Resources shows what changed. Talismans made before this record only get a neutral note.$(br2)The note never stops a cast, but the cast still needs today's materials. Add them in Resources."
     }
   ]
 }

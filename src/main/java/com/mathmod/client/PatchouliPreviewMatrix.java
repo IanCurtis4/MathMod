@@ -43,7 +43,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "programming/regions", 4);
         addEntry(targets, "programming/constructs", 6);
         addEntry(targets, "programming/physical_profiles", 6);
-        addEntry(targets, "programming/resource_costs", 7);
+        addEntry(targets, "programming/resource_costs", 9);
         addEntry(targets, "programming/safety", 2);
         addEntry(targets, "programming/serialization", 1);
         addEntry(targets, "programming/target_queries", 4);

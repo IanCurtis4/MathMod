@@ -41,7 +41,7 @@ Both are craftable and configurable through the material API.
 
 ## Acceptance Evidence
 
-- `metamagic-parsimony-cast` consumes two Axiomatic Ink before granting Parsimony, then validates a follow-up plan at reduced attribute requirements (stability 8 to 6).
+- `metamagic-parsimony-cast` consumes two Axiomatic Ink and two copper before granting Parsimony, then validates a follow-up plan at reduced attribute requirements (stability 8 to 6).
 - `metamagic-conservation-cast` preserves two Recursive Seal catalysts and validates the Conservation effect.
 - Pure tests cover contributing-tier rejection, unrelated high-tier filler, recommendation quality, attribute floors, immutable base cost, and per-unit conservation rolls.
 - The dedicated GameTest distribution loads MathMod without client classes. No world GameTest functions are registered yet.

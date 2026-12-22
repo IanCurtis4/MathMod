@@ -162,6 +162,7 @@ public final class KubeJsRuneRegistrationApi {
                 .withAttribute("motion", 1));
 
         put(registerMaterial("redstone", "minecraft:redstone", 2, 1)
+                .withAttribute("duration", 1)
                 .withAttribute("information", 1)
                 .withAttribute("mechanical", 1));
 

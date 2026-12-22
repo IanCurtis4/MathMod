@@ -1,6 +1,6 @@
 # E2.7: proposta de custo por magnitude
 
-21/12/2026. Só proposta: nada disto está no código. Parte das fórmulas de `REQUISITOS_MECANICOS.md` §3.4 e usa as 8 grandezas.
+21/12/2026. Implementada no mesmo dia; o estado final está em `docs/E2_BALANCE.md`. Este texto fica como registro da proposta. Parte das fórmulas de `REQUISITOS_MECANICOS.md` §3.4 e usa as 8 grandezas.
 
 ## Regras propostas
 

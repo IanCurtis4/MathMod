@@ -95,7 +95,7 @@ public final class ProgramMessageComponents {
                 : Component.translatable("screen.mathmod.pack_attribute", label);
     }
 
-    private static Component selector(String selector) {
+    public static Component selector(String selector) {
         var material = ProgramResources.materialForSelector(selector);
         if (material.isPresent()) {
             String translationKey = material.get().displayTranslationKey();

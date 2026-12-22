@@ -541,6 +541,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     "screen.mathmod.talisman_resources.cooldown",
                     com.mathmod.program.ProgramSaturationAnalyzer.format(CastCooldown.seconds(costPlan.budgetUsed()))
             ), MUTED_COLOR);
+            addCostChange(lines, com.mathmod.program.InscriptionCost.changeFor(stack, graph.orElseThrow()));
         } else {
             addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.empty"), TEXT_COLOR);
         }
@@ -574,6 +575,20 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
         });
         graph.ifPresent(value -> addConstructPreview(lines, value));
         return lines;
+    }
+
+    /** Says when the proof costs something else than it did at inscription. Information only. */
+    private void addCostChange(List<Line> lines, com.mathmod.program.InscriptionCost.Change change) {
+        if (change.kind() == com.mathmod.program.InscriptionCost.Kind.SAME) {
+            return;
+        }
+        addWrapped(lines, Component.translatable(change.translationKey()), HEADER_COLOR);
+        change.attributes().forEach((attribute, amounts) -> addWrapped(lines, Component.translatable(
+                "screen.mathmod.talisman_resources.cost_change.line",
+                ProgramMessageComponents.attribute(attribute), amounts.before(), amounts.after()), TEXT_COLOR));
+        change.items().forEach((item, amounts) -> addWrapped(lines, Component.translatable(
+                "screen.mathmod.talisman_resources.cost_change.line",
+                ProgramMessageComponents.selector(item), amounts.before(), amounts.after()), TEXT_COLOR));
     }
 
     /** MR-04: the Cost Ledger, totals per axis and then each demand with its origin step. */

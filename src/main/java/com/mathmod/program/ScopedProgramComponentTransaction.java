@@ -41,7 +41,6 @@ final class ScopedProgramComponentTransaction {
         try {
             patch(stack,next,injector==null?TEST_INJECTOR.get():injector);
             if(!State.capture(stack).equals(next)) throw new IllegalStateException("component patch verification failed");
-            return true;
         } catch(RuntimeException failure) {
             try {
                 patch(stack,old,null);
@@ -51,6 +50,13 @@ final class ScopedProgramComponentTransaction {
             }
             return false;
         }
+        // Advisory only, so it follows the commit instead of taking part in the six-component transition.
+        try { InscriptionCost.record(stack,next.program); }
+        catch(RuntimeException failure) {
+            stack.remove(ModDataComponents.PROGRAM_INSCRIPTION_COST.get());
+            LOG.warning("Inscription cost was not recorded: " + failure);
+        }
+        return true;
     }
     private static void patch(ItemStack s, State n, FaultInjector injector) {
         put(s,ModDataComponents.PROGRAM.get(),n.program,n.hasProgram,injector,0);

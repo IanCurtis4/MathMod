@@ -71,6 +71,13 @@ public final class ModDataComponents {
                     .persistent(ScopedSourceEnvelope.CODEC)
                     .cacheEncoding());
 
+    /** Optional and advisory: absent on talismans inscribed before costs were recorded. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.mathmod.program.InscriptionCost>> PROGRAM_INSCRIPTION_COST =
+            DATA_COMPONENTS.registerComponentType("program_inscription_cost", builder -> builder
+                    .persistent(com.mathmod.program.InscriptionCost.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(com.mathmod.program.InscriptionCost.CODEC))
+                    .cacheEncoding());
+
     private ModDataComponents() {
     }
 

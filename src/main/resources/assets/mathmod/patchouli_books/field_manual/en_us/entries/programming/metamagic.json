@@ -37,7 +37,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:axiomatic_ink",
       "title": "Axiomatic Ink",
-      "text": "Tier IV, consumed. Its dragon breath, echo, lapis, and amethyst carry metamagic and economy. The Axiom of Parsimony needs two measures at base cost."
+      "text": "Tier IV, consumed. Its dragon breath, echo, lapis, and amethyst carry metamagic and economy. The Axiom of Parsimony needs two measures at base cost, plus two copper for its duration."
     },
     {
       "type": "patchouli:crafting",

@@ -37,6 +37,16 @@
       "type": "patchouli:text",
       "title": "Itens de orçamento",
       "text": "Materiais registrados podem aumentar o orçamento. Itens de orçamento de nível baixo são consumidos quando escolhidos pelo plano.$(br2)Catalisadores precisam estar presentes e se desgastam: cada 64 usos gastam uma unidade. A contagem é por material e continua após a morte."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Magia mais forte",
+      "text": "Efeitos mais fortes custam mais: impulsos rápidos, efeitos longos ou de nível alto, mais cura, buscas maiores e blinks longos.$(br2)Valores conhecidos são cobrados após os limites do servidor. O que só se sabe ao conjurar é cobrado pelo limite. O Livro-Razão mostra cada motivo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando o custo muda",
+      "text": "Se um talismã custa mais ou menos do que na inscrição, Recursos mostra o que mudou. Talismãs anteriores a esse registro recebem só um aviso neutro.$(br2)O aviso nunca impede a conjuração, mas ela exige os materiais de hoje. Adicione-os em Recursos."
     }
   ]
 }

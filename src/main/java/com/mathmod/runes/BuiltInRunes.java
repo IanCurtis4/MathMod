@@ -202,8 +202,7 @@ public final class BuiltInRunes {
                 .input("width", RuneType.NUMBER)
                 .output(RuneType.NUMBER)
                 .budgetCost(3)
-                .attribute("continuity", 2)
-                .attribute("precision", 1)
+                .attribute("precision", 2)
                 .executorKey("simpson_integral")
                 .purity(RunePurity.PURE)
                 .build());

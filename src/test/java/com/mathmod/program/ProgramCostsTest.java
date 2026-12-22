@@ -93,17 +93,18 @@ class ProgramCostsTest {
     void liftPlanCombinesFixedItemsAndAttributeItems() {
         Map<String, Integer> inventory = Map.of(
                 "minecraft:amethyst_shard", 1,
-                "minecraft:redstone", 1
+                "minecraft:iron_ingot", 1,
+                "minecraft:quartz", 1
         );
 
         ProgramCostPlan plan = ProgramCosts.planForAvailableSelectors(ProgramPresets.liftNearbyEntities(), inventory, false);
 
         assertTrue(plan.success());
         assertEquals(1, plan.fixedRequirements().get("minecraft:amethyst_shard"));
-        assertEquals(1, plan.attributeRequirements().get("information"));
-        assertEquals(2, plan.attributeRequirements().get("energy"));
+        assertEquals(2, plan.attributeRequirements().get("information"));
+        assertEquals(3, plan.attributeRequirements().get("energy"));
         assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:amethyst_shard")));
-        assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:redstone")));
+        assertTrue(plan.lines().stream().anyMatch(line -> line.consumed() && line.selector().equals("minecraft:iron_ingot")));
     }
 
     @Test
@@ -300,8 +301,8 @@ class ProgramCostsTest {
     @Test
     void parsimonyDiscountsAttributesButNeverTier() {
         List<ResourceSelection> oneInk = List.of(
-                new ResourceSelection("axiomatic_ink", 1));
-        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1);
+                new ResourceSelection("axiomatic_ink", 1), new ResourceSelection("copper", 2));
+        Map<String, Integer> inventory = Map.of("mathmod:axiomatic_ink", 1, "minecraft:copper_ingot", 2);
 
         ProgramCostPlan base = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
@@ -317,9 +318,9 @@ class ProgramCostsTest {
                 new CastModifiers(1, 0.0D)
         );
 
-        assertEquals(Map.of("stability", 8), base.originalAttributeRequirements());
+        assertEquals(Map.of("stability", 8, "duration", 4), base.originalAttributeRequirements());
         assertEquals(base.originalAttributeRequirements(), base.attributeRequirements());
-        assertEquals(Map.of("stability", 6), discounted.attributeRequirements());
+        assertEquals(Map.of("stability", 6, "duration", 3), discounted.attributeRequirements());
         assertFalse(base.success());
         assertTrue(discounted.success());
         assertEquals(base.requiredTier(), discounted.requiredTier());
@@ -330,8 +331,8 @@ class ProgramCostsTest {
     void unmodifiedMetamagicPlanKeepsItsFullSnapshotCost() {
         ProgramCostPlan snapshot = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.axiomOfParsimony(),
-                List.of(new ResourceSelection("axiomatic_ink", 2)),
-                Map.of("mathmod:axiomatic_ink", 2),
+                List.of(new ResourceSelection("axiomatic_ink", 2), new ResourceSelection("copper", 2)),
+                Map.of("mathmod:axiomatic_ink", 2, "minecraft:copper_ingot", 2),
                 false,
                 CastModifiers.none()
         );
@@ -346,16 +347,17 @@ class ProgramCostsTest {
     }
 
     @Test
-    void conservationRecommendationUsesOnlyItsStabilityCatalyst() {
+    void conservationRecommendationPaysItsDurationInCopper() {
         List<ResourceSelection> recommended = ProgramResources.recommendedFor(
                 ProgramPresets.conservationLemma()
         );
 
-        assertEquals(List.of(new ResourceSelection("recursive_seal", 1)), recommended);
+        assertEquals(Map.of("recursive_seal", 1, "copper", 2), recommended.stream()
+                .collect(java.util.stream.Collectors.toMap(ResourceSelection::materialId, ResourceSelection::quantity)));
         ProgramCostPlan plan = ProgramCosts.planForAvailableSelectors(
                 ProgramPresets.conservationLemma(),
                 recommended,
-                Map.of("mathmod:recursive_seal", 1),
+                Map.of("mathmod:recursive_seal", 1, "minecraft:copper_ingot", 2),
                 false
         );
         assertTrue(plan.success());

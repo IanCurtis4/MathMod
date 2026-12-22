@@ -2,7 +2,6 @@ package com.mathmod.program;
 
 import com.mathmod.kubejs.KubeJsCompat;
 import com.mathmod.kubejs.RuneMaterialDefinition;
-import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.MaterialRequirement;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramGraph;
@@ -201,17 +200,9 @@ public final class ProgramCosts {
 
     static Map<String, Integer> attributeRequirementsFor(ProgramGraph graph, com.mathmod.runes.RuneRegistry runes) {
         Map<String, Integer> requirements = new LinkedHashMap<>();
-        for (ProgramNode node : graph.nodes()) {
-            runes.find(node.runeId())
-                    .map(RuneDefinition::attributeRequirements)
-                    .ifPresent(nodeRequirements -> {
-                        for (AttributeRequirement requirement : nodeRequirements) {
-                            requirements.merge(requirement.attribute(), requirement.amount(), Integer::sum);
-                        }
-                    });
+        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, runes)) {
+            requirements.merge(line.source(), line.amount(), Integer::sum);
         }
-        ResultMagnitudeCosts.attributeRequirements(graph)
-                .forEach((attribute, amount) -> requirements.merge(attribute, amount, Integer::sum));
         return requirements;
     }
 

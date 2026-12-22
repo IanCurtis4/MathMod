@@ -3,7 +3,6 @@ package com.mathmod.program;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
-import com.mathmod.runes.ProgramQuantities;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,11 +15,6 @@ public final class ResultMagnitudeCosts {
     private static final int MAX_PRECISION_SURCHARGE = 8;
 
     private ResultMagnitudeCosts() {
-    }
-
-    public static Map<String, Integer> attributeRequirements(ProgramGraph graph) {
-        int total = precisionSurchargesByNode(graph).values().stream().mapToInt(Integer::intValue).sum();
-        return total > 0 ? Map.of(ProgramQuantities.PRECISION, total) : Map.of();
     }
 
     /**

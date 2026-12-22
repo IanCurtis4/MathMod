@@ -1,10 +1,8 @@
 package com.mathmod.program;
 
 import com.mathmod.runes.MaterialRequirement;
-import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
-import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 
@@ -36,7 +34,10 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
 
     public static CostLedger of(ProgramGraph graph, RuneRegistry registry, CastModifiers castModifiers) {
         List<CostLedgerLine> lines = new ArrayList<>();
-        Map<String, Integer> surcharges = ResultMagnitudeCosts.precisionSurchargesByNode(graph);
+        Map<String, List<CostLedgerLine>> attributeLines = new LinkedHashMap<>();
+        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, registry)) {
+            attributeLines.computeIfAbsent(line.nodeId(), ignored -> new ArrayList<>()).add(line);
+        }
         for (ProgramNode node : graph.nodes()) {
             Optional<RuneDefinition> found = registry.find(node.runeId());
             if (found.isEmpty()) {
@@ -47,22 +48,15 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
                 lines.add(new CostLedgerLine(CostAxis.COMPLEXITY, node.id(), node.runeId(), "budget",
                         definition.budgetCost(), CostLedgerLine.RUNE_BUDGET));
             }
-            for (AttributeRequirement requirement : definition.attributeRequirements()) {
-                if (requirement.amount() > 0) {
-                    lines.add(new CostLedgerLine(CostAxis.forAttribute(requirement.attribute()), node.id(), node.runeId(),
-                            requirement.attribute(), requirement.amount(), CostLedgerLine.RUNE_ATTRIBUTE));
-                }
+            List<CostLedgerLine> demands = attributeLines.remove(node.id());
+            if (demands != null) {
+                lines.addAll(demands);
             }
             for (MaterialRequirement requirement : definition.materialRequirements()) {
                 if (requirement.quantity() > 0) {
                     lines.add(new CostLedgerLine(CostAxis.MAGNITUDE, node.id(), node.runeId(),
                             "item:" + requirement.itemOrTag(), requirement.quantity(), CostLedgerLine.FIXED_WITNESS));
                 }
-            }
-            int surcharge = surcharges.getOrDefault(node.id(), 0);
-            if (surcharge > 0) {
-                lines.add(new CostLedgerLine(CostAxis.PRECISION, node.id(), node.runeId(), ProgramQuantities.PRECISION,
-                        surcharge, CostLedgerLine.PRECISION_SURCHARGE));
             }
         }
         List<CostLedgerModifier> modifiers = new ArrayList<>();

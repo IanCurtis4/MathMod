@@ -99,9 +99,13 @@ Aliases are read when a script declares them, and names that share a quantity ar
 
 A name outside this table does not fail. It stays a pack attribute that only matches the same name, counts as magnitude in the Cost Ledger, and is labelled `(pack)` on screen so it is not mistaken for a quantity.
 
-Advanced-mathematics defaults add four specialist mappings: quartz is an information/precision catalyst, copper is a consumed duration witness, and lapis lazuli and prismarine crystals are space catalysts. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
+Advanced-mathematics defaults add four specialist mappings: quartz is an information/precision catalyst, copper is a consumed duration witness (redstone also provides duration 1), and lapis lazuli and prismarine crystals are space catalysts. They are tier 2 so older tier-1 recommendations remain stable. Packs may replace all four mappings with the ordinary material API; these vanilla choices are defaults, not hard-coded mathematical semantics or shared lore.
 
 Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`. MathMod provides EN/PT-BR translations for the 8 quantities. A pack-defined attribute without a translation receives a readable id-derived fallback, so `ancient_entropy` appears as `Ancient Entropy` instead of raw snake case. A resource pack may define the matching translation key when it needs localized or setting-specific terminology.
+
+## Magnitude Costs
+
+A rune's declared requirements are a floor. The server adds more when the effect is strong: impulse, duration and level, healing, damage over time, search size, and blink distance. The rule follows the rune's `executorKey`, so a pack rune that runs `push_self` pays for speed like the built-in one. Scripts cannot turn it off or change its formula yet; see `docs/E2_BALANCE.md` for the values.
 
 ## Rune Aspects
 
