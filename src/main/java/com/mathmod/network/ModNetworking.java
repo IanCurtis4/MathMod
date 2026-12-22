@@ -10,6 +10,7 @@ public final class ModNetworking {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(ApplyCustomSpellInvocationPayload.TYPE, ApplyCustomSpellInvocationPayload.STREAM_CODEC, ApplyCustomSpellInvocationPayload::handle);
+        registrar.playToServer(InscribeFormulaPayload.TYPE, InscribeFormulaPayload.STREAM_CODEC, InscribeFormulaPayload::handle);
         registrar.playToServer(UpdateCustomSpellNamePayload.TYPE, UpdateCustomSpellNamePayload.STREAM_CODEC, UpdateCustomSpellNamePayload::handle);
         registrar.playToServer(OpenProgrammerHelpPayload.TYPE, OpenProgrammerHelpPayload.STREAM_CODEC, OpenProgrammerHelpPayload::handle);
         registrar.playToServer(OpenResourceHelpPayload.TYPE, OpenResourceHelpPayload.STREAM_CODEC, OpenResourceHelpPayload::handle);

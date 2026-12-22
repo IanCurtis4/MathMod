@@ -157,6 +157,10 @@ public final class UiPreviewHarness {
     private UiPreviewHarness() {
     }
 
+    static boolean active() {
+        return !PREVIEW.isEmpty();
+    }
+
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         if (PREVIEW.isEmpty() || captured || captureReady) {

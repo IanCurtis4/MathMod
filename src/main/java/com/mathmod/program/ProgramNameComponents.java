@@ -17,6 +17,8 @@ public final class ProgramNameComponents {
                     }
                     return ProgramPresets.presetForGraph(graph)
                             .<Component>map(preset -> Component.translatable(preset.nameKey()))
+                            .or(() -> ProofFormula.recover(graph).map(formula -> Component.translatable(
+                                    "screen.mathmod.proof_desk.named." + formula.effect().name().toLowerCase(java.util.Locale.ROOT))))
                             .orElse(Component.translatable("screen.mathmod.rune_programmer.saved_unnamed"));
                 });
     }

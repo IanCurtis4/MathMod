@@ -8,7 +8,9 @@ import com.mathmod.program.CustomSpellInvocation;
 import com.mathmod.program.CustomSpellWorkspace;
 import com.mathmod.program.ProgramNames;
 import com.mathmod.program.ProgramPresets;
+import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
+import com.mathmod.program.ProofFormula;
 import com.mathmod.program.ScopedFunctionalProjection;
 import com.mathmod.program.ScopedFunctionalProjectionWireCodec;
 import com.mathmod.program.ScopedFunctionalInscriptionEntryPoint;
@@ -37,12 +39,16 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     public static final int RESET_CUSTOM_BUTTON = 7;
     public static final int OPEN_RESOURCES_BUTTON = 8;
     public static final int UNDO_CUSTOM_BUTTON = 50;
+    public static final int PREPARE_BUTTON = 51;
+    public static final int CAST_BUTTON = 52;
     public static final int CUSTOM_ACTION_BUTTON_BASE = 100;
 
     private final InteractionHand hand;
     private final Player menuPlayer;
     private final ScopedFunctionalProjection functionalProjection;
     private final ItemStack capturedProjectionTarget;
+    /** The talisman this menu may change: the captured one, then each version this menu itself saved. */
+    private ItemStack mutationTarget;
     private boolean projectionValid = true;
     private final CustomSpellWorkspace customWorkspace = new CustomSpellWorkspace();
     private String customSpellName = "";
@@ -61,6 +67,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         this.menuPlayer = inventory.player;
         this.functionalProjection = functionalProjection;
         this.capturedProjectionTarget = inventory.player.level().isClientSide ? ItemStack.EMPTY : inventory.player.getItemInHand(hand).copy();
+        this.mutationTarget = capturedProjectionTarget;
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
             @Override public int get() { return projectionStillBound(inventory.player) ? 1 : 0; }
             @Override public void set(int value) { projectionValid = value != 0; }
@@ -112,22 +119,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             }
             ProgramGraph graph = selectedPreset.get().graph();
             ValidationResult result = ProgramStorage.saveValidated(stack, graph);
-            if (result.valid()) {
-                invalidateProjection();
-                syncHeldStack(player, stack);
-                player.displayClientMessage(Component.translatable(
-                        "item.mathmod.programmed_talisman.saved",
-                        result.budgetUsed(),
-                        graph.budgetLimit()
-                ), true);
-            } else {
-                player.displayClientMessage(Component.translatable(
-                        "item.mathmod.programmed_talisman.invalid",
-                        result.issues().stream()
-                                .filter(issue -> issue.severity() == com.mathmod.runes.ValidationIssue.Severity.ERROR)
-                                .count()
-                ), true);
-            }
+            reportInscription(player, stack, graph, result);
             return true;
         }
 
@@ -154,22 +146,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
                     customSpellName,
                     customWorkspace.invocations()
             );
-            if (result.valid()) {
-                invalidateProjection();
-                syncHeldStack(player, stack);
-                player.displayClientMessage(Component.translatable(
-                        "item.mathmod.programmed_talisman.saved",
-                        result.budgetUsed(),
-                        graph.budgetLimit()
-                ), true);
-            } else {
-                player.displayClientMessage(Component.translatable(
-                        "item.mathmod.programmed_talisman.invalid",
-                        result.issues().stream()
-                                .filter(issue -> issue.severity() == com.mathmod.runes.ValidationIssue.Severity.ERROR)
-                                .count()
-                ), true);
-            }
+            reportInscription(player, stack, graph, result);
             return true;
         }
 
@@ -193,6 +170,26 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             return true;
         }
 
+        if (id == PREPARE_BUTTON) {
+            var inscribed = ProgramStorage.get(stack);
+            if (inscribed.isEmpty()) {
+                return false;
+            }
+            ProgramResources.set(stack, ProgramResources.recommendedFor(inscribed.get()));
+            invalidateProjection();
+            syncHeldStack(player, stack);
+            return true;
+        }
+
+        if (id == CAST_BUTTON && player instanceof ServerPlayer serverPlayer) {
+            if (ProgramStorage.get(stack).isEmpty()) {
+                return false;
+            }
+            serverPlayer.closeContainer();
+            ProgrammedTalismanItem.castAndReport(stack, serverPlayer);
+            return true;
+        }
+
         if (id >= CUSTOM_ACTION_BUTTON_BASE) {
             return CustomSpellAction.byOrdinal(id - CUSTOM_ACTION_BUTTON_BASE)
                     .map(action -> {
@@ -211,6 +208,52 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         }
 
         return false;
+    }
+
+    /** Inscribes a Proof Desk formula. The graph is built here, never read from the client. */
+    public boolean inscribeFormula(Player player, ProofFormula formula) {
+        if (!canMutateWorkspace(player) || !formula.valid()) {
+            return false;
+        }
+        ProgramGraph graph = formula.toGraph();
+        var knowledge = KnowledgeService.get(player);
+        var theorem = ProgramPresets.presetForGraph(graph);
+        var missing = theorem.isPresent()
+                ? KnowledgePolicy.requirementFor(theorem.get()).filter(requirement -> !requirement.isSatisfiedBy(knowledge))
+                : graph.nodes().stream()
+                        .flatMap(node -> KnowledgePolicy.requirementForRune(node.runeId()).stream())
+                        .filter(requirement -> !requirement.isSatisfiedBy(knowledge))
+                        .findFirst();
+        if (missing.isPresent()) {
+            player.displayClientMessage(Component.translatable(
+                    "knowledge.mathmod.construction.locked",
+                    Component.translatable(missing.get().titleTranslationKey())
+            ), true);
+            return false;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        ValidationResult result = ProgramStorage.saveValidated(stack, graph);
+        reportInscription(player, stack, graph, result);
+        return result.valid();
+    }
+
+    private void reportInscription(Player player, ItemStack stack, ProgramGraph graph, ValidationResult result) {
+        if (result.valid()) {
+            invalidateProjection();
+            syncHeldStack(player, stack);
+            player.displayClientMessage(Component.translatable(
+                    "item.mathmod.programmed_talisman.saved",
+                    result.budgetUsed(),
+                    graph.budgetLimit()
+            ), true);
+        } else {
+            player.displayClientMessage(Component.translatable(
+                    "item.mathmod.programmed_talisman.invalid",
+                    result.issues().stream()
+                            .filter(issue -> issue.severity() == com.mathmod.runes.ValidationIssue.Severity.ERROR)
+                            .count()
+            ), true);
+        }
     }
 
     public boolean applyCustomInvocation(Player player, CustomSpellInvocation invocation) {
@@ -241,7 +284,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     private boolean canMutateWorkspace(Player player) {
         return player.containerMenu == this
                 && stillValid(player)
-                && ItemStack.isSameItemSameComponents(player.getItemInHand(hand), capturedProjectionTarget);
+                && ItemStack.isSameItemSameComponents(player.getItemInHand(hand), mutationTarget);
     }
 
     private boolean projectionStillBound(Player player) {
@@ -253,6 +296,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     private void invalidateProjection() { projectionValid = false; }
 
     private void syncHeldStack(Player player, ItemStack stack) {
+        mutationTarget = player.getItemInHand(hand).copy();
         player.getInventory().setChanged();
         player.containerMenu.broadcastChanges();
         if (player instanceof ServerPlayer serverPlayer) {

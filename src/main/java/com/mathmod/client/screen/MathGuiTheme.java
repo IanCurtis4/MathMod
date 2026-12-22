@@ -20,6 +20,8 @@ public final class MathGuiTheme {
     public static final int ACCENT_DISABLED = 0xFF4A4D54;
     public static final int SCROLL_TRACK = 0xFF303241;
     public static final int MODAL_BACKDROP = 0xFF101219;
+    public static final int LOCKED_VEIL = 0xB014151B;
+    public static final int ITEM_COUNT = 0xFFFFFFFF;
     public static final int IVORY = MathSemanticColors.opaque(MathSemanticColors.IVORY);
     public static final int MUTED = MathSemanticColors.opaque(MathSemanticColors.MUTED);
     public static final int TEXT_DISABLED = 0xFF666A72;

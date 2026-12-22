@@ -42,26 +42,29 @@ public class ProgrammedTalismanItem extends Item {
             switch (route) {
                 case PROGRAMMER -> openProgrammer(serverPlayer, usedHand);
                 case RESOURCES -> openResources(serverPlayer, usedHand);
-                case CAST -> {
-                    ProgramExecutionResult result = cast(stack, serverPlayer);
-                    serverPlayer.displayClientMessage(
-                            result.success()
-                                    ? ProgramMessageComponents.successfulCast(
-                                            ProgramNameComponents.displayName(
-                                                    stack,
-                                                    ProgramStorage.get(stack).orElseThrow()
-                                            )
-                                    )
-                                    : ProgramMessageComponents.executionResult(result),
-                            true
-                    );
-                    if (result.success() && result.saturated()) {
-                        serverPlayer.sendSystemMessage(ProgramMessageComponents.saturationNotice(result.saturations()));
-                    }
-                }
+                case CAST -> castAndReport(stack, serverPlayer);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Casts and tells the player what happened. Shared by using the talisman and by the Proof Desk. */
+    public static void castAndReport(ItemStack stack, ServerPlayer player) {
+        ProgramExecutionResult result = cast(stack, player);
+        player.displayClientMessage(
+                result.success()
+                        ? ProgramMessageComponents.successfulCast(
+                                ProgramNameComponents.displayName(
+                                        stack,
+                                        ProgramStorage.get(stack).orElseThrow()
+                                )
+                        )
+                        : ProgramMessageComponents.executionResult(result),
+                true
+        );
+        if (result.success() && result.saturated()) {
+            player.sendSystemMessage(ProgramMessageComponents.saturationNotice(result.saturations()));
+        }
     }
 
     /**

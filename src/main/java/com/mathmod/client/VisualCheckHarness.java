@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
@@ -21,6 +22,7 @@ import com.mathmod.runes.RuneAspect;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
@@ -75,7 +77,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: resources, programmer, manual, world, items. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, items. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -88,8 +90,14 @@ public final class VisualCheckHarness {
     private static volatile boolean serverDone;
     private static String pendingShot;
     private static boolean shotDone;
+    private static boolean laboratoryScene;
 
     private VisualCheckHarness() {
+    }
+
+    /** The older screen's captures open it directly instead of the Proof Desk. */
+    static boolean showsLaboratory() {
+        return laboratoryScene;
     }
 
     private static String env(String name) {
@@ -159,6 +167,9 @@ public final class VisualCheckHarness {
             player.setInvulnerable(true);
             player.getServer().getGameRules().getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, player.getServer());
         });
+        if (wanted("desk")) {
+            desk(minecraft);
+        }
         if (wanted("resources")) {
             resources(minecraft);
         }
@@ -236,12 +247,99 @@ public final class VisualCheckHarness {
         }
     }
 
+    /** Formulas of every kind, a new formula being written, and the whole path from inscribing to casting. */
+    private static void desk(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            openDesk(minecraft);
+            for (String theorem : List.of("hop", "blink", "quadrature_leap", "ore_centroid", "lift", "arc_leap",
+                    "harmonic_step", "resistance_lemma", "alchemical_mantle", "cavalieri_projectile")) {
+                run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
+                shot("desk-" + theorem + "-" + size[0]);
+            }
+            // The same screen through the mouse: hover a cost, pick a part, step it with the wheel, scroll the spells.
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:blink"));
+            run(8, () -> hoverWidget(minecraft, "screen.mathmod.proof_desk.title.effect"));
+            shot("desk-mouse-tooltip-" + size[0]);
+            run(8, () -> {
+                AbstractWidget reach = widget(minecraft, "screen.mathmod.proof_desk.title.amount.sight");
+                double x = reach.getX() + reach.getWidth() / 2.0D;
+                double y = reach.getY() + reach.getHeight() / 2.0D;
+                minecraft.screen.mouseClicked(x, y, 0);
+                minecraft.screen.mouseReleased(x, y, 0);
+            });
+            run(8, () -> {
+                AbstractWidget more = widget(minecraft, "screen.mathmod.proof_desk.more");
+                minecraft.screen.mouseScrolled(more.getX() + 4, more.getY() + 4, 0.0D, 1.0D);
+            });
+            run(8, () -> {
+                AbstractWidget next = widget(minecraft, "screen.mathmod.proof_desk.next");
+                minecraft.screen.mouseScrolled(next.getX() - 30, next.getY() + 4, 0.0D, -1.0D);
+            });
+            shot("desk-mouse-wheel-" + size[0]);
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
+            shot("desk-new-1-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.effect.heal");
+            shot("desk-new-2-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.target.nearby");
+            pressWidget(minecraft, "screen.mathmod.proof_desk.less");
+            shot("desk-new-3-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.inscribe");
+            run(20, () -> { });
+            shot("desk-new-4-inscribed-" + size[0]);
+            close(minecraft);
+            openDesk(minecraft);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.more");
+            pressWidget(minecraft, "screen.mathmod.proof_desk.inscribe");
+            run(20, () -> { });
+            shot("desk-hop-inscribed-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.cast");
+            STEPS.add(() -> minecraft.screen == null && waited > 4);
+            shot("desk-hop-cast-" + size[0]);
+            run(60, () -> { });
+        }
+    }
+
+    private static void openDesk(Minecraft minecraft) {
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+            for (var item : List.of(Items.FEATHER, Items.AMETHYST_SHARD, Items.QUARTZ, Items.ENDER_PEARL)) {
+                player.getInventory().add(new ItemStack(item, 6));
+            }
+            player.inventoryMenu.broadcastChanges();
+            ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND);
+        });
+        STEPS.add(() -> minecraft.screen instanceof ProofDeskScreen && waited > 12);
+    }
+
+    /** Presses the active widget with that name, as Enter would. */
+    private static void pressWidget(Minecraft minecraft, String translationKey) {
+        run(10, () -> widget(minecraft, translationKey).keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+    }
+
+    private static void hoverWidget(Minecraft minecraft, String translationKey) {
+        AbstractWidget widget = widget(minecraft, translationKey);
+        moveCursor(minecraft, widget.getX() + widget.getWidth() / 2.0D, widget.getY() + widget.getHeight() / 2.0D);
+    }
+
+    private static AbstractWidget widget(Minecraft minecraft, String translationKey) {
+        String name = Component.translatable(translationKey).getString();
+        return minecraft.screen.children().stream()
+                .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(candidate -> candidate.active && candidate.getMessage().getString().equals(name))
+                .findFirst().orElseThrow(() -> new IllegalStateException("No active widget named " + name));
+    }
+
     private static void programmer(Minecraft minecraft) {
+        run(1, () -> laboratoryScene = true);
         programmerScene(minecraft, "blink-nether", Level.NETHER, "mathmod:blink");
         programmerScene(minecraft, "targets-end", Level.END, "mathmod:lift");
         blockKineticInTheEnd(true);
         programmerScene(minecraft, "forbidden-end", Level.END, "mathmod:hop");
         blockKineticInTheEnd(false);
+        run(1, () -> laboratoryScene = false);
     }
 
     private static void programmerScene(Minecraft minecraft, String name, ResourceKey<Level> dimension, String preset) {

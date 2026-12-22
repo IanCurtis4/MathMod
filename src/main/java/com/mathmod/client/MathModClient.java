@@ -1,11 +1,16 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.client.screen.FieldLedgerScreen;
 import com.mathmod.client.screen.ManuscriptReaderScreen;
 import com.mathmod.registry.ModMenus;
+import com.mathmod.screen.RuneProgrammerMenu;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -18,9 +23,17 @@ public final class MathModClient {
 
     @SubscribeEvent
     public static void registerMenuScreens(RegisterMenuScreensEvent event) {
-        event.register(ModMenus.RUNE_PROGRAMMER.get(), RuneProgrammerScreen::new);
+        event.register(ModMenus.RUNE_PROGRAMMER.get(), MathModClient::proofScreen);
         event.register(ModMenus.TALISMAN_RESOURCES.get(), TalismanResourcesScreen::new);
         event.register(ModMenus.FIELD_LEDGER.get(), FieldLedgerScreen::new);
         event.register(ModMenus.MANUSCRIPT_READER.get(), ManuscriptReaderScreen::new);
+    }
+
+    /** The Proof Desk. The previews of the older screen still open it directly. */
+    private static AbstractContainerScreen<RuneProgrammerMenu> proofScreen(
+            RuneProgrammerMenu menu, Inventory inventory, Component title) {
+        return UiPreviewHarness.active() || VisualCheckHarness.showsLaboratory()
+                ? new RuneProgrammerScreen(menu, inventory, title)
+                : new ProofDeskScreen(menu, inventory, title);
     }
 }
