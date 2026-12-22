@@ -1716,6 +1716,9 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                     constants.dimensionId(), constants.rangeScale()), MathGuiTheme.GOLD, 2));
             ProgramMessageComponents.dimensionLimits(preview, constants)
                     .ifPresent(limits -> lines.addAll(wrappedGraphLines(limits, MathGuiTheme.IVORY, 3)));
+            com.mathmod.program.LocalReach.of(preview, com.mathmod.runes.MathModRuneBootstrap.registry(), constants)
+                    .forEach(reach -> lines.addAll(wrappedGraphLines(
+                            ProgramMessageComponents.localReach(reach), MathGuiTheme.IVORY, 2)));
         }
         if (!plan.fixedRequirements().isEmpty()) {
             lines.addAll(wrappedGraphLines(

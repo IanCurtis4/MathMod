@@ -74,8 +74,7 @@ public final class ProgramCosts {
             CastModifiers modifiers
     ) {
         Map<String, Integer> fixedRequirements = requirementsFor(graph);
-        Map<String, Integer> originalAttributeRequirements = attributeRequirementsFor(
-                graph, MathModRuneBootstrap.registry(), modifiers.constants());
+        Map<String, Integer> originalAttributeRequirements = attributeRequirementsFor(graph);
         Map<String, Integer> attributeRequirements = modifiers.applyAttributeDiscount(originalAttributeRequirements);
         int budgetUsed = budgetUsed(graph);
         int baseBudgetLimit = graph.budgetLimit();
@@ -200,17 +199,8 @@ public final class ProgramCosts {
     }
 
     static Map<String, Integer> attributeRequirementsFor(ProgramGraph graph, com.mathmod.runes.RuneRegistry runes) {
-        return attributeRequirementsFor(graph, runes, CastModifiers.none().constants());
-    }
-
-    static Map<String, Integer> attributeRequirementsFor(
-            ProgramGraph graph,
-            com.mathmod.runes.RuneRegistry runes,
-            com.mathmod.dimension.DimensionConstants constants
-    ) {
-        MathModRuneBootstrap.bootstrap();
         Map<String, Integer> requirements = new LinkedHashMap<>();
-        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, runes, constants)) {
+        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, runes)) {
             requirements.merge(line.source(), line.amount(), Integer::sum);
         }
         return requirements;

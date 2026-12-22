@@ -94,14 +94,8 @@ public final class ProgramSaturationAnalyzer {
     }
 
     public static List<ProgramSaturation> predict(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
-        Map<String, Map<String, String>> inputs = new HashMap<>();
-        for (ProgramEdge edge : graph.edges()) {
-            inputs.computeIfAbsent(edge.toNodeId(), ignored -> new HashMap<>()).put(edge.inputName(), edge.fromNodeId());
-        }
-        Map<String, ProgramNode> nodesById = new HashMap<>();
-        for (ProgramNode node : graph.nodes()) {
-            nodesById.put(node.id(), node);
-        }
+        Map<String, Map<String, String>> inputs = inputsByNode(graph);
+        Map<String, ProgramNode> nodesById = nodesById(graph);
         List<ProgramSaturation> saturations = new ArrayList<>();
         for (ProgramNode node : graph.nodes()) {
             Optional<RuneDefinition> definition = registry.find(node.runeId());
@@ -110,16 +104,8 @@ public final class ProgramSaturationAnalyzer {
             }
             List<Envelope> envelopes = ENVELOPES.getOrDefault(definition.get().executorKey(), List.of());
             for (Envelope envelope : envelopes) {
-                Optional<Double> requested;
-                if (envelope.source() == Source.CONSTANT) {
-                    requested = constant(node, envelope.parameter());
-                } else {
-                    String sourceId = inputs.getOrDefault(node.id(), Map.of()).get(envelope.parameter());
-                    requested = sourceId == null
-                            ? Optional.empty()
-                            : folded(fold(sourceId, nodesById, inputs, registry, new HashSet<>()), envelope.source());
-                }
-                requested.ifPresent(value -> {
+                Optional<Double> requested = written(node, envelope, nodesById, inputs, registry);
+                requested.map(value -> envelope.asked(constants, value)).ifPresent(value -> {
                     double applied = Math.max(envelope.min(), Math.min(envelope.max(constants), value));
                     if (Double.compare(applied, value) != 0) {
                         String parameter = envelope.source() == Source.VECTOR_LENGTH ? "vector_length" : envelope.parameter();
@@ -129,6 +115,57 @@ public final class ProgramSaturationAnalyzer {
             }
         }
         return List.copyOf(saturations);
+    }
+
+    /** Every statically known reach that the dimension multiplies, with its value here. */
+    static List<LocalReach> reaches(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
+        Map<String, Map<String, String>> inputs = inputsByNode(graph);
+        Map<String, ProgramNode> nodesById = nodesById(graph);
+        List<LocalReach> reaches = new ArrayList<>();
+        for (ProgramNode node : graph.nodes()) {
+            String executorKey = registry.find(node.runeId()).map(RuneDefinition::executorKey).orElse("");
+            for (Envelope envelope : ENVELOPES.getOrDefault(executorKey, List.of())) {
+                if (envelope.scaled() == null || !envelope.scaled().scalesWritten()) {
+                    continue;
+                }
+                written(node, envelope, nodesById, inputs, registry).ifPresent(value -> reaches.add(new LocalReach(
+                        node.id(), node.runeId(), envelope.scaled(), value,
+                        Math.max(envelope.min(), Math.min(envelope.max(constants), envelope.asked(constants, value))))));
+            }
+        }
+        return List.copyOf(reaches);
+    }
+
+    private static Map<String, Map<String, String>> inputsByNode(ProgramGraph graph) {
+        Map<String, Map<String, String>> inputs = new HashMap<>();
+        for (ProgramEdge edge : graph.edges()) {
+            inputs.computeIfAbsent(edge.toNodeId(), ignored -> new HashMap<>()).put(edge.inputName(), edge.fromNodeId());
+        }
+        return inputs;
+    }
+
+    private static Map<String, ProgramNode> nodesById(ProgramGraph graph) {
+        Map<String, ProgramNode> nodes = new HashMap<>();
+        for (ProgramNode node : graph.nodes()) {
+            nodes.put(node.id(), node);
+        }
+        return nodes;
+    }
+
+    private static Optional<Double> written(
+            ProgramNode node,
+            Envelope envelope,
+            Map<String, ProgramNode> nodesById,
+            Map<String, Map<String, String>> inputs,
+            RuneRegistry registry
+    ) {
+        if (envelope.source() == Source.CONSTANT) {
+            return constant(node, envelope.parameter());
+        }
+        String sourceId = inputs.getOrDefault(node.id(), Map.of()).get(envelope.parameter());
+        return sourceId == null
+                ? Optional.empty()
+                : folded(fold(sourceId, nodesById, inputs, registry, new HashSet<>()), envelope.source());
     }
 
     /** {@link #predict} as validation warnings for the inscription and inspection surfaces. */
@@ -321,6 +358,10 @@ public final class ProgramSaturationAnalyzer {
 
         static Envelope range(String parameter, Source source, double min, RangeEnvelope scaled) {
             return new Envelope(parameter, source, min, scaled.base(), scaled);
+        }
+
+        double asked(DimensionConstants constants, double written) {
+            return scaled == null ? written : constants.asked(scaled, written);
         }
 
         double max(DimensionConstants constants) {

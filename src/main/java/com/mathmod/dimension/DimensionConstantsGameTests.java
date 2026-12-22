@@ -14,6 +14,7 @@ import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneAspect;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
@@ -22,9 +23,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -134,6 +140,141 @@ public final class DimensionConstantsGameTests {
                         Map.of(), loaded.profiles(), loaded.rejected()), "minecraft:the_nether").isNeutral(),
                 "without an earlier valid profile the dimension follows the neutral Overworld");
         helper.succeed();
+    }
+
+    /** Doubles the test level itself, so no real Nether terrain is needed. */
+    @GameTest(template = "empty")
+    public static void doubledBlinkKeepsItsSpaceCheck(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.getAbilities().instabuild = true;
+        ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+        helper.assertTrue(ProgramStorage.saveValidated(talisman, ProgramPresets.blink()).valid(), "blink must inscribe");
+        ServerLevel level = helper.getLevel();
+        BlockPos feet = helper.absolutePos(BlockPos.ZERO).atY(200);
+        Vec3 start = Vec3.atBottomCenterOf(feet);
+        BlockPos wall = feet.offset(0, 1, 20);
+        BlockPos low = feet.offset(0, 2, 19);
+        Map<String, DimensionConstants> original = DimensionConstantsServices.serverProfiles();
+        Map<String, DimensionConstants> doubled = new HashMap<>(original);
+        String here = level.dimension().location().toString();
+        doubled.put(here, new DimensionConstants(here, 2.0D, Set.of()));
+        try {
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            helper.assertTrue(blink(player, talisman, start).messageKey().endsWith("execute_miss"),
+                    "20 blocks is beyond the 12 written");
+            DimensionConstantsServices.publishServer(doubled);
+            level.setBlockAndUpdate(low, Blocks.STONE.defaultBlockState());
+            ProgramExecutionResult blocked = blink(player, talisman, start);
+            helper.assertTrue(blocked.messageKey().endsWith("execute_no_space"), "got " + blocked.messageKey());
+            helper.assertTrue(player.position().equals(start), "a refused blink must not move the player");
+            level.removeBlock(low, false);
+            ProgramExecutionResult free = blink(player, talisman, start);
+            helper.assertTrue(free.success(), "20 blocks is inside the doubled reach: " + free.messageKey());
+            helper.assertTrue(player.blockPosition().equals(wall.north()), "the player must land before the wall");
+        } finally {
+            DimensionConstantsServices.publishServer(original);
+            level.removeBlock(low, false);
+            level.removeBlock(wall, false);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void blinkRefusesLavaBeforeSpending(GameTestHelper helper) {
+        for (ResourceKey<Level> dimension : List.of(Level.OVERWORLD, Level.NETHER)) {
+            ServerPlayer player = player(helper);
+            ServerLevel level = level(helper, dimension);
+            player.setServerLevel(level);
+            player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 200));
+            ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+            helper.assertTrue(ProgramStorage.saveValidated(talisman, ProgramPresets.blink()).valid(), "blink must inscribe");
+            player.getInventory().items.set(0, new ItemStack(Items.ENDER_PEARL, 16));
+            player.getInventory().items.set(1, new ItemStack(Items.AMETHYST_SHARD, 16));
+            BlockPos feet = helper.absolutePos(BlockPos.ZERO).atY(dimension == Level.NETHER ? 200 : 220);
+            Vec3 start = Vec3.atBottomCenterOf(feet);
+            BlockPos wall = feet.offset(0, 1, 6);
+            BlockPos landing = wall.north();
+            String place = dimension.location().toString();
+            try {
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                for (BlockPos touched : List.of(landing, landing.above())) {
+                    level.setBlock(touched, Blocks.LAVA.defaultBlockState(), 2);
+                    player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+                    ProgramExecutionResult refused = ProgrammedTalismanItem.cast(talisman, player);
+                    helper.assertTrue(refused.messageKey().endsWith("execute_lava"), place + ": " + refused.messageKey());
+                    helper.assertTrue(player.position().equals(start), "a refused blink must not move the player");
+                    helper.assertTrue(player.getInventory().countItem(Items.ENDER_PEARL) == 16
+                            && player.getInventory().countItem(Items.AMETHYST_SHARD) == 16, "nothing may be spent");
+                    helper.assertTrue(player.getData(ModAttachments.CATALYST_WEAR).uses().isEmpty(), "no catalyst may wear");
+                    helper.assertFalse(player.getCooldowns().isOnCooldown(talisman.getItem()), "no cooldown may start");
+                    level.setBlock(touched, Blocks.AIR.defaultBlockState(), 2);
+                }
+                for (BlockState accepted : List.of(Blocks.WATER.defaultBlockState(), Blocks.AIR.defaultBlockState())) {
+                    level.setBlock(landing, accepted, 2);
+                    player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+                    ProgramExecutionResult result = ProgramExecutor.execute(talisman, player);
+                    helper.assertTrue(result.success() && player.blockPosition().equals(landing),
+                            place + " " + accepted + ": " + result.messageKey());
+                }
+                helper.assertTrue(player.getInventory().countItem(Items.ENDER_PEARL) == 14, "each accepted blink costs a pearl");
+            } finally {
+                level.setBlock(landing, Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(landing.above(), Blocks.AIR.defaultBlockState(), 2);
+                level.removeBlock(wall, false);
+            }
+        }
+        helper.succeed();
+    }
+
+    /** The offering feeds the ray's range, so it would be eaten before the blink if the check came late. */
+    @GameTest(template = "empty")
+    public static void refusedBlinkLeavesTheOfferingOnTheGround(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        player.getAbilities().instabuild = true;
+        ServerLevel level = helper.getLevel();
+        BlockPos feet = helper.absolutePos(BlockPos.ZERO).atY(240);
+        Vec3 start = Vec3.atBottomCenterOf(feet);
+        BlockPos wall = feet.offset(0, 1, 6);
+        ProgramGraph graph = new ProgramGraph(List.of(
+                new ProgramNode("self", "mathmod:self_player"),
+                new ProgramNode("place", "mathmod:player_position"),
+                new ProgramNode("offering", "mathmod:consume_nearby_item",
+                        Map.of("item", "minecraft:diamond", "count", "1", "radius", "3")),
+                new ProgramNode("range", "mathmod:vector_length"),
+                new ProgramNode("hit", "mathmod:raycast_block"),
+                new ProgramNode("blink", "mathmod:blink_self_to_hit")), List.of(
+                new ProgramEdge("self", "place", "player"),
+                new ProgramEdge("place", "offering", "position"),
+                new ProgramEdge("offering", "range", "vector"),
+                new ProgramEdge("self", "hit", "player"),
+                new ProgramEdge("range", "hit", "range"),
+                new ProgramEdge("self", "blink", "player"),
+                new ProgramEdge("hit", "blink", "hit")), "blink", 64);
+        ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+        var saved = ProgramStorage.saveValidated(talisman, graph);
+        helper.assertTrue(saved.valid(), "the proof must inscribe: " + saved.issues());
+        ItemEntity offering = new ItemEntity(level, start.x, start.y, start.z, new ItemStack(Items.DIAMOND));
+        level.addFreshEntity(offering);
+        try {
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            level.setBlock(wall.north(), Blocks.LAVA.defaultBlockState(), 2);
+            ProgramExecutionResult refused = blink(player, talisman, start);
+            helper.assertTrue(refused.messageKey().endsWith("execute_lava"), "got " + refused.messageKey());
+            helper.assertTrue(offering.isAlive() && offering.getItem().getCount() == 1, "the offering must stay");
+            level.setBlock(wall.north(), Blocks.AIR.defaultBlockState(), 2);
+            helper.assertTrue(blink(player, talisman, start).success(), "the same proof must work without lava");
+            helper.assertFalse(offering.isAlive(), "a successful proof takes the offering");
+        } finally {
+            offering.discard();
+            level.setBlock(wall.north(), Blocks.AIR.defaultBlockState(), 2);
+            level.removeBlock(wall, false);
+        }
+        helper.succeed();
+    }
+
+    private static ProgramExecutionResult blink(ServerPlayer player, ItemStack talisman, Vec3 start) {
+        player.moveTo(start.x, start.y, start.z, 0.0F, 0.0F);
+        return ProgramExecutor.execute(talisman, player);
     }
 
     private static void assertApplied(

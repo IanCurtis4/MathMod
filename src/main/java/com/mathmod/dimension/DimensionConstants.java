@@ -17,7 +17,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * How magic behaves in one dimension (W0 §2). It scales reach limits and names the aspects that
+ * How magic behaves in one dimension (W0 §2). It scales reach, both
+ * written and limit, and names the aspects that
  * cannot be sustained there.
  *
  * @param dimensionId dimension the values apply to, also when they were inherited
@@ -59,6 +60,14 @@ public record DimensionConstants(String dimensionId, double rangeScale, Set<Rune
     /** The reach limit in force here. Every reader of a scaled limit goes through this method. */
     public double limit(RangeEnvelope envelope) {
         return Math.min(envelope.ceiling(), envelope.base() * rangeScale);
+    }
+
+    /**
+     * What a value written in a proof asks for here, before the limit. This is the only place that
+     * multiplies it, and each rune that reads a reach calls it once.
+     */
+    public double asked(RangeEnvelope envelope, double written) {
+        return envelope.scalesWritten() ? written * rangeScale : written;
     }
 
     /** The limits this proof is subject to, already scaled for the dimension. */

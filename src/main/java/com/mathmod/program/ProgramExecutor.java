@@ -52,7 +52,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.tags.FluidTags;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -97,12 +99,18 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_region_invalid");
         }
 
+        try {
+            new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), true).checkBlink();
+        } catch (ProgramExecutionException exception) {
+            return ProgramExecutionResult.failure(exception.messageKey());
+        }
+
         PlayerProgramCosts.CostEscrow escrow = PlayerProgramCosts.escrowPlanned(caster, plan);
         if (escrow == null) {
             return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_missing_items");
         }
         try {
-            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants());
+            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), false);
             runtime.evaluate(graph.outputNodeId());
             escrow.settle(caster.getRandom());
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
@@ -132,7 +140,7 @@ public final class ProgramExecutor {
         }
 
         try {
-            Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin), constants);
+            Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin), constants, false);
             runtime.evaluate(graph.outputNodeId());
             return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
@@ -176,6 +184,8 @@ public final class ProgramExecutor {
         private final Vec3 origin;
         private final BlockPos anchorPos;
         private final DimensionConstants constants;
+        /** Observes only: a rune that would consume something returns its value without doing it. */
+        private final boolean preview;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
         private final Map<String, Object> valuesByNode = new HashMap<>();
@@ -183,7 +193,8 @@ public final class ProgramExecutor {
         private final FieldProviderPublication fieldProviders = FieldProviderServices.snapshot();
         private final Map<String, ProgramSaturation> saturations = new java.util.LinkedHashMap<>();
 
-        private Runtime(ProgramGraph graph, ServerLevel level, ServerPlayer caster, Vec3 origin, BlockPos anchorPos, DimensionConstants constants) {
+        private Runtime(ProgramGraph graph, ServerLevel level, ServerPlayer caster, Vec3 origin, BlockPos anchorPos, DimensionConstants constants, boolean preview) {
+            this.preview = preview;
             this.graph = graph;
             this.level = level;
             this.caster = caster;
@@ -666,6 +677,9 @@ public final class ProgramExecutor {
             int count = intConstant(node, "count", 1, 1, 64);
             double radius = limited(node, "radius", doubleConstant(node, "radius", 2.5D), 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS);
             validateItemSelector(itemSelector);
+            if (preview) {
+                return position;
+            }
             AABB bounds = new AABB(
                     position.x - radius,
                     position.y - radius,
@@ -729,7 +743,7 @@ public final class ProgramExecutor {
 
         private Object pulseNearbyEntities(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, constants.limit(RangeEnvelope.ENTITY_PULSE));
+            double radius = reach(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, RangeEnvelope.ENTITY_PULSE);
             double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
             AABB bounds = new AABB(
                     position.x - radius,
@@ -797,7 +811,7 @@ public final class ProgramExecutor {
         private List<Entity> nearbyEntities(ProgramNode node, boolean requireTargets) {
             Vec3 center = vectorInput(node, "center");
             String predicate = node.constants().getOrDefault("predicate", "non_player_living");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, constants.limit(RangeEnvelope.TARGET_QUERY));
+            double radius = reach(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, RangeEnvelope.TARGET_QUERY);
             int limit = intConstant(node, "limit", 4, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
             AABB bounds = new AABB(
                     center.x - radius,
@@ -909,7 +923,7 @@ public final class ProgramExecutor {
         private List<BlockPos> nearbyBlocks(ProgramNode node) {
             Vec3 center = vectorInput(node, "center");
             String selector = node.constants().getOrDefault("selector", "any");
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, constants.limit(RangeEnvelope.BLOCK_QUERY));
+            double radius = reach(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, RangeEnvelope.BLOCK_QUERY);
             int limit = intConstant(node, "limit", 16, 1, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE);
             int wholeRadius = (int) Math.ceil(radius);
             BlockPos centerPos = BlockPos.containing(center);
@@ -1281,7 +1295,7 @@ public final class ProgramExecutor {
 
         private BlockHitResult raycastBlock(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
-            double range = limited(node, "range", numberInput(node, "range"), 0.0D, constants.limit(RangeEnvelope.RAYCAST));
+            double range = reach(node, "range", numberInput(node, "range"), 0.0D, RangeEnvelope.RAYCAST);
             Vec3 start = player.getEyePosition();
             Vec3 end = start.add(player.getLookAngle().normalize().scale(range));
             return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
@@ -1298,8 +1312,16 @@ public final class ProgramExecutor {
             throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
         }
 
-        private Object blinkSelfToHit(ProgramNode node) {
-            ServerPlayer player = playerInput(node, "player");
+        /** Runs before any payment or effect; a blink is always the last step of its proof. */
+        private void checkBlink() {
+            RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
+            if (output != null && output.executorKey().equals("blink_self_to_hit")) {
+                ProgramNode node = nodesById.get(graph.outputNodeId());
+                blinkDestination(node, playerInput(node, "player"));
+            }
+        }
+
+        private Vec3 blinkDestination(ProgramNode node, ServerPlayer player) {
             Object value = input(node, "hit");
             if (!(value instanceof BlockHitResult hitResult)) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
@@ -1313,10 +1335,32 @@ public final class ProgramExecutor {
             if (target.distanceTo(player.position()) > constants.limit(RangeEnvelope.BLINK) + 1.0D) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_miss");
             }
-            if (!level.noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(target))) {
+            AABB body = player.getDimensions(player.getPose()).makeBoundingBox(target);
+            if (!level.noCollision(player, body)) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_no_space");
             }
+            if (touchesLava(body)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_lava");
+            }
+            return target;
+        }
 
+        private boolean touchesLava(AABB body) {
+            AABB inside = body.deflate(1.0E-7D);
+            for (BlockPos pos : BlockPos.betweenClosed(
+                    BlockPos.containing(inside.minX, inside.minY, inside.minZ),
+                    BlockPos.containing(inside.maxX, inside.maxY, inside.maxZ))) {
+                FluidState fluid = level.getFluidState(pos);
+                if (fluid.is(FluidTags.LAVA) && pos.getY() + fluid.getHeight(level, pos) > inside.minY) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private Object blinkSelfToHit(ProgramNode node) {
+            ServerPlayer player = playerInput(node, "player");
+            Vec3 target = blinkDestination(node, player);
             Vec3 start = player.position();
             level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1.0D, start.z, 24, 0.25D, 0.45D, 0.25D, 0.05D);
             player.teleportTo(target.x, target.y, target.z);
@@ -1565,6 +1609,11 @@ public final class ProgramExecutor {
         }
 
         /** Applies a server envelope and records the cut when it changes the requested value (MR-02). */
+        /** A written reach as it is here: multiplied by the dimension once, then limited. */
+        private double reach(ProgramNode node, String parameter, double written, double min, RangeEnvelope envelope) {
+            return limited(node, parameter, constants.asked(envelope, written), min, constants.limit(envelope));
+        }
+
         private double limited(ProgramNode node, String parameter, double value, double min, double max) {
             double applied = clamp(value, min, max);
             if (Double.compare(applied, value) != 0) {

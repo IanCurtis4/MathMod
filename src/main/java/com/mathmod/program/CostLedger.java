@@ -21,9 +21,11 @@ import java.util.Optional;
  * to {@link ProgramCosts#attributeRequirementsFor} and its complexity lines to the validated
  * budget, before metamagic discounts. Discounts and (later) place modifiers are listed separately
  * as {@link CostLedgerModifier}s so a reader can see both the raw demand and what changed it.
+ * {@code reaches} is information only: cost follows the written reach in every dimension.
  */
-public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> modifiers) {
+public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> modifiers, List<LocalReach> reaches) {
     public CostLedger {
+        reaches = reaches == null ? List.of() : List.copyOf(reaches);
         lines = lines == null ? List.of() : List.copyOf(lines);
         modifiers = modifiers == null ? List.of() : List.copyOf(modifiers);
     }
@@ -36,7 +38,7 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
         CastModifiers applied = castModifiers == null ? CastModifiers.none() : castModifiers;
         List<CostLedgerLine> lines = new ArrayList<>();
         Map<String, List<CostLedgerLine>> attributeLines = new LinkedHashMap<>();
-        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, registry, applied.constants())) {
+        for (CostLedgerLine line : MagnitudeCosts.attributeLines(graph, registry)) {
             attributeLines.computeIfAbsent(line.nodeId(), ignored -> new ArrayList<>()).add(line);
         }
         for (ProgramNode node : graph.nodes()) {
@@ -71,7 +73,7 @@ public record CostLedger(List<CostLedgerLine> lines, List<CostLedgerModifier> mo
         if (applied.conservationChance() > 0.0D) {
             modifiers.add(new CostLedgerModifier(CostLedgerModifier.METAMAGIC, CostLedgerModifier.CONSERVATION, applied.conservationChance()));
         }
-        return new CostLedger(lines, modifiers);
+        return new CostLedger(lines, modifiers, LocalReach.of(graph, registry, applied.constants()));
     }
 
     /** Raw demand on one axis, before modifiers. Item lines count units of witnesses. */

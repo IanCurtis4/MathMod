@@ -82,6 +82,7 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 - [x] **E3.5** Livro-Razão mostra a linha "Constantes do Nether: alcance ×2,0" e a faixa de envelope já escalada.
 - [ ] **E3.6** Lore: uma entrada de manual e um manuscrito sobre "constantes locais" (a Convergência responde a relações, e as relações dependem do lugar).
 - [x] **E3.7** GameTests: mesma prova em três dimensões dá três envelopes; aspecto bloqueado falha sem custo; teto de segurança respeitado.
+- **Decisão do autor (2026-12-22):** o `range_scale` multiplica também o alcance escrito na prova, com o mesmo custo em todas as dimensões. Tamanho de regiões e sólidos não cresce.
 - **Falta na E3:** `magnitude_scale` e aspectos amplificados/enfraquecidos (E3.1, aceitos no arquivo mas sem efeito) e o manuscrito (E3.6; a entrada do manual já existe). Detalhes em `docs/E3_DIMENSION_CONSTANTS.md`.
 - **Aceite:** jogador vê, antes do cast, que alcance e regras mudaram por estar em outra dimensão.
 

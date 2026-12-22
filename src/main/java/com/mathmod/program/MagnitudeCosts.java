@@ -1,7 +1,5 @@
 package com.mathmod.program;
 
-import com.mathmod.dimension.DimensionConstants;
-import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -48,8 +46,8 @@ final class MagnitudeCosts {
     }
 
     /** Every attribute demand of the proof, in graph order: rune floor, magnitude, precision surcharge. */
-    static List<CostLedgerLine> attributeLines(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
-        ValueBounds bounds = new ValueBounds(graph, registry, constants);
+    static List<CostLedgerLine> attributeLines(ProgramGraph graph, RuneRegistry registry) {
+        ValueBounds bounds = new ValueBounds(graph, registry);
         Map<String, Double> executions = planExecutions(graph, bounds);
         Map<String, Integer> surcharges = ResultMagnitudeCosts.precisionSurchargesByNode(graph);
         List<CostLedgerLine> lines = new ArrayList<>();
@@ -68,7 +66,7 @@ final class MagnitudeCosts {
                 }
             }
             double times = Math.max(1.0D, executions.getOrDefault(node.id(), 1.0D));
-            List<Demand> demands = new ArrayList<>(demands(node, definition.executorKey(), bounds, times, constants));
+            List<Demand> demands = new ArrayList<>(demands(node, definition.executorKey(), bounds, times));
             if (definition.executorKey().equals("push_entities_plan")) {
                 // Pushes add up on the same target, so energy follows the square of the summed speed.
                 int targets = bounds.targets(node.id(), "entities");
@@ -95,7 +93,7 @@ final class MagnitudeCosts {
         return lines;
     }
 
-    private static List<Demand> demands(ProgramNode node, String executorKey, ValueBounds bounds, double times, DimensionConstants constants) {
+    private static List<Demand> demands(ProgramNode node, String executorKey, ValueBounds bounds, double times) {
         String id = node.id();
         int targets = bounds.targets(id, "entities");
         return switch (executorKey) {
@@ -121,7 +119,7 @@ final class MagnitudeCosts {
                     ceil(ValueBounds.constant(node, "limit", 16.0D, 1.0D, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE) / 32.0D),
                     CostLedgerLine.QUERY));
             case "blink_self_to_hit" -> List.of(new Demand(ProgramQuantities.SPACE,
-                    Math.min(BLINK_CAP, ceil(Math.min(constants.limit(RangeEnvelope.BLINK), bounds.rayRange(id, "hit")) / 4.0D)),
+                    Math.min(BLINK_CAP, ceil(Math.min(ProgramExecutionPolicy.MAX_BLINK_RANGE, bounds.rayRange(id, "hit")) / 4.0D)),
                     CostLedgerLine.DISTANCE));
             case "heal_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
                     times * targetFactor(targets) * Math.min(HEALING_CAP, ceil(bounds.upper(id, "amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT) / 2.0D)),

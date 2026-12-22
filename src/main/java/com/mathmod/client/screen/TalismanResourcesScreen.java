@@ -635,6 +635,9 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                             : origin
             ), TEXT_COLOR);
         }
+        for (com.mathmod.program.LocalReach reach : ledger.reaches()) {
+            addWrapped(lines, ProgramMessageComponents.localReach(reach), MUTED_COLOR);
+        }
         for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {
             if (modifier.kind().equals(com.mathmod.program.CostLedgerModifier.DIMENSION)) {
                 addWrapped(lines, ProgramMessageComponents.dimensionRange(modifier.source(), modifier.value()), MUTED_COLOR);

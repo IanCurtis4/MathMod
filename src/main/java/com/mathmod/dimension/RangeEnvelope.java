@@ -10,21 +10,23 @@ import java.util.Set;
  * no profile can pass it, because larger searches cost server time.
  */
 public enum RangeEnvelope {
-    RAYCAST(ProgramExecutionPolicy.MAX_RAYCAST_RANGE, 64.0D, "raycast_block"),
-    BLINK(ProgramExecutionPolicy.MAX_BLINK_RANGE, 32.0D, "blink_self_to_hit"),
-    TARGET_QUERY(ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS, 16.0D, "nearby_entities", "sense_nearby_entities"),
-    ENTITY_PULSE(ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS, 12.0D, "pulse_nearby_entities"),
-    BLOCK_QUERY(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS, 8.0D, "nearby_blocks"),
-    REGION_RADIUS(ProgramExecutionPolicy.MAX_REGION_RADIUS, 12.0D, "sphere_region", "solid_of_revolution"),
-    REGION_BOX(ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT, 24.0D, "box_region");
+    RAYCAST(ProgramExecutionPolicy.MAX_RAYCAST_RANGE, 64.0D, true, "raycast_block"),
+    BLINK(ProgramExecutionPolicy.MAX_BLINK_RANGE, 32.0D, false, "blink_self_to_hit"),
+    TARGET_QUERY(ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS, 16.0D, true, "nearby_entities", "sense_nearby_entities"),
+    ENTITY_PULSE(ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
+    BLOCK_QUERY(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS, 8.0D, true, "nearby_blocks"),
+    REGION_RADIUS(ProgramExecutionPolicy.MAX_REGION_RADIUS, 12.0D, false, "sphere_region", "solid_of_revolution"),
+    REGION_BOX(ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT, 24.0D, false, "box_region");
 
     private final double base;
     private final double ceiling;
+    private final boolean scalesWritten;
     private final Set<String> executorKeys;
 
-    RangeEnvelope(double base, double ceiling, String... executorKeys) {
+    RangeEnvelope(double base, double ceiling, boolean scalesWritten, String... executorKeys) {
         this.base = base;
         this.ceiling = ceiling;
+        this.scalesWritten = scalesWritten;
         this.executorKeys = Set.of(executorKeys);
     }
 
@@ -34,6 +36,14 @@ public enum RangeEnvelope {
 
     public double ceiling() {
         return ceiling;
+    }
+
+    /**
+     * True when the dimension also multiplies the reach written in the proof. A blink has no reach
+     * of its own, since its ray is already scaled, and a region's measure is a size, not a reach.
+     */
+    public boolean scalesWritten() {
+        return scalesWritten;
     }
 
     /** True when a rune with this executor is cut by the limit. */

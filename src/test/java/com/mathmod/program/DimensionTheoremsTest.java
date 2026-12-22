@@ -1,11 +1,13 @@
 package com.mathmod.program;
 
 import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.runes.BuiltInRunes;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.runes.RuneRegistry;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -27,42 +29,57 @@ class DimensionTheoremsTest {
     }
 
     @Test
-    void overworldAndNetherLeaveEveryTheoremAsItWas() {
+    void costIsTheSameInEveryDimension() {
         assertEquals(34, ProgramPresets.talismanPresets().size());
         for (TalismanPreset preset : ProgramPresets.talismanPresets()) {
-            for (DimensionConstants constants : new DimensionConstants[]{OVERWORLD, NETHER}) {
+            CostLedger here = ledger(preset, OVERWORLD);
+            for (DimensionConstants constants : List.of(NETHER, END)) {
                 assertTrue(constants.firstBlocked(preset.graph(), runes).isEmpty(), preset.id());
-                assertEquals(ProgramCosts.attributeRequirementsFor(preset.graph(), runes),
-                        ProgramCosts.attributeRequirementsFor(preset.graph(), runes, constants), preset.id());
-                assertTrue(ProgramSaturationAnalyzer.predict(preset.graph(), runes, constants).isEmpty(), preset.id());
+                assertEquals(here.lines(), ledger(preset, constants).lines(), preset.id());
             }
         }
     }
 
+    /** theorem | written, then Nether and End, for the 10 theorems that have a reach. */
     @Test
-    void endCutsTheTheoremsThatReachTooFar() {
-        Map<String, String> changed = new TreeMap<>();
+    void theoremsReachFurtherInTheNetherAndLessInTheEnd() {
+        Map<String, String> table = new TreeMap<>();
         for (TalismanPreset preset : ProgramPresets.talismanPresets()) {
-            assertTrue(END.firstBlocked(preset.graph(), runes).isEmpty(), preset.id());
-            String cuts = String.join(",", ProgramSaturationAnalyzer.predict(preset.graph(), runes, END).stream()
-                    .map(cut -> cut.requested() + ">" + cut.applied()).toList());
-            Map<String, Integer> before = ProgramCosts.attributeRequirementsFor(preset.graph(), runes);
-            Map<String, Integer> after = ProgramCosts.attributeRequirementsFor(preset.graph(), runes, END);
-            String cost = before.equals(after) ? "" : " " + new TreeMap<>(before) + "->" + new TreeMap<>(after);
-            if (!cuts.isEmpty() || !cost.isEmpty()) {
-                changed.put(preset.id().replace("mathmod:", ""), cuts + cost);
+            assertTrue(ledger(preset, OVERWORLD).reaches().isEmpty(), preset.id());
+            assertTrue(ProgramSaturationAnalyzer.predict(preset.graph(), runes, OVERWORLD).isEmpty(), preset.id());
+            List<LocalReach> nether = ledger(preset, NETHER).reaches();
+            List<LocalReach> end = ledger(preset, END).reaches();
+            assertEquals(nether.size(), end.size(), preset.id());
+            for (int i = 0; i < nether.size(); i++) {
+                table.merge(preset.id().replace("mathmod:", ""), nether.get(i).envelope() + " " + nether.get(i).written()
+                        + " " + nether.get(i).local() + " " + end.get(i).local(), (a, b) -> a + "; " + b);
             }
         }
-        assertEquals(Map.of(
-                "blink", " {precision=1, space=3}->{precision=1, space=2}",
-                "horizon_ward", "8.0>4.0",
-                "hostile_lift", "6.0>4.0",
-                "life_centroid", "8.0>4.0",
-                "lift", "5.0>4.0",
-                "ore_centroid", "5.0>2.5",
-                "soul_constraint", "8.0>4.0",
-                "vector_wave", "6.0>4.0",
-                "withering_corollary", "8.0>4.0"), changed);
+        assertEquals(Map.ofEntries(
+                Map.entry("blink", "RAYCAST 12.0 24.0 6.0"),
+                Map.entry("ray_marker", "RAYCAST 16.0 32.0 8.0"),
+                Map.entry("ore_centroid", "BLOCK_QUERY 5.0 8.0 2.5"),
+                Map.entry("lift", "TARGET_QUERY 5.0 10.0 2.5"),
+                Map.entry("hostile_lift", "TARGET_QUERY 6.0 12.0 3.0"),
+                Map.entry("vector_wave", "TARGET_QUERY 6.0 12.0 3.0"),
+                Map.entry("horizon_ward", "TARGET_QUERY 8.0 16.0 4.0"),
+                Map.entry("life_centroid", "TARGET_QUERY 8.0 16.0 4.0"),
+                Map.entry("withering_corollary", "TARGET_QUERY 8.0 16.0 4.0"),
+                Map.entry("soul_constraint", "TARGET_QUERY 8.0 16.0 4.0")), table);
+    }
+
+    @Test
+    void sizesAndTheBlinkLimitAreNotMultipliedAsWrittenReach() {
+        for (RangeEnvelope envelope : RangeEnvelope.values()) {
+            boolean size = envelope == RangeEnvelope.REGION_RADIUS || envelope == RangeEnvelope.REGION_BOX;
+            boolean once = !size && envelope != RangeEnvelope.BLINK;
+            assertEquals(once ? 6.0D : 3.0D, NETHER.asked(envelope, 3.0D), envelope.name());
+            assertEquals(3.0D, OVERWORLD.asked(envelope, 3.0D), envelope.name());
+        }
+    }
+
+    private CostLedger ledger(TalismanPreset preset, DimensionConstants constants) {
+        return CostLedger.of(preset.graph(), runes, new CastModifiers(0, 0.0D, constants));
     }
 
     @Test

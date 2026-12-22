@@ -70,6 +70,13 @@ public final class ProgramMessageComponents {
                 dimension(dimensionId), ProgramSaturationAnalyzer.format(rangeScale));
     }
 
+    /** "Creature search: 8 written, 16 here (no extra cost)". */
+    public static Component localReach(LocalReach reach) {
+        return Component.translatable("screen.mathmod.dimension_constants.reach",
+                Component.translatable(reach.envelope().translationKey(), ProgramSaturationAnalyzer.format(reach.written())),
+                ProgramSaturationAnalyzer.format(reach.local()));
+    }
+
     /** The limits the proof is subject to here, or empty when it uses none of them. */
     public static java.util.Optional<Component> dimensionLimits(ProgramGraph graph, DimensionConstants constants) {
         MutableComponent entries = Component.empty();

@@ -1,6 +1,6 @@
 # E3: constantes por dimensão
 
-Cada dimensão pode ter um perfil que muda os limites de alcance e proíbe aspectos. Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seção 2.
+Cada dimensão pode ter um perfil que multiplica o alcance das magias e proíbe aspectos. Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seção 2.
 
 ## Formato para packs
 
@@ -17,7 +17,7 @@ Arquivo: `data/<namespace>/mathmod/dimension_constants/<dimensão>.json`. O name
 | Campo | Obrigatório | Valor |
 | --- | --- | --- |
 | `schema_version` | sim | `1` |
-| `range_scale` | não (1.0) | de 0.1 a 4.0; multiplica os limites de alcance |
+| `range_scale` | não (1.0) | de 0.1 a 4.0; multiplica o alcance escrito e os limites de alcance |
 | `blocked_aspects` | não (vazio) | `aquatic`, `igneous`, `vital`, `spatial`, `umbral`, `kinetic`, `sensory`, `metamagic` |
 | `magnitude_scale`, `amplified_aspects`, `weakened_aspects`, `gravity_scale` | não | reservados: aceitos, com aviso no log, sem efeito |
 
@@ -41,27 +41,44 @@ O valor é base × `range_scale`, nunca acima do teto do servidor.
 | Raio de região | 8 | 12 (cortado de 16) | 4 | 12 |
 | Lado da caixa | 16 | 24 (cortado de 32) | 8 | 24 |
 
-O perfil muda o máximo permitido, não o número escrito na prova. O raio do sacrifício não muda, nem as durações, forças e quantidades.
+## Alcance escrito
+
+O `range_scale` também multiplica o alcance escrito na prova, uma vez por runa: raio visual, busca de criaturas, busca de blocos e pulso. O resultado fica sob o limite da tabela. Exemplo: uma busca de 5 blocos vira 10 no Nether, mas a de blocos para em 8.
+
+- **Blink:** não tem alcance próprio. Segue o raio visual, que já foi multiplicado, e só tem o limite de distância.
+- **Tamanho não é alcance:** esferas, caixas, construtos e sólidos de revolução não crescem. Só o limite deles muda.
+- **Sem mudança:** raio do sacrifício, durações, forças, quantidades e número de alvos.
+- **Alcance calculado:** se a prova mede uma distância no mundo e a usa como alcance, a runa que a recebe também multiplica.
+- **Custo:** segue o alcance escrito e é igual em todas as dimensões.
+- **Prova guardada:** não é reescrita. O programador mostra os números originais.
+- **Âncoras:** seguem a mesma regra, na dimensão onde estão.
+
+O Livro-Razão mostra, sem custo, o alcance escrito e o local. Um alcance calculado a partir do mundo só é conhecido ao conjurar e não aparece.
 
 ## Efeito nos 34 teoremas
 
-- **Overworld:** nada muda.
-- **Nether:** nada muda. Todos pedem alcances que já cabiam no limite do Overworld, e nenhuma runa embutida é aquática. Provas próprias que pedem mais alcançam mais.
-- **End:** nenhum é proibido; 9 mudam.
+Nenhum é proibido e nenhum muda de custo. No Overworld nada muda. Estes 10 mudam de alcance, em blocos:
 
-| Teorema | No End |
-| --- | --- |
-| `blink` | mira até 16, mas só salta até cerca de 9 (limite 8 mais 1 de tolerância); espaço cai de 3 para 2 |
-| `ore_centroid` | busca de 5 para 2,5 |
-| `lift` | busca de 5 para 4 |
-| `hostile_lift`, `vector_wave` | busca de 6 para 4 |
-| `horizon_ward`, `life_centroid`, `withering_corollary`, `soul_constraint` | busca de 8 para 4 |
+| Teorema | Overworld | Nether | End |
+| --- | --- | --- | --- |
+| `blink` | 12 | 24 | 6 |
+| `ray_marker` | 16 | 32 | 8 |
+| `ore_centroid` | 5 | 8 (teto; o dobro seria 10) | 2,5 |
+| `lift` | 5 | 10 | 2,5 |
+| `hostile_lift`, `vector_wave` | 6 | 12 | 3 |
+| `horizon_ward`, `life_centroid`, `withering_corollary`, `soul_constraint` | 8 | 16 | 4 |
+
+## Riscos conhecidos
+
+- **Blink e lava:** o raio visual atravessa lava, mas o Blink recusa um destino em que o corpo do jogador toque lava, em qualquer dimensão e mesmo com resistência ao fogo. A checagem usa a tag de fluido `minecraft:lava` e vem antes de pagar ou aplicar efeitos.
+- **Blink e outros perigos:** ar acima da lava, fogo e bloco de magma são aceitos. O jogador pode cair, pegar fogo ou se queimar.
+- **Buscas maiores:** alcançam mais criaturas, inclusive neutras, dentro do mesmo número máximo de alvos.
 
 ## Proibição
 
 A prova que tem uma runa de aspecto proibido falha antes de pagar, desgastar catalisador ou iniciar recarga. A mensagem diz o aspecto, a dimensão e a runa. Basta a runa estar na prova. Âncoras seguem a dimensão onde estão.
 
-As telas do programador e de recursos avisam antes de conjurar. O Livro-Razão mostra a linha da dimensão quando o alcance muda.
+As telas do programador e de recursos avisam antes de conjurar. O Livro-Razão mostra a linha da dimensão quando o multiplicador não é 1.
 
 ## Falta
 

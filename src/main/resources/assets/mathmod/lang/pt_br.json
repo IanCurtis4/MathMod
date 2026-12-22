@@ -896,7 +896,7 @@
   "block.mathmod.rune_anchor.preset.dimensional_survey": "Levantamento dimensional",
   "item.mathmod.programmed_talisman.execute_dimension_blocked": "O aspecto %1$s não se sustenta aqui (%2$s). Runa que impede a conjuração: %3$s. Nada foi gasto.",
   "item.mathmod.programmed_talisman.execute_solid_too_large": "Este sólido é maior do que este lugar permite.",
-  "screen.mathmod.dimension_constants.range": "Constantes locais (%s): limites de alcance ×%s",
+  "screen.mathmod.dimension_constants.range": "Constantes locais (%s): alcance ×%s",
   "screen.mathmod.dimension_constants.limits": "Limites aqui: %s",
   "range_envelope.mathmod.raycast": "raio visual %s",
   "range_envelope.mathmod.blink": "Blink %s",
@@ -907,5 +907,8 @@
   "range_envelope.mathmod.region_box": "lado da caixa %s",
   "mathmod.dimension.minecraft.overworld": "Superfície",
   "mathmod.dimension.minecraft.the_nether": "Nether",
-  "mathmod.dimension.minecraft.the_end": "End"
+  "mathmod.dimension.minecraft.the_end": "End",
+  "item.mathmod.programmed_talisman.execute_region_invalid": "Falha ao executar: região inválida. Ela pode ser grande demais, estar ocupada ou protegida.",
+  "screen.mathmod.dimension_constants.reach": "%s na prova, %s aqui (mesmo custo)",
+  "item.mathmod.programmed_talisman.execute_lava": "Falha ao executar: o destino está na lava. Nada foi gasto."
 }

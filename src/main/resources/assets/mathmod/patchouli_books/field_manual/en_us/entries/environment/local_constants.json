@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "Three known places",
-      "text": "$(li)Overworld: range limits x1.$(li)Nether: range limits x2, and the aquatic aspect cannot be sustained.$(li)End: range limits x0.5.$(br2)A dimension nobody has measured follows the Overworld."
+      "text": "$(li)Overworld: range x1.$(li)Nether: range x2, and the aquatic aspect cannot be sustained.$(li)End: range x0.5.$(br2)A dimension nobody has measured follows the Overworld."
     },
     {
       "type": "patchouli:text",
-      "title": "Limits, not wishes",
-      "text": "The constants change the most a proof may reach, not the number written in it. A search of 8 blocks stays at 8 in the Nether; one that asks for 14 is cut to 8 in the Overworld and reaches 14 there.$(br2)In the End, whatever passes the smaller limit is cut."
+      "title": "Written reach",
+      "text": "A place multiplies the reach written in a proof: rays, searches and pulses. A search of 8 blocks finds creatures up to 16 blocks away in the Nether and up to 4 in the End.$(br2)Blink follows its ray, and refuses a destination in lava without spending anything. It does not refuse open air above lava, fire or magma, so look before you leap. The cost is the same everywhere, and the size of regions and solids does not grow."
     },
     {
       "type": "patchouli:text",
