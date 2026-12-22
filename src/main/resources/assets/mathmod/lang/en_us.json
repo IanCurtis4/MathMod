@@ -73,7 +73,7 @@
   "block.mathmod.rune_anchor.executed": "\u2234 The anchor's proof takes effect.",
   "block.mathmod.rune_anchor.execute_invalid": "The anchor's inscription is invalid.",
   "block.mathmod.rune_anchor.execute_failed": "The anchor's proof produced no effect.",
-  "block.mathmod.rune_anchor.missing_sacrifice": "Witness missing: nearby amethyst shard, or 4 Remainder in a nearby Cistern.",
+  "block.mathmod.rune_anchor.missing_sacrifice": "Witness missing: amethyst nearby, or 4 Remainder.",
   "block.mathmod.rune_anchor.status": "Inscribed theorem: %s.",
   "block.mathmod.rune_anchor.status_signal": "Inscribed theorem: %s. Signal: %s/15 for %ss.",
   "block.mathmod.rune_anchor.status_empty": "This anchor has no inscription.",
@@ -574,7 +574,7 @@
   "screen.mathmod.talisman_resources.provided": "Provided: %s",
   "screen.mathmod.talisman_resources.ledger": "Cost Ledger",
   "screen.mathmod.talisman_resources.ledger.totals": "Complexity %s · Work %s · Magnitude %s · Precision %s",
-  "screen.mathmod.talisman_resources.ledger.line": "%s %s %s ← %s (%s)",
+  "screen.mathmod.talisman_resources.ledger.line": "%s %s ← %s (%s)",
   "screen.mathmod.talisman_resources.ledger.budget": "budget",
   "screen.mathmod.talisman_resources.ledger.origin.rune_budget": "rune size",
   "screen.mathmod.talisman_resources.ledger.origin.rune_attribute": "rune requirement",
@@ -914,10 +914,11 @@
   "block.mathmod.gnomon": "Gnomon",
   "block.mathmod.gnomon.tooltip": "Slowly turns the local field into Remainder.",
   "block.mathmod.gnomon.status": "Remainder per hour here: %1$s. Next unit: %2$s%%.",
-  "block.mathmod.gnomon.status_no_cistern": "Remainder per hour here: %1$s. Next unit: %2$s%%. No Cistern with room in this chunk, up to %3$s blocks away.",
+  "block.mathmod.gnomon.status_no_cistern": "No Cistern with room in this chunk, up to %3$s blocks away.",
   "block.mathmod.remainder_cistern": "Remainder Cistern",
   "block.mathmod.remainder_cistern.tooltip": "Stores Remainder for nearby Anchors. Breaking it loses the content.",
   "block.mathmod.remainder_cistern.status": "Remainder: %s of %s.",
   "block.mathmod.rune_anchor.executed_remainder": "∴ The anchor's proof takes effect. Remainder spent: %s.",
-  "range_envelope.mathmod.cistern": "cistern %s"
+  "range_envelope.mathmod.cistern": "cistern %s",
+  "screen.mathmod.dimension_blocked": "The %1$s aspect cannot be sustained here (%2$s). Rune that prevents the cast: %3$s."
 }

@@ -73,7 +73,7 @@
   "block.mathmod.rune_anchor.executed": "\u2234 A prova da âncora produz efeito.",
   "block.mathmod.rune_anchor.execute_invalid": "A inscrição da âncora é inválida.",
   "block.mathmod.rune_anchor.execute_failed": "A prova da âncora não produziu efeito.",
-  "block.mathmod.rune_anchor.missing_sacrifice": "Testemunho ausente: fragmento de ametista próximo, ou 4 de Resto em uma Cisterna próxima.",
+  "block.mathmod.rune_anchor.missing_sacrifice": "Testemunho ausente: ametista próxima, ou 4 de Resto.",
   "block.mathmod.rune_anchor.status": "Teorema inscrito: %s.",
   "block.mathmod.rune_anchor.status_signal": "Teorema inscrito: %s. Sinal: %s/15 por %ss.",
   "block.mathmod.rune_anchor.status_empty": "Esta âncora não tem inscrição.",
@@ -574,7 +574,7 @@
   "screen.mathmod.talisman_resources.provided": "Fornecido: %s",
   "screen.mathmod.talisman_resources.ledger": "Livro-Razão de Custo",
   "screen.mathmod.talisman_resources.ledger.totals": "Complexidade %s · Trabalho %s · Magnitude %s · Precisão %s",
-  "screen.mathmod.talisman_resources.ledger.line": "%s %s %s ← %s (%s)",
+  "screen.mathmod.talisman_resources.ledger.line": "%s %s ← %s (%s)",
   "screen.mathmod.talisman_resources.ledger.budget": "orçamento",
   "screen.mathmod.talisman_resources.ledger.origin.rune_budget": "tamanho da runa",
   "screen.mathmod.talisman_resources.ledger.origin.rune_attribute": "requisito da runa",
@@ -914,10 +914,11 @@
   "block.mathmod.gnomon": "Gnômon",
   "block.mathmod.gnomon.tooltip": "Transforma aos poucos o campo local em Resto.",
   "block.mathmod.gnomon.status": "Resto por hora aqui: %1$s. Próxima unidade: %2$s%%.",
-  "block.mathmod.gnomon.status_no_cistern": "Resto por hora aqui: %1$s. Próxima unidade: %2$s%%. Nenhuma Cisterna com espaço neste chunk, a até %3$s blocos.",
+  "block.mathmod.gnomon.status_no_cistern": "Nenhuma Cisterna com espaço no chunk, a até %3$s blocos.",
   "block.mathmod.remainder_cistern": "Cisterna do Resto",
   "block.mathmod.remainder_cistern.tooltip": "Guarda Resto para Âncoras próximas. Quebrá-la perde o conteúdo.",
   "block.mathmod.remainder_cistern.status": "Resto: %s de %s.",
   "block.mathmod.rune_anchor.executed_remainder": "∴ A prova da âncora produz efeito. Resto gasto: %s.",
-  "range_envelope.mathmod.cistern": "cisterna %s"
+  "range_envelope.mathmod.cistern": "cisterna %s",
+  "screen.mathmod.dimension_blocked": "O aspecto %1$s não se sustenta aqui (%2$s). Runa que impede a conjuração: %3$s."
 }

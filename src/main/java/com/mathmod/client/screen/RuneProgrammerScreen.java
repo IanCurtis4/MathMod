@@ -229,7 +229,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                 leftPos + GRAPH_X + GRAPH_WIDTH - inspectButtonWidth() - 20,
                 topPos + PANEL_TOP + 2,
                 inspectButtonWidth(),
-                18,
+                layout.compact() ? 12 : 18,
                 Component.translatable("screen.mathmod.rune_inspector.open"),
                 Component.literal("i"),
                 button -> openInspector(),
@@ -1710,15 +1710,15 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                 : "screen.mathmod.rune_programmer.resources_projected").getString(), MathGuiTheme.MUTED));
         var constants = plan.modifiers().constants();
         ProgramMessageComponents.dimensionWarning(preview, constants)
-                .ifPresent(warning -> lines.addAll(wrappedGraphLines(warning, MathGuiTheme.CORAL, 4)));
+                .ifPresent(warning -> lines.addAll(wrappedGraphLines(warning, MathGuiTheme.CORAL, Integer.MAX_VALUE)));
         if (constants.rangeScale() != 1.0D) {
             lines.addAll(wrappedGraphLines(ProgramMessageComponents.dimensionRange(
-                    constants.dimensionId(), constants.rangeScale()), MathGuiTheme.GOLD, 2));
+                    constants.dimensionId(), constants.rangeScale()), MathGuiTheme.GOLD, Integer.MAX_VALUE));
             ProgramMessageComponents.dimensionLimits(preview, constants)
-                    .ifPresent(limits -> lines.addAll(wrappedGraphLines(limits, MathGuiTheme.IVORY, 3)));
+                    .ifPresent(limits -> lines.addAll(wrappedGraphLines(limits, MathGuiTheme.IVORY, Integer.MAX_VALUE)));
             com.mathmod.program.LocalReach.of(preview, com.mathmod.runes.MathModRuneBootstrap.registry(), constants)
                     .forEach(reach -> lines.addAll(wrappedGraphLines(
-                            ProgramMessageComponents.localReach(reach), MathGuiTheme.IVORY, 2)));
+                            ProgramMessageComponents.localReach(reach), MathGuiTheme.IVORY, Integer.MAX_VALUE)));
         }
         if (!plan.fixedRequirements().isEmpty()) {
             lines.addAll(wrappedGraphLines(
@@ -1727,7 +1727,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                             ProgramMessageComponents.selectors(plan.fixedRequirements())
                     ),
                     MathGuiTheme.IVORY,
-                    2
+                    Integer.MAX_VALUE
             ));
         }
         if (!plan.attributeRequirements().isEmpty()) {
@@ -1737,7 +1737,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                              ProgramMessageComponents.attributes(plan.attributeRequirements())
                     ),
                     plan.missingAttributes().isEmpty() ? MathGuiTheme.IVORY : MathGuiTheme.CORAL,
-                    2
+                    Integer.MAX_VALUE
             ));
         }
         if (!plan.missingItems().isEmpty()) {
@@ -1747,7 +1747,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                             ProgramMessageComponents.selectors(plan.missingItems())
                     ),
                     MathGuiTheme.CORAL,
-                    2
+                    Integer.MAX_VALUE
             ));
         }
         lines.addAll(wrappedGraphLines(
@@ -1759,7 +1759,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                         plan.budgetBonus()
                 ),
                 plan.missingBudget() ? MathGuiTheme.CORAL : MathGuiTheme.GREEN,
-                2
+                Integer.MAX_VALUE
         ));
         if (!plan.missingAttributes().isEmpty()) {
             lines.addAll(wrappedGraphLines(
@@ -1768,7 +1768,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                              ProgramMessageComponents.attributes(plan.missingAttributes())
                     ),
                     MathGuiTheme.CORAL,
-                    2
+                    Integer.MAX_VALUE
             ));
         }
         if (!resources.isEmpty()) {
@@ -1778,7 +1778,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                                     + MaterialPresentation.displayName(selection.materialId()).getString())
                             .collect(java.util.stream.Collectors.joining(", "))),
                     MathGuiTheme.IVORY,
-                    3
+                    Integer.MAX_VALUE
             ));
         }
     }
@@ -3615,7 +3615,7 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                                 ProofWorkflowPresentation.shortTranslationKey(state)
                         ).getString(),
                         getX() + 12,
-                        getY(),
+                        getY() + 1,
                         getWidth() - 14,
                         color
                 );

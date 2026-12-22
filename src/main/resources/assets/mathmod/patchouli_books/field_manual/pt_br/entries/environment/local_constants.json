@@ -10,13 +10,18 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Três lugares conhecidos",
+      "title": "Três lugares",
       "text": "$(li)Superfície: alcance x1.$(li)Nether: alcance x2, e o aspecto aquático não se sustenta.$(li)End: alcance x0,5.$(br2)Uma dimensão que ninguém mediu segue a Superfície."
     },
     {
       "type": "patchouli:text",
       "title": "Alcance escrito",
-      "text": "O lugar multiplica o alcance escrito na prova: raios visuais, buscas e pulsos. Uma busca de 8 blocos acha criaturas a até 16 no Nether e a até 4 no End.$(br2)O Blink segue seu raio visual, e recusa destino na lava sem gastar nada. Ele não recusa ar acima da lava, fogo nem magma, então olhe antes de saltar. O custo é o mesmo em todo lugar, e o tamanho de regiões e sólidos não cresce."
+      "text": "O lugar multiplica o alcance escrito na prova: raios visuais, buscas e pulsos. Uma busca de 8 blocos acha criaturas a até 16 no Nether e a até 4 no End.$(br2)O custo é o mesmo em todo lugar, e o tamanho de regiões e sólidos não cresce."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Blink",
+      "text": "O Blink segue seu raio visual, e recusa destino na lava sem gastar nada. Ele não recusa ar acima da lava, fogo nem magma, então olhe antes de saltar."
     },
     {
       "type": "patchouli:text",

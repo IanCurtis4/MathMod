@@ -577,3 +577,19 @@ Outputs: `run/client/screenshots/mathmod-basis-icon-family-preview.png` and `run
 The harness installs a temporary talisman in the selected development world's player hand, opens the requested screen, waits for a stable render, arms after `ScreenEvent.Render.Post`, captures the completed framebuffer in `RenderFrameEvent.Post` so item overlays are included, and closes the client. Do not point it at a world whose inventory must remain untouched.
 
 Contextual MathMod hover tooltips are suppressed in ordinary automated previews so an incidental host cursor cannot cover the audited state. A preview mode ending in `-tooltip` retains contextual hover rendering when the tooltip itself is the subject of the audit.
+
+## Visual check in one session
+
+`VisualCheckHarness` opens the client once, creates a new flat test world and captures the resources screen, the Programmer, the manual pages changed since E1, the placed Gnomon, Cistern and Anchor, their messages, the item tooltips and the recipe book. Screens are captured at 1024x800 and 640x480, GUI scale 2.
+
+```powershell
+$env:MATHMOD_VISUAL_CHECK = 'pt_br'
+$env:MATHMOD_VISUAL_CHECK_GROUPS = 'manual,world'
+./gradlew runClient --no-daemon
+```
+
+Leave `MATHMOD_VISUAL_CHECK_GROUPS` unset for every group: `resources`, `programmer`, `manual`, `world`, `items`. Do not set `MATHMOD_UI_PREVIEW` in the same session. The log must end with `Visual check finished`; `Visual check stuck` names the step that failed.
+
+No built-in theorem has an aspect that the default profiles forbid, so the `forbidden-end` captures block the kinetic aspect in the End for that session only.
+
+Output: `run/client/screenshots/visual-check/<locale>-<scene>.png`. Each run leaves a world named `mathmod-visual-check-<time>` in `run/client/saves`. The client also saves the language, window and tutorial settings it used to `run/client/options.txt`.

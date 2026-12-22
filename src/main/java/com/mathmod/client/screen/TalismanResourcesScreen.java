@@ -627,9 +627,8 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.ledger.line",
                     Component.translatable(line.axis().translationKey()),
-                    line.isItem() ? "" : "+" + line.amount(),
-                    source,
-                    line.runeId().replace("mathmod:", ""),
+                    line.isItem() ? source : Component.literal("+" + line.amount() + " ").append(source),
+                    ProgramMessageComponents.rune(line.runeId()),
                     line.targets() > 0
                             ? Component.translatable("screen.mathmod.talisman_resources.ledger.targets", origin, line.targets())
                             : origin

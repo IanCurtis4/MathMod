@@ -95,7 +95,7 @@ public final class ProgramMessageComponents {
     /** Warning shown before the cast when the dimension forbids a step of the proof. */
     public static java.util.Optional<Component> dimensionWarning(ProgramGraph graph, DimensionConstants constants) {
         return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked -> Component.translatable(
-                "item.mathmod.programmed_talisman.execute_dimension_blocked",
+                "screen.mathmod.dimension_blocked",
                 blockedArguments(blocked, constants.dimensionId())));
     }
 

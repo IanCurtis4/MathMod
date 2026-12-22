@@ -16,7 +16,12 @@
     {
       "type": "patchouli:text",
       "title": "Written reach",
-      "text": "A place multiplies the reach written in a proof: rays, searches and pulses. A search of 8 blocks finds creatures up to 16 blocks away in the Nether and up to 4 in the End.$(br2)Blink follows its ray, and refuses a destination in lava without spending anything. It does not refuse open air above lava, fire or magma, so look before you leap. The cost is the same everywhere, and the size of regions and solids does not grow."
+      "text": "A place multiplies the reach written in a proof: rays, searches and pulses. A search of 8 blocks finds creatures up to 16 blocks away in the Nether and up to 4 in the End.$(br2)The cost is the same everywhere, and the size of regions and solids does not grow."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Blink",
+      "text": "Blink follows its ray, and refuses a destination in lava without spending anything. It does not refuse open air above lava, fire or magma, so look before you leap."
     },
     {
       "type": "patchouli:text",

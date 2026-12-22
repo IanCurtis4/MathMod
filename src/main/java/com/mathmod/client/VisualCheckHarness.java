@@ -1,0 +1,596 @@
+package com.mathmod.client;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.client.screen.RuneProgrammerScreen;
+import com.mathmod.client.screen.TalismanResourcesScreen;
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.InscriptionCost;
+import com.mathmod.program.ProgramPresets;
+import com.mathmod.program.ProgramStorage;
+import com.mathmod.program.TalismanPreset;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
+import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.RuneAspect;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+/**
+ * One client session that captures screens, manual pages and placed blocks in a new flat world.
+ * Disabled unless {@code MATHMOD_VISUAL_CHECK} holds a locale. See {@code docs/UI_PREVIEWS.md}.
+ */
+@EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
+public final class VisualCheckHarness {
+    private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
+    /** Comma-separated groups: resources, programmer, manual, world, items. Empty means all. */
+    private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
+    private static final int[][] SIZES = {{1024, 800}, {640, 480}};
+    private static final BlockPos STAGE = new BlockPos(0, 200, 0);
+
+    private static final List<BooleanSupplier> STEPS = new ArrayList<>();
+    private static int step;
+    private static int waited;
+    private static boolean started;
+    private static volatile boolean languageReady;
+    private static volatile boolean serverDone;
+    private static String pendingShot;
+    private static boolean shotDone;
+
+    private VisualCheckHarness() {
+    }
+
+    private static String env(String name) {
+        String value = System.getenv(name);
+        return value == null ? "" : value.trim();
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(ClientTickEvent.Post event) {
+        if (LOCALE.isEmpty()) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        if (!started) {
+            if (minecraft.screen instanceof TitleScreen && minecraft.getOverlay() == null) {
+                started = true;
+                buildSteps(minecraft);
+            }
+            return;
+        }
+        if (step >= STEPS.size()) {
+            return;
+        }
+        waited++;
+        if (STEPS.get(step).getAsBoolean()) {
+            step++;
+            waited = 0;
+            if (step == STEPS.size()) {
+                MathMod.LOGGER.info("Visual check finished");
+                minecraft.stop();
+            }
+        } else if (waited > 1_200) {
+            MathMod.LOGGER.error("Visual check stuck at step {}, screen {}", step, minecraft.screen);
+            step = STEPS.size();
+            minecraft.stop();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderFrame(RenderFrameEvent.Post event) {
+        if (pendingShot == null) {
+            return;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        String name = "visual-check/" + pendingShot + ".png";
+        pendingShot = null;
+        new File(minecraft.gameDirectory, "screenshots/visual-check").mkdirs();
+        RenderSystem.disableScissor();
+        Screenshot.grab(minecraft.gameDirectory, name, minecraft.getMainRenderTarget(),
+                message -> minecraft.execute(() -> {
+                    MathMod.LOGGER.info("Visual check: {}", message.getString());
+                    shotDone = true;
+                }));
+    }
+
+    private static void buildSteps(Minecraft minecraft) {
+        minecraft.options.pauseOnLostFocus = false;
+        minecraft.getTutorial().setStep(TutorialSteps.NONE);
+        minecraft.options.languageCode = LOCALE;
+        minecraft.getLanguageManager().setSelected(LOCALE);
+        minecraft.reloadResourcePacks().thenRun(() -> languageReady = true);
+        STEPS.add(() -> languageReady && minecraft.getOverlay() == null);
+        run(0, () -> createWorld(minecraft));
+        STEPS.add(() -> minecraft.player != null && minecraft.level != null && minecraft.screen == null && waited > 60);
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.setInvulnerable(true);
+            player.getServer().getGameRules().getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, player.getServer());
+        });
+        if (wanted("resources")) {
+            resources(minecraft);
+        }
+        if (wanted("programmer")) {
+            programmer(minecraft);
+        }
+        if (wanted("manual")) {
+            manual(minecraft);
+        }
+        if (wanted("world")) {
+            world(minecraft);
+        }
+        if (wanted("items")) {
+            items(minecraft);
+        }
+    }
+
+    private static boolean wanted(String group) {
+        return GROUPS.isEmpty() || List.of(GROUPS.split(",")).contains(group);
+    }
+
+    private static void createWorld(Minecraft minecraft) {
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        String name = "mathmod-visual-check-" + System.currentTimeMillis();
+        minecraft.createWorldOpenFlows().createFreshLevel(
+                name,
+                new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
+                new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET)
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                minecraft.screen
+        );
+    }
+
+    // ---- groups
+
+    private static void resources(Minecraft minecraft) {
+        resourcesScene(minecraft, "blink-overworld", Level.OVERWORLD, () -> talisman(ProgramPresets.blink()));
+        resourcesScene(minecraft, "blink-nether", Level.NETHER, () -> talisman(ProgramPresets.blink()));
+        resourcesScene(minecraft, "targets-end", Level.END, () -> talisman(ProgramPresets.liftNearbyEntities()));
+        resourcesScene(minecraft, "cost-changed", Level.OVERWORLD, () -> {
+            ItemStack stack = talisman(ProgramPresets.vectorWave());
+            Map<String, Integer> older = new TreeMap<>(InscriptionCost.of(ProgramPresets.vectorWave()).attributes());
+            older.replaceAll((attribute, amount) -> Math.max(1, amount / 2));
+            stack.set(ModDataComponents.PROGRAM_INSCRIPTION_COST.get(),
+                    new InscriptionCost(InscriptionCost.CURRENT_VERSION, older, Map.of()));
+            return stack;
+        });
+        resourcesScene(minecraft, "cost-unknown", Level.OVERWORLD, () -> {
+            ItemStack stack = talisman(ProgramPresets.conservationLemma());
+            stack.remove(ModDataComponents.PROGRAM_INSCRIPTION_COST.get());
+            return stack;
+        });
+        blockKineticInTheEnd(true);
+        resourcesScene(minecraft, "forbidden-end", Level.END, () -> talisman(ProgramPresets.hop()));
+        blockKineticInTheEnd(false);
+    }
+
+    private static void resourcesScene(
+            Minecraft minecraft, String name, ResourceKey<Level> dimension, java.util.function.Supplier<ItemStack> stack) {
+        goTo(minecraft, dimension);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            server(minecraft, player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack.get());
+                player.inventoryMenu.broadcastChanges();
+                ProgrammedTalismanItem.openResources(player, InteractionHand.MAIN_HAND);
+            });
+            STEPS.add(() -> minecraft.screen instanceof TalismanResourcesScreen && waited > 12);
+            scrolledShots(minecraft, "resources-" + name + "-" + size[0], "leftScroll", "LEFT_X", "PANEL_Y");
+            close(minecraft);
+        }
+    }
+
+    private static void programmer(Minecraft minecraft) {
+        programmerScene(minecraft, "blink-nether", Level.NETHER, "mathmod:blink");
+        programmerScene(minecraft, "targets-end", Level.END, "mathmod:lift");
+        blockKineticInTheEnd(true);
+        programmerScene(minecraft, "forbidden-end", Level.END, "mathmod:hop");
+        blockKineticInTheEnd(false);
+    }
+
+    private static void programmerScene(Minecraft minecraft, String name, ResourceKey<Level> dimension, String preset) {
+        goTo(minecraft, dimension);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            server(minecraft, player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+                player.inventoryMenu.broadcastChanges();
+                ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RuneProgrammerScreen && waited > 12);
+            run(6, () -> {
+                TalismanPreset selected = ProgramPresets.talismanPresets().stream()
+                        .filter(candidate -> candidate.id().equals(preset)).findFirst().orElseThrow();
+                try {
+                    Method assemble = RuneProgrammerScreen.class.getDeclaredMethod("assemblePreset", TalismanPreset.class);
+                    assemble.setAccessible(true);
+                    assemble.invoke(minecraft.screen, selected);
+                } catch (ReflectiveOperationException exception) {
+                    throw new IllegalStateException(exception);
+                }
+            });
+            scrolledShots(minecraft, "programmer-" + name + "-" + size[0], "graphScroll", "GRAPH_X", "PANEL_TOP");
+            close(minecraft);
+        }
+    }
+
+    private static void manual(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        // Entries changed since E1, first page of each spread.
+        Map<String, int[]> spreads = new TreeMap<>(Map.of(
+                "basics/can_i_make_spell", new int[]{4, 6},
+                "basics/world_anchors", new int[]{6},
+                "environment/local_constants", new int[]{0, 2, 4},
+                "environment/remainder", new int[]{0, 2, 4},
+                "lore/witnesses", new int[]{0},
+                "programming/alchemical_effects", new int[]{12, 16},
+                "programming/budget", new int[]{0},
+                "programming/kubejs", new int[]{0},
+                "programming/metamagic", new int[]{4, 6},
+                "programming/resource_costs", new int[]{4, 6, 8}
+        ));
+        spreads.forEach((entry, pages) -> {
+            for (int page : pages) {
+                server(minecraft, player -> player.getServer().getCommands().performPrefixedCommand(
+                        player.createCommandSourceStack().withPermission(2),
+                        "open-patchouli-book " + player.getGameProfile().getName()
+                                + " mathmod:field_manual mathmod:" + entry + " " + page));
+                STEPS.add(() -> minecraft.screen != null
+                        && minecraft.screen.getClass().getName().contains("patchouli") && waited > 15);
+                shot("manual-" + entry.substring(entry.indexOf('/') + 1) + "-p" + page);
+                close(minecraft);
+            }
+        });
+    }
+
+    private static void world(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            player.getInventory().clearContent();
+            for (int x = -5; x <= 5; x++) {
+                for (int z = 0; z <= 8; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+                }
+            }
+            Block[] row = {ModBlocks.GNOMON.get(), ModBlocks.REMAINDER_CISTERN.get(), ModBlocks.REMAINDER_CISTERN.get(),
+                    ModBlocks.REMAINDER_CISTERN.get(), ModBlocks.RUNE_ANCHOR.get()};
+            int[] amounts = {0, 0, 32, 64, 0};
+            for (int i = 0; i < row.length; i++) {
+                BlockPos pos = STAGE.offset(4 - 2 * i, 0, 6);
+                level.setBlockAndUpdate(pos, row[i].defaultBlockState());
+                if (level.getBlockEntity(pos) instanceof RemainderCisternBlockEntity cistern) {
+                    cistern.add(amounts[i]);
+                }
+                if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
+                    anchor.setProgram(AnchorProgramPreset.SACRIFICE_PULSE);
+                }
+            }
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(0.5D, 200.0D, 1.0D), 0.0F, 15.0F);
+            shot("world-row-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(4.5D, 201.0D, 3.9D), 0.0F, 48.0F);
+        shot("world-gnomon-close");
+        stand(minecraft, new Vec3(6.5D, 200.0D, 4.5D), 45.0F, 35.0F);
+        shot("world-gnomon-side");
+        stand(minecraft, new Vec3(-0.5D, 201.0D, 3.6D), 0.0F, 40.0F);
+        shot("world-cisterns-top");
+        // Messages above the hotbar, at both sizes.
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(0.5D, 200.0D, 2.0D), 0.0F, 15.0F);
+            use(minecraft, STAGE.offset(4, 0, 6));
+            shot("message-gnomon-" + size[0]);
+            use(minecraft, STAGE.offset(0, 0, 6));
+            shot("message-cistern-" + size[0]);
+            use(minecraft, STAGE.offset(-4, 0, 6));
+            shot("message-anchor-paid-" + size[0]);
+            server(minecraft, player -> {
+                for (int x : new int[]{2, 0, -2}) {
+                    var cistern = (RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(STAGE.offset(x, 0, 6));
+                    cistern.take(cistern.amount());
+                }
+            });
+            use(minecraft, STAGE.offset(-4, 0, 6));
+            shot("message-anchor-missing-" + size[0]);
+            server(minecraft, player -> {
+                for (int x : new int[]{2, 0, -2}) {
+                    ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(STAGE.offset(x, 0, 6))).add(64);
+                }
+            });
+            use(minecraft, STAGE.offset(4, 0, 6));
+            shot("message-gnomon-no-cistern-" + size[0]);
+            server(minecraft, player -> ((RemainderCisternBlockEntity) player.serverLevel()
+                    .getBlockEntity(STAGE.offset(0, 0, 6))).take(32));
+        }
+    }
+
+    private static void items(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            ItemStack[] stacks = {new ItemStack(ModItems.GNOMON.get()), new ItemStack(ModItems.REMAINDER_CISTERN.get()),
+                    new ItemStack(ModItems.RUNE_ANCHOR.get()), new ItemStack(ModItems.CHALK.get()),
+                    new ItemStack(ModItems.PROGRAMMED_TALISMAN.get())};
+            for (int i = 0; i < stacks.length; i++) {
+                player.getInventory().setItem(i, stacks[i]);
+            }
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        shot("items-inventory");
+        for (int slot = 0; slot < 2; slot++) {
+            int hovered = slot;
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * hovered, screen.getGuiTop() + 151);
+            });
+            shot("items-tooltip-" + (slot == 0 ? "gnomon" : "cistern"));
+        }
+        close(minecraft);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            for (var item : List.of(Items.CLOCK, Items.AMETHYST_SHARD, Items.COPPER_INGOT, Items.GLASS,
+                    Items.COBBLED_DEEPSLATE, ModItems.CHALK.get(), Items.CALCITE, Items.BONE_MEAL, Items.REDSTONE)) {
+                player.getInventory().add(new ItemStack(item, item == ModItems.CHALK.get() ? 1 : 8));
+            }
+        });
+        run(20, () -> { });
+        server(minecraft, player -> player.openMenu(new SimpleMenuProvider(
+                (id, inventory, owner) -> new CraftingMenu(id, inventory, ContainerLevelAccess.NULL) {
+                    @Override
+                    public boolean stillValid(net.minecraft.world.entity.player.Player user) {
+                        return true;
+                    }
+                }, Component.translatable("container.crafting"))));
+        STEPS.add(() -> minecraft.screen instanceof CraftingScreen && waited > 10);
+        run(10, () -> {
+            CraftingScreen screen = (CraftingScreen) minecraft.screen;
+            if (!screen.getRecipeBookComponent().isVisible()) {
+                screen.getRecipeBookComponent().toggleVisibility();
+                minecraft.resizeDisplay();
+            }
+        });
+        shot("items-recipe-book");
+        run(10, () -> {
+            CraftingScreen screen = (CraftingScreen) minecraft.screen;
+            for (var child : screen.getRecipeBookComponent().getClass().getDeclaredFields()) {
+                if (child.getType() == net.minecraft.client.gui.components.EditBox.class) {
+                    try {
+                        child.setAccessible(true);
+                        ((net.minecraft.client.gui.components.EditBox) child.get(screen.getRecipeBookComponent()))
+                                .setValue(Component.translatable("block.mathmod.remainder_cistern").getString());
+                    } catch (IllegalAccessException exception) {
+                        throw new IllegalStateException(exception);
+                    }
+                }
+            }
+            screen.getRecipeBookComponent().recipesUpdated();
+        });
+        shot("items-recipe-book-search");
+        close(minecraft);
+    }
+
+    // ---- building blocks
+
+    private static ItemStack talisman(ProgramGraph graph) {
+        ItemStack stack = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+        if (!ProgramStorage.saveValidated(stack, graph).valid()) {
+            throw new IllegalStateException("The preset must be valid");
+        }
+        return stack;
+    }
+
+    private static void run(int settle, Runnable action) {
+        STEPS.add(() -> {
+            if (waited == 1) {
+                action.run();
+            }
+            return waited > settle;
+        });
+    }
+
+    private static void server(Minecraft minecraft, Consumer<ServerPlayer> action) {
+        STEPS.add(() -> {
+            if (waited == 1) {
+                serverDone = false;
+                var server = minecraft.getSingleplayerServer();
+                var id = minecraft.player.getUUID();
+                server.execute(() -> {
+                    action.accept(server.getPlayerList().getPlayer(id));
+                    serverDone = true;
+                });
+            }
+            return serverDone && waited > 6;
+        });
+    }
+
+    private static void goTo(Minecraft minecraft, ResourceKey<Level> dimension) {
+        server(minecraft, player -> {
+            ServerLevel level = player.getServer().getLevel(dimension);
+            level.setBlockAndUpdate(STAGE.below(), Blocks.SMOOTH_STONE.defaultBlockState());
+            if (player.serverLevel() != level) {
+                player.teleportTo(level, 0.5D, 200.0D, 0.5D, 0.0F, 15.0F);
+            } else {
+                player.connection.teleport(0.5D, 200.0D, 0.5D, 0.0F, 15.0F);
+            }
+        });
+        STEPS.add(() -> minecraft.level != null && minecraft.level.dimension() == dimension
+                && minecraft.screen == null && waited > 30);
+    }
+
+    private static void stand(Minecraft minecraft, Vec3 position, float yaw, float pitch) {
+        server(minecraft, player -> {
+            player.getServer().getPlayerList().getPlayers();
+            player.serverLevel().setBlockAndUpdate(BlockPos.containing(position).below(),
+                    position.y > 200.0D ? Blocks.BARRIER.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
+            player.connection.teleport(position.x, position.y, position.z, yaw, pitch);
+        });
+        run(40, () -> { });
+    }
+
+    private static void use(Minecraft minecraft, BlockPos pos) {
+        server(minecraft, player -> player.serverLevel().getBlockState(pos).useWithoutItem(
+                player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
+    }
+
+    private static void resize(Minecraft minecraft, int[] size) {
+        run(10, () -> {
+            moveCursor(minecraft, 1.0D, 1.0D);
+            minecraft.getWindow().setWindowed(size[0], size[1]);
+            minecraft.options.guiScale().set(2);
+            minecraft.resizeDisplay();
+        });
+    }
+
+    /** Tells the game where the cursor is without moving the real one. */
+    private static void moveCursor(Minecraft minecraft, double guiX, double guiY) {
+        try {
+            Method move = net.minecraft.client.MouseHandler.class
+                    .getDeclaredMethod("onMove", long.class, double.class, double.class);
+            move.setAccessible(true);
+            double scale = minecraft.getWindow().getGuiScale();
+            move.invoke(minecraft.mouseHandler, minecraft.getWindow().getWindow(), guiX * scale, guiY * scale);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    private static void close(Minecraft minecraft) {
+        run(5, () -> {
+            moveCursor(minecraft, 1.0D, 1.0D);
+            if (minecraft.screen instanceof AbstractContainerScreen<?> && minecraft.player != null) {
+                minecraft.player.closeContainer();
+            }
+            minecraft.setScreen(null);
+        });
+    }
+
+    private static void shot(String name) {
+        STEPS.add(() -> takeShot(name));
+    }
+
+    private static boolean takeShot(String name) {
+        if (waited == 1) {
+            if (!name.contains("tooltip")) {
+                moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
+            }
+            return false;
+        }
+        if (waited == 3) {
+            shotDone = false;
+            pendingShot = LOCALE + "-" + name;
+        }
+        return waited > 3 && shotDone;
+    }
+
+    /** Captures a scrolling panel from top to bottom, at most twelve parts. */
+    private static void scrolledShots(Minecraft minecraft, String name, String scrollField, String xField, String yField) {
+        for (int part = 0; part < 12; part++) {
+            int index = part;
+            boolean[] ended = {false};
+            STEPS.add(() -> {
+                if (waited == 1 && index > 0) {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    int before = intField(screen, scrollField);
+                    double x = screen.getGuiLeft() + intField(screen, xField) + 10;
+                    double y = screen.getGuiTop() + screen.getYSize() * 0.6D;
+                    int visible = screen.getYSize() - intField(screen, yField) - 70;
+                    for (int i = 0; i < 60 && intField(screen, scrollField) - before < visible; i++) {
+                        int last = intField(screen, scrollField);
+                        screen.mouseScrolled(x, y, 0.0D, -1.0D);
+                        if (intField(screen, scrollField) == last) {
+                            break;
+                        }
+                    }
+                    ended[0] = intField(screen, scrollField) == before;
+                }
+                return waited > 5;
+            });
+            STEPS.add(() -> ended[0] || takeShot(name + "-" + index));
+        }
+    }
+
+    private static int intField(Object target, String name) {
+        try {
+            Field field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.getInt(target);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(exception);
+        }
+    }
+
+    /** No built-in theorem has an aspect that the default profiles block, so the End blocks one here. */
+    private static void blockKineticInTheEnd(boolean blocked) {
+        run(2, () -> {
+            Map<String, DimensionConstants> profiles = new TreeMap<>(DimensionConstantsServices.serverProfiles());
+            profiles.put("minecraft:the_end", new DimensionConstants(
+                    "minecraft:the_end", 0.5D, blocked ? Set.of(RuneAspect.KINETIC) : Set.of()));
+            DimensionConstantsServices.publishServer(profiles);
+            DimensionConstantsServices.publishClient(profiles);
+        });
+    }
+}
