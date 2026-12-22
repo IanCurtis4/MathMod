@@ -12,6 +12,16 @@
       "type": "patchouli:text",
       "title": "Portable Notes",
       "text": "A programmed talisman is a portable notebook that holds one inscribed demonstration. The Talisman tab inspects the proof bound to the item in hand; the Laboratory tests a construction; Theorems preserve demonstrations that have survived repeated use."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Taking Up the Craft",
+      "text": "A villager without a job who reaches a free $(thing)Demonstration Table$() becomes a mathemagician. Until the first trade, breaking the table lets them choose again.$(br2)Each level they reach opens new trades, and a manuscript when they know one of that level."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What They Trade",
+      "text": "$(li)$(thing)Level 1$(): buy paper and sell runic chalk.$(li)$(thing)Level 2$(): buy amethyst shards.$(li)$(thing)Level 3$(): sell prepared witnesses of one quantity.$(li)$(thing)Level 4$(): sell one Tier II material.$(li)$(thing)Level 5$(): sell the noctilucent lens.$(br2)They never sell Remainder or materials above Tier II."
     }
   ]
 }

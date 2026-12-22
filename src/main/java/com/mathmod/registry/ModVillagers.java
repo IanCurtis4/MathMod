@@ -22,9 +22,8 @@ public final class ModVillagers {
             "mathemagician",
             () -> new VillagerProfession(
                     "mathemagician",
-                    ModVillagers::isDemonstrationTable,
-                    holder -> ManuscriptDefinitions.acquisitionConfig().mathematicianProfessionEnabled()
-                            && isDemonstrationTable(holder),
+                    ModVillagers::isWorkplace,
+                    ModVillagers::isWorkplace,
                     ImmutableSet.of(),
                     ImmutableSet.of(),
                     SoundEvents.VILLAGER_WORK_CARTOGRAPHER
@@ -38,7 +37,12 @@ public final class ModVillagers {
         PROFESSIONS.register(modEventBus);
     }
 
-    private static boolean isDemonstrationTable(Holder<PoiType> holder) {
-        return holder.value() == ModPoiTypes.DEMONSTRATION_TABLE.get();
+    /**
+     * Jobless villagers look for any place in the {@code acquirable_job_site} tag and then take the profession that
+     * holds it, so both predicates must follow the config.
+     */
+    private static boolean isWorkplace(Holder<PoiType> holder) {
+        return ManuscriptDefinitions.acquisitionConfig().mathematicianProfessionEnabled()
+                && holder.value() == ModPoiTypes.DEMONSTRATION_TABLE.get();
     }
 }

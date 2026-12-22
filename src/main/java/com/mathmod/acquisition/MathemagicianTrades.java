@@ -13,8 +13,14 @@ import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
+/**
+ * What the Mathemagician trades. Every level has one listing of its own and, from level 2, one manuscript:
+ * the game picks two per level, so both always appear when there is a manuscript to sell.
+ */
 public final class MathemagicianTrades {
     private MathemagicianTrades() {
     }
@@ -23,10 +29,40 @@ public final class MathemagicianTrades {
         if (event.getType() != ModVillagers.MATHEMAGICIAN.get()) {
             return;
         }
-        event.getTrades().computeIfAbsent(1, ignored -> new java.util.ArrayList<>()).add(new PaperBuyback());
+        listings(event, 1).add(new PaperBuyback());
         for (int level = 2; level <= 5; level++) {
-            event.getTrades().computeIfAbsent(level, ignored -> new java.util.ArrayList<>())
-                    .add(new ManuscriptSale(level));
+            listings(event, level).add(new ManuscriptSale(level));
+        }
+        listings(event, 1).add(sale(1, List.of(new ItemStack(ModItems.CHALK.get(), 2)), 12, 1));
+        listings(event, 2).add(new Goods(
+                new ItemCost(Items.AMETHYST_SHARD, 10), List.of(new ItemStack(Items.EMERALD)), 12, 10));
+        listings(event, 3).add(sale(1, ModItems.PREPARED_WITNESSES.values().stream()
+                .map(witness -> new ItemStack(witness.get(), 4)).toList(), 12, 10));
+        listings(event, 4).add(sale(2, List.of(
+                new ItemStack(ModItems.VITAL_SALT.get()),
+                new ItemStack(ModItems.MERCURIAL_DRAUGHT.get()),
+                new ItemStack(ModItems.UMBRAL_POWDER.get())), 12, 15));
+        listings(event, 5).add(sale(14, List.of(new ItemStack(ModItems.NOCTILUCENT_LENS.get())), 3, 30));
+    }
+
+    private static List<VillagerTrades.ItemListing> listings(VillagerTradesEvent event, int level) {
+        return event.getTrades().computeIfAbsent(level, ignored -> new ArrayList<>());
+    }
+
+    private static Goods sale(int emeralds, List<ItemStack> results, int maxUses, int villagerXp) {
+        return new Goods(new ItemCost(Items.EMERALD, emeralds), results, maxUses, villagerXp);
+    }
+
+    /** A plain exchange. With more than one result, each villager settles on one of them. */
+    private record Goods(ItemCost cost, List<ItemStack> results, int maxUses, int villagerXp)
+            implements VillagerTrades.ItemListing {
+        @Override
+        public MerchantOffer getOffer(Entity trader, RandomSource random) {
+            if (!ManuscriptDefinitions.acquisitionConfig().effectiveTradesEnabled()) {
+                return null;
+            }
+            return new MerchantOffer(
+                    cost, results.get(random.nextInt(results.size())).copy(), maxUses, villagerXp, 0.05F);
         }
     }
 

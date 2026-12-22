@@ -105,9 +105,26 @@ A Cisterna cheia paga 16 provas. Com Faísca de Oferenda, o máximo é 2,5 pós 
 
 Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com uma unidade pronta, no máximo a cada 5 segundos, em até 8 blocos por eixo, e nunca carrega chunks. A ressonância é lida de novo só quando os dados do ambiente recarregam ou o bloco é carregado.
 
+## Aldeão matemágico
+
+- **Como surge:** um aldeão sem profissão que chega a uma Mesa de demonstração livre assume o ofício. A mesa está na tag `minecraft:acquirable_job_site`; sem ela os aldeões ignoravam o bloco. Mesas já colocadas em mundos antigos também servem.
+- **Ofertas:** cada nível tem uma troca própria e, a partir do 2, um manuscrito daquele nível, se houver.
+
+| Nível | Troca | Usos até repor |
+| --- | --- | --- |
+| 1 | Compra 24 papéis por 1 esmeralda | 16 |
+| 1 | Vende 2 gizes rúnicos por 1 esmeralda | 12 |
+| 2 | Compra 10 fragmentos de ametista por 1 esmeralda | 12 |
+| 3 | Vende 4 testemunhos prontos por 1 esmeralda, de uma grandeza sorteada para cada aldeão | 12 |
+| 4 | Vende 1 sal vital, elixir mercurial ou pó umbral por 2 esmeraldas, sorteado para cada aldeão | 12 |
+| 5 | Vende 1 lente noctiluzente por 14 esmeraldas | 3 |
+
+- **O que ele não vende:** Resto, blocos e materiais acima do Tier II. O caminho do Tier III em diante continua sendo a fabricação.
+- **Aldeões antigos:** as ofertas são sorteadas quando o nível é alcançado. Quem já tem um nível não ganha a troca nova dele.
+- **Configuração:** com `mathemagicianTradesEnabled` desligado, só a compra de papel fica. Com `mathemagicianProfessionEnabled` desligado, ninguém assume o ofício e quem ainda não trocou o perde. Um aldeão sem profissão ainda pode ir até a mesa e deixá-la ocupada; ao religar a opção, basta quebrá-la e colocá-la de novo.
+
 ## Falta na E4
 
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
-- Itens novos no aldeão matemágico (E4.8).
 - Ritmo, capacidade e preço em arquivo de dados. A W0 pede o ritmo como dado; por enquanto são números no código.
 - Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto de Resto.

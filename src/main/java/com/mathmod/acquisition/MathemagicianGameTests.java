@@ -1,0 +1,150 @@
+package com.mathmod.acquisition;
+
+import com.mathmod.MathMod;
+import com.mathmod.manuscript.ManuscriptDefinitions;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
+import com.mathmod.registry.ModPoiTypes;
+import com.mathmod.registry.ModVillagers;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** How a villager becomes a Mathemagician, and what each level trades. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class MathemagicianGameTests {
+    private MathemagicianGameTests() {
+    }
+
+    @GameTest(template = "empty", batch = "mathemagician_job", timeoutTicks = 400)
+    public static void joblessVillagerTakesTheJobAtTheTable(GameTestHelper helper) {
+        for (int x = 0; x <= 2; x++) {
+            for (int z = 0; z <= 2; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+        BlockPos table = new BlockPos(1, 2, 1);
+        helper.setBlock(table, ModBlocks.DEMONSTRATION_TABLE.get());
+        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 1));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(villager.getVillagerData().getProfession() == ModVillagers.MATHEMAGICIAN.get(),
+                    "a jobless villager beside a free table must become a Mathemagician");
+            villager.discard();
+            helper.setBlock(table, Blocks.AIR);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void everyLevelTradesItsOwnGoods(GameTestHelper helper) {
+        ManuscriptAcquisitionConfig before = ManuscriptDefinitions.acquisitionConfig();
+        try {
+            configure(before, true, true);
+            List<MerchantOffer> first = goods(helper, 1);
+            helper.assertTrue(first.size() == 2, "level 1 must have two exchanges, got " + first.size());
+            helper.assertTrue(first.stream().anyMatch(offer -> exchanges(offer, Items.PAPER, 24, Items.EMERALD, 1)),
+                    "level 1 must still buy paper");
+            helper.assertTrue(first.stream().anyMatch(offer -> exchanges(offer, Items.EMERALD, 1, ModItems.CHALK.get(), 2)),
+                    "level 1 must sell chalk");
+            helper.assertTrue(exchanges(only(helper, 2), Items.AMETHYST_SHARD, 10, Items.EMERALD, 1), "level 2 must buy amethyst");
+            helper.assertTrue(exchanges(only(helper, 5), Items.EMERALD, 14, ModItems.NOCTILUCENT_LENS.get(), 1),
+                    "level 5 must sell the lens");
+
+            Set<Item> witnesses = ModItems.PREPARED_WITNESSES.values().stream().map(item -> (Item) item.get())
+                    .collect(Collectors.toSet());
+            Set<Item> materials = Set.of(ModItems.VITAL_SALT.get(), ModItems.MERCURIAL_DRAUGHT.get(), ModItems.UMBRAL_POWDER.get());
+            Set<Item> soldAtThree = new HashSet<>();
+            Set<Item> soldAtFour = new HashSet<>();
+            for (int i = 0; i < 200; i++) {
+                MerchantOffer three = only(helper, 3);
+                soldAtThree.add(three.getResult().getItem());
+                helper.assertTrue(exchanges(three, Items.EMERALD, 1, three.getResult().getItem(), 4), "level 3 must sell 4 witnesses");
+                MerchantOffer four = only(helper, 4);
+                soldAtFour.add(four.getResult().getItem());
+                helper.assertTrue(exchanges(four, Items.EMERALD, 2, four.getResult().getItem(), 1), "level 4 must sell one material");
+            }
+            helper.assertTrue(soldAtThree.equals(witnesses), "villagers must differ in the witness they sell, got " + soldAtThree);
+            helper.assertTrue(soldAtFour.equals(materials), "villagers must differ in the material they sell, got " + soldAtFour);
+        } finally {
+            ManuscriptDefinitions.refreshAcquisitionConfig(before);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theConfigTurnsTradesAndProfessionOff(GameTestHelper helper) {
+        ManuscriptAcquisitionConfig before = ManuscriptDefinitions.acquisitionConfig();
+        var table = helper.getLevel().registryAccess()
+                .registryOrThrow(Registries.POINT_OF_INTEREST_TYPE)
+                .getHolderOrThrow(ModPoiTypes.DEMONSTRATION_TABLE.getKey());
+        VillagerProfession profession = ModVillagers.MATHEMAGICIAN.get();
+        try {
+            configure(before, true, true);
+            helper.assertTrue(VillagerProfession.NONE.acquirableJobSite().test(table), "jobless villagers must look for the table");
+            helper.assertTrue(profession.heldJobSite().test(table) && profession.acquirableJobSite().test(table),
+                    "the table must be the Mathemagician's workplace");
+
+            configure(before, true, false);
+            helper.assertTrue(goods(helper, 1).size() == 1, "without trades only the paper exchange stays");
+            for (int level = 2; level <= 5; level++) {
+                helper.assertTrue(villager(helper, level).getOffers().isEmpty(), "without trades level " + level + " must be empty");
+            }
+
+            configure(before, false, true);
+            helper.assertFalse(profession.heldJobSite().test(table), "a disabled profession must not be given at the table");
+            for (int level = 1; level <= 5; level++) {
+                helper.assertTrue(villager(helper, level).getOffers().isEmpty(), "a disabled profession must not trade");
+            }
+        } finally {
+            ManuscriptDefinitions.refreshAcquisitionConfig(before);
+        }
+        helper.succeed();
+    }
+
+    private static void configure(ManuscriptAcquisitionConfig before, boolean profession, boolean trades) {
+        ManuscriptDefinitions.refreshAcquisitionConfig(new ManuscriptAcquisitionConfig(
+                before.manuscriptLootEnabled(), profession, trades, before.mathematicianHouseEnabled(),
+                before.surplusPolicy(), before.villageLootChanceNumerator(), before.villageLootChanceDenominator()));
+    }
+
+    /** What a new villager of that level offers, apart from manuscripts. */
+    private static List<MerchantOffer> goods(GameTestHelper helper, int level) {
+        return villager(helper, level).getOffers().stream()
+                .filter(offer -> !offer.getResult().has(ModDataComponents.MATHEMAGICIAN_TRADE.get())).toList();
+    }
+
+    private static MerchantOffer only(GameTestHelper helper, int level) {
+        List<MerchantOffer> goods = goods(helper, level);
+        helper.assertTrue(goods.size() == 1, "level " + level + " must have one exchange besides manuscripts, got " + goods.size());
+        return goods.getFirst();
+    }
+
+    private static boolean exchanges(MerchantOffer offer, Item cost, int costCount, Item result, int resultCount) {
+        return offer.getBaseCostA().is(cost) && offer.getBaseCostA().getCount() == costCount && offer.getCostB().isEmpty()
+                && offer.getResult().is(result) && offer.getResult().getCount() == resultCount;
+    }
+
+    private static Villager villager(GameTestHelper helper, int level) {
+        Villager villager = new Villager(EntityType.VILLAGER, helper.getLevel());
+        villager.setVillagerData(new VillagerData(VillagerType.PLAINS, ModVillagers.MATHEMAGICIAN.get(), level));
+        return villager;
+    }
+}

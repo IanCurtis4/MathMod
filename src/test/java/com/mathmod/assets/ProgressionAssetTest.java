@@ -98,6 +98,24 @@ class ProgressionAssetTest {
             assertEntry(locale, "lore/ledger_of_remainders", 2);
             assertEntry(locale, "lore/weighted_gathering", 2);
             assertEntry(locale, "lore/cartographer_chests", 2);
+            assertEntry(locale, "lore/mathemagician", 4);
+        }
+    }
+
+    @Test
+    void mathemagicianHasAWorkplaceAndClothes() throws Exception {
+        // Jobless villagers only look for places in this vanilla tag.
+        JsonObject tag = json("data/minecraft/tags/point_of_interest_type/acquirable_job_site.json");
+        assertTrue(tag.getAsJsonArray("values").asList().stream()
+                .anyMatch(value -> value.getAsString().equals("mathmod:demonstration_table")));
+        assertTrue(!tag.has("replace") || !tag.get("replace").getAsBoolean(), "vanilla workplaces must stay");
+        for (String model : Set.of("villager", "zombie_villager")) {
+            Path clothes = ASSETS.resolve("textures/entity/" + model + "/profession/mathemagician.png");
+            assertTrue(Files.isRegularFile(clothes), "Missing clothes for " + model);
+            var image = javax.imageio.ImageIO.read(clothes.toFile());
+            assertEquals(64, image.getWidth());
+            assertEquals(64, image.getHeight());
+            assertTrue(Files.isRegularFile(clothes.resolveSibling("mathemagician.png.mcmeta")));
         }
     }
 

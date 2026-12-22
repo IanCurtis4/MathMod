@@ -19,6 +19,7 @@ import com.mathmod.program.TalismanPreset;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.registry.ModVillagers;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -29,6 +30,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,10 +42,17 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.ZombieVillager;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -54,6 +63,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -80,7 +90,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, items. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, items, villager. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -187,6 +197,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("items")) {
             items(minecraft);
+        }
+        if (wanted("villager")) {
+            villager(minecraft);
         }
     }
 
@@ -446,17 +459,18 @@ public final class VisualCheckHarness {
         goTo(minecraft, Level.OVERWORLD);
         resize(minecraft, SIZES[0]);
         // Entries changed since E1, first page of each spread.
-        Map<String, int[]> spreads = new TreeMap<>(Map.of(
-                "basics/can_i_make_spell", new int[]{4, 6},
-                "basics/world_anchors", new int[]{6},
-                "environment/local_constants", new int[]{0, 2, 4},
-                "environment/remainder", new int[]{0, 2, 4, 6},
-                "lore/witnesses", new int[]{0, 2, 4},
-                "programming/alchemical_effects", new int[]{12, 16},
-                "programming/budget", new int[]{0},
-                "programming/kubejs", new int[]{0},
-                "programming/metamagic", new int[]{4, 6},
-                "programming/resource_costs", new int[]{4, 6, 8}
+        Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
+                Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
+                Map.entry("basics/world_anchors", new int[]{6}),
+                Map.entry("environment/local_constants", new int[]{0, 2, 4}),
+                Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
+                Map.entry("lore/mathemagician", new int[]{0, 2}),
+                Map.entry("lore/witnesses", new int[]{0, 2, 4}),
+                Map.entry("programming/alchemical_effects", new int[]{12, 16}),
+                Map.entry("programming/budget", new int[]{0}),
+                Map.entry("programming/kubejs", new int[]{0}),
+                Map.entry("programming/metamagic", new int[]{4, 6}),
+                Map.entry("programming/resource_costs", new int[]{4, 6, 8})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -646,6 +660,87 @@ public final class VisualCheckHarness {
         });
         shot("items-recipe-book-search");
         close(minecraft);
+    }
+
+    /** The Mathemagician from both sides, the zombie form, and the exchanges of all five levels together. */
+    private static void villager(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            // Peaceful would remove the zombie villager, and the roof keeps the sun off it.
+            player.getServer().setDifficulty(Difficulty.EASY, true);
+            for (int x = -5; x <= 5; x++) {
+                for (int z = 0; z <= 8; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            level.setBlockAndUpdate(STAGE.offset(0, 0, 5), ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+            level.setBlockAndUpdate(STAGE.offset(-2, 4, 4), Blocks.SMOOTH_STONE.defaultBlockState());
+            stage(level, mathemagician(level, 5), 2.0D, 180.0F);
+            stage(level, mathemagician(level, 1), 0.5D, 0.0F);
+            ZombieVillager zombie = new ZombieVillager(EntityType.ZOMBIE_VILLAGER, level);
+            zombie.setVillagerData(new VillagerData(VillagerType.PLAINS, ModVillagers.MATHEMAGICIAN.get(), 1));
+            stage(level, zombie, -1.5D, 160.0F);
+        });
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(0.5D, 200.0D, 1.0D), 0.0F, 8.0F);
+        shot("villager-world");
+        server(minecraft, player -> {
+            player.serverLevel().getEntitiesOfClass(Mob.class, new AABB(STAGE).inflate(12.0D)).forEach(Mob::discard);
+            player.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(Items.EMERALD, 64));
+                player.getInventory().add(new ItemStack(Items.AMETHYST_SHARD, 32));
+                player.getInventory().add(new ItemStack(Items.PAPER, 24));
+                ServerLevel level = player.serverLevel();
+                MerchantOffers offers = new MerchantOffers();
+                for (int each = 1; each <= 5; each++) {
+                    offers.addAll(mathemagician(level, each).getOffers());
+                }
+                Villager merchant = mathemagician(level, 5);
+                merchant.setOffers(offers);
+                stage(level, merchant, 0.5D, 180.0F);
+                merchant.setTradingPlayer(player);
+                merchant.openTradingScreen(player, merchant.getDisplayName(), 5);
+            });
+            STEPS.add(() -> minecraft.screen instanceof MerchantScreen && waited > 12);
+            shot("villager-trades-" + size[0]);
+            for (int part = 1; part <= 2; part++) {
+                run(6, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    for (int i = 0; i < 2; i++) {
+                        screen.mouseScrolled(screen.getGuiLeft() + 40, screen.getGuiTop() + 60, 0.0D, -1.0D);
+                    }
+                });
+                shot("villager-trades-scrolled-" + part + "-" + size[0]);
+            }
+            close(minecraft);
+            server(minecraft, player -> player.serverLevel()
+                    .getEntitiesOfClass(Villager.class, new AABB(STAGE).inflate(12.0D)).forEach(Villager::discard));
+        }
+    }
+
+    private static Villager mathemagician(ServerLevel level, int villagerLevel) {
+        Villager villager = new Villager(EntityType.VILLAGER, level);
+        villager.setVillagerData(new VillagerData(VillagerType.PLAINS, ModVillagers.MATHEMAGICIAN.get(), villagerLevel));
+        return villager;
+    }
+
+    /** Stands a creature still in front of the player, turned to that side. */
+    private static void stage(ServerLevel level, Mob mob, double x, float yaw) {
+        mob.setNoAi(true);
+        mob.moveTo(x, 200.0D, 4.0D, yaw, 0.0F);
+        mob.setYBodyRot(yaw);
+        mob.setYHeadRot(yaw);
+        level.addFreshEntity(mob);
     }
 
     // ---- building blocks
