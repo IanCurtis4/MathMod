@@ -4,7 +4,8 @@
   "icon": "minecraft:amethyst_shard",
   "sortnum": 3,
   "extra_recipe_mappings": {
-    "mathmod:witness_pedestal": 2
+    "mathmod:witness_pedestal": 2,
+    "mathmod:witness_press": 4
   },
   "pages": [
     {
@@ -26,6 +27,17 @@
       "type": "patchouli:text",
       "title": "A Place for the Witness",
       "text": "A catalyst on the pedestal serves the spells you cast within 4 blocks of it, without being in your inventory, and wears half as fast: one unit every 128 uses.$(br2)The pedestal needs a Demonstration Table or a Rune Anchor within 4 blocks. In the Nether the distance is 8; in the End, 2."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:witness_press",
+      "title": "Witness Press",
+      "text": "Use an item on it to press one unit. Hold the button to press a whole stack."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Prepared Witnesses",
+      "text": "The press splits an item into $(thing)prepared witnesses$(), one for each point it is worth. An amethyst shard becomes 2 of energy, 1 of precision and 1 of stability.$(br2)Carry them: $(l)Prepare$() uses them in place of the items that are spent, with nothing left over. Catalysts stay, and so does what a higher tier asks for. If you run out, prepare again."
     }
   ]
 }

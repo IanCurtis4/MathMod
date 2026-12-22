@@ -79,8 +79,26 @@ public final class ProgramResources {
                 .findFirst();
     }
 
+    /** The materials this item counts as. */
+    public static List<RuneMaterialDefinition> materialsMatching(ItemStack stack) {
+        return stack.isEmpty() ? List.of() : materials().stream()
+                .filter(material -> {
+                    try {
+                        return ItemSelectors.matches(stack, material.itemOrTag());
+                    } catch (IllegalArgumentException ignored) {
+                        return false;
+                    }
+                })
+                .toList();
+    }
+
     public static List<ResourceSelection> recommendedFor(ProgramGraph graph) {
         return recommendedFor(graph, MathModRuneBootstrap.registry(), materials());
+    }
+
+    /** The same preparation, with prepared witnesses at hand in place of materials it would spend. */
+    public static List<ResourceSelection> recommendedFor(ProgramGraph graph, Map<String, Integer> prepared) {
+        return recommendedFor(graph, MathModRuneBootstrap.registry(), materials(), prepared);
     }
 
     /**
@@ -92,13 +110,49 @@ public final class ProgramResources {
             com.mathmod.runes.RuneRegistry runes,
             List<RuneMaterialDefinition> materials
     ) {
-        List<RuneMaterialDefinition> nativeMaterials = materials.stream()
+        List<RuneMaterialDefinition> raw = materials.stream()
+                .filter(material -> !PreparedWitnesses.isPrepared(material))
+                .toList();
+        List<RuneMaterialDefinition> nativeMaterials = raw.stream()
                 .filter(ProgramResources::isNativeMaterial)
                 .toList();
         Recommendation preferred = recommend(graph, runes, materials, nativeMaterials);
         return preferred.complete()
                 ? preferred.selections()
-                : recommend(graph, runes, materials, materials).selections();
+                : recommend(graph, runes, materials, raw).selections();
+    }
+
+    /**
+     * Each material the default preparation spends is exchanged, whole or not at all, for the
+     * witnesses that pay the same demands exactly. Catalysts, and what the tier or the rune budget
+     * needs, stay.
+     *
+     * @param prepared units of prepared witnesses at hand, by quantity
+     */
+    static List<ResourceSelection> recommendedFor(
+            ProgramGraph graph,
+            com.mathmod.runes.RuneRegistry runes,
+            List<RuneMaterialDefinition> materials,
+            Map<String, Integer> prepared
+    ) {
+        List<ResourceSelection> kept = recommendedFor(graph, runes, materials);
+        Map<String, Integer> pressed = Map.of();
+        for (ResourceSelection selection : List.copyOf(kept)) {
+            if (materials.stream().anyMatch(material -> material.id().equals(selection.materialId()) && !material.consumed())) {
+                continue;
+            }
+            List<ResourceSelection> rest = kept.stream().filter(other -> other != selection).toList();
+            ProgramCostPlan plan = ProgramCosts.structuralPlanFor(graph, rest, runes, materials);
+            if (!plan.missingTier() && !plan.missingBudget() && plan.missingAttributes().entrySet().stream()
+                    .allMatch(missing -> prepared.getOrDefault(missing.getKey(), 0) >= missing.getValue())) {
+                kept = rest;
+                pressed = plan.missingAttributes();
+            }
+        }
+        Map<String, Integer> quantities = new LinkedHashMap<>();
+        kept.forEach(selection -> quantities.put(selection.materialId(), selection.quantity()));
+        pressed.forEach((quantity, amount) -> quantities.put(PreparedWitnesses.id(quantity), amount));
+        return selections(quantities);
     }
 
     /** Whether some alternative of the selector is an item or tag of Minecraft or MathMod. */

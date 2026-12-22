@@ -5,12 +5,19 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
+import com.mathmod.item.PreparedWitnessItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RuneAnchorItem;
+import com.mathmod.program.PreparedWitnesses;
+import com.mathmod.runes.ProgramQuantities;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public final class ModItems {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MathMod.MOD_ID);
@@ -50,6 +57,11 @@ public final class ModItems {
             () -> new DescribedBlockItem(ModBlocks.WITNESS_PEDESTAL.get(), new Item.Properties())
     );
 
+    public static final DeferredItem<DescribedBlockItem> WITNESS_PRESS = ITEMS.register(
+            "witness_press",
+            () -> new DescribedBlockItem(ModBlocks.WITNESS_PRESS.get(), new Item.Properties())
+    );
+
     public static final DeferredItem<FieldManuscriptItem> FIELD_MANUSCRIPT = ITEMS.register(
             "field_manuscript",
             () -> new FieldManuscriptItem(new Item.Properties()
@@ -75,7 +87,18 @@ public final class ModItems {
     public static final DeferredItem<Item> AXIOMATIC_INK = reagent("axiomatic_ink");
     public static final DeferredItem<Item> RECURSIVE_SEAL = reagent("recursive_seal");
 
+    /** What the Witness Press makes, by quantity, in presentation order. */
+    public static final Map<String, DeferredItem<PreparedWitnessItem>> PREPARED_WITNESSES = preparedWitnesses();
+
     private ModItems() {
+    }
+
+    private static Map<String, DeferredItem<PreparedWitnessItem>> preparedWitnesses() {
+        Map<String, DeferredItem<PreparedWitnessItem>> witnesses = new LinkedHashMap<>();
+        ProgramQuantities.canonicalIds().forEach(quantity ->
+                witnesses.put(quantity, ITEMS.register(
+                        PreparedWitnesses.id(quantity), () -> new PreparedWitnessItem(new Item.Properties()))));
+        return Collections.unmodifiableMap(witnesses);
     }
 
     private static DeferredItem<Item> reagent(String id) {

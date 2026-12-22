@@ -1,6 +1,7 @@
 package com.mathmod.kubejs;
 
 import com.mathmod.program.AnchorPresetConfig;
+import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.knowledge.DiscoveryDefinition;
 import com.mathmod.knowledge.EpiphanyDefinition;
 import com.mathmod.knowledge.KnowledgeAliases;
@@ -9,6 +10,7 @@ import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.MaterialRequirement;
+import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RunePurity;
 import com.mathmod.runes.RuneRegistry;
@@ -279,6 +281,11 @@ public final class KubeJsRuneRegistrationApi {
                 .withAttribute("precision", 2)
                 .withAttribute("spatial", 4)
                 .withAttribute("stability", 4));
+
+        for (String quantity : ProgramQuantities.canonicalIds()) {
+            String id = PreparedWitnesses.id(quantity);
+            put(registerMaterial(id, "mathmod:" + id, 0, 1).withAttribute(quantity, 1));
+        }
     }
 
     private RuneMaterialDefinition registerMaterial(String id, String itemOrTag, int budgetBonus, int tier) {

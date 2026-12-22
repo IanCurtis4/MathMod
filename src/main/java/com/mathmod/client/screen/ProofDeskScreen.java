@@ -106,8 +106,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     /** What the held talisman and the inventory say about the current formula. */
     private record Snapshot(ProgramGraph inscribed, boolean current, ProgramCostPlan plan, Map<String, Integer> held,
-                            int remainder, boolean cisternNear) {
-        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of(), 0, false);
+                            int remainder, boolean cisternNear, boolean prepareAgain) {
+        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of(), 0, false, false);
 
         private boolean prepared() {
             return current && plan != null && plan.success();
@@ -290,20 +290,22 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         ItemStack stack = heldStack();
         ProgramGraph inscribed = ProgramStorage.get(stack).orElse(null);
         if (graph == null) {
-            return new Snapshot(inscribed, false, null, Map.of(), 0, false);
+            return new Snapshot(inscribed, false, null, Map.of(), 0, false, false);
         }
         // The factored theorem is stored as its lowered graph, next to its own source.
         boolean factored = spell.preset() != null && spell.preset().id().equals("mathmod:factored_leap")
                 && stack.has(ModDataComponents.PROGRAM_SCOPED_SOURCE.get());
         boolean current = graph.equals(inscribed) || factored;
         ProgramCostPlan plan = PlayerProgramCosts.planFor(minecraft.player, graph,
-                current ? ProgramResources.get(stack) : ProgramResources.recommendedFor(graph));
+                current ? ProgramResources.get(stack) : PlayerProgramCosts.recommendedFor(minecraft.player, graph));
         Map<String, Integer> held = new LinkedHashMap<>();
         neededItems(plan).keySet().forEach(selector -> held.put(selector, countHeld(selector) + onPedestals(plan, selector)));
         int remainder = CastRemainder.units(plan);
         boolean cisternNear = remainder > 0 && RemainderCisternBlockEntity.nearest(
                 minecraft.level, minecraft.player.blockPosition(), null, cistern -> true).isPresent();
-        return new Snapshot(inscribed, current, plan, held, remainder, cisternNear);
+        boolean prepareAgain = current
+                && PlayerProgramCosts.canPrepareAgain(minecraft.player, graph, ProgramResources.get(stack));
+        return new Snapshot(inscribed, current, plan, held, remainder, cisternNear, prepareAgain);
     }
 
     private static Map<String, Integer> neededItems(ProgramCostPlan plan) {
@@ -728,6 +730,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         Component label = Component.translatable(KEY + "prepare");
         if (!snapshot.current()) {
             return new Action(label, Component.translatable(KEY + "prepare.first"), false, false);
+        }
+        if (snapshot.prepareAgain()) {
+            return new Action(label, Component.translatable(
+                    KEY + (snapshot.plan().success() ? "prepare.again" : "prepare.hint")), true, false);
         }
         if (snapshot.plan().success()) {
             return new Action(label, Component.translatable(KEY + "prepare.done"), false, true);

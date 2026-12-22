@@ -28,6 +28,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.GNOMON.get());
                         output.accept(ModItems.REMAINDER_CISTERN.get());
                         output.accept(ModItems.WITNESS_PEDESTAL.get());
+                        output.accept(ModItems.WITNESS_PRESS.get());
                         for (var discovery : com.mathmod.knowledge.KnowledgeDefinitions.discoveries()) {
                             ItemStack manuscript = new ItemStack(ModItems.FIELD_MANUSCRIPT.get());
                             manuscript.set(
@@ -46,6 +47,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HOMUNCULAR_MATRIX.get());
                         output.accept(ModItems.AXIOMATIC_INK.get());
                         output.accept(ModItems.RECURSIVE_SEAL.get());
+                        ModItems.PREPARED_WITNESSES.values().forEach(witness -> output.accept(witness.get()));
                     })
                     .build()
     );

@@ -7,6 +7,7 @@ import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.program.CustomSpellAction;
 import com.mathmod.program.CustomSpellInvocation;
 import com.mathmod.program.CustomSpellWorkspace;
+import com.mathmod.program.PlayerProgramCosts;
 import com.mathmod.program.ProgramNames;
 import com.mathmod.program.ProgramPresets;
 import com.mathmod.program.ProgramResources;
@@ -222,7 +223,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             if (inscribed.isEmpty()) {
                 return false;
             }
-            ProgramResources.set(stack, ProgramResources.recommendedFor(inscribed.get()));
+            ProgramResources.set(stack, PlayerProgramCosts.recommendedFor(player, inscribed.get()));
             invalidateProjection();
             syncHeldStack(player, stack);
             return true;
@@ -289,6 +290,10 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
 
     private void reportInscription(Player player, ItemStack stack, ProgramGraph graph, ValidationResult result) {
         if (result.valid()) {
+            // A preparation chosen by hand for this same proof stays as it was.
+            if (ProgramResources.get(stack).equals(ProgramResources.recommendedFor(graph))) {
+                ProgramResources.set(stack, PlayerProgramCosts.recommendedFor(player, graph));
+            }
             invalidateProjection();
             syncHeldStack(player, stack);
             player.displayClientMessage(Component.translatable(

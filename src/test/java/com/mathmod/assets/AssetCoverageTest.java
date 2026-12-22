@@ -4,10 +4,12 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.program.CustomInputSlot;
 import com.mathmod.program.CustomSpellAction;
+import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.program.ProgramAttributes;
 import com.mathmod.program.ProgramPresets;
 import com.mathmod.kubejs.KubeJsRuneRegistrationApi;
 import com.mathmod.runes.BuiltInRunes;
+import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
@@ -50,6 +52,10 @@ class AssetCoverageTest {
         )) {
             assertTexture16("textures/item/" + reagent + ".png");
             assertModelDoesNotUseMinecraftTexture("models/item/" + reagent + ".json");
+        }
+        for (String quantity : ProgramQuantities.canonicalIds()) {
+            assertTexture16("textures/item/" + PreparedWitnesses.id(quantity) + ".png");
+            assertModelDoesNotUseMinecraftTexture("models/item/" + PreparedWitnesses.id(quantity) + ".json");
         }
     }
 

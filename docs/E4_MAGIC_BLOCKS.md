@@ -37,6 +37,17 @@ O Resto é um número guardado na Cisterna. Não é item, então funis e canos d
 - **Comparador:** lê a força do campo, de 0 a 15.
 - **Mão vazia:** mostra o ritmo, a próxima unidade e se achou uma Cisterna.
 
+## Prensa de testemunhos (`mathmod:witness_press`)
+
+- **Receita:** ferro, pistão e ferro em cima; giz rúnico no meio; 3 ardósias profundas brutas embaixo.
+- **Uso:** clicar com um item prensa uma unidade. Segurar o botão prensa a pilha. O que não cabe no inventário cai no chão.
+- **O que sai:** um testemunho pronto por ponto de atributo do item. Uma ametista vira 2 de energia, 1 de precisão e 1 de estabilidade. O valor total é o mesmo, e a Prensa não cobra nada.
+- **O que ela recusa:** catalisadores, testemunhos já prontos e materiais de packs com um atributo fora das 8 grandezas, que perderiam parte do valor.
+- **Testemunho pronto:** 8 itens, `mathmod:<grandeza>_witness`. Cada um paga 1 ponto, é gasto no lançamento, conta como Tier I e não aumenta o orçamento de runas. Por isso as provas maiores ainda pedem alguns materiais inteiros.
+- **Preparar:** cada item que a receita gastaria é trocado, inteiro ou nada, pelos testemunhos que pagam o mesmo pedido sem sobra. Catalisadores e o que o tier ou o orçamento exigem ficam. Só entram testemunhos que o jogador carrega. Sem eles, as receitas das 34 provas não mudam.
+- **Quando acabam:** a preparação guardada no talismã continua pedindo testemunhos. **Preparar** acende de novo e volta para os itens comuns.
+- **Troca:** quem paga com testemunhos não deixa sobra, então não ganha Resto. Quem paga com o item inteiro perde metade da sobra, mas a outra metade vira Resto.
+
 ## Cisterna do Resto (`mathmod:remainder_cistern`)
 
 - **Receita:** cobre, vidro e cobre em cima; vidro, giz rúnico e vidro no meio; 3 ardósias profundas brutas embaixo.
@@ -97,6 +108,6 @@ Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com
 ## Falta na E4
 
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
-- Prensa de Testemunhas (E4.6) e itens novos no aldeão matemágico (E4.8).
+- Itens novos no aldeão matemágico (E4.8).
 - Ritmo, capacidade e preço em arquivo de dados. A W0 pede o ritmo como dado; por enquanto são números no código.
 - Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto de Resto.

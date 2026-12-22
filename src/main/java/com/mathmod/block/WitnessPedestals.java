@@ -3,7 +3,6 @@ package com.mathmod.block;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.kubejs.RuneMaterialDefinition;
-import com.mathmod.program.ItemSelectors;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -40,9 +39,7 @@ public final class WitnessPedestals {
 
     /** The catalyst this item is, if a proof keeps it instead of spending it. */
     public static Optional<RuneMaterialDefinition> catalyst(ItemStack stack) {
-        return stack.isEmpty() ? Optional.empty() : ProgramResources.materials().stream()
-                .filter(material -> !material.consumed() && matches(stack, material.itemOrTag()))
-                .findFirst();
+        return ProgramResources.materialsMatching(stack).stream().filter(material -> !material.consumed()).findFirst();
     }
 
     /** Units on the pedestals that serve this caster, by material id. */
@@ -109,14 +106,6 @@ public final class WitnessPedestals {
         return Math.abs(pos.getX() - center.getX()) <= reach
                 && Math.abs(pos.getY() - center.getY()) <= reach
                 && Math.abs(pos.getZ() - center.getZ()) <= reach;
-    }
-
-    private static boolean matches(ItemStack stack, String selector) {
-        try {
-            return ItemSelectors.matches(stack, selector);
-        } catch (IllegalArgumentException ignored) {
-            return false;
-        }
     }
 
     /** A worn out unit held back until the cast ends. */

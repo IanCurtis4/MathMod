@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
@@ -50,6 +51,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
@@ -300,6 +302,19 @@ public final class VisualCheckHarness {
             hoverDesk(minecraft, 207, -46);
             shot("desk-remainder-stored-" + size[0]);
             cistern(minecraft, false);
+            // Inscribed without witnesses; once they are at hand, Prepare puts them in place of the iron.
+            pressWidget(minecraft, "screen.mathmod.proof_desk.inscribe");
+            server(minecraft, player -> {
+                player.getInventory().add(new ItemStack(Items.IRON_INGOT));
+                player.getInventory().add(new ItemStack(ModItems.PREPARED_WITNESSES.get("energy").get(), 8));
+                player.inventoryMenu.broadcastChanges();
+            });
+            run(20, () -> hoverWidget(minecraft, "screen.mathmod.proof_desk.prepare"));
+            shot("desk-press-again-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.proof_desk.prepare");
+            run(20, () -> { });
+            hoverDesk(minecraft, 90, -46);
+            shot("desk-press-recipe-" + size[0]);
             run(8, () -> moveCursor(minecraft, 1.0D, 1.0D));
             run(8, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
             shot("desk-new-1-" + size[0]);
@@ -436,7 +451,7 @@ public final class VisualCheckHarness {
                 "basics/world_anchors", new int[]{6},
                 "environment/local_constants", new int[]{0, 2, 4},
                 "environment/remainder", new int[]{0, 2, 4, 6},
-                "lore/witnesses", new int[]{0, 2},
+                "lore/witnesses", new int[]{0, 2, 4},
                 "programming/alchemical_effects", new int[]{12, 16},
                 "programming/budget", new int[]{0},
                 "programming/kubejs", new int[]{0},
@@ -534,6 +549,22 @@ public final class VisualCheckHarness {
         pedestal(minecraft, STAGE.offset(-1, 0, 3), ItemStack.EMPTY);
         use(minecraft, STAGE.offset(-1, 0, 3));
         shot("world-pedestals");
+        // The Witness Press, beside one with its plate down, and what it says.
+        BlockPos press = STAGE.offset(0, 0, 3);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(press, ModBlocks.WITNESS_PRESS.get().defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(press.west(), ModBlocks.WITNESS_PRESS.get().defaultBlockState()
+                    .setValue(HorizontalDirectionalBlock.FACING, Direction.WEST)
+                    .setValue(WitnessPressBlock.PRESSING, true));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(1.6D, 200.0D, 1.0D), 28.0F, 30.0F);
+            useItem(minecraft, press, new ItemStack(Items.AMETHYST_SHARD, 8));
+            shot("world-press-" + size[0]);
+            useItem(minecraft, press, new ItemStack(Items.QUARTZ));
+            shot("world-press-catalyst-" + size[0]);
+        }
     }
 
     private static void items(Minecraft minecraft) {
@@ -544,9 +575,13 @@ public final class VisualCheckHarness {
             ItemStack[] stacks = {new ItemStack(ModItems.GNOMON.get()), new ItemStack(ModItems.REMAINDER_CISTERN.get()),
                     new ItemStack(ModItems.RUNE_ANCHOR.get()), new ItemStack(ModItems.CHALK.get()),
                     new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()), new ItemStack(ModItems.DEMONSTRATION_TABLE.get()),
-                    new ItemStack(ModItems.WITNESS_PEDESTAL.get())};
+                    new ItemStack(ModItems.WITNESS_PEDESTAL.get()), new ItemStack(ModItems.WITNESS_PRESS.get())};
             for (int i = 0; i < stacks.length; i++) {
                 player.getInventory().setItem(i, stacks[i]);
+            }
+            int slot = 9;
+            for (var witness : ModItems.PREPARED_WITNESSES.values()) {
+                player.getInventory().setItem(slot++, new ItemStack(witness.get(), 12));
             }
         });
         run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
@@ -559,6 +594,16 @@ public final class VisualCheckHarness {
             });
             shot("items-tooltip-" + (slot == 0 ? "gnomon" : "cistern"));
         }
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 93);
+        });
+        shot("items-tooltip-witness");
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * 7, screen.getGuiTop() + 151);
+        });
+        shot("items-tooltip-press");
         close(minecraft);
         server(minecraft, player -> {
             player.getInventory().clearContent();
@@ -671,6 +716,18 @@ public final class VisualCheckHarness {
         run(20, () -> { });
     }
 
+    /** Uses an item on a block the way the game does: the held item first, then the block itself. */
+    private static void useItem(Minecraft minecraft, BlockPos pos, ItemStack stack) {
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
+            var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
+            var state = player.serverLevel().getBlockState(pos);
+            if (!state.useItemOn(player.getMainHandItem(), player.serverLevel(), player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
+                state.useWithoutItem(player.serverLevel(), player, hit);
+            }
+        });
+    }
+
     /** Puts a Cistern within reach of the player at the desk, or takes it away. */
     private static void cistern(Minecraft minecraft, boolean present) {
         server(minecraft, player -> player.serverLevel().setBlockAndUpdate(STAGE.offset(2, 0, 2),
@@ -722,7 +779,7 @@ public final class VisualCheckHarness {
     private static boolean takeShot(String name) {
         if (waited == 1) {
             if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-pedestal-")
-                    && !name.startsWith("desk-remainder-")
+                    && !name.startsWith("desk-remainder-") && !name.startsWith("desk-press-")
                     && !name.startsWith("desk-in-hand-")) {
                 moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
             }

@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.ProgramQuantities;
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -141,6 +142,36 @@ public final class PlayerProgramCosts {
                 creative,
                 modifiers
         );
+    }
+
+    /** The preparation for this player: prepared witnesses in the inventory pay first. */
+    public static List<ResourceSelection> recommendedFor(Player player, ProgramGraph graph) {
+        Map<String, Integer> prepared = new LinkedHashMap<>();
+        for (String quantity : ProgramQuantities.canonicalIds()) {
+            prepared.put(quantity, countMatching(player.getInventory(), "mathmod:" + PreparedWitnesses.id(quantity)));
+        }
+        return ProgramResources.recommendedFor(graph, prepared);
+    }
+
+    /**
+     * Whether preparing again would help: the witnesses at hand can pay instead of the materials
+     * chosen before, or the chosen ones ran out and another preparation is possible.
+     */
+    public static boolean canPrepareAgain(Player player, ProgramGraph graph, List<ResourceSelection> selections) {
+        List<ResourceSelection> fresh = recommendedFor(player, graph);
+        if (fresh.equals(selections)) {
+            return false;
+        }
+        boolean freshPays = planFor(player, graph, fresh).success();
+        return planFor(player, graph, selections).success()
+                ? freshPays && usesPrepared(fresh)
+                : freshPays || usesPrepared(selections);
+    }
+
+    private static boolean usesPrepared(List<ResourceSelection> selections) {
+        return selections.stream()
+                .flatMap(selection -> ProgramResources.material(selection.materialId()).stream())
+                .anyMatch(PreparedWitnesses::isPrepared);
     }
 
     private static int countMatching(Inventory inventory, String selector) {

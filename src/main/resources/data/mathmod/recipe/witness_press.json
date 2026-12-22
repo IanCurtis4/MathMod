@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IPI",
+    " C ",
+    "DDD"
+  ],
+  "key": {
+    "C": {
+      "item": "mathmod:chalk"
+    },
+    "D": {
+      "item": "minecraft:cobbled_deepslate"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    }
+  },
+  "result": {
+    "id": "mathmod:witness_press",
+    "count": 1
+  }
+}
