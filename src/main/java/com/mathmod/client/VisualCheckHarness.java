@@ -278,6 +278,15 @@ public final class VisualCheckHarness {
                 minecraft.screen.mouseScrolled(next.getX() - 30, next.getY() + 4, 0.0D, -1.0D);
             });
             shot("desk-mouse-wheel-" + size[0]);
+            // At a table: what the table says, and the ledger lines behind a cost and behind the runes.
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:lift"));
+            hoverDesk(minecraft, 14, 13);
+            shot("desk-table-hint-" + size[0]);
+            hoverDesk(minecraft, 20, -46);
+            shot("desk-table-cost-" + size[0]);
+            hoverDesk(minecraft, -25, -87);
+            shot("desk-table-runes-" + size[0]);
+            run(8, () -> moveCursor(minecraft, 1.0D, 1.0D));
             run(8, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
             shot("desk-new-1-" + size[0]);
             pressWidget(minecraft, "screen.mathmod.proof_desk.effect.heal");
@@ -298,10 +307,29 @@ public final class VisualCheckHarness {
             STEPS.add(() -> minecraft.screen == null && waited > 4);
             shot("desk-hop-cast-" + size[0]);
             run(60, () -> { });
+            // Without a table: higher tiers are marked and explain where they are inscribed.
+            openDesk(minecraft, false);
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:lift"));
+            hoverDesk(minecraft, 45, -14);
+            shot("desk-in-hand-" + size[0]);
+            close(minecraft);
         }
     }
 
+    /** Hovers a point of the desk, from its left and top edges, or from the right and bottom ones when negative. */
+    private static void hoverDesk(Minecraft minecraft, int x, int y) {
+        run(8, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + (x < 0 ? screen.getXSize() + x : x),
+                    screen.getGuiTop() + (y < 0 ? screen.getYSize() + y : y));
+        });
+    }
+
     private static void openDesk(Minecraft minecraft) {
+        openDesk(minecraft, true);
+    }
+
+    private static void openDesk(Minecraft minecraft, boolean atTable) {
         server(minecraft, player -> {
             player.getInventory().clearContent();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
@@ -309,7 +337,9 @@ public final class VisualCheckHarness {
                 player.getInventory().add(new ItemStack(item, 6));
             }
             player.inventoryMenu.broadcastChanges();
-            ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND);
+            BlockPos table = STAGE.offset(-2, 0, 0);
+            player.serverLevel().setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+            ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND, atTable ? table : null);
         });
         STEPS.add(() -> minecraft.screen instanceof ProofDeskScreen && waited > 12);
     }
@@ -463,6 +493,14 @@ public final class VisualCheckHarness {
             server(minecraft, player -> ((RemainderCisternBlockEntity) player.serverLevel()
                     .getBlockEntity(STAGE.offset(0, 0, 6))).take(32));
         }
+        // The Demonstration Table, used without a talisman.
+        resize(minecraft, SIZES[0]);
+        BlockPos table = STAGE.offset(0, 0, 3);
+        server(minecraft, player -> player.serverLevel().setBlockAndUpdate(
+                table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState()));
+        stand(minecraft, new Vec3(1.6D, 201.0D, 1.0D), 28.0F, 45.0F);
+        use(minecraft, table);
+        shot("world-table");
     }
 
     private static void items(Minecraft minecraft) {
@@ -472,7 +510,7 @@ public final class VisualCheckHarness {
             player.getInventory().clearContent();
             ItemStack[] stacks = {new ItemStack(ModItems.GNOMON.get()), new ItemStack(ModItems.REMAINDER_CISTERN.get()),
                     new ItemStack(ModItems.RUNE_ANCHOR.get()), new ItemStack(ModItems.CHALK.get()),
-                    new ItemStack(ModItems.PROGRAMMED_TALISMAN.get())};
+                    new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()), new ItemStack(ModItems.DEMONSTRATION_TABLE.get())};
             for (int i = 0; i < stacks.length; i++) {
                 player.getInventory().setItem(i, stacks[i]);
             }
@@ -632,7 +670,7 @@ public final class VisualCheckHarness {
 
     private static boolean takeShot(String name) {
         if (waited == 1) {
-            if (!name.contains("tooltip")) {
+            if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-in-hand-")) {
                 moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
             }
             return false;

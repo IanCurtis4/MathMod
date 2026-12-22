@@ -1014,5 +1014,15 @@
   "screen.mathmod.proof_desk.named.push": "Push",
   "screen.mathmod.proof_desk.named.blink": "Teleport",
   "screen.mathmod.proof_desk.named.mark": "Mark",
-  "screen.mathmod.proof_desk.named.heal": "Healing"
+  "screen.mathmod.proof_desk.named.heal": "Healing",
+  "block.mathmod.demonstration_table.tooltip": "Use it with a talisman to inscribe proofs of every tier.",
+  "block.mathmod.demonstration_table.needs_talisman": "Hold a Programmed Talisman to use the table.",
+  "block.mathmod.demonstration_table.required": "%s: this proof can only be inscribed at a Demonstration Table.",
+  "screen.mathmod.rune_programmer.table_hint": "Proofs above Tier I are inscribed at a Demonstration Table.",
+  "screen.mathmod.proof_desk.inscribe.table": "Needs a table",
+  "screen.mathmod.proof_desk.table_hint": "Demonstration Table. Inscribes proofs up to %s. Hover a cost to see what asks for it.",
+  "screen.mathmod.proof_desk.between_turns": "from %s to %s turn",
+  "screen.mathmod.proof_desk.origin": "%s (%s)",
+  "screen.mathmod.proof_desk.origin_more": "and %s more",
+  "mathmod.number.decimal": "%s.%s"
 }

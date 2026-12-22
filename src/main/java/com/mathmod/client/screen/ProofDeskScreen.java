@@ -10,6 +10,9 @@ import com.mathmod.knowledge.KnowledgeRequirement;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.network.InscribeFormulaPayload;
 import com.mathmod.network.OpenProgrammerHelpPayload;
+import com.mathmod.program.CostLedger;
+import com.mathmod.program.CostLedgerLine;
+import com.mathmod.program.CostLedgerModifier;
 import com.mathmod.program.ItemSelectors;
 import com.mathmod.program.PlayerProgramCosts;
 import com.mathmod.program.ProgramCostLine;
@@ -19,9 +22,11 @@ import com.mathmod.program.ProgramNameComponents;
 import com.mathmod.program.ProgramPresets;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
+import com.mathmod.program.ProgramTiers;
 import com.mathmod.program.ProofFormula;
 import com.mathmod.program.TalismanPreset;
 import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -48,10 +53,13 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * The Proof Desk: one screen where a spell is a horizontal formula made of icons and own glyphs,
@@ -63,9 +71,12 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     private static final String KEY = "screen.mathmod.proof_desk.";
     private static final int SLOT = 20;
     private static final int REFRESH_TICKS = 5;
+    private static final int MAX_ORIGINS = 8;
 
     private ProofDeskLayout desk = ProofDeskLayout.forViewport(512, 400, false);
     private final List<Spell> spells = new ArrayList<>();
+    /** Theorems that cannot be inscribed from here because they need a Demonstration Table. */
+    private final Set<TalismanPreset> tableOnly = new HashSet<>();
     private Spell spell;
     private int stripOffset;
 
@@ -78,6 +89,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     private ProgramGraph graph;
     private Snapshot snapshot = Snapshot.EMPTY;
     private FormulaLayout drawing;
+    private int meterWidth;
     private List<FormattedCharSequence> reading = List.of();
     private int panX;
     private boolean panning;
@@ -135,7 +147,12 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         Optional<ProgramGraph> inscribed = ProgramStorage.get(heldStack());
         inscribed.ifPresent(ignored -> spells.add(new Spell(Spell.Kind.INSCRIBED, null)));
         spells.add(new Spell(Spell.Kind.NEW, null));
-        ProgramPresets.talismanPresets().forEach(preset -> spells.add(new Spell(Spell.Kind.THEOREM, preset)));
+        ProgramPresets.talismanPresets().forEach(preset -> {
+            spells.add(new Spell(Spell.Kind.THEOREM, preset));
+            if (!menu.canInscribe(preset.graph())) {
+                tableOnly.add(preset);
+            }
+        });
         select(inscribed.isPresent() ? spells.get(0) : spells.get(1 + theoremIndex("mathmod:hop")));
     }
 
@@ -622,9 +639,19 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     }
 
     /** A number as the player reads it: turns for an angle, blocks, health points or plain speed. */
+    private Component between() {
+        return formula.argument() == ProofFormula.Argument.UP_AREA
+                ? Component.translatable(KEY + "between_turns", turn(range().min()), turn(range().max()))
+                : Component.translatable(KEY + "between", shown(range().min()), shown(range().max()));
+    }
+
+    private static String turn(double value) {
+        return List.of("0", "1/8", "1/4", "3/8", "1/2").get((int) value);
+    }
+
     private Component shown(double value) {
         if (formula.argument() == ProofFormula.Argument.UP_AREA) {
-            return Component.translatable(KEY + "turn", List.of("0", "1/8", "1/4", "3/8", "1/2").get((int) value));
+            return Component.translatable(KEY + "turn", turn(value));
         }
         return Component.literal(localized(FormulaComposer.number(value)));
     }
@@ -671,6 +698,11 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         if (study.isPresent()) {
             return new Action(Component.translatable(KEY + "inscribe.locked"),
                     Component.translatable("knowledge.mathmod.construction.locked", studyName(study.get())), false, false);
+        }
+        if (!menu.canInscribe(graph)) {
+            return new Action(Component.translatable(KEY + "inscribe.table"),
+                    Component.translatable("block.mathmod.demonstration_table.required",
+                            Component.translatable(ProgramTiers.requiredTier(graph).translationKey())), false, false);
         }
         if (snapshot.plan() != null && snapshot.plan().missingBudget()) {
             return new Action(Component.translatable(KEY + "inscribe.too_many"),
@@ -863,7 +895,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     private void renderTitle(GuiGraphics graphics) {
         Rect area = desk.title();
         int x = leftPos + area.x();
-        graphics.renderItem(heldStack(), x + 1, topPos + area.y());
+        graphics.renderItem(menu.atTable() ? table() : heldStack(), x + 1, topPos + area.y());
         int limit = children().stream().filter(MathButton.class::isInstance).map(MathButton.class::cast)
                 .filter(button -> button.getY() == topPos + area.y()).mapToInt(AbstractWidget::getX).min().orElse(x + area.width());
         MutableComponent name = Component.empty().append(spellName(spell));
@@ -871,6 +903,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
             name = Component.translatable(KEY + "changed", name);
         }
         drawClipped(graphics, name, x + 21, topPos + area.y() + 5, limit - x - 25, MathGuiTheme.IVORY);
+    }
+
+    private static ItemStack table() {
+        return new ItemStack(ModItems.DEMONSTRATION_TABLE.get());
     }
 
     private void renderBoard(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -1053,6 +1089,12 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 blit(graphics, theoremIcon(entry.preset()), x, y, 16, 16);
                 if (locked(entry.preset())) {
                     graphics.fill(x - 1, y - 1, x + 17, y + 17, MathGuiTheme.LOCKED_VEIL);
+                } else if (tableOnly.contains(entry.preset())) {
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(x + 9, y + 9, 0.0F);
+                    graphics.pose().scale(0.5F, 0.5F, 1.0F);
+                    graphics.renderItem(table(), 0, 0);
+                    graphics.pose().popPose();
                 }
             }
         }
@@ -1079,7 +1121,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         int y = topPos + area.y();
         MathGuiTheme.fillChamfered(graphics, x, y, area.width(), area.height(), MathGuiTheme.SURFACE_ROW);
         MathGuiTheme.outlineChamfered(graphics, x, y, area.width(), area.height(), MathGuiTheme.TEAL);
-        int meterWidth = renderMeter(graphics, x + area.width() - 6, y + 3);
+        meterWidth = renderMeter(graphics, x + area.width() - 6, y + 3);
         if (graph != null && formula == null) {
             List<FormattedCharSequence> lines = font.split(
                     Component.translatable(KEY + "read_only"), area.width() - 12 - meterWidth);
@@ -1091,7 +1133,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         drawClipped(graphics, slotTitle(selected), x + 6, y + 3, area.width() - 12 - meterWidth, MathGuiTheme.TEAL);
         if (stepping()) {
             graphics.drawCenteredString(font, shown(value()), x + 68, y + 18, MathGuiTheme.IVORY);
-            drawClipped(graphics, Component.translatable(KEY + "between", shown(range().min()), shown(range().max())),
+            drawClipped(graphics, between(),
                     x + 138, y + 18, area.width() - 144, MathGuiTheme.MUTED);
         }
     }
@@ -1235,7 +1277,20 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                         if (slot.item()) {
                             lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + (consumed(slot.source()) ? "spent" : "kept"))));
                         }
+                        String source = slot.item() ? "item:" + slot.source() : slot.source();
+                        lines.addAll(origins(line -> line.source().equals(source)));
                     });
+        } else if (over(desk.tray(), mouseX, mouseY) && mouseY < topPos + desk.tray().y() + 13
+                && mouseX >= leftPos + desk.tray().right() - meterWidth) {
+            if (menu.atTable() && snapshot.plan() != null) {
+                lines.add(Component.translatable(KEY + "runes",
+                        snapshot.plan().budgetUsed(), snapshot.plan().effectiveBudgetLimit()));
+            }
+            lines.addAll(origins(line -> line.origin().equals(CostLedgerLine.RUNE_BUDGET)));
+        } else if (menu.atTable() && over(desk.title(), mouseX, mouseY) && mouseX < leftPos + desk.title().x() + 18) {
+            graphics.renderTooltip(font, font.split(Component.translatable(KEY + "table_hint",
+                    Component.translatable(menu.inscriptionTier().translationKey())), 200), mouseX, mouseY);
+            return;
         }
         if (!lines.isEmpty()) {
             graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
@@ -1244,6 +1299,31 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     private boolean consumed(String selector) {
         return snapshot.plan().lines().stream().anyMatch(line -> line.selector().equals(selector) && line.consumed());
+    }
+
+    /** At a Demonstration Table: the Cost Ledger lines behind one demand, the largest first. */
+    private List<Component> origins(Predicate<CostLedgerLine> wanted) {
+        if (!menu.atTable() || snapshot.plan() == null) {
+            return List.of();
+        }
+        CostLedger ledger = CostLedger.of(graph, MathModRuneBootstrap.registry(), snapshot.plan().modifiers());
+        Map<Component, Integer> amounts = new LinkedHashMap<>();
+        ledger.lines().stream().filter(wanted).forEach(line -> amounts.merge(Component.translatable(KEY + "origin",
+                ProgramMessageComponents.rune(line.runeId()),
+                Component.translatable("screen.mathmod.talisman_resources.ledger.origin." + line.origin())), line.amount(), Integer::sum));
+        List<Component> lines = new ArrayList<>();
+        amounts.entrySet().stream().sorted(Map.Entry.<Component, Integer>comparingByValue().reversed()).limit(MAX_ORIGINS)
+                .forEach(entry -> lines.add(MathGuiTheme.tooltipSecondary(
+                        Component.literal("+" + entry.getValue() + " ").append(entry.getKey()))));
+        if (amounts.size() > MAX_ORIGINS) {
+            lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "origin_more", amounts.size() - MAX_ORIGINS)));
+        }
+        boolean attributes = ledger.lines().stream().anyMatch(line -> wanted.test(line) && !line.isItem()
+                && !line.origin().equals(CostLedgerLine.RUNE_BUDGET));
+        ledger.modifiers().stream().filter(modifier -> attributes && modifier.source().equals(CostLedgerModifier.PARSIMONY))
+                .forEach(modifier -> lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(
+                        "screen.mathmod.talisman_resources.ledger.modifier.parsimony", Math.round(modifier.value() * 100.0D)))));
+        return lines;
     }
 
     private static Component costName(String source) {

@@ -8,7 +8,6 @@ import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RuneAnchorItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.BlockItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -31,9 +30,9 @@ public final class ModItems {
             () -> new RuneAnchorItem(ModBlocks.RUNE_ANCHOR.get(), new Item.Properties())
     );
 
-    public static final DeferredItem<BlockItem> DEMONSTRATION_TABLE = ITEMS.register(
+    public static final DeferredItem<DescribedBlockItem> DEMONSTRATION_TABLE = ITEMS.register(
             "demonstration_table",
-            () -> new BlockItem(ModBlocks.DEMONSTRATION_TABLE.get(), new Item.Properties())
+            () -> new DescribedBlockItem(ModBlocks.DEMONSTRATION_TABLE.get(), new Item.Properties())
     );
 
     public static final DeferredItem<DescribedBlockItem> GNOMON = ITEMS.register(

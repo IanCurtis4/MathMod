@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Sim. Use um Talismã programável vazio, escolha Pulo, Dash ou Raio em Teoremas e pressione Inscrever.$(br2)O uso normal conjura a prova inscrita. Agache e use para abrir recursos; <- Prova volta ao programador."
+      "text": "Sim. Use um Talismã programável vazio, escolha Pulo na fila de magias e pressione Inscrever.$(br2)A fórmula mostra o que a magia faz; a linha de baixo, os itens que ela gasta. O uso normal conjura a prova inscrita. Agache e use para abrir Recursos."
     },
     {
       "type": "patchouli:text",
@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "O selo da prova",
-      "text": "O pequeno selo ao lado do título da prova informa seu estado atual. Passe o cursor para ver o diagnóstico exato.$(br2)O traço de demonstração em ciano significa demonstrada; pontos dourados indicam inscrição pendente; a soma coral pede testemunhos; o quadrado verde significa pronta para conjurar."
+      "text": "No Laboratório, o pequeno selo ao lado do título da prova informa seu estado atual. Passe o cursor para ver o diagnóstico exato.$(br2)O traço de demonstração em ciano significa demonstrada; pontos dourados indicam inscrição pendente; a soma coral pede testemunhos; o quadrado verde significa pronta para conjurar."
     },
     {
       "type": "patchouli:text",
@@ -39,6 +39,12 @@
       "recipe": "mathmod:programmed_talisman",
       "title": "Talismã programável",
       "text": "Ouro, papel, um fragmento de ametista e giz. Depois, consiga uma pena para o Pulo."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:demonstration_table",
+      "title": "Mesa de demonstração",
+      "text": "Na mão, o talismã só recebe provas de Tier I. Use-o nesta mesa para inscrever as demais e ver de onde vem cada custo."
     }
   ]
 }

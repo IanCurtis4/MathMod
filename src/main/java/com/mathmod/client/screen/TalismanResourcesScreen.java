@@ -550,7 +550,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             addOutstandingRequirements(lines, costPlan);
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.cooldown",
-                    com.mathmod.program.ProgramSaturationAnalyzer.format(CastCooldown.seconds(costPlan.budgetUsed()))
+                    ProgramMessageComponents.number(CastCooldown.seconds(costPlan.budgetUsed()))
             ), MUTED_COLOR);
             addCostChange(lines, com.mathmod.program.InscriptionCost.changeFor(stack, graph.orElseThrow()));
         } else {
@@ -714,11 +714,19 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             addWrapped(lines, Component.translatable("screen.mathmod.talisman_resources.none"), MUTED_COLOR);
             return;
         }
+        Map<String, Integer> totals = new java.util.LinkedHashMap<>();
+        costLines.stream().filter(ProgramCostLine::consumed)
+                .forEach(line -> totals.merge(line.selector(), line.quantity(), Integer::sum));
+        totals.forEach((selector, quantity) ->
+                addWrapped(lines, ProgramMessageComponents.selectors(Map.of(selector, quantity)), color));
         for (ProgramCostLine line : costLines) {
+            if (line.consumed()) {
+                continue;
+            }
             addWrapped(lines, ProgramMessageComponents.selectors(
                     Map.of(line.selector(), line.quantity())
             ), color);
-            if (!line.consumed() && !minecraft.player.getAbilities().instabuild) {
+            if (!minecraft.player.getAbilities().instabuild) {
                 addWrapped(lines, Component.translatable(
                         "screen.mathmod.talisman_resources.catalyst_wear",
                         minecraft.player.getData(ModAttachments.CATALYST_WEAR)

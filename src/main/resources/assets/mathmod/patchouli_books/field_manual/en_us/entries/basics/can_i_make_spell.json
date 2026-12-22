@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Yes. Use an empty Programmed Talisman, choose Hop, Dash, or Ray in Theorems, then Inscribe.$(br2)Normal use casts the inscribed proof. Sneak-use opens its resources; <- Proof returns to the programmer."
+      "text": "Yes. Use an empty Programmed Talisman, choose Hop in the row of spells, then Inscribe.$(br2)The formula shows what the spell does; the row below it, the items it spends. Normal use casts the inscribed proof. Sneak-use opens Resources."
     },
     {
       "type": "patchouli:text",
@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "The Proof Seal",
-      "text": "The small seal beside the proof title reports its current state. Hover it for the exact diagnosis.$(br2)A teal turnstile means demonstrated; gold dots mean inscription is pending; a coral sum means witnesses are missing; a green square means cast-ready."
+      "text": "In the Laboratory, the small seal beside the proof title reports its current state. Hover it for the exact diagnosis.$(br2)A teal turnstile means demonstrated; gold dots mean inscription is pending; a coral sum means witnesses are missing; a green square means cast-ready."
     },
     {
       "type": "patchouli:text",
@@ -39,6 +39,12 @@
       "recipe": "mathmod:programmed_talisman",
       "title": "Programmed Talisman",
       "text": "Gold, paper, an amethyst shard, and chalk. Then find a feather for Hop."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:demonstration_table",
+      "title": "Demonstration Table",
+      "text": "In hand, a talisman only takes Tier I proofs. Use it on this table to inscribe the others and to see where each cost comes from."
     }
   ]
 }

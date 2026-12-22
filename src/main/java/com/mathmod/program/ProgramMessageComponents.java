@@ -39,8 +39,8 @@ public final class ProgramMessageComponents {
             entries.append(Component.translatable(
                     "item.mathmod.programmed_talisman.saturation_entry",
                     saturationParameter(saturation.parameter()),
-                    ProgramSaturationAnalyzer.format(saturation.requested()),
-                    ProgramSaturationAnalyzer.format(saturation.applied())
+                    number(saturation.requested()),
+                    number(saturation.applied())
             ));
         }
         if (saturations.size() > shown) {
@@ -50,6 +50,13 @@ public final class ProgramMessageComponents {
             ));
         }
         return Component.translatable("item.mathmod.programmed_talisman.saturated", entries);
+    }
+
+    /** A number written with the reader's own decimal mark. */
+    public static Component number(double value) {
+        String[] parts = ProgramSaturationAnalyzer.format(value).split("\\.");
+        return parts.length == 1 ? Component.literal(parts[0])
+                : Component.translatable("mathmod.number.decimal", parts[0], parts[1]);
     }
 
     public static Component saturationParameter(String parameter) {
@@ -67,14 +74,14 @@ public final class ProgramMessageComponents {
     /** "Local constants (Nether): range x2", the same line for the status and the ledger. */
     public static Component dimensionRange(String dimensionId, double rangeScale) {
         return Component.translatable("screen.mathmod.dimension_constants.range",
-                dimension(dimensionId), ProgramSaturationAnalyzer.format(rangeScale));
+                dimension(dimensionId), number(rangeScale));
     }
 
     /** "Creature search: 8 written, 16 here (no extra cost)". */
     public static Component localReach(LocalReach reach) {
         return Component.translatable("screen.mathmod.dimension_constants.reach",
-                Component.translatable(reach.envelope().translationKey(), ProgramSaturationAnalyzer.format(reach.written())),
-                ProgramSaturationAnalyzer.format(reach.local()));
+                Component.translatable(reach.envelope().translationKey(), number(reach.written())),
+                number(reach.local()));
     }
 
     /** The limits the proof is subject to here, or empty when it uses none of them. */
@@ -85,7 +92,7 @@ public final class ProgramMessageComponents {
             if (!entries.getSiblings().isEmpty()) {
                 entries.append(", ");
             }
-            entries.append(Component.translatable(envelope.translationKey(), ProgramSaturationAnalyzer.format(limit)));
+            entries.append(Component.translatable(envelope.translationKey(), number(limit)));
         });
         return limits.isEmpty()
                 ? java.util.Optional.empty()

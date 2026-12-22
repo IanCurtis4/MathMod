@@ -6,22 +6,22 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Os Guardiões do Resto estudaram não apenas o que uma prova altera, mas o que sobrevive à sua execução. Seu trabalho recursivo tornou-se $(l)metamagia$(): magia cujo objeto é o custo da magia seguinte.$(br2)Ela ainda obedece a runas tipadas, testemunhas, planos e execução explícita."
+      "text": "Os Guardiões do Resto estudaram não apenas o que uma prova altera, mas o que sobrevive à sua execução. Seu trabalho recursivo tornou-se $(l)metamagia$(): magia cujo objeto é o custo da magia seguinte.$(br2)Ela ainda obedece a runas tipadas, testemunhos, planos e execução explícita."
     },
     {
       "type": "patchouli:text",
       "title": "Quatro tiers",
-      "text": "$(li)I: Fundamental$(li)II: Refinado$(li)III: Arcano$(li)IV: Metamágico$(br2)Uma prova herda o maior tier entre suas runas. Tier I é a base. Tiers superiores exigem uma testemunha material de tier igual ou maior."
+      "text": "$(li)I: Fundamental$(li)II: Refinado$(li)III: Arcano$(li)IV: Metamágico$(br2)Uma prova herda o maior tier entre suas runas. Tier I é a base. Tiers superiores exigem um testemunho material de tier igual ou maior."
     },
     {
       "type": "patchouli:text",
-      "title": "A testemunha trabalha",
+      "title": "O testemunho trabalha",
       "text": "Um item de tier alto não é uma chave decorativa. Ele deve contribuir com um atributo exigido, fornecer orçamento realmente necessário ou satisfazer um custo fixo.$(br2)A tela Recursos mostra os tiers exigido e contribuinte. Material irrelevante não destrava a prova."
     },
     {
       "type": "patchouli:text",
       "title": "Regra do retrato",
-      "text": "No início da conjuração, o servidor registra a metamagia ativa e constrói um único plano de custo imutável. Efeitos criados pela própria conjuração não reduzem seu preço.$(br2)O Axioma da Parcimônia paga suas testemunhas completas antes de ajudar a magia seguinte."
+      "text": "No início da conjuração, o servidor registra a metamagia ativa e constrói um único plano de custo imutável. Efeitos criados pela própria conjuração não reduzem seu preço.$(br2)O Axioma da Parcimônia paga seus testemunhos completos antes de ajudar a magia seguinte."
     },
     {
       "type": "patchouli:text",

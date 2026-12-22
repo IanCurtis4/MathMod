@@ -1,11 +1,11 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RuneAnchorBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
 import net.neoforged.bus.api.IEventBus;
@@ -23,9 +23,9 @@ public final class ModBlocks {
                     .noOcclusion())
     );
 
-    public static final DeferredBlock<Block> DEMONSTRATION_TABLE = BLOCKS.register(
+    public static final DeferredBlock<DemonstrationTableBlock> DEMONSTRATION_TABLE = BLOCKS.register(
             "demonstration_table",
-            () -> new Block(BlockBehaviour.Properties.of()
+            () -> new DemonstrationTableBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.WOOD)
                     .strength(2.5F)
                     .sound(SoundType.WOOD))

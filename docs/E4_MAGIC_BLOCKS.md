@@ -1,6 +1,21 @@
-# E4: blocos mágicos, primeira parte
+# E4: blocos mágicos
 
-Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seção 3. Esta parte fecha um ciclo inteiro na sobrevivência: o Gnômon gera Resto, a Cisterna guarda e a Âncora gasta.
+Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seções 1 e 3.
+
+## Mesa de demonstração (`mathmod:demonstration_table`)
+
+- **Usar com um talismã** em qualquer mão abre a Mesa de Prova, mesmo com uma prova já inscrita. Sem talismã, a mesa avisa o que falta.
+- **Tiers:** na mão, o talismã só recebe provas de Tier I. As demais são inscritas na mesa. O servidor confere em todos os caminhos: teorema pronto, fórmula da Mesa de Prova e Laboratório.
+- **O que não muda:** lançar continua livre em qualquer lugar, e talismãs já inscritos seguem valendo. A mesa não dispensa estudo nem itens.
+- **Livro-Razão:** na mesa, passar o mouse em um custo mostra quais runas pedem aquilo e por quê. O medidor de runas mostra o peso de cada uma.
+- **Alcance:** a tela fecha se a mesa for quebrada ou se o jogador se afastar.
+- **Nível da mesa:** `DemonstrationTableBlock.supportedTier` devolve Tier IV por enquanto. A E6 vai calculá-lo pelos blocos ao redor.
+
+Dos 34 teoremas, 11 são de Tier I: hop, dash, arc_leap, recoil, right_angle, planar_dash, oblique_leap, orthogonal_step, blink, ray_marker e factored_leap. Os outros 23 precisam da mesa.
+
+## Ciclo do Resto
+
+Esta parte fecha um ciclo inteiro na sobrevivência: o Gnômon gera Resto, a Cisterna guarda e a Âncora gasta.
 
 O Resto é um número guardado na Cisterna. Não é item, então funis e canos de itens não o movem.
 
@@ -57,7 +72,7 @@ Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com
 
 ## Falta na E4
 
-- Mesa de Demonstração funcional (E4.1) e Pedestal de Testemunha (E4.2).
+- Pedestal de Testemunha (E4.2).
 - Excedente de um cast virar Resto (E4.3).
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
 - Prensa de Testemunhas (E4.6) e itens novos no aldeão matemágico (E4.8).

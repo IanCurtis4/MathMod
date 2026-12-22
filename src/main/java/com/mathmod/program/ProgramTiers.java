@@ -5,6 +5,9 @@ import com.mathmod.runes.RuneTier;
 import com.mathmod.runes.RuneRegistry;
 
 public final class ProgramTiers {
+    /** The highest tier a talisman can receive away from a Demonstration Table. */
+    public static final RuneTier IN_HAND = RuneTier.FUNDAMENTAL;
+
     private ProgramTiers() {
     }
 

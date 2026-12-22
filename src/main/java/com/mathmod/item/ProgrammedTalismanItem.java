@@ -12,6 +12,7 @@ import com.mathmod.program.ScopedFunctionalProjectionService;
 import com.mathmod.program.ScopedFunctionalProjectionWireCodec;
 import com.mathmod.screen.RuneProgrammerMenu;
 import com.mathmod.screen.TalismanResourcesMenu;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -84,25 +86,36 @@ public class ProgrammedTalismanItem extends Item {
     }
 
     public static void openProgrammer(ServerPlayer serverPlayer, InteractionHand usedHand) {
+        openProgrammer(serverPlayer, usedHand, null);
+    }
+
+    /** @param table the Demonstration Table the player is using, or null when the talisman was used in hand */
+    public static void openProgrammer(ServerPlayer serverPlayer, InteractionHand usedHand, @Nullable BlockPos table) {
         ScopedFunctionalProjection projection = ScopedFunctionalProjectionService.openingSnapshot(serverPlayer, usedHand);
         serverPlayer.openMenu(
                 new SimpleMenuProvider(
                         (containerId, inventory, menuPlayer) ->
-                                new RuneProgrammerMenu(containerId, inventory, usedHand, projection),
+                                new RuneProgrammerMenu(containerId, inventory, usedHand, table, projection),
                         Component.translatable("screen.mathmod.rune_programmer")
                   ),
                   buffer -> {
                       buffer.writeEnum(usedHand);
+                      buffer.writeNullable(table, BlockPos.STREAM_CODEC);
                       ScopedFunctionalProjectionWireCodec.writeFailClosed(buffer, projection);
                   }
           );
     }
 
     public static void openResources(ServerPlayer serverPlayer, InteractionHand usedHand) {
+        openResources(serverPlayer, usedHand, null);
+    }
+
+    /** @param table where the way back to the Proof Desk leads, or null for the desk in hand */
+    public static void openResources(ServerPlayer serverPlayer, InteractionHand usedHand, @Nullable BlockPos table) {
         serverPlayer.openMenu(
                 new SimpleMenuProvider(
                         (containerId, inventory, menuPlayer) ->
-                                new TalismanResourcesMenu(containerId, inventory, usedHand),
+                                new TalismanResourcesMenu(containerId, inventory, usedHand, table),
                         Component.translatable("screen.mathmod.talisman_resources")
                 ),
                 buffer -> buffer.writeEnum(usedHand)

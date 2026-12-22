@@ -1,5 +1,6 @@
 package com.mathmod.screen;
 
+import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.knowledge.KnowledgePolicy;
 import com.mathmod.knowledge.KnowledgeService;
@@ -10,6 +11,7 @@ import com.mathmod.program.ProgramNames;
 import com.mathmod.program.ProgramPresets;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
+import com.mathmod.program.ProgramTiers;
 import com.mathmod.program.ProofFormula;
 import com.mathmod.program.ScopedFunctionalProjection;
 import com.mathmod.program.ScopedFunctionalProjectionWireCodec;
@@ -17,7 +19,9 @@ import com.mathmod.program.ScopedFunctionalInscriptionEntryPoint;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.RuneTier;
 import com.mathmod.runes.ValidationResult;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -27,6 +31,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 
 public class RuneProgrammerMenu extends AbstractContainerMenu {
     public static final int SAVE_HOP_BUTTON = ProgramPresets.HOP_PRESET_ID;
@@ -44,6 +49,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     public static final int CUSTOM_ACTION_BUTTON_BASE = 100;
 
     private final InteractionHand hand;
+    /** The Demonstration Table this menu was opened at, or null when the talisman was used in hand. */
+    @Nullable
+    private final BlockPos table;
     private final Player menuPlayer;
     private final ScopedFunctionalProjection functionalProjection;
     private final ItemStack capturedProjectionTarget;
@@ -54,7 +62,8 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     private String customSpellName = "";
 
     public RuneProgrammerMenu(int containerId, Inventory inventory, RegistryFriendlyByteBuf data) {
-        this(containerId, inventory, data.readEnum(InteractionHand.class), ScopedFunctionalProjectionWireCodec.read(data));
+        this(containerId, inventory, data.readEnum(InteractionHand.class),
+                data.readNullable(BlockPos.STREAM_CODEC), ScopedFunctionalProjectionWireCodec.read(data));
     }
 
     public RuneProgrammerMenu(int containerId, Inventory inventory, InteractionHand hand) {
@@ -62,8 +71,14 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     }
 
     public RuneProgrammerMenu(int containerId, Inventory inventory, InteractionHand hand, ScopedFunctionalProjection functionalProjection) {
+        this(containerId, inventory, hand, null, functionalProjection);
+    }
+
+    public RuneProgrammerMenu(int containerId, Inventory inventory, InteractionHand hand, @Nullable BlockPos table,
+            ScopedFunctionalProjection functionalProjection) {
         super(ModMenus.RUNE_PROGRAMMER.get(), containerId);
         this.hand = hand;
+        this.table = table;
         this.menuPlayer = inventory.player;
         this.functionalProjection = functionalProjection;
         this.capturedProjectionTarget = inventory.player.level().isClientSide ? ItemStack.EMPTY : inventory.player.getItemInHand(hand).copy();
@@ -78,6 +93,32 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     public InteractionHand hand() {
         return hand;
     }
+
+    public boolean atTable() {
+        return table != null;
+    }
+
+    /** The highest tier that can be inscribed from where this menu was opened. */
+    public RuneTier inscriptionTier() {
+        return table == null ? ProgramTiers.IN_HAND : DemonstrationTableBlock.supportedTier(menuPlayer.level(), table);
+    }
+
+    public boolean canInscribe(ProgramGraph graph) {
+        return ProgramTiers.requiredTier(graph).level() <= inscriptionTier().level();
+    }
+
+    /** Tells the player where the proof can be inscribed when this is not the place for it. */
+    private boolean refusedHere(Player player, ProgramGraph graph) {
+        if (canInscribe(graph)) {
+            return false;
+        }
+        player.displayClientMessage(Component.translatable(
+                "block.mathmod.demonstration_table.required",
+                Component.translatable(ProgramTiers.requiredTier(graph).translationKey())
+        ), true);
+        return true;
+    }
+
     public ScopedFunctionalProjection functionalProjection() { return projectionStillBound(menuPlayer) ? functionalProjection : ScopedFunctionalProjection.unavailable(functionalProjection.graphState()); }
 
     public boolean setCustomSpellName(Player player, String customSpellName) {
@@ -103,6 +144,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
                         "knowledge.mathmod.construction.locked",
                         Component.translatable(requirement.orElseThrow().titleTranslationKey())
                 ), true);
+                return true;
+            }
+            if (refusedHere(player, selectedPreset.get().graph())) {
                 return true;
             }
             if (selectedPreset.get().id().equals("mathmod:factored_leap")) {
@@ -140,6 +184,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
                 return true;
             }
             ProgramGraph graph = customWorkspace.toGraph();
+            if (refusedHere(player, graph)) {
+                return true;
+            }
             ValidationResult result = ProgramStorage.saveValidatedCustom(
                     stack,
                     graph,
@@ -166,7 +213,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         }
 
         if (id == OPEN_RESOURCES_BUTTON && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
-            ProgrammedTalismanItem.openResources(serverPlayer, hand);
+            ProgrammedTalismanItem.openResources(serverPlayer, hand, table);
             return true;
         }
 
@@ -229,6 +276,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
                     "knowledge.mathmod.construction.locked",
                     Component.translatable(missing.get().titleTranslationKey())
             ), true);
+            return false;
+        }
+        if (refusedHere(player, graph)) {
             return false;
         }
         ItemStack stack = player.getItemInHand(hand);
@@ -325,6 +375,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.getItemInHand(hand).is(ModItems.PROGRAMMED_TALISMAN.get());
+        return player.getItemInHand(hand).is(ModItems.PROGRAMMED_TALISMAN.get())
+                && (table == null || DemonstrationTableBlock.inReach(player, table));
     }
 }

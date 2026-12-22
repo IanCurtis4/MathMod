@@ -849,8 +849,10 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
         }
         if (savePresetButton != null) {
             boolean presetUnlocked = isPresetUnlocked(selectedPreset);
+            boolean presetNeedsTable = !menu.canInscribe(selectedPreset.graph());
             savePresetButton.active = presetsVisible
                     && presetUnlocked
+                    && !presetNeedsTable
                     && !inscriptionPending
                     && !previewIsInscribed;
             savePresetButton.setMessage(Component.translatable(previewIsInscribed
@@ -859,6 +861,8 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
             savePresetButton.setTooltip(Tooltip.create(Component.translatable(
                     !presetUnlocked
                             ? "screen.mathmod.rune_programmer.conjecture_locked_hint"
+                            : presetNeedsTable
+                            ? "screen.mathmod.rune_programmer.table_hint"
                             : inscriptionPending
                             ? "screen.mathmod.rune_programmer.inscription_pending_hint"
                             : previewIsInscribed
@@ -902,10 +906,12 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                     playerKnowledge(),
                     customWorkspace.actions()
             );
+            boolean customNeedsTable = preview != null && !menu.canInscribe(preview);
             saveCustomButton.active = customVisible
                     && validation != null
                     && validation.valid()
                     && customKnowledgeAvailable
+                    && !customNeedsTable
                     && !inscriptionPending
                     && !customMatchesStored;
             saveCustomButton.setMessage(Component.translatable(customMatchesStored
@@ -914,6 +920,8 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
             saveCustomButton.setTooltip(Tooltip.create(Component.translatable(
                     !customKnowledgeAvailable
                             ? "screen.mathmod.rune_programmer.custom_locked_hint"
+                            : customNeedsTable
+                            ? "screen.mathmod.rune_programmer.table_hint"
                             : inscriptionPending
                             ? "screen.mathmod.rune_programmer.inscription_pending_hint"
                             : customMatchesStored

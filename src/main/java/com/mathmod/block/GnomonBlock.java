@@ -1,6 +1,6 @@
 package com.mathmod.block;
 
-import com.mathmod.program.ProgramSaturationAnalyzer;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
 import com.mojang.serialization.MapCodec;
@@ -66,7 +66,7 @@ public class GnomonBlock extends BaseEntityBlock {
                     gnomon.cistern(serverLevel).isPresent()
                             ? "block.mathmod.gnomon.status"
                             : "block.mathmod.gnomon.status_no_cistern",
-                    ProgramSaturationAnalyzer.format(GnomonClock.unitsPerHour(gnomon.strength(serverLevel))),
+                    ProgramMessageComponents.number(GnomonClock.unitsPerHour(gnomon.strength(serverLevel))),
                     serverLevel.getChunkAt(pos).getData(ModAttachments.GNOMON_CLOCK).percent(),
                     RemainderCisternBlockEntity.reach(serverLevel)
             ), true);
