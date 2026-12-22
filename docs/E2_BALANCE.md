@@ -1,6 +1,6 @@
 # E2: balanceamento
 
-21/12/2026. Cobre E2.1 a E2.9.
+21/12/2026. Cobre E2.1 a E2.9 e E2.12.
 
 ## Regras
 
@@ -42,7 +42,7 @@ Uma estrela do Nether faz 1 selo, que paga **64** conjurações. A receita do se
 
 O servidor calcula tudo em `MagnitudeCosts`. A inscrição, o Livro-Razão, a tela de recursos e a conjuração usam o mesmo resultado.
 
-| Magnitude | Regra, arredondada para cima | Teto por runa |
+| Magnitude | Regra, arredondada para cima | Teto |
 | --- | --- | ---: |
 | Impulso | energia = alvos × massa × velocidade² ÷ 0,55 | 12 |
 | Duração | duração = períodos de 30 s × nível | 8 |
@@ -60,6 +60,24 @@ O servidor calcula tudo em `MagnitudeCosts`. A inscrição, o Livro-Razão, a te
 - `simpson_integral` troca duração 2 por precisão 1 a mais.
 - `pulse_nearby_entities` não limita alvos, então é cobrada por 8, o limite das listas.
 - A regra segue o executor, então runas de packs que usam o mesmo executor também pagam.
+
+### E2.12: alvos
+
+O número de alvos é o máximo que a lista pode ter: o menor `limit` da cadeia, já cortado em 8. Filtros mantêm o limite, o próprio jogador vale 1 e uma lista desconhecida vale 8.
+
+| Alvos | Fator |
+| ---: | ---: |
+| 1 | 1 |
+| 2 a 4 | 2 |
+| 5 a 8 | 3 |
+
+- **Cura, purificação e duração × nível:** custo de um alvo × fator. O teto da tabela acima vale antes do fator, então a cura vai até 12 e a duração, até 24.
+- **Purificação:** o custo de um alvo é vitalidade 2.
+- **Empurrões e dano por tempo:** já somam os alvos. Pagam o maior valor entre essa soma e o custo de um alvo × fator. O teto vale para o total.
+- **Duração do definhamento:** não usa o fator, porque o dano dele já conta os alvos.
+- O Livro-Razão mostra o número de alvos em cada parcela que depende deles.
+
+O único teorema que mudou foi `soul_constraint`: duração 1 → 2, com os mesmos materiais, porque as 2 redstones já forneciam 2.
 
 ### Antes e depois
 
@@ -95,7 +113,7 @@ O ᶜ marca catalisador, que se desgasta e não conta como consumido. A última 
 | `umbral_veil` | vitalidade 2 | 1 pó umbral | duração 1, vitalidade 2 | 1 redstone, 1 pó umbral | 1 → 2 |
 | `noctilucent_sight` | informação 2 | 1 lente noctiluzenteᶜ | duração 2, informação 2 | 1 cobre, 1 lente noctiluzenteᶜ | 0 → 1 |
 | `withering_corollary` | informação 1, vitalidade 2 | 1 resina vinculante, 1 redstone | duração 2, informação 2, vitalidade 4 | 1 matriz homuncularᶜ, 2 redstone | 2 → 2 |
-| `soul_constraint` | informação 1, estabilidade 2, vitalidade 1 | 1 resina vinculante, 1 redstone | duração 1, informação 2, estabilidade 2, vitalidade 1 | 1 resina vinculante, 2 redstone | 2 → 3 |
+| `soul_constraint` | informação 1, estabilidade 2, vitalidade 1 | 1 resina vinculante, 1 redstone | duração 2, informação 2, estabilidade 2, vitalidade 1 | 1 resina vinculante, 2 redstone | 2 → 3 |
 | `vital_infusion` | vitalidade 4 | 1 matriz homuncularᶜ | duração 1, vitalidade 4 | 1 matriz homuncularᶜ, 1 redstone | 0 → 1 |
 | `alchemical_mantle` | energia 2, informação 2, estabilidade 1 | 1 ametista, 1 resina vinculante, 1 lente noctiluzenteᶜ | duração 4, energia 2, informação 2, estabilidade 1 | 1 ametista, 1 resina vinculante, 2 cobre, 1 lente noctiluzenteᶜ | 2 → 4 |
 | `axiom_of_parsimony` | estabilidade 8 | 1 selo recursivoᶜ | duração 4, estabilidade 8 | 2 cobre, 1 selo recursivoᶜ | 0 → 2 |
@@ -110,15 +128,17 @@ O ᶜ marca catalisador, que se desgasta e não conta como consumido. A última 
 | Dividir um empurrão em várias runas | Não reduz: a energia segue o quadrado da velocidade somada. O teto de 12 vale para cada runa. |
 | Combinar um plano com ele mesmo | Não reduz: empurrões e curas são cobrados a cada repetição. |
 | Usar um valor lido do mundo | Não reduz: paga o máximo do envelope. |
+| Encadear listas | Não reduz além do menor limite, que também limita o efeito. |
+| Dividir o grupo em vários planos | Não reduz: a soma dos fatores nunca fica abaixo do fator do grupo inteiro. |
 
 Brechas que as regras aprovadas deixam abertas:
 
-1. **Cura em grupo:** a regra conta a vida, não os alvos. Curar 8 criaturas custa o mesmo que curar 1.
-2. **Efeitos em grupo:** duração e nível também não contam alvos. Só o dano por tempo conta.
+1. **Faixas de alvos:** 2 e 4 alvos custam o mesmo, assim como 5 e 8.
+2. **Tetos do total:** um empurrão que já custa 12 ou um dano que já custa 8 não encarece com mais alvos.
 3. **Informação de graça:** quartzo e lente pagam a consulta só com desgaste.
 4. **Volume:** `fill_region` e os construtos não cobram pelo tamanho.
 
-No sentido contrário, dois empurrões em grupos diferentes pagam como se atingissem os mesmos alvos, porque o servidor não sabe disso antes de conjurar.
+No sentido contrário, uma lista que pode ter 8 alvos paga por 8 mesmo que só encontre 1. Resistência, Absorção e Purificação só aceitam 1 alvo ao conjurar, então vale limitar a lista a 1. E dois empurrões em grupos diferentes pagam como se atingissem os mesmos alvos, porque o servidor não sabe disso antes de conjurar.
 
 ### Âncoras
 

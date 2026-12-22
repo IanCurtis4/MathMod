@@ -612,13 +612,16 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     : "budget".equals(line.source())
                     ? Component.translatable("screen.mathmod.talisman_resources.ledger.budget")
                     : ProgramMessageComponents.attribute(line.source());
+            Component origin = Component.translatable("screen.mathmod.talisman_resources.ledger.origin." + line.origin());
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.ledger.line",
                     Component.translatable(line.axis().translationKey()),
                     line.isItem() ? "" : "+" + line.amount(),
                     source,
                     line.runeId().replace("mathmod:", ""),
-                    Component.translatable("screen.mathmod.talisman_resources.ledger.origin." + line.origin())
+                    line.targets() > 0
+                            ? Component.translatable("screen.mathmod.talisman_resources.ledger.targets", origin, line.targets())
+                            : origin
             ), TEXT_COLOR);
         }
         for (com.mathmod.program.CostLedgerModifier modifier : ledger.modifiers()) {

@@ -41,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Magia mais forte",
-      "text": "Efeitos mais fortes custam mais: impulsos rápidos, efeitos longos ou de nível alto, mais cura, buscas maiores e blinks longos.$(br2)Valores conhecidos são cobrados após os limites do servidor. O que só se sabe ao conjurar é cobrado pelo limite. O Livro-Razão mostra cada motivo."
+      "text": "Efeitos mais fortes custam mais: impulsos rápidos, efeitos longos ou de nível alto, mais cura, buscas maiores e blinks longos. Atingir mais alvos também.$(br2)Valores conhecidos são cobrados após os limites do servidor. O que só se sabe ao conjurar é cobrado pelo limite. O Livro-Razão mostra cada motivo e o número de alvos."
     },
     {
       "type": "patchouli:text",

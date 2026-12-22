@@ -9,7 +9,8 @@ package com.mathmod.program;
  * @param source  what is demanded: {@code budget}, an attribute id, or {@code item:<selector>}
  * @param amount  how much (always positive)
  * @param origin  why: {@code rune_budget}, {@code rune_attribute}, {@code fixed_witness}, {@code precision_surcharge} or a magnitude:
- *                {@code impulse}, {@code duration}, {@code healing}, {@code damage}, {@code query}, {@code distance}
+ *                {@code impulse}, {@code duration}, {@code healing}, {@code damage}, {@code query}, {@code distance}, {@code targets}
+ * @param targets most targets the amount was charged for, or 0 when it does not depend on targets
  */
 public record CostLedgerLine(
         CostAxis axis,
@@ -17,7 +18,8 @@ public record CostLedgerLine(
         String runeId,
         String source,
         int amount,
-        String origin
+        String origin,
+        int targets
 ) {
     public static final String RUNE_BUDGET = "rune_budget";
     public static final String RUNE_ATTRIBUTE = "rune_attribute";
@@ -29,6 +31,11 @@ public record CostLedgerLine(
     public static final String DAMAGE = "damage";
     public static final String QUERY = "query";
     public static final String DISTANCE = "distance";
+    public static final String TARGETS = "targets";
+
+    public CostLedgerLine(CostAxis axis, String nodeId, String runeId, String source, int amount, String origin) {
+        this(axis, nodeId, runeId, source, amount, origin, 0);
+    }
 
     public CostLedgerLine {
         if (axis == null) {
@@ -37,6 +44,7 @@ public record CostLedgerLine(
         if (amount <= 0) {
             throw new IllegalArgumentException("amount must be positive");
         }
+        targets = Math.max(0, targets);
         nodeId = nodeId == null ? "" : nodeId;
         runeId = runeId == null ? "" : runeId;
         source = source == null ? "" : source;

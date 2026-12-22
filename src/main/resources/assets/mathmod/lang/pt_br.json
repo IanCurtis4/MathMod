@@ -586,6 +586,8 @@
   "screen.mathmod.talisman_resources.ledger.origin.damage": "dano total",
   "screen.mathmod.talisman_resources.ledger.origin.query": "tamanho da busca",
   "screen.mathmod.talisman_resources.ledger.origin.distance": "distância",
+  "screen.mathmod.talisman_resources.ledger.origin.targets": "número de alvos",
+  "screen.mathmod.talisman_resources.ledger.targets": "%s; alvos: até %s",
   "screen.mathmod.talisman_resources.cost_change.higher": "Esta prova custa mais do que quando foi inscrita.",
   "screen.mathmod.talisman_resources.cost_change.lower": "Esta prova custa menos do que quando foi inscrita.",
   "screen.mathmod.talisman_resources.cost_change.mixed": "Desde a inscrição, parte deste custo subiu e parte caiu.",

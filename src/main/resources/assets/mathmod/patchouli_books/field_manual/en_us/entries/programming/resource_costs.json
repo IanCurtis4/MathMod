@@ -41,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Stronger Magic",
-      "text": "Stronger effects cost more: faster pushes, longer or higher-level effects, more healing, larger searches, and longer blinks.$(br2)Known values are charged after server limits. A value known only while casting is charged at its limit. The Cost Ledger names each reason."
+      "text": "Stronger effects cost more: faster pushes, longer or higher-level effects, more healing, larger searches, and longer blinks. So do effects on more targets.$(br2)Known values are charged after server limits. A value known only while casting is charged at its limit. The Cost Ledger names each reason and target count."
     },
     {
       "type": "patchouli:text",

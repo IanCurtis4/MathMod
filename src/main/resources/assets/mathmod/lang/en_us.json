@@ -586,6 +586,8 @@
   "screen.mathmod.talisman_resources.ledger.origin.damage": "total damage",
   "screen.mathmod.talisman_resources.ledger.origin.query": "size of the search",
   "screen.mathmod.talisman_resources.ledger.origin.distance": "distance",
+  "screen.mathmod.talisman_resources.ledger.origin.targets": "number of targets",
+  "screen.mathmod.talisman_resources.ledger.targets": "%s; targets: up to %s",
   "screen.mathmod.talisman_resources.cost_change.higher": "This proof costs more than when it was inscribed.",
   "screen.mathmod.talisman_resources.cost_change.lower": "This proof costs less than when it was inscribed.",
   "screen.mathmod.talisman_resources.cost_change.mixed": "Since inscription, part of this cost went up and part went down.",

@@ -49,7 +49,7 @@ class MagnitudeCostsTest {
             umbral_veil | duration=1 vitality=2 | redstone=1 umbral_powder=1 | 2
             noctilucent_sight | duration=2 information=2 | copper=1 noctilucent_lens=1 | 1
             withering_corollary | duration=2 information=2 vitality=4 | homuncular_matrix=1 redstone=2 | 2
-            soul_constraint | duration=1 information=2 stability=2 vitality=1 | binding_resin=1 redstone=2 | 3
+            soul_constraint | duration=2 information=2 stability=2 vitality=1 | binding_resin=1 redstone=2 | 3
             vital_infusion | duration=1 vitality=4 | homuncular_matrix=1 redstone=1 | 1
             alchemical_mantle | duration=4 energy=2 information=2 stability=1 | amethyst=1 binding_resin=1 copper=2 noctilucent_lens=1 | 4
             axiom_of_parsimony | duration=4 stability=8 | copper=2 recursive_seal=1 | 2
@@ -96,7 +96,7 @@ class MagnitudeCostsTest {
         for (int seconds = 1; seconds <= 400; seconds += 7) {
             for (int level = 1; level <= 6; level++) {
                 int now = cost(effect("parsimony_plan", 8, seconds, level)).get("duration");
-                assertTrue(now <= MagnitudeCosts.DURATION_CAP);
+                assertTrue(now <= 3 * MagnitudeCosts.DURATION_CAP);
                 if (level == 1) {
                     assertTrue(now >= duration, "duration must not fall at " + seconds);
                     duration = now;
@@ -106,7 +106,7 @@ class MagnitudeCostsTest {
             assertTrue(wither >= damage && wither <= MagnitudeCosts.DAMAGE_CAP);
             damage = wither;
         }
-        assertEquals(6, duration);
+        assertEquals(3 * 6, duration);
         assertEquals(MagnitudeCosts.DAMAGE_CAP, damage);
         int healing = 0;
         for (double life = 0.5D; life <= 20.0D; life += 0.5D) {
@@ -175,7 +175,94 @@ class MagnitudeCostsTest {
                 >= cost(entityPush(1, 1.0D, 1)).get("energy"));
         Part heal = part("h", "heal_entities_plan", Map.of("entities", query(4), "amount", number("n", 8.0D)));
         Part healTwice = part("c", "combine_effect_plans", Map.of("first", heal, "second", heal));
-        assertEquals(8, cost(graph(part("out", "execute_effect_plan", Map.of("plan", healTwice)))).get("vitality"));
+        assertEquals(2 * 2 * 4, cost(graph(part("out", "execute_effect_plan", Map.of("plan", healTwice)))).get("vitality"));
+    }
+
+    private static final List<String> LIST_EFFECTS = List.of(
+            "heal_entities_plan", "cleanse_entities_plan", "resistance_entities_plan", "absorption_entities_plan",
+            "speed_entities_plan", "invisibility_entities_plan", "night_vision_entities_plan", "vital_infusion_plan",
+            "parsimony_plan", "conservation_plan", "soul_bind_entities_plan", "wither_entities_plan");
+
+    @Test
+    void groupEffectsGrowWithTheirTargets() {
+        for (String rune : LIST_EFFECTS) {
+            String quantity = rune.startsWith("heal") || rune.startsWith("cleanse") || rune.startsWith("wither")
+                    ? "vitality" : "duration";
+            int previous = 0;
+            for (int targets = 1; targets <= 12; targets++) {
+                int now = on(rune, query(targets)).get(quantity);
+                assertTrue(now >= previous, rune + " at " + targets);
+                previous = now;
+            }
+            int one = on(rune, query(1)).get(quantity);
+            int four = on(rune, query(4)).get(quantity);
+            int eight = on(rune, query(8)).get(quantity);
+            // Total damage reaches its cap at four targets here.
+            assertTrue(one < four && (four < eight || rune.startsWith("wither")), rune + ": " + one + ", " + four + ", " + eight);
+        }
+    }
+
+    @Test
+    void anEffectOnTheCasterKeepsItsCost() {
+        Part self = part("list", "player_as_entity_list", Map.of("player", part("me", "self_player", Map.of())));
+        assertEquals(Map.of("vitality", 3), on("heal_entities_plan", self));
+        assertEquals(Map.of("vitality", 2), on("cleanse_entities_plan", self));
+        assertEquals(Map.of("duration", 2, "energy", 2), on("speed_entities_plan", self));
+    }
+
+    @Test
+    void chainedListsKeepTheirSmallestLimitAndUnknownListsCountAsEight() {
+        Part chained = new Part("f", "farthest_entities", Map.of("limit", "8"), Map.of(
+                "entities", part("filter", "filter_entities", Map.of("entities",
+                        new Part("near", "nearest_entities", Map.of("limit", "4"), Map.of("entities", query(8), "origin", position())))),
+                "origin", position()));
+        Part unlimited = part("near", "nearest_entities", Map.of("entities", query(8), "origin", position()));
+        Part unknown = part("u", "not_a_known_list", Map.of());
+        for (String rune : LIST_EFFECTS) {
+            assertEquals(targets(rune, query(4)), targets(rune, chained), rune);
+            assertEquals(8, targets(rune, unlimited), rune);
+            assertEquals(8, targets(rune, unknown), rune);
+        }
+    }
+
+    @Test
+    void splittingAGroupOverSeveralPlansNeverPaysLess() {
+        for (int a = 1; a <= 7; a++) {
+            for (int b = 1; a + b <= 8; b++) {
+                assertTrue(MagnitudeCosts.targetFactor(a) + MagnitudeCosts.targetFactor(b) >= MagnitudeCosts.targetFactor(a + b));
+            }
+        }
+        Part near = new Part("near", "nearest_entities", Map.of("limit", "4"), Map.of("entities", query(8), "origin", position()));
+        Part far = new Part("f", "farthest_entities", Map.of("limit", "4"), Map.of("entities", query(8), "origin", position()));
+        Part both = part("c", "combine_effect_plans", Map.of(
+                "first", part("h1", "heal_entities_plan", Map.of("entities", near, "amount", number("x", 8.0D))),
+                "second", part("h2", "heal_entities_plan", Map.of("entities", far, "amount", number("x", 8.0D)))));
+        assertTrue(cost(graph(part("out", "execute_effect_plan", Map.of("plan", both)))).get("vitality")
+                >= cost(graph(part("out", "execute_effect_plan", Map.of("plan",
+                part("h", "heal_entities_plan", Map.of("entities", query(8), "amount", number("x", 8.0D))))))).get("vitality"));
+    }
+
+    private Map<String, Integer> on(String rune, Part list) {
+        return cost(listEffect(rune, list));
+    }
+
+    private int targets(String rune, Part list) {
+        return CostLedger.of(listEffect(rune, list), runes).lines().stream().mapToInt(CostLedgerLine::targets).max().orElse(0);
+    }
+
+    private static ProgramGraph listEffect(String rune, Part list) {
+        Map<String, Part> inputs = new TreeMap<>(Map.of("entities", list));
+        if (rune.startsWith("heal")) {
+            inputs.put("amount", number("n", 6.0D));
+        } else if (!rune.startsWith("cleanse")) {
+            inputs.put("duration", number("d", 20.0D));
+            inputs.put("level", number("l", 2.0D));
+        }
+        return graph(part("out", "execute_effect_plan", Map.of("plan", part("p", rune, inputs))));
+    }
+
+    private static Part position() {
+        return part("pos", "player_position", Map.of("player", part("me", "self_player", Map.of())));
     }
 
     @Test
@@ -185,6 +272,7 @@ class MagnitudeCostsTest {
                 .filter(line -> line.origin().equals(CostLedgerLine.IMPULSE)).findFirst().orElseThrow();
         assertEquals("mathmod:push_entities_plan", impulse.runeId());
         assertEquals("energy", impulse.source());
+        assertEquals(4, impulse.targets());
         assertTrue(ledger.lines().stream().anyMatch(line -> line.origin().equals(CostLedgerLine.QUERY)));
     }
 

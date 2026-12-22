@@ -62,6 +62,7 @@ Já especificado em `REQUISITOS_MECANICOS.md` (MR-04, MR-06). Acréscimos deste 
 - [x] **E2.11** Âncora Rúnica obtível na sobrevivência e devolvida, vazia, ao ser quebrada. Feito em 21/12/2026.
 - [x] **E2.7** MR-05: custo por magnitude (impulso, alvos, cura, duração × nível) aplicado aos 34 teoremas. Feito em 21/12/2026; regras e brechas conhecidas em `docs/E2_BALANCE.md`.
 - [x] **E2.8** Tabela antes/depois publicada (`docs/E2_BALANCE.md`) e aviso na UI para talismãs inscritos cujo custo mudou. Feito em 21/12/2026.
+- [x] **E2.12** Cura, purificação e efeitos com duração contam o máximo de alvos da prova (fator 1, 2 ou 3). Feito em 21/12/2026; regras em `docs/E2_BALANCE.md`.
 - [x] **E2.9** Selo Recursivo não consumido paga a Parcimônia sozinho desde a fusão das grandezas (antes: 2 Tintas Axiomáticas). Analisado em 21/12/2026: com B2, 1 estrela do Nether paga 64 Parcimônias; recomendação de manter os valores em `docs/E2_BALANCE.md`.
 - **Aceite:** nenhum teorema com custo zero por cast; nenhum spam sem limite; GameTests cobrindo cooldown, durabilidade e não renovação.
 

@@ -21,6 +21,10 @@ import java.util.Optional;
  * difference becomes a second line with its own reason. Magnitude comes from {@link ValueBounds}:
  * known values are used after the server envelope, and values that only exist in the world are
  * charged at the envelope maximum.
+ *
+ * <p>Every effect on a list counts the list's targets once. Impulse and damage add up over targets
+ * and never pay less than {@link #targetFactor}; other effects pay their cost for one target times
+ * that factor, applied after the cap. Impulse and damage keep their cap on the total.
  */
 final class MagnitudeCosts {
     static final int IMPULSE_CAP = 12;
@@ -33,6 +37,8 @@ final class MagnitudeCosts {
     static final int DURATION_PERIOD_TICKS = 600;
     /** No rune reads mass yet: every creature counts as 1 and every construct as 2. */
     static final double CONSTRUCT_MASS = 2.0D;
+    /** Poison, Wither and Weakness removal has no strength to measure: this is its cost for one target. */
+    static final int CLEANSING_COST = 2;
     private static final double PULSE_LIFT = 0.25D;
     private static final int MAX_LINE = 1_000_000;
 
@@ -56,31 +62,32 @@ final class MagnitudeCosts {
             for (AttributeRequirement requirement : definition.attributeRequirements()) {
                 if (requirement.amount() > 0) {
                     floor.merge(requirement.attribute(), requirement.amount(), Integer::sum);
-                    lines.add(line(node, requirement.attribute(), requirement.amount(), CostLedgerLine.RUNE_ATTRIBUTE));
+                    lines.add(line(node, requirement.attribute(), requirement.amount(), CostLedgerLine.RUNE_ATTRIBUTE, 0));
                 }
             }
             double times = Math.max(1.0D, executions.getOrDefault(node.id(), 1.0D));
             List<Demand> demands = new ArrayList<>(demands(node, definition.executorKey(), bounds, times));
             if (definition.executorKey().equals("push_entities_plan")) {
                 // Pushes add up on the same target, so energy follows the square of the summed speed.
-                double targets = bounds.targets(node.id(), "entities");
+                int targets = bounds.targets(node.id(), "entities");
                 double speed = Math.min(ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH, bounds.length(node.id(), "vector"));
                 double own = Math.sqrt(targets) * speed * times;
                 double total = pushSoFar + own;
                 double energy = Math.max(impulse(own * own), impulse(total * total) - impulse(pushSoFar * pushSoFar));
+                energy = Math.max(energy, times * targetFactor(targets) * impulse(speed * speed));
                 pushSoFar = total;
-                demands.add(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP * times, energy), CostLedgerLine.IMPULSE));
+                demands.add(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP * times, energy), CostLedgerLine.IMPULSE, targets));
             }
             for (Demand demand : demands) {
                 int amount = (int) Math.min(MAX_LINE, demand.amount());
                 int extra = amount - floor.getOrDefault(demand.quantity(), 0);
                 if (extra > 0) {
-                    lines.add(line(node, demand.quantity(), extra, demand.reason()));
+                    lines.add(line(node, demand.quantity(), extra, demand.reason(), demand.targets()));
                 }
             }
             int surcharge = surcharges.getOrDefault(node.id(), 0);
             if (surcharge > 0) {
-                lines.add(line(node, ProgramQuantities.PRECISION, surcharge, CostLedgerLine.PRECISION_SURCHARGE));
+                lines.add(line(node, ProgramQuantities.PRECISION, surcharge, CostLedgerLine.PRECISION_SURCHARGE, 0));
             }
         }
         return lines;
@@ -88,6 +95,7 @@ final class MagnitudeCosts {
 
     private static List<Demand> demands(ProgramNode node, String executorKey, ValueBounds bounds, double times) {
         String id = node.id();
+        int targets = bounds.targets(id, "entities");
         return switch (executorKey) {
             case "push_self" -> {
                 double speed = Math.min(ProgramExecutionPolicy.MAX_PUSH_LENGTH, bounds.length(id, "vector"));
@@ -101,7 +109,8 @@ final class MagnitudeCosts {
             case "pulse_nearby_entities" -> {
                 double strength = ValueBounds.constant(node, "strength", 0.8D, 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
                 double energy = ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE * (strength * strength + PULSE_LIFT * PULSE_LIFT);
-                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP, impulse(energy)), CostLedgerLine.IMPULSE));
+                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP, impulse(energy)), CostLedgerLine.IMPULSE,
+                        ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE));
             }
             case "nearby_entities", "sense_nearby_entities" -> List.of(new Demand(ProgramQuantities.INFORMATION,
                     ceil(ValueBounds.constant(node, "limit", 4.0D, 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE) / 4.0D),
@@ -113,35 +122,40 @@ final class MagnitudeCosts {
                     Math.min(BLINK_CAP, ceil(Math.min(ProgramExecutionPolicy.MAX_BLINK_RANGE, bounds.rayRange(id, "hit")) / 4.0D)),
                     CostLedgerLine.DISTANCE));
             case "heal_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
-                    times * Math.min(HEALING_CAP, ceil(bounds.upper(id, "amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT) / 2.0D)),
-                    CostLedgerLine.HEALING));
+                    times * targetFactor(targets) * Math.min(HEALING_CAP, ceil(bounds.upper(id, "amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT) / 2.0D)),
+                    CostLedgerLine.HEALING, targets));
+            case "cleanse_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
+                    CLEANSING_COST * targetFactor(targets), CostLedgerLine.TARGETS, targets));
             case "resistance_entities_plan", "absorption_entities_plan" -> List.of(duration(bounds, id,
                     ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS,
-                    level(bounds, id, ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER)));
+                    level(bounds, id, ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER), targets));
             case "speed_entities_plan", "invisibility_entities_plan", "night_vision_entities_plan", "vital_infusion_plan" ->
                     List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
-                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER)));
+                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER), targets));
             case "parsimony_plan", "conservation_plan" ->
                     List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS,
-                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER)));
+                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER), targets));
             case "soul_bind_entities_plan" ->
-                    List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, 1));
+                    List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, 1, targets));
             case "wither_entities_plan" -> {
                 int level = level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER);
                 int ticks = ticks(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS);
                 // Vanilla Wither hurts for 1 every 40 ticks, twice as often per extra level.
-                double damage = (double) ticks / (40 >> (level - 1)) * bounds.targets(id, "entities");
+                double each = (double) ticks / (40 >> (level - 1));
+                double vitality = Math.max(ceil(each * targets / 8.0D), targetFactor(targets) * ceil(each / 8.0D));
                 yield List.of(
-                        duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, level),
-                        new Demand(ProgramQuantities.VITALITY, Math.min(DAMAGE_CAP, ceil(damage / 8.0D)), CostLedgerLine.DAMAGE));
+                        // Its damage already counts the targets, so its duration does not count them again.
+                        duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, level, 0),
+                        new Demand(ProgramQuantities.VITALITY, Math.min(DAMAGE_CAP, vitality), CostLedgerLine.DAMAGE, targets));
             }
             default -> List.of();
         };
     }
 
-    private static Demand duration(ValueBounds bounds, String nodeId, int maxTicks, int level) {
+    private static Demand duration(ValueBounds bounds, String nodeId, int maxTicks, int level, int targets) {
         double periods = ceil((double) ticks(bounds, nodeId, maxTicks) / DURATION_PERIOD_TICKS);
-        return new Demand(ProgramQuantities.DURATION, Math.min(DURATION_CAP, periods * level), CostLedgerLine.DURATION);
+        return new Demand(ProgramQuantities.DURATION, Math.min(DURATION_CAP, periods * level) * targetFactor(targets),
+                CostLedgerLine.DURATION, targets);
     }
 
     private static int ticks(ValueBounds bounds, String nodeId, int maxTicks) {
@@ -150,6 +164,11 @@ final class MagnitudeCosts {
 
     private static int level(ValueBounds bounds, String nodeId, int maxAmplifier) {
         return (int) Math.round(bounds.upper(nodeId, "level", 1.0D, maxAmplifier + 1.0D));
+    }
+
+    /** 1 for one target, 2 up to four, 3 up to eight. Splitting a group over several runes never pays less. */
+    static int targetFactor(int targets) {
+        return targets <= 1 ? 1 : targets <= 4 ? 2 : 3;
     }
 
     private static double impulse(double massTimesSpeedSquared) {
@@ -204,10 +223,13 @@ final class MagnitudeCosts {
         return result;
     }
 
-    private static CostLedgerLine line(ProgramNode node, String attribute, int amount, String origin) {
-        return new CostLedgerLine(CostAxis.forAttribute(attribute), node.id(), node.runeId(), attribute, amount, origin);
+    private static CostLedgerLine line(ProgramNode node, String attribute, int amount, String origin, int targets) {
+        return new CostLedgerLine(CostAxis.forAttribute(attribute), node.id(), node.runeId(), attribute, amount, origin, targets);
     }
 
-    private record Demand(String quantity, double amount, String reason) {
+    private record Demand(String quantity, double amount, String reason, int targets) {
+        Demand(String quantity, double amount, String reason) {
+            this(quantity, amount, reason, 0);
+        }
     }
 }
