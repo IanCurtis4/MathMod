@@ -3,7 +3,9 @@ package com.mathmod.item;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.registry.ModDataComponents;
@@ -30,7 +32,7 @@ import java.util.Optional;
 
 /**
  * Ruler, compass and set square. Each stroke takes two uses on the floor around an Anchor, and an instrument only goes
- * on spots that the drawing already has.
+ * on spots that the drawing already has. The compass also draws at once the figures that its player has built before.
  */
 public class InstrumentItem extends Item {
     /** Blocks of stroke that one piece of chalk draws. */
@@ -55,11 +57,19 @@ public class InstrumentItem extends Item {
         return kind == Kind.SET_SQUARE || player.isSecondaryUseActive();
     }
 
-    /** The stroke from where the instrument lies to a spot. */
-    public ChalkDrawing.Drawn draw(ChalkDrawing drawing, LaidInstrument laid, Spot spot, boolean guide) {
+    /** The figure that a compass draws in place of a circle, if this player has learned it. */
+    public static Optional<Shape> shape(ItemStack stack, Player player) {
+        return Optional.ofNullable(stack.get(ModDataComponents.COMPASS_SHAPE.get()))
+                .flatMap(Shape::fromId).filter(LearnedShapes.of(player).shapes()::contains);
+    }
+
+    /** The stroke from where the instrument lies to a spot, or all the sides of a learned figure. */
+    public ChalkDrawing.Drawn draw(ChalkDrawing drawing, ItemStack stack, Player player, LaidInstrument laid, Spot spot) {
+        boolean guide = drawsGuide(player);
         return switch (kind) {
             case RULER -> drawing.line(laid.first(), spot, guide);
-            case COMPASS -> drawing.circle(laid.first(), spot, guide);
+            case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide))
+                    .orElseGet(() -> drawing.circle(laid.first(), spot, guide));
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
     }
@@ -68,15 +78,20 @@ public class InstrumentItem extends Item {
         return stroke.guide() ? 0 : (int) Math.ceil(stroke.length() / BLOCKS_PER_CHALK - Spot.SAME);
     }
 
-    /** Lifts the instrument, so that it can be laid elsewhere. */
+    /** Lifts the instrument, so that it can be laid elsewhere. A compass that is not laid changes to its next figure. */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!stack.has(ModDataComponents.LAID_INSTRUMENT.get())) {
+        boolean laid = stack.has(ModDataComponents.LAID_INSTRUMENT.get());
+        if (!laid && kind != Kind.COMPASS) {
             return InteractionResultHolder.pass(stack);
         }
-        if (!level.isClientSide) {
-            lift(stack, player);
+        if (!level.isClientSide && !HeldButton.repeats(player)) {
+            if (laid) {
+                lift(stack, player);
+            } else {
+                change(stack, player);
+            }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -132,7 +147,8 @@ public class InstrumentItem extends Item {
     }
 
     private void draw(Level level, Player player, ItemStack stack, RuneAnchorBlockEntity anchor, LaidInstrument laid, Spot spot) {
-        ChalkDrawing.Drawn drawn = draw(anchor.drawing(), laid, spot, drawsGuide(player));
+        ChalkDrawing before = anchor.drawing();
+        ChalkDrawing.Drawn drawn = draw(before, stack, player, laid, spot);
         if (drawn.problem() != null) {
             if (kind == Kind.RULER && drawn.problem() == ChalkDrawing.Problem.ALREADY_THERE) {
                 stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), spot, spot));
@@ -140,9 +156,10 @@ public class InstrumentItem extends Item {
             tell(player, drawn.problem().name().toLowerCase(Locale.ROOT));
             return;
         }
-        Stroke stroke = drawn.drawing().strokes().getLast();
-        int price = price(stroke);
-        if (!stroke.guide() && !AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke))) {
+        List<Stroke> strokes = before.added(drawn.drawing());
+        boolean guide = drawsGuide(player);
+        int price = strokes.stream().mapToInt(InstrumentItem::price).sum();
+        if (!guide && !strokes.stream().allMatch(stroke -> AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
             tell(player, "no_floor");
             return;
         }
@@ -160,17 +177,45 @@ public class InstrumentItem extends Item {
         } else {
             stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
         }
-        if (stroke.guide()) {
+        if (guide) {
             tell(player, "drawn_guide");
         } else {
             tell(player, "drawn", price);
         }
-        sound(player, SoundEvents.CALCITE_PLACE, stroke.guide() ? 1.6F : 1.0F);
+        sound(player, SoundEvents.CALCITE_PLACE, guide ? 1.6F : 1.0F);
+        if (kind == Kind.RULER && !guide) {
+            DrawnFigures.closed(before, drawn.drawing()).stream().filter(shape -> LearnedShapes.learn(player, shape)).forEach(shape -> {
+                // In the chat, because the chalk that was spent is told above the hotbar.
+                player.displayClientMessage(Component.translatable(KEY + "learned", AnchorDrawing.name(shape)), false);
+                sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F);
+            });
+        }
+    }
+
+    private static void change(ItemStack stack, Player player) {
+        LearnedShapes learned = LearnedShapes.of(player);
+        if (learned.shapes().isEmpty()) {
+            tell(player, "nothing_learned");
+            return;
+        }
+        Optional<Shape> next = learned.after(shape(stack, player).orElse(null));
+        if (next.isPresent()) {
+            stack.set(ModDataComponents.COMPASS_SHAPE.get(), next.get().id());
+        } else {
+            stack.remove(ModDataComponents.COMPASS_SHAPE.get());
+        }
+        tell(player, "traces", AnchorDrawing.name(next.orElse(null)));
+        sound(player, SoundEvents.CALCITE_HIT, 1.8F);
     }
 
     private void layAt(ItemStack stack, Player player, BlockPos anchor, Spot first, Spot second) {
         stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, first, second));
-        tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));
+        Shape shape = kind == Kind.COMPASS ? shape(stack, player).orElse(null) : null;
+        if (shape == null) {
+            tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));
+        } else {
+            tell(player, "laid_shape", AnchorDrawing.name(shape));
+        }
         sound(player, SoundEvents.CALCITE_HIT, 1.4F);
     }
 
@@ -207,11 +252,13 @@ public class InstrumentItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(ItemTooltipStyles.identity(Component.translatable(getDescriptionId() + ".tooltip")));
+        lines.add(ItemTooltipStyles.identity(Optional.ofNullable(stack.get(ModDataComponents.COMPASS_SHAPE.get())).flatMap(Shape::fromId)
+                .map(shape -> Component.translatable(KEY + "traces", AnchorDrawing.name(shape)))
+                .orElseGet(() -> Component.translatable(getDescriptionId() + ".tooltip"))));
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.use")));
         lines.add(kind == Kind.SET_SQUARE
                 ? ItemTooltipStyles.destructiveAction(Component.translatable(KEY + "tooltip.clear"))
                 : ItemTooltipStyles.secondaryAction(Component.translatable(KEY + "tooltip.guide")));
-        lines.add(ItemTooltipStyles.secondaryAction(Component.translatable(KEY + "tooltip.lift")));
+        lines.add(ItemTooltipStyles.secondaryAction(Component.translatable(KEY + (kind == Kind.COMPASS ? "tooltip.change" : "tooltip.lift"))));
     }
 }

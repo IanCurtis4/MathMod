@@ -84,6 +84,13 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("laid_instrument", builder -> builder
                     .networkSynchronized(LaidInstrument.STREAM_CODEC));
 
+    /** The figure that a compass draws. Without it, a circle. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COMPASS_SHAPE =
+            DATA_COMPONENTS.registerComponentType("compass_shape", builder -> builder
+                    .persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .cacheEncoding());
+
     private ModDataComponents() {
     }
 

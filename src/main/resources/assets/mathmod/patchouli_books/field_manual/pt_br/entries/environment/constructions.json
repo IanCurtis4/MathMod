@@ -58,6 +58,11 @@
       "type": "patchouli:text",
       "title": "Pontos e anéis",
       "text": "Alguns símbolos levam até oito pontos em volta. Cada ponto é um oitavo do máximo, e nenhum ponto é o valor de costume. Mudar os pontos não gasta giz.$(br2)O símbolo que diz quem tem dois anéis. É por ele que se começa a ler a figura."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Figuras aprendidas",
+      "text": "Feche uma figura com a régua uma vez, e ela fica aprendida.$(br2)Use o compasso no ar para trocar o círculo por ela. Depois, no chão: o meio, e o primeiro canto. Todos os lados saem de uma vez, e gastam o mesmo giz. Agachado, saem só guias."
     }
   ]
 }

@@ -68,8 +68,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
     }
 
-    /** The stroke that the next use would draw. */
-    private record Preview(Stroke stroke, List<DrawnPixels.Run> runs) {
+    /** The strokes that the next use would draw. */
+    private record Preview(List<Stroke> strokes, List<DrawnPixels.Run> runs) {
     }
 
     RuneAnchorRenderer(BlockEntityRendererProvider.Context context) {
@@ -111,11 +111,11 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
         if (close && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             Baked now = shown;
-            if (instrument.getItem() instanceof InstrumentItem item) {
+            if (instrument.getItem() instanceof InstrumentItem) {
                 LaidInstrument laid = instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
                 AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor())
                         .filter(click -> click.anchor() == anchor)
-                        .ifPresent(click -> hints(floor, now, item, laid, click.pointer(), item.drawsGuide(player)));
+                        .ifPresent(click -> hints(floor, now, player, instrument, laid, click.pointer()));
             } else if (player.isHolding(ModItems.CHALK.get()) && !player.isSecondaryUseActive()) {
                 AnchorDrawing.click(level, hit, null)
                         .filter(click -> click.anchor() == anchor)
@@ -126,11 +126,12 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         pose.popPose();
     }
 
-    private void hints(Floor floor, Baked shown, InstrumentItem item, LaidInstrument laid, Spot pointer, boolean guide) {
+    private void hints(Floor floor, Baked shown, LocalPlayer player, ItemStack instrument, LaidInstrument laid, Spot pointer) {
+        InstrumentItem item = (InstrumentItem) instrument.getItem();
         boolean waiting = laid != null && laid.anchor().equals(floor.anchor);
         if (item.kind() == InstrumentItem.Kind.SET_SQUARE && !waiting) {
             shown.drawing().lineAt(pointer, AnchorDrawing.SNAP)
-                    .ifPresent(line -> preview(floor, new Stroke.Line(line.from(), line.to(), true)));
+                    .ifPresent(line -> preview(floor, List.of(new Stroke.Line(line.from(), line.to(), true))));
             return;
         }
         Spot chosen = ChalkDrawing.nearest(shown.spots(), pointer, AnchorDrawing.SNAP).orElse(null);
@@ -138,9 +139,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
                 .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
                 .forEach(spot -> floor.mark(spot, 1, MathSemanticColors.TEAL));
         if (waiting && chosen != null) {
-            ChalkDrawing.Drawn drawn = item.draw(shown.drawing(), laid, chosen, guide);
+            ChalkDrawing.Drawn drawn = item.draw(shown.drawing(), instrument, player, laid, chosen);
             if (drawn.problem() == null) {
-                preview(floor, drawn.drawing().strokes().getLast());
+                preview(floor, shown.drawing().added(drawn.drawing()));
             }
         }
         if (waiting && item.kind() != InstrumentItem.Kind.SET_SQUARE) {
@@ -154,9 +155,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
     }
 
-    private void preview(Floor floor, Stroke stroke) {
-        if (preview == null || !preview.stroke().equals(stroke)) {
-            preview = new Preview(stroke, stroke.guide() ? DrawnPixels.guides(List.of(stroke)) : DrawnPixels.chalk(List.of(stroke)));
+    private void preview(Floor floor, List<Stroke> strokes) {
+        if (preview == null || !preview.strokes().equals(strokes)) {
+            preview = new Preview(List.copyOf(strokes), strokes.getFirst().guide() ? DrawnPixels.guides(strokes) : DrawnPixels.chalk(strokes));
         }
         preview.runs().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
     }

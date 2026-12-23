@@ -4,6 +4,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
@@ -111,10 +112,9 @@ public final class AnchorDrawing {
     /** The circles and figures around the Anchor, from the outside in, which is the order they are read. */
     public static Component describe(ChalkDrawing drawing) {
         List<Part> parts = new ArrayList<>();
-        DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> parts.add(new Part(circle.radius(), Component.translatable(KEY + ".circle"))));
-        DrawnFigures.figures(drawing, Spot.CENTER).forEach(figure -> parts.add(new Part(figure.radius(), figure.step() == 1
-                ? Component.translatable(KEY + ".corners_" + figure.corners())
-                : Component.translatable(KEY + ".star", figure.corners()))));
+        DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> parts.add(new Part(circle.radius(), name(null))));
+        DrawnFigures.figures(drawing, Spot.CENTER).forEach(figure ->
+                parts.add(new Part(figure.radius(), name(new Shape(figure.corners(), figure.step())))));
         if (parts.isEmpty()) {
             return Component.translatable(KEY + ".loose");
         }
@@ -132,6 +132,13 @@ public final class AnchorDrawing {
     }
 
     private record Part(double radius, Component name) {
+    }
+
+    /** @param shape {@code null} for a circle */
+    public static Component name(@Nullable Shape shape) {
+        return shape == null ? Component.translatable(KEY + ".circle")
+                : shape.step() == 1 ? Component.translatable(KEY + ".corners_" + shape.corners())
+                : Component.translatable(KEY + ".star", shape.corners());
     }
 
     /** The symbols, clockwise from north, and then the one in the middle. */

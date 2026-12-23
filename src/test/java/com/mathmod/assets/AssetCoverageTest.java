@@ -167,7 +167,8 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod." + instrument + line);
             }
         }
-        for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
+        for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "tooltip.change",
+                "traces", "laid_shape", "learned", "nothing_learned", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
                 "laid_ruler", "laid_compass", "laid_set_square", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
             assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);
         }

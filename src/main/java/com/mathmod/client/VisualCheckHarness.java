@@ -13,10 +13,12 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.InscriptionCost;
@@ -106,8 +108,8 @@ import java.util.function.Consumer;
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
     /**
-     * Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, circles, signs, readings,
-     * items, villager, datapack. Empty means all.
+     * Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, circles, learned, signs,
+     * readings, items, villager, datapack. Empty means all.
      */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
@@ -224,6 +226,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("circles")) {
             circles(minecraft);
+        }
+        if (wanted("learned")) {
+            learned(minecraft);
         }
         if (wanted("signs")) {
             signs(minecraft);
@@ -938,6 +943,59 @@ public final class VisualCheckHarness {
             player.serverLevel().getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(3, player.getServer());
             player.serverLevel().setWeatherParameters(6_000, 0, false, false);
         });
+    }
+
+    /** The ruler closes a triangle, and then the compass draws learned figures at once. */
+    private static void learned(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Spot north = new Spot(0.0D, -4.0D);
+        Spot last = corner(3, 4.0D, 0.0D, 2);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            drawn(level, anchor, ring(4.0D).line(north, corner(3, 4.0D, 0.0D, 1), false).drawing()
+                    .line(corner(3, 4.0D, 0.0D, 1), last, false).drawing());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 32));
+        });
+        resize(minecraft, SIZES[0]);
+        aim(minecraft, anchor, new Spot(0.5D, -8.0D), north, laid(ModItems.RULER.get(), anchor, last));
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        useInstrument(minecraft, anchor, north);
+        shot("learned-triangle");
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DRAWING_COMPASS.get())));
+        server(minecraft, player -> player.getMainHandItem().use(player.serverLevel(), player, InteractionHand.MAIN_HAND));
+        shot("learned-chosen");
+        server(minecraft, player -> {
+            Shape.ALL.forEach(shape -> LearnedShapes.learn(player, shape));
+            drawn(player.serverLevel(), anchor, ring(6.0D));
+        });
+        ItemStack compass = laid(ModItems.DRAWING_COMPASS.get(), anchor, Spot.CENTER);
+        compass.set(ModDataComponents.COMPASS_SHAPE.get(), new Shape(5, 2).id());
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, anchor, new Spot(0.5D, -8.0D), new Spot(0.0D, -6.0D), compass);
+            shot("learned-star-before-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        useInstrument(minecraft, anchor, new Spot(0.0D, -6.0D));
+        shot("learned-star");
+        stand(minecraft, new Vec3(0.5D, 211.0D, 4.0D), 0.0F, 66.0F);
+        shot("learned-star-above");
+        server(minecraft, player -> {
+            ItemStack stack = player.getMainHandItem().copy();
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, stack);
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("learned-compass-tooltip");
+        close(minecraft);
     }
 
     /** Three circles with symbols, and the palette that puts them there. */

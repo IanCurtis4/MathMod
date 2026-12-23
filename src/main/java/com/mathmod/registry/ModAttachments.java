@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonClock;
+import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.program.CatalystWear;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -32,6 +33,17 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(CatalystWear.CODEC)
+                    )
+                    .build());
+
+    /** The figures that the compass of this player draws at once. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<LearnedShapes>> LEARNED_SHAPES =
+            ATTACHMENTS.register("learned_shapes", () -> AttachmentType.builder(() -> LearnedShapes.NONE)
+                    .serialize(LearnedShapes.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(LearnedShapes.CODEC)
                     )
                     .build());
 

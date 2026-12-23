@@ -245,14 +245,24 @@ Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema**
 - Quando não dá para ler, ela diz o motivo e o canto, e solta faíscas nele. Nada é gasto.
 - Com um teorema inscrito, o círculo se cala, e a inspeção diz isso.
 
+## Sétima parte: figuras aprendidas
+
+Última das quatro partes da linguagem geométrica. Quem já construiu uma figura não precisa repetir cada lado.
+
+- **Aprender:** fechar uma figura com a **régua**, em volta da Âncora ou do centro de um círculo traçado. Vale para cada jogador, continua depois da morte, e o chat avisa. Guias não ensinam.
+- **O que se aprende:** a forma, sem lugar nem tamanho. São 11: polígonos de 3, 4, 5, 6, 8, 10 e 12 cantos, e estrelas de 5, 8, 10 e 12 pontas de um traço só. Um hexagrama são dois triângulos.
+- **Escolher:** usar o **compasso no ar** passa do círculo para cada figura aprendida, e volta ao círculo. A escolha fica no compasso. Nas mãos de quem não aprendeu, ele traça círculos.
+- **Traçar:** o meio, e depois o primeiro canto. Os dois precisam ser pontos do desenho, como sempre. O traço aparece antes de ser feito.
+- **Custo:** o mesmo giz que a régua gastaria. A figura sai inteira ou não sai: se um lado não cabe, falta chão ou falta giz, nada é gasto. Um lado que já existe não é cobrado de novo.
+- **Agachado:** saem só guias, sem giz.
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- O resto da linguagem geométrica (E5.7): figuras aprendidas, traçadas de uma vez.
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
 - GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `InstrumentGameTests` e `CircleGameTests`.
-- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `signs` e `readings` de `docs/UI_PREVIEWS.md`.
+- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs` e `readings` de `docs/UI_PREVIEWS.md`.

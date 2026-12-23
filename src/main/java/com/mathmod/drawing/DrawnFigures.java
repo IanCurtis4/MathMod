@@ -44,14 +44,11 @@ public final class DrawnFigures {
             if (radius < ChalkDrawing.MIN_SIZE) {
                 continue;
             }
-            for (int corners : CORNERS) {
-                for (int step = 1; step * 2 < corners; step++) {
-                    // A step that divides the corners closes early: that star is made of smaller figures.
-                    if (gcd(corners, step) == 1 && closes(lines, center, radius, center.angleTo(corner), corners, step)) {
-                        Figure figure = new Figure(corners, step, center, radius, first(center.angleTo(corner), corners));
-                        if (figures.stream().noneMatch(other -> same(other, figure))) {
-                            figures.add(figure);
-                        }
+            for (Shape shape : Shape.ALL) {
+                if (closes(lines, center, radius, center.angleTo(corner), shape.corners(), shape.step())) {
+                    Figure figure = new Figure(shape.corners(), shape.step(), center, radius, first(center.angleTo(corner), shape.corners()));
+                    if (figures.stream().noneMatch(other -> same(other, figure))) {
+                        figures.add(figure);
                     }
                 }
             }
@@ -59,6 +56,21 @@ public final class DrawnFigures {
         figures.sort(Comparator.comparingDouble(Figure::radius).reversed()
                 .thenComparingInt(Figure::corners).thenComparingInt(Figure::step).thenComparingDouble(Figure::first));
         return List.copyOf(figures);
+    }
+
+    /** The shapes that a new stroke closed, around the Anchor or around the middle of a circle. */
+    public static List<Shape> closed(ChalkDrawing before, ChalkDrawing after) {
+        List<Spot> middles = new ArrayList<>(List.of(Spot.CENTER));
+        for (Stroke stroke : after.strokes()) {
+            if (stroke instanceof Stroke.Circle circle && middles.stream().noneMatch(circle.center()::same)) {
+                middles.add(circle.center());
+            }
+        }
+        return middles.stream()
+                .flatMap(middle -> figures(after, middle).stream()
+                        .filter(figure -> figures(before, middle).stream().noneMatch(old -> same(old, figure))))
+                .map(figure -> new Shape(figure.corners(), figure.step()))
+                .distinct().toList();
     }
 
     /** The chalk lines, with the pieces of one line joined into it. */
@@ -129,9 +141,5 @@ public final class DrawnFigures {
     private static boolean same(Figure a, Figure b) {
         return a.corners == b.corners && a.step == b.step && Math.abs(a.radius - b.radius) < Spot.SAME
                 && Math.abs(a.first - b.first) < Spot.SAME;
-    }
-
-    private static int gcd(int a, int b) {
-        return b == 0 ? a : gcd(b, a % b);
     }
 }

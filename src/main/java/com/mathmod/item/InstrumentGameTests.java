@@ -5,6 +5,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
@@ -39,6 +40,7 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /** Ruler, compass, set square and symbols on a real floor: what they draw, what they cost and what takes a drawing away. */
@@ -271,8 +273,69 @@ public final class InstrumentGameTests {
         finish(helper, center);
     }
 
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theCompassDrawsWhatTheRulerBuilt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 192);
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        Spot east = new Spot(4.0D, 0.0D);
+        Spot west = new Spot(-4.0D, 0.0D);
+        Item ruler = ModItems.RULER.get();
+        Item compass = ModItems.DRAWING_COMPASS.get();
+        Shape square = new Shape(4, 1);
+
+        useInTheAir(player, compass);
+        helper.assertTrue(InstrumentItem.shape(player.getMainHandItem(), player).isEmpty() && LearnedShapes.of(player).shapes().isEmpty(),
+                "a compass knows only the circle at first");
+        List<Spot> corners = List.of(NORTH, east, SOUTH, west, NORTH);
+        for (int i = 0; i < corners.size(); i++) {
+            Spot corner = corners.get(i);
+            helper.runAfterDelay(10 + (long) i * PRESS_TICKS, () -> use(player, center, new Press(ruler, false, corner)));
+        }
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(LearnedShapes.of(player).shapes().equals(List.of(square)), "closing a square must teach it: " + LearnedShapes.of(player));
+            useInTheAir(player, compass);
+            helper.assertTrue(InstrumentItem.shape(player.getMainHandItem(), player).equals(Optional.of(square)), "the compass must offer the square");
+        });
+        helper.runAfterDelay(60, () -> {
+            anchor.setDrawing(ChalkDrawing.EMPTY);
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 3));
+            use(player, center, new Press(compass, false, Spot.CENTER));
+        });
+        helper.runAfterDelay(70, () -> {
+            use(player, center, new Press(compass, false, east));
+            helper.assertTrue(anchor.drawing().isEmpty() && player.getInventory().countItem(ModItems.CHALK.get()) == 3,
+                    "a figure must be paid whole or not drawn: " + anchor.drawing());
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+        });
+        helper.runAfterDelay(80, () -> {
+            use(player, center, new Press(compass, false, east));
+            List<DrawnFigures.Figure> figures = DrawnFigures.figures(anchor.drawing(), Spot.CENTER);
+            helper.assertTrue(figures.size() == 1 && figures.getFirst().corners() == 4 && anchor.drawing().strokes().size() == 4,
+                    "one use must draw all four sides: " + anchor.drawing());
+            helper.assertTrue(player.getInventory().countItem(ModItems.CHALK.get()) == 60, "and take what the ruler would");
+            helper.assertTrue(!laid(player), "the compass is lifted after a figure");
+
+            ServerPlayer other = player(helper, center);
+            helper.assertTrue(InstrumentItem.shape(player.getMainHandItem(), other).isEmpty(), "in other hands it draws circles until they learn");
+        });
+        helper.runAfterDelay(90, () -> {
+            useInTheAir(player, compass);
+            helper.assertTrue(InstrumentItem.shape(player.getMainHandItem(), player).isEmpty(), "after the last figure comes the circle again");
+            finish(helper, center);
+        });
+    }
+
     private static boolean laid(ServerPlayer player) {
         return player.getMainHandItem().has(ModDataComponents.LAID_INSTRUMENT.get());
+    }
+
+    private static void useInTheAir(ServerPlayer player, Item item) {
+        if (!player.getMainHandItem().is(item)) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        }
+        player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
     }
 
     /** The item stays in the hand between two presses, because it remembers where it was laid. */

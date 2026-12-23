@@ -107,6 +107,51 @@ class ChalkDrawingTest {
     }
 
     @Test
+    void aFigureDrawnAtOnceIsTheOneDrawnSideBySide() {
+        for (Shape shape : Shape.ALL) {
+            assertEquals(shape, Shape.fromId(shape.id()).orElseThrow());
+            drawing = ChalkDrawing.EMPTY;
+            accept(drawing.figure(shape, Spot.CENTER, EAST, false));
+            assertEquals(shape.corners(), drawing.strokes().size());
+            List<DrawnFigures.Figure> found = DrawnFigures.figures(drawing, Spot.CENTER);
+            assertEquals(1, found.size(), shape + ": " + found);
+            assertEquals(shape, new Shape(found.getFirst().corners(), found.getFirst().step()));
+            assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.figure(shape, Spot.CENTER, EAST, false).problem());
+        }
+        assertEquals(11, Shape.ALL.size());
+
+        drawing = ChalkDrawing.EMPTY;
+        line(NORTH, EAST, false);
+        ChalkDrawing before = drawing;
+        accept(drawing.figure(new Shape(4, 1), Spot.CENTER, NORTH, false));
+        assertEquals(3, before.added(drawing).size(), "a side that is there is not drawn again");
+        ChalkDrawing.Drawn far = drawing.figure(new Shape(3, 1), new Spot(6.0D, 0.0D), NORTH, false);
+        assertEquals(ChalkDrawing.Problem.TOO_FAR, far.problem());
+        assertEquals(drawing, far.drawing(), "a figure is drawn whole or not at all");
+    }
+
+    @Test
+    void theLastSideClosesAFigure() {
+        line(NORTH, EAST, false);
+        line(EAST, SOUTH, false);
+        ChalkDrawing open = drawing;
+        line(SOUTH, WEST, false);
+        assertTrue(DrawnFigures.closed(open, drawing).isEmpty());
+        ChalkDrawing almost = drawing;
+        line(WEST, NORTH, false);
+        assertEquals(List.of(new Shape(4, 1)), DrawnFigures.closed(almost, drawing));
+        ChalkDrawing square = drawing;
+        line(NORTH, SOUTH, false);
+        assertTrue(DrawnFigures.closed(square, drawing).isEmpty(), "a figure is closed once");
+
+        // Around the middle of another circle too.
+        circle(EAST, new Spot(3.0D, 0.0D), false);
+        ChalkDrawing without = drawing;
+        accept(drawing.figure(new Shape(3, 1), EAST, new Spot(3.0D, 0.0D), false));
+        assertEquals(List.of(new Shape(3, 1)), DrawnFigures.closed(without, drawing));
+    }
+
+    @Test
     void aStrokeThatDoesNotFitIsRefused() {
         assertEquals(ChalkDrawing.Problem.TOO_SMALL, drawing.line(NORTH, NORTH, false).problem());
         assertEquals(ChalkDrawing.Problem.TOO_FAR, drawing.circle(NORTH, new Spot(0.0D, 1.0D), false).problem());

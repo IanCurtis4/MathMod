@@ -72,6 +72,30 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return add(new Stroke.Circle(center, radius, guide), there, fits);
     }
 
+    /** Every side of a figure at once, from its middle and one corner. Sides that are already there stay as they are. */
+    public Drawn figure(Shape shape, Spot center, Spot corner, boolean guide) {
+        double radius = center.distanceTo(corner);
+        if (radius < MIN_SIZE) {
+            return new Drawn(this, Problem.TOO_SMALL);
+        }
+        ChalkDrawing drawing = this;
+        for (int side = 0; side < shape.corners(); side++) {
+            double from = center.angleTo(corner) + Math.PI * 2.0D * side / shape.corners();
+            double to = from + Math.PI * 2.0D * shape.step() / shape.corners();
+            Drawn drawn = drawing.line(center.at(radius, from), center.at(radius, to), guide);
+            if (drawn.problem() != null && drawn.problem() != Problem.ALREADY_THERE) {
+                return new Drawn(this, drawn.problem());
+            }
+            drawing = drawn.drawing();
+        }
+        return drawing == this ? new Drawn(this, Problem.ALREADY_THERE) : new Drawn(drawing, null);
+    }
+
+    /** What another drawing has after everything of this one. */
+    public List<Stroke> added(ChalkDrawing after) {
+        return after.strokes.subList(strokes.size(), after.strokes.size());
+    }
+
     /** A set square laid on a line: the guide through a spot at a right angle to that line. */
     public Drawn perpendicular(Stroke.Line line, Spot through) {
         double dx = (line.to().x() - line.from().x()) / line.length();

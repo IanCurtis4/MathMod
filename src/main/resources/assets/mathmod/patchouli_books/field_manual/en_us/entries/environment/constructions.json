@@ -58,6 +58,11 @@
       "type": "patchouli:text",
       "title": "Dots and rings",
       "text": "Some symbols take up to eight dots around them. Each dot is an eighth of the most there can be, and no dots means the usual amount. Changing the dots takes no chalk.$(br2)The symbol that says who has two rings. A figure is read from there."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Learned figures",
+      "text": "Close a figure with the ruler once, and it is learned.$(br2)Use the compass in the air to change from the circle to it. Then, on the floor: the middle, and the first corner. Every side is drawn at once, for the same chalk. Sneaking draws only guides."
     }
   ]
 }
