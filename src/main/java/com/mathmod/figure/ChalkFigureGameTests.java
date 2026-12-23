@@ -9,6 +9,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction8;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
-/** A chalk figure drawn around a real Anchor: what the proof gets, and what a bad drawing costs. */
+import java.util.List;
+
+/** A chalk figure drawn around a real Anchor: what the proof gets, what a bad drawing costs, and the triggers on its lines. */
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ChalkFigureGameTests {
@@ -67,7 +70,7 @@ public final class ChalkFigureGameTests {
         ItemEntity offering = offering(level, center);
         ProgramExecutionResult result = anchor.execute(level);
         helper.assertTrue(result.success(), "the sweep must work: " + result);
-        assertThrown(helper, inside, 60.0D);
+        assertThrown(helper, inside, 60.0D, 0);
         helper.assertTrue(outside.getDeltaMovement().equals(Vec3.ZERO), "a creature outside the figure must stay");
         helper.assertTrue(offering.getItem().getCount() == 1, "the sweep must take one amethyst");
         finish(helper, center, inside, outside, offering);
@@ -82,7 +85,7 @@ public final class ChalkFigureGameTests {
         ItemEntity offering = offering(level, center);
         ProgramExecutionResult result = anchor.execute(level);
         helper.assertTrue(result.success(), "the sweep must work: " + result);
-        assertThrown(helper, inside, 90.0D);
+        assertThrown(helper, inside, 90.0D, 0);
         finish(helper, center, inside, offering);
     }
 
@@ -163,18 +166,127 @@ public final class ChalkFigureGameTests {
         });
     }
 
+    @GameTest(template = "empty")
+    public static void aTriggerSweepsOnceForEachStep(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 292, HEXAGON);
+        BlockPos center = anchor.getBlockPos();
+        BlockPos trigger = center.offset(0, 0, -4);
+        level.setBlockAndUpdate(trigger, level.getBlockState(trigger).setValue(ChalkGlyphBlock.TRIGGER, true));
+        helper.assertTrue(AnchorFigure.read(level, center).found(), "a trigger must stay part of the figure");
+        helper.assertTrue(ChalkTrigger.anchors(level, trigger).equals(List.of(center)), "the figure must join its trigger to the Anchor");
+        ItemEntity offering = offering(level, center);
+        Pig pig = pig(level, trigger);
+        step(level, trigger, pig);
+        helper.runAfterDelay(3, () -> {
+            assertThrown(helper, pig, 60.0D, 3);
+            helper.assertTrue(offering.getItem().getCount() == 1, "a step must spend one amethyst");
+            pig.setDeltaMovement(Vec3.ZERO);
+            step(level, trigger, pig);
+        });
+        helper.runAfterDelay(6, () -> {
+            step(level, trigger, pig);
+            helper.assertTrue(pig.getDeltaMovement().equals(Vec3.ZERO) && offering.getItem().getCount() == 1,
+                    "staying on the trigger must not sweep again");
+        });
+        helper.runAfterDelay(20, () -> step(level, trigger, pig));
+        helper.runAfterDelay(23, () -> {
+            assertThrown(helper, pig, 60.0D, 3);
+            helper.assertTrue(offering.getItem().isEmpty() || offering.isRemoved(), "a new step must spend the second amethyst");
+            finish(helper, center, pig, offering);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void aRefusedStepIsTriedAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 304, SQUARE);
+        BlockPos center = anchor.getBlockPos();
+        BlockPos trigger = center.offset(2, 0, 0);
+        level.setBlockAndUpdate(trigger, level.getBlockState(trigger).setValue(ChalkGlyphBlock.TRIGGER, true));
+        Pig pig = pig(level, trigger);
+        step(level, trigger, pig);
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(pig.getDeltaMovement().equals(Vec3.ZERO), "nothing must happen without an offering");
+            helper.assertTrue(anchor.refusedTrigger().filter(result -> result.messageKey().equals("block.mathmod.rune_anchor.missing_sacrifice")).isPresent(),
+                    "the Anchor must remember why the step failed: " + anchor.refusedTrigger());
+            ItemEntity offering = offering(level, center);
+            helper.runAfterDelay(10, () -> {
+                assertThrown(helper, pig, 90.0D, 10);
+                helper.assertTrue(anchor.refusedTrigger().isEmpty(), "a step that worked must clear the reason");
+                finish(helper, center, pig, offering);
+            });
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void redstoneMakesATriggerAndSneakingPassesIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper, 184);
+        level.setBlockAndUpdate(center.west(4), ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center.west(4));
+        anchor.setProgram(AnchorProgramPreset.SACRIFICE_PULSE);
+        ItemEntity offering = offering(level, anchor.getBlockPos());
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 0.5D);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.REDSTONE, 4));
+
+        chalk(level, center, false);
+        use(player, center);
+        helper.assertTrue(level.getBlockState(center).getValue(ChalkGlyphBlock.TRIGGER) && player.getMainHandItem().getCount() == 3,
+                "redstone must make the line a trigger and spend one");
+        use(player, center);
+        helper.assertTrue(level.getBlockState(center).getValue(ChalkGlyphBlock.TRIGGER) && player.getMainHandItem().getCount() == 3,
+                "a trigger must not take more redstone");
+        helper.assertTrue(ChalkTrigger.anchors(level, center).isEmpty(), "a line that reaches no Anchor must join none");
+        for (int x = 1; x <= 3; x++) {
+            chalk(level, center.west(x), false);
+        }
+        helper.assertTrue(ChalkTrigger.anchors(level, center).equals(List.of(anchor.getBlockPos())), "a line beside the Anchor must join it");
+        helper.assertTrue(ChalkGlyphBlock.linked(
+                Block.updateFromNeighbourShapes(level.getBlockState(center.west(3)), level, center.west(3)), Direction8.WEST), "the line must be drawn up to the Anchor");
+
+        player.setShiftKeyDown(true);
+        step(level, center, player);
+        helper.runAfterDelay(4, () -> {
+            helper.assertTrue(offering.getItem().getCount() == 2, "sneaking must pass the trigger");
+            player.setShiftKeyDown(false);
+            player.moveTo(center.getX() + 0.5D, center.getY() + 0.5D, center.getZ() + 0.5D);
+            helper.assertTrue(!ChalkTrigger.touch(level, center, player), "jumping over the line must not step on it");
+            player.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 0.5D);
+            step(level, center, player);
+        });
+        helper.runAfterDelay(7, () -> {
+            helper.assertTrue(offering.getItem().getCount() == 1, "a player's step must enact the proof: " + anchor.refusedTrigger());
+            finish(helper, center, offering);
+        });
+    }
+
+    /** What the game does every tick for a creature over a block. */
+    private static void step(ServerLevel level, BlockPos pos, Entity entity) {
+        level.getBlockState(pos).entityInside(level, pos, entity);
+    }
+
     private static void assertRefused(GameTestHelper helper, RuneAnchorBlockEntity anchor, String problem, int arguments) {
         ProgramExecutionResult result = anchor.execute(helper.getLevel());
         helper.assertTrue(!result.success() && result.messageKey().equals("block.mathmod.rune_anchor.figure." + problem)
                 && result.messageArguments().size() == arguments, "expected " + problem + ", got " + result);
     }
 
-    /** @param degrees clockwise from north, seen from above */
-    private static void assertThrown(GameTestHelper helper, Entity entity, double degrees) {
+    /**
+     * A creature without a mind of its own slows down by 2% each tick, so a throw seen some ticks later is a little weaker.
+     *
+     * @param degrees clockwise from north, seen from above
+     */
+    private static void assertThrown(GameTestHelper helper, Entity entity, double degrees, int ticksAgo) {
         Vec3 movement = entity.getDeltaMovement();
         double angle = Math.toRadians(degrees);
-        Vec3 expected = new Vec3(Math.sin(angle) * 0.9D, 0.35D, -Math.cos(angle) * 0.9D);
-        helper.assertTrue(movement.distanceTo(expected) < 0.001D, "expected a throw of " + expected + ", got " + movement);
+        Vec3 thrown = new Vec3(Math.sin(angle) * 0.9D, 0.35D, -Math.cos(angle) * 0.9D);
+        double kept = movement.length() / thrown.length();
+        helper.assertTrue(movement.distanceTo(thrown.scale(kept)) < 0.001D && kept < 1.001D && kept > Math.pow(0.98D, ticksAgo) - 0.001D,
+                "expected a throw of " + thrown + " at most " + ticksAgo + " ticks ago, got " + movement);
     }
 
     private static RuneAnchorBlockEntity anchor(GameTestHelper helper, int y, String[] rows) {

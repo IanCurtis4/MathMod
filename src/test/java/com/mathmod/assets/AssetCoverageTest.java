@@ -68,6 +68,7 @@ class AssetCoverageTest {
         assertTexture16("textures/block/chalk_glyph_line.png");
         assertTexture16("textures/block/chalk_glyph_mark.png");
         assertTexture16("textures/block/chalk_glyph_node.png");
+        assertTexture16("textures/block/chalk_glyph_trigger.png");
         JsonObject blockstate = JsonParser.parseString(
                 Files.readString(ASSET_ROOT.resolve("blockstates/chalk_glyph.json"))).getAsJsonObject();
         Set<String> shown = new LinkedHashSet<>();
@@ -79,7 +80,7 @@ class AssetCoverageTest {
             String model = part.getAsJsonObject().getAsJsonObject("apply").get("model").getAsString();
             assertTrue(Files.exists(ASSET_ROOT.resolve("models/" + model.substring("mathmod:".length()) + ".json")), "Missing " + model);
         });
-        assertEquals(Set.of("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west", "corner"), shown);
+        assertEquals(Set.of("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west", "corner", "trigger"), shown);
     }
 
     @Test
@@ -92,6 +93,9 @@ class AssetCoverageTest {
         }
         for (String part : Set.of("polygon", "star", "north", "south", "east", "west")) {
             assertBilingualKey(english, portuguese, key + part);
+        }
+        for (String line : Set.of("chalk_glyph.trigger_joined", "chalk_glyph.trigger_loose", "rune_anchor.trigger_refused")) {
+            assertBilingualKey(english, portuguese, "block.mathmod." + line);
         }
         for (AnchorProgramPreset theorem : AnchorProgramPreset.values()) {
             assertBilingualKey(english, portuguese, theorem.displayNameKey());

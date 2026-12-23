@@ -1,14 +1,25 @@
 package com.mathmod.block;
 
+import com.mathmod.figure.ChalkTrigger;
+import com.mathmod.registry.ModBlocks;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
@@ -18,14 +29,19 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.Tags;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** A chalk line on the floor. It joins the lines around it, can be a corner of a figure, and rain, water and fire erase it. */
+/**
+ * A chalk line on the floor. It joins the lines around it and the Anchors beside it, can be a corner of a figure or,
+ * with redstone, a trigger. Rain, water and fire erase it.
+ */
 public class ChalkGlyphBlock extends Block {
     public static final MapCodec<ChalkGlyphBlock> CODEC = simpleCodec(ChalkGlyphBlock::new);
     /** One link per side and corner, in the order of {@link Direction8}. */
@@ -34,6 +50,8 @@ public class ChalkGlyphBlock extends Block {
             .toList();
     /** Marked by hand as a corner of the figure around an Anchor. */
     public static final BooleanProperty CORNER = BooleanProperty.create("corner");
+    /** Redstone was used on it, so a step on it enacts the Anchors of the line. */
+    public static final BooleanProperty TRIGGER = BooleanProperty.create("trigger");
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
 
     public ChalkGlyphBlock(Properties properties) {
@@ -42,7 +60,7 @@ public class ChalkGlyphBlock extends Block {
         for (BooleanProperty link : LINKS) {
             state = state.setValue(link, false);
         }
-        registerDefaultState(state.setValue(CORNER, false));
+        registerDefaultState(state.setValue(CORNER, false).setValue(TRIGGER, false));
     }
 
     @Override
@@ -53,7 +71,7 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         LINKS.forEach(builder::add);
-        builder.add(CORNER);
+        builder.add(CORNER, TRIGGER);
     }
 
     public static boolean linked(BlockState state, Direction8 side) {
@@ -95,8 +113,11 @@ public class ChalkGlyphBlock extends Block {
     /** A corner is joined only when no line already goes around it, so filled areas do not become a web. */
     private BlockState link(BlockState state, BlockGetter level, BlockPos pos) {
         for (Direction8 side : Direction8.values()) {
-            boolean joined = isLine(level, pos, side.getStepX(), side.getStepZ()) && (!isCorner(side)
-                    || !isLine(level, pos, side.getStepX(), 0) && !isLine(level, pos, 0, side.getStepZ()));
+            boolean joined = isCorner(side)
+                    ? isLine(level, pos, side.getStepX(), side.getStepZ())
+                            && !isLine(level, pos, side.getStepX(), 0) && !isLine(level, pos, 0, side.getStepZ())
+                    : isLine(level, pos, side.getStepX(), side.getStepZ())
+                            || level.getBlockState(pos.offset(side.getStepX(), 0, side.getStepZ())).is(ModBlocks.RUNE_ANCHOR.get());
             state = state.setValue(LINKS.get(side.ordinal()), joined);
         }
         return state;
@@ -108,6 +129,41 @@ public class ChalkGlyphBlock extends Block {
 
     private static boolean isCorner(Direction8 side) {
         return side.getStepX() != 0 && side.getStepZ() != 0;
+    }
+
+    /** Redstone makes a line a trigger. Used again it spends nothing and tells once more which Anchors the line has. */
+    @Override
+    protected ItemInteractionResult useItemOn(
+            ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!stack.is(Tags.Items.DUSTS_REDSTONE) || !player.getAbilities().mayBuild) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            if (!state.getValue(TRIGGER)) {
+                level.setBlockAndUpdate(pos, state.setValue(TRIGGER, true));
+                level.playSound(null, pos, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 1.0F, 0.8F);
+                stack.consume(1, player);
+            }
+            int anchors = ChalkTrigger.anchors(serverLevel, pos).size();
+            player.displayClientMessage(Component.translatable(
+                    anchors > 0 ? "block.mathmod.chalk_glyph.trigger_joined" : "block.mathmod.chalk_glyph.trigger_loose", anchors), true);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (state.getValue(TRIGGER) && level instanceof ServerLevel serverLevel && ChalkTrigger.touch(serverLevel, pos, entity)) {
+            // Answered between two moves, so that a proof never acts on a creature halfway through its own step.
+            level.scheduleTick(pos.immutable(), this, 1);
+        }
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(TRIGGER)) {
+            ChalkTrigger.answer(level, pos);
+        }
     }
 
     @Override

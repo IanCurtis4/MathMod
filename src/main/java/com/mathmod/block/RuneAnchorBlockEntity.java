@@ -10,6 +10,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +21,8 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 public class RuneAnchorBlockEntity extends BlockEntity {
+    /** Ticks between two proofs started by chalk triggers. */
+    public static final int TRIGGER_REST_TICKS = 5;
     private static final String PROGRAM_TAG = "program";
     private static final String PROGRAM_PRESET_TAG = "program_preset";
     private static final String SIGNAL_POWER_TAG = "signal_power";
@@ -30,6 +33,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private String programPresetId = "";
     private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
     private EnvironmentalSampleReport environmentalReport;
+    private long triggerRestUntil;
+    private ProgramExecutionResult refusedTrigger;
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -76,6 +81,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         this.program = program;
         this.programPresetId = presetId == null ? "" : presetId;
         this.environmentalReport = null;
+        this.refusedTrigger = null;
         setChanged();
         return true;
     }
@@ -87,6 +93,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         program = null;
         programPresetId = "";
         environmentalReport = null;
+        refusedTrigger = null;
         if (level instanceof ServerLevel serverLevel) {
             setSignal(serverLevel, TimedRedstoneSignal.off());
         }
@@ -136,6 +143,26 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         }
         Vec3 origin = Vec3.atCenterOf(worldPosition);
         return ProgramExecutor.executeFromAnchor(program, level, origin);
+    }
+
+    /** Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last step. */
+    public boolean trigger(ServerLevel level) {
+        if (level.getGameTime() < triggerRestUntil) {
+            return false;
+        }
+        triggerRestUntil = level.getGameTime() + TRIGGER_REST_TICKS;
+        ProgramExecutionResult result = execute(level);
+        refusedTrigger = result.success() ? null : result;
+        if (!result.success()) {
+            level.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5D, worldPosition.getY() + 1.05D, worldPosition.getZ() + 0.5D,
+                    3, 0.15D, 0.02D, 0.15D, 0.0D);
+        }
+        return result.success();
+    }
+
+    /** Why the last step on a trigger did nothing. Empty after one that worked. */
+    public Optional<ProgramExecutionResult> refusedTrigger() {
+        return Optional.ofNullable(refusedTrigger);
     }
 
     @Override

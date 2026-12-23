@@ -43,6 +43,16 @@
       "type": "patchouli:text",
       "title": "When the figure fails",
       "text": "Sneak and use the Anchor with an empty hand to read the figure.$(br2)If it fails, the Anchor says why and where the block is, counted from the Anchor. Sparks show the place.$(br2)Two figures cannot touch.$(br2)A proof without a figure or a target does not spend the sacrifice."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trigger line",
+      "text": "Use redstone dust on a line: it becomes a trigger. When a creature steps on it, the joined Anchor enacts its proof.$(br2)The line must touch a side of the Anchor or make a figure around it. The step travels up to 32 blocks of line."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who sets it off",
+      "text": "$(li)Each creature sets it off once for each time it steps on. Players do too.$(li)Whoever sneaks passes without setting it off.$(li)If the proof is refused, the Anchor tries again while the creature stays on the trigger.$(br2)Each proof spends its usual sacrifice. Sneak and use the Anchor to learn why the last step failed."
     }
   ]
 }

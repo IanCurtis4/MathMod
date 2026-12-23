@@ -43,6 +43,16 @@
       "type": "patchouli:text",
       "title": "Quando a figura falha",
       "text": "Agache e use a Âncora com a mão vazia para ler a figura.$(br2)Se ela falha, a Âncora diz o motivo e onde está o bloco, contando a partir dela. Faíscas mostram o lugar.$(br2)Duas figuras não podem se tocar.$(br2)Uma prova sem figura ou sem alvo não gasta a oferenda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Traço de gatilho",
+      "text": "Use pó de redstone em um traço: ele vira um gatilho. Quando uma criatura pisa nele, a Âncora ligada realiza a prova.$(br2)A linha precisa encostar em um lado da Âncora ou formar uma figura em volta dela. O passo anda até 32 blocos de linha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem dispara",
+      "text": "$(li)Cada criatura dispara uma vez a cada passagem. Jogadores também.$(li)Quem anda agachado passa sem disparar.$(li)Se a prova é recusada, a Âncora tenta de novo enquanto a criatura está no gatilho.$(br2)Cada prova gasta a oferenda normal. Agache e use a Âncora para saber por que o último passo falhou."
     }
   ]
 }

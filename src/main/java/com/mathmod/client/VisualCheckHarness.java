@@ -98,7 +98,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, items, villager, datapack. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, items, villager, datapack. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -208,6 +208,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("figures")) {
             figures(minecraft);
+        }
+        if (wanted("triggers")) {
+            triggers(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -479,7 +482,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -748,6 +751,76 @@ public final class VisualCheckHarness {
         shot("figures-sweep-before");
         use(minecraft, six);
         shot("figures-sweep-after");
+    }
+
+    /** A hexagon that throws whoever walks onto it, and a line that carries a step to an Anchor farther away. */
+    private static void triggers(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        String[] hexagon = {
+                "..oxxxo..",
+                ".x.....x.",
+                ".x.....x.",
+                "x.......x",
+                "o.......o",
+                "x.......x",
+                ".x.....x.",
+                ".x.....x.",
+                "..oxxxo.."};
+        BlockPos six = STAGE.offset(4, 0, 7);
+        BlockPos far = STAGE.offset(-8, 0, 9);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            for (int x = -13; x <= 10; x++) {
+                for (int z = 0; z <= 15; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            drawFigure(level, six, hexagon);
+            level.setBlockAndUpdate(far, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(far)).setProgram(AnchorProgramPreset.SACRIFICE_PULSE);
+            for (int z = 2; z <= 8; z++) {
+                useChalk(player, STAGE.offset(-8, -1, z));
+            }
+            useChalk(player, STAGE.offset(-4, -1, 3));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(-1.5D, 212.0D, 1.0D), 0.0F, 62.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            useItem(minecraft, six.offset(0, 0, -4), new ItemStack(Items.REDSTONE, 8));
+            useItem(minecraft, STAGE.offset(-8, 0, 2), new ItemStack(Items.REDSTONE, 8));
+            shot("triggers-joined-" + size[0]);
+            useItem(minecraft, STAGE.offset(-4, 0, 3), new ItemStack(Items.REDSTONE, 8));
+            shot("triggers-loose-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(4.5D, 200.0D, 0.5D), 0.0F, 35.0F);
+        useItem(minecraft, six.offset(0, 0, -4), new ItemStack(Items.REDSTONE, 8));
+        shot("triggers-close");
+        stand(minecraft, new Vec3(4.5D, 203.0D, 0.5D), 0.0F, 35.0F);
+        // A creature with its own movement, dropped just above the trigger, with nothing to pay for the proof.
+        server(minecraft, player -> {
+            var pig = EntityType.PIG.create(player.serverLevel());
+            pig.moveTo(six.getX() + 0.5D, six.getY() + 0.5D, six.getZ() - 3.5D);
+            player.serverLevel().addFreshEntity(pig);
+        });
+        shot("triggers-refused");
+        inspect(minecraft, six);
+        shot("triggers-reason");
+        server(minecraft, player -> {
+            var pig = EntityType.PIG.create(player.serverLevel());
+            pig.moveTo(six.getX() + 0.5D, six.getY() + 0.5D, six.getZ() - 3.5D);
+            player.serverLevel().addFreshEntity(pig);
+            player.serverLevel().addFreshEntity(new ItemEntity(player.serverLevel(), six.getX() + 0.5D, six.getY() + 1.0D,
+                    six.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 2), 0.0D, 0.0D, 0.0D));
+        });
+        shot("triggers-swept");
+        run(20, () -> { });
+        shot("triggers-swept-later");
     }
 
     private static void drawFigure(ServerLevel level, BlockPos anchor, String[] rows) {
@@ -1034,6 +1107,11 @@ public final class VisualCheckHarness {
     private static void stand(Minecraft minecraft, Vec3 position, float yaw, float pitch) {
         server(minecraft, player -> {
             player.getServer().getPlayerList().getPlayers();
+            if (position.y > 200.0D) {
+                // An earlier scene may have left its own support here, and that would push the player off.
+                player.serverLevel().removeBlock(BlockPos.containing(position), false);
+                player.serverLevel().removeBlock(BlockPos.containing(position).above(), false);
+            }
             player.serverLevel().setBlockAndUpdate(BlockPos.containing(position).below(),
                     position.y > 200.0D ? Blocks.BARRIER.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
             player.connection.teleport(position.x, position.y, position.z, yaw, pitch);

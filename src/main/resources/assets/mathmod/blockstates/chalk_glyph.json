@@ -54,6 +54,10 @@
     {
       "when": {"corner": "true"},
       "apply": {"model": "mathmod:block/chalk_glyph_node"}
+    },
+    {
+      "when": {"trigger": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_trigger"}
     }
   ]
 }

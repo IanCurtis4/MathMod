@@ -31,6 +31,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
 public class RuneAnchorBlock extends BaseEntityBlock {
     public static final MapCodec<RuneAnchorBlock> CODEC = BlockBehaviour.simpleCodec(RuneAnchorBlock::new);
 
@@ -150,50 +154,51 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
-        displayFigure(player, anchor);
-        if (!anchor.hasProgram()) {
-            player.displayClientMessage(Component.translatable("block.mathmod.rune_anchor.status_empty"), true);
-            return;
+        List<Component> lines = new ArrayList<>(List.of(theorem(anchor)));
+        figure(player, anchor).ifPresent(lines::add);
+        anchor.refusedTrigger().ifPresent(result -> lines.add(Component.translatable(
+                "block.mathmod.rune_anchor.trigger_refused", ProgramMessageComponents.executionResult(result))));
+        if (anchor.hasProgram()) {
+            anchor.environmentalReport().ifPresent(report -> addEnvironmentalReport(lines, report));
         }
+        lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
+    }
 
+    private static Component theorem(RuneAnchorBlockEntity anchor) {
+        if (!anchor.hasProgram()) {
+            return Component.translatable("block.mathmod.rune_anchor.status_empty");
+        }
         Component presetName = anchor.programPreset()
                 .map(preset -> Component.translatable(preset.displayNameKey()))
                 .orElse(Component.translatable("block.mathmod.rune_anchor.preset.unknown"));
         int power = anchor.signalPower();
-        if (power > 0) {
-            long seconds = Math.max(1L, (anchor.signalRemainingTicks() + 19L) / 20L);
-            player.displayClientMessage(Component.translatable(
-                    "block.mathmod.rune_anchor.status_signal",
-                    presetName,
-                    power,
-                    seconds
-            ), true);
-        } else {
-            player.displayClientMessage(Component.translatable("block.mathmod.rune_anchor.status", presetName), true);
-        }
-        anchor.environmentalReport().ifPresent(report -> displayEnvironmentalReport(player, report));
+        return power > 0
+                ? Component.translatable("block.mathmod.rune_anchor.status_signal", presetName, power,
+                        Math.max(1L, (anchor.signalRemainingTicks() + 19L) / 20L))
+                : Component.translatable("block.mathmod.rune_anchor.status", presetName);
     }
 
     /** Also shown on an empty Anchor, so a drawing can be checked before the inscription. */
-    private static void displayFigure(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+    private static Optional<Component> figure(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         ChalkFigure.Reading reading = AnchorFigure.read(player.serverLevel(), anchor.getBlockPos());
         if (reading.problem() == ChalkFigure.Problem.NO_CORNERS
                 && anchor.program().filter(AnchorFigure::usedBy).isEmpty()) {
-            return;
+            return Optional.empty();
         }
-        player.sendSystemMessage(AnchorFigure.describe(reading));
         AnchorFigure.pointAt(player, anchor.getBlockPos(), reading);
+        return Optional.of(AnchorFigure.describe(reading));
     }
 
-    private static void displayEnvironmentalReport(ServerPlayer player, EnvironmentalSampleReport report) {
-        player.sendSystemMessage(Component.translatable(
+    private static void addEnvironmentalReport(List<Component> lines, EnvironmentalSampleReport report) {
+        lines.add(Component.translatable(
                 "block.mathmod.rune_anchor.environment_report.header",
                 report.generation(), report.sampleCount(), report.signal(),
                 channelName(report.dominantChannel())
         ));
         report.intensities().entrySet().stream().sorted(java.util.Map.Entry.comparingByKey()).forEach(entry ->
-                player.sendSystemMessage(Component.translatable(
+                lines.add(Component.translatable(
                         "block.mathmod.rune_anchor.environment_report.channel",
                         channelName(entry.getKey()),
                         Component.translatable("environment.mathmod.intensity." + entry.getValue().serializedName())

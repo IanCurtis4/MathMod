@@ -86,14 +86,43 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 | Canto sem ligação | A linha até o próximo canto está aberta |
 | Traço fora da figura | Há um traço ligado à figura que não faz parte dela |
 
+## Terceira parte: traço de gatilho
+
+### Fazer
+
+- Usar **pó de redstone** em um traço faz dele um gatilho. Gasta um pó, que não volta. O traço continua fazendo parte da linha e da figura, e pode ser também um canto.
+- Usar redstone de novo não gasta nada. O aviso repete quantas Âncoras estão ligadas àquela linha, o que serve para conferir depois de mudar o desenho.
+- Para desfazer, apagar o traço.
+
+### Ligar
+
+- A linha precisa **encostar em um dos quatro lados** da Âncora, na mesma altura, ou **formar uma figura** em volta dela. Uma linha que encosta é desenhada até a Âncora.
+- O passo anda até 32 blocos de linha e chega às 8 Âncoras mais próximas.
+- Uma figura só aceita os próprios traços. Por isso, para um teorema que usa a figura, o gatilho fica na própria figura.
+
+### Disparar
+
+| Situação | Efeito |
+|---|---|
+| Uma criatura pisa | A Âncora realiza a prova uma vez, com o custo normal |
+| Ela continua no gatilho | Nada, até sair por mais de 5 tiques e pisar de novo |
+| A prova é recusada | Nova tentativa a cada 5 tiques, enquanto a criatura estiver no gatilho |
+| Várias criaturas pisam juntas | Uma prova vale para todas que estão no mesmo traço. A Âncora descansa 5 tiques entre dois disparos |
+| Jogador agachado, ou quem pula por cima | Não dispara |
+
+- A nova tentativa existe porque a criatura toca o traço antes de entrar na figura. Sem ela, uma varredura falharia por falta de alvo justo quando alguém entra.
+- A prova é realizada entre dois movimentos da criatura, e não no meio do passo dela.
+- Uma recusa solta fumaça na Âncora. Inspecionar a Âncora diz por que o último passo falhou. Quando há mais de uma linha a dizer, tudo vai para o chat, para uma mensagem não cobrir a outra. O motivo não é guardado quando o mundo fecha.
+- O plano falava em usar a entrada de redstone da Âncora, mas ela não tem uma: só emite sinal. O gatilho chama a Âncora diretamente.
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- Glifo de gatilho ligado à Âncora (E5.4).
+- A linguagem geométrica (E5.7): figuras construtíveis com régua e compasso, com símbolos nos vértices, lidas como fórmula.
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests`.
-- Capturas no jogo: grupos `chalk` e `figures` de `docs/UI_PREVIEWS.md`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos).
+- Capturas no jogo: grupos `chalk`, `figures` e `triggers` de `docs/UI_PREVIEWS.md`.
