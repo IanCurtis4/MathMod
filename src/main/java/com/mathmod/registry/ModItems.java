@@ -5,6 +5,7 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
+import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.PreparedWitnessItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RuneAnchorItem;
@@ -31,6 +32,10 @@ public final class ModItems {
             "chalk",
             () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), new Item.Properties())
     );
+
+    public static final DeferredItem<InstrumentItem> RULER = instrument("ruler", InstrumentItem.Kind.RULER);
+    public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
+    public static final DeferredItem<InstrumentItem> SET_SQUARE = instrument("set_square", InstrumentItem.Kind.SET_SQUARE);
 
     public static final DeferredItem<RuneAnchorItem> RUNE_ANCHOR = ITEMS.register(
             "rune_anchor",
@@ -99,6 +104,10 @@ public final class ModItems {
                 witnesses.put(quantity, ITEMS.register(
                         PreparedWitnesses.id(quantity), () -> new PreparedWitnessItem(new Item.Properties()))));
         return Collections.unmodifiableMap(witnesses);
+    }
+
+    private static DeferredItem<InstrumentItem> instrument(String id, InstrumentItem.Kind kind) {
+        return ITEMS.register(id, () -> new InstrumentItem(kind, new Item.Properties().stacksTo(1)));
     }
 
     private static DeferredItem<Item> reagent(String id) {

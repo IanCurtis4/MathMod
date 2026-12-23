@@ -1,7 +1,9 @@
 package com.mathmod.item;
 
+import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.program.AnchorProgramPreset;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,17 +22,12 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 
 import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /** Draws lines on the floor, marks their corners, and inscribes the chosen theorem on an anchor. Sneaking erases. */
 public class ChalkItem extends ItemNameBlockItem {
-    /** Holding the button repeats the use every 4 ticks. */
-    private static final int HELD_TICKS = 5;
-    private static final Map<Player, Long> LAST_USE = new WeakHashMap<>();
-
     public ChalkItem(Block line, Properties properties) {
         super(line, properties);
     }
@@ -62,14 +59,14 @@ public class ChalkItem extends ItemNameBlockItem {
         boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
         if (context.isSecondaryUseActive()) {
             if (!onLine) {
-                return InteractionResult.FAIL;
+                return eraseStroke(level, context) ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.FAIL;
             }
             if (!level.isClientSide) {
                 level.destroyBlock(context.getClickedPos(), false, player);
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        boolean held = !level.isClientSide && player != null && held(player);
+        boolean held = !level.isClientSide && player != null && HeldButton.repeats(player);
         if (onLine && context.getClickedFace() == Direction.UP) {
             if (held) {
                 return InteractionResult.FAIL;
@@ -86,11 +83,20 @@ public class ChalkItem extends ItemNameBlockItem {
         return drawn;
     }
 
-    /** True while the button stays down, so that drawing a line does not also mark its blocks as corners. */
-    private static boolean held(Player player) {
-        long now = player.level().getGameTime();
-        Long last = LAST_USE.put(player, now);
-        return last != null && now >= last && now - last <= HELD_TICKS;
+    /** Chalk rubs out the stroke of ruler or compass under it. */
+    private static boolean eraseStroke(Level level, UseOnContext context) {
+        BlockHitResult hit = new BlockHitResult(
+                context.getClickLocation(), context.getClickedFace(), context.getClickedPos(), context.isInside());
+        AnchorDrawing.Click click = AnchorDrawing.click(level, hit, null).orElse(null);
+        Stroke stroke = click == null ? null : click.anchor().drawing().strokeAt(click.pointer(), AnchorDrawing.TOUCH).orElse(null);
+        if (stroke == null) {
+            return false;
+        }
+        if (!level.isClientSide) {
+            click.anchor().setDrawing(click.anchor().drawing().without(stroke));
+            level.playSound(null, context.getClickedPos(), SoundEvents.CALCITE_BREAK, SoundSource.BLOCKS, 0.6F, 1.4F);
+        }
+        return true;
     }
 
     private static void markCorner(Level level, BlockPos pos, Player player) {

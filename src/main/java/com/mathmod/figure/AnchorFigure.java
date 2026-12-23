@@ -1,6 +1,9 @@
 package com.mathmod.figure;
 
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.Spot;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.registry.ModBlocks;
@@ -14,6 +17,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -26,7 +30,19 @@ public final class AnchorFigure {
     private AnchorFigure() {
     }
 
+    /** A figure drawn with ruler and compass is exact, so it goes before one made of chalk blocks. The smallest one counts. */
     public static ChalkFigure.Reading read(ServerLevel level, BlockPos anchor) {
+        if (level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity) {
+            List<DrawnFigures.Figure> figures = DrawnFigures.figures(entity.drawing(), Spot.CENTER);
+            if (!figures.isEmpty()) {
+                DrawnFigures.Figure figure = figures.getLast();
+                return new ChalkFigure.Reading(new ChalkFigure(figure.corners(), figure.step(), figure.radius()), null, null);
+            }
+        }
+        return readBlocks(level, anchor);
+    }
+
+    private static ChalkFigure.Reading readBlocks(ServerLevel level, BlockPos anchor) {
         Set<ChalkFigure.Cell> drawn = new HashSet<>();
         Set<ChalkFigure.Cell> corners = new HashSet<>();
         for (int x = -REACH; x <= REACH; x++) {

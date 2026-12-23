@@ -53,6 +53,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/local_constants", 5);
         addEntry(targets, "environment/remainder", 7);
         addEntry(targets, "environment/chalk_lines", 10);
+        addEntry(targets, "environment/constructions", 9);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

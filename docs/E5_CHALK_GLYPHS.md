@@ -115,14 +115,58 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 - Uma recusa solta fumaça na Âncora. Inspecionar a Âncora diz por que o último passo falhou. Quando há mais de uma linha a dizer, tudo vai para o chat, para uma mensagem não cobrir a outra. O motivo não é guardado quando o mundo fecha.
 - O plano falava em usar a entrada de redstone da Âncora, mas ela não tem uma: só emite sinal. O gatilho chama a Âncora diretamente.
 
+## Quarta parte: traçar com régua, compasso e esquadro
+
+Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de uma Âncora recebe traços exatos, que podem se tocar e se cruzar. O traço de bloco em bloco continua existindo e é o fio que leva um gatilho.
+
+### Pontos
+
+- Um instrumento só pousa em um **ponto que o desenho já tem**. No começo são o meio da Âncora e cada bloco inteiro nas quatro direções, até 8.
+- Onde dois traços se cruzam, ou se tocam, nasce um ponto. As pontas de uma linha também são pontos.
+- Por isso, só sai exata a figura que régua e compasso constroem. Um polígono de 7, 9 ou 11 lados não sai.
+- O clique vale para o ponto mais próximo, a até 0,45 bloco. Clicar na Âncora vale para o meio.
+
+### Instrumentos
+
+| Item | Primeiro uso | Segundo uso | Agachado |
+|---|---|---|---|
+| Régua | Um ponto | Outro ponto: linha reta. A próxima linha parte dali | Só uma guia |
+| Compasso | O centro | Um ponto por onde o círculo passa | Só uma guia |
+| Esquadro | Uma linha reta | Um ponto: guia em ângulo reto com a linha | Apaga todas as guias |
+
+- Usar no ar, ou de novo no mesmo ponto, levanta o instrumento. Os instrumentos não se gastam.
+- **Guia:** traço leve, tracejado e sem custo. Uma guia reta segue além das pontas. Ela só cria cruzamentos, não faz parte de figura nenhuma e só aparece com um instrumento na mão, ou agachado com giz.
+- Com um instrumento na mão, os pontos perto da mira aparecem no chão, um quadro mostra o que será usado, e o próximo traço aparece antes de ser feito.
+
+### Custo e limites
+
+- Um giz a cada 8 blocos de traço, arredondado para cima. O círculo de raio 4 gasta 4, e cada lado de um hexágono de raio 4 gasta 1.
+- O chão precisa ser firme e livre em todo o caminho do giz.
+- O desenho vai até 8 blocos e meio da Âncora, com no máximo 48 traços, guias incluídas.
+
+### Apagar
+
+| O que | Efeito |
+|---|---|
+| Agachar e usar o giz sobre um traço ou guia | Apaga aquele traço |
+| Tirar o chão, ou pôr um bloco inteiro em cima | O traço some em até um segundo |
+| Chuva, a céu aberto | Leva um traço de cada vez, em média um minuto e pouco cada |
+| Quebrar a Âncora | O desenho inteiro some, porque está guardado nela |
+
+### Ler
+
+- Inspecionar a Âncora diz os círculos e as figuras em volta dela, de fora para dentro.
+- Uma figura exata dá raio e giro à prova, sem cantos marcados, e vem antes da figura feita de blocos. Entre várias, vale a menor. Isso muda quando a Âncora passar a ler o círculo como fórmula.
+- Duas figuras iguais cruzadas são duas figuras: um hexagrama são dois triângulos.
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- A linguagem geométrica (E5.7): figuras construtíveis com régua e compasso, com símbolos nos vértices, lidas como fórmula.
+- O resto da linguagem geométrica (E5.7): símbolos nos vértices e no centro, a Âncora lendo o círculo como fórmula, e figuras aprendidas.
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
-- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos).
-- Capturas no jogo: grupos `chalk`, `figures` e `triggers` de `docs/UI_PREVIEWS.md`.
+- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest` e `DrawnPixelsTest`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), e `InstrumentGameTests`.
+- Capturas no jogo: grupos `chalk`, `figures`, `triggers` e `circles` de `docs/UI_PREVIEWS.md`.

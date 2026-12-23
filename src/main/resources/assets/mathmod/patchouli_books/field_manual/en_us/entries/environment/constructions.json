@@ -1,0 +1,53 @@
+{
+  "name": "Ruler and Compass",
+  "category": "mathmod:environment",
+  "icon": "mathmod:drawing_compass",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "With ruler, compass and set square, the floor around an Anchor takes exact circles, polygons and stars.$(br2)An instrument only goes on spots that the drawing already has. The Anchor gives the first ones: the middle, and each whole block along the four directions, up to eight."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:ruler",
+      "recipe2": "mathmod:drawing_compass"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:set_square",
+      "title": "Set Square",
+      "text": "The instruments do not wear out."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How to use them",
+      "text": "$(li)Ruler: one spot, then the other. The next line starts there.$(li)Compass: the middle, then a spot the circle goes through.$(li)Set square: a straight line, then a spot. It draws a guide at a right angle.$(br2)Use in the air to lift the instrument."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "New spots",
+      "text": "Where two strokes cross, a new spot is born. That is how the corners of a figure are found.$(br2)With an instrument in hand, the spots near the crosshair show on the floor. A golden frame shows the one that will be used."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Guides",
+      "text": "Sneak while using the ruler or the compass to draw only a guide, dashed and without chalk. It is there to make crossings, and it only shows with an instrument in hand.$(br2)Sneak and use the set square to erase every guide."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A hexagon",
+      "text": "$(li)Compass: from the middle to four blocks north.$(li)Sneaking: from the north spot to the middle, and from the south spot to the middle. The circle gets six spots.$(li)Ruler: from spot to spot, six times.$(br2)Skip a spot each time to get a triangle."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Chalk and floor",
+      "text": "One piece of chalk draws eight blocks of stroke. The floor must be solid and clear all the way.$(br2)Sneak and use chalk on a stroke to erase it. Rain washes it off little by little. Without its floor a stroke is gone, and without the Anchor so is the whole drawing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What the Anchor sees",
+      "text": "Sneak and use the Anchor with an empty hand: it tells the circles and figures around it, from the outside in.$(br2)An exact figure gives the proof its radius and turn, with no marked corners. Among several, the smallest counts. These strokes may touch and cross."
+    }
+  ]
+}

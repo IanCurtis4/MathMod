@@ -1,0 +1,53 @@
+{
+  "name": "Régua e compasso",
+  "category": "mathmod:environment",
+  "icon": "mathmod:drawing_compass",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Com régua, compasso e esquadro, o chão em volta de uma Âncora recebe círculos, polígonos e estrelas exatos.$(br2)Um instrumento só pousa em pontos que o desenho já tem. A Âncora dá os primeiros: o meio, e cada bloco inteiro nas quatro direções, até oito."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:ruler",
+      "recipe2": "mathmod:drawing_compass"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:set_square",
+      "title": "Esquadro",
+      "text": "Os instrumentos não se gastam."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como se usam",
+      "text": "$(li)Régua: um ponto, depois o outro. A próxima linha parte dali.$(li)Compasso: o centro, depois um ponto por onde o círculo passa.$(li)Esquadro: uma linha reta, depois um ponto. Traça uma guia em ângulo reto.$(br2)Usar no ar levanta o instrumento."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pontos novos",
+      "text": "Onde dois traços se cruzam nasce um ponto. É assim que se chega aos cantos de uma figura.$(br2)Com um instrumento na mão, os pontos perto da mira aparecem no chão. Um quadro dourado mostra qual será usado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Guias",
+      "text": "Agache ao usar a régua ou o compasso para traçar só uma guia, tracejada e sem gastar giz. Ela serve para criar cruzamentos, e só aparece com um instrumento na mão.$(br2)Agache e use o esquadro para apagar todas as guias."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Um hexágono",
+      "text": "$(li)Compasso: do meio até quatro blocos ao norte.$(li)Agachado: do ponto norte até o meio, e do ponto sul até o meio. O círculo ganha seis pontos.$(li)Régua: de ponto em ponto, seis vezes.$(br2)Pulando um ponto a cada vez, sai um triângulo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Giz e chão",
+      "text": "Um giz rende oito blocos de traço. O chão precisa ser firme e livre em todo o caminho.$(br2)Agache e use o giz sobre um traço para apagá-lo. A chuva lava aos poucos. Sem o chão, o traço some, e sem a Âncora some o desenho inteiro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a Âncora vê",
+      "text": "Agache e use a Âncora com a mão vazia: ela diz os círculos e as figuras em volta dela, de fora para dentro.$(br2)Uma figura exata dá raio e giro à prova, sem cantos marcados. Entre várias, vale a menor. Estes traços podem se tocar e se cruzar."
+    }
+  ]
+}

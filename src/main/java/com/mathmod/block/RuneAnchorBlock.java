@@ -3,11 +3,13 @@ package com.mathmod.block;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.item.ChalkPresetStorage;
+import com.mathmod.item.InstrumentItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
+import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -26,6 +28,8 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -94,6 +98,13 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         return new RuneAnchorBlockEntity(pos, state);
     }
 
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, ModBlockEntities.RUNE_ANCHOR.get(),
+                (tickLevel, pos, tickState, anchor) -> RuneAnchorBlockEntity.serverTick((ServerLevel) tickLevel, pos, anchor));
+    }
+
     @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack,
@@ -104,6 +115,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
+        if (stack.getItem() instanceof InstrumentItem) {
+            // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (!stack.is(ModItems.CHALK.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -157,6 +172,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         List<Component> lines = new ArrayList<>(List.of(theorem(anchor)));
+        if (!anchor.drawing().withoutGuides().isEmpty()) {
+            lines.add(AnchorDrawing.describe(anchor.drawing()));
+        }
         figure(player, anchor).ifPresent(lines::add);
         anchor.refusedTrigger().ifPresent(result -> lines.add(Component.translatable(
                 "block.mathmod.rune_anchor.trigger_refused", ProgramMessageComponents.executionResult(result))));

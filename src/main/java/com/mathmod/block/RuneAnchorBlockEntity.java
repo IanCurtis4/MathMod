@@ -1,5 +1,8 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -13,21 +16,37 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class RuneAnchorBlockEntity extends BlockEntity {
     /** Ticks between two proofs started by chalk triggers. */
     public static final int TRIGGER_REST_TICKS = 5;
+    /** Ticks between two looks at the floor under the drawing. */
+    private static final int FLOOR_TICKS = 20;
+    /** A random tick picks one of the blocks of a section. */
+    private static final int SECTION_BLOCKS = 4096;
     private static final String PROGRAM_TAG = "program";
     private static final String PROGRAM_PRESET_TAG = "program_preset";
     private static final String SIGNAL_POWER_TAG = "signal_power";
     private static final String SIGNAL_EXPIRES_AT_TAG = "signal_expires_at";
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
+    private static final String DRAWING_TAG = "drawing";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -35,6 +54,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private EnvironmentalSampleReport environmentalReport;
     private long triggerRestUntil;
     private ProgramExecutionResult refusedTrigger;
+    private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+    /** The blocks under each chalk stroke of the drawing. */
+    private final Map<Stroke, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -165,6 +187,64 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return Optional.ofNullable(refusedTrigger);
     }
 
+    /** What was drawn around this Anchor with ruler and compass. The only thing clients are told about the Anchor. */
+    public ChalkDrawing drawing() {
+        return drawing;
+    }
+
+    public void setDrawing(ChalkDrawing next) {
+        showDrawing(next);
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private void showDrawing(ChalkDrawing next) {
+        drawing = next;
+        floor.keySet().removeIf(stroke -> next.strokes().stream().noneMatch(kept -> kept == stroke));
+    }
+
+    /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
+    static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
+        if (anchor.drawing.isEmpty() || (level.getGameTime() + pos.hashCode()) % FLOOR_TICKS != 0L) {
+            return;
+        }
+        int randomTicks = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) * FLOOR_TICKS;
+        List<Stroke> gone = new ArrayList<>();
+        for (Stroke stroke : anchor.drawing.strokes()) {
+            if (stroke.guide()) {
+                continue;
+            }
+            List<DrawnPixels.Cell> cells = anchor.floor.computeIfAbsent(stroke, drawn -> List.copyOf(DrawnPixels.cells(drawn)));
+            DrawnPixels.Cell drop = cells.get(level.random.nextInt(cells.size()));
+            if (!AnchorDrawing.carries(level, pos, cells)
+                    || level.random.nextInt(SECTION_BLOCKS) < randomTicks && level.isRainingAt(pos.offset(drop.x(), 0, drop.z()))) {
+                gone.add(stroke);
+            }
+        }
+        if (!gone.isEmpty()) {
+            ChalkDrawing left = anchor.drawing;
+            for (Stroke stroke : gone) {
+                left = left.without(stroke);
+            }
+            anchor.setDrawing(left);
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
+        return tag;
+    }
+
+    @Nullable
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
+    }
+
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
@@ -172,6 +252,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         programPresetId = "";
         signal = TimedRedstoneSignal.off();
         environmentalReport = null;
+        showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -211,6 +292,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         }
         if (environmentalReport != null) {
             tag.put(ENVIRONMENTAL_REPORT_TAG, environmentalReport.save());
+        }
+        if (!drawing.isEmpty()) {
+            tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
         }
     }
 

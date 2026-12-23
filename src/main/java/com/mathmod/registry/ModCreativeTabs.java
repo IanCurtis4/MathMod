@@ -23,6 +23,9 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.PROGRAMMED_TALISMAN.get());
                         output.accept(ModItems.CHALK.get());
+                        output.accept(ModItems.RULER.get());
+                        output.accept(ModItems.DRAWING_COMPASS.get());
+                        output.accept(ModItems.SET_SQUARE.get());
                         output.accept(ModItems.RUNE_ANCHOR.get());
                         output.accept(ModItems.DEMONSTRATION_TABLE.get());
                         output.accept(ModItems.GNOMON.get());

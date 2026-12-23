@@ -2,6 +2,8 @@ package com.mathmod.assets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CustomInputSlot;
@@ -37,6 +39,7 @@ class AssetCoverageTest {
     void itemAndBlockTexturesAreCustomMathModAssets() {
         assertTexture16("textures/item/programmed_talisman.png");
         assertTexture16("textures/item/chalk.png");
+        assertTexture16("textures/block/chalk_stroke.png");
         assertTexture16("textures/block/rune_anchor.png");
 
         assertModelDoesNotUseMinecraftTexture("models/item/programmed_talisman.json");
@@ -100,6 +103,32 @@ class AssetCoverageTest {
         for (AnchorProgramPreset theorem : AnchorProgramPreset.values()) {
             assertBilingualKey(english, portuguese, theorem.displayNameKey());
             assertBilingualKey(english, portuguese, theorem.saveMessageKey());
+        }
+    }
+
+    @Test
+    void theInstrumentsAreDrawnAndEveryAnswerIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String instrument : Set.of("ruler", "drawing_compass", "set_square")) {
+            assertTexture16("textures/item/" + instrument + ".png");
+            assertModelDoesNotUseMinecraftTexture("models/item/" + instrument + ".json");
+            for (String line : Set.of("", ".tooltip", ".tooltip.use")) {
+                assertBilingualKey(english, portuguese, "item.mathmod." + instrument + line);
+            }
+        }
+        for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
+                "laid_ruler", "laid_compass", "laid_set_square", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);
+        }
+        for (ChalkDrawing.Problem problem : ChalkDrawing.Problem.values()) {
+            assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
+        }
+        for (String part : Set.of("", ".loose", ".part", ".circle", ".star")) {
+            assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);
+        }
+        for (int corners : DrawnFigures.CORNERS) {
+            assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing.corners_" + corners);
         }
     }
 

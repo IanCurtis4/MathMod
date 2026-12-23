@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.item.LaidInstrument;
 import com.mathmod.program.GuidedWorkspaceState;
 import com.mathmod.program.ResourceSelection;
 import com.mathmod.program.ScopedSourceEnvelope;
@@ -77,6 +78,11 @@ public final class ModDataComponents {
                     .persistent(com.mathmod.program.InscriptionCost.CODEC)
                     .networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(com.mathmod.program.InscriptionCost.CODEC))
                     .cacheEncoding());
+
+    /** Where an instrument was laid first. It is not kept with the world, because the drawing may have changed. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaidInstrument>> LAID_INSTRUMENT =
+            DATA_COMPONENTS.registerComponentType("laid_instrument", builder -> builder
+                    .networkSynchronized(LaidInstrument.STREAM_CODEC));
 
     private ModDataComponents() {
     }

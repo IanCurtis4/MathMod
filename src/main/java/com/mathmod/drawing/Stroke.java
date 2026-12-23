@@ -1,0 +1,122 @@
+package com.mathmod.drawing;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What a ruler or a compass draws. A guide is the light line of a construction: it only gives crossings, so a straight
+ * guide runs on past both of its ends.
+ */
+public sealed interface Stroke {
+    boolean guide();
+
+    /** Blocks of chalk line. */
+    double length();
+
+    double distanceTo(Spot spot);
+
+    record Line(Spot from, Spot to, boolean guide) implements Stroke {
+        @Override
+        public double length() {
+            return from.distanceTo(to);
+        }
+
+        /** How far along the line a spot falls: 0 at one end and 1 at the other. */
+        double share(Spot spot) {
+            double dx = to.x() - from.x();
+            double dz = to.z() - from.z();
+            return ((spot.x() - from.x()) * dx + (spot.z() - from.z()) * dz) / (dx * dx + dz * dz);
+        }
+
+        /** The nearest spot of the whole straight line, past the ends too. */
+        Spot foot(Spot spot) {
+            return from.toward(to, share(spot));
+        }
+
+        boolean holds(double share) {
+            double slack = Spot.SAME / length();
+            return guide || share >= -slack && share <= 1.0D + slack;
+        }
+
+        @Override
+        public double distanceTo(Spot spot) {
+            return spot.distanceTo(guide ? foot(spot) : from.toward(to, Math.max(0.0D, Math.min(1.0D, share(spot)))));
+        }
+
+        /** True when both are pieces of one straight line. */
+        boolean aligned(Line other) {
+            return foot(other.from).same(other.from) && foot(other.to).same(other.to);
+        }
+    }
+
+    record Circle(Spot center, double radius, boolean guide) implements Stroke {
+        @Override
+        public double length() {
+            return Math.PI * 2.0D * radius;
+        }
+
+        @Override
+        public double distanceTo(Spot spot) {
+            return Math.abs(spot.distanceTo(center) - radius);
+        }
+    }
+
+    /** Where two strokes cross or touch. Two pieces of the same line or circle give nothing new. */
+    static List<Spot> crossings(Stroke first, Stroke second) {
+        return switch (first) {
+            case Line line -> second instanceof Line other ? crossings(line, other) : crossings(line, (Circle) second);
+            case Circle circle -> second instanceof Line other ? crossings(other, circle) : crossings(circle, (Circle) second);
+        };
+    }
+
+    private static List<Spot> crossings(Line a, Line b) {
+        double ax = a.to.x() - a.from.x();
+        double az = a.to.z() - a.from.z();
+        double bx = b.to.x() - b.from.x();
+        double bz = b.to.z() - b.from.z();
+        double cross = ax * bz - az * bx;
+        if (Math.abs(cross) < 1.0E-9D * a.length() * b.length()) {
+            return List.of();
+        }
+        double share = ((b.from.x() - a.from.x()) * bz - (b.from.z() - a.from.z()) * bx) / cross;
+        Spot spot = a.from.toward(a.to, share);
+        return a.holds(share) && b.holds(b.share(spot)) ? List.of(spot) : List.of();
+    }
+
+    private static List<Spot> crossings(Line line, Circle circle) {
+        Spot foot = line.foot(circle.center);
+        double distance = foot.distanceTo(circle.center);
+        if (distance > circle.radius + Spot.SAME) {
+            return List.of();
+        }
+        // A line that just touches the circle must give one spot, not two that rounding set apart.
+        double half = distance > circle.radius - Spot.SAME * Spot.SAME ? 0.0D
+                : Math.sqrt(circle.radius * circle.radius - distance * distance) / line.length();
+        double middle = line.share(foot);
+        List<Spot> spots = new ArrayList<>();
+        for (double share : half == 0.0D ? new double[]{middle} : new double[]{middle - half, middle + half}) {
+            if (line.holds(share)) {
+                spots.add(line.from.toward(line.to, share));
+            }
+        }
+        return spots;
+    }
+
+    private static List<Spot> crossings(Circle a, Circle b) {
+        double distance = a.center.distanceTo(b.center);
+        if (distance < Spot.SAME || distance > a.radius + b.radius + Spot.SAME
+                || distance < Math.abs(a.radius - b.radius) - Spot.SAME) {
+            return List.of();
+        }
+        double along = (distance * distance + a.radius * a.radius - b.radius * b.radius) / (2.0D * distance);
+        double square = a.radius * a.radius - along * along;
+        Spot middle = a.center.toward(b.center, along / distance);
+        if (square < Spot.SAME * Spot.SAME) {
+            return List.of(middle);
+        }
+        double side = Math.sqrt(square) / distance;
+        double dx = (b.center.x() - a.center.x()) * side;
+        double dz = (b.center.z() - a.center.z()) * side;
+        return List.of(new Spot(middle.x() + dz, middle.z() - dx), new Spot(middle.x() - dz, middle.z() + dx));
+    }
+}

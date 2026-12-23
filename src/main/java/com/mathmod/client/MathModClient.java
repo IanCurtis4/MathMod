@@ -34,6 +34,7 @@ public final class MathModClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.WITNESS_PEDESTAL.get(), WitnessPedestalRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.RUNE_ANCHOR.get(), RuneAnchorRenderer::new);
     }
 
     /** The Proof Desk. The previews of the older screen still open it directly. */

@@ -1,0 +1,229 @@
+package com.mathmod.client;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
+import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.LaidInstrument;
+import com.mathmod.presentation.MathSemanticColors;
+import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** The drawing on the floor around an Anchor and, for a player with an instrument, the spots it can be laid on. */
+final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEntity> {
+    private static final ResourceLocation TEXTURE = MathMod.id("textures/block/chalk_stroke.png");
+    /** Above chalk blocks, which are flat on the floor. */
+    private static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
+    private static final int CHALK = 0xFFFFFF;
+    /** Blocks from the Anchor at which a player with an instrument sees the guides. */
+    private static final double GUIDES_SEEN = 16.0D;
+    /** Blocks from the pointer at which the spots are shown. */
+    private static final double SPOTS_SEEN = 3.0D;
+    private static final int CELLS = 19;
+
+    private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
+    private Preview preview;
+
+    private record Baked(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> guides, List<Spot> spots) {
+        static Baked of(ChalkDrawing drawing) {
+            List<Stroke> guides = new ArrayList<>(ChalkDrawing.DIRECTIONS);
+            guides.addAll(drawing.strokes());
+            return new Baked(drawing, DrawnPixels.chalk(drawing.strokes()), DrawnPixels.guides(guides), drawing.spots());
+        }
+    }
+
+    /** The stroke that the next use would draw. */
+    private record Preview(Stroke stroke, List<DrawnPixels.Run> runs) {
+    }
+
+    RuneAnchorRenderer(BlockEntityRendererProvider.Context context) {
+    }
+
+    @Override
+    public void render(RuneAnchorBlockEntity anchor, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
+        Level level = anchor.getLevel();
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (level == null || player == null) {
+            return;
+        }
+        ItemStack instrument = held(player);
+        boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
+        boolean guides = close && (!instrument.isEmpty() || player.isHolding(ModItems.CHALK.get()) && player.isSecondaryUseActive());
+        if (anchor.drawing().isEmpty() && !guides) {
+            baked.remove(anchor);
+            return;
+        }
+        Baked shown = baked.get(anchor);
+        if (shown == null || shown.drawing() != anchor.drawing()) {
+            shown = Baked.of(anchor.drawing());
+            baked.put(anchor, shown);
+        }
+        pose.pushPose();
+        pose.translate(0.5D, HEIGHT, 0.5D);
+        Floor floor = new Floor(level, anchor.getBlockPos(), pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)));
+        shown.chalk().forEach(run -> floor.run(run, CHALK));
+        if (guides) {
+            shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
+        }
+        if (close && instrument.getItem() instanceof InstrumentItem item
+                && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+            LaidInstrument laid = instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
+            AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor())
+                    .filter(click -> click.anchor() == anchor)
+                    .ifPresent(click -> hints(floor, baked.get(anchor), item, laid, click.pointer(), item.drawsGuide(player)));
+        }
+        pose.popPose();
+    }
+
+    private void hints(Floor floor, Baked shown, InstrumentItem item, LaidInstrument laid, Spot pointer, boolean guide) {
+        boolean waiting = laid != null && laid.anchor().equals(floor.anchor);
+        if (item.kind() == InstrumentItem.Kind.SET_SQUARE && !waiting) {
+            shown.drawing().lineAt(pointer, AnchorDrawing.SNAP)
+                    .ifPresent(line -> preview(floor, new Stroke.Line(line.from(), line.to(), true)));
+            return;
+        }
+        Spot chosen = ChalkDrawing.nearest(shown.spots(), pointer, AnchorDrawing.SNAP).orElse(null);
+        shown.spots().stream()
+                .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
+                .forEach(spot -> floor.mark(spot, 1, MathSemanticColors.TEAL));
+        if (waiting && chosen != null) {
+            ChalkDrawing.Drawn drawn = item.draw(shown.drawing(), laid, chosen, guide);
+            if (drawn.problem() == null) {
+                preview(floor, drawn.drawing().strokes().getLast());
+            }
+        }
+        if (waiting && item.kind() != InstrumentItem.Kind.SET_SQUARE) {
+            floor.mark(laid.first(), 2, MathSemanticColors.GOLD);
+            if (laid.first().same(Spot.CENTER)) {
+                floor.ring(laid.first(), MathSemanticColors.GOLD);
+            }
+        }
+        if (chosen != null) {
+            floor.ring(chosen, MathSemanticColors.GOLD);
+        }
+    }
+
+    private void preview(Floor floor, Stroke stroke) {
+        if (preview == null || !preview.stroke().equals(stroke)) {
+            preview = new Preview(stroke, stroke.guide() ? DrawnPixels.guides(List.of(stroke)) : DrawnPixels.chalk(List.of(stroke)));
+        }
+        preview.runs().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+    }
+
+    private static ItemStack held(LocalPlayer player) {
+        return player.getMainHandItem().getItem() instanceof InstrumentItem ? player.getMainHandItem()
+                : player.getOffhandItem().getItem() instanceof InstrumentItem ? player.getOffhandItem() : ItemStack.EMPTY;
+    }
+
+    /** The drawing is wider than its block, so it is also shown when the Anchor is out of view. */
+    @Override
+    public boolean shouldRenderOffScreen(RuneAnchorBlockEntity anchor) {
+        return true;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(RuneAnchorBlockEntity anchor) {
+        return new AABB(anchor.getBlockPos()).inflate(ChalkDrawing.REACH, 0.0D, ChalkDrawing.REACH);
+    }
+
+    /** Draws pixels on the floor, each block in its own light. */
+    private static final class Floor {
+        private final Level level;
+        private final BlockPos anchor;
+        private final PoseStack.Pose pose;
+        private final VertexConsumer buffer;
+        private final int[] light = new int[CELLS * CELLS];
+
+        private Floor(Level level, BlockPos anchor, PoseStack.Pose pose, VertexConsumer buffer) {
+            this.level = level;
+            this.anchor = anchor;
+            this.pose = pose;
+            this.buffer = buffer;
+            Arrays.fill(light, -1);
+        }
+
+        private void run(DrawnPixels.Run run, int color) {
+            float left = run.column() / (float) DrawnPixels.BLOCK;
+            float top = run.row() / (float) DrawnPixels.BLOCK;
+            quad(run.x(), run.z(), run.length(), 1, left, top, left + run.length() / (float) DrawnPixels.BLOCK,
+                    top + 1.0F / DrawnPixels.BLOCK, color, light(run.cell()), 0.0F);
+        }
+
+        /** A full square of pixels around a spot. */
+        private void mark(Spot spot, int half, int color) {
+            glow(pixel(spot.x()) - half, pixel(spot.z()) - half, half * 2, half * 2, color, 0.02F);
+        }
+
+        /** Around the middle it is as wide as the Anchor, which covers that spot. */
+        private void ring(Spot spot, int color) {
+            int half = spot.same(Spot.CENTER) ? DrawnPixels.BLOCK / 2 + 2 : 3;
+            int x = pixel(spot.x()) - half;
+            int z = pixel(spot.z()) - half;
+            glow(x, z, half * 2, 1, color, 0.02F);
+            glow(x, z + half * 2 - 1, half * 2, 1, color, 0.02F);
+            glow(x, z + 1, 1, half * 2 - 2, color, 0.02F);
+            glow(x + half * 2 - 1, z + 1, 1, half * 2 - 2, color, 0.02F);
+        }
+
+        /** Seen in the dark too. The middle of the texture has no gaps. */
+        private void glow(int x, int z, int width, int depth, int color, float above) {
+            quad(x, z, width, depth, 0.5F, 0.5F, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT, above);
+        }
+
+        private static int pixel(double blocks) {
+            return (int) Math.round(blocks * DrawnPixels.BLOCK);
+        }
+
+        private int light(DrawnPixels.Cell cell) {
+            int index = (cell.z() + CELLS / 2) * CELLS + cell.x() + CELLS / 2;
+            if (light[index] < 0) {
+                light[index] = LevelRenderer.getLightColor(level, anchor.offset(cell.x(), 0, cell.z()));
+            }
+            return light[index];
+        }
+
+        private void quad(int x, int z, int width, int depth, float u0, float v0, float u1, float v1, int color, int light, float above) {
+            float left = x / (float) DrawnPixels.BLOCK;
+            float top = z / (float) DrawnPixels.BLOCK;
+            float right = (x + width) / (float) DrawnPixels.BLOCK;
+            float bottom = (z + depth) / (float) DrawnPixels.BLOCK;
+            vertex(left, above, top, u0, v0, color, light);
+            vertex(left, above, bottom, u0, v1, color, light);
+            vertex(right, above, bottom, u1, v1, color, light);
+            vertex(right, above, top, u1, v0, color, light);
+        }
+
+        private void vertex(float x, float y, float z, float u, float v, int color, int light) {
+            buffer.addVertex(pose, x, y, z).setColor(0xFF000000 | color).setUv(u, v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        }
+    }
+}

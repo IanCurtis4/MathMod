@@ -11,6 +11,10 @@ import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Spot;
+import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.InscriptionCost;
@@ -50,6 +54,7 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
@@ -211,6 +216,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("triggers")) {
             triggers(minecraft);
+        }
+        if (wanted("circles")) {
+            circles(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -483,6 +491,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -821,6 +830,128 @@ public final class VisualCheckHarness {
         shot("triggers-swept");
         run(20, () -> { });
         shot("triggers-swept-later");
+    }
+
+    /** A whole circle drawn with ruler and compass, and what a player with each instrument sees while drawing. */
+    private static void circles(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos whole = STAGE.offset(0, 0, 10);
+        BlockPos begun = STAGE.offset(-16, 0, 9);
+        Spot north = new Spot(0.0D, -4.0D);
+        Spot next = Spot.CENTER.at(4.0D, Math.PI / 3.0D);
+        ChalkDrawing full = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -6.0D), false).drawing()
+                .circle(Spot.CENTER, new Spot(0.0D, -3.0D), false).drawing();
+        for (int side = 0; side < 6; side++) {
+            full = full.line(Spot.CENTER.at(6.0D, Math.PI * side / 3.0D), Spot.CENTER.at(6.0D, Math.PI * (side + 2) / 3.0D), false).drawing();
+        }
+        for (int side = 0; side < 4; side++) {
+            full = full.line(Spot.CENTER.at(3.0D, Math.PI * side / 2.0D), Spot.CENTER.at(3.0D, Math.PI * (side + 1) / 2.0D), false).drawing();
+        }
+        ChalkDrawing finished = full;
+        ChalkDrawing started = ChalkDrawing.EMPTY.circle(Spot.CENTER, north, false).drawing()
+                .circle(north, Spot.CENTER, true).drawing().circle(new Spot(0.0D, 4.0D), Spot.CENTER, true).drawing()
+                .line(north, next, false).drawing();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            for (int x = -25; x <= 9; x++) {
+                for (int z = 0; z <= 19; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            for (BlockPos anchor : List.of(whole, begun)) {
+                level.setBlockAndUpdate(anchor, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            }
+            ((RuneAnchorBlockEntity) level.getBlockEntity(whole)).setDrawing(finished);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(begun)).setDrawing(started);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 32));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(0.5D, 212.0D, 4.5D), 0.0F, 66.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("circles-above-" + size[0]);
+            stand(minecraft, new Vec3(0.5D, 200.0D, 1.5D), 0.0F, 25.0F);
+            inspect(minecraft, whole);
+            shot("circles-standing-" + size[0]);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            aim(minecraft, begun, new Spot(2.0D, -4.8D), next, laid(ModItems.RULER.get(), begun, Spot.CENTER.at(4.0D, Math.PI * 2.0D / 3.0D)));
+            shot("circles-ruler-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        aim(minecraft, begun, new Spot(1.5D, -2.8D), new Spot(3.0D, 0.0D), laid(ModItems.DRAWING_COMPASS.get(), begun, Spot.CENTER));
+        shot("circles-compass");
+        useInstrument(minecraft, begun, new Spot(3.0D, 0.0D));
+        shot("circles-compass-drawn");
+        aim(minecraft, begun, new Spot(1.0D, -5.5D), north.toward(next, 0.5D), new ItemStack(ModItems.SET_SQUARE.get()));
+        shot("circles-square-line");
+        useInstrument(minecraft, begun, north.toward(next, 0.5D));
+        aim(minecraft, begun, new Spot(1.0D, -5.5D), new Spot(0.0D, -2.0D), null);
+        shot("circles-square-spot");
+        useInstrument(minecraft, begun, new Spot(0.0D, -2.0D));
+        shot("circles-square-drawn");
+        stand(minecraft, new Vec3(-15.5D, 210.0D, 4.5D), 0.0F, 66.0F);
+        shot("circles-begun-above");
+        server(minecraft, player -> player.getInventory().setItem(player.getInventory().selected, ItemStack.EMPTY));
+        shot("circles-begun-hands-free");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.RULER.get()));
+            player.getInventory().setItem(1, new ItemStack(ModItems.DRAWING_COMPASS.get()));
+            player.getInventory().setItem(2, new ItemStack(ModItems.SET_SQUARE.get()));
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        for (int slot = 0; slot < 3; slot++) {
+            int column = slot;
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17 + column * 18, screen.getGuiTop() + 151);
+            });
+            shot("circles-tooltip-" + slot);
+        }
+        close(minecraft);
+        // Rain takes one stroke at a time. The faster random ticks only shorten the wait.
+        server(minecraft, player -> {
+            player.serverLevel().getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(40, player.getServer());
+            player.serverLevel().setWeatherParameters(0, 6_000, true, false);
+        });
+        stand(minecraft, new Vec3(0.5D, 212.0D, 4.5D), 0.0F, 66.0F);
+        run(120, () -> { });
+        shot("circles-rain");
+        server(minecraft, player -> {
+            player.serverLevel().getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(3, player.getServer());
+            player.serverLevel().setWeatherParameters(6_000, 0, false, false);
+        });
+    }
+
+    private static ItemStack laid(InstrumentItem instrument, BlockPos anchor, Spot spot) {
+        ItemStack stack = new ItemStack(instrument);
+        stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, spot, spot));
+        return stack;
+    }
+
+    /** Stands on the floor of a drawing with the crosshair on one of its spots. Without a stack the hand stays as it is. */
+    private static void aim(Minecraft minecraft, BlockPos anchor, Spot from, Spot target, ItemStack stack) {
+        if (stack != null) {
+            server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy()));
+        }
+        double flat = from.distanceTo(target);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D + from.x(), anchor.getY(), anchor.getZ() + 0.5D + from.z()),
+                (float) Math.toDegrees(Math.atan2(from.x() - target.x(), target.z() - from.z())),
+                (float) Math.toDegrees(Math.atan2(Player.DEFAULT_EYE_HEIGHT, flat)));
+    }
+
+    private static void useInstrument(Minecraft minecraft, BlockPos anchor, Spot spot) {
+        run(10, () -> { });
+        server(minecraft, player -> {
+            Vec3 point = new Vec3(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z());
+            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(point, Direction.UP, BlockPos.containing(point).below(), false)));
+        });
     }
 
     private static void drawFigure(ServerLevel level, BlockPos anchor, String[] rows) {

@@ -54,6 +54,17 @@ class SurvivalStartRecipeTest {
     }
 
     @Test
+    void drawingInstrumentsNeedOnlySticksCopperAndChalk() throws Exception {
+        Set<String> vanilla = new TreeSet<>();
+        collectVanilla("ruler", new LinkedHashSet<>(), vanilla);
+        collectVanilla("drawing_compass", new LinkedHashSet<>(), vanilla);
+        collectVanilla("set_square", new LinkedHashSet<>(), vanilla);
+        assertEquals(new TreeSet<>(Set.of(
+                "minecraft:calcite", "minecraft:bone_meal", "minecraft:stick", "minecraft:copper_ingot"
+        )), vanilla);
+    }
+
+    @Test
     void witnessPressNeedsOnlyOverworldItemsAndChalk() throws Exception {
         Set<String> vanilla = new TreeSet<>();
         collectVanilla("witness_press", new LinkedHashSet<>(), vanilla);
@@ -66,7 +77,7 @@ class SurvivalStartRecipeTest {
     @Test
     void newRecipesUnlockInTheRecipeBook() throws Exception {
         for (String id : List.of("chalk", "programmed_talisman", "rune_anchor", "gnomon", "remainder_cistern", "witness_pedestal",
-                "witness_press")) {
+                "witness_press", "ruler", "drawing_compass", "set_square")) {
             JsonObject advancement = read(DATA.resolve("advancement/recipes/misc/" + id + ".json"));
             assertEquals("mathmod:" + id,
                     advancement.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());

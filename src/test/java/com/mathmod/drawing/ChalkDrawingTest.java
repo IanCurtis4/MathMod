@@ -1,0 +1,195 @@
+package com.mathmod.drawing;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** The real constructions, step by step, with nothing but the spots the drawing offers. */
+class ChalkDrawingTest {
+    private static final Spot NORTH = new Spot(0.0D, -4.0D);
+    private static final Spot EAST = new Spot(4.0D, 0.0D);
+    private static final Spot SOUTH = new Spot(0.0D, 4.0D);
+    private static final Spot WEST = new Spot(-4.0D, 0.0D);
+
+    private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+
+    @Test
+    void theAnchorGivesTheMiddleAndTheUnits() {
+        assertEquals(1 + 4 * ChalkDrawing.UNITS, drawing.spots().size());
+        assertTrue(offers(new Spot(0.0D, -3.0D)));
+        assertFalse(offers(new Spot(1.0D, 1.0D)), "a block off the four directions has to be constructed");
+    }
+
+    @Test
+    void sixStepsOfTheCompassMakeAHexagon() {
+        circle(Spot.CENTER, NORTH, false);
+        circle(NORTH, Spot.CENTER, true);
+        circle(SOUTH, Spot.CENTER, true);
+        polygon(4.0D, 6, 1, 0.0D);
+        assertEquals(List.of("6/1 r4.0 a0"), figures());
+        assertEquals(1, DrawnFigures.circles(drawing, Spot.CENTER).size());
+
+        // The same six spots hold a triangle and a hexagram.
+        drawing = ChalkDrawing.EMPTY;
+        circle(NORTH, Spot.CENTER, true);
+        circle(SOUTH, Spot.CENTER, true);
+        circle(Spot.CENTER, NORTH, true);
+        polygon(4.0D, 3, 1, 0.0D);
+        assertEquals(List.of("3/1 r4.0 a0"), figures());
+        polygon(4.0D, 3, 1, 180.0D);
+        assertEquals(List.of("3/1 r4.0 a0", "3/1 r4.0 a60"), figures(), "a hexagram is two triangles");
+        assertTrue(DrawnFigures.circles(drawing, Spot.CENTER).isEmpty(), "a guide is not part of the figure");
+    }
+
+    @Test
+    void theSetSquareMakesTheOctagon() {
+        circle(Spot.CENTER, NORTH, false);
+        polygon(4.0D, 4, 1, 0.0D);
+        square(new Spot(3.0D, 0.0D), EAST);
+        square(new Spot(0.0D, 3.0D), SOUTH);
+        line(Spot.CENTER, new Spot(4.0D, 4.0D), true);
+        square(new Spot(3.5D, 3.5D), Spot.CENTER);
+        polygon(4.0D, 4, 1, 45.0D);
+        assertEquals(List.of("4/1 r4.0 a0", "4/1 r4.0 a45"), figures(), "an octagram is two squares");
+        polygon(4.0D, 8, 1, 0.0D);
+        polygon(4.0D, 8, 3, 0.0D);
+        assertEquals(List.of("4/1 r4.0 a0", "4/1 r4.0 a45", "8/1 r4.0 a0", "8/3 r4.0 a0"), figures());
+    }
+
+    @Test
+    void theOldConstructionMakesThePentagon() {
+        circle(Spot.CENTER, NORTH, false);
+        Spot half = new Spot(2.0D, 0.0D);
+        circle(half, NORTH, true);
+        Spot golden = new Spot(2.0D - Math.sqrt(20.0D), 0.0D);
+        circle(NORTH, golden, true);
+        Spot second = Spot.CENTER.at(4.0D, Math.toRadians(72.0D));
+        Spot fifth = Spot.CENTER.at(4.0D, Math.toRadians(288.0D));
+        circle(second, NORTH, true);
+        circle(fifth, NORTH, true);
+        polygon(4.0D, 5, 2, 0.0D);
+        assertEquals(List.of("5/2 r4.0 a0"), figures());
+        polygon(4.0D, 5, 1, 0.0D);
+        assertEquals(List.of("5/1 r4.0 a0", "5/2 r4.0 a0"), figures());
+    }
+
+    @Test
+    void aFigureMayBeTurnedAndDrawnInPieces() {
+        circle(Spot.CENTER, NORTH, false);
+        line(NORTH, EAST, false);
+        line(SOUTH, WEST, false);
+        line(WEST, NORTH, false);
+        line(EAST, SOUTH, true);
+        square(new Spot(3.0D, 1.0D), Spot.CENTER);
+        assertTrue(figures().isEmpty(), "a guide does not close a square");
+        line(EAST, new Spot(2.0D, 2.0D), false);
+        line(new Spot(2.0D, 2.0D), SOUTH, false);
+        assertEquals(List.of("4/1 r4.0 a0"), figures(), "two pieces of a side are one side");
+    }
+
+    @Test
+    void smallerFiguresStandInsideLargerOnes() {
+        polygon(4.0D, 4, 1, 0.0D);
+        circle(Spot.CENTER, new Spot(0.0D, -2.0D), false);
+        circle(Spot.CENTER, new Spot(0.0D, -4.0D), false);
+        polygon(2.0D, 4, 1, 0.0D);
+        assertEquals(List.of("4/1 r4.0 a0", "4/1 r2.0 a0"), figures());
+        assertEquals(List.of(4.0D, 2.0D),
+                DrawnFigures.circles(drawing, Spot.CENTER).stream().map(Stroke.Circle::radius).toList());
+        assertTrue(DrawnFigures.figures(drawing, NORTH).isEmpty(), "a figure belongs to its own middle");
+    }
+
+    @Test
+    void aStrokeThatDoesNotFitIsRefused() {
+        assertEquals(ChalkDrawing.Problem.TOO_SMALL, drawing.line(NORTH, NORTH, false).problem());
+        assertEquals(ChalkDrawing.Problem.TOO_FAR, drawing.circle(NORTH, new Spot(0.0D, 1.0D), false).problem());
+        assertNull(drawing.circle(NORTH, new Spot(0.0D, 1.0D), true).problem(), "a guide needs no floor");
+        line(NORTH, SOUTH, false);
+        assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.line(Spot.CENTER, NORTH, false).problem());
+        assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.line(Spot.CENTER, NORTH, true).problem(),
+                "the four directions are guides already");
+        drawing = ChalkDrawing.EMPTY;
+        for (int i = 0; i < ChalkDrawing.MAX_STROKES; i++) {
+            drawing = drawing.circle(Spot.CENTER, new Spot(0.0D, 0.3D + i * 0.1D), true).drawing();
+        }
+        assertEquals(ChalkDrawing.Problem.TOO_MANY, drawing.line(NORTH, EAST, false).problem());
+        assertTrue(drawing.withoutGuides().isEmpty());
+    }
+
+    @Test
+    void crossingsThatOnlyTouchGiveOneSpot() {
+        Stroke.Circle circle = new Stroke.Circle(Spot.CENTER, 4.0D, false);
+        assertEquals(1, Stroke.crossings(new Stroke.Line(new Spot(-4.0D, 4.0D), new Spot(4.0D, 4.0D), true), circle).size());
+        assertEquals(1, Stroke.crossings(circle, new Stroke.Circle(new Spot(6.0D, 0.0D), 2.0D, false)).size());
+        assertEquals(1, Stroke.crossings(circle, new Stroke.Circle(new Spot(2.0D, 0.0D), 2.0D, false)).size());
+        assertEquals(0, Stroke.crossings(circle, new Stroke.Circle(new Spot(1.0D, 0.0D), 2.0D, false)).size());
+        assertEquals(0, Stroke.crossings(new Stroke.Line(NORTH, EAST, false), new Stroke.Line(SOUTH, WEST, false)).size());
+        assertEquals(1, Stroke.crossings(new Stroke.Line(NORTH, EAST, false), new Stroke.Line(EAST, SOUTH, false)).size());
+        assertEquals(0, Stroke.crossings(new Stroke.Line(NORTH, Spot.CENTER, false), new Stroke.Line(EAST, SOUTH, false)).size());
+    }
+
+    @Test
+    void aFullDrawingIsStillQuickToRead() {
+        for (int i = 0; i < ChalkDrawing.MAX_STROKES; i++) {
+            Spot middle = Spot.CENTER.at(3.0D, i * 0.37D);
+            drawing = drawing.circle(middle, new Spot(0.0D, 0.5D), true).drawing();
+        }
+        assertEquals(ChalkDrawing.MAX_STROKES, drawing.strokes().size());
+        long start = System.nanoTime();
+        assertTrue(drawing.spots().size() > 1000);
+        assertTrue(System.nanoTime() - start < 500_000_000L);
+    }
+
+    // ---- the instruments, which may only be laid on offered spots
+
+    private void circle(Spot center, Spot through, boolean guide) {
+        accept(drawing.circle(offered(center), offered(through), guide));
+    }
+
+    private void line(Spot from, Spot to, boolean guide) {
+        accept(drawing.line(offered(from), offered(to), guide));
+    }
+
+    private void square(Spot onLine, Spot through) {
+        accept(drawing.perpendicular(drawing.lineAt(onLine, 0.1D).orElseThrow(), offered(through)));
+    }
+
+    private void polygon(double radius, int corners, int step, double degrees) {
+        List<Spot> spots = new ArrayList<>();
+        for (int i = 0; i < corners; i++) {
+            spots.add(Spot.CENTER.at(radius, Math.toRadians(degrees) + Math.PI * 2.0D * i / corners));
+        }
+        for (int i = 0; i < corners; i++) {
+            line(spots.get(i), spots.get((i + step) % corners), false);
+        }
+    }
+
+    private void accept(ChalkDrawing.Drawn drawn) {
+        assertNull(drawn.problem());
+        drawing = drawn.drawing();
+    }
+
+    private boolean offers(Spot spot) {
+        return ChalkDrawing.nearest(drawing.spots(), spot, 1.0E-6D).isPresent();
+    }
+
+    private Spot offered(Spot spot) {
+        Spot offered = ChalkDrawing.nearest(drawing.spots(), spot, 1.0E-6D).orElse(null);
+        assertNotNull(offered, "the drawing does not offer " + spot);
+        return offered;
+    }
+
+    private List<String> figures() {
+        return DrawnFigures.figures(drawing, Spot.CENTER).stream()
+                .map(figure -> figure.corners() + "/" + figure.step() + " r" + Math.round(figure.radius() * 10.0D) / 10.0D
+                        + " a" + Math.round(Math.toDegrees(figure.first())))
+                .toList();
+    }
+}
