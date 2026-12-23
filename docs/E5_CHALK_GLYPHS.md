@@ -307,6 +307,10 @@ Inspecionar a Âncora diz as grandezas que um círculo branco pede. Com cor, diz
 
 Não há giz aquático, porque as cores são grandezas. Quem segue as regras de cada dimensão é o círculo: onde ela proíbe um aspecto da magia, a Âncora diz qual e nada é gasto. É a mesma regra dos talismãs. Hoje nenhum símbolo é aquático, então nenhum círculo é proibido no Nether.
 
+### Em um altar
+
+Com quatro Pedestais de testemunho em volta, um círculo de estados que duram acende o Altar de Correspondência em vez de agir uma vez (`docs/E7_RITUALS.md`).
+
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.

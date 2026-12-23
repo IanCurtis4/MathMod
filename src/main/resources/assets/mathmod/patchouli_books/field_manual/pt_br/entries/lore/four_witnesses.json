@@ -1,0 +1,18 @@
+{
+  "name": "Os quatro testemunhos",
+  "category": "mathmod:lore",
+  "icon": "mathmod:witness_pedestal",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Registro de uma vigília",
+      "text": "$(o)\"Um testemunho afirma. Dois confirmam. Quatro, a um quarto de volta, não deixam lado por onde a dúvida entre.\"$()$(br2)Os Compositores de correspondências mediam corpos vivos, que mudam enquanto são medidos. Queriam um estado que não acabasse antes da medida."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Construção recuperada",
+      "text": "Eles pararam de repetir a prova e deram ao lugar a tarefa de lembrar dela. Enquanto os quatro testemunhos concordam, o que o giz diz continua valendo.$(br2)A construção está em $(l:rituals/correspondence_altar)Altar de Correspondência$(/l). Ela não depende deste manuscrito: quem souber ler o círculo pode montá-la."
+    }
+  ]
+}

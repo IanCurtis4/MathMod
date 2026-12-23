@@ -47,7 +47,7 @@ public final class StructureScan {
         StructureRule reached = null;
         for (StructureRule written : StructureRules.of(id)) {
             StructureRule rule = written.scaled(rangeScale);
-            lacks.put(rule, lacks(level, core, rule));
+            lacks.put(rule, lacks(level, core, rule, standing(level, core, rule)));
             if (lacks.get(rule).isEmpty()) {
                 reached = rule;
             }
@@ -57,8 +57,17 @@ public final class StructureScan {
         return new Reading(Optional.ofNullable(reached), next, next.map(lacks::get).orElse(List.of()));
     }
 
-    private static List<Lack> lacks(ServerLevel level, BlockPos core, StructureRule rule) {
-        Built built = scan(level, core, rule.radius(), rule.height()).standing();
+    /** One rule as it is in this dimension, for a core that does more than reach a level. */
+    public static Optional<StructureRule> rule(ServerLevel level, String id) {
+        return StructureRules.byId(id).map(rule -> rule.scaled(DimensionConstantsServices.forLevel(level).rangeScale()));
+    }
+
+    /** What stands in the area of a rule. */
+    public static Built standing(ServerLevel level, BlockPos core, StructureRule rule) {
+        return scan(level, core, rule.radius(), rule.height()).standing();
+    }
+
+    public static List<Lack> lacks(ServerLevel level, BlockPos core, StructureRule rule, Built built) {
         return rule.lacks(built,
                 selector -> (int) built.parts().keySet().stream()
                         .filter(cell -> BlockSelectors.matches(level.getBlockState(at(core, cell)), selector)).count(),

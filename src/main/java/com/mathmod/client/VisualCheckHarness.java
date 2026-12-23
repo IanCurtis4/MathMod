@@ -46,6 +46,7 @@ import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -103,6 +104,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -115,7 +117,7 @@ public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
     /**
      * Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, circles, learned, signs,
-     * readings, items, villager, datapack. Empty means all.
+     * readings, colors, altars, rituals, items, villager, datapack. Empty means all.
      */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
@@ -247,6 +249,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("altars")) {
             altars(minecraft);
+        }
+        if (wanted("rituals")) {
+            rituals(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -525,13 +530,15 @@ public final class VisualCheckHarness {
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
+                Map.entry("lore/four_witnesses", new int[]{0}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
-                Map.entry("programming/resource_costs", new int[]{4, 6, 8})
+                Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
+                Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1286,6 +1293,104 @@ public final class VisualCheckHarness {
         });
         measured(minecraft, table, "nether");
         goTo(minecraft, Level.OVERWORLD);
+    }
+
+    /** The Altar of Correspondence: unfinished, with an odd block, ready, lit, waiting for payment and broken. */
+    private static void rituals(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, anchor);
+            drawn(level, anchor, sightCircle());
+        });
+        ritual(minecraft, anchor, "empty", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            witnesses(player.serverLevel(), anchor, ModItems.HOMUNCULAR_MATRIX.get());
+            ((WitnessPedestalBlockEntity) player.serverLevel().getBlockEntity(anchor.offset(3, 0, 3))).setItem(new ItemStack(Items.QUARTZ));
+            player.serverLevel().setBlockAndUpdate(anchor.offset(-4, 3, 4), Blocks.AIR.defaultBlockState());
+        });
+        ritual(minecraft, anchor, "odd", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            correspondence(player.serverLevel(), anchor);
+            drawn(player.serverLevel(), anchor, sightCircle());
+            witnesses(player.serverLevel(), anchor, ModItems.HOMUNCULAR_MATRIX.get());
+        });
+        ritual(minecraft, anchor, "ready", VisualCheckHarness::inspect);
+        server(minecraft, player -> offering(player.serverLevel(), anchor, 16));
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 207.0D, anchor.getZ() - 9.5D), 0.0F, 36.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, anchor);
+        shot("rituals-lit");
+        ritual(minecraft, anchor, "burns", VisualCheckHarness::inspect);
+
+        server(minecraft, player -> player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(10.0D)).forEach(ItemEntity::discard));
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(anchor.getX() + 8.5D, 205.0D, anchor.getZ() - 7.5D), 45.0F, 24.0F);
+        shot("rituals-corner");
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 201.0D, anchor.getZ() - 5.5D), 0.0F, 14.0F);
+        shot("rituals-inside");
+        run(5, () -> minecraft.options.hideGui = false);
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        shot("rituals-effects");
+        close(minecraft);
+
+        server(minecraft, player -> {
+            CompoundTag spent = ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).ritual().save();
+            spent.putInt("paid", 0);
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).ritual().load(spent);
+        });
+        run(40, () -> { });
+        ritual(minecraft, anchor, "unpaid", VisualCheckHarness::inspect);
+        server(minecraft, player -> player.serverLevel().setBlockAndUpdate(anchor.offset(-4, 3, 4), Blocks.AIR.defaultBlockState()));
+        run(120, () -> { });
+        ritual(minecraft, anchor, "broken", VisualCheckHarness::inspect);
+        server(minecraft, player -> player.removeAllEffects());
+    }
+
+    /** Looks at the altar from above at both window sizes, after an empty hand did something to its Anchor. */
+    private static void ritual(Minecraft minecraft, BlockPos anchor, String name, BiConsumer<Minecraft, BlockPos> act) {
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(anchor.getX() + 0.5D, 207.0D, anchor.getZ() - 9.5D), 0.0F, 36.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                player.inventoryMenu.broadcastChanges();
+            });
+            act.accept(minecraft, anchor);
+            shot("rituals-" + name + "-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** The altar of the manual, with empty pedestals. */
+    private static void correspondence(ServerLevel level, BlockPos anchor) {
+        mirrored(level, anchor, 3, 0, 3, ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+        mirrored(level, anchor, 4, 0, 4, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        mirrored(level, anchor, 4, 1, 4, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+        mirrored(level, anchor, 4, 2, 4, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+        mirrored(level, anchor, 4, 3, 4, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        mirrored(level, anchor, 4, 0, 3, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        mirrored(level, anchor, 4, 1, 3, Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        mirrored(level, anchor, 4, 0, 2, Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+    }
+
+    private static void witnesses(ServerLevel level, BlockPos anchor, Item item) {
+        for (Rotation rotation : Rotation.values()) {
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(anchor.offset(new BlockPos(3, 0, 3).rotate(rotation)))).setItem(new ItemStack(item));
+        }
+    }
+
+    /** Two crossed squares inside a circle, with a lasting state each. Two states together are tier III magic. */
+    private static ChalkDrawing sightCircle() {
+        return signed(signed(polygon(polygon(ring(4.0D), 4, 3.0D, 0.0D), 4, 3.0D, 45.0D), 3.0D, 0.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.SWIFTNESS, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 8)), 3.0D, 45.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.NIGHT_SIGHT, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 8));
     }
 
     private static void pressEye(Minecraft minecraft) {

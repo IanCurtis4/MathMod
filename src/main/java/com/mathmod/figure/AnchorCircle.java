@@ -95,11 +95,14 @@ public final class AnchorCircle {
 
     /** The symbols light up when the circle takes effect. */
     public static void glow(ServerLevel level, BlockPos anchor, ChalkDrawing drawing) {
-        for (Mark mark : drawing.marks()) {
-            level.sendParticles(ParticleTypes.GLOW, anchor.getX() + mark.spot().x() + 0.5D,
-                    anchor.getY() + (mark.spot().same(Spot.CENTER) ? 1.2D : 0.2D), anchor.getZ() + mark.spot().z() + 0.5D, 4, 0.2D, 0.05D, 0.2D, 0.0D);
-        }
+        drawing.marks().forEach(mark -> glow(level, anchor, mark));
         level.playSound(null, anchor, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 0.9F);
+    }
+
+    /** Lights up one symbol. */
+    public static void glow(ServerLevel level, BlockPos anchor, Mark mark) {
+        level.sendParticles(ParticleTypes.GLOW, anchor.getX() + mark.spot().x() + 0.5D,
+                anchor.getY() + (mark.spot().same(Spot.CENTER) ? 1.2D : 0.2D), anchor.getZ() + mark.spot().z() + 0.5D, 4, 0.2D, 0.05D, 0.2D, 0.0D);
     }
 
     private static Component phrase(Phrase phrase, List<CircleReading.Frame> frames) {

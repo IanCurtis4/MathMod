@@ -174,17 +174,14 @@ public final class ProgramExecutor {
      */
     public static ProgramExecutionResult executeCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
         ProgramGraph graph = CircleProgram.of(circle);
-        if (!ProgramStorage.validateExecutable(graph).valid()) {
-            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.too_long");
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level);
+        if (refusal.isPresent()) {
+            return refusal.get();
         }
         if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
         }
         DimensionConstants constants = DimensionConstantsServices.forLevel(level);
-        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
-        if (forbidden.isPresent()) {
-            return forbidden.get();
-        }
         Vec3 origin = Vec3.atCenterOf(anchorPos);
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
@@ -197,6 +194,30 @@ public final class ProgramExecutor {
             return payment;
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
+        }
+    }
+
+    /** Why this circle can do nothing in this place, whoever is around. Empty when it can. */
+    public static Optional<ProgramExecutionResult> refusal(CircleReading circle, ServerLevel level) {
+        ProgramGraph graph = CircleProgram.of(circle);
+        return ProgramStorage.validateExecutable(graph).valid()
+                ? forbiddenBy(DimensionConstantsServices.forLevel(level), graph)
+                : Optional.of(ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.too_long"));
+    }
+
+    /**
+     * Gives one creature the state that a circle writes, for the time that it writes, also when it still has some left. An
+     * altar chose the creature and paid.
+     *
+     * @param circle one with a single phrase, which keeps a state
+     */
+    public static void keep(CircleReading circle, ServerLevel level, BlockPos anchorPos, LivingEntity target) {
+        ServerPlayer caster = target instanceof ServerPlayer player ? player : null;
+        try {
+            new Runtime(CircleProgram.of(circle), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
+                    DimensionConstantsServices.forLevel(level), false).keepFor(target);
+        } catch (ProgramExecutionException exception) {
+            // This creature cannot have the state now. The altar looks again at its next beat.
         }
     }
 
@@ -239,6 +260,8 @@ public final class ProgramExecutor {
         /** Observes only: a rune that would consume something returns its value without doing it. */
         private final boolean preview;
         private int remainderSpent;
+        /** The creature that an altar gives its state to, in the place of the ones that the proof looks for. */
+        private LivingEntity kept;
         private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
@@ -1188,10 +1211,19 @@ public final class ProgramExecutor {
         private EffectPlan defensiveStatusEffectPlan(ProgramNode node, Holder<MobEffect> effect, ParticleOptions particles) {
             int duration = effectDurationTicks(node, ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS);
             int amplifier = defensiveEffectAmplifier(node);
-            return new DefensiveStatusEffectPlan(defensiveTarget(entityListInput(node, "entities")), effect, duration, amplifier, particles);
+            return new DefensiveStatusEffectPlan(defensiveTarget(entityListInput(node, "entities")), effect, duration, amplifier, particles, kept != null);
+        }
+
+        private void keepFor(LivingEntity target) {
+            kept = target;
+            valuesByNode.put(source(source(graph.outputNodeId(), "plan"), "entities"), List.of(target));
+            evaluate(graph.outputNodeId());
         }
 
         private DefensiveTarget defensiveTarget(List<Entity> targets) {
+            if (kept != null) {
+                return new DefensiveTarget(kept.getUUID(), kept.getUUID());
+            }
             if (caster == null || targets.size() != 1 || !(targets.getFirst() instanceof LivingEntity livingEntity)) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
             }
@@ -1626,9 +1658,13 @@ public final class ProgramExecutor {
         }
 
         private Object input(ProgramNode node, String inputName) {
+            return evaluate(source(node.id(), inputName));
+        }
+
+        private String source(String nodeId, String inputName) {
             for (ProgramEdge edge : graph.edges()) {
-                if (edge.toNodeId().equals(node.id()) && edge.inputName().equals(inputName)) {
-                    return evaluate(edge.fromNodeId());
+                if (edge.toNodeId().equals(nodeId) && edge.inputName().equals(inputName)) {
+                    return edge.fromNodeId();
                 }
             }
             throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_missing_input");
@@ -1949,11 +1985,12 @@ public final class ProgramExecutor {
                 Holder<MobEffect> effect,
                 int duration,
                 int amplifier,
-                ParticleOptions particles
+                ParticleOptions particles,
+                boolean renews
         ) implements EffectPlan {
             @Override
             public void check(ServerLevel level) {
-                if (target.resolve(level).hasEffect(effect)) {
+                if (!renews && target.resolve(level).hasEffect(effect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_effect_active");
                 }
             }

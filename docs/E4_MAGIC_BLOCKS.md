@@ -152,5 +152,5 @@ Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um da
 
 ## Falta na E4
 
-- Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
+- Ressonância conforme a hora do dia (E4.5). O Resto para rituais (E4.4) começou no Altar de Correspondência (`docs/E7_RITUALS.md`).
 - Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto de Resto.

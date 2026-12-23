@@ -124,7 +124,7 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 
 Ordem sugerida, do mais simples ao mais complexo:
 
-- [ ] **E7.1** **Altar de Correspondência** (Compounders): 4 pedestais em C4; alquimia de área e longa duração, estilo beacon. Primeiro ritual.
+- [x] **E7.1** **Altar de Correspondência** (Compounders): 4 pedestais em C4; alquimia de área e longa duração, estilo beacon. Primeiro ritual. O círculo de giz é a fórmula, e o altar aumenta a escala. Detalhes em `docs/E7_RITUALS.md`.
 - [ ] **E7.2** **Arquivo do Resto** (Keepers): Parcimônia e Conservação viram propriedade de um raio, não poção pessoal.
 - [ ] **E7.3** **Coro Harmônico** (Harmonic Correspondence): blocos de nota em razões harmônicas; amplia magias de seno/cosseno.
 - [ ] **E7.4** **Gnômon de Eratóstenes** (Horizon Measurers): sombra medida em dois horários; epifania de ângulo; Blink de longo alcance. Usa o Gnômon da E4.5.

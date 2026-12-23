@@ -1,0 +1,18 @@
+{
+  "name": "The Four Witnesses",
+  "category": "mathmod:lore",
+  "icon": "mathmod:witness_pedestal",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Record Of A Vigil",
+      "text": "$(o)\"One witness claims. Two confirm. Four, a quarter turn apart, leave no side for doubt to enter by.\"$()$(br2)The Compounders of Correspondence measured living bodies, which change while they are measured. They wanted a state that would not end before the measure did."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recovered Construction",
+      "text": "They stopped repeating the proof and gave the place the task of remembering it. For as long as the four witnesses agree, what the chalk says still holds.$(br2)The construction is in $(l:rituals/correspondence_altar)Altar of Correspondence$(/l). It does not depend on this manuscript: whoever can read the circle can build it."
+    }
+  ]
+}

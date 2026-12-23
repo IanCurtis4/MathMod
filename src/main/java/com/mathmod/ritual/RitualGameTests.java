@@ -1,0 +1,381 @@
+package com.mathmod.ritual;
+
+import com.google.gson.JsonObject;
+import com.mathmod.MathMod;
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.CirclePayment;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import com.mathmod.structure.Cell;
+import com.mathmod.structure.StructureGameTests;
+import com.mathmod.structure.StructureScan;
+import com.mathmod.structure.Symmetry;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+import java.util.List;
+
+/** Altars of Correspondence around a real Anchor: what lights them, what they keep and pay, and what puts them out. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class RitualGameTests {
+    private static final String KEY = CorrespondenceAltar.KEY;
+    private static final String PAGE = "rituals/correspondence_altar";
+    /** With this one, an altar reaches six blocks, so that no other test is inside. */
+    private static final double OUTER = 1.5D;
+
+    private RitualGameTests() {
+    }
+
+    @GameTest(template = "empty")
+    public static void theAltarOfTheManualKeepsAStateInItsArea(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(manual("pt_br").equals(manual("en_us")), "the manual must show the same altar in both languages");
+        RuneAnchorBlockEntity anchor = altar(level, helper, -58, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            ProgramExecutionResult refused = anchor.execute(level, player);
+            helper.assertTrue(refused.messageKey().equals(KEY + "incomplete") && offering.getItem().getCount() == 64 && !player.hasEffect(MobEffects.MOVEMENT_SPEED),
+                    "without witnesses nothing may happen or be spent: " + refused);
+            helper.assertTrue(!shines(level, center), "an Anchor without a lit altar is dark");
+            helper.assertTrue(said(level, anchor).equals(List.of("needs", "witnesses")), "only the witnesses are missing: " + said(level, anchor));
+
+            hold(level, center, Items.QUARTZ);
+            ProgramExecutionResult lit = anchor.execute(level, player);
+            int shards = CirclePayment.amethyst(CirclePayment.price(anchor.circle()));
+            helper.assertTrue(lit.success() && anchor.ritual().lit() && offering.getItem().getCount() == 64 - shards, "it must cost as much as the circle: " + lit);
+            helper.assertTrue(shines(level, center) && level.getBlockEntity(center) == anchor, "the same Anchor shines");
+            int paid = anchor.ritual().paid();
+            helper.assertTrue(paid == new KeptCircle(anchor.circle()).period(), "a full payment: " + paid);
+            beat(level, anchor);
+            helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED) && anchor.ritual().paid() == paid - CorrespondenceRitual.BEAT, "one beat keeps the state and uses its time");
+
+            player.removeAllEffects();
+            player.moveTo(center.getX() + 7.5D, center.getY(), center.getZ() + 0.5D);
+            beat(level, anchor);
+            helper.assertTrue(!player.hasEffect(MobEffects.MOVEMENT_SPEED) && anchor.ritual().paid() == paid - CorrespondenceRitual.BEAT, "nobody inside: no state and no time used");
+
+            helper.assertTrue(anchor.execute(level, player).messageKey().equals(KEY + "put_out_paid") && !anchor.ritual().lit() && !shines(level, center), "another touch puts it out");
+            RuneAnchorBlockEntity loaded = reloaded(level, anchor);
+            ProgramExecutionResult again = loaded.execute(level, player);
+            helper.assertTrue(again.messageKey().equals(KEY + "lit_again") && offering.getItem().getCount() == 64 - shards, "time already paid is not paid twice: " + again);
+            helper.assertTrue(reloaded(level, loaded).ritual().lit(), "it is still lit after the world is loaded again");
+        } finally {
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aCisternPaysUntilItIsEmpty(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 4, square(Sign.CREATURES, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        hold(level, center, Items.QUARTZ);
+        level.setBlockAndUpdate(center.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.below());
+        Pig pig = pig(level, center.offset(2, 0, 0));
+        int points = CirclePayment.price(anchor.circle()).points();
+        try {
+            cistern.add(2 * points - 1);
+            helper.assertTrue(anchor.trigger(level, null) && cistern.amount() == points - 1, "a step on a trigger lights it");
+            helper.assertTrue(anchor.trigger(level, null) && anchor.ritual().lit() && cistern.amount() == points - 1, "another step leaves it as it is");
+            for (int left = anchor.ritual().paid(); left > 0; left -= CorrespondenceRitual.BEAT) {
+                beat(level, anchor);
+            }
+            helper.assertTrue(anchor.ritual().paid() == 0 && pig.hasEffect(MobEffects.MOVEMENT_SPEED), "the whole payment serves the pig");
+
+            pig.removeAllEffects();
+            beats(level, anchor, 10);
+            helper.assertTrue(anchor.ritual().lit() && cistern.amount() == points - 1 && !pig.hasEffect(MobEffects.MOVEMENT_SPEED), "without the whole price it waits");
+            helper.assertTrue(!shines(level, center) && !reloaded(level, anchor).ritual().shines(), "an altar that waits is dark, also after the world is loaded again");
+            cistern.add(1);
+            beats(level, anchor, 5);
+            helper.assertTrue(cistern.amount() == 0 && anchor.ritual().paid() > 0 && pig.hasEffect(MobEffects.MOVEMENT_SPEED) && shines(level, center), "it goes on as soon as it can pay");
+        } finally {
+            finish(level, center, pig);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void whatChangesPutsItOut(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing drawing = square(Sign.CREATURES, Sign.SWIFTNESS);
+        RuneAnchorBlockEntity anchor = altar(level, helper, 116, drawing);
+        BlockPos center = anchor.getBlockPos();
+        BlockPos odd = center.offset(3, 0, 3);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            hold(level, center, Items.QUARTZ);
+            anchor.execute(level);
+            int paid = anchor.ritual().paid();
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(odd)).setItem(new ItemStack(Items.LAPIS_LAZULI));
+            beats(level, anchor, 5);
+            helper.assertTrue(!anchor.ritual().lit() && anchor.ritual().paid() == paid, "one witness that disagrees puts it out, and the time stays");
+            helper.assertTrue(!shines(level, center), "an altar that went out by itself is dark");
+            helper.assertTrue(anchor.execute(level).messageKey().equals(KEY + "incomplete"), "and it does not light again");
+
+            hold(level, center, Items.LAPIS_LAZULI);
+            helper.assertTrue(anchor.execute(level).success() && anchor.ritual().lit(), "four of another kind will do");
+            level.setBlockAndUpdate(center.offset(4, 3, 4), Blocks.AIR.defaultBlockState());
+            beats(level, anchor, 5);
+            helper.assertTrue(!anchor.ritual().lit() && said(level, anchor).equals(List.of("needs", "symmetry.quarter_turns", "missing")),
+                    "a missing block puts it out and is named: " + said(level, anchor));
+
+            level.setBlockAndUpdate(center.offset(4, 3, 4), Blocks.AMETHYST_BLOCK.defaultBlockState());
+            helper.assertTrue(anchor.execute(level).success(), "it lights again once it is whole");
+            anchor.setDrawing(drawing.line(new Spot(0.0D, 2.0D), new Spot(1.0D, 2.0D), false).drawing());
+            helper.assertTrue(anchor.ritual().lit(), "chalk that says nothing changes nothing");
+            anchor.setDrawing(square(Sign.CREATURES, Sign.INVISIBILITY));
+            helper.assertTrue(!anchor.ritual().lit() && anchor.ritual().paid() == 0, "another circle has to be paid anew");
+            helper.assertTrue(!shines(level, center), "and the Anchor goes dark at once");
+
+            helper.assertTrue(anchor.execute(level).success(), "the other circle lights too");
+            anchor.setProgram(AnchorProgramPreset.ANCHOR_PULSE);
+            helper.assertTrue(!anchor.ritual().lit() && anchor.ritual().paid() == 0, "a theorem takes the place of the circle");
+        } finally {
+            finish(level, center, offering);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void theWitnessesReachTheTierOfTheMagic(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 204, square(Sign.SELF, Sign.ABSORPTION));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        ItemEntity salt = drop(level, center, ModItems.VITAL_SALT.get(), 1);
+        try {
+            hold(level, center, Items.QUARTZ);
+            helper.assertTrue(!anchor.execute(level, player).success() && said(level, anchor).equals(List.of("needs", "witnesses")), "quartz is too weak for tier III");
+            hold(level, center, ModItems.HOMUNCULAR_MATRIX.get());
+            ProgramExecutionResult lit = anchor.execute(level, player);
+            helper.assertTrue(lit.success() && salt.isRemoved(), "the witnesses also serve as the catalyst of the circle: " + lit);
+            beat(level, anchor);
+            float hearts = player.getAbsorptionAmount();
+            helper.assertTrue(hearts > 0.0F, "it gives the hearts");
+            player.removeAllEffects();
+            player.setAbsorptionAmount(0.0F);
+            beats(level, anchor, 5);
+            helper.assertTrue(player.getAbsorptionAmount() == 0.0F, "used hearts come back with the next period, not with the next beat");
+        } finally {
+            finish(level, center, offering, salt, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void withoutAnAltarACircleActsOnce(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 218, square(Sign.SELF, Sign.HEAL));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            hold(level, center, Items.QUARTZ);
+            player.setHealth(2.0F);
+            helper.assertTrue(anchor.execute(level, player).success() && player.getHealth() > 2.0F && !anchor.ritual().lit(), "healing happens at once, with or without an altar");
+
+            level.setBlockAndUpdate(center.offset(3, 0, 3), Blocks.AIR.defaultBlockState());
+            anchor.setDrawing(square(Sign.SELF, Sign.SWIFTNESS));
+            helper.assertTrue(anchor.execute(level, player).success() && player.hasEffect(MobEffects.MOVEMENT_SPEED) && !anchor.ritual().lit(),
+                    "three pedestals are no altar");
+        } finally {
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void itBeatsByItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 280, square(Sign.CREATURES, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        hold(level, center, Items.QUARTZ);
+        Pig pig = pig(level, center.offset(2, 0, 0));
+        ServerPlayer player = player(helper, center);
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(anchor.execute(level, player).messageKey().equals(KEY + "lit"), "a player in creative mode pays nothing");
+        helper.runAfterDelay(3 * CorrespondenceRitual.BEAT, () -> {
+            boolean served = pig.hasEffect(MobEffects.MOVEMENT_SPEED);
+            boolean lit = anchor.ritual().lit() && anchor.ritual().paid() == 0;
+            finish(level, center, pig, player);
+            helper.assertTrue(served && lit, "the Anchor must keep the state while the world runs: served " + served + ", lit " + lit);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void itsAreaFollowsTheDimension(GameTestHelper helper) {
+        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+        RuneAnchorBlockEntity anchor = altar(end, helper, 200, square(Sign.CREATURES, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ItemEntity offering = drop(end, center, Items.AMETHYST_SHARD, 64);
+        try {
+            helper.assertTrue(anchor.altar(end).isEmpty(), "the pedestals of the manual stand too far away for the End");
+            clearAround(end, center);
+            Symmetry.QUARTER_TURNS.images(new Cell(2, 0, 2))
+                    .forEach(cell -> end.setBlockAndUpdate(StructureScan.at(center, cell), ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState()));
+            helper.assertTrue(said(end, anchor).equals(List.of("needs_there", "mass", "witnesses")), "the Anchor must name the dimension: " + said(end, anchor));
+        } finally {
+            finish(end, center, offering);
+        }
+        helper.succeed();
+    }
+
+    // ---- the altar
+
+    /** The square of the state, with half of the longest time, inside the smallest circle. */
+    private static ChalkDrawing square(Sign who, Sign state) {
+        ChalkDrawing drawing = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -OUTER), false).drawing();
+        for (int side = 0; side < 4; side++) {
+            drawing = drawing.line(corner(side), corner(side + 1), false).drawing();
+        }
+        return drawing.mark(new Mark(corner(0), who, 0)).drawing().mark(new Mark(corner(1), state, 0)).drawing();
+    }
+
+    private static Spot corner(int side) {
+        return Spot.CENTER.at(1.0D, Math.PI * side / 2.0D);
+    }
+
+    private static JsonObject manual(String locale) {
+        return StructureGameTests.sample(PAGE, locale, 0);
+    }
+
+    /** The altar of the manual around an Anchor with that drawing, in the middle of its chunk. Its pedestals are empty. */
+    private static RuneAnchorBlockEntity altar(ServerLevel level, GameTestHelper helper, int y, ChalkDrawing drawing) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8);
+        clearAround(level, center);
+        BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState()));
+        StructureGameTests.build(level, center, manual("en_us"));
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center);
+        anchor.setDrawing(drawing);
+        return anchor;
+    }
+
+    private static void hold(ServerLevel level, BlockPos center, Item item) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-4, 0, -4), center.offset(4, 0, 4))) {
+            if (level.getBlockEntity(pos) instanceof WitnessPedestalBlockEntity pedestal) {
+                pedestal.setItem(new ItemStack(item));
+            }
+        }
+    }
+
+    private static void beats(ServerLevel level, RuneAnchorBlockEntity anchor, int count) {
+        for (int i = 0; i < count; i++) {
+            beat(level, anchor);
+        }
+    }
+
+    private static void beat(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        anchor.beat(level);
+    }
+
+    /** The block itself shows whether the altar is at work. */
+    private static boolean shines(ServerLevel level, BlockPos anchor) {
+        return level.getBlockState(anchor).getValue(RuneAnchorBlock.LIT) && level.getBlockState(anchor).getLightEmission(level, anchor) > 0;
+    }
+
+    /** What the Anchor says is missing, without the numbers and names. */
+    private static List<String> said(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        return anchor.altar(level).orElseThrow().lines(DimensionConstantsServices.forLevel(level)).stream()
+                .map(line -> ((TranslatableContents) line.getContents()).getKey())
+                .map(key -> key.replace(KEY, "").replace("structure.mathmod.", "")).toList();
+    }
+
+    /** The same Anchor as it comes back from the disk. */
+    private static RuneAnchorBlockEntity reloaded(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        HolderLookup.Provider registries = level.registryAccess();
+        RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(anchor.getBlockPos(), anchor.getBlockState());
+        loaded.setLevel(level);
+        loaded.loadWithComponents(anchor.saveWithFullMetadata(registries), registries);
+        return loaded;
+    }
+
+    // ---- world
+
+    private static ServerPlayer player(GameTestHelper helper, BlockPos center) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+        return player;
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos pos) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static ItemEntity drop(ServerLevel level, BlockPos anchor, Item item, int count) {
+        ItemEntity entity = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(item, count), 0.0D, 0.0D, 0.0D);
+        entity.setNeverPickUp();
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static void clearAround(ServerLevel level, BlockPos center) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, 0, -5), center.offset(5, 4, 5))) {
+            if (level.getBlockEntity(pos) instanceof WitnessPedestalBlockEntity pedestal) {
+                pedestal.setItem(ItemStack.EMPTY);
+            }
+            if (!pos.equals(center) || !level.getBlockState(pos).is(ModBlocks.RUNE_ANCHOR.get())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        }
+    }
+
+    /** Leaves nothing behind that another test could meet. Players go far away instead. */
+    private static void finish(ServerLevel level, BlockPos center, Entity... entities) {
+        for (Entity entity : entities) {
+            if (entity instanceof ServerPlayer player) {
+                player.moveTo(center.getX() + 0.5D, 319.0D, center.getZ() + 0.5D);
+            } else {
+                entity.discard();
+            }
+        }
+        clearAround(level, center);
+        level.setBlockAndUpdate(center, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(center.below(), Blocks.AIR.defaultBlockState());
+    }
+}

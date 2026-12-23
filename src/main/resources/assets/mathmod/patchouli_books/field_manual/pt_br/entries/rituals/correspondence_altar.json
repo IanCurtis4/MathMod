@@ -1,0 +1,105 @@
+{
+  "name": "Correspondência",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um círculo de giz dá um estado uma vez. Com um $(thing)Altar de Correspondência$() em volta, ele mantém esse estado em uma área grande e por muito tempo.$(br2)O $(l:environment/circles)desenho$(/l) continua dizendo quem, qual estado, em que nível e por quanto tempo. O altar só aumenta a escala.$(br2)Curar e purificar continuam agindo uma vez só."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que montar",
+      "text": "$(li)Uma Âncora rúnica sem teorema, com o círculo de giz em volta.$(li)Quatro Pedestais de testemunho, a um quarto de volta um do outro.$(li)O mesmo catalisador nos quatro.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado, 8 no Nether e 2 no End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Um exemplo",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "T": "mathmod:witness_pedestal",
+          "C": "minecraft:chiseled_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "A       A",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "A       A"
+          ],
+          [
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W"
+          ],
+          [
+            "WS     SW",
+            "S       S",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "S       S",
+            "WS     SW"
+          ],
+          [
+            "CBS   SBC",
+            "BT     TB",
+            "S       S",
+            "         ",
+            "    0    ",
+            "         ",
+            "S       S",
+            "BT     TB",
+            "CBS   SBC"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "O giz vai no meio, com raio até 4."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os testemunhos",
+      "text": "O catalisador precisa ser do Tier da magia, ou maior:$(li)Tier II: quartzo, lápis-lazúli, cristais de prismarinho ou Lente noctiluzente.$(li)Tier III: Matriz homuncular. Dois estados juntos já pedem este.$(li)Tier IV: Selo recursivo.$(br2)A simetria vale também aqui: os quatro testemunhos precisam ser iguais. Eles não se desgastam."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Acender e apagar",
+      "text": "Use a Âncora com a mão vazia para acender o altar. Use de novo para apagar. Um gatilho de giz só acende. A Âncora brilha enquanto o altar trabalha.$(br2)Se faltar algo, nada é cobrado. O chat diz o que falta, e o jogo mostra onde.$(br2)Agachado, use a Âncora para ver o limite da área no ar e quanto tempo resta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A área",
+      "text": "Cada bloco do círculo de fora vale $(l)4$() no mundo: um círculo de raio 3 alcança 12 blocos. Sem círculo, o altar alcança 32. A dimensão também muda o alcance.$(br2)O símbolo $(thing)eu$() é todo jogador na área. Das criaturas, contam as 8 mais próximas.$(br2)Quem sai fica com o estado só pelo tempo escrito no quadrado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "O altar custa o mesmo que o círculo. Cada pagamento dura $(l)20 vezes$() o tempo escrito: 60 s viram 20 min. Esse tempo só corre com alguém que o altar sirva na área.$(br2)Ele paga sozinho com Resto de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos. A Cisterna conta como bloco do altar, então ponha-a embaixo do piso ou faça quatro.$(br2)Sem pagar, a Âncora escurece e espera."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que apaga o altar",
+      "text": "$(li)Se a estrutura ou os testemunhos mudarem, o altar apaga. O tempo pago fica guardado.$(li)Se o círculo mudar, ou a Âncora receber um teorema, o altar apaga e o tempo pago se perde.$(br2)A chuva lava o giz, então cubra o altar."
+    }
+  ]
+}

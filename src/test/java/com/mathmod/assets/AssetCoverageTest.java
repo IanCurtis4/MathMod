@@ -46,10 +46,12 @@ class AssetCoverageTest {
         assertTexture16("textures/item/chalk.png");
         assertTexture16("textures/block/chalk_stroke.png");
         assertTexture16("textures/block/rune_anchor.png");
+        assertTexture16("textures/block/rune_anchor_lit.png");
 
         assertModelDoesNotUseMinecraftTexture("models/item/programmed_talisman.json");
         assertModelDoesNotUseMinecraftTexture("models/item/chalk.json");
         assertModelDoesNotUseMinecraftTexture("models/block/rune_anchor.json");
+        assertModelDoesNotUseMinecraftTexture("models/block/rune_anchor_lit.json");
 
         for (String reagent : Set.of(
                 "vital_salt",
@@ -157,6 +159,19 @@ class AssetCoverageTest {
             assertBilingualKey(english, portuguese, key + part);
         }
         assertBilingualKey(english, portuguese, "item.mathmod.chalk.circle_reads");
+    }
+
+    @Test
+    void everythingARitualSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String part : Set.of("lit", "lit_again", "put_out", "put_out_paid", "incomplete", "needs", "needs_there", "witnesses",
+                "ready", "not_ready", "burns", "burns_free", "unpaid", "broken", "still_paid")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.correspondence." + part);
+        }
+        for (String payment : Set.of("amethyst", "remainder", "dyed", "dyed_amethyst", "dyed_remainder")) {
+            assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle.lit_" + payment);
+        }
     }
 
     @Test

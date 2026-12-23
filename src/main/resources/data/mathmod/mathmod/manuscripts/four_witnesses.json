@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:compounders_of_correspondence",
+  "title_key": "manuscript.mathmod.four_witnesses.title",
+  "page_keys": ["manuscript.mathmod.four_witnesses.page.1"],
+  "icon": "mathmod:witness_pedestal",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:lore/four_witnesses"
+}

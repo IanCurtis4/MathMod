@@ -38,7 +38,12 @@ public final class StructureReport {
     /** @param reached the tier of the core as it stands */
     public static void send(ServerPlayer player, BlockPos core, RuneTier reached, StructureScan.Reading reading) {
         lines(reached, reading, DimensionConstantsServices.forLevel(player.serverLevel())).forEach(player::sendSystemMessage);
-        for (Lack lack : reading.lacks()) {
+        mark(player, core, reading.lacks());
+    }
+
+    /** Shows the player the cells that break the symmetry, in their places. */
+    public static void mark(ServerPlayer player, BlockPos core, List<Lack> lacks) {
+        for (Lack lack : lacks) {
             lack.cells().stream().limit(MARKED).forEach(mismatch -> mark(player, core, mismatch));
         }
     }
@@ -52,10 +57,17 @@ public final class StructureReport {
                     ? Component.translatable(KEY + "next", tier(rule), rule.radius())
                     : Component.translatable(KEY + "next_there", tier(rule), rule.radius(),
                             ProgramMessageComponents.dimension(here.dimensionId())));
-            reading.lacks().forEach(lack -> {
-                lines.add(line(lack, rule));
-                lack.cells().stream().limit(NAMED).forEach(mismatch -> lines.add(line(mismatch)));
-            });
+            lines.addAll(lines(rule, reading.lacks()));
+        });
+        return lines;
+    }
+
+    /** One line for each thing that is missing, and the first cells that break the symmetry. */
+    public static List<Component> lines(StructureRule rule, List<Lack> lacks) {
+        List<Component> lines = new ArrayList<>();
+        lacks.forEach(lack -> {
+            lines.add(line(lack, rule));
+            lack.cells().stream().limit(NAMED).forEach(mismatch -> lines.add(line(mismatch)));
         });
         return lines;
     }
@@ -126,8 +138,12 @@ public final class StructureReport {
             level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK_MARKER, expected.defaultBlockState()),
                     true, middle.x, middle.y, middle.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
         } else {
-            level.sendParticles(player, IN_THE_WAY, true,
-                    middle.x, middle.y, middle.z, 40, 0.4D, 0.4D, 0.4D, 0.0D);
+            markWrong(player, middle);
         }
+    }
+
+    /** Red dust around something that has to change. */
+    public static void markWrong(ServerPlayer player, Vec3 middle) {
+        player.serverLevel().sendParticles(player, IN_THE_WAY, true, middle.x, middle.y, middle.z, 40, 0.4D, 0.4D, 0.4D, 0.0D);
     }
 }

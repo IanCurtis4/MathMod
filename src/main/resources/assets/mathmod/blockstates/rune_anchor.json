@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "lit=false": {
       "model": "mathmod:block/rune_anchor"
+    },
+    "lit=true": {
+      "model": "mathmod:block/rune_anchor_lit"
     }
   }
 }

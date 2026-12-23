@@ -1,0 +1,105 @@
+{
+  "name": "Correspondence",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": 0,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A chalk circle gives a state once. With an $(thing)Altar of Correspondence$() around it, it keeps that state over a wide area and for a long time.$(br2)The $(l:environment/circles)drawing$(/l) still says who, which state, at what level and for how long. The altar only makes the scale larger.$(br2)Healing and cleansing still happen only once."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What to build",
+      "text": "$(li)A Rune Anchor without a theorem, with the chalk circle around it.$(li)Four Witness Pedestals, a quarter turn from each other.$(li)The same catalyst on all four.$(li)A structure with four equal sides that weighs 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "One example",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "T": "mathmod:witness_pedestal",
+          "C": "minecraft:chiseled_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "A       A",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "A       A"
+          ],
+          [
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W"
+          ],
+          [
+            "WS     SW",
+            "S       S",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "S       S",
+            "WS     SW"
+          ],
+          [
+            "CBS   SBC",
+            "BT     TB",
+            "S       S",
+            "         ",
+            "    0    ",
+            "         ",
+            "S       S",
+            "BT     TB",
+            "CBS   SBC"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "The chalk goes in the middle, with a radius of up to 4."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The witnesses",
+      "text": "The catalyst must be of the Tier of the magic, or higher:$(li)Tier II: quartz, lapis lazuli, prismarine crystals or a Noctilucent Lens.$(li)Tier III: Homuncular Matrix. Two states together already need this one.$(li)Tier IV: Recursive Seal.$(br2)The symmetry holds here too: the four witnesses must be the same. They do not wear out."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lighting it",
+      "text": "Use the Anchor with an empty hand to light the altar. Use it again to put it out. A chalk trigger only lights it. The Anchor shines while the altar works.$(br2)If something is missing, nothing is spent. The chat says what is missing, and the game shows where.$(br2)Sneak and use the Anchor to see where the area ends and how much time is left."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The area",
+      "text": "Each block of the outer circle counts as $(l)4$() in the world: a circle of radius 3 reaches 12 blocks. Without a circle, the altar reaches 32. The dimension changes the reach too.$(br2)The symbol $(thing)I$() is every player in the area. Of the creatures, the 8 nearest ones count.$(br2)Whoever leaves keeps the state only for the time written in the square."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "The altar costs the same as the circle. Each payment lasts $(l)20 times$() the written time: 60 s become 20 min. That time only runs with someone the altar serves in the area.$(br2)It pays by itself with Remainder from a $(l:environment/remainder)Cistern$(/l) within 4 blocks. The Cistern counts as a block of the altar, so put it under the floor or build four.$(br2)Unpaid, it goes dark and waits."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What puts it out",
+      "text": "$(li)If the structure or the witnesses change, the altar goes out. The time already paid is kept.$(li)If the circle changes, or the Anchor gets a theorem, the altar goes out and the paid time is lost.$(br2)Rain washes chalk away, so cover the altar."
+    }
+  ]
+}

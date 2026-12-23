@@ -12,6 +12,9 @@ import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.CorrespondenceAltar;
+import com.mathmod.ritual.CorrespondenceRitual;
+import com.mathmod.ritual.KeptCircle;
 import com.mathmod.runes.ProgramGraph;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
@@ -42,8 +45,8 @@ import java.util.function.Supplier;
 public class RuneAnchorBlockEntity extends BlockEntity {
     /** Ticks between two proofs started by chalk triggers. */
     public static final int TRIGGER_REST_TICKS = 5;
-    /** Ticks between two looks at the floor under the drawing. */
-    private static final int FLOOR_TICKS = 20;
+    /** Ticks between two looks at the floor under the drawing, and between two beats of a ritual. */
+    private static final int FLOOR_TICKS = CorrespondenceRitual.BEAT;
     /** A random tick picks one of the blocks of a section. */
     private static final int SECTION_BLOCKS = 4096;
     private static final String PROGRAM_TAG = "program";
@@ -52,6 +55,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private static final String SIGNAL_EXPIRES_AT_TAG = "signal_expires_at";
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
     private static final String DRAWING_TAG = "drawing";
+    private static final String RITUAL_TAG = "correspondence";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -64,6 +68,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private CircleReading circle;
     /** The blocks under each chalk stroke and symbol of the drawing. */
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
+    private final CorrespondenceRitual ritual = new CorrespondenceRitual();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -111,6 +116,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         this.programPresetId = presetId == null ? "" : presetId;
         this.environmentalReport = null;
         this.refusedTrigger = null;
+        forgetRitual();
         setChanged();
         return true;
     }
@@ -179,12 +185,37 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return hasProgram() || circle().speaks();
     }
 
+    /** The altar that the circle would light, or that it lit. Empty when nothing like one stands around this Anchor. */
+    public Optional<CorrespondenceAltar> altar(ServerLevel level) {
+        return hasProgram() ? Optional.empty() : KeptCircle.of(circle()).flatMap(kept -> CorrespondenceAltar.read(level, worldPosition, kept));
+    }
+
+    public CorrespondenceRitual ritual() {
+        return ritual;
+    }
+
+    private void forgetRitual() {
+        if (level instanceof ServerLevel serverLevel) {
+            ritual.forget(serverLevel, worldPosition);
+            shine(serverLevel);
+        }
+    }
+
+    /** The block itself says from afar whether the altar is at work. */
+    private void shine(ServerLevel level) {
+        BlockState state = level.getBlockState(worldPosition);
+        if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != ritual.shines()) {
+            level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, ritual.shines()));
+        }
+    }
+
     public ProgramExecutionResult execute(ServerLevel level) {
         return execute(level, null);
     }
 
     /**
-     * Enacts the inscribed theorem or, without one, what the circle says.
+     * Enacts the inscribed theorem or, without one, what the circle says. With an altar around, the circle lights it, or
+     * puts it out.
      *
      * @param toucher who touched the Anchor or stepped on its trigger, when it is a player
      */
@@ -198,15 +229,31 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (!circle().found()) {
             return AnchorCircle.refusal(circle().trouble());
         }
-        ProgramExecutionResult result = ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher);
+        if (ritual.lit()) {
+            ProgramExecutionResult out = ritual.putOut(level, worldPosition);
+            shine(level);
+            setChanged();
+            return out;
+        }
+        ProgramExecutionResult result = altar(level)
+                .map(altar -> ritual.light(level, worldPosition, new KeptCircle(circle()), altar, toucher))
+                .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
         if (result.success()) {
             AnchorCircle.glow(level, worldPosition, drawing);
+            shine(level);
+            setChanged();
         }
         return result;
     }
 
-    /** Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last step. */
+    /**
+     * Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last
+     * step. A lit altar stays lit.
+     */
     public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
+        if (ritual.lit()) {
+            return true;
+        }
         if (level.getGameTime() < triggerRestUntil) {
             return false;
         }
@@ -231,7 +278,11 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     }
 
     public void setDrawing(ChalkDrawing next) {
+        CircleReading before = circle();
         showDrawing(next);
+        if (!circle().equals(before)) {
+            forgetRitual();
+        }
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -264,6 +315,15 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (left != anchor.drawing) {
             anchor.setDrawing(left);
         }
+        anchor.beat(level);
+    }
+
+    /** One beat of the ritual around this Anchor, if one is lit. */
+    public void beat(ServerLevel level) {
+        if (ritual.beat(level, worldPosition, circle(), drawing)) {
+            setChanged();
+        }
+        shine(level);
     }
 
     private boolean washedOff(ServerLevel level, Object chalk, Supplier<Set<DrawnPixels.Cell>> under) {
@@ -299,6 +359,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         signal = TimedRedstoneSignal.off();
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
+        ritual.load(tag.getCompound(RITUAL_TAG));
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -341,6 +402,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         }
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
+            tag.put(RITUAL_TAG, ritual.save());
         }
     }
 

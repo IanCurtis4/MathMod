@@ -10,6 +10,8 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.CorrespondenceAltar;
+import com.mathmod.ritual.KeptCircle;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,12 +27,16 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,8 +47,17 @@ import java.util.Optional;
 public class RuneAnchorBlock extends BaseEntityBlock {
     public static final MapCodec<RuneAnchorBlock> CODEC = BlockBehaviour.simpleCodec(RuneAnchorBlock::new);
 
+    /** The altar around the Anchor keeps its circle, and the time for it is paid. */
+    public static final BooleanProperty LIT = BlockStateProperties.LIT;
+
     public RuneAnchorBlock(BlockBehaviour.Properties properties) {
         super(properties);
+        registerDefaultState(defaultBlockState().setValue(LIT, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(LIT);
     }
 
     @Override
@@ -143,10 +158,13 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     displayAnchorStatus(serverPlayer, anchor);
                 } else {
                     ProgramExecutionResult result = anchor.execute(serverLevel, serverPlayer);
-                    serverPlayer.displayClientMessage(
+                    Optional<CorrespondenceAltar> incomplete = result.success() ? Optional.empty()
+                            : anchor.altar(serverLevel).filter(altar -> !altar.complete());
+                    // The report goes to the chat, which would cover the line above the hotbar.
+                    incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
                             true
-                    );
+                    ));
                     if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
                         AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
                     } else if (!anchor.hasProgram()) {
@@ -165,6 +183,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (reads) {
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             signal(anchor).ifPresent(lines::add);
+            KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {

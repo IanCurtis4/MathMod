@@ -24,6 +24,7 @@ public final class ModBlocks {
             () -> new RuneAnchorBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_PURPLE)
                     .strength(0.8F)
+                    .lightLevel(state -> state.getValue(RuneAnchorBlock.LIT) ? 12 : 0)
                     .noOcclusion())
     );
 

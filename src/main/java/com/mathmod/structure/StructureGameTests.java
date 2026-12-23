@@ -50,7 +50,7 @@ import java.util.Set;
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class StructureGameTests {
-    private static final String MANUAL = "/assets/mathmod/patchouli_books/field_manual/%s/entries/environment/altar.json";
+    private static final String MANUAL = "/assets/mathmod/patchouli_books/field_manual/%s/entries/%s.json";
     private static final int THREE = 0;
     private static final int FOUR = 1;
     private static final int COMPACT = 2;
@@ -233,7 +233,12 @@ public final class StructureGameTests {
     // ---- the drawings of the manual
 
     private static JsonObject sample(String locale, int index) {
-        try (Reader reader = new InputStreamReader(StructureGameTests.class.getResourceAsStream(MANUAL.formatted(locale)), StandardCharsets.UTF_8)) {
+        return sample("environment/altar", locale, index);
+    }
+
+    /** @param index which one of the drawings of that entry */
+    public static JsonObject sample(String entry, String locale, int index) {
+        try (Reader reader = new InputStreamReader(StructureGameTests.class.getResourceAsStream(MANUAL.formatted(locale, entry)), StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("pages").asList().stream()
                     .map(JsonElement::getAsJsonObject)
                     .filter(page -> page.has("multiblock"))
@@ -243,8 +248,8 @@ public final class StructureGameTests {
         }
     }
 
-    /** Builds a drawing with its "0" on the table. The first layer of the page is the top one. */
-    private static void build(ServerLevel level, BlockPos table, JsonObject drawing) {
+    /** Builds a drawing with its "0" on the core. The first layer of the page is the top one. */
+    public static void build(ServerLevel level, BlockPos core, JsonObject drawing) {
         JsonObject blocks = drawing.getAsJsonObject("mapping");
         JsonArray layers = drawing.getAsJsonArray("pattern");
         for (int layer = 0; layer < layers.size(); layer++) {
@@ -255,7 +260,7 @@ public final class StructureGameTests {
                     String key = row.substring(z, z + 1);
                     if (!key.isBlank()) {
                         Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(blocks.get(key).getAsString()));
-                        level.setBlockAndUpdate(table.offset(x - rows.size() / 2, layer, z - row.length() / 2), block.defaultBlockState());
+                        level.setBlockAndUpdate(core.offset(x - rows.size() / 2, layer, z - row.length() / 2), block.defaultBlockState());
                     }
                 }
             }

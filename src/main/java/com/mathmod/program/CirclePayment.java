@@ -55,8 +55,31 @@ public final class CirclePayment {
         return worth;
     }
 
-    /** Takes all of the price, or nothing. */
+    /**
+     * Pays for another period of an altar that is already lit. What its runes spend was given when it was lit, but its
+     * catalysts must still be there.
+     */
+    public static ProgramExecutionResult renew(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        Map<String, Integer> kept = new HashMap<>(price.materials());
+        kept.keySet().removeIf(CirclePayment::spent);
+        return take(level, anchor, new CirclePrice(price.points(), price.quantities(), price.dyed(), kept), "lit");
+    }
+
+    /** Pays for the lighting of an altar. */
+    public static ProgramExecutionResult light(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "lit");
+    }
+
     static ProgramExecutionResult take(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "executed");
+    }
+
+    /**
+     * Takes all of the price, or nothing.
+     *
+     * @param done the messages that say what was spent
+     */
+    private static ProgramExecutionResult take(ServerLevel level, BlockPos anchor, CirclePrice price, String done) {
         Offering offering = Offering.near(level, anchor);
         for (Map.Entry<String, Integer> material : price.materials().entrySet()) {
             boolean lies = offering.count(material.getKey()) >= material.getValue();
@@ -76,9 +99,9 @@ public final class CirclePayment {
             Map<String, Integer> dyed = offering.take(share);
             offering.take(amethyst, shards);
             offering.spend();
-            return dyed.isEmpty() ? paid("executed_amethyst", shards)
-                    : shards == 0 ? paid("executed_dyed", ProgramMessageComponents.selectors(dyed))
-                    : paid("executed_dyed_amethyst", ProgramMessageComponents.selectors(dyed), shards);
+            return dyed.isEmpty() ? paid(done + "_amethyst", shards)
+                    : shards == 0 ? paid(done + "_dyed", ProgramMessageComponents.selectors(dyed))
+                    : paid(done + "_dyed_amethyst", ProgramMessageComponents.selectors(dyed), shards);
         }
         CirclePrice.Share exact = price.share(piles, 1);
         if (ItemSelectors.matches(new ItemStack(Items.AMETHYST_SHARD), amethyst) && RemainderCisternBlockEntity
@@ -86,8 +109,8 @@ public final class CirclePayment {
                 .filter(cistern -> cistern.take(exact.left())).isPresent()) {
             Map<String, Integer> dyed = offering.take(exact);
             offering.spend();
-            return dyed.isEmpty() ? paid("executed_remainder", exact.left())
-                    : paid("executed_dyed_remainder", ProgramMessageComponents.selectors(dyed), exact.left());
+            return dyed.isEmpty() ? paid(done + "_remainder", exact.left())
+                    : paid(done + "_dyed_remainder", ProgramMessageComponents.selectors(dyed), exact.left());
         }
         return ProgramExecutionResult.failure(KEY + "missing_payment", shards, exact.left());
     }

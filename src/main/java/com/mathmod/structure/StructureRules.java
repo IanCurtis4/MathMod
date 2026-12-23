@@ -3,6 +3,7 @@ package com.mathmod.structure;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -19,6 +20,10 @@ public final class StructureRules {
                 .filter(rule -> rule.core().equals(core))
                 .sorted(Comparator.comparingInt(StructureRule::level).thenComparing(StructureRule::id))
                 .toList();
+    }
+
+    public static Optional<StructureRule> byId(String id) {
+        return Optional.ofNullable(rules.get(id));
     }
 
     static Set<String> ids() {
