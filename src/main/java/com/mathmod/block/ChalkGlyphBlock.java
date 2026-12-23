@@ -25,13 +25,15 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-/** A chalk line on the floor. It joins the lines around it, and rain, water and fire erase it. */
+/** A chalk line on the floor. It joins the lines around it, can be a corner of a figure, and rain, water and fire erase it. */
 public class ChalkGlyphBlock extends Block {
     public static final MapCodec<ChalkGlyphBlock> CODEC = simpleCodec(ChalkGlyphBlock::new);
     /** One link per side and corner, in the order of {@link Direction8}. */
     public static final List<BooleanProperty> LINKS = Arrays.stream(Direction8.values())
             .map(side -> BooleanProperty.create(side.name().toLowerCase(Locale.ROOT)))
             .toList();
+    /** Marked by hand as a corner of the figure around an Anchor. */
+    public static final BooleanProperty CORNER = BooleanProperty.create("corner");
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
 
     public ChalkGlyphBlock(Properties properties) {
@@ -40,7 +42,7 @@ public class ChalkGlyphBlock extends Block {
         for (BooleanProperty link : LINKS) {
             state = state.setValue(link, false);
         }
-        registerDefaultState(state);
+        registerDefaultState(state.setValue(CORNER, false));
     }
 
     @Override
@@ -51,6 +53,7 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         LINKS.forEach(builder::add);
+        builder.add(CORNER);
     }
 
     public static boolean linked(BlockState state, Direction8 side) {

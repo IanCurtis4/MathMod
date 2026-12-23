@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "O giz que inscreve uma Âncora também risca o chão. Use-o em cima de um bloco firme: cada bloco riscado gasta um giz, que não volta quando o traço é apagado.$(br2)Os traços ainda não mudam nenhuma prova. Por ora, servem para marcar e medir o lugar."
+      "text": "O giz que inscreve uma Âncora também risca o chão. Use-o em cima de um bloco firme: cada bloco riscado gasta um giz, que não volta quando o traço é apagado.$(br2)Sozinhos, os traços não mudam nenhuma prova. Fechados em uma figura, com os cantos marcados, eles são lidos pela Âncora."
     },
     {
       "type": "patchouli:crafting",
@@ -23,6 +23,26 @@
       "type": "patchouli:text",
       "title": "Como se apagam",
       "text": "$(li)Agache e use o giz no traço, ou quebre-o.$(li)A chuva lava aos poucos o que está a céu aberto.$(li)Água corrente leva o traço na hora.$(li)Fogo em um bloco vizinho queima o traço.$(li)Sem o bloco de baixo, o traço some."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Formar uma figura",
+      "text": "Risque uma figura em volta de uma Âncora, na mesma altura. Depois, use o giz outra vez nos traços dos cantos: cada um ganha um ponto. Isso não gasta giz.$(br2)A figura tem de 3 a 8 cantos bem repartidos, até 8 blocos da Âncora. Um bloco de erro é aceito. Os lados podem ser retos ou curvos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a prova recebe",
+      "text": "$(li)Raio: a distância dos cantos até a Âncora.$(li)Giro: um passo, de um canto ao próximo. Seis cantos dão 1/6 de volta.$(br2)Em uma estrela, cada linha pula cantos, e o passo também: cinco cantos dão 2/5 de volta. A estrela pede linhas retas e raio de 3 blocos ou mais."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Varredura da figura",
+      "text": "Este teorema de âncora consome uma oferenda de ametista e lança para o mesmo lado até oito criaturas que estão dentro da figura. Jogadores são ignorados.$(br2)O lado parte do norte e gira um passo da figura, no sentido horário. Quatro cantos lançam para o leste."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando a figura falha",
+      "text": "Agache e use a Âncora com a mão vazia para ler a figura.$(br2)Se ela falha, a Âncora diz o motivo e onde está o bloco, contando a partir dela. Faíscas mostram o lugar.$(br2)Duas figuras não podem se tocar.$(br2)Uma prova sem figura ou sem alvo não gasta a oferenda."
     }
   ]
 }

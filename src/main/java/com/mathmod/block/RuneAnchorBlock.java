@@ -1,5 +1,7 @@
 package com.mathmod.block;
 
+import com.mathmod.figure.AnchorFigure;
+import com.mathmod.figure.ChalkFigure;
 import com.mathmod.item.ChalkPresetStorage;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
@@ -139,6 +141,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                             ProgramMessageComponents.executionResult(result),
                             true
                     );
+                    if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
+                        AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
+                    }
                 }
             }
         }
@@ -146,6 +151,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     }
 
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        displayFigure(player, anchor);
         if (!anchor.hasProgram()) {
             player.displayClientMessage(Component.translatable("block.mathmod.rune_anchor.status_empty"), true);
             return;
@@ -167,6 +173,17 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             player.displayClientMessage(Component.translatable("block.mathmod.rune_anchor.status", presetName), true);
         }
         anchor.environmentalReport().ifPresent(report -> displayEnvironmentalReport(player, report));
+    }
+
+    /** Also shown on an empty Anchor, so a drawing can be checked before the inscription. */
+    private static void displayFigure(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        ChalkFigure.Reading reading = AnchorFigure.read(player.serverLevel(), anchor.getBlockPos());
+        if (reading.problem() == ChalkFigure.Problem.NO_CORNERS
+                && anchor.program().filter(AnchorFigure::usedBy).isEmpty()) {
+            return;
+        }
+        player.sendSystemMessage(AnchorFigure.describe(reading));
+        AnchorFigure.pointAt(player, anchor.getBlockPos(), reading);
     }
 
     private static void displayEnvironmentalReport(ServerPlayer player, EnvironmentalSampleReport report) {

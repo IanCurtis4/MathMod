@@ -1079,6 +1079,52 @@ public final class ProgramPresets {
         );
     }
 
+    /** Throws the creatures inside the chalk figure one corner step away from north. The figure sets reach and direction. */
+    public static ProgramGraph figureSweep() {
+        return new ProgramGraph(
+                List.of(
+                        new ProgramNode("origin", "mathmod:anchor_origin"),
+                        new ProgramNode("sacrifice", "mathmod:consume_nearby_item", Map.of(
+                                "item", AnchorPresetConfig.sacrificeSelector(),
+                                "count", Integer.toString(AnchorPresetConfig.sacrificeCount()),
+                                "radius", Double.toString(AnchorPresetConfig.sacrificeRadius())
+                        )),
+                        new ProgramNode("entities", "mathmod:sense_nearby_entities", Map.of(
+                                "predicate", "non_player_living", "radius", "8", "limit", "8"
+                        )),
+                        new ProgramNode("radius", "mathmod:figure_radius"),
+                        new ProgramNode("region", "mathmod:sphere_region"),
+                        new ProgramNode("inside", "mathmod:filter_entities_in_region"),
+                        new ProgramNode("side", "mathmod:constant_number", Map.of("value", "0")),
+                        new ProgramNode("lift", "mathmod:constant_number", Map.of("value", "0.35")),
+                        new ProgramNode("forward", "mathmod:constant_number", Map.of("value", "-0.9")),
+                        new ProgramNode("north", "mathmod:vector_from_numbers"),
+                        new ProgramNode("turn", "mathmod:figure_turn"),
+                        new ProgramNode("direction", "mathmod:cyclic_rotate_y"),
+                        new ProgramNode("plan", "mathmod:push_entities_plan"),
+                        new ProgramNode("execute", "mathmod:execute_effect_plan")
+                ),
+                List.of(
+                        new ProgramEdge("origin", "sacrifice", "position"),
+                        new ProgramEdge("sacrifice", "entities", "center"),
+                        new ProgramEdge("origin", "region", "center"),
+                        new ProgramEdge("radius", "region", "radius"),
+                        new ProgramEdge("entities", "inside", "entities"),
+                        new ProgramEdge("region", "inside", "region"),
+                        new ProgramEdge("side", "north", "x"),
+                        new ProgramEdge("lift", "north", "y"),
+                        new ProgramEdge("forward", "north", "z"),
+                        new ProgramEdge("north", "direction", "vector"),
+                        new ProgramEdge("turn", "direction", "element"),
+                        new ProgramEdge("inside", "plan", "entities"),
+                        new ProgramEdge("direction", "plan", "vector"),
+                        new ProgramEdge("plan", "execute", "plan")
+                ),
+                "execute",
+                32
+        );
+    }
+
     public static ProgramGraph cavalieriProjectile() {
         return new ProgramGraph(
                 List.of(

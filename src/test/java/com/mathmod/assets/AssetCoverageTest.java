@@ -2,6 +2,8 @@ package com.mathmod.assets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mathmod.figure.ChalkFigure;
+import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CustomInputSlot;
 import com.mathmod.program.CustomSpellAction;
 import com.mathmod.program.PreparedWitnesses;
@@ -21,6 +23,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -61,9 +64,10 @@ class AssetCoverageTest {
     }
 
     @Test
-    void chalkLinesShowEveryLink() throws IOException {
+    void chalkLinesShowEveryLinkAndCorner() throws IOException {
         assertTexture16("textures/block/chalk_glyph_line.png");
         assertTexture16("textures/block/chalk_glyph_mark.png");
+        assertTexture16("textures/block/chalk_glyph_node.png");
         JsonObject blockstate = JsonParser.parseString(
                 Files.readString(ASSET_ROOT.resolve("blockstates/chalk_glyph.json"))).getAsJsonObject();
         Set<String> shown = new LinkedHashSet<>();
@@ -75,7 +79,24 @@ class AssetCoverageTest {
             String model = part.getAsJsonObject().getAsJsonObject("apply").get("model").getAsString();
             assertTrue(Files.exists(ASSET_ROOT.resolve("models/" + model.substring("mathmod:".length()) + ".json")), "Missing " + model);
         });
-        assertEquals(Set.of("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"), shown);
+        assertEquals(Set.of("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west", "corner"), shown);
+    }
+
+    @Test
+    void everyFigureAnswerIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        String key = "block.mathmod.rune_anchor.figure.";
+        for (ChalkFigure.Problem problem : ChalkFigure.Problem.values()) {
+            assertBilingualKey(english, portuguese, key + problem.name().toLowerCase(Locale.ROOT));
+        }
+        for (String part : Set.of("polygon", "star", "north", "south", "east", "west")) {
+            assertBilingualKey(english, portuguese, key + part);
+        }
+        for (AnchorProgramPreset theorem : AnchorProgramPreset.values()) {
+            assertBilingualKey(english, portuguese, theorem.displayNameKey());
+            assertBilingualKey(english, portuguese, theorem.saveMessageKey());
+        }
     }
 
     @Test

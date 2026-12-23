@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
@@ -44,6 +45,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
@@ -96,7 +98,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, items, villager, datapack. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, items, villager, datapack. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -203,6 +205,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("chalk")) {
             chalk(minecraft);
+        }
+        if (wanted("figures")) {
+            figures(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -474,7 +479,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -660,6 +665,119 @@ public final class VisualCheckHarness {
         });
         shot("chalk-tooltip");
         close(minecraft);
+    }
+
+    /** A hexagon and a star, each around an Anchor: what the Anchor says of them, and the sweep that uses them. */
+    private static void figures(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        String[] hexagon = {
+                "..oxxxo..",
+                ".x.....x.",
+                ".x.....x.",
+                "x.......x",
+                "o.......o",
+                "x.......x",
+                ".x.....x.",
+                ".x.....x.",
+                "..oxxxo.."};
+        String[] star = {
+                "......o......",
+                "......x......",
+                ".....x.x.....",
+                ".....x.x.....",
+                "oxxxxxxxxxxxo",
+                ".xx.x...x.xx.",
+                "...xx...xx...",
+                "...xx...xx...",
+                "...x.xxx.x...",
+                "...x.x.x.x...",
+                "..xxx...xxx..",
+                "..o.......o..",
+                "............."};
+        BlockPos six = STAGE.offset(5, 0, 6);
+        BlockPos five = STAGE.offset(-8, 0, 8);
+        BlockPos gap = six.offset(0, 0, -4);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            for (int x = -15; x <= 10; x++) {
+                for (int z = 0; z <= 15; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            drawFigure(level, six, hexagon);
+            drawFigure(level, five, star);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(-2.0D, 213.0D, 1.5D), 0.0F, 62.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("figures-above-" + size[0]);
+            stand(minecraft, new Vec3(5.5D, 200.0D, 0.5D), 0.0F, 30.0F);
+            inspect(minecraft, six);
+            shot("figures-six-" + size[0]);
+            inspect(minecraft, five);
+            shot("figures-star-" + size[0]);
+            server(minecraft, player -> player.serverLevel().removeBlock(gap, false));
+            inspect(minecraft, six);
+            shot("figures-open-" + size[0]);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            use(minecraft, six);
+            shot("figures-refused-" + size[0]);
+            // The first use draws the missing line, and a new press marks and unmarks it.
+            server(minecraft, player -> useChalk(player, gap.below()));
+            run(10, () -> { });
+            server(minecraft, player -> useChalk(player, gap));
+            shot("figures-marked-" + size[0]);
+            server(minecraft, player -> useChalk(player, gap));
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(5.5D, 203.0D, -0.5D), 0.0F, 35.0F);
+        server(minecraft, player -> {
+            for (int[] spot : new int[][]{{-2, 1}, {1, -2}, {2, 2}}) {
+                var pig = EntityType.PIG.create(player.serverLevel());
+                pig.moveTo(six.getX() + spot[0] + 0.5D, six.getY(), six.getZ() + spot[1] + 0.5D);
+                player.serverLevel().addFreshEntity(pig);
+            }
+            player.serverLevel().addFreshEntity(new ItemEntity(player.serverLevel(), six.getX() + 0.5D, six.getY() + 1.0D,
+                    six.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD), 0.0D, 0.0D, 0.0D));
+        });
+        shot("figures-sweep-before");
+        use(minecraft, six);
+        shot("figures-sweep-after");
+    }
+
+    private static void drawFigure(ServerLevel level, BlockPos anchor, String[] rows) {
+        for (int z = 0; z < rows.length; z++) {
+            for (int x = 0; x < rows[z].length(); x++) {
+                char cell = rows[z].charAt(x);
+                if (cell != '.') {
+                    level.setBlockAndUpdate(anchor.offset(rows[z].length() / 2 - x, 0, z - rows.length / 2),
+                            ModBlocks.CHALK_GLYPH.get().defaultBlockState().setValue(ChalkGlyphBlock.CORNER, cell == 'o'));
+                }
+            }
+        }
+        // Without the item, a block does not look at the lines that were there before it.
+        for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-6, 0, -6), anchor.offset(6, 0, 6))) {
+            if (level.getBlockState(pos).is(ModBlocks.CHALK_GLYPH.get())) {
+                level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos));
+            }
+        }
+        level.setBlockAndUpdate(anchor, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).setProgram(AnchorProgramPreset.FIGURE_SWEEP);
+    }
+
+    private static void inspect(Minecraft minecraft, BlockPos anchor) {
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player,
+                    new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
+            player.setShiftKeyDown(false);
+        });
     }
 
     private static void useChalk(ServerPlayer player, BlockPos ground) {

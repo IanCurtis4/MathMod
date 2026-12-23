@@ -1,9 +1,13 @@
 package com.mathmod.item;
 
+import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.program.AnchorProgramPreset;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -15,11 +19,18 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
-/** Draws lines on the floor, and inscribes the chosen theorem on an anchor. Sneaking erases either one. */
+/** Draws lines on the floor, marks their corners, and inscribes the chosen theorem on an anchor. Sneaking erases. */
 public class ChalkItem extends ItemNameBlockItem {
+    /** Holding the button repeats the use every 4 ticks. */
+    private static final int HELD_TICKS = 5;
+    private static final Map<Player, Long> LAST_USE = new WeakHashMap<>();
+
     public ChalkItem(Block line, Properties properties) {
         super(line, properties);
     }
@@ -58,14 +69,38 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        boolean held = !level.isClientSide && player != null && held(player);
         if (onLine && context.getClickedFace() == Direction.UP) {
-            return InteractionResult.FAIL;
+            if (held) {
+                return InteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                markCorner(level, context.getClickedPos(), player);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         InteractionResult drawn = place(new BlockPlaceContext(context));
         if (!drawn.consumesAction() && !level.isClientSide && player != null) {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
         }
         return drawn;
+    }
+
+    /** True while the button stays down, so that drawing a line does not also mark its blocks as corners. */
+    private static boolean held(Player player) {
+        long now = player.level().getGameTime();
+        Long last = LAST_USE.put(player, now);
+        return last != null && now >= last && now - last <= HELD_TICKS;
+    }
+
+    private static void markCorner(Level level, BlockPos pos, Player player) {
+        BlockState marked = level.getBlockState(pos).cycle(ChalkGlyphBlock.CORNER);
+        level.setBlockAndUpdate(pos, marked);
+        level.playSound(null, pos, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 1.0F, 1.2F);
+        if (player != null) {
+            player.displayClientMessage(Component.translatable(marked.getValue(ChalkGlyphBlock.CORNER)
+                    ? "item.mathmod.chalk.corner_marked" : "item.mathmod.chalk.corner_cleared"), true);
+        }
     }
 
     private static void inscribeOrErase(RuneAnchorBlockEntity anchor, Player player, ItemStack stack) {
@@ -93,6 +128,9 @@ public class ChalkItem extends ItemNameBlockItem {
         )));
         tooltipComponents.add(ItemTooltipStyles.primaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.draw")
+        ));
+        tooltipComponents.add(ItemTooltipStyles.primaryAction(
+                Component.translatable("item.mathmod.chalk.tooltip.action.mark")
         ));
         tooltipComponents.add(ItemTooltipStyles.secondaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.cycle")

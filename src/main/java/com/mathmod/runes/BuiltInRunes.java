@@ -398,6 +398,24 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
+        registry.register(builtIn("mathmod:figure_turn")
+                .tier(RuneTier.REFINED)
+                .output(RuneType.CYCLIC_ELEMENT)
+                .budgetCost(2)
+                .attribute("symmetry", 1)
+                .executorKey("figure_turn")
+                .purity(RunePurity.OBSERVATION)
+                .build());
+
+        registry.register(builtIn("mathmod:figure_radius")
+                .tier(RuneTier.REFINED)
+                .output(RuneType.NUMBER)
+                .budgetCost(2)
+                .attribute("spatial", 1)
+                .executorKey("figure_radius")
+                .purity(RunePurity.OBSERVATION)
+                .build());
+
         registry.register(builtIn("mathmod:sphere_region")
                 .tier(RuneTier.FUNDAMENTAL)
                 .input("center", RuneType.VEC3)

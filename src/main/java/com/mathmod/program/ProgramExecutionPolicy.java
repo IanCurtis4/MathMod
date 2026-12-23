@@ -89,6 +89,8 @@ public final class ProgramExecutionPolicy {
             "cyclic_compose",
             "cyclic_inverse",
             "cyclic_rotate_y",
+            "figure_turn",
+            "figure_radius",
             "sphere_region",
             "box_region",
             "region_union",

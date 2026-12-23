@@ -23,7 +23,7 @@ class BuiltInRuneTierTest {
             assertEquals(RuneTier.FUNDAMENTAL, tier(basic), basic);
         }
         for (String refined : Set.of("number_sin", "materialize_construct", "solid_of_revolution", "cyclic_compose", "push_entities_plan", "heal_entities_plan",
-                "nearby_blocks", "filter_entities", "night_vision_entities_plan")) {
+                "nearby_blocks", "filter_entities", "night_vision_entities_plan", "figure_turn", "figure_radius")) {
             assertEquals(RuneTier.REFINED, tier(refined), refined);
         }
     }

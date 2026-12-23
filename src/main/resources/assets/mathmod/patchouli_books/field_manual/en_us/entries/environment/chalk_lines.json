@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The chalk that inscribes an Anchor also draws on the floor. Use it on top of a solid block: each block drawn on spends one chalk, which does not come back when the line is erased.$(br2)Lines do not change any proof yet. For now they mark and measure a place."
+      "text": "The chalk that inscribes an Anchor also draws on the floor. Use it on top of a solid block: each block drawn on spends one chalk, which does not come back when the line is erased.$(br2)Alone, lines do not change any proof. Closed into a figure, with its corners marked, they are read by the Anchor."
     },
     {
       "type": "patchouli:crafting",
@@ -23,6 +23,26 @@
       "type": "patchouli:text",
       "title": "How they are erased",
       "text": "$(li)Sneak and use the chalk on the line, or break it.$(li)Rain slowly washes what is under the open sky.$(li)Flowing water takes the line at once.$(li)Fire on a neighboring block burns it.$(li)Without the block below, the line is gone."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Making a figure",
+      "text": "Draw a figure around an Anchor, at the same height. Then use the chalk again on the lines at its corners: each one gets a dot. This spends no chalk.$(br2)A figure has 3 to 8 evenly spaced corners, up to 8 blocks from the Anchor. One block of error is accepted. Sides can be straight or curved."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What the proof gets",
+      "text": "$(li)Radius: how far the corners are from the Anchor.$(li)Turn: one step, from a corner to the next. Six corners give 1/6 of a turn.$(br2)In a star, each line skips corners, and so does the step: five corners give 2/5 of a turn. A star needs straight lines and a radius of 3 blocks or more."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Figure Sweep",
+      "text": "This anchor theorem consumes one amethyst sacrifice and throws up to eight creatures inside the figure toward the same side. Players are ignored.$(br2)The side starts at north and turns one step of the figure, clockwise. Four corners throw toward the east."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When the figure fails",
+      "text": "Sneak and use the Anchor with an empty hand to read the figure.$(br2)If it fails, the Anchor says why and where the block is, counted from the Anchor. Sparks show the place.$(br2)Two figures cannot touch.$(br2)A proof without a figure or a target does not spend the sacrifice."
     }
   ]
 }

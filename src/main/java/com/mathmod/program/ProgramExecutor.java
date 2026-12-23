@@ -31,6 +31,8 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.ValidationResult;
+import com.mathmod.figure.AnchorFigure;
+import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -105,7 +107,7 @@ public final class ProgramExecutor {
         try {
             new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), true).checkBlink();
         } catch (ProgramExecutionException exception) {
-            return ProgramExecutionResult.failure(exception.messageKey());
+            return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
 
         // The spell may move the caster: what is left over stays where it was cast.
@@ -124,7 +126,7 @@ public final class ProgramExecutor {
                     .withRemainderStored(stored);
         } catch (ProgramExecutionException exception) {
             escrow.restore();
-            return ProgramExecutionResult.failure(exception.messageKey());
+            return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         } catch (RuntimeException exception) {
             escrow.restore();
             throw exception;
@@ -146,8 +148,10 @@ public final class ProgramExecutor {
             return forbidden.get();
         }
 
+        BlockPos anchorPos = BlockPos.containing(origin);
         try {
-            Runtime runtime = new Runtime(graph, level, null, origin, BlockPos.containing(origin), constants, false);
+            new Runtime(graph, level, null, origin, anchorPos, constants, true).checkPlan();
+            Runtime runtime = new Runtime(graph, level, null, origin, anchorPos, constants, false);
             runtime.evaluate(graph.outputNodeId());
             if (runtime.remainderSpent > 0) {
                 return new ProgramExecutionResult(true, "block.mathmod.rune_anchor.executed_remainder",
@@ -155,7 +159,7 @@ public final class ProgramExecutor {
             }
             return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
         } catch (ProgramExecutionException exception) {
-            return ProgramExecutionResult.failure(exception.messageKey());
+            return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
     }
 
@@ -198,6 +202,7 @@ public final class ProgramExecutor {
         /** Observes only: a rune that would consume something returns its value without doing it. */
         private final boolean preview;
         private int remainderSpent;
+        private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
         private final Map<String, Object> valuesByNode = new HashMap<>();
@@ -339,6 +344,8 @@ public final class ProgramExecutor {
                                 cyclicElementInput(node, "element")
                         )
                 );
+                case "figure_turn" -> new CyclicGroupElement(figure().corners(), figure().step());
+                case "figure_radius" -> figure().radius();
                 case "sphere_region" -> sphereRegion(node);
                 case "box_region" -> boxRegion(node);
                 case "region_union" -> new UnionSpatialRegion(
@@ -542,6 +549,22 @@ public final class ProgramExecutor {
             Vec3 local = vectorInput(node, "vector");
             CoordinateFrame.Axis world = frameInput(node, "frame").toWorld(local.x, local.y, local.z);
             return finiteVector(new Vec3(world.x(), world.y(), world.z()));
+        }
+
+        /** The chalk figure around the Anchor, read once per proof. */
+        private ChalkFigure figure() {
+            if (figure == null) {
+                if (anchorPos == null) {
+                    throw new ProgramExecutionException("block.mathmod.rune_anchor.execute_requires_anchor");
+                }
+                ChalkFigure.Reading reading = AnchorFigure.read(level, anchorPos);
+                if (!reading.found()) {
+                    throw new ProgramExecutionException(
+                            AnchorFigure.problemKey(reading.problem()), AnchorFigure.problemArguments(reading));
+                }
+                figure = reading.figure();
+            }
+            return figure;
         }
 
         private SpatialRegion sphereRegion(ProgramNode node) {
@@ -1342,6 +1365,14 @@ public final class ProgramExecutor {
             throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
         }
 
+        /** Builds the effect of an Anchor before any payment, so a proof without targets or figure spends nothing. */
+        private void checkPlan() {
+            RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
+            if (output != null && output.executorKey().equals("execute_effect_plan")) {
+                effectPlanInput(nodesById.get(graph.outputNodeId()), "plan");
+            }
+        }
+
         /** Runs before any payment or effect; a blink is always the last step of its proof. */
         private void checkBlink() {
             RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
@@ -1948,9 +1979,15 @@ public final class ProgramExecutor {
 
     private static final class ProgramExecutionException extends RuntimeException {
         private final String messageKey;
+        private final transient Object[] messageArguments;
 
-        private ProgramExecutionException(String messageKey) {
+        private ProgramExecutionException(String messageKey, Object... messageArguments) {
             this.messageKey = messageKey;
+            this.messageArguments = messageArguments;
+        }
+
+        private Object[] messageArguments() {
+            return messageArguments;
         }
 
         private String messageKey() {

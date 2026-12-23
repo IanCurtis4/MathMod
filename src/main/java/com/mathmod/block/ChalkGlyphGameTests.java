@@ -57,7 +57,7 @@ public final class ChalkGlyphGameTests {
         helper.assertTrue(use(player, center.below(), Direction.UP).consumesAction() && isLine(level, center), "the floor must take a line");
         helper.assertTrue(player.getMainHandItem().getCount() == 7, "a line must spend one chalk");
 
-        helper.assertTrue(use(player, center, Direction.UP) == InteractionResult.FAIL, "a line over a line must be refused");
+        helper.assertTrue(use(player, center, Direction.UP) == InteractionResult.FAIL, "holding the button on a line must do nothing");
         level.setBlockAndUpdate(center.east().below(), Blocks.OAK_LEAVES.defaultBlockState());
         helper.assertTrue(use(player, center.east().below(), Direction.UP) == InteractionResult.FAIL, "leaves must not hold a line");
         level.setBlockAndUpdate(center.north(), Blocks.FIRE.defaultBlockState());

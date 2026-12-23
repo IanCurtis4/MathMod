@@ -85,6 +85,16 @@ public enum AnchorProgramPreset {
         public ProgramGraph graph() {
             return ProgramPresets.dimensionalSurvey();
         }
+    },
+    FIGURE_SWEEP(
+            "figure_sweep",
+            "item.mathmod.chalk.anchor_figure_sweep_saved",
+            "block.mathmod.rune_anchor.preset.figure_sweep"
+    ) {
+        @Override
+        public ProgramGraph graph() {
+            return ProgramPresets.figureSweep();
+        }
     };
 
     private final String id;
@@ -146,7 +156,7 @@ public enum AnchorProgramPreset {
                     || ProgramPresets.offeringSpark(ProgramPresets.LEGACY_AMETHYST_SACRIFICE_SELECTOR).equals(graph);
             case WARDING_PULSE -> ProgramPresets.wardingPulse(AnchorPresetConfig.DEFAULT_SACRIFICE_SELECTOR).equals(graph)
                     || ProgramPresets.wardingPulse(ProgramPresets.LEGACY_AMETHYST_SACRIFICE_SELECTOR).equals(graph);
-            case KINETIC_TRANSDUCER, THRESHOLD_BEACON, GRADIENT_LANTERN, DIMENSIONAL_SURVEY -> false;
+            case KINETIC_TRANSDUCER, THRESHOLD_BEACON, GRADIENT_LANTERN, DIMENSIONAL_SURVEY, FIGURE_SWEEP -> false;
         };
     }
 }

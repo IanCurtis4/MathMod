@@ -4,7 +4,7 @@ Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md` e a E5 do `PLANO_MUNDO_MAGI
 
 ## Primeira parte: riscar, ligar e apagar
 
-O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próprio. Nesta parte ele não muda nenhuma prova: o reconhecimento de figuras vem depois.
+O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próprio. Sozinho ele não muda nenhuma prova: quem lê os traços é a Âncora, quando eles formam uma figura.
 
 ### Riscar
 
@@ -36,14 +36,64 @@ Nada disso devolve o giz. No Nether e no End não chove, então o traço fica. N
 
 Agachado, o giz nunca risca. Isso evita um traço novo quando se erra o clique ao apagar.
 
+## Segunda parte: figuras em volta da Âncora
+
+### Desenhar
+
+- Riscar uma linha fechada em volta da Âncora, na mesma altura que ela.
+- **Marcar os cantos:** usar o giz outra vez no traço. O traço ganha um ponto, e nenhum giz é gasto. Usar de novo tira a marca.
+- Segurar o botão não marca: só conta um novo aperto, depois de 5 tiques sem uso. Sem isso, riscar com o botão preso encheria a linha de marcas.
+
+Os cantos são marcados à mão porque o chão é uma grade. Um hexágono e um círculo pequenos ocupam quase os mesmos blocos, e só quem desenhou sabe quantos cantos quis fazer.
+
+### O que vale como figura
+
+| Regra | Valor |
+|---|---|
+| Cantos | 3 a 8, a ângulos e distâncias iguais da Âncora |
+| Raio | Até 8 blocos. É a média da distância dos cantos |
+| Tolerância de cantos e lados | 1 bloco. O lado pode ser reto ou seguir o arco do círculo |
+| Tolerância das linhas de uma estrela | 0,6 bloco, o bastante para a grade |
+| Raio mínimo de uma estrela | 3 blocos. Menor que isso, ela enche o chão e não se distingue de um polígono |
+
+Traços que não tocam a figura não atrapalham. Duas figuras que se tocam, mesmo em volta de Âncoras diferentes, contam como uma só linha e falham. Se houver mais de uma figura em volta da Âncora, vale a menor.
+
+### O que a prova recebe
+
+| Runa | Valor | Exemplo |
+|---|---|---|
+| `figure_turn` (Giro da figura) | Elemento do grupo cíclico de ordem *n*, com valor *k* | Hexágono: 1 de 6. Estrela de cinco pontas: 2 de 5 |
+| `figure_radius` (Raio da figura) | Número | 4,3 |
+
+As duas são do Tier II, só observam o mundo e só funcionam em uma Âncora. Em um talismã, a prova é recusada.
+
+### Varredura da figura
+
+Novo teorema de âncora. Consome a oferenda de ametista (ou o Resto equivalente) e lança até 8 criaturas que estão dentro da figura. Jogadores são ignorados. A direção é o norte girado um passo da figura, no sentido horário: o quadrado lança para o leste, o hexágono para 60 graus. O alcance é o raio da figura.
+
+A prova é montada antes de pagar. Sem figura ou sem alvo, a oferenda não é gasta.
+
+### Quando a figura falha
+
+A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lugar. Isso aparece ao realizar uma prova que usa a figura e ao inspecionar a Âncora, mesmo vazia.
+
+| Motivo | Quer dizer |
+|---|---|
+| Falta uma figura | Nenhuma linha tem 3 cantos marcados |
+| Cantos demais | Mais de 8 na mesma linha, muitas vezes porque duas figuras se tocam |
+| Canto longe demais | Passa de 8 blocos, mesmo com 1 de folga |
+| Canto fora do lugar | Mais de 1 bloco longe do ponto certo |
+| Canto sem ligação | A linha até o próximo canto está aberta |
+| Traço fora da figura | Há um traço ligado à figura que não faz parte dela |
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- Reconhecimento de figuras no servidor e a prova que as usa (E5.3 e E5.6).
 - Glifo de gatilho ligado à Âncora (E5.4).
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
-- GameTests: `ChalkGlyphGameTests`.
-- Capturas no jogo: grupo `chalk` de `docs/UI_PREVIEWS.md`.
+- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests`.
+- Capturas no jogo: grupos `chalk` e `figures` de `docs/UI_PREVIEWS.md`.

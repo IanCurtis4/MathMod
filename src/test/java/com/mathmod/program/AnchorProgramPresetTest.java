@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.runes.ProgramEdge;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -15,7 +16,8 @@ class AnchorProgramPresetTest {
         assertEquals(AnchorProgramPreset.THRESHOLD_BEACON, AnchorProgramPreset.KINETIC_TRANSDUCER.next());
         assertEquals(AnchorProgramPreset.GRADIENT_LANTERN, AnchorProgramPreset.THRESHOLD_BEACON.next());
         assertEquals(AnchorProgramPreset.DIMENSIONAL_SURVEY, AnchorProgramPreset.GRADIENT_LANTERN.next());
-        assertEquals(AnchorProgramPreset.ANCHOR_PULSE, AnchorProgramPreset.DIMENSIONAL_SURVEY.next());
+        assertEquals(AnchorProgramPreset.FIGURE_SWEEP, AnchorProgramPreset.DIMENSIONAL_SURVEY.next());
+        assertEquals(AnchorProgramPreset.ANCHOR_PULSE, AnchorProgramPreset.FIGURE_SWEEP.next());
     }
 
     @Test
@@ -28,6 +30,7 @@ class AnchorProgramPresetTest {
         assertEquals(AnchorProgramPreset.THRESHOLD_BEACON, AnchorProgramPreset.infer(ProgramPresets.thresholdBeacon()).orElseThrow());
         assertEquals(AnchorProgramPreset.GRADIENT_LANTERN, AnchorProgramPreset.infer(ProgramPresets.gradientLantern()).orElseThrow());
         assertEquals(AnchorProgramPreset.DIMENSIONAL_SURVEY, AnchorProgramPreset.infer(ProgramPresets.dimensionalSurvey()).orElseThrow());
+        assertEquals(AnchorProgramPreset.FIGURE_SWEEP, AnchorProgramPreset.infer(ProgramPresets.figureSweep()).orElseThrow());
     }
 
     @Test
@@ -71,6 +74,18 @@ class AnchorProgramPresetTest {
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("information"));
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("space"));
         assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("precision"));
+    }
+
+    @Test
+    void figureSweepTakesItsReachAndDirectionFromTheFigure() {
+        var graph = ProgramPresets.figureSweep();
+        var result = ProgramStorage.validateExecutable(graph);
+
+        assertTrue(result.valid(), result.issues().toString());
+        assertTrue(result.budgetUsed() <= graph.budgetLimit());
+        assertTrue(ProgramCosts.attributeRequirementsFor(graph).containsKey("space"));
+        assertTrue(graph.edges().contains(new ProgramEdge("radius", "region", "radius")));
+        assertTrue(graph.edges().contains(new ProgramEdge("turn", "direction", "element")));
     }
 
     @Test

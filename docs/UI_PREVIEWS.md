@@ -588,7 +588,7 @@ $env:MATHMOD_VISUAL_CHECK_GROUPS = 'manual,world'
 ./gradlew runClient --no-daemon
 ```
 
-Leave `MATHMOD_VISUAL_CHECK_GROUPS` unset for every group: `desk` (the Proof Desk), `resources`, `programmer`, `manual`, `world`, `chalk` (lines drawn on three floors), `items`, `villager`, `datapack` (writes a pack into the test world and reloads it). Do not set `MATHMOD_UI_PREVIEW` in the same session. The log must end with `Visual check finished`; `Visual check stuck` names the step that failed.
+Leave `MATHMOD_VISUAL_CHECK_GROUPS` unset for every group: `desk` (the Proof Desk), `resources`, `programmer`, `manual`, `world`, `chalk` (lines drawn on three floors), `figures` (a hexagon and a star around Anchors), `items`, `villager`, `datapack` (writes a pack into the test world and reloads it). Do not set `MATHMOD_UI_PREVIEW` in the same session. The log must end with `Visual check finished`; `Visual check stuck` names the step that failed.
 
 No built-in theorem has an aspect that the default profiles forbid, so the `forbidden-end` captures block the kinetic aspect in the End for that session only.
 
