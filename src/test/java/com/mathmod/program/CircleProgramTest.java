@@ -1,0 +1,171 @@
+package com.mathmod.program;
+
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase.Kind;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.runes.BuiltInRunes;
+import com.mathmod.runes.ProgramGraph;
+import com.mathmod.runes.ProgramNode;
+import com.mathmod.runes.RuneRegistry;
+import com.mathmod.runes.ValidationResult;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class CircleProgramTest {
+    private static final Answer NOTHING = new Answer.Usual();
+    private static final int AMETHYST_PRICE = 4;
+    private final RuneRegistry runes = new RuneRegistry();
+
+    CircleProgramTest() {
+        BuiltInRunes.registerAll(runes);
+    }
+
+    @Test
+    void everyPhraseIsAProofThatRuns() {
+        List<Phrase> all = new ArrayList<>();
+        for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
+            for (Sign where : List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.STEP)) {
+                for (Answer howMuch : List.of(NOTHING, dots(Sign.IMPULSE, 8), new Answer.Gathered(4, 0, 2),
+                        new Answer.Inner(measure(null, sign(Sign.CREATURES), sign(Sign.SPEED), NOTHING, NOTHING, NOTHING)),
+                        new Answer.Inner(measure(null, sign(Sign.ORE), sign(Sign.COUNT), NOTHING, NOTHING, dots(Sign.AMOUNT, 2))))) {
+                    all.add(phrase(Kind.PUSH, sign(who), sign(where), howMuch));
+                }
+            }
+            for (Sign state : Sign.values()) {
+                if (state.group() == Sign.Group.STATE) {
+                    all.add(phrase(Kind.KEEP, sign(who), sign(state), NOTHING, NOTHING));
+                }
+            }
+        }
+        for (Sign who : List.of(Sign.SELF, Sign.FLAG)) {
+            all.add(phrase(Kind.CARRY, sign(who), dots(Sign.GAZE, 6)));
+        }
+        for (Sign what : List.of(Sign.CREATURES, Sign.FOES, Sign.ORE)) {
+            for (Sign becomes : List.of(Sign.FLAG, Sign.SIGNAL)) {
+                all.add(measure(becomes, sign(what), NOTHING, NOTHING, NOTHING, NOTHING));
+            }
+            all.add(measure(Sign.SIGNAL, sign(what), sign(Sign.PLACE), sign(Sign.SPLIT), dots(Sign.COUNT, 3), dots(Sign.AMOUNT, 2)));
+        }
+        all.add(measure(Sign.SIGNAL, sign(Sign.CREATURES), sign(Sign.SPEED), sign(Sign.JOIN), NOTHING, dots(Sign.AMOUNT, 2)));
+        for (Phrase phrase : all) {
+            assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(5, 2)), 0.0D, 0.0D, null));
+            assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(6, 1), new Frame(4, 1)), 6.0D, 2.0D, null));
+        }
+    }
+
+    @Test
+    void theLongestCircleStillFits() {
+        List<Phrase> phrases = new ArrayList<>();
+        for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
+            phrases.add(phrase(Kind.PUSH, sign(who), sign(Sign.STEP),
+                    new Answer.Inner(measure(null, sign(Sign.ORE), sign(Sign.COUNT), NOTHING, dots(Sign.COUNT, phrases.size() + 1), dots(Sign.AMOUNT, 3)))));
+        }
+        assertEquals(CircleReading.MAX_PHRASES, phrases.size());
+        List<Frame> frames = List.of(new Frame(3, 1), new Frame(4, 1), new Frame(5, 2), new Frame(6, 1));
+        ProgramGraph graph = assertRuns(new CircleReading(phrases, frames, 7.5D, 2.0D, null));
+        assertTrue(graph.nodes().size() <= 64, graph.nodes().size() + " runes");
+    }
+
+    @Test
+    void dotsAreEighthsOfTheMost() {
+        assertEquals(1.5D * 3 / 8, factor(phrase(Kind.PUSH, sign(Sign.SELF), sign(Sign.GAZE), dots(Sign.IMPULSE, 3))), 1.0E-9D);
+        assertEquals(7 / 8.0D, factor(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.GAZE), dots(Sign.IMPULSE, 7))), 1.0E-9D);
+        assertEquals(0.75D, factor(phrase(Kind.PUSH, sign(Sign.SELF), sign(Sign.UP), NOTHING)), 1.0E-9D, "an empty corner is half");
+        Phrase swift = phrase(Kind.KEEP, sign(Sign.SELF), sign(Sign.SWIFTNESS), dots(Sign.AMOUNT, 8), dots(Sign.TIME, 3));
+        assertEquals(2, CircleProgram.level(swift));
+        assertEquals(22.5D, CircleProgram.seconds(swift), 1.0E-9D);
+        assertEquals(7.5D, CircleProgram.seconds(phrase(Kind.KEEP, sign(Sign.FOES), sign(Sign.WITHERING), NOTHING, NOTHING)), 1.0E-9D);
+    }
+
+    @Test
+    void equalQuestionsAreAskedOnceAndPushesOnTheSameOnesAddUp() {
+        Phrase out = phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 6));
+        Phrase up = phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.UP), dots(Sign.IMPULSE, 3));
+        ProgramGraph graph = assertRuns(new CircleReading(List.of(out, up), List.of(new Frame(4, 1)), 5.0D, 0.0D, null));
+        assertEquals(1, runes(graph, "sense_nearby_entities").size());
+        assertEquals(1, runes(graph, "push_entities_plan").size());
+        assertEquals("5.0", runes(graph, "sense_nearby_entities").getFirst().constants().get("radius"));
+        assertTrue(runes(graph, "combine_effect_plans").isEmpty());
+
+        Phrase sight = phrase(Kind.KEEP, sign(Sign.SELF), sign(Sign.NIGHT_SIGHT), NOTHING, NOTHING);
+        ProgramGraph mantle = assertRuns(new CircleReading(List.of(up, sight), List.of(), 0.0D, 0.0D, null));
+        assertEquals(1, runes(mantle, "combine_effect_plans").size());
+    }
+
+    @Test
+    void theFewNearestAreChosenOutsideTheInnerCircle() {
+        Phrase two = measure(Sign.SIGNAL, sign(Sign.CREATURES), sign(Sign.COUNT), NOTHING, dots(Sign.COUNT, 2), NOTHING);
+        ProgramGraph disc = assertRuns(new CircleReading(List.of(two), List.of(), 5.0D, 0.0D, null));
+        assertEquals("2", runes(disc, "sense_nearby_entities").getFirst().constants().get("limit"));
+        assertTrue(runes(disc, "nearest_entities").isEmpty());
+        ProgramGraph ring = assertRuns(new CircleReading(List.of(two), List.of(), 5.0D, 2.0D, null));
+        assertEquals("8", runes(ring, "sense_nearby_entities").getFirst().constants().get("limit"));
+        assertEquals("2", runes(ring, "nearest_entities").getFirst().constants().get("limit"));
+    }
+
+    @Test
+    void theAnchorIsPaidInRemainder() {
+        CirclePrice hop = price(phrase(Kind.PUSH, sign(Sign.SELF), sign(Sign.UP), dots(Sign.IMPULSE, 2)));
+        assertEquals(new CirclePrice(1, Map.of()), hop);
+        assertEquals(1, hop.amethyst(AMETHYST_PRICE));
+        CirclePrice blink = price(phrase(Kind.CARRY, sign(Sign.SELF), dots(Sign.GAZE, 6)));
+        assertEquals(Map.of("minecraft:ender_pearl", 1), blink.materials());
+        CirclePrice sweep = price(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 7)));
+        assertTrue(sweep.materials().isEmpty(), "amethyst that a rune names is counted in points: " + sweep);
+        assertTrue(sweep.points() > price(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 2))).points(), "more dots cost more");
+        assertEquals((sweep.points() + 3) / 4, sweep.amethyst(AMETHYST_PRICE));
+    }
+
+    // ---- writing
+
+    private ProgramGraph assertRuns(CircleReading reading) {
+        ProgramGraph graph = CircleProgram.of(reading);
+        ValidationResult result = ProgramExecutionPolicy.validateExecutable(graph, runes);
+        assertTrue(result.valid(), reading + "\n" + result.issues());
+        return graph;
+    }
+
+    private CirclePrice price(Phrase phrase) {
+        return CirclePrice.of(assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(6, 1)), 6.0D, 0.0D, null)), runes, AMETHYST_PRICE);
+    }
+
+    /** How long the only push of a circle is. */
+    private double factor(Phrase phrase) {
+        ProgramGraph graph = assertRuns(new CircleReading(List.of(phrase), List.of(), 0.0D, 0.0D, null));
+        String scale = runes(graph, "scale_vector").getFirst().id();
+        String factor = graph.edges().stream().filter(edge -> edge.toNodeId().equals(scale) && edge.inputName().equals("factor"))
+                .findFirst().orElseThrow().fromNodeId();
+        return Double.parseDouble(graph.nodes().stream().filter(node -> node.id().equals(factor)).findFirst().orElseThrow().constants().get("value"));
+    }
+
+    private static List<ProgramNode> runes(ProgramGraph graph, String rune) {
+        return graph.nodes().stream().filter(node -> node.runeId().equals("mathmod:" + rune)).toList();
+    }
+
+    private static Phrase phrase(Kind kind, Answer... answers) {
+        return new Phrase(kind, Spot.CENTER, Arrays.asList(answers), null);
+    }
+
+    private static Phrase measure(Sign becomes, Answer... answers) {
+        return new Phrase(Kind.MEASURE, Spot.CENTER, Arrays.asList(answers), becomes);
+    }
+
+    private static Answer sign(Sign sign) {
+        return new Answer.Symbol(sign, 0);
+    }
+
+    private static Answer dots(Sign sign, int dots) {
+        return new Answer.Symbol(sign, dots);
+    }
+}

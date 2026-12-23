@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.item.ChalkItem;
@@ -142,13 +143,15 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 if (player.isSecondaryUseActive()) {
                     displayAnchorStatus(serverPlayer, anchor);
                 } else {
-                    ProgramExecutionResult result = anchor.execute(serverLevel);
+                    ProgramExecutionResult result = anchor.execute(serverLevel, serverPlayer);
                     serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
                             true
                     );
                     if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
                         AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
+                    } else if (!anchor.hasProgram()) {
+                        AnchorCircle.pointAt(serverPlayer, pos, anchor.circle());
                     }
                 }
             }
@@ -158,14 +161,26 @@ public class RuneAnchorBlock extends BaseEntityBlock {
 
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
-        List<Component> lines = new ArrayList<>(List.of(theorem(anchor)));
-        if (anchor.drawing().hasChalk()) {
-            lines.add(AnchorDrawing.describe(anchor.drawing()));
+        boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
+        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle()) : List.of(theorem(anchor)));
+        if (reads) {
+            AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
+            signal(anchor).ifPresent(lines::add);
         }
-        if (!anchor.drawing().marks().isEmpty()) {
-            lines.add(AnchorDrawing.describeMarks(anchor.drawing()));
+        if (!reads || !anchor.circle().found()) {
+            if (anchor.drawing().hasChalk()) {
+                lines.add(AnchorDrawing.describe(anchor.drawing()));
+            }
+            if (!anchor.drawing().marks().isEmpty()) {
+                lines.add(AnchorDrawing.describeMarks(anchor.drawing()));
+            }
         }
-        figure(player, anchor).ifPresent(lines::add);
+        if (!reads) {
+            figure(player, anchor).ifPresent(lines::add);
+        }
+        if (anchor.hasProgram() && anchor.circle().speaks()) {
+            lines.add(Component.translatable("block.mathmod.rune_anchor.circle.silent"));
+        }
         anchor.refusedTrigger().ifPresent(result -> lines.add(Component.translatable(
                 "block.mathmod.rune_anchor.trigger_refused", ProgramMessageComponents.executionResult(result))));
         if (anchor.hasProgram()) {
@@ -183,9 +198,17 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 .orElse(Component.translatable("block.mathmod.rune_anchor.preset.unknown"));
         int power = anchor.signalPower();
         return power > 0
-                ? Component.translatable("block.mathmod.rune_anchor.status_signal", presetName, power,
-                        Math.max(1L, (anchor.signalRemainingTicks() + 19L) / 20L))
+                ? Component.translatable("block.mathmod.rune_anchor.status_signal", presetName, power, signalSeconds(anchor))
                 : Component.translatable("block.mathmod.rune_anchor.status", presetName);
+    }
+
+    private static Optional<Component> signal(RuneAnchorBlockEntity anchor) {
+        return anchor.signalPower() == 0 ? Optional.empty() : Optional.of(Component.translatable(
+                "block.mathmod.rune_anchor.circle.status_signal", anchor.signalPower(), signalSeconds(anchor)));
+    }
+
+    private static long signalSeconds(RuneAnchorBlockEntity anchor) {
+        return Math.max(1L, (anchor.signalRemainingTicks() + 19L) / 20L);
     }
 
     /** Also shown on an empty Anchor, so a drawing can be checked before the inscription. */

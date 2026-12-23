@@ -40,6 +40,8 @@ public record ChalkFigure(int corners, int step, double radius) {
         /** No line has three marked corners. */
         NO_CORNERS,
         TOO_MANY_CORNERS,
+        /** Ruler and compass cannot divide a turn in seven. */
+        UNCONSTRUCTIBLE,
         TOO_LARGE,
         /** The corners are not at even angles and distances from the Anchor. */
         UNEVEN,
@@ -81,6 +83,9 @@ public record ChalkFigure(int corners, int step, double radius) {
         int count = marked.size();
         if (count > MAX_CORNERS) {
             return new Reading(null, Problem.TOO_MANY_CORNERS, null);
+        }
+        if (count == 7) {
+            return new Reading(null, Problem.UNCONSTRUCTIBLE, null);
         }
         List<Cell> ring = new ArrayList<>(marked);
         ring.sort(Comparator.comparingDouble(cell -> Math.atan2(cell.z, cell.x)));

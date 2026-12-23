@@ -105,7 +105,10 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, items, villager, datapack. Empty means all. */
+    /**
+     * Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, circles, signs, readings,
+     * items, villager, datapack. Empty means all.
+     */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -224,6 +227,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("signs")) {
             signs(minecraft);
+        }
+        if (wanted("readings")) {
+            readings(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -496,6 +502,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -940,33 +947,12 @@ public final class VisualCheckHarness {
         BlockPos ore = STAGE.offset(-16, 0, 10);
         BlockPos mantle = STAGE.offset(16, 0, 10);
         Spot empty = Spot.CENTER.at(4.0D, Math.PI * 1.6D);
-        ChalkDrawing sweepDrawing = signed(polygon(polygon(ring(6.0D), 6, 6.0D, 0.0D), 3, 4.0D, 0.0D), 4.0D, 0.0D,
-                new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.STEP, 0), new Mark(Spot.CENTER, Sign.IMPULSE, 7));
-        ChalkDrawing oreDrawing = signed(polygon(ring(6.0D), 5, 4.0D, 0.0D), 4.0D, 0.0D, new Mark(Spot.CENTER, Sign.ORE, 0),
-                new Mark(Spot.CENTER, Sign.PLACE, 0), new Mark(Spot.CENTER, Sign.SPLIT, 0), new Mark(Spot.CENTER, Sign.COUNT, 8), null)
-                .mark(new Mark(Spot.CENTER, Sign.FLAG, 0)).drawing();
-        ChalkDrawing mantleDrawing = signed(signed(polygon(polygon(ChalkDrawing.EMPTY, 4, 5.0D, 0.0D), 4, 5.0D, 45.0D), 5.0D, 0.0D,
-                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.SWIFTNESS, 0),
-                new Mark(Spot.CENTER, Sign.AMOUNT, 8), new Mark(Spot.CENTER, Sign.TIME, 3)), 5.0D, 45.0D,
-                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.NIGHT_SIGHT, 0),
-                new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 8));
         server(minecraft, player -> {
             ServerLevel level = player.serverLevel();
-            level.setDayTime(3_000L);
-            for (int x = -25; x <= 25; x++) {
-                for (int z = 0; z <= 19; z++) {
-                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
-                    for (int y = 0; y <= 3; y++) {
-                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
-                    }
-                }
-            }
-            for (BlockPos anchor : List.of(sweep, ore, mantle)) {
-                level.setBlockAndUpdate(anchor, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
-            }
-            ((RuneAnchorBlockEntity) level.getBlockEntity(sweep)).setDrawing(sweepDrawing);
-            ((RuneAnchorBlockEntity) level.getBlockEntity(ore)).setDrawing(oreDrawing);
-            ((RuneAnchorBlockEntity) level.getBlockEntity(mantle)).setDrawing(mantleDrawing);
+            tiles(level);
+            drawn(level, sweep, sweepCircle());
+            drawn(level, ore, oreCircle());
+            drawn(level, mantle, mantleCircle());
             player.getInventory().clearContent();
         });
         resize(minecraft, SIZES[0]);
@@ -1013,6 +999,102 @@ public final class VisualCheckHarness {
         });
         shot("signs-chalk-tooltip");
         close(minecraft);
+    }
+
+    /** What the Anchor says of a circle, what it answers when something is missing, and two circles taking effect. */
+    private static void readings(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos sweep = STAGE.offset(0, 0, 10);
+        BlockPos wrong = STAGE.offset(-16, 0, 10);
+        BlockPos mantle = STAGE.offset(16, 0, 10);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            drawn(level, sweep, sweepCircle());
+            // The time stands on the corner that asks how much.
+            drawn(level, wrong, signed(polygon(ring(6.0D), 3, 4.0D, 0.0D), 4.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.UP, 0), new Mark(Spot.CENTER, Sign.TIME, 2)));
+            drawn(level, mantle, mantleCircle());
+            player.getInventory().clearContent();
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            for (var circle : Map.of("sweep", sweep, "wrong", wrong, "mantle", mantle).entrySet()) {
+                stand(minecraft, new Vec3(circle.getValue().getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
+                inspect(minecraft, circle.getValue());
+                shot("readings-" + circle.getKey() + "-" + size[0]);
+            }
+            stand(minecraft, new Vec3(mantle.getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            use(minecraft, mantle);
+            shot("readings-unpaid-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(sweep.getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
+        server(minecraft, player -> {
+            for (int[] spot : new int[][]{{-2, 1}, {1, -2}, {2, 2}}) {
+                var pig = EntityType.PIG.create(player.serverLevel());
+                pig.moveTo(sweep.getX() + spot[0] + 0.5D, sweep.getY(), sweep.getZ() + spot[1] + 0.5D);
+                player.serverLevel().addFreshEntity(pig);
+            }
+            offering(player.serverLevel(), sweep, 8);
+        });
+        shot("readings-swept-before");
+        use(minecraft, sweep);
+        shot("readings-swept");
+        stand(minecraft, new Vec3(mantle.getX() + 0.5D, 200.0D, 5.5D), 0.0F, 30.0F);
+        server(minecraft, player -> offering(player.serverLevel(), mantle, 8));
+        use(minecraft, mantle);
+        shot("readings-mantled");
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        shot("readings-mantled-effects");
+        close(minecraft);
+        server(minecraft, player -> player.removeAllEffects());
+    }
+
+    private static void offering(ServerLevel level, BlockPos anchor, int amethyst) {
+        level.addFreshEntity(new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D,
+                new ItemStack(Items.AMETHYST_SHARD, amethyst), 0.0D, 0.0D, 0.0D));
+    }
+
+    /** Throws the creatures inside it one sixth of a turn away from north. */
+    private static ChalkDrawing sweepCircle() {
+        return signed(polygon(polygon(ring(6.0D), 6, 6.0D, 0.0D), 3, 4.0D, 0.0D), 4.0D, 0.0D,
+                new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.STEP, 0), new Mark(Spot.CENTER, Sign.IMPULSE, 7));
+    }
+
+    /** Marks the average place of the ores. */
+    private static ChalkDrawing oreCircle() {
+        return signed(polygon(ring(6.0D), 5, 4.0D, 0.0D), 4.0D, 0.0D, new Mark(Spot.CENTER, Sign.ORE, 0),
+                new Mark(Spot.CENTER, Sign.PLACE, 0), new Mark(Spot.CENTER, Sign.SPLIT, 0), new Mark(Spot.CENTER, Sign.COUNT, 8), null)
+                .mark(new Mark(Spot.CENTER, Sign.FLAG, 0)).drawing();
+    }
+
+    /** Two crossed squares, each with a state for whoever touches the Anchor. */
+    private static ChalkDrawing mantleCircle() {
+        return signed(signed(polygon(polygon(ChalkDrawing.EMPTY, 4, 5.0D, 0.0D), 4, 5.0D, 45.0D), 5.0D, 0.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.SWIFTNESS, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 8), new Mark(Spot.CENTER, Sign.TIME, 3)), 5.0D, 45.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.NIGHT_SIGHT, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 8));
+    }
+
+    /** A clear floor in the morning, wide enough for three circles. */
+    private static void tiles(ServerLevel level) {
+        level.setDayTime(3_000L);
+        for (int x = -25; x <= 25; x++) {
+            for (int z = 0; z <= 19; z++) {
+                level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                for (int y = 0; y <= 3; y++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static void drawn(ServerLevel level, BlockPos anchor, ChalkDrawing drawing) {
+        level.setBlockAndUpdate(anchor, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).setDrawing(drawing);
     }
 
     private static ChalkDrawing ring(double radius) {

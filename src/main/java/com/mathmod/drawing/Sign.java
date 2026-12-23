@@ -108,6 +108,31 @@ public enum Sign {
         return group == Group.WHO;
     }
 
+    /** States that only work on others. */
+    public boolean harms() {
+        return this == WITHERING || this == SOUL_BIND;
+    }
+
+    /** States that change the cost of the magic of a player. */
+    public boolean needsSelf() {
+        return this == PARSIMONY || this == CONSERVATION;
+    }
+
+    /** Defensive alchemy, which is the only thing its proof does. */
+    public boolean defends() {
+        return this == CLEANSE || this == RESISTANCE || this == ABSORPTION;
+    }
+
+    /** False for a state where more dots would change nothing. */
+    public boolean hasLevel() {
+        return this != CLEANSE && this != SOUL_BIND;
+    }
+
+    /** False for what happens at once. */
+    public boolean lasts() {
+        return this != HEAL && this != CLEANSE;
+    }
+
     public String id() {
         return name().toLowerCase(Locale.ROOT);
     }

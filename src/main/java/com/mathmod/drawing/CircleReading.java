@@ -1,0 +1,333 @@
+package com.mathmod.drawing;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * What the drawing around an Anchor says, read from the outside in. Around the middle, an empty figure is a frame that
+ * turns directions, and a figure with symbols is a phrase. A straight line with a symbol on each end is one too.
+ *
+ * @param frames what turns the directions, the largest first
+ * @param until the radius of the outer circle, or 0 without circles
+ * @param from the radius of the inner circle, or 0 with fewer than two
+ * @param trouble why it says nothing, or {@code null}
+ */
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble) {
+    /** More phrases than this would not fit in one proof. */
+    public static final int MAX_PHRASES = 3;
+
+    public enum Problem {
+        /** A symbol that no figure reads. */
+        LOOSE_SIGN,
+        /** No corner says who. */
+        NO_START,
+        TWO_STARTS,
+        /** The symbol does not answer what its corner asks. */
+        WRONG_SIGN,
+        /** The rest of the figure leaves nothing to say on this corner. */
+        NOT_ASKED,
+        /** This corner has no usual answer. */
+        EMPTY_CORNER,
+        /** A state that would do nothing to those the figure names. */
+        WRONG_TARGET,
+        /** A step has no figure around it to walk on. */
+        NO_FRAME,
+        TOO_MANY_CIRCLES,
+        /** A wave without two circles that say where it starts and ends. */
+        NO_LIMITS,
+        /** A measure without a symbol on the Anchor that says what it becomes. */
+        NO_RESULT,
+        /** The measure cannot become that. */
+        WRONG_RESULT,
+        /** This phrase cannot share the circle with others. */
+        ALONE,
+        TOO_MANY_PHRASES
+    }
+
+    /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
+    public record Trouble(Problem problem, Spot spot, Phrase.Question question) {
+    }
+
+    /** Each step clockwise is {@code step} out of {@code corners} of a turn. */
+    public record Frame(int corners, int step) {
+    }
+
+    /** True when the drawing was meant to say something: it has symbols, even if they cannot be read. */
+    public boolean speaks() {
+        return trouble != null || !phrases.isEmpty();
+    }
+
+    public boolean found() {
+        return trouble == null && !phrases.isEmpty();
+    }
+
+    public static CircleReading of(ChalkDrawing drawing) {
+        return new Reader(drawing).read();
+    }
+
+    private static final class Reader {
+        private final ChalkDrawing drawing;
+        private final List<Mark> unread;
+
+        private Reader(ChalkDrawing drawing) {
+            this.drawing = drawing;
+            this.unread = new ArrayList<>(drawing.marks());
+        }
+
+        private CircleReading read() {
+            List<Double> circles = DrawnFigures.circles(drawing, Spot.CENTER).stream().map(Stroke.Circle::radius).toList();
+            double until = circles.isEmpty() ? 0.0D : circles.getFirst();
+            double from = circles.size() < 2 ? 0.0D : circles.get(1);
+            List<Phrase> phrases = new ArrayList<>();
+            List<Frame> frames = new ArrayList<>();
+            try {
+                if (!drawing.marks().isEmpty()) {
+                    List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
+                    List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
+                    figures.stream().filter(figure -> !speaking.contains(figure))
+                            .forEach(figure -> frames.add(new Frame(figure.corners(), figure.step())));
+                    for (DrawnFigures.Figure figure : speaking) {
+                        phrases.add(phrase(figure, true));
+                    }
+                    for (Stroke.Line line : DrawnFigures.lines(drawing)) {
+                        carried(line).ifPresent(phrases::add);
+                    }
+                    check(phrases, frames, circles.size());
+                }
+                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null);
+            } catch (Unreadable unreadable) {
+                return new CircleReading(List.of(), List.copyOf(frames), until, from, unreadable.trouble);
+            }
+        }
+
+        private void check(List<Phrase> phrases, List<Frame> frames, int circles) {
+            if (!unread.isEmpty()) {
+                throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
+            }
+            if (circles > 2) {
+                throw new Unreadable(Problem.TOO_MANY_CIRCLES, Spot.CENTER, null);
+            }
+            if (phrases.size() > MAX_PHRASES) {
+                throw new Unreadable(Problem.TOO_MANY_PHRASES, Spot.CENTER, null);
+            }
+            for (Phrase phrase : phrases) {
+                if (phrases.size() > 1 && !joins(phrase, phrases)) {
+                    throw new Unreadable(Problem.ALONE, phrase.center(), null);
+                }
+                if (phrase.kind() == Phrase.Kind.PUSH && frames.isEmpty()
+                        && phrase.answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP) {
+                    throw new Unreadable(Problem.NO_FRAME, spotOf(Sign.STEP), null);
+                }
+            }
+        }
+
+        /** Pushes and states go together, and signals add up. Anything else is the whole circle. */
+        private static boolean joins(Phrase phrase, List<Phrase> phrases) {
+            return switch (phrase.kind()) {
+                case CARRY -> false;
+                case PUSH -> true;
+                case KEEP -> !phrase.state().defends();
+                case MEASURE -> phrase.becomes() == Sign.SIGNAL && phrases.stream().allMatch(other -> other.kind() == Phrase.Kind.MEASURE);
+            };
+        }
+
+        private Spot spotOf(Sign sign) {
+            return drawing.marks().stream().filter(mark -> mark.sign() == sign).findFirst().map(Mark::spot).orElse(Spot.CENTER);
+        }
+
+        /** A polygon and a star on the same corners: the polygon says the phrase and the star is a frame. */
+        private boolean speaks(DrawnFigures.Figure figure, List<DrawnFigures.Figure> figures) {
+            return kind(figure).isPresent() && corners(figure).stream().anyMatch(this::hasAnswer)
+                    && (figure.step() == 1 || figures.stream().noneMatch(other -> other.step() == 1 && other.corners() == figure.corners()
+                            && Math.abs(other.radius() - figure.radius()) < Spot.SAME && Math.abs(other.first() - figure.first()) < Spot.SAME));
+        }
+
+        private boolean hasAnswer(Spot corner) {
+            return drawing.markAt(corner, Spot.SAME).isPresent() || inner(corner).isPresent();
+        }
+
+        /** The largest figure with symbols that has a corner of another one as its middle. */
+        private Optional<DrawnFigures.Figure> inner(Spot corner) {
+            return DrawnFigures.figures(drawing, corner).stream()
+                    .filter(figure -> kind(figure).isPresent() && figure.radius() < corner.distanceTo(Spot.CENTER) - Spot.SAME)
+                    .filter(figure -> corners(figure).stream().anyMatch(spot -> drawing.markAt(spot, Spot.SAME).isPresent()))
+                    .findFirst();
+        }
+
+        private static Optional<Phrase.Kind> kind(DrawnFigures.Figure figure) {
+            for (Phrase.Kind kind : Phrase.Kind.values()) {
+                if (kind.questions().size() == figure.corners()) {
+                    return Optional.of(kind);
+                }
+            }
+            return Optional.empty();
+        }
+
+        private static List<Spot> corners(DrawnFigures.Figure figure) {
+            List<Spot> corners = new ArrayList<>();
+            for (int i = 0; i < figure.corners(); i++) {
+                corners.add(figure.corner(i));
+            }
+            return corners;
+        }
+
+        private Phrase phrase(DrawnFigures.Figure figure, boolean outer) {
+            Phrase.Kind kind = kind(figure).orElseThrow();
+            List<Spot> corners = corners(figure);
+            List<Spot> starts = corners.stream()
+                    .filter(corner -> drawing.markAt(corner, Spot.SAME).filter(mark -> mark.sign().starts()).isPresent()).toList();
+            if (starts.size() != 1) {
+                throw new Unreadable(starts.isEmpty() ? Problem.NO_START : Problem.TWO_STARTS,
+                        starts.isEmpty() ? corners.getFirst() : starts.get(1), null);
+            }
+            Collections.rotate(corners, -corners.indexOf(starts.getFirst()));
+            List<Phrase.Answer> answers = new ArrayList<>();
+            for (int i = 0; i < corners.size(); i++) {
+                answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
+            }
+            Phrase phrase = new Phrase(kind, figure.center(), answers, kind == Phrase.Kind.MEASURE && outer ? becomes() : null);
+            if (kind == Phrase.Kind.KEEP) {
+                checkState(phrase, corners);
+            } else if (kind == Phrase.Kind.MEASURE) {
+                checkMeasure(phrase, corners);
+            }
+            return phrase;
+        }
+
+        private static void checkState(Phrase phrase, List<Spot> corners) {
+            Sign state = phrase.state();
+            boolean self = phrase.who() == Sign.SELF;
+            if (state.harms() && self || state.needsSelf() && !self) {
+                throw new Unreadable(Problem.WRONG_TARGET, corners.get(1), null);
+            }
+            if (!state.hasLevel()) {
+                leaveEmpty(phrase, corners, Phrase.Question.LEVEL);
+            }
+            if (!state.lasts()) {
+                leaveEmpty(phrase, corners, Phrase.Question.HOW_LONG);
+            }
+        }
+
+        private static void checkMeasure(Phrase phrase, List<Spot> corners) {
+            Sign measure = phrase.measure();
+            if (measure == Sign.SPEED && phrase.who() == Sign.ORE) {
+                throw new Unreadable(Problem.WRONG_SIGN, corners.get(1), Phrase.Question.MEASURE);
+            }
+            if (phrase.becomes() == Sign.FLAG && measure != Sign.PLACE) {
+                throw new Unreadable(Problem.WRONG_RESULT, Spot.CENTER, null);
+            }
+            if (phrase.becomes() == null && measure == Sign.PLACE) {
+                // It stands for "how much", and a place is not an amount.
+                throw new Unreadable(Problem.WRONG_SIGN, corners.get(1), Phrase.Question.MEASURE);
+            }
+            if (measure == Sign.PLACE && phrase.together() == Sign.JOIN || measure == Sign.COUNT && phrase.together() == Sign.SPLIT) {
+                throw new Unreadable(Problem.NOT_ASKED, corners.get(2), null);
+            }
+            if (phrase.becomes() == Sign.FLAG) {
+                leaveEmpty(phrase, corners, Phrase.Question.TIMES);
+            }
+        }
+
+        private static void leaveEmpty(Phrase phrase, List<Spot> corners, Phrase.Question question) {
+            if (!(phrase.answer(question) instanceof Phrase.Answer.Usual)) {
+                throw new Unreadable(Problem.NOT_ASKED, corners.get(phrase.kind().questions().indexOf(question)), null);
+            }
+        }
+
+        private Sign becomes() {
+            Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).orElse(null);
+            if (middle == null || middle.sign().group() != Sign.Group.BECOMES) {
+                throw new Unreadable(Problem.NO_RESULT, Spot.CENTER, null);
+            }
+            unread.remove(middle);
+            return middle.sign();
+        }
+
+        /** A line that is not the side of a figure, with one end that says who and one that says how far. */
+        private Optional<Phrase> carried(Stroke.Line line) {
+            Mark from = drawing.markAt(line.from(), Spot.SAME).orElse(null);
+            Mark to = drawing.markAt(line.to(), Spot.SAME).orElse(null);
+            if (from == null || to == null || !unread.contains(from) || !unread.contains(to)) {
+                return Optional.empty();
+            }
+            Mark who = to.sign() == Sign.GAZE ? from : to;
+            Mark far = who == from ? to : from;
+            return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D),
+                    List.of(answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot()), answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot())), null));
+        }
+
+        private Phrase.Answer answer(Phrase.Kind kind, Phrase.Question question, Spot corner) {
+            Mark mark = drawing.markAt(corner, Spot.SAME).orElse(null);
+            if (mark == null) {
+                Optional<DrawnFigures.Figure> inner = inner(corner);
+                if (inner.isPresent()) {
+                    Phrase phrase = phrase(inner.get(), false);
+                    if (question != Phrase.Question.HOW_MUCH || phrase.kind() != Phrase.Kind.MEASURE) {
+                        throw new Unreadable(Problem.WRONG_SIGN, corner, question);
+                    }
+                    return new Phrase.Answer.Inner(phrase);
+                }
+                if (question == Phrase.Question.STATE) {
+                    throw new Unreadable(Problem.EMPTY_CORNER, corner, question);
+                }
+                return new Phrase.Answer.Usual();
+            }
+            if (!answers(kind, question, mark.sign())) {
+                throw new Unreadable(Problem.WRONG_SIGN, corner, question);
+            }
+            unread.remove(mark);
+            return mark.sign() == Sign.WAVE ? gathered(mark) : new Phrase.Answer.Symbol(mark.sign(), mark.dots());
+        }
+
+        /** The two circles around a wave, each with a turn on it: the inner one is where it starts, the outer one where it ends. */
+        private Phrase.Answer gathered(Mark wave) {
+            List<Mark> turns = DrawnFigures.circles(drawing, wave.spot()).stream()
+                    .sorted(Comparator.comparingDouble(Stroke.Circle::radius))
+                    .map(circle -> unread.stream().filter(mark -> mark.sign().group() == Sign.Group.TURN
+                            && circle.distanceTo(mark.spot()) < Spot.SAME).findFirst().orElse(null))
+                    .filter(Objects::nonNull).toList();
+            if (turns.size() != 2) {
+                throw new Unreadable(Problem.NO_LIMITS, wave.spot(), null);
+            }
+            if (eighths(turns.get(0)) >= eighths(turns.get(1))) {
+                throw new Unreadable(Problem.NO_LIMITS, wave.spot(), null);
+            }
+            unread.removeAll(turns);
+            return new Phrase.Answer.Gathered(wave.dots(), eighths(turns.get(0)), eighths(turns.get(1)));
+        }
+
+        private static int eighths(Mark turn) {
+            return turn.sign().ordinal() - Sign.TURN_0.ordinal();
+        }
+
+        private static boolean answers(Phrase.Kind kind, Phrase.Question question, Sign sign) {
+            return switch (question) {
+                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG : sign == Sign.CREATURES || sign == Sign.FOES);
+                case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
+                case WHERE -> sign.group() == Sign.Group.WHERE;
+                case HOW_FAR -> sign == Sign.GAZE;
+                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE;
+                case STATE -> sign.group() == Sign.Group.STATE;
+                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE;
+                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT;
+                case MEASURE -> sign == Sign.PLACE || sign == Sign.SPEED || sign == Sign.COUNT;
+                case TOGETHER -> sign == Sign.JOIN || sign == Sign.SPLIT;
+                case HOW_MANY -> sign == Sign.COUNT || sign == Sign.AMOUNT;
+                case TIMES -> sign == Sign.AMOUNT;
+            };
+        }
+    }
+
+    private static final class Unreadable extends RuntimeException {
+        private final transient Trouble trouble;
+
+        private Unreadable(Problem problem, Spot spot, Phrase.Question question) {
+            super(null, null, false, false);
+            trouble = new Trouble(problem, spot, question);
+        }
+    }
+}

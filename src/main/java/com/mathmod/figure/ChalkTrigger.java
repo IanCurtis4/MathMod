@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -69,11 +70,12 @@ public final class ChalkTrigger {
                 .map(level::getBlockEntity)
                 .filter(RuneAnchorBlockEntity.class::isInstance)
                 .map(RuneAnchorBlockEntity.class::cast)
-                .filter(RuneAnchorBlockEntity::hasProgram)
+                .filter(RuneAnchorBlockEntity::speaks)
                 .toList();
+        ServerPlayer stepper = waiting.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
         boolean enacted = false;
         for (RuneAnchorBlockEntity anchor : anchors) {
-            enacted |= anchor.trigger(level);
+            enacted |= anchor.trigger(level, stepper);
         }
         if (enacted) {
             level.playSound(null, pos, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.BLOCKS, 0.6F, 1.2F);

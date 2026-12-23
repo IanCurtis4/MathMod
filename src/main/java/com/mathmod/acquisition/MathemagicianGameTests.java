@@ -38,9 +38,10 @@ public final class MathemagicianGameTests {
     @GameTest(template = "empty", batch = "mathemagician_job", timeoutTicks = 400)
     public static void joblessVillagerTakesTheJobAtTheTable(GameTestHelper helper) {
         // Walled in beside the table: a villager that strolls away can take longer than the test to come back.
-        BlockPos table = new BlockPos(1, 2, 1);
-        BlockPos home = table.east();
-        List<BlockPos> walls = List.of(table.below(), home.below(), table.above(), home.east(), home.east().above(),
+        // The villager stands on the origin of the test, the only place whose chunk is sure to tick it.
+        BlockPos home = new BlockPos(0, 2, 0);
+        BlockPos table = home.east();
+        List<BlockPos> walls = List.of(table.below(), home.below(), table.above(), home.west(), home.west().above(),
                 home.north(), home.north().above(), home.south(), home.south().above());
         walls.forEach(wall -> helper.setBlock(wall, Blocks.STONE));
         helper.setBlock(table, ModBlocks.DEMONSTRATION_TABLE.get());

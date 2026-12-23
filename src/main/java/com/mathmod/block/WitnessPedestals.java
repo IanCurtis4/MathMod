@@ -3,6 +3,7 @@ package com.mathmod.block;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.kubejs.RuneMaterialDefinition;
+import com.mathmod.program.ItemSelectors;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -66,6 +67,14 @@ public final class WitnessPedestals {
         return takes;
     }
 
+    /** True when the pedestals within reach of an Anchor hold that much of an item. It stays there. */
+    public static boolean hold(Level level, BlockPos anchor, String selector, int units) {
+        return serving(level, anchor).stream()
+                .map(WitnessPedestalBlockEntity::item)
+                .filter(stack -> ItemSelectors.matches(stack, selector))
+                .mapToInt(ItemStack::getCount).sum() >= units;
+    }
+
     public static boolean hasPlace(Level level, BlockPos pedestal) {
         int reach = reach(level);
         for (BlockPos pos : BlockPos.betweenClosed(pedestal.offset(-reach, -reach, -reach), pedestal.offset(reach, reach, reach))) {
@@ -80,8 +89,10 @@ public final class WitnessPedestals {
     }
 
     private static List<WitnessPedestalBlockEntity> serving(Entity caster) {
-        Level level = caster.level();
-        BlockPos center = caster.blockPosition();
+        return serving(caster.level(), caster.blockPosition());
+    }
+
+    private static List<WitnessPedestalBlockEntity> serving(Level level, BlockPos center) {
         int reach = reach(level);
         List<WitnessPedestalBlockEntity> serving = new ArrayList<>();
         for (int x = SectionPos.blockToSectionCoord(center.getX() - reach); x <= SectionPos.blockToSectionCoord(center.getX() + reach); x++) {

@@ -1,0 +1,305 @@
+package com.mathmod.figure;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CirclePrice;
+import com.mathmod.program.CircleProgram;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+/** Circles with symbols around a real Anchor: what they do, who "I" is, what pays them and what keeps them silent. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CircleGameTests {
+    private static final String KEY = "block.mathmod.rune_anchor.circle.";
+
+    private CircleGameTests() {
+    }
+
+    @GameTest(template = "empty")
+    public static void aCircleThrowsWhereItsFramePoints(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing drawing = signed(polygon(polygon(circle(4.5D), 6, 4.5D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.STEP), sign(Sign.IMPULSE, 8));
+        RuneAnchorBlockEntity anchor = anchor(helper, 20, drawing);
+        BlockPos center = anchor.getBlockPos();
+        CirclePrice price = price(anchor);
+        int shards = CirclePayment.amethyst(price);
+        Pig inside = pig(level, center.offset(2, 0, 1));
+        Pig outside = pig(level, center.offset(5, 0, 5));
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, shards - 1);
+
+        ProgramExecutionResult poor = anchor.execute(level);
+        helper.assertTrue(!poor.success() && poor.messageKey().equals(KEY + "missing_payment") && offering.getItem().getCount() == shards - 1
+                && inside.getDeltaMovement().equals(Vec3.ZERO), "a circle that is not paid must take and do nothing: " + poor);
+        ItemEntity more = drop(level, center, Items.AMETHYST_SHARD, 3);
+        ProgramExecutionResult result = anchor.execute(level);
+        Vec3 thrown = inside.getDeltaMovement();
+        double angle = Math.toRadians(60.0D);
+        helper.assertTrue(result.success() && result.messageKey().equals(KEY + "executed_amethyst")
+                        && thrown.distanceTo(new Vec3(Math.sin(angle), 0.0D, -Math.cos(angle))) < 0.001D,
+                "one step on a hexagon is 60 degrees from north: " + result + ", " + thrown);
+        helper.assertTrue(outside.getDeltaMovement().equals(Vec3.ZERO), "a creature outside the circle must stay");
+        helper.assertTrue(offering.getItem().getCount() + more.getItem().getCount() == 2, "the circle must take exactly its price");
+        finish(helper, center, inside, outside, offering, more);
+    }
+
+    @GameTest(template = "empty")
+    public static void iIsThePlayerWhoTouchesOrSteps(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 32, signed(polygon(ChalkDrawing.EMPTY, 3, 3.0D), 3.0D, sign(Sign.SELF), sign(Sign.UP), sign(Sign.IMPULSE, 4)));
+        BlockPos center = anchor.getBlockPos();
+        BlockPos trigger = center.west();
+        level.setBlockAndUpdate(trigger, ModBlocks.CHALK_GLYPH.get().defaultBlockState().setValue(ChalkGlyphBlock.TRIGGER, true));
+        int shards = CirclePayment.amethyst(price(anchor));
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 2 * shards);
+        ServerPlayer player = player(helper, center);
+
+        ProgramExecutionResult nobody = anchor.execute(level);
+        helper.assertTrue(!nobody.success() && nobody.messageKey().equals(KEY + "needs_player") && offering.getItem().getCount() == 2 * shards,
+                "without a player there is no \"I\": " + nobody);
+        ProgramExecutionResult touched = anchor.execute(level, player);
+        helper.assertTrue(touched.success() && player.getDeltaMovement().distanceTo(new Vec3(0.0D, 0.75D, 0.0D)) < 0.001D
+                        && offering.getItem().getCount() == shards,
+                "four dots are half of the strongest push: " + touched + ", " + player.getDeltaMovement());
+
+        player.setDeltaMovement(Vec3.ZERO);
+        player.setGameMode(GameType.CREATIVE);
+        helper.assertTrue(anchor.execute(level, player).success() && offering.getItem().getCount() == shards, "a player in creative mode pays nothing");
+        player.setGameMode(GameType.SURVIVAL);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.moveTo(trigger.getX() + 0.5D, trigger.getY(), trigger.getZ() + 0.5D);
+        level.getBlockState(trigger).entityInside(level, trigger, player);
+        helper.runAfterDelay(3, () -> {
+            helper.assertTrue(anchor.refusedTrigger().isEmpty() && (offering.isRemoved() || offering.getItem().isEmpty()),
+                    "a step on the trigger must work the circle on the player: " + anchor.refusedTrigger());
+            finish(helper, center, offering);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void theRemainderPaysExactly(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing drawing = signed(polygon(ChalkDrawing.EMPTY, 4, 3.0D), 3.0D, sign(Sign.SELF), sign(Sign.SWIFTNESS), sign(Sign.AMOUNT, 8), sign(Sign.TIME, 3));
+        RuneAnchorBlockEntity anchor = anchor(helper, 44, drawing);
+        BlockPos center = anchor.getBlockPos();
+        level.setBlockAndUpdate(center.east(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.east(2));
+        ServerPlayer player = player(helper, center);
+        int points = price(anchor).points();
+        cistern.add(points - 1);
+        helper.assertTrue(!anchor.execute(level, player).success() && cistern.amount() == points - 1, "part of the price must not be taken");
+        cistern.add(6);
+        ProgramExecutionResult result = anchor.execute(level, player);
+        var swiftness = player.getEffect(MobEffects.MOVEMENT_SPEED);
+        helper.assertTrue(result.success() && result.messageKey().equals(KEY + "executed_remainder") && cistern.amount() == 5,
+                "a Cistern pays the exact points: " + result + ", left " + cistern.amount());
+        helper.assertTrue(swiftness != null && swiftness.getAmplifier() == 1 && swiftness.getDuration() == 450,
+                "eight dots are the second level and three are 22.5 seconds: " + swiftness);
+        finish(helper, center);
+    }
+
+    @GameTest(template = "empty")
+    public static void theMaterialsOfTheRunesLieNearby(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 56, signed(polygon(ChalkDrawing.EMPTY, 4, 3.0D), 3.0D, sign(Sign.SELF), sign(Sign.RESISTANCE), null, null));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        int shards = CirclePayment.amethyst(price(anchor));
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 2 * shards);
+        ItemEntity salt = drop(level, center, ModItems.VITAL_SALT.get(), 2);
+        ProgramExecutionResult missing = anchor.execute(level, player);
+        helper.assertTrue(!missing.success() && missing.messageKey().equals(KEY + "missing_material")
+                && offering.getItem().getCount() == 2 * shards && salt.getItem().getCount() == 2, "nothing may be taken without the catalyst: " + missing);
+
+        ItemEntity matrix = drop(level, center, ModItems.HOMUNCULAR_MATRIX.get(), 1);
+        ProgramExecutionResult result = anchor.execute(level, player);
+        helper.assertTrue(result.success() && player.hasEffect(MobEffects.DAMAGE_RESISTANCE), "resistance must work: " + result);
+        helper.assertTrue(offering.getItem().getCount() == shards && salt.getItem().getCount() == 1 && matrix.getItem().getCount() == 1,
+                "the salt is spent and the catalyst stays");
+
+        matrix.discard();
+        level.setBlockAndUpdate(center.east(3), ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+        ((WitnessPedestalBlockEntity) level.getBlockEntity(center.east(3))).setItem(new ItemStack(ModItems.HOMUNCULAR_MATRIX.get()));
+        ProgramExecutionResult again = anchor.execute(level, player);
+        helper.assertTrue(!again.success() && offering.getItem().getCount() == shards && salt.getItem().getCount() == 1,
+                "an effect that is still there must not be paid again: " + again);
+        player.removeAllEffects();
+        ProgramExecutionResult onPedestal = anchor.execute(level, player);
+        helper.assertTrue(onPedestal.success() && ((WitnessPedestalBlockEntity) level.getBlockEntity(center.east(3))).item().getCount() == 1,
+                "a catalyst on a pedestal must serve and stay: " + onPedestal);
+        ((WitnessPedestalBlockEntity) level.getBlockEntity(center.east(3))).setItem(ItemStack.EMPTY);
+        finish(helper, center, offering, salt, matrix);
+    }
+
+    @GameTest(template = "empty")
+    public static void aMeasureBecomesASignal(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing drawing = signed(polygon(circle(4.5D), 5, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.COUNT), null, null, sign(Sign.AMOUNT, 2))
+                .mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing();
+        RuneAnchorBlockEntity anchor = anchor(helper, 68, drawing);
+        BlockPos center = anchor.getBlockPos();
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 8);
+        Entity[] pigs = {pig(level, center.offset(1, 0, 1)), pig(level, center.offset(-2, 0, 1)), pig(level, center.offset(0, 0, -2))};
+        ProgramExecutionResult result = anchor.execute(level);
+        helper.assertTrue(result.success() && anchor.signalPower() == 6, "three creatures, twice: " + result + ", " + anchor.signalPower());
+        for (Entity pig : pigs) {
+            pig.discard();
+        }
+        finish(helper, center, offering);
+    }
+
+    @GameTest(template = "empty")
+    public static void anInscribedTheoremSpeaksInsteadOfTheCircle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing drawing = signed(polygon(circle(4.5D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.UP), sign(Sign.TIME, 2));
+        RuneAnchorBlockEntity anchor = anchor(helper, 80, drawing);
+        BlockPos center = anchor.getBlockPos();
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 8);
+        Pig pig = pig(level, center.offset(2, 0, 1));
+        ProgramExecutionResult wrong = anchor.execute(level);
+        helper.assertTrue(!wrong.success() && wrong.messageKey().equals(KEY + "wrong_sign") && wrong.messageArguments().size() == 2
+                && offering.getItem().getCount() == 8, "time is no answer to how much a push is: " + wrong);
+        Spot corner = Spot.CENTER.at(3.0D, Math.PI * 4.0D / 3.0D);
+        helper.assertTrue(anchor.circle().trouble().spot().same(corner), "the refusal must name the corner: " + anchor.circle().trouble());
+
+        anchor.setDrawing(drawing.mark(new Mark(corner, Sign.IMPULSE, 2)).drawing());
+        helper.assertTrue(anchor.speaks() && anchor.circle().found(), "another symbol must be read at once: " + anchor.circle());
+        helper.assertTrue(anchor.setProgram(AnchorProgramPreset.SACRIFICE_PULSE), "the pulse must be inscribed");
+        ProgramExecutionResult theorem = anchor.execute(level);
+        helper.assertTrue(theorem.success() && !theorem.messageKey().startsWith(KEY), "the theorem must be enacted: " + theorem);
+        anchor.clearProgram();
+        pig.setDeltaMovement(Vec3.ZERO);
+        ProgramExecutionResult circle = anchor.execute(level);
+        helper.assertTrue(circle.success() && pig.getDeltaMovement().distanceTo(new Vec3(0.0D, 0.25D, 0.0D)) < 0.001D,
+                "without the theorem the circle must speak: " + circle + ", " + pig.getDeltaMovement());
+
+        anchor.setDrawing(polygon(circle(4.5D), 3, 3.0D));
+        helper.assertTrue(!anchor.speaks() && anchor.execute(level).messageKey().equals("block.mathmod.rune_anchor.empty"), "without symbols a drawing says nothing");
+        finish(helper, center, pig, offering);
+    }
+
+    // ---- drawing
+
+    private static ChalkDrawing circle(double radius) {
+        return ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -radius), false).drawing();
+    }
+
+    private static ChalkDrawing polygon(ChalkDrawing drawing, int corners, double radius) {
+        for (int side = 0; side < corners; side++) {
+            drawing = drawing.line(Spot.CENTER.at(radius, Math.PI * 2.0D * side / corners),
+                    Spot.CENTER.at(radius, Math.PI * 2.0D * (side + 1) / corners), false).drawing();
+        }
+        return drawing;
+    }
+
+    /** One symbol for each corner, clockwise from north. {@code null} leaves a corner empty. */
+    private static ChalkDrawing signed(ChalkDrawing drawing, double radius, Mark... marks) {
+        for (int i = 0; i < marks.length; i++) {
+            if (marks[i] != null) {
+                drawing = drawing.mark(new Mark(Spot.CENTER.at(radius, Math.PI * 2.0D * i / marks.length), marks[i].sign(), marks[i].dots())).drawing();
+            }
+        }
+        return drawing;
+    }
+
+    private static Mark sign(Sign sign) {
+        return sign(sign, 0);
+    }
+
+    private static Mark sign(Sign sign, int dots) {
+        return new Mark(Spot.CENTER, sign, dots);
+    }
+
+    // ---- world
+
+    private static CirclePrice price(RuneAnchorBlockEntity anchor) {
+        CircleReading circle = anchor.circle();
+        if (!circle.found()) {
+            throw new IllegalStateException("The circle must be readable: " + circle);
+        }
+        return CirclePayment.price(CircleProgram.of(circle));
+    }
+
+    /** An Anchor without a theorem, in the middle of its drawing on an 11 by 11 stone floor. */
+    private static RuneAnchorBlockEntity anchor(GameTestHelper helper, int y, ChalkDrawing drawing) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8);
+        clear(level, center);
+        BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        level.setBlockAndUpdate(center, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center);
+        anchor.setDrawing(drawing);
+        return anchor;
+    }
+
+    private static ServerPlayer player(GameTestHelper helper, BlockPos center) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+        player.setDeltaMovement(Vec3.ZERO);
+        return player;
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos pos) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static ItemEntity drop(ServerLevel level, BlockPos anchor, Item item, int count) {
+        ItemEntity entity = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(item, count), 0.0D, 0.0D, 0.0D);
+        entity.setNeverPickUp();
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static void clear(ServerLevel level, BlockPos center) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, 1, 5))) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private static void finish(GameTestHelper helper, BlockPos center, Entity... entities) {
+        for (Entity entity : entities) {
+            entity.discard();
+        }
+        clear(helper.getLevel(), center);
+        helper.succeed();
+    }
+}

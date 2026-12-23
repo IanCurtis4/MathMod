@@ -50,7 +50,7 @@ Os cantos são marcados à mão porque o chão é uma grade. Um hexágono e um c
 
 | Regra | Valor |
 |---|---|
-| Cantos | 3 a 8, a ângulos e distâncias iguais da Âncora |
+| Cantos | 3 a 8, menos 7, a ângulos e distâncias iguais da Âncora |
 | Raio | Até 8 blocos. É a média da distância dos cantos |
 | Tolerância de cantos e lados | 1 bloco. O lado pode ser reto ou seguir o arco do círculo |
 | Tolerância das linhas de uma estrela | 0,6 bloco, o bastante para a grade |
@@ -83,6 +83,7 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 | Cantos demais | Mais de 8 na mesma linha, muitas vezes porque duas figuras se tocam |
 | Canto longe demais | Passa de 8 blocos, mesmo com 1 de folga |
 | Canto fora do lugar | Mais de 1 bloco longe do ponto certo |
+| Sete cantos | Régua e compasso não dividem uma volta em sete |
 | Canto sem ligação | A linha até o próximo canto está aberta |
 | Traço fora da figura | Há um traço ligado à figura que não faz parte dela |
 
@@ -156,12 +157,12 @@ Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de 
 ### Ler
 
 - Inspecionar a Âncora diz os círculos e as figuras em volta dela, de fora para dentro.
-- Uma figura exata dá raio e giro à prova, sem cantos marcados, e vem antes da figura feita de blocos. Entre várias, vale a menor. Isso muda quando a Âncora passar a ler o círculo como fórmula.
+- Uma figura exata dá raio e giro à prova, sem cantos marcados, e vem antes da figura feita de blocos. Entre várias, vale a menor. Isso é para o teorema inscrito. Sem teorema, vale o que o círculo diz (sexta parte).
 - Duas figuras iguais cruzadas são duas figuras: um hexagrama são dois triângulos.
 
 ## Quinta parte: símbolos nos vértices e no meio
 
-Segunda das quatro partes da linguagem geométrica. Por enquanto os símbolos só ficam desenhados. Quem vai ler o círculo como fórmula é a Âncora, na próxima parte.
+Segunda das quatro partes da linguagem geométrica. Quem lê os símbolos é a Âncora, na sexta parte.
 
 ### Pôr
 
@@ -192,14 +193,66 @@ São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da mat
 
 Um símbolo some como um traço: com o giz, sem o chão embaixo dos anéis, na chuva, ou com a Âncora. Ele não some quando os traços dele somem.
 
+## Sexta parte: ler o círculo como fórmula
+
+Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema** faz o que o desenho em volta dela diz.
+
+### Ordem
+
+1. **Círculo de fora:** até onde. **Círculo de dentro:** a partir de onde. Mais de dois não vale.
+2. **Figura vazia em volta:** moldura. Gira a direção em *k/n* de volta. Várias somam os giros. Um polígono e uma estrela nos mesmos cantos: o polígono fala e a estrela gira.
+3. **Figura com símbolos:** a frase. Começa no canto de quem (dois anéis) e segue o relógio. O número de cantos é o número de perguntas.
+
+| Figura | Perguntas, em ordem | Faz |
+|---|---|---|
+| Linha | quem, até onde | Leva você, ou marca o bloco que você olha |
+| Triângulo | quem, para onde, quanto | Empurra |
+| Quadrado | quem, qual estado, em que nível, por quanto tempo | Dá um estado, cura ou purifica |
+| Pentágono | o quê, qual medida, como juntar, até quantos, vezes quanto | Mede. O símbolo no meio diz no que vira: marca ou sinal |
+
+- **Canto vazio:** o valor de costume. Metade do máximo onde há pontos, "para cima" no triângulo, e no pentágono o que combina com o meio. Só o estado não tem valor de costume.
+- **Um pentágono menor no canto de "quanto":** é calculado antes, e dá a força do empurrão. Cada coisa contada vale um ponto. Uma velocidade já é uma velocidade.
+- **Onda no canto de "quanto":** junta o que uma onda soma entre duas voltas. Pede dois círculos em volta dela, cada um com uma volta, a menor no de dentro.
+- **Juntar:** até 3 frases. Empurrões no mesmo alvo se somam. Linha, marca e alquimia defensiva ficam sozinhas. Uma medida só se junta a outra que também vira sinal.
+
+### Limites
+
+- Os pontos são oitavos do limite que o servidor já impõe a cada runa. O círculo não alcança nada que um teorema não alcance.
+- O círculo vira a mesma prova que um talismã usa, com os mesmos bloqueios por dimensão. O orçamento é 128, porque um lugar segura uma prova maior. A mesma pergunta em duas figuras é feita uma vez só.
+- **"Eu"** é quem toca a Âncora ou pisa no gatilho, e só um jogador pode ser. Sem jogador, a recusa diz isso.
+- **"Criaturas"** não inclui jogadores, e vale para as 8 mais próximas dentro do círculo.
+
+### Preço
+
+- **O lugar paga, a cada uso.** O preço é a soma das grandezas da prova, em pontos. Um ponto é um de Resto. Um fragmento de ametista paga 4, o mesmo valor que os teoremas usam.
+- Vale primeiro a ametista jogada a até 2,5 blocos. Sem ela, uma Cisterna sozinha paga os pontos exatos. Não há troco de ametista.
+- Os materiais que as runas pedem ficam jogados ali também. Um catalisador não se gasta, e pode estar em um Pedestal de Testemunha.
+- Tudo é conferido antes de cobrar. Uma magia que não mudaria nada, como curar quem está inteiro ou repetir um efeito ainda ativo, não gasta nada. Isso vale também para o teorema inscrito na Âncora. Quem toca a Âncora no modo criativo não paga.
+
+| Círculo | Pontos | Ametista | Também pede |
+|---|---|---|---|
+| Salto: Eu, Para cima, 2 pontos | 1 | 1 | |
+| Linha: Eu, Olhar, 6 pontos | 4 | 1 | Pérola do fim |
+| Varredura: Criaturas, Passo, 3 pontos | 12 | 3 | |
+| Varredura: Criaturas, Passo, 7 pontos | 21 | 6 | |
+| Aceleração e visão noctiluzente | 9 | 3 | |
+| Resistência | 6 | 2 | Sal vital e matriz homuncular (fica) |
+| Contar criaturas, em sinal | 3 | 1 | |
+
+### Conferir
+
+- Inspecionar a Âncora diz a frase em palavras e o preço. Pôr o símbolo que completa uma frase também avisa.
+- Quando não dá para ler, ela diz o motivo e o canto, e solta faíscas nele. Nada é gasto.
+- Com um teorema inscrito, o círculo se cala, e a inspeção diz isso.
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- O resto da linguagem geométrica (E5.7): a Âncora lendo o círculo como fórmula, e figuras aprendidas.
+- O resto da linguagem geométrica (E5.7): figuras aprendidas, traçadas de uma vez.
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
-- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest` e `DrawnPixelsTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), e `InstrumentGameTests`.
-- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles` e `signs` de `docs/UI_PREVIEWS.md`.
+- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `InstrumentGameTests` e `CircleGameTests`.
+- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `signs` e `readings` de `docs/UI_PREVIEWS.md`.

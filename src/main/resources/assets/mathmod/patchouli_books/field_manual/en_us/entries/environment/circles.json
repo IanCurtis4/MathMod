@@ -1,0 +1,93 @@
+{
+  "name": "Reading a Circle",
+  "category": "mathmod:environment",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "With symbols, the drawing around an Anchor becomes a sentence, and the Anchor does what it says.$(br2)$(li)Empty hand: enacts it.$(li)Sneak with an empty hand: reads it in words and gives the price.$(br2)A circle is only read on an Anchor without a theorem."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_order.png"
+      ],
+      "title": "The order",
+      "border": true,
+      "text": "How far, which turn, who, where to, how much: from the outside in."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How to read it",
+      "text": "$(li)Outer circle: up to where.$(li)Inner circle: from where on.$(li)Empty figure: a frame. It turns the direction.$(li)Figure with symbols: the sentence. Start at the corner with two rings and go clockwise.$(br2)An empty corner means the usual."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_corners.png"
+      ],
+      "title": "The corners",
+      "border": true,
+      "text": "The number of corners is the number of questions."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The questions",
+      "text": "$(li)A line carries: who, how far.$(li)A triangle pushes: who, where to, how much.$(li)A square gives a state: who, which, at what level, for how long.$(li)A pentagon measures: what, which measure, how to join, up to how many, times how much."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Frames",
+      "text": "A frame turns the direction by a part of a full turn: a hexagon by one sixth, a five-pointed star by two fifths. Two frames add their turns.$(br2)The Step starts at north and only walks inside a frame. Up does not turn."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_two.png"
+      ],
+      "title": "Two sentences",
+      "border": true,
+      "text": "Strong and short acceleration, weak and long sight, both on you."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Joining sentences",
+      "text": "Up to three figures with symbols fit in a circle, and all of it happens at once. Pushes on the same target add up.$(br2)A line, a mark and defensive alchemy stand alone. A measure only joins another one that also becomes a signal."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_measure.png"
+      ],
+      "title": "Measuring",
+      "border": true,
+      "text": "The average place of the ores, up to six blocks, becomes a mark."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What it becomes",
+      "text": "The symbol in the middle says what the measure becomes: a mark, or a redstone signal.$(br2)A smaller pentagon also fits on the corner that asks how much: the strength of the push comes from it. A Wave there needs two circles around it, each with a turn."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who is Me",
+      "text": "Me is whoever touches the Anchor, or steps on a trigger line joined to it. Only a player can be Me.$(br2)Creatures leaves players out, and means the nearest eight inside the circle."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "The place pays for each use. One point of the price is one Remainder, from a Cistern nearby, and one amethyst dropped beside it pays four.$(br2)If the sentence asks for a material, drop it there too. A catalyst stays, and may stand on a Pedestal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When it cannot",
+      "text": "When the Anchor cannot read the circle, it says why, on which corner, and throws sparks there. Nothing is spent.$(br2)The most common slips are a figure without a who, a Step without a frame and a measure without a symbol in the middle."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To begin with",
+      "text": "$(li)Triangle with Me, Up and two dots: a hop.$(li)Line with Me and Gaze: carries you. It asks for an ender pearl.$(li)Square with Me and Healing: heals.$(li)Pentagon with Creatures, How many and Signal in the middle: counts who is near."
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+package com.mathmod.figure;
+
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.CircleReading.Trouble;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CirclePrice;
+import com.mathmod.program.CircleProgram;
+import com.mathmod.program.ProgramExecutionPolicy;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramMessageComponents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Says in words what a chalk circle does and costs, or why the Anchor cannot read it. */
+public final class AnchorCircle {
+    private static final String KEY = "block.mathmod.rune_anchor.circle.";
+
+    private AnchorCircle() {
+    }
+
+    /** One line for how far it goes, one for each phrase and one for the price. A circle that cannot be read has one line. */
+    public static List<Component> describe(CircleReading circle) {
+        if (!circle.found()) {
+            return List.of(ProgramMessageComponents.executionResult(refusal(circle.trouble())));
+        }
+        List<Component> lines = new ArrayList<>();
+        lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
+                ? words("says_until", blocks(circle.until()))
+                : words("says_between", blocks(circle.from()), blocks(circle.until())));
+        circle.phrases().forEach(phrase -> lines.add(phrase(phrase, circle.frames())));
+        CirclePrice price = CirclePayment.price(CircleProgram.of(circle));
+        lines.add(words("price", CirclePayment.amethyst(price), price.points()));
+        if (!price.materials().isEmpty()) {
+            lines.add(words("materials", ProgramMessageComponents.selectors(price.materials())));
+        }
+        return lines;
+    }
+
+    public static ProgramExecutionResult refusal(Trouble trouble) {
+        Object[] arguments = switch (trouble.problem()) {
+            case TOO_MANY_CIRCLES, NO_RESULT, WRONG_RESULT, ALONE -> new Object[0];
+            case TOO_MANY_PHRASES -> new Object[]{CircleReading.MAX_PHRASES};
+            case WRONG_SIGN -> new Object[]{AnchorFigure.place(trouble.spot()), words("asks." + id(trouble.question()))};
+            default -> new Object[]{AnchorFigure.place(trouble.spot())};
+        };
+        return ProgramExecutionResult.failure(KEY + id(trouble.problem()), arguments);
+    }
+
+    /** Shows the player the spot that keeps the circle from being read. */
+    public static void pointAt(ServerPlayer player, BlockPos anchor, CircleReading circle) {
+        if (circle.trouble() != null) {
+            Spot spot = circle.trouble().spot();
+            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
+                    anchor.getX() + spot.x() + 0.5D, anchor.getY() + (spot.same(Spot.CENTER) ? 1.4D : 0.6D), anchor.getZ() + spot.z() + 0.5D,
+                    16, 0.05D, 0.3D, 0.05D, 0.0D);
+        }
+    }
+
+    /** The symbols light up when the circle takes effect. */
+    public static void glow(ServerLevel level, BlockPos anchor, ChalkDrawing drawing) {
+        for (Mark mark : drawing.marks()) {
+            level.sendParticles(ParticleTypes.GLOW, anchor.getX() + mark.spot().x() + 0.5D,
+                    anchor.getY() + (mark.spot().same(Spot.CENTER) ? 1.2D : 0.2D), anchor.getZ() + mark.spot().z() + 0.5D, 4, 0.2D, 0.05D, 0.2D, 0.0D);
+        }
+        level.playSound(null, anchor, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 0.9F);
+    }
+
+    private static Component phrase(Phrase phrase, List<CircleReading.Frame> frames) {
+        return switch (phrase.kind()) {
+            case CARRY -> words(phrase.who() == Sign.SELF ? "carry" : "point",
+                    ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS));
+            case PUSH -> words("push", words("who." + phrase.who().id()), way(phrase.where(), frames), strength(phrase));
+            case KEEP -> state(phrase);
+            case MEASURE -> words(phrase.becomes().id(), measure(phrase));
+        };
+    }
+
+    /** A direction, turned by the figures around it. Up is the axis of the turn, so it stays. */
+    private static Component way(Sign where, List<CircleReading.Frame> frames) {
+        Component way = words("where." + where.id());
+        if (where == Sign.UP || frames.isEmpty()) {
+            return way;
+        }
+        MutableComponent turns = Component.empty();
+        for (CircleReading.Frame frame : frames) {
+            if (!turns.getSiblings().isEmpty()) {
+                turns.append(" + ");
+            }
+            turns.append(frame.step() + "/" + frame.corners());
+        }
+        return words("turned", way, turns);
+    }
+
+    private static Component strength(Phrase phrase) {
+        return switch (phrase.answer(Question.HOW_MUCH)) {
+            case Answer.Gathered wave -> words("wave", wave.dots() == 0 ? CircleProgram.USUAL_DOTS : wave.dots(), turn(wave.from()), turn(wave.to()));
+            case Answer.Inner inner -> words("strength_of", measure(inner.phrase()));
+            default -> words("strength", phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
+        };
+    }
+
+    private static Component state(Phrase phrase) {
+        Sign state = phrase.state();
+        Component seconds = ProgramMessageComponents.number(CircleProgram.seconds(phrase));
+        return switch (state) {
+            case HEAL -> words("heal", words("who." + phrase.who().id()), phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS));
+            case CLEANSE -> words("cleanse", words("who." + phrase.who().id()));
+            case SOUL_BIND -> words("keep_plain", name(state), words("to." + phrase.who().id()), seconds);
+            default -> words("keep", name(state), words("to." + phrase.who().id()), CircleProgram.level(phrase), seconds);
+        };
+    }
+
+    private static Component measure(Phrase phrase) {
+        String measure = switch (phrase.measure()) {
+            case PLACE -> phrase.becomes() == Sign.SIGNAL ? "distance" : "place";
+            case SPEED -> phrase.together() == Sign.JOIN ? "speeds" : "speed";
+            default -> "count";
+        };
+        Component measured = words("measure." + measure, words("of." + phrase.who().id()));
+        int many = phrase.dots(Question.HOW_MANY, 0);
+        if (many > 0) {
+            int most = phrase.who() == Sign.ORE ? ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE : ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE;
+            measured = words("measure.at_most", measured, many * most / CircleProgram.DOTS);
+        }
+        int times = phrase.dots(Question.TIMES, 1);
+        return times == 1 ? measured : words("measure.times", measured, times);
+    }
+
+    private static Component name(Sign sign) {
+        return Component.translatable(sign.translationKey());
+    }
+
+    /** Eighths of a turn, as the symbols show them. */
+    private static String turn(int eighths) {
+        return switch (eighths) {
+            case 0 -> "0";
+            case 2 -> "1/4";
+            case 4 -> "1/2";
+            default -> eighths + "/8";
+        };
+    }
+
+    private static Component blocks(double radius) {
+        return ProgramMessageComponents.number(Math.round(radius * 100.0D) / 100.0D);
+    }
+
+    private static Component words(String key, Object... arguments) {
+        return Component.translatable(KEY + key, arguments);
+    }
+
+    private static String id(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
+    }
+}

@@ -63,7 +63,7 @@ class ChalkGuidanceCopyTest {
                         Pattern.compile("(?i)\\b(?:program|preset)\\b")
                 ),
                 "pt_br", new LocaleCopy(
-                        List.of("riscar", "teorema", "âncora", "inscrev", "apagar"),
+                        List.of("traçar", "teorema", "âncora", "inscrev", "apagar"),
                         "Usar",
                         "Agachar + usar",
                         Pattern.compile("(?i)\\b(?:programa|predefinição)\\b")

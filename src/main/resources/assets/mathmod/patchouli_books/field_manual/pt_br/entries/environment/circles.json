@@ -1,0 +1,93 @@
+{
+  "name": "Ler um círculo",
+  "category": "mathmod:environment",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Com símbolos, o desenho em volta de uma Âncora vira uma frase, e a Âncora faz o que ela diz.$(br2)$(li)Mão vazia: realiza.$(li)Agache e use com a mão vazia: lê a frase em palavras e dá o preço.$(br2)O círculo só é lido em uma Âncora sem teorema."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_order.png"
+      ],
+      "title": "A ordem",
+      "border": true,
+      "text": "Até onde, com que giro, quem, para onde, quanto: de fora para dentro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como se lê",
+      "text": "$(li)Círculo de fora: até onde.$(li)Círculo de dentro: a partir de onde.$(li)Figura vazia: moldura. Gira a direção.$(li)Figura com símbolos: a frase. Comece no canto de dois anéis e siga o relógio.$(br2)Um canto vazio vale o de costume."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_corners.png"
+      ],
+      "title": "Os cantos",
+      "border": true,
+      "text": "O número de cantos é o número de perguntas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As perguntas",
+      "text": "$(li)Linha leva: quem, até onde.$(li)Triângulo empurra: quem, para onde, quanto.$(li)Quadrado dá um estado: quem, qual, em que nível, por quanto tempo.$(li)Pentágono mede: o quê, qual medida, como juntar, até quantos, vezes quanto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Molduras",
+      "text": "Uma moldura gira a direção em uma parte da volta: o hexágono, um sexto, e a estrela de cinco pontas, dois quintos. Duas molduras somam os giros.$(br2)O Passo começa no norte e só anda com uma moldura. Para cima não gira."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_two.png"
+      ],
+      "title": "Duas frases",
+      "border": true,
+      "text": "Aceleração forte e curta, visão fraca e longa, tudo em você."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Juntar frases",
+      "text": "Até três figuras com símbolos cabem no círculo, e tudo acontece junto. Empurrões no mesmo alvo se somam.$(br2)Linha, marca e alquimia defensiva ficam sozinhas. Uma medida só se junta a outra que também vira sinal."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_measure.png"
+      ],
+      "title": "Medir",
+      "border": true,
+      "text": "O lugar médio dos minérios, até seis blocos, vira uma marca."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No que vira",
+      "text": "O símbolo no meio diz no que a medida vira: marca, ou sinal de redstone.$(br2)Um pentágono menor também cabe no canto que pergunta quanto: a força do empurrão vem dele. Uma Onda ali pede dois círculos em volta, cada um com uma volta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem é Eu",
+      "text": "Eu é quem toca a Âncora, ou quem pisa em um traço de gatilho ligado a ela. Só um jogador pode ser Eu.$(br2)Criaturas não inclui jogadores, e vale para as oito mais próximas dentro do círculo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "O lugar paga a cada uso. Um ponto do preço é um de Resto, de uma Cisterna perto, e uma ametista jogada ao lado paga quatro.$(br2)Se a frase pedir um material, jogue-o ali também. Um catalisador fica, e pode estar em um Pedestal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando não lê",
+      "text": "Se a Âncora não consegue ler, ela diz por quê, em que canto, e solta faíscas nele. Nada é gasto.$(br2)Os enganos mais comuns são a figura sem quem, o Passo sem moldura e a medida sem símbolo no meio."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Para começar",
+      "text": "$(li)Triângulo com Eu, Para cima e dois pontos: um salto.$(li)Linha com Eu e Olhar: leva você. Pede uma pérola do fim.$(li)Quadrado com Eu e Cura: cura.$(li)Pentágono com Criaturas, Quantos e Sinal no meio: conta quem está perto."
+    }
+  ]
+}

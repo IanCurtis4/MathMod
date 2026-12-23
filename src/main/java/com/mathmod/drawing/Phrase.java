@@ -1,0 +1,90 @@
+package com.mathmod.drawing;
+
+import java.util.List;
+
+/**
+ * A figure that says something. Each corner answers one question, clockwise from the one that says who.
+ *
+ * @param becomes what a measure turns into. Only a measure around the Anchor has it, and {@code null} is no symbol there
+ */
+public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes) {
+    /** What a corner asks. */
+    public enum Question { WHO, WHAT, WHERE, HOW_FAR, HOW_MUCH, STATE, LEVEL, HOW_LONG, MEASURE, TOGETHER, HOW_MANY, TIMES }
+
+    /** The number of corners is the number of questions. */
+    public enum Kind {
+        CARRY(Question.WHO, Question.HOW_FAR),
+        PUSH(Question.WHO, Question.WHERE, Question.HOW_MUCH),
+        KEEP(Question.WHO, Question.STATE, Question.LEVEL, Question.HOW_LONG),
+        MEASURE(Question.WHAT, Question.MEASURE, Question.TOGETHER, Question.HOW_MANY, Question.TIMES);
+
+        private final List<Question> questions;
+
+        Kind(Question... questions) {
+            this.questions = List.of(questions);
+        }
+
+        public List<Question> questions() {
+            return questions;
+        }
+    }
+
+    /** What stands on a corner. */
+    public sealed interface Answer {
+        /** Nothing: the usual answer. */
+        record Usual() implements Answer {
+        }
+
+        record Symbol(Sign sign, int dots) implements Answer {
+        }
+
+        /** A smaller figure, which is worked out first. */
+        record Inner(Phrase phrase) implements Answer {
+        }
+
+        /** What a wave adds up to between the turns of the inner and the outer circle around it, in eighths of a turn. */
+        record Gathered(int dots, int from, int to) implements Answer {
+        }
+    }
+
+    public Phrase {
+        answers = List.copyOf(answers);
+    }
+
+    public Answer answer(Question question) {
+        return answers.get(kind.questions().indexOf(question));
+    }
+
+    /** The symbol that answers, or the usual one for a corner without a symbol. */
+    private Sign sign(Question question, Sign usual) {
+        return answer(question) instanceof Answer.Symbol symbol ? symbol.sign() : usual;
+    }
+
+    /** The answer of the corner with two rings. */
+    public Sign who() {
+        return sign(kind.questions().getFirst(), null);
+    }
+
+    public Sign where() {
+        return sign(Question.WHERE, Sign.UP);
+    }
+
+    public Sign state() {
+        return sign(Question.STATE, null);
+    }
+
+    /** A measure that becomes a mark is a place, and any other one is a count. */
+    public Sign measure() {
+        return sign(Question.MEASURE, becomes == Sign.FLAG ? Sign.PLACE : Sign.COUNT);
+    }
+
+    /** A count adds up. Places and speeds are shared out, which gives the middle one. */
+    public Sign together() {
+        return sign(Question.TOGETHER, measure() == Sign.COUNT ? Sign.JOIN : Sign.SPLIT);
+    }
+
+    /** The dots of the corner, or {@code usual} without any. */
+    public int dots(Question question, int usual) {
+        return answer(question) instanceof Answer.Symbol symbol && symbol.dots() > 0 ? symbol.dots() : usual;
+    }
+}

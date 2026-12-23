@@ -67,7 +67,7 @@ class ChalkFigureTest {
 
     @Test
     void everyRoundedPolygonAndStarIsRecognized() {
-        for (int corners = ChalkFigure.MIN_CORNERS; corners <= ChalkFigure.MAX_CORNERS; corners++) {
+        for (int corners : List.of(3, 4, 5, 6, 8)) {
             for (int step = 1; step <= (corners - 1) / 2; step++) {
                 for (int radius = step == 1 ? 2 : ChalkFigure.MIN_STAR_RADIUS; radius <= ChalkFigure.MAX_RADIUS; radius++) {
                     for (int turn = 0; turn < 8; turn++) {
@@ -81,6 +81,12 @@ class ChalkFigureTest {
                 }
             }
         }
+    }
+
+    @Test
+    void sevenCornersAreNoFigure() {
+        assertProblem(polygon(7, 1, 5, 0.0D, -1), Problem.UNCONSTRUCTIBLE, null);
+        assertProblem(polygon(7, 2, 5, 0.0D, -1), Problem.UNCONSTRUCTIBLE, null);
     }
 
     @Test

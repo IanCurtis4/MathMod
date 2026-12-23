@@ -3,7 +3,9 @@ package com.mathmod.assets;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.program.AnchorProgramPreset;
@@ -95,7 +97,7 @@ class AssetCoverageTest {
         for (ChalkFigure.Problem problem : ChalkFigure.Problem.values()) {
             assertBilingualKey(english, portuguese, key + problem.name().toLowerCase(Locale.ROOT));
         }
-        for (String part : Set.of("polygon", "star", "north", "south", "east", "west")) {
+        for (String part : Set.of("polygon", "star", "north", "south", "east", "west", "middle")) {
             assertBilingualKey(english, portuguese, key + part);
         }
         for (String line : Set.of("chalk_glyph.trigger_joined", "chalk_glyph.trigger_loose", "rune_anchor.trigger_refused")) {
@@ -126,6 +128,32 @@ class AssetCoverageTest {
         for (String text : Set.of("title", "title_middle", "inscribe", "choose", "how_many", "no_dots", "dots")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.sign_palette." + text);
         }
+    }
+
+    @Test
+    void everythingACircleSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        String key = "block.mathmod.rune_anchor.circle.";
+        for (CircleReading.Problem problem : CircleReading.Problem.values()) {
+            assertBilingualKey(english, portuguese, key + problem.name().toLowerCase(Locale.ROOT));
+        }
+        for (Phrase.Question question : Phrase.Question.values()) {
+            assertBilingualKey(english, portuguese, key + "asks." + question.name().toLowerCase(Locale.ROOT));
+        }
+        for (Sign sign : Sign.values()) {
+            if (sign.group() == Sign.Group.WHERE) {
+                assertBilingualKey(english, portuguese, key + "where." + sign.id());
+            }
+        }
+        for (String part : Set.of("says", "says_until", "says_between", "price", "materials", "silent", "status_signal", "executed",
+                "executed_amethyst", "executed_remainder", "missing_payment", "missing_material", "too_long", "needs_player",
+                "carry", "point", "push", "keep", "keep_plain", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
+                "who.self", "who.creatures", "who.foes", "to.self", "to.creatures", "to.foes", "of.creatures", "of.foes", "of.ore",
+                "measure.place", "measure.distance", "measure.speed", "measure.speeds", "measure.count", "measure.at_most", "measure.times")) {
+            assertBilingualKey(english, portuguese, key + part);
+        }
+        assertBilingualKey(english, portuguese, "item.mathmod.chalk.circle_reads");
     }
 
     @Test

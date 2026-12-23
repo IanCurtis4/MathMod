@@ -1,10 +1,13 @@
 package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramStorage;
@@ -22,6 +25,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -57,6 +61,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private long triggerRestUntil;
     private ProgramExecutionResult refusedTrigger;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+    /** What the drawing says, read once for each drawing. */
+    private CircleReading circle;
     /** The blocks under each chalk stroke and symbol of the drawing. */
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
 
@@ -161,21 +167,52 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         refreshSignal(level);
     }
 
+    /** What the chalk circle around this Anchor says. */
+    public CircleReading circle() {
+        if (circle == null) {
+            circle = CircleReading.of(drawing);
+        }
+        return circle;
+    }
+
+    /** True when there is something to enact: an inscribed theorem or a circle with symbols. */
+    public boolean speaks() {
+        return hasProgram() || circle().speaks();
+    }
+
     public ProgramExecutionResult execute(ServerLevel level) {
-        if (program == null) {
+        return execute(level, null);
+    }
+
+    /**
+     * Enacts the inscribed theorem or, without one, what the circle says.
+     *
+     * @param toucher who touched the Anchor or stepped on its trigger, when it is a player
+     */
+    public ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher) {
+        if (program != null) {
+            return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
+        }
+        if (!circle().speaks()) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.empty");
         }
-        Vec3 origin = Vec3.atCenterOf(worldPosition);
-        return ProgramExecutor.executeFromAnchor(program, level, origin);
+        if (!circle().found()) {
+            return AnchorCircle.refusal(circle().trouble());
+        }
+        ProgramExecutionResult result = ProgramExecutor.executeCircle(CircleProgram.of(circle()), level, worldPosition, toucher);
+        if (result.success()) {
+            AnchorCircle.glow(level, worldPosition, drawing);
+        }
+        return result;
     }
 
     /** Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last step. */
-    public boolean trigger(ServerLevel level) {
+    public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
         if (level.getGameTime() < triggerRestUntil) {
             return false;
         }
         triggerRestUntil = level.getGameTime() + TRIGGER_REST_TICKS;
-        ProgramExecutionResult result = execute(level);
+        ProgramExecutionResult result = execute(level, stepper);
         refusedTrigger = result.success() ? null : result;
         if (!result.success()) {
             level.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5D, worldPosition.getY() + 1.05D, worldPosition.getZ() + 0.5D,
@@ -204,6 +241,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
 
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
+        circle = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
                 && next.marks().stream().noneMatch(kept -> kept == chalk));
     }

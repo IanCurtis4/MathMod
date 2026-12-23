@@ -97,6 +97,12 @@ public final class AnchorFigure {
         }
     }
 
+    /** A spot of a drawing, in whole blocks from the Anchor. */
+    static Component place(Spot spot) {
+        return spot.same(Spot.CENTER) ? Component.translatable(KEY + "middle")
+                : place(new ChalkFigure.Cell((int) Math.round(spot.x()), (int) Math.round(spot.z())));
+    }
+
     private static Component place(ChalkFigure.Cell cell) {
         MutableComponent place = Component.empty();
         if (cell.x() != 0) {

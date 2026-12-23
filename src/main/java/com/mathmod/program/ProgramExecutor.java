@@ -60,6 +60,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.FluidTags;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -158,6 +159,39 @@ public final class ProgramExecutor {
                         List.of(runtime.remainderSpent), Map.of(), Map.of(), runtime.saturations());
             }
             return ProgramExecutionResult.success("block.mathmod.rune_anchor.executed", runtime.saturations());
+        } catch (ProgramExecutionException exception) {
+            return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
+        }
+    }
+
+    /**
+     * Enacts what the chalk circle around an Anchor says. The place pays, and only once it is clear that nothing is in
+     * the way of the effect.
+     *
+     * @param caster "I" on the floor: who touched the Anchor or stepped on its trigger. {@code null} for anything else
+     */
+    public static ProgramExecutionResult executeCircle(ProgramGraph graph, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        if (!ProgramStorage.validateExecutable(graph).valid()) {
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.too_long");
+        }
+        if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
+        }
+        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
+        if (forbidden.isPresent()) {
+            return forbidden.get();
+        }
+        Vec3 origin = Vec3.atCenterOf(anchorPos);
+        try {
+            new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
+            ProgramExecutionResult payment = caster != null && caster.getAbilities().instabuild
+                    ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
+                    : CirclePayment.take(level, anchorPos, CirclePayment.price(graph));
+            if (payment.success()) {
+                new Runtime(graph, level, caster, origin, anchorPos, constants, false).evaluate(graph.outputNodeId());
+            }
+            return payment;
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
@@ -1365,12 +1399,20 @@ public final class ProgramExecutor {
             throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
         }
 
-        /** Builds the effect of an Anchor before any payment, so a proof without targets or figure spends nothing. */
+        /** Builds the effect of an Anchor before any payment, so a proof that would change nothing spends nothing. */
         private void checkPlan() {
             RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
             if (output != null && output.executorKey().equals("execute_effect_plan")) {
-                effectPlanInput(nodesById.get(graph.outputNodeId()), "plan");
+                effectPlanInput(nodesById.get(graph.outputNodeId()), "plan").check(level);
             }
+        }
+
+        /** Works out everything the last step needs. Only the last step of a proof changes the world. */
+        private void checkOutput() {
+            ProgramNode output = nodesById.get(graph.outputNodeId());
+            graph.edges().stream().filter(edge -> edge.toNodeId().equals(output.id())).forEach(edge -> evaluate(edge.fromNodeId()));
+            checkPlan();
+            checkBlink();
         }
 
         /** Runs before any payment or effect; a blink is always the last step of its proof. */
@@ -1734,6 +1776,10 @@ public final class ProgramExecutor {
         }
 
         private interface EffectPlan {
+            /** Throws when it would change nothing. Asked before any payment. */
+            default void check(ServerLevel level) {
+            }
+
             void execute(ServerLevel level);
         }
 
@@ -1784,6 +1830,12 @@ public final class ProgramExecutor {
         }
 
         private record EntityHealEffectPlan(List<Entity> targets, float amount) implements EffectPlan {
+            @Override
+            public void check(ServerLevel level) {
+                requireAffected((int) targets.stream().filter(entity -> entity instanceof LivingEntity livingEntity
+                        && livingEntity.isAlive() && livingEntity.getHealth() < livingEntity.getMaxHealth()).count());
+            }
+
             @Override
             public void execute(ServerLevel level) {
                 int affected = 0;
@@ -1858,32 +1910,29 @@ public final class ProgramExecutor {
         private record DefensiveTarget(java.util.UUID entityId, java.util.UUID casterId) {
             private LivingEntity resolve(ServerLevel level) {
                 Entity entity = level.getEntity(entityId);
-                if (!(entity instanceof LivingEntity livingEntity) || !livingEntity.isAlive()) {
-                    return null;
-                }
-                if (livingEntity instanceof ServerPlayer player && !player.getUUID().equals(casterId)) {
-                    return null;
+                if (!(entity instanceof LivingEntity livingEntity) || !livingEntity.isAlive()
+                        || livingEntity instanceof ServerPlayer player && !player.getUUID().equals(casterId)) {
+                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
                 }
                 return livingEntity;
             }
         }
 
         private record CleansingEffectPlan(DefensiveTarget target) implements EffectPlan {
+            private static final List<Holder<MobEffect>> CLEANSED = List.of(MobEffects.POISON, MobEffects.WITHER, MobEffects.WEAKNESS);
+
             @Override
-            public void execute(ServerLevel level) {
-                LivingEntity livingEntity = target.resolve(level);
-                if (livingEntity == null) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
-                }
-                int removed = 0;
-                for (Holder<MobEffect> effect : List.of(MobEffects.POISON, MobEffects.WITHER, MobEffects.WEAKNESS)) {
-                    if (livingEntity.removeEffect(effect)) {
-                        removed++;
-                    }
-                }
-                if (removed == 0) {
+            public void check(ServerLevel level) {
+                if (CLEANSED.stream().noneMatch(target.resolve(level)::hasEffect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_no_effect");
                 }
+            }
+
+            @Override
+            public void execute(ServerLevel level) {
+                check(level);
+                LivingEntity livingEntity = target.resolve(level);
+                CLEANSED.forEach(livingEntity::removeEffect);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                         livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() * 0.6D, livingEntity.getZ(),
                         10, 0.25D, 0.3D, 0.25D, 0.02D);
@@ -1900,14 +1949,16 @@ public final class ProgramExecutor {
                 ParticleOptions particles
         ) implements EffectPlan {
             @Override
-            public void execute(ServerLevel level) {
-                LivingEntity livingEntity = target.resolve(level);
-                if (livingEntity == null) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
-                }
-                if (livingEntity.hasEffect(effect)) {
+            public void check(ServerLevel level) {
+                if (target.resolve(level).hasEffect(effect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_effect_active");
                 }
+            }
+
+            @Override
+            public void execute(ServerLevel level) {
+                check(level);
+                LivingEntity livingEntity = target.resolve(level);
                 livingEntity.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true));
                 level.sendParticles(particles,
                         livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() * 0.6D, livingEntity.getZ(),
@@ -1952,6 +2003,11 @@ public final class ProgramExecutor {
         }
 
         private record CompositeEffectPlan(List<EffectPlan> plans) implements EffectPlan {
+            @Override
+            public void check(ServerLevel level) {
+                plans.forEach(plan -> plan.check(level));
+            }
+
             @Override
             public void execute(ServerLevel level) {
                 for (EffectPlan plan : plans) {
