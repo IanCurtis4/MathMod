@@ -44,7 +44,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:demonstration_table",
       "title": "Mesa de demonstração",
-      "text": "Na mão, o talismã só recebe provas de Tier I. Use-o nesta mesa para inscrever as demais e ver de onde vem cada custo."
+      "text": "Na mão, o talismã só recebe provas de Tier I. Use-o nesta mesa para as de Tier II e para ver de onde vem cada custo. Os Tiers III e IV pedem um $(l:environment/altar)altar$(/l)."
     }
   ]
 }

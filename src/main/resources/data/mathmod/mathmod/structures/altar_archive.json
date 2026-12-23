@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "core": "mathmod:demonstration_table",
+  "level": 4,
+  "radius": 4,
+  "height": 5,
+  "symmetry": "quarter_turns_and_mirrors",
+  "mass": 48,
+  "blocks": {
+    "#mathmod:altar_archive": 16
+  },
+  "pedestals": {
+    "mathmod:recursive_seal": 1
+  }
+}

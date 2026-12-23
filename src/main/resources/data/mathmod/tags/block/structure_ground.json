@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:nylium",
+    "#minecraft:ice",
+    "#minecraft:snow",
+    "#minecraft:leaves",
+    "#c:gravels",
+    "#c:ores",
+    "minecraft:clay",
+    "minecraft:dirt_path",
+    "minecraft:farmland",
+    "minecraft:end_stone",
+    "minecraft:soul_sand",
+    "minecraft:soul_soil"
+  ]
+}

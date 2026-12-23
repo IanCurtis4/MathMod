@@ -9,9 +9,9 @@ Regras de origem: `docs/W0_WORLD_LAYER_DECISIONS.md`, seções 1 e 3.
 - **O que não muda:** lançar continua livre em qualquer lugar, e talismãs já inscritos seguem valendo. A mesa não dispensa estudo nem itens.
 - **Livro-Razão:** na mesa, passar o mouse em um custo mostra quais runas pedem aquilo e por quê. O medidor de runas mostra o peso de cada uma.
 - **Alcance:** a tela fecha se a mesa for quebrada ou se o jogador se afastar.
-- **Nível da mesa:** `DemonstrationTableBlock.supportedTier` devolve Tier IV por enquanto. A E6 vai calculá-lo pelos blocos ao redor.
+- **Nível da mesa:** sozinha, ela inscreve até o Tier II. Os Tiers III e IV pedem um altar em volta. Regras em `docs/E6_STRUCTURES.md`.
 
-Dos 34 teoremas, 11 são de Tier I: hop, dash, arc_leap, recoil, right_angle, planar_dash, oblique_leap, orthogonal_step, blink, ray_marker e factored_leap. Os outros 23 precisam da mesa.
+Dos 34 teoremas, 11 são de Tier I: hop, dash, arc_leap, recoil, right_angle, planar_dash, oblique_leap, orthogonal_step, blink, ray_marker e factored_leap. Os outros 23 precisam da mesa, e 8 deles também do altar.
 
 ## Pedestal de testemunho (`mathmod:witness_pedestal`)
 

@@ -44,7 +44,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:demonstration_table",
       "title": "Demonstration Table",
-      "text": "In hand, a talisman only takes Tier I proofs. Use it on this table to inscribe the others and to see where each cost comes from."
+      "text": "In hand, a talisman only takes Tier I proofs. Use it on this table for Tier II ones and to see where each cost comes from. Tiers III and IV need an $(l:environment/altar)altar$(/l)."
     }
   ]
 }

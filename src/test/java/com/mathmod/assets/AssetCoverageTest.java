@@ -21,6 +21,7 @@ import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
+import com.mathmod.structure.Symmetry;
 import org.junit.jupiter.api.Test;
 
 import javax.imageio.ImageIO;
@@ -156,6 +157,25 @@ class AssetCoverageTest {
             assertBilingualKey(english, portuguese, key + part);
         }
         assertBilingualKey(english, portuguese, "item.mathmod.chalk.circle_reads");
+    }
+
+    @Test
+    void everythingAnAltarNeedsIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (Symmetry symmetry : Symmetry.values()) {
+            if (symmetry != Symmetry.NONE) {
+                assertBilingualKey(english, portuguese, "structure.mathmod.symmetry." + symmetry.id());
+            }
+        }
+        for (String part : Set.of("reached", "next", "mass", "blocks", "pedestals", "missing", "surplus", "swap",
+                "east", "west", "north", "south", "up")) {
+            assertBilingualKey(english, portuguese, "structure.mathmod." + part);
+        }
+        for (String key : Set.of("tag.block.mathmod.altar_archive", "block.mathmod.demonstration_table.required_altar",
+                "block.mathmod.demonstration_table.altar_low", "screen.mathmod.proof_desk.inscribe.altar")) {
+            assertBilingualKey(english, portuguese, key);
+        }
     }
 
     @Test

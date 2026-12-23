@@ -26,6 +26,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
@@ -49,6 +50,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     public static final int CAST_BUTTON = 52;
     public static final int CUSTOM_ACTION_BUTTON_BASE = 100;
 
+    /** How often an open desk looks at the blocks around its table. */
+    private static final int ALTAR_READ_TICKS = 20;
+
     private final InteractionHand hand;
     /** The Demonstration Table this menu was opened at, or null when the talisman was used in hand. */
     @Nullable
@@ -59,6 +63,9 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     /** The talisman this menu may change: the captured one, then each version this menu itself saved. */
     private ItemStack mutationTarget;
     private boolean projectionValid = true;
+    /** The highest tier that can be inscribed here. At a table the server reads it from the altar and sends it. */
+    private RuneTier inscriptionTier;
+    private long altarReadAt;
     private final CustomSpellWorkspace customWorkspace = new CustomSpellWorkspace();
     private String customSpellName = "";
 
@@ -84,9 +91,20 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         this.functionalProjection = functionalProjection;
         this.capturedProjectionTarget = inventory.player.level().isClientSide ? ItemStack.EMPTY : inventory.player.getItemInHand(hand).copy();
         this.mutationTarget = capturedProjectionTarget;
+        this.inscriptionTier = table == null ? ProgramTiers.IN_HAND : DemonstrationTableBlock.BARE;
+        readAltar();
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
             @Override public int get() { return projectionStillBound(inventory.player) ? 1 : 0; }
             @Override public void set(int value) { projectionValid = value != 0; }
+        });
+        addDataSlot(new net.minecraft.world.inventory.DataSlot() {
+            @Override public int get() {
+                if (menuPlayer.level().getGameTime() - altarReadAt >= ALTAR_READ_TICKS) {
+                    readAltar();
+                }
+                return inscriptionTier.level();
+            }
+            @Override public void set(int value) { inscriptionTier = RuneTier.byLevel(value); }
         });
         loadStoredCustomWorkspace(inventory.player);
     }
@@ -101,22 +119,38 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
 
     /** The highest tier that can be inscribed from where this menu was opened. */
     public RuneTier inscriptionTier() {
-        return table == null ? ProgramTiers.IN_HAND : DemonstrationTableBlock.supportedTier(menuPlayer.level(), table);
+        return inscriptionTier;
+    }
+
+    private void readAltar() {
+        if (table != null && menuPlayer.level() instanceof ServerLevel level) {
+            altarReadAt = level.getGameTime();
+            inscriptionTier = DemonstrationTableBlock.supportedTier(level, table);
+        }
     }
 
     public boolean canInscribe(ProgramGraph graph) {
         return ProgramTiers.requiredTier(graph).level() <= inscriptionTier().level();
     }
 
-    /** Tells the player where the proof can be inscribed when this is not the place for it. */
+    /** Where a proof that cannot be inscribed here can be, or how to raise the altar of this table. */
+    public Component refusal(ProgramGraph graph) {
+        if (atTable()) {
+            return Component.translatable("block.mathmod.demonstration_table.altar_low",
+                    Component.translatable(inscriptionTier.translationKey()));
+        }
+        RuneTier required = ProgramTiers.requiredTier(graph);
+        return Component.translatable(required.level() > DemonstrationTableBlock.BARE.level()
+                ? "block.mathmod.demonstration_table.required_altar"
+                : "block.mathmod.demonstration_table.required", Component.translatable(required.translationKey()));
+    }
+
     private boolean refusedHere(Player player, ProgramGraph graph) {
+        readAltar();
         if (canInscribe(graph)) {
             return false;
         }
-        player.displayClientMessage(Component.translatable(
-                "block.mathmod.demonstration_table.required",
-                Component.translatable(ProgramTiers.requiredTier(graph).translationKey())
-        ), true);
+        player.displayClientMessage(refusal(graph), true);
         return true;
     }
 

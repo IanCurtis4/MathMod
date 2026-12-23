@@ -112,11 +112,11 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 
 ## E6 — Motor de estruturas + tiers
 
-- [ ] **E6.1** Formato declarativo de estrutura (`data/<ns>/mathmod/structures/*.json`): padrão de blocos ou tags, simetria exigida, tolerância, bloco-núcleo (Mesa ou Âncora).
-- [ ] **E6.2** Valor dos blocos derivado do **perfil físico P11** (densidade, resistência, elasticidade, resistência mágica), não de lista fixa; blocos de outros mods ganham valor automaticamente.
-- [ ] **E6.3** Validador no servidor com mensagem que aponta o bloco errado; cache invalidado por mudança de bloco na área.
-- [ ] **E6.4** **Tiers por estrutura** (estilo Blood Magic): nível da Mesa T2 (pedestais), T3 (altar simétrico), T4 (arquivo + selo). Provas T3+ só inscrevem/executam em Mesa do nível certo.
-- [ ] **E6.5** Página de multibloco no Patchouli gerada a partir do mesmo JSON, com o "fantasma" no mundo.
+- [x] **E6.1** Formato declarativo de estrutura (`data/<ns>/mathmod/structures/*.json`): padrão de blocos ou tags, simetria exigida, tolerância, bloco-núcleo (Mesa ou Âncora). Feito em 23/12/2026: a regra pede simetria, peso e blocos, não uma planta. Detalhes em `docs/E6_STRUCTURES.md`.
+- [x] **E6.2** Valor dos blocos derivado do **perfil físico P11** (densidade, resistência, elasticidade, resistência mágica), não de lista fixa; blocos de outros mods ganham valor automaticamente. Feito em 23/12/2026: vale o peso do perfil físico.
+- [x] **E6.3** Validador no servidor com mensagem que aponta o bloco errado; cache invalidado por mudança de bloco na área. Feito em 23/12/2026, sem cache: a área é lida na hora.
+- [x] **E6.4** **Tiers por estrutura** (estilo Blood Magic): nível da Mesa T2 (pedestais), T3 (altar simétrico), T4 (arquivo + selo). Provas T3+ só inscrevem/executam em Mesa do nível certo. Feito em 23/12/2026, com uma mudança: o altar livre e simétrico foi escolhido pelo autor, a Mesa sozinha fica no T2, e só inscrever pede o altar.
+- [x] **E6.5** Página de multibloco no Patchouli gerada a partir do mesmo JSON, com o "fantasma" no mundo. Feito em 23/12/2026: a página tem um exemplo por nível, conferido por GameTest.
 - [ ] **E6.6** Constantes dimensionais (E3) podem exigir variação da estrutura (ex.: no End, o mesmo altar precisa de raio menor, coerente com `range_scale`).
 - **Aceite:** uma estrutura nova é adicionada só com JSON + página Patchouli, sem Java novo.
 

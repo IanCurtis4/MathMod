@@ -56,6 +56,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/constructions", 12);
         addEntry(targets, "environment/circles", 14);
         addEntry(targets, "environment/dyed_chalk", 6);
+        addEntry(targets, "environment/altar", 6);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

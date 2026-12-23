@@ -1,0 +1,147 @@
+{
+  "name": "Altares",
+  "category": "mathmod:environment",
+  "icon": "mathmod:demonstration_table",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A Mesa de demonstração sozinha inscreve até o Tier II. Os Tiers III e IV pedem um altar em volta dela.$(br2)Não há uma planta certa. O altar é uma figura: ele vale quando, girado um quarto de volta em torno da Mesa, continua igual.$(br2)Só inscrever pede o altar. Lançar, não."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que conta",
+      "text": "$(li)Os blocos a até 4 da Mesa, na altura dela e nas quatro camadas acima.$(li)O tipo do bloco. Para onde ele aponta não importa.$(li)O peso. Pedra pesa cerca de 1, madeira pesa menos e metal pesa mais.$(br2)Não contam o chão, terra, areia, folhas, tochas e plantas, nem o que só pende do teto."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier III",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:demonstration_table",
+          "P": "minecraft:polished_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab",
+          "L": "minecraft:soul_lantern"
+        },
+        "pattern": [
+          [
+            "A     A",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "A     A"
+          ],
+          [
+            "W     W",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "W     W"
+          ],
+          [
+            "WS    W",
+            "      S",
+            "       ",
+            "       ",
+            "       ",
+            "S      ",
+            "W    SW"
+          ],
+          [
+            "PBSL  P",
+            "      B",
+            "      S",
+            "L  0  L",
+            "S      ",
+            "B      ",
+            "P  LSBP"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "Um exemplo. Qualquer altar igual nos quatro lados serve, se pesar 16."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que falta",
+      "text": "Use a Mesa com a mão vazia. Ela diz até onde inscreve, quanto o altar pesa e quais blocos estão sem par.$(br2)O bloco que falta aparece por um instante no lugar dele. O que está sobrando solta pó vermelho.$(br2)Para copiar um exemplo, clique no olho no canto do desenho e use o chão onde a Mesa vai ficar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tier IV",
+      "text": "O altar também precisa ser igual no espelho, pesar 48 e guardar:$(li)16 estantes;$(li)um Selo recursivo em um Pedestal de testemunho.$(br2)Só o pedestal conta para a simetria, não o que ele segura. Um Selo basta, mas o pedestal precisa de pares, como qualquer bloco."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier IV",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:demonstration_table",
+          "P": "minecraft:polished_deepslate",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab",
+          "L": "minecraft:soul_lantern",
+          "T": "mathmod:witness_pedestal",
+          "K": "minecraft:bookshelf",
+          "C": "minecraft:chiseled_deepslate"
+        },
+        "pattern": [
+          [
+            "  A   A  ",
+            "         ",
+            "A       A",
+            "         ",
+            "         ",
+            "         ",
+            "A       A",
+            "         ",
+            "  A   A  "
+          ],
+          [
+            "  BS SB  ",
+            "         ",
+            "B       B",
+            "S       S",
+            "         ",
+            "S       S",
+            "B       B",
+            "         ",
+            "  BS SB  "
+          ],
+          [
+            "L BK KB L",
+            "         ",
+            "B       B",
+            "K       K",
+            "         ",
+            "K       K",
+            "B       B",
+            "         ",
+            "L BK KB L"
+          ],
+          [
+            "C PK KP C",
+            "         ",
+            "P T   T P",
+            "K       K",
+            "    0    ",
+            "K       K",
+            "P T   T P",
+            "         ",
+            "C PK KP C"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "Um exemplo, com 16 estantes. O Selo vai em um dos pedestais."
+    }
+  ]
+}

@@ -33,6 +33,7 @@ import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.runes.RuneTier;
 import com.mathmod.screen.RuneProgrammerMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -55,12 +56,11 @@ import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.Predicate;
 
 /**
@@ -77,8 +77,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     private ProofDeskLayout desk = ProofDeskLayout.forViewport(512, 400, false);
     private final List<Spell> spells = new ArrayList<>();
-    /** Theorems that cannot be inscribed from here because they need a Demonstration Table. */
-    private final Set<TalismanPreset> tableOnly = new HashSet<>();
+    private final Map<TalismanPreset, RuneTier> theoremTiers = new HashMap<>();
     private Spell spell;
     private int stripOffset;
 
@@ -106,8 +105,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     /** What the held talisman and the inventory say about the current formula. */
     private record Snapshot(ProgramGraph inscribed, boolean current, ProgramCostPlan plan, Map<String, Integer> held,
-                            int remainder, boolean cisternNear, boolean prepareAgain) {
-        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of(), 0, false, false);
+                            int remainder, boolean cisternNear, boolean prepareAgain, RuneTier here) {
+        private static final Snapshot EMPTY = new Snapshot(null, false, null, Map.of(), 0, false, false, ProgramTiers.IN_HAND);
 
         private boolean prepared() {
             return current && plan != null && plan.success();
@@ -152,9 +151,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         spells.add(new Spell(Spell.Kind.NEW, null));
         ProgramPresets.talismanPresets().forEach(preset -> {
             spells.add(new Spell(Spell.Kind.THEOREM, preset));
-            if (!menu.canInscribe(preset.graph())) {
-                tableOnly.add(preset);
-            }
+            theoremTiers.put(preset, ProgramTiers.requiredTier(preset.graph()));
         });
         select(inscribed.isPresent() ? spells.get(0) : spells.get(1 + theoremIndex("mathmod:hop")));
     }
@@ -290,7 +287,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         ItemStack stack = heldStack();
         ProgramGraph inscribed = ProgramStorage.get(stack).orElse(null);
         if (graph == null) {
-            return new Snapshot(inscribed, false, null, Map.of(), 0, false, false);
+            return new Snapshot(inscribed, false, null, Map.of(), 0, false, false, menu.inscriptionTier());
         }
         // The factored theorem is stored as its lowered graph, next to its own source.
         boolean factored = spell.preset() != null && spell.preset().id().equals("mathmod:factored_leap")
@@ -305,7 +302,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 minecraft.level, minecraft.player.blockPosition(), null, cistern -> true).isPresent();
         boolean prepareAgain = current
                 && PlayerProgramCosts.canPrepareAgain(minecraft.player, graph, ProgramResources.get(stack));
-        return new Snapshot(inscribed, current, plan, held, remainder, cisternNear, prepareAgain);
+        return new Snapshot(inscribed, current, plan, held, remainder, cisternNear, prepareAgain, menu.inscriptionTier());
     }
 
     private static Map<String, Integer> neededItems(ProgramCostPlan plan) {
@@ -715,9 +712,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                     Component.translatable("knowledge.mathmod.construction.locked", studyName(study.get())), false, false);
         }
         if (!menu.canInscribe(graph)) {
-            return new Action(Component.translatable(KEY + "inscribe.table"),
-                    Component.translatable("block.mathmod.demonstration_table.required",
-                            Component.translatable(ProgramTiers.requiredTier(graph).translationKey())), false, false);
+            return new Action(Component.translatable(KEY + (menu.atTable() ? "inscribe.altar" : "inscribe.table")),
+                    menu.refusal(graph), false, false);
         }
         if (snapshot.plan() != null && snapshot.plan().missingBudget()) {
             return new Action(Component.translatable(KEY + "inscribe.too_many"),
@@ -1108,7 +1104,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 blit(graphics, theoremIcon(entry.preset()), x, y, 16, 16);
                 if (locked(entry.preset())) {
                     graphics.fill(x - 1, y - 1, x + 17, y + 17, MathGuiTheme.LOCKED_VEIL);
-                } else if (tableOnly.contains(entry.preset())) {
+                } else if (theoremTiers.get(entry.preset()).level() > menu.inscriptionTier().level()) {
                     paintMark(graphics, table(), x + 9, y + 9);
                 }
             }

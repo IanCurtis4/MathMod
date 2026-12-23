@@ -858,11 +858,10 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
             savePresetButton.setMessage(Component.translatable(previewIsInscribed
                     ? "screen.mathmod.rune_programmer.inscribed_button"
                     : "screen.mathmod.rune_programmer.inscribe"));
-            savePresetButton.setTooltip(Tooltip.create(Component.translatable(
-                    !presetUnlocked
+            savePresetButton.setTooltip(Tooltip.create(presetUnlocked && presetNeedsTable
+                    ? menu.refusal(selectedPreset.graph())
+                    : Component.translatable(!presetUnlocked
                             ? "screen.mathmod.rune_programmer.conjecture_locked_hint"
-                            : presetNeedsTable
-                            ? "screen.mathmod.rune_programmer.table_hint"
                             : inscriptionPending
                             ? "screen.mathmod.rune_programmer.inscription_pending_hint"
                             : previewIsInscribed
@@ -917,11 +916,10 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
             saveCustomButton.setMessage(Component.translatable(customMatchesStored
                     ? "screen.mathmod.rune_programmer.inscribed_button"
                     : "screen.mathmod.rune_programmer.save_custom"));
-            saveCustomButton.setTooltip(Tooltip.create(Component.translatable(
-                    !customKnowledgeAvailable
+            saveCustomButton.setTooltip(Tooltip.create(customKnowledgeAvailable && customNeedsTable
+                    ? menu.refusal(preview)
+                    : Component.translatable(!customKnowledgeAvailable
                             ? "screen.mathmod.rune_programmer.custom_locked_hint"
-                            : customNeedsTable
-                            ? "screen.mathmod.rune_programmer.table_hint"
                             : inscriptionPending
                             ? "screen.mathmod.rune_programmer.inscription_pending_hint"
                             : customMatchesStored

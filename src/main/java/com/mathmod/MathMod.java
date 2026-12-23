@@ -26,6 +26,7 @@ import com.mathmod.registry.ModPoiTypes;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.registry.ModStructures;
 import com.mathmod.registry.ModStructurePieces;
+import com.mathmod.structure.StructureRuleReloadListener;
 import com.mathmod.acquisition.MathemagicianTrades;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.runes.MathModRuneBootstrap;
@@ -79,6 +80,8 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(DimensionConstantsReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RemainderSettingsReloadListener::register);
         NeoForge.EVENT_BUS.addListener(RemainderSettingsReloadListener::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(StructureRuleReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(StructureRuleReloadListener::onServerStopped);
     }
 
     public static ResourceLocation id(String path) {

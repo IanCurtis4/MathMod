@@ -1,0 +1,147 @@
+{
+  "name": "Altars",
+  "category": "mathmod:environment",
+  "icon": "mathmod:demonstration_table",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A Demonstration Table by itself inscribes proofs up to Tier II. For Tiers III and IV it needs an altar around it.$(br2)There is no one right plan. The altar is a figure: it holds when a quarter turn around the table leaves it the same.$(br2)Only inscribing needs the altar. An inscribed talisman works anywhere."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What counts",
+      "text": "$(li)Blocks up to 4 from the table, on its own level and the four layers above.$(li)The kind of block. Which way it faces does not matter.$(li)The weight. Stone weighs about 1, wood weighs less and metal more.$(br2)The ground, dirt, sand, leaves, torches and plants do not count, and neither does what only hangs from the ceiling."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier III",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:demonstration_table",
+          "P": "minecraft:polished_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab",
+          "L": "minecraft:soul_lantern"
+        },
+        "pattern": [
+          [
+            "A     A",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "A     A"
+          ],
+          [
+            "W     W",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "W     W"
+          ],
+          [
+            "WS    W",
+            "      S",
+            "       ",
+            "       ",
+            "       ",
+            "S      ",
+            "W    SW"
+          ],
+          [
+            "PBSL  P",
+            "      B",
+            "      S",
+            "L  0  L",
+            "S      ",
+            "B      ",
+            "P  LSBP"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "One example. Any altar with four equal sides will do if it weighs 16."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is missing",
+      "text": "Use the table with an empty hand. It says how far it can inscribe, how much the altar weighs and which blocks have no match.$(br2)A missing block shows for a moment in its place. One too many gives off red dust.$(br2)To copy an example, click the eye in the corner of the drawing and use the floor where the table will stand."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tier IV",
+      "text": "The altar must also be the same in a mirror, weigh 48 and hold:$(li)16 bookshelves;$(li)a Recursive Seal on a Witness Pedestal.$(br2)Only the pedestal counts for the symmetry, not what it holds. One Seal is enough, but the pedestal needs its matches like any other block."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier IV",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:demonstration_table",
+          "P": "minecraft:polished_deepslate",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab",
+          "L": "minecraft:soul_lantern",
+          "T": "mathmod:witness_pedestal",
+          "K": "minecraft:bookshelf",
+          "C": "minecraft:chiseled_deepslate"
+        },
+        "pattern": [
+          [
+            "  A   A  ",
+            "         ",
+            "A       A",
+            "         ",
+            "         ",
+            "         ",
+            "A       A",
+            "         ",
+            "  A   A  "
+          ],
+          [
+            "  BS SB  ",
+            "         ",
+            "B       B",
+            "S       S",
+            "         ",
+            "S       S",
+            "B       B",
+            "         ",
+            "  BS SB  "
+          ],
+          [
+            "L BK KB L",
+            "         ",
+            "B       B",
+            "K       K",
+            "         ",
+            "K       K",
+            "B       B",
+            "         ",
+            "L BK KB L"
+          ],
+          [
+            "C PK KP C",
+            "         ",
+            "P T   T P",
+            "K       K",
+            "    0    ",
+            "K       K",
+            "P T   T P",
+            "         ",
+            "C PK KP C"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "One example, with 16 bookshelves. The Seal goes on one of the pedestals."
+    }
+  ]
+}

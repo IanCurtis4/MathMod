@@ -36,6 +36,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
@@ -75,6 +76,9 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
@@ -240,6 +244,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("colors")) {
             colors(minecraft);
+        }
+        if (wanted("altars")) {
+            altars(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -511,6 +518,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
+                Map.entry("environment/altar", new int[]{0, 2, 4}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
@@ -1207,6 +1215,176 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
     }
 
+    /** Altars around a table: what it asks for while they are built, and what the desk accepts there. */
+    private static void altars(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos table = STAGE.offset(0, 0, 10);
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            player.getInventory().clearContent();
+            player.serverLevel().setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        });
+        measured(minecraft, table, "bare");
+        deskAt(minecraft, table, "bare");
+
+        server(minecraft, player -> {
+            pinwheel(player.serverLevel(), table);
+            player.serverLevel().setBlockAndUpdate(table.offset(3, 3, 3), Blocks.AIR.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(table.offset(-3, 0, -2), Blocks.QUARTZ_BRICKS.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(table.offset(1, 0, 3), Blocks.OAK_PLANKS.defaultBlockState());
+        });
+        measured(minecraft, table, "odd");
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            pinwheel(player.serverLevel(), table);
+        });
+        measured(minecraft, table, "three");
+        deskAt(minecraft, table, "three");
+
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            temple(player.serverLevel(), table);
+        });
+        measured(minecraft, table, "temple");
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            archive(player.serverLevel(), table);
+        });
+        measured(minecraft, table, "four");
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(table.getX() + 8.5D, 206.0D, table.getZ() - 7.5D), 45.0F, 29.0F);
+        shot("altars-four-corner");
+        run(5, () -> minecraft.options.hideGui = false);
+        // The first drawing of the manual, projected on the floor through the eye on its page.
+        server(minecraft, player -> meadow(player.serverLevel()));
+        pressEye(minecraft);
+        stand(minecraft, new Vec3(table.getX() + 0.5D, 207.0D, table.getZ() - 9.5D), 0.0F, 36.0F);
+        run(20, () -> minecraft.gameMode.useItemOn(minecraft.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(table.below()).relative(Direction.UP, 0.5D), Direction.UP, table.below(), false)));
+        shot("altars-projected");
+        pressEye(minecraft);
+    }
+
+    private static void pressEye(Minecraft minecraft) {
+        server(minecraft, player -> player.getServer().getCommands().performPrefixedCommand(
+                player.createCommandSourceStack().withPermission(2),
+                "open-patchouli-book " + player.getGameProfile().getName() + " mathmod:field_manual mathmod:environment/altar 2"));
+        STEPS.add(() -> minecraft.screen != null
+                && minecraft.screen.getClass().getName().contains("patchouli") && waited > 15);
+        run(5, () -> minecraft.screen.children().stream()
+                .filter(child -> child.getClass().getName().endsWith("BookEye"))
+                .findFirst().ifPresent(eye -> ((Button) eye).onPress()));
+        close(minecraft);
+    }
+
+    /** Uses the table with an empty hand, from above, at both window sizes. */
+    private static void measured(Minecraft minecraft, BlockPos table, String name) {
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(table.getX() + 0.5D, 207.0D, table.getZ() - 9.5D), 0.0F, 36.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                player.inventoryMenu.broadcastChanges();
+            });
+            use(minecraft, table);
+            shot("altars-" + name + "-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A Tier III theorem at this table, with the pointer on what the desk says about inscribing it. */
+    private static void deskAt(Minecraft minecraft, BlockPos table, String name) {
+        stand(minecraft, new Vec3(table.getX() + 0.5D, 200.0D, table.getZ() - 1.5D), 0.0F, 30.0F);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            server(minecraft, player -> {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+                player.inventoryMenu.broadcastChanges();
+                ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND, table);
+            });
+            STEPS.add(() -> minecraft.screen instanceof ProofDeskScreen && waited > 12);
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:resistance_lemma"));
+            hoverDesk(minecraft, 45, -14);
+            shot("altars-desk-" + name + "-" + size[0]);
+            hoverDesk(minecraft, 14, 13);
+            shot("altars-desk-" + name + "-hint-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static void meadow(ServerLevel level) {
+        level.setDayTime(3_000L);
+        for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-10, 0, 0), STAGE.offset(10, 6, 20))) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-14, -1, -2), STAGE.offset(14, -1, 24))) {
+            level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+        }
+        // Lanterns drop as items when what carries them goes first.
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(STAGE).inflate(30.0D)).forEach(ItemEntity::discard);
+    }
+
+    /** The same block on the four sides, each turned with its side. */
+    private static void turned(ServerLevel level, BlockPos table, int x, int y, int z, BlockState state) {
+        for (Rotation rotation : Rotation.values()) {
+            level.setBlockAndUpdate(table.offset(new BlockPos(x, y, z).rotate(rotation)), state.rotate(rotation));
+        }
+    }
+
+    /** The four sides and their mirror image. */
+    private static void mirrored(ServerLevel level, BlockPos table, int x, int y, int z, BlockState state) {
+        turned(level, table, x, y, z, state);
+        turned(level, table, x, y, -z, state.mirror(Mirror.LEFT_RIGHT));
+    }
+
+    /** The first altar of the manual: the same after a quarter turn, but not in a mirror. */
+    private static void pinwheel(ServerLevel level, BlockPos table) {
+        level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        turned(level, table, 3, 0, 3, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        turned(level, table, 3, 1, 3, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+        turned(level, table, 3, 2, 3, Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+        turned(level, table, 3, 3, 3, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        turned(level, table, 3, 0, 2, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        turned(level, table, 3, 1, 2, Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        turned(level, table, 3, 0, 1, Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        turned(level, table, 3, 0, 0, Blocks.SOUL_LANTERN.defaultBlockState());
+    }
+
+    /** Another altar of the third level, in other blocks. It is the same in a mirror, but has no archive. */
+    private static void temple(ServerLevel level, BlockPos table) {
+        level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        for (int y = 0; y < 3; y++) {
+            mirrored(level, table, 3, y, 1, Blocks.QUARTZ_PILLAR.defaultBlockState());
+        }
+        mirrored(level, table, 3, 3, 1, Blocks.CHISELED_QUARTZ_BLOCK.defaultBlockState());
+        turned(level, table, 3, 3, 0, Blocks.SMOOTH_QUARTZ.defaultBlockState());
+        turned(level, table, 3, 0, 3, Blocks.WAXED_OXIDIZED_CUT_COPPER.defaultBlockState());
+        turned(level, table, 3, 1, 3, Blocks.LANTERN.defaultBlockState());
+        mirrored(level, table, 3, 0, 2, Blocks.WAXED_OXIDIZED_CUT_COPPER_SLAB.defaultBlockState());
+    }
+
+    /** The second altar of the manual: bookshelves around four pedestals, one of them with the seal. */
+    private static void archive(ServerLevel level, BlockPos table) {
+        level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        turned(level, table, 2, 0, 2, ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+        ((WitnessPedestalBlockEntity) level.getBlockEntity(table.offset(2, 0, 2))).setItem(new ItemStack(ModItems.RECURSIVE_SEAL.get()));
+        for (int y = 0; y < 2; y++) {
+            mirrored(level, table, 4, y, 1, Blocks.BOOKSHELF.defaultBlockState());
+        }
+        mirrored(level, table, 4, 2, 1, Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        mirrored(level, table, 4, 0, 2, Blocks.POLISHED_DEEPSLATE.defaultBlockState());
+        for (int y = 1; y < 3; y++) {
+            mirrored(level, table, 4, y, 2, Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        }
+        mirrored(level, table, 4, 3, 2, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        turned(level, table, 4, 0, 4, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        turned(level, table, 4, 1, 4, Blocks.SOUL_LANTERN.defaultBlockState());
+    }
+
     private static ChalkDrawing dyed(ChalkDrawing drawing, int corners, double radius, double degrees, ChalkColor color) {
         return drawing.figure(new Shape(corners, 1), Spot.CENTER, corner(corners, radius, degrees, 0), false, color).drawing();
     }
@@ -1384,6 +1562,11 @@ public final class VisualCheckHarness {
             moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * 7, screen.getGuiTop() + 151);
         });
         shot("items-tooltip-press");
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * 5, screen.getGuiTop() + 151);
+        });
+        shot("items-tooltip-table");
         close(minecraft);
         server(minecraft, player -> {
             player.getInventory().clearContent();
@@ -1685,7 +1868,7 @@ public final class VisualCheckHarness {
         if (waited == 1) {
             if (!name.contains("tooltip") && !name.startsWith("desk-table-") && !name.startsWith("desk-pedestal-")
                     && !name.startsWith("desk-remainder-") && !name.startsWith("desk-press-")
-                    && !name.startsWith("desk-in-hand-")) {
+                    && !name.startsWith("desk-in-hand-") && !name.startsWith("altars-desk-")) {
                 moveCursor(Minecraft.getInstance(), 1.0D, 1.0D);
             }
             return false;
