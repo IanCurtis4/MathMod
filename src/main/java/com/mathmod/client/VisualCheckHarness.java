@@ -11,6 +11,7 @@ import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
@@ -61,6 +62,7 @@ import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
@@ -235,6 +237,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("readings")) {
             readings(minecraft);
+        }
+        if (wanted("colors")) {
+            colors(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -509,6 +514,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -1090,11 +1096,7 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
         stand(minecraft, new Vec3(sweep.getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
         server(minecraft, player -> {
-            for (int[] spot : new int[][]{{-2, 1}, {1, -2}, {2, 2}}) {
-                var pig = EntityType.PIG.create(player.serverLevel());
-                pig.moveTo(sweep.getX() + spot[0] + 0.5D, sweep.getY(), sweep.getZ() + spot[1] + 0.5D);
-                player.serverLevel().addFreshEntity(pig);
-            }
+            pigs(player.serverLevel(), sweep);
             offering(player.serverLevel(), sweep, 8);
         });
         shot("readings-swept-before");
@@ -1110,9 +1112,112 @@ public final class VisualCheckHarness {
         server(minecraft, player -> player.removeAllEffects());
     }
 
+    /** Three pigs near the Anchor, and no others. */
+    private static void pigs(ServerLevel level, BlockPos anchor) {
+        level.getEntities(EntityType.PIG, new AABB(anchor).inflate(16.0D), pig -> true).forEach(pig -> pig.discard());
+        for (int[] spot : new int[][]{{-2, 1}, {1, -2}, {2, 2}}) {
+            var pig = EntityType.PIG.create(level);
+            pig.moveTo(anchor.getX() + spot[0] + 0.5D, anchor.getY(), anchor.getZ() + spot[1] + 0.5D);
+            level.addFreshEntity(pig);
+        }
+    }
+
+    /** Circles in dyed chalk, the ruler with that chalk in the other hand, and a circle that takes feathers. */
+    private static void colors(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos sweep = STAGE.offset(0, 0, 10);
+        BlockPos mantle = STAGE.offset(16, 0, 10);
+        BlockPos fresh = STAGE.offset(-16, 0, 10);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            drawn(level, sweep, dyed(sweepCircle(), 3, 4.0D, 0.0D, ChalkColor.ENERGY));
+            drawn(level, mantle, dyed(dyed(mantleCircle(), 4, 5.0D, 0.0D, ChalkColor.ENERGY), 4, 5.0D, 45.0D, ChalkColor.INFORMATION));
+            drawn(level, fresh, ring(4.0D));
+            player.getInventory().clearContent();
+        });
+        resize(minecraft, SIZES[0]);
+        for (var circle : Map.of("sweep", sweep, "mantle", mantle).entrySet()) {
+            stand(minecraft, new Vec3(circle.getValue().getX() + 0.5D, 210.0D, 5.5D), 0.0F, 66.0F);
+            shot("colors-above-" + circle.getKey());
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            for (var circle : Map.of("sweep", sweep, "mantle", mantle).entrySet()) {
+                stand(minecraft, new Vec3(circle.getValue().getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
+                inspect(minecraft, circle.getValue());
+                shot("colors-inspected-" + circle.getKey() + "-" + size[0]);
+            }
+        }
+        resize(minecraft, SIZES[0]);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, new Vec3(sweep.getX() + 0.5D, 204.0D, 0.5D), 0.0F, 38.0F);
+        server(minecraft, player -> {
+            pigs(player.serverLevel(), sweep);
+            drop(player.serverLevel(), sweep, Items.FEATHER, 16);
+            offering(player.serverLevel(), sweep, 8);
+        });
+        use(minecraft, sweep);
+        shot("colors-paid");
+
+        Spot north = new Spot(0.0D, -4.0D);
+        Spot east = new Spot(4.0D, 0.0D);
+        server(minecraft, player -> player.setItemInHand(InteractionHand.OFF_HAND,
+                new ItemStack(ModItems.DYED_CHALK.get(ChalkColor.VITALITY).get(), 32)));
+        aim(minecraft, fresh, new Spot(6.0D, 2.0D), east, laid(ModItems.RULER.get(), fresh, north));
+        shot("colors-ruler-before");
+        useInstrument(minecraft, fresh, east);
+        shot("colors-ruler");
+        server(minecraft, player -> {
+            int slot = 0;
+            for (ChalkColor color : ChalkColor.DYED) {
+                Spot from = Spot.CENTER.at(1.5D, Math.PI / 4.0D * slot);
+                drawn(player.serverLevel(), fresh, ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(fresh)).drawing()
+                        .line(from, Spot.CENTER.at(7.0D, Math.PI / 4.0D * slot), false, color).drawing());
+                slot++;
+            }
+        });
+        stand(minecraft, new Vec3(fresh.getX() + 0.5D, 210.0D, 5.5D), 0.0F, 66.0F);
+        shot("colors-all");
+        aim(minecraft, fresh, new Spot(-2.0D, -6.0D), new Spot(-2.0D, -4.5D), new ItemStack(ModItems.DYED_CHALK.get(ChalkColor.SPACE).get(), 32));
+        useInstrument(minecraft, fresh, new Spot(-2.0D, -5.5D));
+        shot("colors-by-hand");
+
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            int slot = 0;
+            player.getInventory().setItem(slot++, new ItemStack(ModItems.RULER.get()));
+            for (var chalk : ModItems.DYED_CHALK.values()) {
+                player.getInventory().setItem(slot++, new ItemStack(chalk.get(), 8));
+            }
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            for (int slot = 0; slot < 2; slot++) {
+                int hovered = slot;
+                run(6, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * hovered, screen.getGuiTop() + 151);
+                });
+                shot("colors-tooltip-" + (slot == 0 ? "ruler-" : "chalk-") + size[0]);
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static ChalkDrawing dyed(ChalkDrawing drawing, int corners, double radius, double degrees, ChalkColor color) {
+        return drawing.figure(new Shape(corners, 1), Spot.CENTER, corner(corners, radius, degrees, 0), false, color).drawing();
+    }
+
     private static void offering(ServerLevel level, BlockPos anchor, int amethyst) {
+        drop(level, anchor, Items.AMETHYST_SHARD, amethyst);
+    }
+
+    private static void drop(ServerLevel level, BlockPos anchor, Item item, int count) {
         level.addFreshEntity(new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D,
-                new ItemStack(Items.AMETHYST_SHARD, amethyst), 0.0D, 0.0D, 0.0D));
+                new ItemStack(item, count), 0.0D, 0.0D, 0.0D));
     }
 
     /** Throws the creatures inside it one sixth of a turn away from north. */

@@ -256,13 +256,59 @@ Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema**
 - **Custo:** o mesmo giz que a régua gastaria. A figura sai inteira ou não sai: se um lado não cabe, falta chão ou falta giz, nada é gasto. Um lado que já existe não é cobrado de novo.
 - **Agachado:** saem só guias, sem giz.
 
-## O que falta na E5
+## Oitava parte: giz colorido (E5.2)
 
-- Giz tingido por grandeza (E5.2).
-- A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
+Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os materiais da grandeza dela no lugar da ametista. O efeito e o preço não mudam.
+
+### Fazer
+
+- São oito gizes, um para cada grandeza, na cor do testemunho preparado dela. Oito gizes rúnicos e um corante fazem oito.
+
+| Corante | Grandeza | Corante | Grandeza |
+|---|---|---|---|
+| Amarelo | Energia | Azul | Informação |
+| Cinza-claro | Inércia | Ciano | Precisão |
+| Roxo | Espaço | Verde | Estabilidade |
+| Laranja | Duração | Vermelho | Vitalidade |
+
+- O giz rúnico, branco, continua como estava. Só ele traça linhas de bloco em bloco e inscreve teoremas.
+
+### Traçar
+
+- A régua e o compasso usam a cor do **giz que está na outra mão**, e gastam esse giz. Sem giz na mão, usam o branco do inventário.
+- Traçar por cima troca a cor, só no pedaço coberto. O que já tem aquela cor não é cobrado de novo. Guias não têm cor.
+- O anel de um símbolo tem a cor da linha embaixo dele. Qualquer giz põe símbolos.
+
+### Ler
+
+- Uma figura tem cor quando **todos os lados dela** são dessa cor. Basta um lado de outra cor para ela valer como branca. Uma linha entre dois símbolos segue a mesma regra.
+- Uma figura menor, no canto de "quanto", soma a cor dela à da figura de fora.
+- Círculos e molduras podem ter cor, mas não pagam nada: só paga quem fala.
+
+### Pagar
+
+- Cada figura colorida libera os pontos da sua grandeza que **ela sozinha** pede, e nunca mais do que o círculo inteiro pede. O que duas figuras pedem juntas é pedido uma vez só.
+- Vale o que está jogado a até 2,5 blocos e que uma magia gastaria, testemunhos preparados incluídos. Cada unidade vale o mesmo que na preparação de um talismã. Catalisadores não pagam. A ametista paga sempre como ametista.
+- Os materiais são gastos primeiro, os que valem mais antes. O resto sai da ametista ou da Cisterna.
+- Nada é gasto à toa. Um material que vale mais do que falta fica no chão, e também fica o que não pouparia nenhuma ametista. Por isso a cor nunca encarece uma magia.
+- Um item que serve a duas cores do círculo conta para uma só, e fica por último.
+
+| Varredura com 7 pontos (21 pontos, 12 de energia) | Gasta |
+|---|---|
+| Triângulo branco | 6 ametistas, ou 21 de Resto |
+| Triângulo na cor da energia | 9 penas e 3 ametistas, ou 12 penas e 9 de Resto |
+| O mesmo, com elixir mercurial | 3 elixires e 3 ametistas |
+
+### Conferir
+
+Inspecionar a Âncora diz as grandezas que um círculo branco pede. Com cor, diz quanto cada giz aceita e quanto vale cada material, ou avisa que a figura não pede aquela grandeza.
+
+### Outras dimensões
+
+Não há giz aquático, porque as cores são grandezas. Quem segue as regras de cada dimensão é o círculo: onde ela proíbe um aspecto da magia, a Âncora diz qual e nada é gasto. É a mesma regra dos talismãs. Hoje nenhum símbolo é aquático, então nenhum círculo é proibido no Nether.
 
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
 - GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `InstrumentGameTests` e `CircleGameTests`.
-- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs` e `readings` de `docs/UI_PREVIEWS.md`.
+- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

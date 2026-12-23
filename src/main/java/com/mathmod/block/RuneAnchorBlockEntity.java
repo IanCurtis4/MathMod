@@ -7,7 +7,6 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.AnchorProgramPreset;
-import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramStorage;
@@ -199,7 +198,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (!circle().found()) {
             return AnchorCircle.refusal(circle().trouble());
         }
-        ProgramExecutionResult result = ProgramExecutor.executeCircle(CircleProgram.of(circle()), level, worldPosition, toucher);
+        ProgramExecutionResult result = ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher);
         if (result.success()) {
             AnchorCircle.glow(level, worldPosition, drawing);
         }

@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
@@ -43,6 +44,7 @@ public final class AnchorDrawing {
     private static final String LINE_TAG = "line";
     private static final String CIRCLE_TAG = "circle";
     private static final String GUIDE_TAG = "guide";
+    private static final String COLOR_TAG = "color";
     private static final String SIGN_TAG = "sign";
     private static final String SPOT_TAG = "spot";
     private static final String DOTS_TAG = "dots";
@@ -170,6 +172,9 @@ public final class AnchorDrawing {
             if (stroke.guide()) {
                 tag.putBoolean(GUIDE_TAG, true);
             }
+            if (stroke.color() != ChalkColor.WHITE) {
+                tag.putString(COLOR_TAG, stroke.color().id());
+            }
             chalk.add(tag);
         }
         for (Mark mark : drawing.marks()) {
@@ -188,13 +193,14 @@ public final class AnchorDrawing {
         for (int i = 0; i < Math.min(chalk.size(), ChalkDrawing.MAX_STROKES + ChalkDrawing.MAX_MARKS); i++) {
             CompoundTag tag = chalk.getCompound(i);
             boolean guide = tag.getBoolean(GUIDE_TAG);
+            ChalkColor color = ChalkColor.fromId(tag.getString(COLOR_TAG)).orElse(ChalkColor.WHITE);
             ListTag line = tag.getList(LINE_TAG, Tag.TAG_DOUBLE);
             ListTag circle = tag.getList(CIRCLE_TAG, Tag.TAG_DOUBLE);
             ListTag spot = tag.getList(SPOT_TAG, Tag.TAG_DOUBLE);
             if (line.size() == 4) {
-                loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide));
+                loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide, color));
             } else if (circle.size() == 3) {
-                loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide));
+                loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide, color));
             } else if (spot.size() == 2) {
                 Sign.fromId(tag.getString(SIGN_TAG)).ifPresent(sign ->
                         marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG))));

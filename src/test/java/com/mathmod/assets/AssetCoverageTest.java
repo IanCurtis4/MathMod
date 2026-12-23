@@ -2,6 +2,7 @@ package com.mathmod.assets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnFigures;
@@ -148,12 +149,37 @@ class AssetCoverageTest {
         }
         for (String part : Set.of("says", "says_until", "says_between", "price", "materials", "silent", "status_signal", "executed",
                 "executed_amethyst", "executed_remainder", "missing_payment", "missing_material", "too_long", "needs_player",
+                "quantities", "dyed", "not_asked_quantity", "executed_dyed", "executed_dyed_amethyst", "executed_dyed_remainder",
                 "carry", "point", "push", "keep", "keep_plain", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
                 "who.self", "who.creatures", "who.foes", "to.self", "to.creatures", "to.foes", "of.creatures", "of.foes", "of.ore",
                 "measure.place", "measure.distance", "measure.speed", "measure.speeds", "measure.count", "measure.at_most", "measure.times")) {
             assertBilingualKey(english, portuguese, key + part);
         }
         assertBilingualKey(english, portuguese, "item.mathmod.chalk.circle_reads");
+    }
+
+    @Test
+    void everyQuantityHasAChalk() throws IOException {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        assertEquals(ProgramQuantities.canonicalIds(), ChalkColor.DYED.stream().map(ChalkColor::id).toList());
+        Set<String> dyes = new LinkedHashSet<>();
+        for (ChalkColor color : ChalkColor.DYED) {
+            String chalk = color.id() + "_chalk";
+            assertTexture16("textures/item/" + chalk + ".png");
+            assertModelDoesNotUseMinecraftTexture("models/item/" + chalk + ".json");
+            assertBilingualKey(english, portuguese, "item.mathmod." + chalk);
+            JsonObject recipe = JsonParser.parseString(
+                    Files.readString(Path.of("src/main/resources/data/mathmod/recipe/" + chalk + ".json"))).getAsJsonObject();
+            assertEquals(9, recipe.getAsJsonArray("ingredients").size());
+            assertEquals("mathmod:" + chalk, recipe.getAsJsonObject("result").get("id").getAsString());
+            assertEquals(8, recipe.getAsJsonObject("result").get("count").getAsInt());
+            dyes.add(recipe.getAsJsonArray("ingredients").get(8).getAsJsonObject().get("tag").getAsString());
+        }
+        assertEquals(8, dyes.size(), "each colour needs a dye of its own");
+        for (String text : Set.of("tooltip.quantity", "tooltip.dyed", "tooltip.action.instrument", "tooltip.action.erase_drawn", "only_white", "dyed_by_hand")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.chalk." + text);
+        }
     }
 
     @Test
@@ -167,7 +193,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod." + instrument + line);
             }
         }
-        for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "tooltip.change",
+        for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "tooltip.change", "tooltip.color",
                 "traces", "laid_shape", "learned", "nothing_learned", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
                 "laid_ruler", "laid_compass", "laid_set_square", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
             assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);

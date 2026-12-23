@@ -2,20 +2,30 @@ package com.mathmod.drawing;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * What a ruler or a compass draws. A guide is the light line of a construction: it only gives crossings, so a straight
- * guide runs on past both of its ends.
+ * guide runs on past both of its ends. A guide leaves no chalk, so it is always white.
  */
 public sealed interface Stroke {
     boolean guide();
+
+    ChalkColor color();
 
     /** Blocks of chalk line. */
     double length();
 
     double distanceTo(Spot spot);
 
-    record Line(Spot from, Spot to, boolean guide) implements Stroke {
+    /** True when drawing the other stroke over this one, with the same chalk, would change nothing. */
+    boolean covers(Stroke other);
+
+    record Line(Spot from, Spot to, boolean guide, ChalkColor color) implements Stroke {
+        public Line(Spot from, Spot to, boolean guide) {
+            this(from, to, guide, ChalkColor.WHITE);
+        }
+
         @Override
         public double length() {
             return from.distanceTo(to);
@@ -47,9 +57,35 @@ public sealed interface Stroke {
         boolean aligned(Line other) {
             return foot(other.from).same(other.from) && foot(other.to).same(other.to);
         }
+
+        @Override
+        public boolean covers(Stroke other) {
+            return other instanceof Line line && line.guide == guide && line.color == color && aligned(line)
+                    && holds(share(line.from)) && holds(share(line.to));
+        }
+
+        /** What is left of this line when chalk of another colour goes over it. Pieces too short to be drawn go too. */
+        List<Line> without(Line other) {
+            if (!aligned(other)) {
+                return List.of(this);
+            }
+            double one = share(other.from);
+            double two = share(other.to);
+            double start = Math.max(0.0D, Math.min(one, two));
+            double end = Math.min(1.0D, Math.max(one, two));
+            if (end - start < Spot.SAME / length()) {
+                return List.of(this);
+            }
+            return Stream.of(new Line(from, from.toward(to, start), guide, color), new Line(from.toward(to, end), to, guide, color))
+                    .filter(left -> left.length() >= ChalkDrawing.MIN_SIZE).toList();
+        }
     }
 
-    record Circle(Spot center, double radius, boolean guide) implements Stroke {
+    record Circle(Spot center, double radius, boolean guide, ChalkColor color) implements Stroke {
+        public Circle(Spot center, double radius, boolean guide) {
+            this(center, radius, guide, ChalkColor.WHITE);
+        }
+
         @Override
         public double length() {
             return Math.PI * 2.0D * radius;
@@ -58,6 +94,16 @@ public sealed interface Stroke {
         @Override
         public double distanceTo(Spot spot) {
             return Math.abs(spot.distanceTo(center) - radius);
+        }
+
+        /** True for the same circle, whatever drew it. */
+        boolean same(Circle other) {
+            return center.same(other.center) && Math.abs(radius - other.radius) < Spot.SAME;
+        }
+
+        @Override
+        public boolean covers(Stroke other) {
+            return other instanceof Circle circle && circle.guide == guide && circle.color == color && same(circle);
         }
     }
 

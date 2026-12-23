@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
 import com.mathmod.item.FieldManuscriptItem;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -30,8 +32,11 @@ public final class ModItems {
 
     public static final DeferredItem<ChalkItem> CHALK = ITEMS.register(
             "chalk",
-            () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), new Item.Properties())
+            () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), ChalkColor.WHITE, new Item.Properties())
     );
+
+    /** Chalk in the colour of each quantity, in presentation order. */
+    public static final Map<ChalkColor, DeferredItem<ChalkItem>> DYED_CHALK = dyedChalk();
 
     public static final DeferredItem<InstrumentItem> RULER = instrument("ruler", InstrumentItem.Kind.RULER);
     public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
@@ -96,6 +101,13 @@ public final class ModItems {
     public static final Map<String, DeferredItem<PreparedWitnessItem>> PREPARED_WITNESSES = preparedWitnesses();
 
     private ModItems() {
+    }
+
+    private static Map<ChalkColor, DeferredItem<ChalkItem>> dyedChalk() {
+        Map<ChalkColor, DeferredItem<ChalkItem>> chalk = new EnumMap<>(ChalkColor.class);
+        ChalkColor.DYED.forEach(color -> chalk.put(color, ITEMS.register(
+                color.id() + "_chalk", () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), color, new Item.Properties()))));
+        return Collections.unmodifiableMap(chalk);
     }
 
     private static Map<String, DeferredItem<PreparedWitnessItem>> preparedWitnesses() {

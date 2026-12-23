@@ -1,0 +1,41 @@
+{
+  "name": "Giz colorido",
+  "category": "mathmod:environment",
+  "icon": "mathmod:energy_chalk",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Cada cor de giz é uma grandeza. Uma figura toda em uma cor aceita os materiais dessa grandeza no lugar de ametista ou de Resto.$(br2)O efeito não muda, e o preço é o mesmo. O giz branco continua aceitando só ametista e Resto."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_dyed.png"
+      ],
+      "title": "Na cor da energia",
+      "border": true,
+      "text": "Aqui, nove penas valem três das seis ametistas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As cores",
+      "text": "$(li)Amarelo: energia.$(li)Cinza-claro: inércia.$(li)Roxo: espaço.$(li)Laranja: duração.$(li)Azul: informação.$(li)Ciano: precisão.$(li)Verde: estabilidade.$(li)Vermelho: vitalidade.$(br2)Agache e use a Âncora com a mão vazia: ela diz o que o círculo pede e quanto vale cada material."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:energy_chalk",
+      "recipe2": "mathmod:space_chalk"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Traçar em cor",
+      "text": "Segure o giz colorido na outra mão, e a régua ou o compasso traça nessa cor. Sem ele, o traço sai branco.$(br2)Traçar por cima troca a cor. Um lado de outra cor basta para a figura voltar a valer como branca.$(br2)Uma linha entre dois símbolos também tem cor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pagar em cor",
+      "text": "Jogue os materiais perto da Âncora, como a ametista. Eles são gastos primeiro, e só até o que a figura pede daquela grandeza. O que faltar sai da ametista ou da Cisterna.$(br2)Os testemunhos preparados na Prensa também servem. Cada um vale um ponto."
+    }
+  ]
+}

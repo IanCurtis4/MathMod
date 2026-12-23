@@ -3,16 +3,17 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.registry.ModDataComponents;
-import com.mathmod.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -45,7 +46,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
     /** Above the chalk around it, and above the Anchor. */
     private static final float SIGN_HEIGHT = 0.004F;
-    private static final int CHALK = 0xFFFFFF;
+    private static final int AS_IT_IS = 0xFFFFFF;
     private static final int EMPTY_DOT = 0x55525A;
     /** Under the symbol in the middle, which would not be told from the face of the Anchor. */
     private static final int PLATE = 0x1C2028;
@@ -84,7 +85,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
         ItemStack instrument = held(player);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
-        boolean guides = close && (!instrument.isEmpty() || player.isHolding(ModItems.CHALK.get()) && player.isSecondaryUseActive());
+        boolean guides = close && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
         if (anchor.drawing().isEmpty() && !guides) {
             baked.remove(anchor);
             return;
@@ -104,7 +105,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
                     buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture))), light).sign(mark));
         }
         Floor floor = new Floor(level, anchor.getBlockPos(), pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
-        shown.chalk().forEach(run -> floor.run(run, CHALK));
+        shown.chalk().forEach(run -> floor.run(run, run.color().rgb()));
         shown.drawing().marks().forEach(floor::dots);
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
@@ -116,7 +117,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
                 AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor())
                         .filter(click -> click.anchor() == anchor)
                         .ifPresent(click -> hints(floor, now, player, instrument, laid, click.pointer()));
-            } else if (player.isHolding(ModItems.CHALK.get()) && !player.isSecondaryUseActive()) {
+            } else if (!ChalkItem.held(player).isEmpty() && !player.isSecondaryUseActive()) {
                 AnchorDrawing.click(level, hit, null)
                         .filter(click -> click.anchor() == anchor)
                         .flatMap(click -> ChalkDrawing.nearest(now.markSpots(), click.pointer(), AnchorDrawing.SNAP))
@@ -159,7 +160,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         if (preview == null || !preview.strokes().equals(strokes)) {
             preview = new Preview(List.copyOf(strokes), strokes.getFirst().guide() ? DrawnPixels.guides(strokes) : DrawnPixels.chalk(strokes));
         }
-        preview.runs().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+        preview.runs().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1,
+                run.color() == ChalkColor.WHITE ? MathSemanticColors.GOLD : run.color().rgb(), 0.01F));
     }
 
     private static ItemStack held(LocalPlayer player) {
@@ -196,7 +198,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             int width = mark.sign().width() * mark.sign().floorScale();
             int height = mark.sign().height() * mark.sign().floorScale();
             quad(DrawnPixels.center(mark.spot().x()) - width / 2, DrawnPixels.center(mark.spot().z()) - height / 2,
-                    width, height, 0.0F, 0.0F, 1.0F, 1.0F, CHALK, light(mark), above(mark) + SIGN_HEIGHT);
+                    width, height, 0.0F, 0.0F, 1.0F, 1.0F, AS_IT_IS, light(mark), above(mark) + SIGN_HEIGHT);
         }
 
         private void dots(Mark mark) {

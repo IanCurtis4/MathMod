@@ -111,21 +111,21 @@ class ChalkDrawingTest {
         for (Shape shape : Shape.ALL) {
             assertEquals(shape, Shape.fromId(shape.id()).orElseThrow());
             drawing = ChalkDrawing.EMPTY;
-            accept(drawing.figure(shape, Spot.CENTER, EAST, false));
+            accept(drawing.figure(shape, Spot.CENTER, EAST, false, ChalkColor.WHITE));
             assertEquals(shape.corners(), drawing.strokes().size());
             List<DrawnFigures.Figure> found = DrawnFigures.figures(drawing, Spot.CENTER);
             assertEquals(1, found.size(), shape + ": " + found);
             assertEquals(shape, new Shape(found.getFirst().corners(), found.getFirst().step()));
-            assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.figure(shape, Spot.CENTER, EAST, false).problem());
+            assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.figure(shape, Spot.CENTER, EAST, false, ChalkColor.WHITE).problem());
         }
         assertEquals(11, Shape.ALL.size());
 
         drawing = ChalkDrawing.EMPTY;
         line(NORTH, EAST, false);
         ChalkDrawing before = drawing;
-        accept(drawing.figure(new Shape(4, 1), Spot.CENTER, NORTH, false));
+        accept(drawing.figure(new Shape(4, 1), Spot.CENTER, NORTH, false, ChalkColor.WHITE));
         assertEquals(3, before.added(drawing).size(), "a side that is there is not drawn again");
-        ChalkDrawing.Drawn far = drawing.figure(new Shape(3, 1), new Spot(6.0D, 0.0D), NORTH, false);
+        ChalkDrawing.Drawn far = drawing.figure(new Shape(3, 1), new Spot(6.0D, 0.0D), NORTH, false, ChalkColor.WHITE);
         assertEquals(ChalkDrawing.Problem.TOO_FAR, far.problem());
         assertEquals(drawing, far.drawing(), "a figure is drawn whole or not at all");
     }
@@ -147,7 +147,7 @@ class ChalkDrawingTest {
         // Around the middle of another circle too.
         circle(EAST, new Spot(3.0D, 0.0D), false);
         ChalkDrawing without = drawing;
-        accept(drawing.figure(new Shape(3, 1), EAST, new Spot(3.0D, 0.0D), false));
+        accept(drawing.figure(new Shape(3, 1), EAST, new Spot(3.0D, 0.0D), false, ChalkColor.WHITE));
         assertEquals(List.of(new Shape(3, 1)), DrawnFigures.closed(without, drawing));
     }
 
@@ -166,6 +166,53 @@ class ChalkDrawingTest {
         }
         assertEquals(ChalkDrawing.Problem.TOO_MANY, drawing.line(NORTH, EAST, false).problem());
         assertTrue(drawing.withoutGuides().isEmpty());
+    }
+
+    @Test
+    void anotherColourTakesThePlaceOfTheOneUnderIt() {
+        line(NORTH, SOUTH, false);
+        circle(Spot.CENTER, NORTH, false);
+        ChalkDrawing white = drawing;
+        accept(drawing.line(NORTH, Spot.CENTER, false, ChalkColor.ENERGY));
+        assertEquals(3, drawing.strokes().size(), "half of the white line stays");
+        assertEquals(List.of(new Stroke.Line(NORTH, Spot.CENTER, false, ChalkColor.ENERGY)), white.added(drawing), "only the new half takes chalk");
+        assertEquals(drawing.strokes(), ChalkDrawing.checked(drawing.strokes(), List.of()).strokes(), "it must be the same after it is saved");
+        assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.line(Spot.CENTER, NORTH, false, ChalkColor.ENERGY).problem());
+        accept(drawing.line(SOUTH, NORTH, false, ChalkColor.SPACE));
+        assertEquals(2, drawing.strokes().size(), "the whole line has a new colour");
+        accept(drawing.circle(Spot.CENTER, EAST, false, ChalkColor.SPACE));
+        assertTrue(drawing.strokes().stream().allMatch(stroke -> stroke.color() == ChalkColor.SPACE));
+        assertEquals(2, drawing.strokes().size());
+
+        // A guide leaves no chalk, so it changes nothing under it.
+        accept(drawing.line(new Spot(2.0D, -4.0D), new Spot(2.0D, 4.0D), true, ChalkColor.ENERGY));
+        assertEquals(ChalkColor.WHITE, drawing.strokes().getLast().color());
+        accept(drawing.line(new Spot(2.0D, -3.0D), new Spot(2.0D, 3.0D), false, ChalkColor.ENERGY));
+        assertEquals(4, drawing.strokes().size());
+    }
+
+    @Test
+    void aFigureHasAColourWhenAllOfItsSidesDo() {
+        Shape square = new Shape(4, 1);
+        accept(drawing.figure(square, Spot.CENTER, NORTH, false, ChalkColor.ENERGY));
+        assertEquals(ChalkColor.ENERGY, color());
+        accept(drawing.line(NORTH, EAST, false, ChalkColor.WHITE));
+        assertEquals(ChalkColor.WHITE, color(), "one white side is enough");
+        assertEquals(List.of("4/1 r4.0 a0"), figures(), "it is the same figure in any colours");
+        ChalkDrawing mixed = drawing;
+        accept(drawing.figure(square, Spot.CENTER, NORTH, false, ChalkColor.ENERGY));
+        assertEquals(1, mixed.added(drawing).size());
+        assertEquals(ChalkColor.ENERGY, color());
+        assertTrue(DrawnFigures.closed(mixed, drawing).isEmpty(), "a new colour teaches no new figure");
+        // In two pieces of the same colour.
+        accept(drawing.line(NORTH, NORTH.toward(EAST, 0.5D), false, ChalkColor.SPACE));
+        assertEquals(ChalkColor.WHITE, color());
+        accept(drawing.line(NORTH, NORTH.toward(EAST, 0.5D), false, ChalkColor.ENERGY));
+        assertEquals(ChalkColor.ENERGY, color());
+    }
+
+    private ChalkColor color() {
+        return DrawnFigures.color(drawing, DrawnFigures.figures(drawing, Spot.CENTER).getFirst());
     }
 
     @Test

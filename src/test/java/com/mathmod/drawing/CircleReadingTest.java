@@ -8,6 +8,7 @@ import com.mathmod.drawing.Phrase.Question;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -216,6 +217,29 @@ class CircleReadingTest {
         drawing = ChalkDrawing.EMPTY;
         polygon(Spot.CENTER, 5, 1, 4.0D, 0.0D);
         signs(Spot.CENTER, 5, 4.0D, 0.0D, sign(what), measure, together, null, times);
+    }
+
+    @Test
+    void aPhraseHasTheColourOfItsFigure() {
+        accept(drawing.figure(new Shape(3, 1), Spot.CENTER, Spot.CENTER.at(5.0D, 0.0D), false, ChalkColor.ENERGY));
+        accept(drawing.circle(Spot.CENTER, Spot.CENTER.at(5.0D, 0.0D), false, ChalkColor.SPACE));
+        signs(Spot.CENTER, 3, 5.0D, 0.0D, sign(Sign.CREATURES), sign(Sign.UP), null);
+        Phrase push = CircleReading.of(drawing).phrases().getFirst();
+        assertEquals(ChalkColor.ENERGY, push.color(), "a circle in another colour changes nothing");
+        assertEquals(Set.of(ChalkColor.ENERGY), push.dyes());
+
+        // A smaller figure adds its own colour.
+        Spot corner = Spot.CENTER.at(5.0D, SIXTH * 4.0D);
+        accept(drawing.figure(new Shape(5, 1), corner, corner.at(1.5D, 0.0D), false, ChalkColor.INFORMATION));
+        mark(corner.at(1.5D, 0.0D), sign(Sign.CREATURES));
+        push = CircleReading.of(drawing).phrases().getFirst();
+        assertEquals(Set.of(ChalkColor.ENERGY, ChalkColor.INFORMATION), push.dyes());
+
+        drawing = ChalkDrawing.EMPTY;
+        accept(drawing.line(new Spot(0.0D, -4.0D), new Spot(0.0D, 4.0D), false, ChalkColor.SPACE));
+        mark(new Spot(0.0D, -4.0D), sign(Sign.SELF));
+        mark(new Spot(0.0D, 4.0D), dots(Sign.GAZE, 6));
+        assertEquals(ChalkColor.SPACE, CircleReading.of(drawing).phrases().getFirst().color());
     }
 
     // ---- drawing

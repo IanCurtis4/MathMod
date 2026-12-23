@@ -2,6 +2,7 @@ package com.mathmod.program;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.knowledge.KnowledgePolicy;
 import com.mathmod.knowledge.KnowledgeService;
@@ -48,6 +49,8 @@ public final class SurvivalStartGameTests {
         ItemStack chalk = craft(helper, 2, 1, Items.CALCITE, Items.BONE_MEAL);
         helper.assertTrue(chalk.is(ModItems.CHALK.get()) && chalk.getCount() == 4, "calcite and bone meal must make 4 chalk");
         Item c = chalk.getItem();
+        ItemStack dyed = craft(helper, 3, 3, c, c, c, c, Items.YELLOW_DYE, c, c, c, c);
+        helper.assertTrue(dyed.is(ModItems.DYED_CHALK.get(ChalkColor.ENERGY).get()) && dyed.getCount() == 8, "one dye must dye 8 chalk: " + dyed);
         ItemStack table = craft(helper, 3, 3,
                 Items.OAK_PLANKS, Items.BOOK, Items.OAK_PLANKS,
                 c, Items.LAPIS_LAZULI, c,

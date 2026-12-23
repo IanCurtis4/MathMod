@@ -1,0 +1,41 @@
+{
+  "name": "Dyed Chalk",
+  "category": "mathmod:environment",
+  "icon": "mathmod:energy_chalk",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Each color of chalk is a quantity. A figure all in one color takes materials of that quantity in place of amethyst or Remainder.$(br2)The effect does not change, and the price is the same. White chalk still takes only amethyst and Remainder."
+    },
+    {
+      "type": "patchouli:image",
+      "images": [
+        "mathmod:textures/gui/manual/circle_dyed.png"
+      ],
+      "title": "In the color of energy",
+      "border": true,
+      "text": "Here, nine feathers are worth three of the six amethyst."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The colors",
+      "text": "$(li)Yellow: energy.$(li)Light gray: inertia.$(li)Purple: space.$(li)Orange: duration.$(li)Blue: information.$(li)Cyan: precision.$(li)Green: stability.$(li)Red: vitality.$(br2)Sneak and use the Anchor with an empty hand: it says what the circle asks for and what each material is worth."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:energy_chalk",
+      "recipe2": "mathmod:space_chalk"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drawing in color",
+      "text": "Hold dyed chalk in the other hand, and the ruler or the compass draws in that color. Without it, strokes are white.$(br2)Drawing over a stroke changes its color. One side in another color is enough for the figure to count as white again.$(br2)A line between two symbols has a color too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Paying in color",
+      "text": "Drop the materials near the Anchor, like amethyst. They are spent first, and only up to what the figure asks of that quantity. Amethyst or the Cistern pays the rest.$(br2)Witnesses prepared at the Press serve too. Each one is worth one point."
+    }
+  ]
+}

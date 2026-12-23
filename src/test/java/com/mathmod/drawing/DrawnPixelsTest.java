@@ -82,6 +82,18 @@ class DrawnPixelsTest {
     }
 
     @Test
+    void theRingHasTheColourOfTheLineUnderIt() {
+        ChalkDrawing drawing = ChalkDrawing.EMPTY
+                .line(Spot.CENTER, NORTH, false, ChalkColor.ENERGY).drawing()
+                .circle(Spot.CENTER, NORTH, false, ChalkColor.SPACE).drawing()
+                .mark(new Mark(NORTH, Sign.UP, 0)).drawing();
+        List<DrawnPixels.Run> runs = DrawnPixels.chalk(drawing);
+        assertEquals(List.of(ChalkColor.ENERGY), runs.stream()
+                .filter(run -> run.z() == -64 && run.x() <= -14 && run.x() + run.length() > -14).map(DrawnPixels.Run::color).toList());
+        assertEquals(Set.of(ChalkColor.ENERGY, ChalkColor.SPACE), runs.stream().map(DrawnPixels.Run::color).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
     void theDotsAreFilledClockwiseFromNorth() {
         List<DrawnPixels.Dot> dots = DrawnPixels.dots(new Mark(NORTH, Sign.IMPULSE, 3));
         assertEquals(8, dots.size());

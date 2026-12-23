@@ -6,6 +6,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.effect.SoulBoundEffect;
 import com.mathmod.field.CastFieldSampleCache;
 import com.mathmod.field.FieldCalculus;
@@ -168,9 +169,11 @@ public final class ProgramExecutor {
      * Enacts what the chalk circle around an Anchor says. The place pays, and only once it is clear that nothing is in
      * the way of the effect.
      *
+     * @param circle one that was {@linkplain CircleReading#found() found}
      * @param caster "I" on the floor: who touched the Anchor or stepped on its trigger. {@code null} for anything else
      */
-    public static ProgramExecutionResult executeCircle(ProgramGraph graph, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+    public static ProgramExecutionResult executeCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        ProgramGraph graph = CircleProgram.of(circle);
         if (!ProgramStorage.validateExecutable(graph).valid()) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.too_long");
         }
@@ -187,7 +190,7 @@ public final class ProgramExecutor {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
             ProgramExecutionResult payment = caster != null && caster.getAbilities().instabuild
                     ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
-                    : CirclePayment.take(level, anchorPos, CirclePayment.price(graph));
+                    : CirclePayment.take(level, anchorPos, CirclePayment.price(circle));
             if (payment.success()) {
                 new Runtime(graph, level, caster, origin, anchorPos, constants, false).evaluate(graph.outputNodeId());
             }

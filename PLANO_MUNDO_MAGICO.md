@@ -102,10 +102,10 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 ## E5 — Glifos de giz
 
 - [x] **E5.1** Bloco fino `chalk_glyph` colocado pelo Giz (gasta um giz por bloco, em vez de durabilidade), que conecta com vizinhos como redstone. Regras em `docs/E5_CHALK_GLYPHS.md`.
-- [ ] **E5.2** Giz tingido por grandeza (cor = grandeza conduzida).
+- [x] **E5.2** Giz tingido por grandeza. A cor diz como pagar: uma figura colorida aceita os materiais da grandeza dela no lugar da ametista, sem ficar mais forte (decidido em 23/12/2026).
 - [x] **E5.3** Reconhecimento de figura no servidor: círculo com *n* vértices → C*n*; raio → raio de região; estrela {n/k} → passo de composição; com tolerância declarada.
 - [x] **E5.4** Traço de gatilho ligado à Âncora: dispara uma vez por entidade que pisa. Feito com pó de redstone em um traço, que chama a Âncora diretamente, porque ela não tem entrada de redstone. Não é programa temporal.
-- [ ] **E5.5** Interação com o mundo: chuva apaga glifo exposto ao céu; fogo queima (feito; falta a regra do giz aquático). **No Nether, glifos não são lavados (sem chuva), mas o giz de aspecto aquático não funciona** (liga com E3).
+- [x] **E5.5** Interação com o mundo: chuva apaga glifo exposto ao céu; fogo queima. **No Nether, glifos não são lavados (sem chuva), mas magia aquática não funciona** (liga com E3). Não há giz aquático, porque as cores são grandezas (E5.2): quem segue a regra é o círculo, que falha sem gastar nada onde a dimensão proíbe um aspecto dele.
 - [x] **E5.6** GameTests de reconhecimento (figura certa, figura torta, figura incompleta).
 - [x] **E5.7** Linguagem geométrica (decidida em 23/12/2026). Só vale o que régua, compasso e esquadro constroem. O número de vértices é o número de perguntas: linha leva, triângulo empurra, quadrado mantém um estado, pentágono mede. Os símbolos do mod ficam nos vértices e no centro. Lê-se de fora para dentro, seguindo o traço. Em quatro partes: traçar no chão com os três instrumentos (feito), pôr os símbolos (feito), ler o círculo como fórmula (feito), figuras aprendidas (feito).
 - **Aceite:** desenhar um hexágono de giz ao redor da Âncora dá C6 à prova, e o inspetor mostra de onde veio.

@@ -47,33 +47,35 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return !marks.isEmpty() || strokes.stream().anyMatch(stroke -> !stroke.guide());
     }
 
-    /** A ruler laid on two spots. */
+    /** A ruler laid on two spots, with white chalk. */
     public Drawn line(Spot from, Spot to, boolean guide) {
+        return line(from, to, guide, ChalkColor.WHITE);
+    }
+
+    /** Over chalk of another colour, the new one takes its place. */
+    public Drawn line(Spot from, Spot to, boolean guide, ChalkColor color) {
         if (from.distanceTo(to) < MIN_SIZE) {
             return new Drawn(this, Problem.TOO_SMALL);
         }
-        Stroke.Line line = new Stroke.Line(from, to, guide);
-        boolean there = guide
-                ? withDirections().stream().anyMatch(stroke -> stroke instanceof Stroke.Line other && other.guide() && other.aligned(line))
-                : strokes.stream().anyMatch(stroke -> stroke instanceof Stroke.Line other && !other.guide() && other.aligned(line)
-                        && other.holds(other.share(from)) && other.holds(other.share(to)));
-        return add(line, there, from.within(REACH) && (guide || to.within(REACH)));
+        return add(new Stroke.Line(from, to, guide, guide ? ChalkColor.WHITE : color), from.within(REACH) && (guide || to.within(REACH)));
     }
 
-    /** A compass open from the centre to a spot. */
+    /** A compass open from the centre to a spot, with white chalk. */
     public Drawn circle(Spot center, Spot through, boolean guide) {
+        return circle(center, through, guide, ChalkColor.WHITE);
+    }
+
+    public Drawn circle(Spot center, Spot through, boolean guide, ChalkColor color) {
         double radius = center.distanceTo(through);
         if (radius < MIN_SIZE) {
             return new Drawn(this, Problem.TOO_SMALL);
         }
-        boolean there = strokes.stream().anyMatch(stroke -> stroke instanceof Stroke.Circle other && other.guide() == guide
-                && other.center().same(center) && Math.abs(other.radius() - radius) < Spot.SAME);
-        boolean fits = guide || new Spot(Math.abs(center.x()) + radius, Math.abs(center.z()) + radius).within(REACH);
-        return add(new Stroke.Circle(center, radius, guide), there, fits);
+        return add(new Stroke.Circle(center, radius, guide, guide ? ChalkColor.WHITE : color),
+                guide || new Spot(Math.abs(center.x()) + radius, Math.abs(center.z()) + radius).within(REACH));
     }
 
     /** Every side of a figure at once, from its middle and one corner. Sides that are already there stay as they are. */
-    public Drawn figure(Shape shape, Spot center, Spot corner, boolean guide) {
+    public Drawn figure(Shape shape, Spot center, Spot corner, boolean guide, ChalkColor color) {
         double radius = center.distanceTo(corner);
         if (radius < MIN_SIZE) {
             return new Drawn(this, Problem.TOO_SMALL);
@@ -82,7 +84,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         for (int side = 0; side < shape.corners(); side++) {
             double from = center.angleTo(corner) + Math.PI * 2.0D * side / shape.corners();
             double to = from + Math.PI * 2.0D * shape.step() / shape.corners();
-            Drawn drawn = drawing.line(center.at(radius, from), center.at(radius, to), guide);
+            Drawn drawn = drawing.line(center.at(radius, from), center.at(radius, to), guide, color);
             if (drawn.problem() != null && drawn.problem() != Problem.ALREADY_THERE) {
                 return new Drawn(this, drawn.problem());
             }
@@ -91,9 +93,9 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return drawing == this ? new Drawn(this, Problem.ALREADY_THERE) : new Drawn(drawing, null);
     }
 
-    /** What another drawing has after everything of this one. */
+    /** The strokes of another drawing that this one does not have, not even as a part of a longer one. */
     public List<Stroke> added(ChalkDrawing after) {
-        return after.strokes.subList(strokes.size(), after.strokes.size());
+        return after.strokes.stream().filter(stroke -> strokes.stream().noneMatch(other -> other.covers(stroke))).toList();
     }
 
     /** A set square laid on a line: the guide through a spot at a right angle to that line. */
@@ -103,13 +105,26 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return line(through, new Spot(through.x() - dz, through.z() + dx), true);
     }
 
-    private Drawn add(Stroke stroke, boolean there, boolean fits) {
-        if (there || !fits || strokes.size() >= MAX_STROKES) {
-            return new Drawn(this, there ? Problem.ALREADY_THERE : !fits ? Problem.TOO_FAR : Problem.TOO_MANY);
+    private Drawn add(Stroke stroke, boolean fits) {
+        if (withDirections().stream().anyMatch(other -> other.covers(stroke))) {
+            return new Drawn(this, Problem.ALREADY_THERE);
         }
-        List<Stroke> next = new ArrayList<>(strokes);
+        List<Stroke> next = new ArrayList<>();
+        strokes.forEach(other -> next.addAll(under(other, stroke)));
         next.add(stroke);
-        return new Drawn(new ChalkDrawing(next, marks), null);
+        return !fits ? new Drawn(this, Problem.TOO_FAR)
+                : next.size() > MAX_STROKES ? new Drawn(this, Problem.TOO_MANY) : new Drawn(new ChalkDrawing(next, marks), null);
+    }
+
+    /** What is left of a stroke under a new one. Only chalk of another colour takes its place. */
+    private static List<? extends Stroke> under(Stroke old, Stroke stroke) {
+        if (old.guide() || stroke.guide() || old.color() == stroke.color()) {
+            return List.of(old);
+        }
+        return switch (old) {
+            case Stroke.Line line -> stroke instanceof Stroke.Line other ? line.without(other) : List.of(old);
+            case Stroke.Circle circle -> stroke instanceof Stroke.Circle other && circle.same(other) ? List.of() : List.of(old);
+        };
     }
 
     /** A symbol on a spot, in the place of the one that stands there. */
@@ -137,8 +152,8 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         ChalkDrawing drawing = EMPTY;
         for (Stroke stroke : strokes) {
             drawing = switch (stroke) {
-                case Stroke.Line line -> drawing.line(line.from(), line.to(), line.guide()).drawing();
-                case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide()).drawing();
+                case Stroke.Line line -> drawing.line(line.from(), line.to(), line.guide(), line.color()).drawing();
+                case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide(), circle.color()).drawing();
             };
         }
         for (Mark mark : marks) {

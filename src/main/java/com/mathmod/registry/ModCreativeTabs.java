@@ -23,6 +23,7 @@ public final class ModCreativeTabs {
                     .displayItems((parameters, output) -> {
                         output.accept(ModItems.PROGRAMMED_TALISMAN.get());
                         output.accept(ModItems.CHALK.get());
+                        ModItems.DYED_CHALK.values().forEach(chalk -> output.accept(chalk.get()));
                         output.accept(ModItems.RULER.get());
                         output.accept(ModItems.DRAWING_COMPASS.get());
                         output.accept(ModItems.SET_SQUARE.get());

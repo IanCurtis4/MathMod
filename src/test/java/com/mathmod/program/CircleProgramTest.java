@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.Phrase;
@@ -117,7 +118,8 @@ class CircleProgramTest {
     @Test
     void theAnchorIsPaidInRemainder() {
         CirclePrice hop = price(phrase(Kind.PUSH, sign(Sign.SELF), sign(Sign.UP), dots(Sign.IMPULSE, 2)));
-        assertEquals(new CirclePrice(1, Map.of()), hop);
+        assertEquals(1, hop.points());
+        assertTrue(hop.dyed().isEmpty() && hop.materials().isEmpty(), "white chalk only takes amethyst: " + hop);
         assertEquals(1, hop.amethyst(AMETHYST_PRICE));
         CirclePrice blink = price(phrase(Kind.CARRY, sign(Sign.SELF), dots(Sign.GAZE, 6)));
         assertEquals(Map.of("minecraft:ender_pearl", 1), blink.materials());
@@ -125,6 +127,52 @@ class CircleProgramTest {
         assertTrue(sweep.materials().isEmpty(), "amethyst that a rune names is counted in points: " + sweep);
         assertTrue(sweep.points() > price(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 2))).points(), "more dots cost more");
         assertEquals((sweep.points() + 3) / 4, sweep.amethyst(AMETHYST_PRICE));
+    }
+
+    @Test
+    void aColourLetsItsOwnQuantityPay() {
+        Phrase white = phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 7));
+        CirclePrice sweep = price(dyed(white, ChalkColor.ENERGY));
+        assertEquals(price(white).points(), sweep.points(), "a colour changes neither what the circle does nor its price");
+        int energy = sweep.quantities().get("energy");
+        assertEquals(Map.of("energy", energy), sweep.dyed());
+        assertEquals(Map.of("vitality", 0), price(dyed(white, ChalkColor.VITALITY)).dyed(), "a push asks for no vitality");
+
+        // Two figures that ask the same thing ask it once.
+        CircleReading two = new CircleReading(List.of(dyed(white, ChalkColor.SPACE), dyed(white, ChalkColor.SPACE)), List.of(new Frame(6, 1)), 6.0D, 0.0D, null);
+        CirclePrice both = CirclePrice.of(two, runes, AMETHYST_PRICE);
+        assertEquals(both.quantities().get("space"), both.dyed().get("space"));
+    }
+
+    @Test
+    void materialsPayNoMoreThanTheirQuantity() {
+        CirclePrice price = new CirclePrice(21, Map.of("energy", 12, "space", 3, "information", 6), Map.of("energy", 12), Map.of());
+        CirclePrice.Pile feathers = new CirclePrice.Pile(64, Map.of("energy", 1));
+        CirclePrice.Pile draughts = new CirclePrice.Pile(64, Map.of("energy", 4));
+        CirclePrice.Pile pearls = new CirclePrice.Pile(64, Map.of("space", 3));
+        assertShare(price, 1, 9, List.of(feathers), 12);
+        assertShare(price, 4, 9, List.of(feathers, draughts, pearls), 0, 3, 0);
+        assertShare(price, 4, 21, List.of(pearls), 0);
+
+        // What is left takes three shards after nine feathers too, so the other three would be wasted.
+        assertShare(price, 4, 12, List.of(feathers), 9);
+        assertShare(price, 4, 12, List.of(new CirclePrice.Pile(2, Map.of("energy", 4)), feathers), 2, 1);
+        assertShare(price, 4, 21, List.of(new CirclePrice.Pile(0, Map.of("energy", 1))), 0);
+        assertShare(new CirclePrice(3, Map.of("energy", 3), Map.of("energy", 3), Map.of()), 4, 3, List.of(draughts), 0);
+    }
+
+    @Test
+    void aThingThatServesTwoColoursIsKeptForTheOtherOne() {
+        CirclePrice price = new CirclePrice(8, Map.of("energy", 4, "inertia", 4), new java.util.TreeMap<>(Map.of("energy", 4, "inertia", 4)), Map.of());
+        CirclePrice.Pile iron = new CirclePrice.Pile(4, Map.of("energy", 1, "inertia", 1));
+        CirclePrice.Pile feathers = new CirclePrice.Pile(4, Map.of("energy", 1));
+        assertShare(price, 4, 0, List.of(iron, feathers), 4, 4);
+        assertShare(price, 4, 0, List.of(new CirclePrice.Pile(8, iron.worth())), 8);
+    }
+
+    private static void assertShare(CirclePrice price, int step, int left, List<CirclePrice.Pile> piles, int... units) {
+        CirclePrice.Share share = price.share(piles, step);
+        assertEquals(Arrays.toString(units) + " left " + left, Arrays.toString(share.units()) + " left " + share.left());
     }
 
     // ---- writing
@@ -137,7 +185,9 @@ class CircleProgramTest {
     }
 
     private CirclePrice price(Phrase phrase) {
-        return CirclePrice.of(assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(6, 1)), 6.0D, 0.0D, null)), runes, AMETHYST_PRICE);
+        CircleReading circle = new CircleReading(List.of(phrase), List.of(new Frame(6, 1)), 6.0D, 0.0D, null);
+        assertRuns(circle);
+        return CirclePrice.of(circle, runes, AMETHYST_PRICE);
     }
 
     /** How long the only push of a circle is. */
@@ -155,6 +205,10 @@ class CircleProgramTest {
 
     private static Phrase phrase(Kind kind, Answer... answers) {
         return new Phrase(kind, Spot.CENTER, Arrays.asList(answers), null);
+    }
+
+    private static Phrase dyed(Phrase phrase, ChalkColor color) {
+        return new Phrase(phrase.kind(), phrase.center(), phrase.answers(), phrase.becomes(), color);
     }
 
     private static Phrase measure(Sign becomes, Answer... answers) {

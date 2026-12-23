@@ -2,6 +2,7 @@ package com.mathmod.item;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Mark;
@@ -323,6 +324,45 @@ public final class InstrumentGameTests {
         helper.runAfterDelay(90, () -> {
             useInTheAir(player, compass);
             helper.assertTrue(InstrumentItem.shape(player.getMainHandItem(), player).isEmpty(), "after the last figure comes the circle again");
+            finish(helper, center);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theChalkInTheOtherHandGivesTheColour(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 104);
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        Item ruler = ModItems.RULER.get();
+        Item white = ModItems.CHALK.get();
+        Item dyed = ModItems.DYED_CHALK.get(ChalkColor.ENERGY).get();
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(dyed, 8));
+
+        helper.runAfterDelay(1, () -> use(player, center, new Press(ruler, false, NORTH)));
+        helper.runAfterDelay(10, () -> {
+            use(player, center, new Press(ruler, false, SOUTH));
+            helper.assertTrue(anchor.drawing().strokes().equals(List.of(new Stroke.Line(NORTH, SOUTH, false, ChalkColor.ENERGY))),
+                    "the line must have the colour of the chalk: " + anchor.drawing());
+            helper.assertTrue(player.getOffhandItem().getCount() == 7 && player.getInventory().countItem(white) == 64, "and take that chalk");
+            player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        });
+        helper.runAfterDelay(20, () -> {
+            use(player, center, new Press(ruler, false, Spot.CENTER));
+            helper.assertTrue(anchor.drawing().strokes().stream().map(Stroke::color).toList().equals(List.of(ChalkColor.ENERGY, ChalkColor.WHITE)),
+                    "white chalk must take the place of half of the line: " + anchor.drawing());
+            helper.assertTrue(player.getInventory().countItem(white) == 63, "without dyed chalk in the hand, white chalk is used");
+        });
+        helper.runAfterDelay(30, () -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dyed, 2));
+            use(player, center, new Press(dyed, false, new Spot(2.0D, 2.0D)));
+            helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).isAir() && player.getMainHandItem().getCount() == 2,
+                    "dyed chalk must not draw lines by hand");
+            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0);
+            helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 1, "it must put symbols");
+            useInTheAir(player, dyed);
+            helper.assertTrue(player.getMainHandItem().getComponents().equals(new ItemStack(dyed).getComponents()), "it must hold no theorem");
+            helper.assertTrue(ModBlocks.CHALK_GLYPH.get().asItem() == white, "a line on the floor is still white chalk");
             finish(helper, center);
         });
     }

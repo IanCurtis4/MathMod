@@ -26,8 +26,8 @@ public final class DrawnPixels {
     /** Room for a symbol without a ring. */
     private static final int BARE = 8;
 
-    /** A row of pixels inside one block, from the west to the east, counted from the middle of the Anchor. */
-    public record Run(int x, int z, int length) {
+    /** A row of pixels of one colour inside one block, from the west to the east, counted from the middle of the Anchor. */
+    public record Run(int x, int z, int length, ChalkColor color) {
         public Cell cell() {
             return new Cell(blockOf(x), blockOf(z));
         }
@@ -59,11 +59,19 @@ public final class DrawnPixels {
 
     /** The strokes, which stop short of every symbol, and the rings around the symbols. */
     public static List<Run> chalk(ChalkDrawing drawing) {
-        BitSet pixels = new BitSet(WIDTH * WIDTH);
+        ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
         drawing.strokes().stream().filter(stroke -> !stroke.guide()).forEach(stroke -> addChalk(pixels, stroke));
         drawing.marks().forEach(mark -> clear(pixels, mark.spot(), room(drawing, mark)));
-        drawing.marks().forEach(mark -> rings(drawing, mark).forEach(radius -> addRing(pixels, mark.spot(), radius)));
+        drawing.marks().forEach(mark -> rings(drawing, mark).forEach(radius -> addRing(pixels, mark.spot(), radius, ringColor(drawing, mark.spot()))));
         return runs(pixels);
+    }
+
+    /** The colour of the last line that reaches the spot, because symbols answer for lines. A circle only counts without any. */
+    private static ChalkColor ringColor(ChalkDrawing drawing, Spot spot) {
+        return drawing.strokes().stream()
+                .filter(stroke -> !stroke.guide() && stroke.distanceTo(spot) < Spot.SAME)
+                .reduce((one, other) -> one instanceof Stroke.Line && other instanceof Stroke.Circle ? one : other)
+                .map(Stroke::color).orElse(ChalkColor.WHITE);
     }
 
     /** Where the dots of a symbol go, clockwise from north. A symbol with no dots has none, empty ones included. */
@@ -84,7 +92,7 @@ public final class DrawnPixels {
 
     /** One pixel wide and dashed. A straight guide runs to the end of the floor. */
     public static List<Run> guides(List<Stroke> strokes) {
-        BitSet pixels = new BitSet(WIDTH * WIDTH);
+        ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
         strokes.stream().filter(Stroke::guide).forEach(stroke -> addGuide(pixels, stroke));
         return runs(pixels);
     }
@@ -102,9 +110,9 @@ public final class DrawnPixels {
             // It is on the Anchor itself.
             return Set.of(new Cell(0, 0));
         }
-        BitSet pixels = new BitSet(WIDTH * WIDTH);
+        ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
         forDisc(mark.spot(), mark.sign().starts() ? SECOND_RING : mark.sign().group() == Sign.Group.TURN ? BARE : RING,
-                (x, z) -> add(pixels, x, z, EDGE));
+                (x, z) -> add(pixels, x, z, EDGE, ChalkColor.WHITE));
         Set<Cell> cells = new LinkedHashSet<>();
         runs(pixels).forEach(run -> cells.add(run.cell()));
         return cells;
@@ -136,16 +144,16 @@ public final class DrawnPixels {
         return DrawnFigures.circles(drawing, spot).stream().mapToDouble(Stroke.Circle::radius).min().orElse(Double.POSITIVE_INFINITY);
     }
 
-    private static void clear(BitSet pixels, Spot spot, double radius) {
-        forDisc(spot, radius, (x, z) -> pixels.clear(index(x, z)));
+    private static void clear(ChalkColor[] pixels, Spot spot, double radius) {
+        forDisc(spot, radius, (x, z) -> pixels[index(x, z)] = null);
     }
 
-    private static void addRing(BitSet pixels, Spot spot, int radius) {
+    private static void addRing(ChalkColor[] pixels, Spot spot, int radius, ChalkColor color) {
         BitSet inside = new BitSet(WIDTH * WIDTH);
         forDisc(spot, radius - 0.5D, (x, z) -> inside.set(index(x, z)));
         forDisc(spot, radius + 0.5D, (x, z) -> {
             if (!inside.get(index(x, z))) {
-                add(pixels, x, z, EDGE);
+                add(pixels, x, z, EDGE, color);
             }
         });
     }
@@ -168,26 +176,26 @@ public final class DrawnPixels {
         }
     }
 
-    private static void addChalk(BitSet pixels, Stroke stroke) {
+    private static void addChalk(ChalkColor[] pixels, Stroke stroke) {
         for (Spot spot : along(stroke)) {
             int x = pixelOf(spot.x());
             int z = pixelOf(spot.z());
             for (int nearX = x - 1; nearX <= x + 1; nearX++) {
                 for (int nearZ = z - 1; nearZ <= z + 1; nearZ++) {
                     if (stroke.distanceTo(new Spot((nearX + 0.5D) / BLOCK, (nearZ + 0.5D) / BLOCK)) <= HALF_WIDTH) {
-                        add(pixels, nearX, nearZ, REACH);
+                        add(pixels, nearX, nearZ, REACH, stroke.color());
                     }
                 }
             }
         }
     }
 
-    private static void addGuide(BitSet pixels, Stroke stroke) {
+    private static void addGuide(ChalkColor[] pixels, Stroke stroke) {
         List<Spot> spots = along(stroke);
         for (int i = 0; i < spots.size(); i++) {
             if ((int) (i * STEP * BLOCK) / DASH % 2 == 0) {
                 // The slack keeps a guide on the edge between two rows of pixels in one of them.
-                add(pixels, pixelOf(spots.get(i).x() + Spot.SAME), pixelOf(spots.get(i).z() + Spot.SAME), REACH);
+                add(pixels, pixelOf(spots.get(i).x() + Spot.SAME), pixelOf(spots.get(i).z() + Spot.SAME), REACH, stroke.color());
             }
         }
     }
@@ -228,9 +236,9 @@ public final class DrawnPixels {
         return Math.floorDiv(pixel + BLOCK / 2, BLOCK);
     }
 
-    private static void add(BitSet pixels, int x, int z, int reach) {
+    private static void add(ChalkColor[] pixels, int x, int z, int reach, ChalkColor color) {
         if (x >= -reach && x < reach && z >= -reach && z < reach) {
-            pixels.set(index(x, z));
+            pixels[index(x, z)] = color;
         }
     }
 
@@ -238,13 +246,19 @@ public final class DrawnPixels {
         return (z + EDGE) * WIDTH + x + EDGE;
     }
 
-    private static List<Run> runs(BitSet pixels) {
+    private static List<Run> runs(ChalkColor[] pixels) {
         List<Run> runs = new ArrayList<>();
-        for (int start = pixels.nextSetBit(0); start >= 0; ) {
+        for (int start = 0; start < pixels.length; ) {
             int x = start % WIDTH - EDGE;
-            int free = Math.min(pixels.nextClearBit(start) - start, BLOCK - Math.floorMod(x + BLOCK / 2, BLOCK));
-            runs.add(new Run(x, start / WIDTH - EDGE, free));
-            start = pixels.nextSetBit(start + free);
+            int block = BLOCK - Math.floorMod(x + BLOCK / 2, BLOCK);
+            int length = 1;
+            while (length < block && pixels[start + length] == pixels[start]) {
+                length++;
+            }
+            if (pixels[start] != null) {
+                runs.add(new Run(x, start / WIDTH - EDGE, length, pixels[start]));
+            }
+            start += length;
         }
         return List.copyOf(runs);
     }

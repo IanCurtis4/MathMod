@@ -3,6 +3,7 @@ package com.mathmod.drawing;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 
 /** Finds the circles and the regular figures of a drawing around one middle. Guides and loose lines are not part of any figure. */
 public final class DrawnFigures {
@@ -73,10 +74,29 @@ public final class DrawnFigures {
                 .distinct().toList();
     }
 
-    /** The chalk lines, with the pieces of one line joined into it. */
+    /** The colour of a figure: the one that all of its sides have, or white when they are mixed. */
+    static ChalkColor color(ChalkDrawing drawing, Figure figure) {
+        return color(drawing, lines -> closes(lines, figure.center(), figure.radius(), figure.first(), figure.corners(), figure.step()));
+    }
+
+    static ChalkColor color(ChalkDrawing drawing, Stroke.Line line) {
+        return color(drawing, lines -> lines.stream().anyMatch(other -> holds(other, line.from(), line.to())));
+    }
+
+    private static ChalkColor color(ChalkDrawing drawing, Predicate<List<Stroke.Line>> drawnBy) {
+        return ChalkColor.DYED.stream()
+                .filter(color -> drawnBy.test(lines(drawing.strokes().stream().filter(stroke -> stroke.color() == color).toList())))
+                .findFirst().orElse(ChalkColor.WHITE);
+    }
+
+    /** The chalk lines, with the pieces of one line joined into it, whatever their colours. */
     static List<Stroke.Line> lines(ChalkDrawing drawing) {
+        return lines(drawing.strokes());
+    }
+
+    private static List<Stroke.Line> lines(List<Stroke> strokes) {
         List<Stroke.Line> lines = new ArrayList<>();
-        for (Stroke stroke : drawing.strokes()) {
+        for (Stroke stroke : strokes) {
             if (!(stroke instanceof Stroke.Line line) || line.guide()) {
                 continue;
             }
@@ -125,11 +145,15 @@ public final class DrawnFigures {
         for (int i = 0; i < corners; i++) {
             Spot from = center.at(radius, start + TURN * i / corners);
             Spot to = center.at(radius, start + TURN * (i + step) / corners);
-            if (lines.stream().noneMatch(line -> line.distanceTo(from) < Spot.SAME && line.distanceTo(to) < Spot.SAME)) {
+            if (lines.stream().noneMatch(line -> holds(line, from, to))) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean holds(Stroke.Line line, Spot from, Spot to) {
+        return line.distanceTo(from) < Spot.SAME && line.distanceTo(to) < Spot.SAME;
     }
 
     private static double first(double angle, int corners) {

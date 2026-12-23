@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "mathmod:dyed_chalk",
+  "ingredients": [
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "item": "mathmod:chalk"
+    },
+    {
+      "tag": "c:dyes/blue"
+    }
+  ],
+  "result": {
+    "id": "mathmod:information_chalk",
+    "count": 8
+  }
+}

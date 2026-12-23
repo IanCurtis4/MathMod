@@ -1,13 +1,16 @@
 package com.mathmod.drawing;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A figure that says something. Each corner answers one question, clockwise from the one that says who.
  *
  * @param becomes what a measure turns into. Only a measure around the Anchor has it, and {@code null} is no symbol there
+ * @param color the chalk of the figure, which says what else can pay for it
  */
-public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes) {
+public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color) {
     /** What a corner asks. */
     public enum Question { WHO, WHAT, WHERE, HOW_FAR, HOW_MUCH, STATE, LEVEL, HOW_LONG, MEASURE, TOGETHER, HOW_MANY, TIMES }
 
@@ -49,6 +52,24 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes)
 
     public Phrase {
         answers = List.copyOf(answers);
+    }
+
+    /** In white chalk. */
+    public Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes) {
+        this(kind, center, answers, becomes, ChalkColor.WHITE);
+    }
+
+    /** The dyed chalk of the figure and of the smaller ones on its corners. */
+    public Set<ChalkColor> dyes() {
+        Set<ChalkColor> dyes = EnumSet.noneOf(ChalkColor.class);
+        dyes.add(color);
+        answers.forEach(answer -> {
+            if (answer instanceof Answer.Inner inner) {
+                dyes.addAll(inner.phrase().dyes());
+            }
+        });
+        dyes.remove(ChalkColor.WHITE);
+        return dyes;
     }
 
     public Answer answer(Question question) {

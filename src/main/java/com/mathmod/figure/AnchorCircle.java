@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundSource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** Says in words what a chalk circle does and costs, or why the Anchor cannot read it. */
 public final class AnchorCircle {
@@ -35,7 +36,7 @@ public final class AnchorCircle {
     private AnchorCircle() {
     }
 
-    /** One line for how far it goes, one for each phrase and one for the price. A circle that cannot be read has one line. */
+    /** One line for how far it goes, one for each phrase, one for the price and what else can pay it. A circle that cannot be read has one line. */
     public static List<Component> describe(CircleReading circle) {
         if (!circle.found()) {
             return List.of(ProgramMessageComponents.executionResult(refusal(circle.trouble())));
@@ -45,12 +46,31 @@ public final class AnchorCircle {
                 ? words("says_until", blocks(circle.until()))
                 : words("says_between", blocks(circle.from()), blocks(circle.until())));
         circle.phrases().forEach(phrase -> lines.add(phrase(phrase, circle.frames())));
-        CirclePrice price = CirclePayment.price(CircleProgram.of(circle));
+        CirclePrice price = CirclePayment.price(circle);
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
+        if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
+            lines.add(words("quantities", ProgramMessageComponents.attributes(price.quantities())));
+        }
+        price.dyed().forEach((quantity, points) -> {
+            Component chalk = Component.translatable("item.mathmod." + quantity + "_chalk");
+            lines.add(points == 0 ? words("not_asked_quantity", chalk) : words("dyed", chalk, points, worth(CirclePayment.materials(quantity))));
+        });
         if (!price.materials().isEmpty()) {
             lines.add(words("materials", ProgramMessageComponents.selectors(price.materials())));
         }
         return lines;
+    }
+
+    /** Each material with the points of one unit. */
+    private static Component worth(Map<String, Integer> materials) {
+        MutableComponent list = Component.empty();
+        materials.forEach((selector, points) -> {
+            if (!list.getSiblings().isEmpty()) {
+                list.append(", ");
+            }
+            list.append(ProgramMessageComponents.selector(selector)).append(" (" + points + ")");
+        });
+        return list;
     }
 
     public static ProgramExecutionResult refusal(Trouble trouble) {

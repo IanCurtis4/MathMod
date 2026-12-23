@@ -5,10 +5,10 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPresetStorage;
 import com.mathmod.network.DrawSignPayload;
 import com.mathmod.network.InscribeAnchorPayload;
-import com.mathmod.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -117,7 +117,7 @@ public final class SignPaletteScreen extends Screen {
         }
         showDots();
         ItemStack chalk = chalk();
-        if (spot.same(Spot.CENTER) && !chalk.isEmpty()) {
+        if (spot.same(Spot.CENTER) && ChalkItem.holdsTheorem(chalk)) {
             Component inscribe = Component.translatable(KEY + "inscribe",
                     Component.translatable(ChalkPresetStorage.get(chalk).displayNameKey()));
             MathButton button = MathButton.action(left + WIDTH - 158, top + 5, 146, inscribe, pressed -> {
@@ -130,8 +130,7 @@ public final class SignPaletteScreen extends Screen {
     }
 
     private ItemStack chalk() {
-        return minecraft.player.getMainHandItem().is(ModItems.CHALK.get()) ? minecraft.player.getMainHandItem()
-                : minecraft.player.getOffhandItem().is(ModItems.CHALK.get()) ? minecraft.player.getOffhandItem() : ItemStack.EMPTY;
+        return ChalkItem.held(minecraft.player);
     }
 
     private void choose(Sign sign) {

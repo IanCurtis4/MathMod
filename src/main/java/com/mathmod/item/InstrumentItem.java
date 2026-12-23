@@ -2,6 +2,7 @@ package com.mathmod.item;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
@@ -66,12 +67,18 @@ public class InstrumentItem extends Item {
     /** The stroke from where the instrument lies to a spot, or all the sides of a learned figure. */
     public ChalkDrawing.Drawn draw(ChalkDrawing drawing, ItemStack stack, Player player, LaidInstrument laid, Spot spot) {
         boolean guide = drawsGuide(player);
+        ChalkColor color = chalk(player).color();
         return switch (kind) {
-            case RULER -> drawing.line(laid.first(), spot, guide);
-            case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide))
-                    .orElseGet(() -> drawing.circle(laid.first(), spot, guide));
+            case RULER -> drawing.line(laid.first(), spot, guide, color);
+            case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide, color))
+                    .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color));
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
+    }
+
+    /** The chalk in the other hand, or else white chalk from anywhere in the inventory. */
+    private static ChalkItem chalk(Player player) {
+        return ChalkItem.held(player).getItem() instanceof ChalkItem held ? held : ModItems.CHALK.get();
     }
 
     public static int price(Stroke stroke) {
@@ -84,7 +91,8 @@ public class InstrumentItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         boolean laid = stack.has(ModDataComponents.LAID_INSTRUMENT.get());
         if (!laid && kind != Kind.COMPASS) {
-            return InteractionResultHolder.pass(stack);
+            // The chalk that goes with the instrument must not take this as a change of theorem.
+            return ChalkItem.held(player).isEmpty() ? InteractionResultHolder.pass(stack) : InteractionResultHolder.consume(stack);
         }
         if (!level.isClientSide && !HeldButton.repeats(player)) {
             if (laid) {
@@ -163,12 +171,13 @@ public class InstrumentItem extends Item {
             tell(player, "no_floor");
             return;
         }
-        if (!player.hasInfiniteMaterials() && player.getInventory().countItem(ModItems.CHALK.get()) < price) {
-            tell(player, "no_chalk", price);
+        ChalkItem chalk = chalk(player);
+        if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
+            tell(player, "no_chalk", price, chalk.getDescription());
             return;
         }
         if (!player.hasInfiniteMaterials() && price > 0) {
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(ModItems.CHALK.get()), price, player.inventoryMenu.getCraftSlots());
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
         }
         anchor.setDrawing(drawn.drawing());
         if (kind == Kind.RULER) {
@@ -259,6 +268,9 @@ public class InstrumentItem extends Item {
         lines.add(kind == Kind.SET_SQUARE
                 ? ItemTooltipStyles.destructiveAction(Component.translatable(KEY + "tooltip.clear"))
                 : ItemTooltipStyles.secondaryAction(Component.translatable(KEY + "tooltip.guide")));
+        if (kind != Kind.SET_SQUARE) {
+            lines.add(ItemTooltipStyles.secondaryAction(Component.translatable(KEY + "tooltip.color")));
+        }
         lines.add(ItemTooltipStyles.secondaryAction(Component.translatable(KEY + (kind == Kind.COMPASS ? "tooltip.change" : "tooltip.lift"))));
     }
 }

@@ -5,15 +5,16 @@ import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
-import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -163,6 +164,47 @@ public final class CircleGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void aDyedFigureTakesItsOwnMaterials(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing white = signed(polygon(polygon(circle(4.5D), 6, 4.5D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.STEP), sign(Sign.IMPULSE, 7));
+        RuneAnchorBlockEntity anchor = anchor(helper, 92, white);
+        BlockPos center = anchor.getBlockPos();
+        Pig pig = pig(level, center.offset(2, 0, 1));
+        CirclePrice price = price(anchor);
+        int energy = price.quantities().get("energy");
+        ItemEntity feathers = drop(level, center, Items.FEATHER, 64);
+        ItemEntity pearls = drop(level, center, Items.ENDER_PEARL, 4);
+        ItemEntity amethyst = drop(level, center, Items.AMETHYST_SHARD, 16);
+
+        helper.assertTrue(price.points() == 21 && energy == 12, "the example of the manual: " + price);
+        ProgramExecutionResult plain = anchor.execute(level);
+        helper.assertTrue(plain.success() && amethyst.getItem().getCount() == 10 && feathers.getItem().getCount() == 64,
+                "white chalk only takes amethyst: " + plain + ", left " + amethyst.getItem());
+
+        anchor.setDrawing(white.figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.ENERGY).drawing());
+        helper.assertTrue(price(anchor).points() == 21, "the colour must not change the price");
+        ProgramExecutionResult dyed = anchor.execute(level);
+        helper.assertTrue(dyed.success() && dyed.messageKey().equals(KEY + "executed_dyed_amethyst") && amethyst.getItem().getCount() == 7
+                        && feathers.getItem().getCount() == 55 && pearls.getItem().getCount() == 4,
+                "nine feathers must take the place of three amethyst, and pearls have another quantity: " + dyed + ", left " + amethyst.getItem()
+                        + ", " + feathers.getItem());
+
+        amethyst.discard();
+        ProgramExecutionResult poor = anchor.execute(level);
+        helper.assertTrue(!poor.success() && poor.messageArguments().equals(java.util.List.of(3, 9)) && feathers.getItem().getCount() == 55,
+                "feathers alone must not be taken: " + poor);
+        level.setBlockAndUpdate(center.east(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.east(2));
+        cistern.add(10);
+        ItemEntity draughts = drop(level, center, ModItems.MERCURIAL_DRAUGHT.get(), 2);
+        ProgramExecutionResult exact = anchor.execute(level);
+        helper.assertTrue(exact.success() && exact.messageKey().equals(KEY + "executed_dyed_remainder") && cistern.amount() == 1
+                        && draughts.isRemoved() && feathers.getItem().getCount() == 51,
+                "two draughts and four feathers are twelve points, and the Cistern pays the other nine: " + exact + ", left " + cistern.amount());
+        finish(helper, center, pig, feathers, pearls, draughts);
+    }
+
+    @GameTest(template = "empty")
     public static void aMeasureBecomesASignal(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ChalkDrawing drawing = signed(polygon(circle(4.5D), 5, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.COUNT), null, null, sign(Sign.AMOUNT, 2))
@@ -248,7 +290,7 @@ public final class CircleGameTests {
         if (!circle.found()) {
             throw new IllegalStateException("The circle must be readable: " + circle);
         }
-        return CirclePayment.price(CircleProgram.of(circle));
+        return CirclePayment.price(circle);
     }
 
     /** An Anchor without a theorem, in the middle of its drawing on an 11 by 11 stone floor. */

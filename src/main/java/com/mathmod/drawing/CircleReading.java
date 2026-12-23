@@ -65,6 +65,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return trouble == null && !phrases.isEmpty();
     }
 
+    /** The same circle with a single one of its phrases. */
+    public CircleReading only(Phrase phrase) {
+        return new CircleReading(List.of(phrase), frames, until, from, null);
+    }
+
     public static CircleReading of(ChalkDrawing drawing) {
         return new Reader(drawing).read();
     }
@@ -189,7 +194,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             for (int i = 0; i < corners.size(); i++) {
                 answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
             }
-            Phrase phrase = new Phrase(kind, figure.center(), answers, kind == Phrase.Kind.MEASURE && outer ? becomes() : null);
+            Phrase phrase = new Phrase(kind, figure.center(), answers, kind == Phrase.Kind.MEASURE && outer ? becomes() : null,
+                    DrawnFigures.color(drawing, figure));
             if (kind == Phrase.Kind.KEEP) {
                 checkState(phrase, corners);
             } else if (kind == Phrase.Kind.MEASURE) {
@@ -257,7 +263,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             Mark who = to.sign() == Sign.GAZE ? from : to;
             Mark far = who == from ? to : from;
             return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D),
-                    List.of(answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot()), answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot())), null));
+                    List.of(answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot()), answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot())), null,
+                    DrawnFigures.color(drawing, line)));
         }
 
         private Phrase.Answer answer(Phrase.Kind kind, Phrase.Question question, Spot corner) {

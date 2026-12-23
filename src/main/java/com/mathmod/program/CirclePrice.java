@@ -1,34 +1,111 @@
 package com.mathmod.program;
 
+import com.mathmod.drawing.ChalkColor;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneRegistry;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 /**
  * What a chalk circle takes from the place around it for each use. Every quantity that its proof asks for counts the
  * same: a point is one Remainder. Amethyst pays several points, so amethyst that a rune names is counted as points too.
  *
+ * @param quantities what the proof asks for, by quantity
+ * @param dyed how many of the points of a quantity may be paid with its own materials, because a figure has its colour
  * @param materials the other things its runes name, by item or tag
  */
-public record CirclePrice(int points, Map<String, Integer> materials) {
-    private static final String AMETHYST = "minecraft:amethyst_shard";
+public record CirclePrice(int points, Map<String, Integer> quantities, Map<String, Integer> dyed, Map<String, Integer> materials) {
+    static final String AMETHYST = "minecraft:amethyst_shard";
+
+    /** Some units of one thing near the Anchor. @param worth the points of one unit, by quantity */
+    public record Pile(int units, Map<String, Integer> worth) {
+    }
+
+    /**
+     * What the materials of dyed figures pay.
+     *
+     * @param units how many of each pile
+     * @param left the points that are still to be paid
+     */
+    public record Share(int[] units, int left) {
+    }
 
     public CirclePrice {
         materials = Map.copyOf(materials);
     }
 
     /** @param amethystPrice the points that one amethyst shard pays */
-    static CirclePrice of(ProgramGraph graph, RuneRegistry runes, int amethystPrice) {
-        int points = ProgramCosts.attributeRequirementsFor(graph, runes).values().stream().mapToInt(Integer::intValue).sum();
+    static CirclePrice of(CircleReading circle, RuneRegistry runes, int amethystPrice) {
+        ProgramGraph graph = CircleProgram.of(circle);
+        Map<String, Integer> quantities = ProgramCosts.attributeRequirementsFor(graph, runes);
+        Map<String, Integer> dyed = new LinkedHashMap<>();
+        for (Phrase phrase : circle.phrases()) {
+            // What two phrases ask together is asked once, so none of them pays for more than the whole circle.
+            Map<String, Integer> alone = phrase.dyes().isEmpty() ? Map.of()
+                    : ProgramCosts.attributeRequirementsFor(CircleProgram.of(circle.only(phrase)), runes);
+            for (ChalkColor dye : phrase.dyes()) {
+                dyed.put(dye.id(), Math.min(dyed.getOrDefault(dye.id(), 0) + alone.getOrDefault(dye.id(), 0),
+                        quantities.getOrDefault(dye.id(), 0)));
+            }
+        }
+        int points = quantities.values().stream().mapToInt(Integer::intValue).sum();
         Map<String, Integer> materials = new LinkedHashMap<>(ProgramCosts.requirementsFor(graph, runes));
         Integer amethyst = materials.remove(AMETHYST);
-        return new CirclePrice(points + (amethyst == null ? 0 : amethyst * amethystPrice), materials);
+        return new CirclePrice(points + (amethyst == null ? 0 : amethyst * amethystPrice), quantities, dyed, materials);
     }
 
     /** The shards that pay it. Change is not given: a Cistern pays the exact points. */
     public int amethyst(int amethystPrice) {
         return Math.ceilDiv(points, amethystPrice);
+    }
+
+    /**
+     * Chooses what to take from the piles, the most valuable things first. Nothing is taken that would be worth more than
+     * what is left to pay, nor that would save no payment.
+     *
+     * @param step the points that one unit of the other payment is worth: 1 for Remainder
+     */
+    public Share share(List<Pile> piles, int step) {
+        int[] units = new int[piles.size()];
+        List<Take> takes = new ArrayList<>();
+        int left = points;
+        for (Map.Entry<String, Integer> quantity : dyed.entrySet()) {
+            int open = quantity.getValue();
+            for (int pile : order(piles, quantity.getKey())) {
+                int worth = piles.get(pile).worth().get(quantity.getKey());
+                Take take = new Take(pile, Math.min(piles.get(pile).units() - units[pile], open / worth), worth);
+                takes.add(take);
+                units[pile] += take.units();
+                open -= take.units() * worth;
+                left -= take.units() * worth;
+            }
+        }
+        takes.sort(Comparator.comparingInt(Take::worth).reversed());
+        int spare = Math.ceilDiv(left, step) * step - left;
+        for (Take take : takes) {
+            int back = Math.min(take.units(), spare / take.worth());
+            units[take.pile()] -= back;
+            left += back * take.worth();
+            spare -= back * take.worth();
+        }
+        return new Share(units, left);
+    }
+
+    private record Take(int pile, int units, int worth) {
+    }
+
+    /** The piles that can pay for a quantity. What serves other colours of the circle too goes last. */
+    private List<Integer> order(List<Pile> piles, String quantity) {
+        return IntStream.range(0, piles.size()).filter(pile -> piles.get(pile).worth().getOrDefault(quantity, 0) > 0).boxed()
+                .sorted(Comparator.<Integer>comparingLong(pile -> piles.get(pile).worth().keySet().stream().filter(dyed::containsKey).count())
+                        .thenComparingInt(pile -> -piles.get(pile).worth().get(quantity)))
+                .toList();
     }
 }

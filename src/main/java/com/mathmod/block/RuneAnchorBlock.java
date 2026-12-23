@@ -10,7 +10,6 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
-import com.mathmod.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -119,7 +118,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!stack.is(ModItems.CHALK.get())) {
+        if (!(stack.getItem() instanceof ChalkItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
