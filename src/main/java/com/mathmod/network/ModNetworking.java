@@ -15,6 +15,9 @@ public final class ModNetworking {
         registrar.playToServer(OpenProgrammerHelpPayload.TYPE, OpenProgrammerHelpPayload.STREAM_CODEC, OpenProgrammerHelpPayload::handle);
         registrar.playToServer(OpenResourceHelpPayload.TYPE, OpenResourceHelpPayload.STREAM_CODEC, OpenResourceHelpPayload::handle);
         registrar.playToServer(OpenManuscriptManualPayload.TYPE, OpenManuscriptManualPayload.STREAM_CODEC, OpenManuscriptManualPayload::handle);
+        registrar.playToServer(DrawSignPayload.TYPE, DrawSignPayload.STREAM_CODEC, DrawSignPayload::handle);
+        registrar.playToServer(InscribeAnchorPayload.TYPE, InscribeAnchorPayload.STREAM_CODEC, InscribeAnchorPayload::handle);
+        registrar.playToClient(OpenSignsPayload.TYPE, OpenSignsPayload.STREAM_CODEC, OpenSignsPayload::handle);
         registrar.playToClient(DimensionConstantsPayload.TYPE, DimensionConstantsPayload.STREAM_CODEC, DimensionConstantsPayload::handle);
     }
 }

@@ -148,7 +148,7 @@ Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de 
 
 | O que | Efeito |
 |---|---|
-| Agachar e usar o giz sobre um traço ou guia | Apaga aquele traço |
+| Agachar e usar o giz sobre um traço, guia ou símbolo | Apaga aquele. O símbolo sai antes do traço embaixo dele |
 | Tirar o chão, ou pôr um bloco inteiro em cima | O traço some em até um segundo |
 | Chuva, a céu aberto | Leva um traço de cada vez, em média um minuto e pouco cada |
 | Quebrar a Âncora | O desenho inteiro some, porque está guardado nela |
@@ -159,14 +159,47 @@ Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de 
 - Uma figura exata dá raio e giro à prova, sem cantos marcados, e vem antes da figura feita de blocos. Entre várias, vale a menor. Isso muda quando a Âncora passar a ler o círculo como fórmula.
 - Duas figuras iguais cruzadas são duas figuras: um hexagrama são dois triângulos.
 
+## Quinta parte: símbolos nos vértices e no meio
+
+Segunda das quatro partes da linguagem geométrica. Por enquanto os símbolos só ficam desenhados. Quem vai ler o círculo como fórmula é a Âncora, na próxima parte.
+
+### Pôr
+
+- Usar o giz em um **ponto que tem giz** abre a paleta: um vértice, um cruzamento, o centro de um círculo. Um quadro dourado mostra o ponto antes do clique.
+- Usar o giz na **Âncora** escolhe o símbolo do meio, que aparece em cima dela. A paleta tem também o botão que inscreve o teorema do giz. Sem desenho em volta, o giz inscreve direto, como antes.
+- Longe desses pontos, ou com o botão preso, o giz continua traçando de bloco em bloco.
+- Cada símbolo gasta um giz. Trocar por outro gasta de novo. Mudar só os pontos é de graça.
+- Os símbolos ficam a pelo menos um bloco um do outro, e são 32 no máximo.
+
+### Símbolos
+
+São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da matemática.
+
+| Pergunta | Símbolos |
+|---|---|
+| Quem | Eu, Criaturas, Criaturas hostis, Minério |
+| Para onde | Para cima, Olhar, À frente, Passo |
+| Quanto | Impulso, Tempo, Quantos, Onda, Só os pontos |
+| Volta | Do começo à meia volta, de oitavo em oitavo |
+| Medida | Lugar, Velocidade, Juntar, Partir |
+| Vira | Marca, Sinal |
+| Estado | Os 12 estados que uma magia mantém |
+
+- **Pontos:** os de "Quanto" e o Olhar levam de 0 a 8 pontos em volta. Cada um é um oitavo do máximo, e nenhum ponto é o valor de costume. Na paleta, as teclas de 0 a 8 também escolhem.
+- **Anéis:** o símbolo ganha um anel, e os traços param antes dele. Quem responde "Quem" ganha dois, porque é por ali que a leitura começa. Um círculo traçado em volta do símbolo faz o papel do anel. As voltas não têm anel: elas marcam um círculo.
+
+### Apagar
+
+Um símbolo some como um traço: com o giz, sem o chão embaixo dos anéis, na chuva, ou com a Âncora. Ele não some quando os traços dele somem.
+
 ## O que falta na E5
 
 - Giz tingido por grandeza (E5.2).
-- O resto da linguagem geométrica (E5.7): símbolos nos vértices e no centro, a Âncora lendo o círculo como fórmula, e figuras aprendidas.
+- O resto da linguagem geométrica (E5.7): a Âncora lendo o círculo como fórmula, e figuras aprendidas.
 - A regra do giz de aspecto aquático no Nether (parte da E5.5), que depende da E5.2.
 
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest` e `DrawnPixelsTest`.
 - GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), e `InstrumentGameTests`.
-- Capturas no jogo: grupos `chalk`, `figures`, `triggers` e `circles` de `docs/UI_PREVIEWS.md`.
+- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles` e `signs` de `docs/UI_PREVIEWS.md`.

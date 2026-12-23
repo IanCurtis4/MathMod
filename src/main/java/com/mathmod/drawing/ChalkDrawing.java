@@ -8,34 +8,43 @@ import java.util.Optional;
 /**
  * What was drawn around one Anchor with ruler, compass and set square. The Anchor gives the middle, the four directions
  * and the block as the unit. Every other spot has to be found where two strokes cross, as in a real construction, so
- * only figures that ruler and compass can make are ever exact.
+ * only figures that ruler and compass can make are ever exact. Symbols stand on some of those spots.
  */
-public record ChalkDrawing(List<Stroke> strokes) {
-    public static final ChalkDrawing EMPTY = new ChalkDrawing(List.of());
+public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
+    public static final ChalkDrawing EMPTY = new ChalkDrawing(List.of(), List.of());
     /** Farthest chalk from the Anchor along each axis, in blocks. */
     public static final double REACH = 8.5D;
     /** The units marked on the four directions. */
     public static final int UNITS = 8;
     public static final int MAX_STROKES = 48;
+    public static final int MAX_MARKS = 32;
     /** Shortest line and smallest circle, in blocks. */
     public static final double MIN_SIZE = 0.25D;
+    /** Nearest two symbols can be, in blocks. A symbol is one block wide. */
+    public static final double MARK_GAP = 1.0D;
     /** The directions of the Anchor. They count as guides that are always there. */
     public static final List<Stroke> DIRECTIONS = List.of(
             new Stroke.Line(new Spot(-1.0D, 0.0D), new Spot(1.0D, 0.0D), true),
             new Stroke.Line(new Spot(0.0D, -1.0D), new Spot(0.0D, 1.0D), true));
 
-    public enum Problem { TOO_SMALL, TOO_FAR, TOO_MANY, ALREADY_THERE }
+    public enum Problem { TOO_SMALL, TOO_FAR, TOO_MANY, ALREADY_THERE, TOO_CLOSE }
 
-    /** @param problem why the stroke was not drawn, or {@code null} */
+    /** @param problem why the chalk was not used, or {@code null} */
     public record Drawn(ChalkDrawing drawing, Problem problem) {
     }
 
     public ChalkDrawing {
         strokes = List.copyOf(strokes);
+        marks = List.copyOf(marks);
     }
 
     public boolean isEmpty() {
-        return strokes.isEmpty();
+        return strokes.isEmpty() && marks.isEmpty();
+    }
+
+    /** True when there is more than guides. */
+    public boolean hasChalk() {
+        return !marks.isEmpty() || strokes.stream().anyMatch(stroke -> !stroke.guide());
     }
 
     /** A ruler laid on two spots. */
@@ -76,15 +85,31 @@ public record ChalkDrawing(List<Stroke> strokes) {
         }
         List<Stroke> next = new ArrayList<>(strokes);
         next.add(stroke);
-        return new Drawn(new ChalkDrawing(next), null);
+        return new Drawn(new ChalkDrawing(next, marks), null);
+    }
+
+    /** A symbol on a spot, in the place of the one that stands there. */
+    public Drawn mark(Mark mark) {
+        List<Mark> next = new ArrayList<>(marks);
+        next.removeIf(other -> other.spot().same(mark.spot()));
+        Problem problem = marks.contains(mark) ? Problem.ALREADY_THERE
+                : !mark.spot().within(REACH) ? Problem.TOO_FAR
+                : next.size() >= MAX_MARKS ? Problem.TOO_MANY
+                : next.stream().anyMatch(other -> other.spot().distanceTo(mark.spot()) < MARK_GAP - Spot.SAME) ? Problem.TOO_CLOSE : null;
+        next.add(mark);
+        return problem == null ? new Drawn(new ChalkDrawing(strokes, next), null) : new Drawn(this, problem);
     }
 
     public ChalkDrawing without(Stroke stroke) {
-        return new ChalkDrawing(strokes.stream().filter(other -> other != stroke).toList());
+        return new ChalkDrawing(strokes.stream().filter(other -> other != stroke).toList(), marks);
     }
 
-    /** A drawing that is not known to follow the rules, as one read from a file: strokes that do not fit are left out. */
-    public static ChalkDrawing checked(List<Stroke> strokes) {
+    public ChalkDrawing without(Mark mark) {
+        return new ChalkDrawing(strokes, marks.stream().filter(other -> other != mark).toList());
+    }
+
+    /** A drawing that is not known to follow the rules, as one read from a file: what does not fit is left out. */
+    public static ChalkDrawing checked(List<Stroke> strokes, List<Mark> marks) {
         ChalkDrawing drawing = EMPTY;
         for (Stroke stroke : strokes) {
             drawing = switch (stroke) {
@@ -92,11 +117,21 @@ public record ChalkDrawing(List<Stroke> strokes) {
                 case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide()).drawing();
             };
         }
+        for (Mark mark : marks) {
+            drawing = drawing.mark(mark).drawing();
+        }
         return drawing;
     }
 
     public ChalkDrawing withoutGuides() {
-        return new ChalkDrawing(strokes.stream().filter(stroke -> !stroke.guide()).toList());
+        return new ChalkDrawing(strokes.stream().filter(stroke -> !stroke.guide()).toList(), marks);
+    }
+
+    /** The symbol under the pointer. */
+    public Optional<Mark> markAt(Spot pointer, double tolerance) {
+        return marks.stream()
+                .filter(mark -> mark.spot().distanceTo(pointer) <= tolerance)
+                .min(Comparator.comparingDouble(mark -> mark.spot().distanceTo(pointer)));
     }
 
     /** The stroke under the pointer. Chalk goes before a guide. */
@@ -132,6 +167,21 @@ public record ChalkDrawing(List<Stroke> strokes) {
                 Stroke.crossings(all.get(i), all.get(j)).forEach(spot -> addNew(spots, spot));
             }
         }
+        return List.copyOf(spots);
+    }
+
+    /** The spots that can hold a symbol: those on a chalk stroke, the centres of circles, and the middle of the drawing. */
+    public List<Spot> markSpots() {
+        if (!hasChalk()) {
+            return List.of();
+        }
+        List<Spot> spots = new ArrayList<>(spots().stream()
+                .filter(spot -> spot.same(Spot.CENTER) || strokes.stream().anyMatch(stroke ->
+                        !stroke.guide() && stroke.distanceTo(spot) < Spot.SAME
+                                || stroke instanceof Stroke.Circle circle && circle.center().same(spot)))
+                .toList());
+        // What was there first may be gone by now.
+        marks.forEach(mark -> addNew(spots, mark.spot()));
         return List.copyOf(spots);
     }
 

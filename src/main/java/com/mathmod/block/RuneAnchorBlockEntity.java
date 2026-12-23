@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
@@ -28,11 +29,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
 
 public class RuneAnchorBlockEntity extends BlockEntity {
     /** Ticks between two proofs started by chalk triggers. */
@@ -55,8 +57,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private long triggerRestUntil;
     private ProgramExecutionResult refusedTrigger;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
-    /** The blocks under each chalk stroke of the drawing. */
-    private final Map<Stroke, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
+    /** The blocks under each chalk stroke and symbol of the drawing. */
+    private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -202,7 +204,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
 
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
-        floor.keySet().removeIf(stroke -> next.strokes().stream().noneMatch(kept -> kept == stroke));
+        floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
+                && next.marks().stream().noneMatch(kept -> kept == chalk));
     }
 
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
@@ -210,26 +213,32 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (anchor.drawing.isEmpty() || (level.getGameTime() + pos.hashCode()) % FLOOR_TICKS != 0L) {
             return;
         }
-        int randomTicks = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) * FLOOR_TICKS;
-        List<Stroke> gone = new ArrayList<>();
+        ChalkDrawing left = anchor.drawing;
         for (Stroke stroke : anchor.drawing.strokes()) {
-            if (stroke.guide()) {
-                continue;
-            }
-            List<DrawnPixels.Cell> cells = anchor.floor.computeIfAbsent(stroke, drawn -> List.copyOf(DrawnPixels.cells(drawn)));
-            DrawnPixels.Cell drop = cells.get(level.random.nextInt(cells.size()));
-            if (!AnchorDrawing.carries(level, pos, cells)
-                    || level.random.nextInt(SECTION_BLOCKS) < randomTicks && level.isRainingAt(pos.offset(drop.x(), 0, drop.z()))) {
-                gone.add(stroke);
-            }
-        }
-        if (!gone.isEmpty()) {
-            ChalkDrawing left = anchor.drawing;
-            for (Stroke stroke : gone) {
+            if (!stroke.guide() && anchor.washedOff(level, stroke, () -> DrawnPixels.cells(stroke))) {
                 left = left.without(stroke);
             }
+        }
+        for (Mark mark : anchor.drawing.marks()) {
+            if (anchor.washedOff(level, mark, () -> DrawnPixels.cells(mark))) {
+                left = left.without(mark);
+            }
+        }
+        if (left != anchor.drawing) {
             anchor.setDrawing(left);
         }
+    }
+
+    private boolean washedOff(ServerLevel level, Object chalk, Supplier<Set<DrawnPixels.Cell>> under) {
+        List<DrawnPixels.Cell> cells = floor.computeIfAbsent(chalk, drawn -> List.copyOf(under.get()));
+        if (!AnchorDrawing.carries(level, worldPosition, cells)) {
+            return true;
+        }
+        int randomTicks = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) * FLOOR_TICKS;
+        DrawnPixels.Cell drop = cells.get(level.random.nextInt(cells.size()));
+        // On the block of the Anchor the rain falls on top of it.
+        BlockPos wet = worldPosition.offset(drop.x(), drop.x() == 0 && drop.z() == 0 ? 1 : 0, drop.z());
+        return level.random.nextInt(SECTION_BLOCKS) < randomTicks && level.isRainingAt(wet);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.Sign;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CustomInputSlot;
@@ -107,6 +108,27 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everySymbolIsDrawnAndEveryAnswerIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (Sign sign : Sign.values()) {
+            sign.texture().ifPresent(texture -> assertTextureSize(texture, sign.width(), sign.height()));
+            assertBilingualKey(english, portuguese, sign.translationKey());
+            assertBilingualKey(english, portuguese, sign.hintKey());
+            assertBilingualKey(english, portuguese, sign.group().translationKey());
+        }
+        for (String answer : Set.of("tooltip.action.sign", "sign_lost", "sign_too_close", "sign_too_many", "sign_too_far", "sign_no_floor")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.chalk." + answer);
+        }
+        for (String part : Set.of("marks", "dots", "in_the_middle")) {
+            assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing." + part);
+        }
+        for (String text : Set.of("title", "title_middle", "inscribe", "choose", "how_many", "no_dots", "dots")) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.sign_palette." + text);
+        }
+    }
+
+    @Test
     void theInstrumentsAreDrawnAndEveryAnswerIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");
@@ -122,7 +144,9 @@ class AssetCoverageTest {
             assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);
         }
         for (ChalkDrawing.Problem problem : ChalkDrawing.Problem.values()) {
-            assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
+            if (problem != ChalkDrawing.Problem.TOO_CLOSE) {
+                assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
+            }
         }
         for (String part : Set.of("", ".loose", ".part", ".circle", ".star")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);

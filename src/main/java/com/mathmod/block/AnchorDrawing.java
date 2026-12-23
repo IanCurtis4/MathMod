@@ -3,6 +3,8 @@ package com.mathmod.block;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.program.ProgramMessageComponents;
@@ -40,6 +42,9 @@ public final class AnchorDrawing {
     private static final String LINE_TAG = "line";
     private static final String CIRCLE_TAG = "circle";
     private static final String GUIDE_TAG = "guide";
+    private static final String SIGN_TAG = "sign";
+    private static final String SPOT_TAG = "spot";
+    private static final String DOTS_TAG = "dots";
 
     /** @param pointer the place that was clicked, counted from the Anchor */
     public record Click(RuneAnchorBlockEntity anchor, Spot pointer) {
@@ -66,6 +71,12 @@ public final class AnchorDrawing {
                 .filter(click -> click.pointer().within(ChalkDrawing.REACH))
                 .min(Comparator.<Click>comparingInt(click -> click.anchor().getBlockPos().equals(inUse) ? 0 : 1)
                         .thenComparingDouble(click -> click.pointer().distanceTo(Spot.CENTER)));
+    }
+
+    /** The place for a symbol under the pointer, with the exact spot in the place of the pointer. */
+    public static Optional<Click> markSpot(Level level, BlockHitResult hit) {
+        return click(level, hit, null).flatMap(click -> ChalkDrawing.nearest(click.anchor().drawing().markSpots(), click.pointer(), SNAP)
+                .map(spot -> new Click(click.anchor(), spot)));
     }
 
     private static List<RuneAnchorBlockEntity> anchors(Level level, BlockPos pos) {
@@ -123,8 +134,26 @@ public final class AnchorDrawing {
     private record Part(double radius, Component name) {
     }
 
+    /** The symbols, clockwise from north, and then the one in the middle. */
+    public static Component describeMarks(ChalkDrawing drawing) {
+        MutableComponent list = Component.empty();
+        drawing.marks().stream()
+                .sorted(Comparator.<Mark>comparingInt(mark -> mark.spot().same(Spot.CENTER) ? 1 : 0)
+                        .thenComparingLong(mark -> Math.round(Spot.CENTER.angleTo(mark.spot()) / Spot.SAME))
+                        .thenComparingDouble(mark -> mark.spot().distanceTo(Spot.CENTER)))
+                .forEach(mark -> {
+                    if (!list.getSiblings().isEmpty()) {
+                        list.append(", ");
+                    }
+                    Component name = mark.dots() == 0 ? Component.translatable(mark.sign().translationKey())
+                            : Component.translatable(KEY + ".dots", Component.translatable(mark.sign().translationKey()), mark.dots(), Mark.MOST_DOTS);
+                    list.append(mark.spot().same(Spot.CENTER) ? Component.translatable(KEY + ".in_the_middle", name) : name);
+                });
+        return Component.translatable(KEY + ".marks", list);
+    }
+
     static ListTag save(ChalkDrawing drawing) {
-        ListTag strokes = new ListTag();
+        ListTag chalk = new ListTag();
         for (Stroke stroke : drawing.strokes()) {
             CompoundTag tag = new CompoundTag();
             switch (stroke) {
@@ -134,25 +163,37 @@ public final class AnchorDrawing {
             if (stroke.guide()) {
                 tag.putBoolean(GUIDE_TAG, true);
             }
-            strokes.add(tag);
+            chalk.add(tag);
         }
-        return strokes;
+        for (Mark mark : drawing.marks()) {
+            CompoundTag tag = new CompoundTag();
+            tag.putString(SIGN_TAG, mark.sign().id());
+            tag.put(SPOT_TAG, numbers(mark.spot().x(), mark.spot().z()));
+            tag.putInt(DOTS_TAG, mark.dots());
+            chalk.add(tag);
+        }
+        return chalk;
     }
 
-    static ChalkDrawing load(ListTag strokes) {
+    static ChalkDrawing load(ListTag chalk) {
         List<Stroke> loaded = new ArrayList<>();
-        for (int i = 0; i < Math.min(strokes.size(), ChalkDrawing.MAX_STROKES); i++) {
-            CompoundTag tag = strokes.getCompound(i);
+        List<Mark> marks = new ArrayList<>();
+        for (int i = 0; i < Math.min(chalk.size(), ChalkDrawing.MAX_STROKES + ChalkDrawing.MAX_MARKS); i++) {
+            CompoundTag tag = chalk.getCompound(i);
             boolean guide = tag.getBoolean(GUIDE_TAG);
             ListTag line = tag.getList(LINE_TAG, Tag.TAG_DOUBLE);
             ListTag circle = tag.getList(CIRCLE_TAG, Tag.TAG_DOUBLE);
+            ListTag spot = tag.getList(SPOT_TAG, Tag.TAG_DOUBLE);
             if (line.size() == 4) {
                 loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide));
             } else if (circle.size() == 3) {
                 loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide));
+            } else if (spot.size() == 2) {
+                Sign.fromId(tag.getString(SIGN_TAG)).ifPresent(sign ->
+                        marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG))));
             }
         }
-        return ChalkDrawing.checked(loaded);
+        return ChalkDrawing.checked(loaded, marks);
     }
 
     private static ListTag numbers(double... values) {

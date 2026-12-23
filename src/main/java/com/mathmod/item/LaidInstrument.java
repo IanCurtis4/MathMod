@@ -14,7 +14,7 @@ import net.minecraft.network.codec.StreamCodec;
  * @param second another spot of that line. The same as the first one for the other instruments
  */
 public record LaidInstrument(BlockPos anchor, Spot first, Spot second) {
-    private static final StreamCodec<ByteBuf, Spot> SPOT = StreamCodec.composite(
+    public static final StreamCodec<ByteBuf, Spot> SPOT = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, Spot::x, ByteBufCodecs.DOUBLE, Spot::z, Spot::new);
     public static final StreamCodec<ByteBuf, LaidInstrument> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, LaidInstrument::anchor, SPOT, LaidInstrument::first, SPOT, LaidInstrument::second, LaidInstrument::new);

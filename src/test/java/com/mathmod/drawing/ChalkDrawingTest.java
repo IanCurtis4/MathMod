@@ -136,6 +136,39 @@ class ChalkDrawingTest {
     }
 
     @Test
+    void symbolsStandOnlyOnChalk() {
+        Spot north = new Spot(0.0D, -4.0D);
+        Spot south = new Spot(0.0D, 4.0D);
+        assertTrue(drawing.markSpots().isEmpty(), "nothing is drawn yet");
+        circle(north, Spot.CENTER, true);
+        assertTrue(drawing.markSpots().isEmpty(), "guides are not chalk");
+        circle(Spot.CENTER, north, false);
+        assertTrue(marks(Spot.CENTER) && marks(north) && marks(south), "the middle, and where the circle crosses the directions");
+        assertTrue(marks(Spot.CENTER.at(4.0D, Math.PI / 3.0D)), "where the guide crosses the circle");
+        assertTrue(!marks(new Spot(0.0D, -2.0D)) && offers(new Spot(0.0D, -2.0D)), "a spot for an instrument, but with no chalk on it");
+    }
+
+    @Test
+    void aSymbolTakesThePlaceOfTheOneBefore() {
+        Spot north = new Spot(0.0D, -4.0D);
+        circle(Spot.CENTER, north, false);
+        accept(drawing.mark(new Mark(north, Sign.IMPULSE, 3)));
+        assertEquals(ChalkDrawing.Problem.ALREADY_THERE, drawing.mark(new Mark(north, Sign.IMPULSE, 3)).problem());
+        accept(drawing.mark(new Mark(north, Sign.IMPULSE, 5)));
+        accept(drawing.mark(new Mark(north, Sign.UP, 5)));
+        assertEquals(List.of(new Mark(north, Sign.UP, 0)), drawing.marks(), "only some symbols have dots");
+        assertEquals(ChalkDrawing.Problem.TOO_CLOSE, drawing.mark(new Mark(new Spot(0.5D, -4.0D), Sign.UP, 0)).problem());
+        accept(drawing.mark(new Mark(new Spot(0.0D, -3.0D), Sign.TURN_2, 0)));
+        assertEquals(ChalkDrawing.Problem.TOO_FAR, drawing.mark(new Mark(new Spot(0.0D, -9.0D), Sign.UP, 0)).problem());
+
+        ChalkDrawing bare = drawing.without(drawing.strokes().getFirst());
+        assertTrue(bare.strokes().isEmpty() && bare.hasChalk() && !bare.isEmpty() && bare.markSpots().stream().anyMatch(north::same),
+                "a symbol stays when its stroke goes, and can still be changed");
+        assertEquals(1, drawing.without(drawing.markAt(new Spot(0.3D, -4.2D), 0.45D).orElseThrow()).marks().size());
+        assertEquals(1, new Mark(north, Sign.AMOUNT, 0).dots(), "dots alone need at least one");
+    }
+
+    @Test
     void aFullDrawingIsStillQuickToRead() {
         for (int i = 0; i < ChalkDrawing.MAX_STROKES; i++) {
             Spot middle = Spot.CENTER.at(3.0D, i * 0.37D);
@@ -178,6 +211,10 @@ class ChalkDrawingTest {
 
     private boolean offers(Spot spot) {
         return ChalkDrawing.nearest(drawing.spots(), spot, 1.0E-6D).isPresent();
+    }
+
+    private boolean marks(Spot spot) {
+        return ChalkDrawing.nearest(drawing.markSpots(), spot, 1.0E-6D).isPresent();
     }
 
     private Spot offered(Spot spot) {

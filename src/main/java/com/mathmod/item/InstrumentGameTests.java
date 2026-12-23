@@ -4,6 +4,8 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.AnchorFigure;
@@ -39,7 +41,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** Ruler, compass and set square on a real floor: what they draw, what they cost and what takes a drawing away. */
+/** Ruler, compass, set square and symbols on a real floor: what they draw, what they cost and what takes a drawing away. */
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class InstrumentGameTests {
@@ -185,6 +187,88 @@ public final class InstrumentGameTests {
             helper.assertTrue(anchor.drawing().strokes().size() == 1, "chalk away from any stroke must erase nothing");
             finish(helper, center);
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void chalkPutsSymbolsOnADrawing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = anchor(helper, 164);
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        anchor.setDrawing(ChalkDrawing.EMPTY.circle(Spot.CENTER, NORTH, false).drawing());
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 10));
+
+        helper.runAfterDelay(1, () -> {
+            use(player, center, new Press(ModItems.CHALK.get(), false, NORTH));
+            helper.assertTrue(level.getBlockState(center.north(4)).isAir(), "chalk on a spot must ask for a symbol, not draw a line");
+        });
+        helper.runAfterDelay(10, () -> {
+            use(player, center, new Press(ModItems.CHALK.get(), false, new Spot(2.0D, 2.0D)));
+            helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).is(ModBlocks.CHALK_GLYPH.get()), "away from the spots chalk still draws lines");
+            helper.assertTrue(player.getMainHandItem().getCount() == 9, "a line block takes one chalk");
+
+            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 3);
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 3))) && player.getMainHandItem().getCount() == 8,
+                    "a symbol takes one chalk: " + anchor.drawing().marks());
+            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 5);
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 5))) && player.getMainHandItem().getCount() == 8,
+                    "other dots take none: " + anchor.drawing().marks());
+            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0);
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.UP, 0))) && player.getMainHandItem().getCount() == 7,
+                    "another symbol takes the place of the first: " + anchor.drawing().marks());
+            ChalkItem.drawSign(player, center, new Spot(1.5D, 1.5D), Sign.UP, 0);
+            ChalkItem.drawSign(player, center, new Spot(Double.NaN, 0.0D), Sign.UP, 0);
+            player.moveTo(center.getX() + 40.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0);
+            player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+            helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 7,
+                    "a symbol needs a spot, and a player near it: " + anchor.drawing().marks());
+
+            RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+            loaded.loadWithComponents(anchor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(loaded.drawing().equals(anchor.drawing()), "symbols must be saved with the world: " + loaded.drawing());
+
+            use(player, center, new Press(ModItems.CHALK.get(), true, new Spot(0.2D, -4.0D)));
+            helper.assertTrue(anchor.drawing().marks().isEmpty() && anchor.drawing().strokes().size() == 1,
+                    "sneaking must erase the symbol before the stroke under it: " + anchor.drawing());
+
+            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0);
+            level.removeBlock(center.offset(1, -1, 5), false);
+        });
+        helper.runAfterDelay(35, () -> {
+            helper.assertTrue(anchor.drawing().marks().isEmpty() && anchor.drawing().strokes().size() == 1,
+                    "a symbol must go with the floor under its rings: " + anchor.drawing());
+            finish(helper, center);
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void theAnchorIsTheMiddleOfItsDrawing(GameTestHelper helper) {
+        RuneAnchorBlockEntity anchor = anchor(helper, 176);
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        Press touch = new Press(ModItems.CHALK.get(), false, Spot.CENTER);
+        Press rub = new Press(ModItems.CHALK.get(), true, Spot.CENTER);
+        anchor.clearProgram();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 10));
+
+        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0);
+        helper.assertTrue(anchor.drawing().isEmpty(), "a symbol in the middle needs a drawing around it");
+        use(player, center, touch);
+        helper.assertTrue(anchor.hasProgram(), "without a drawing, chalk must inscribe the Anchor at once");
+        anchor.clearProgram();
+        anchor.setDrawing(ChalkDrawing.EMPTY.circle(Spot.CENTER, NORTH, false).drawing());
+        use(player, center, touch);
+        helper.assertTrue(!anchor.hasProgram(), "with a drawing, chalk on the Anchor must ask first");
+        ChalkItem.inscribe(player, center);
+        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0);
+        helper.assertTrue(anchor.hasProgram() && anchor.drawing().marks().size() == 1, "the Anchor must take both the theorem and the symbol");
+
+        use(player, center, rub);
+        helper.assertTrue(anchor.hasProgram() && anchor.drawing().marks().isEmpty(), "sneaking must erase the symbol first");
+        use(player, center, rub);
+        helper.assertTrue(!anchor.hasProgram() && anchor.drawing().strokes().size() == 1, "and then the theorem, never the drawing");
+        finish(helper, center);
     }
 
     private static boolean laid(ServerPlayer player) {

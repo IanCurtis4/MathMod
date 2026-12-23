@@ -107,7 +107,7 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 - [x] **E5.4** Traço de gatilho ligado à Âncora: dispara uma vez por entidade que pisa. Feito com pó de redstone em um traço, que chama a Âncora diretamente, porque ela não tem entrada de redstone. Não é programa temporal.
 - [ ] **E5.5** Interação com o mundo: chuva apaga glifo exposto ao céu; fogo queima (feito; falta a regra do giz aquático). **No Nether, glifos não são lavados (sem chuva), mas o giz de aspecto aquático não funciona** (liga com E3).
 - [x] **E5.6** GameTests de reconhecimento (figura certa, figura torta, figura incompleta).
-- [ ] **E5.7** Linguagem geométrica (decidida em 23/12/2026). Só vale o que régua, compasso e esquadro constroem. O número de vértices é o número de perguntas: linha leva, triângulo empurra, quadrado mantém um estado, pentágono mede. Os símbolos do mod ficam nos vértices e no centro. Lê-se de fora para dentro, seguindo o traço. Em quatro partes: traçar no chão com os três instrumentos (feito), pôr os símbolos, ler o círculo como fórmula, figuras aprendidas.
+- [ ] **E5.7** Linguagem geométrica (decidida em 23/12/2026). Só vale o que régua, compasso e esquadro constroem. O número de vértices é o número de perguntas: linha leva, triângulo empurra, quadrado mantém um estado, pentágono mede. Os símbolos do mod ficam nos vértices e no centro. Lê-se de fora para dentro, seguindo o traço. Em quatro partes: traçar no chão com os três instrumentos (feito), pôr os símbolos (feito), ler o círculo como fórmula, figuras aprendidas.
 - **Aceite:** desenhar um hexágono de giz ao redor da Âncora dá C6 à prova, e o inspetor mostra de onde veio.
 
 ## E6 — Motor de estruturas + tiers

@@ -48,6 +48,16 @@
       "type": "patchouli:text",
       "title": "O que a Âncora vê",
       "text": "Agache e use a Âncora com a mão vazia: ela diz os círculos e as figuras em volta dela, de fora para dentro.$(br2)Uma figura exata dá raio e giro à prova, sem cantos marcados. Entre várias, vale a menor. Estes traços podem se tocar e se cruzar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Símbolos",
+      "text": "Use o giz em um canto, em um cruzamento ou no centro de um círculo para escolher um símbolo. Use na Âncora para pôr o do meio. Cada um gasta um giz.$(br2)São os mesmos símbolos da fórmula, na Mesa de Prova. Agache e use o giz para apagar um deles."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pontos e anéis",
+      "text": "Alguns símbolos levam até oito pontos em volta. Cada ponto é um oitavo do máximo, e nenhum ponto é o valor de costume. Mudar os pontos não gasta giz.$(br2)O símbolo que diz quem tem dois anéis. É por ele que se começa a ler a figura."
     }
   ]
 }

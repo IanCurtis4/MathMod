@@ -1,0 +1,243 @@
+package com.mathmod.client.screen;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.item.ChalkPresetStorage;
+import com.mathmod.network.DrawSignPayload;
+import com.mathmod.network.InscribeAnchorPayload;
+import com.mathmod.registry.ModItems;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+
+/**
+ * The symbols that chalk can put on a spot of a drawing, sorted by the question they answer. A symbol that says how much
+ * asks for its dots before it is drawn.
+ */
+public final class SignPaletteScreen extends Screen {
+    private static final String KEY = "screen.mathmod.sign_palette.";
+    private static final int WIDTH = 264;
+    private static final int HEIGHT = 200;
+    private static final int TILE = 20;
+    private static final int LEFT = 12;
+    private static final int RIGHT = 146;
+    private static final int TOP = 28;
+    private static final int ROW = 34;
+    /** From the name of a group to its tiles. */
+    private static final int NAME = 11;
+    private static final int DOTS_ROW = TOP + 4 * ROW;
+    /** The dots on the tile of the symbol that has nothing else. */
+    private static final int SAMPLE_DOTS = 5;
+
+    /** Where each group goes, as column and row. The states fill a whole row. */
+    private enum Place {
+        WHO(LEFT, 0), HOW_MUCH(RIGHT, 0), WHERE(LEFT, 1), TURN(RIGHT, 1), MEASURE(LEFT, 2), BECOMES(RIGHT, 2), STATE(LEFT, 3);
+
+        private final int x;
+        private final int y;
+
+        Place(int x, int row) {
+            this.x = x;
+            this.y = TOP + row * ROW;
+        }
+
+        private Sign.Group group() {
+            return Sign.Group.valueOf(name());
+        }
+    }
+
+    private final BlockPos anchor;
+    private final Spot spot;
+    private final List<Tile> dots = new ArrayList<>();
+    private int left;
+    private int top;
+    /** The symbol that waits for its dots. */
+    private Sign waiting;
+
+    private SignPaletteScreen(BlockPos anchor, Spot spot) {
+        super(Component.translatable(KEY + (spot.same(Spot.CENTER) ? "title_middle" : "title")));
+        this.anchor = anchor;
+        this.spot = spot;
+    }
+
+    public static void open(BlockPos anchor, Spot spot) {
+        SignPaletteScreen screen = new SignPaletteScreen(anchor, spot);
+        screen.waiting = screen.drawn().map(Mark::sign).filter(Sign::measured).orElse(null);
+        Minecraft.getInstance().setScreen(screen);
+    }
+
+    /** The symbol that stands on the spot now. */
+    private Optional<Mark> drawn() {
+        return Minecraft.getInstance().level != null
+                && Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity
+                ? entity.drawing().markAt(spot, Spot.SAME) : Optional.empty();
+    }
+
+    @Override
+    protected void init() {
+        left = (width - WIDTH) / 2;
+        top = (height - HEIGHT) / 2;
+        for (Place place : Place.values()) {
+            List<Sign> signs = Arrays.stream(Sign.values()).filter(sign -> sign.group() == place.group()).toList();
+            for (int i = 0; i < signs.size(); i++) {
+                Sign sign = signs.get(i);
+                Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,
+                        Component.translatable(sign.translationKey()), () -> choose(sign),
+                        () -> waiting == sign || waiting == null && drawn().filter(mark -> mark.sign() == sign).isPresent());
+                tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n")
+                        .append(MathGuiTheme.tooltipSecondary(Component.translatable(sign.hintKey())))));
+                addRenderableWidget(tile);
+            }
+        }
+        dots.clear();
+        for (int i = 0; i <= Mark.MOST_DOTS; i++) {
+            int many = i;
+            Tile tile = new Tile(left + LEFT + i * TILE, top + DOTS_ROW + NAME, Sign.AMOUNT, i,
+                    i == 0 ? Component.translatable(KEY + "no_dots") : Component.translatable(KEY + "dots", i, Mark.MOST_DOTS),
+                    () -> draw(waiting, many), () -> drawn().filter(mark -> mark.sign() == waiting && mark.dots() == many).isPresent());
+            tile.setTooltip(Tooltip.create(tile.getMessage()));
+            dots.add(addRenderableWidget(tile));
+        }
+        showDots();
+        ItemStack chalk = chalk();
+        if (spot.same(Spot.CENTER) && !chalk.isEmpty()) {
+            Component inscribe = Component.translatable(KEY + "inscribe",
+                    Component.translatable(ChalkPresetStorage.get(chalk).displayNameKey()));
+            MathButton button = MathButton.action(left + WIDTH - 158, top + 5, 146, inscribe, pressed -> {
+                PacketDistributor.sendToServer(new InscribeAnchorPayload(anchor));
+                onClose();
+            }, MathButton.Tone.PRIMARY);
+            button.setTooltip(Tooltip.create(inscribe));
+            addRenderableWidget(button);
+        }
+    }
+
+    private ItemStack chalk() {
+        return minecraft.player.getMainHandItem().is(ModItems.CHALK.get()) ? minecraft.player.getMainHandItem()
+                : minecraft.player.getOffhandItem().is(ModItems.CHALK.get()) ? minecraft.player.getOffhandItem() : ItemStack.EMPTY;
+    }
+
+    private void choose(Sign sign) {
+        if (sign.measured()) {
+            waiting = sign;
+            showDots();
+        } else {
+            draw(sign, 0);
+        }
+    }
+
+    private void showDots() {
+        for (int i = 0; i < dots.size(); i++) {
+            dots.get(i).visible = waiting != null && i >= waiting.fewestDots();
+        }
+    }
+
+    private void draw(Sign sign, int many) {
+        PacketDistributor.sendToServer(new DrawSignPayload(anchor, spot, sign, many));
+        onClose();
+    }
+
+    @Override
+    public void tick() {
+        if (chalk().isEmpty() || !(minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity)) {
+            onClose();
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        int many = key - GLFW.GLFW_KEY_0;
+        if (waiting != null && many >= waiting.fewestDots() && many <= Mark.MOST_DOTS) {
+            draw(waiting, many);
+            return true;
+        }
+        if (minecraft.options.keyInventory.matches(key, scanCode)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    /** Without the blur, so that the drawing can still be seen around the panel. */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        MathGuiTheme.fillChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.INK);
+        MathGuiTheme.outlineChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.GOLD);
+        graphics.drawString(font, title, left + LEFT, top + 11, MathGuiTheme.IVORY, false);
+        for (Place place : Place.values()) {
+            graphics.drawString(font, Component.translatable(place.group().translationKey()), left + place.x, top + place.y, MathGuiTheme.TEAL, false);
+        }
+        Component below = waiting == null ? Component.translatable(KEY + "choose")
+                : Component.translatable(KEY + "how_many", Component.translatable(waiting.translationKey()));
+        graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
+    }
+
+    /** A symbol, or a number of dots around nothing. */
+    private static final class Tile extends AbstractButton {
+        /** Where the eight dots go in a tile, clockwise from north. */
+        private static final int[][] DOTS = {{12, 3}, {15, 6}, {15, 12}, {12, 15}, {6, 15}, {3, 12}, {3, 6}, {6, 3}};
+        private final Sign sign;
+        private final int many;
+        private final Runnable press;
+        private final BooleanSupplier selected;
+
+        private Tile(int x, int y, Sign sign, int many, Component name, Runnable press, BooleanSupplier selected) {
+            super(x, y, TILE, TILE, name);
+            this.sign = sign;
+            this.many = many;
+            this.press = press;
+            this.selected = selected;
+        }
+
+        @Override
+        public void onPress() {
+            press.run();
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            boolean on = selected.getAsBoolean();
+            MathGuiTheme.fillChamfered(graphics, getX() + 1, getY() + 1, TILE - 2, TILE - 2,
+                    on ? MathGuiTheme.SURFACE_SELECTED : isHoveredOrFocused() ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE);
+            if (on || isHoveredOrFocused()) {
+                MathGuiTheme.outlineChamfered(graphics, getX(), getY(), TILE, TILE, on ? MathGuiTheme.TEAL : MathGuiTheme.GOLD);
+            }
+            if (sign.texture().isPresent()) {
+                graphics.blit(MathMod.id(sign.texture().get()), getX() + (TILE - sign.width()) / 2, getY() + (TILE - sign.height()) / 2,
+                        0.0F, 0.0F, sign.width(), sign.height(), sign.width(), sign.height());
+                return;
+            }
+            for (int i = 0; i < DOTS.length; i++) {
+                graphics.fill(getX() + DOTS[i][0], getY() + DOTS[i][1], getX() + DOTS[i][0] + 2, getY() + DOTS[i][1] + 2,
+                        i < many ? MathGuiTheme.TEAL : MathGuiTheme.ACCENT_DISABLED);
+            }
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput output) {
+            defaultButtonNarrationText(output);
+        }
+    }
+}

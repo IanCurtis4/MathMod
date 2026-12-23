@@ -2,9 +2,8 @@ package com.mathmod.block;
 
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
-import com.mathmod.item.ChalkPresetStorage;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
-import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
@@ -123,20 +122,8 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        if (!level.isClientSide && level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
-            if (player.isSecondaryUseActive()) {
-                String messageKey = anchor.clearProgram()
-                        ? "item.mathmod.chalk.anchor_cleared"
-                        : "item.mathmod.chalk.anchor_clear_empty";
-                player.displayClientMessage(Component.translatable(messageKey), true);
-            } else {
-                AnchorProgramPreset preset = ChalkPresetStorage.get(stack);
-                if (anchor.setProgram(preset)) {
-                    player.displayClientMessage(Component.translatable(preset.saveMessageKey()), true);
-                } else {
-                    player.displayClientMessage(Component.translatable("item.mathmod.chalk.anchor_invalid"), true);
-                }
-            }
+        if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
+            ChalkItem.useOnAnchor(anchor, serverPlayer, stack);
         }
 
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -172,8 +159,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         List<Component> lines = new ArrayList<>(List.of(theorem(anchor)));
-        if (!anchor.drawing().withoutGuides().isEmpty()) {
+        if (anchor.drawing().hasChalk()) {
             lines.add(AnchorDrawing.describe(anchor.drawing()));
+        }
+        if (!anchor.drawing().marks().isEmpty()) {
+            lines.add(AnchorDrawing.describeMarks(anchor.drawing()));
         }
         figure(player, anchor).ifPresent(lines::add);
         anchor.refusedTrigger().ifPresent(result -> lines.add(Component.translatable(

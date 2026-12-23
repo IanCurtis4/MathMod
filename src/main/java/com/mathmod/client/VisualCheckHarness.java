@@ -12,6 +12,8 @@ import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
@@ -219,6 +221,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("circles")) {
             circles(minecraft);
+        }
+        if (wanted("signs")) {
+            signs(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -491,7 +496,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -928,6 +933,113 @@ public final class VisualCheckHarness {
         });
     }
 
+    /** Three circles with symbols, and the palette that puts them there. */
+    private static void signs(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos sweep = STAGE.offset(0, 0, 10);
+        BlockPos ore = STAGE.offset(-16, 0, 10);
+        BlockPos mantle = STAGE.offset(16, 0, 10);
+        Spot empty = Spot.CENTER.at(4.0D, Math.PI * 1.6D);
+        ChalkDrawing sweepDrawing = signed(polygon(polygon(ring(6.0D), 6, 6.0D, 0.0D), 3, 4.0D, 0.0D), 4.0D, 0.0D,
+                new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.STEP, 0), new Mark(Spot.CENTER, Sign.IMPULSE, 7));
+        ChalkDrawing oreDrawing = signed(polygon(ring(6.0D), 5, 4.0D, 0.0D), 4.0D, 0.0D, new Mark(Spot.CENTER, Sign.ORE, 0),
+                new Mark(Spot.CENTER, Sign.PLACE, 0), new Mark(Spot.CENTER, Sign.SPLIT, 0), new Mark(Spot.CENTER, Sign.COUNT, 8), null)
+                .mark(new Mark(Spot.CENTER, Sign.FLAG, 0)).drawing();
+        ChalkDrawing mantleDrawing = signed(signed(polygon(polygon(ChalkDrawing.EMPTY, 4, 5.0D, 0.0D), 4, 5.0D, 45.0D), 5.0D, 0.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.SWIFTNESS, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 8), new Mark(Spot.CENTER, Sign.TIME, 3)), 5.0D, 45.0D,
+                new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.NIGHT_SIGHT, 0),
+                new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 8));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            for (int x = -25; x <= 25; x++) {
+                for (int z = 0; z <= 19; z++) {
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            for (BlockPos anchor : List.of(sweep, ore, mantle)) {
+                level.setBlockAndUpdate(anchor, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            }
+            ((RuneAnchorBlockEntity) level.getBlockEntity(sweep)).setDrawing(sweepDrawing);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(ore)).setDrawing(oreDrawing);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(mantle)).setDrawing(mantleDrawing);
+            player.getInventory().clearContent();
+        });
+        resize(minecraft, SIZES[0]);
+        for (var circle : Map.of("sweep", 0.5D, "ore", -15.5D, "mantle", 16.5D).entrySet()) {
+            stand(minecraft, new Vec3(circle.getValue(), 210.0D, 5.5D), 0.0F, 66.0F);
+            shot("signs-above-" + circle.getKey());
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(-15.5D, 200.0D, 2.5D), 0.0F, 25.0F);
+            inspect(minecraft, ore);
+            shot("signs-inspected-" + size[0]);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            aim(minecraft, ore, empty.toward(Spot.CENTER, -0.5D), empty, new ItemStack(ModItems.CHALK.get(), 32));
+            shot("signs-empty-spot-" + size[0]);
+            useInstrument(minecraft, ore, empty);
+            shot("signs-palette-" + size[0]);
+            run(5, () -> hoverWidget(minecraft, Sign.WAVE.translationKey()));
+            shot("signs-palette-tooltip-" + size[0]);
+            pressWidget(minecraft, Sign.IMPULSE.translationKey());
+            shot("signs-dots-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        useInstrument(minecraft, ore, empty);
+        pressWidget(minecraft, Sign.IMPULSE.translationKey());
+        run(10, () -> minecraft.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_4, 0, 0));
+        shot("signs-drawn");
+        useInstrument(minecraft, ore, empty);
+        shot("signs-palette-again");
+        close(minecraft);
+        aim(minecraft, ore, new Spot(0.0D, 2.0D), Spot.CENTER, null);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.getBlockState(ore).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(ore), Direction.UP, ore, false));
+        });
+        shot("signs-palette-middle");
+        close(minecraft);
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("signs-chalk-tooltip");
+        close(minecraft);
+    }
+
+    private static ChalkDrawing ring(double radius) {
+        return ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -radius), false).drawing();
+    }
+
+    private static ChalkDrawing polygon(ChalkDrawing drawing, int corners, double radius, double degrees) {
+        for (int side = 0; side < corners; side++) {
+            drawing = drawing.line(corner(corners, radius, degrees, side), corner(corners, radius, degrees, side + 1), false).drawing();
+        }
+        return drawing;
+    }
+
+    private static Spot corner(int corners, double radius, double degrees, int index) {
+        return Spot.CENTER.at(radius, Math.toRadians(degrees) + Math.PI * 2.0D * index / corners);
+    }
+
+    /** One symbol for each corner, clockwise. {@code null} leaves a corner empty. */
+    private static ChalkDrawing signed(ChalkDrawing drawing, double radius, double degrees, Mark... marks) {
+        for (int i = 0; i < marks.length; i++) {
+            if (marks[i] != null) {
+                drawing = drawing.mark(new Mark(corner(marks.length, radius, degrees, i), marks[i].sign(), marks[i].dots())).drawing();
+            }
+        }
+        return drawing;
+    }
+
     private static ItemStack laid(InstrumentItem instrument, BlockPos anchor, Spot spot) {
         ItemStack stack = new ItemStack(instrument);
         stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, spot, spot));
@@ -1243,8 +1355,12 @@ public final class VisualCheckHarness {
                 player.serverLevel().removeBlock(BlockPos.containing(position), false);
                 player.serverLevel().removeBlock(BlockPos.containing(position).above(), false);
             }
-            player.serverLevel().setBlockAndUpdate(BlockPos.containing(position).below(),
-                    position.y > 200.0D ? Blocks.BARRIER.defaultBlockState() : Blocks.SMOOTH_STONE.defaultBlockState());
+            BlockPos support = BlockPos.containing(position).below();
+            if (position.y > 200.0D) {
+                player.serverLevel().setBlockAndUpdate(support, Blocks.BARRIER.defaultBlockState());
+            } else if (player.serverLevel().getBlockState(support).isAir()) {
+                player.serverLevel().setBlockAndUpdate(support, Blocks.SMOOTH_STONE.defaultBlockState());
+            }
             player.connection.teleport(position.x, position.y, position.z, yaw, pitch);
         });
         run(40, () -> { });
