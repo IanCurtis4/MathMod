@@ -53,6 +53,19 @@ class StructureRuleTest {
         assertEquals(List.of(), rule.lacks(whole, selector -> 2, selector -> 1));
     }
 
+    @Test
+    void onlyTheAreaFollowsTheReachOfMagic() throws IOException {
+        StructureRule rule = shipped("altar_archive");
+
+        assertEquals(rule, rule.scaled(1.0D));
+        assertEquals(8, rule.scaled(2.0D).radius());
+        assertEquals(2, rule.scaled(0.5D).radius());
+        assertEquals(StructureRule.MAX_RADIUS, rule.scaled(4.0D).radius());
+        assertEquals(1, rule.scaled(0.1D).radius());
+        assertEquals(new StructureRule(rule.id(), rule.core(), 4, 2, rule.height(), rule.symmetry(), rule.mass(),
+                rule.blocks(), rule.pedestals()), rule.scaled(0.5D));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {
             "[]",

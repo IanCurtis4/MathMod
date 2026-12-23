@@ -142,6 +142,50 @@
         "symmetrical": true
       },
       "text": "One example, with 16 bookshelves. The Seal goes on one of the pedestals."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "In other dimensions",
+      "text": "The area of the altar follows the reach of magic in each place:$(li)Overworld: 4 blocks.$(li)Nether: 8 blocks.$(li)End: 2 blocks.$(br2)Nothing else changes.$(br2)In the Nether, the symmetry is checked up to 8 blocks. In the End, the altar must be compact: heavy blocks such as obsidian help."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier IV in the End",
+      "multiblock": {
+        "mapping": {
+          "O": "minecraft:obsidian",
+          "V": "minecraft:purpur_slab",
+          "R": "minecraft:end_rod",
+          "0": "mathmod:demonstration_table",
+          "T": "mathmod:witness_pedestal",
+          "K": "minecraft:bookshelf"
+        },
+        "pattern": [
+          [
+            "RV VR",
+            "V   V",
+            "     ",
+            "V   V",
+            "RV VR"
+          ],
+          [
+            "OK KO",
+            "K   K",
+            "     ",
+            "K   K",
+            "OK KO"
+          ],
+          [
+            "OK KO",
+            "KT TK",
+            "  0  ",
+            "KT TK",
+            "OK KO"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "One example that fits in the End. Without the Seal it counts as Tier III."
     }
   ]
 }

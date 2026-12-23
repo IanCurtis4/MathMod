@@ -17,7 +17,7 @@ import java.util.function.ToIntFunction;
  * @param id        the name of its file
  * @param core      the block in the middle
  * @param level     the tier that the core reaches, from 2 to 4
- * @param radius    blocks to each side of the core that count
+ * @param radius    blocks to each side of the core that count, before the dimension scales them
  * @param height    layers that count, from the one of the core up
  * @param mass      the least weight, in the units of the physical profiles
  * @param blocks    how many of each block or block tag
@@ -53,6 +53,12 @@ public record StructureRule(String id, String core, int level, int radius, int h
         }
         blocks = Map.copyOf(blocks);
         pedestals = Map.copyOf(pedestals);
+    }
+
+    /** The same rule where the reach of magic is scaled. Only the area follows it. */
+    public StructureRule scaled(double rangeScale) {
+        int reach = (int) Math.max(1L, Math.min(MAX_RADIUS, Math.round(radius * rangeScale)));
+        return reach == radius ? this : new StructureRule(id, core, level, reach, height, symmetry, mass, blocks, pedestals);
     }
 
     /**

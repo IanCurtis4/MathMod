@@ -40,6 +40,7 @@ O valor é base × `range_scale`, nunca acima do teto do servidor.
 | Busca de blocos | 5 | 8 (cortado de 10) | 2,5 | 8 |
 | Raio de região | 8 | 12 (cortado de 16) | 4 | 12 |
 | Lado da caixa | 16 | 24 (cortado de 32) | 8 | 24 |
+| Área do altar, para cada lado da Mesa | 4 | 8 | 2 | 8 |
 
 ## Alcance escrito
 

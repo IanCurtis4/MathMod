@@ -518,7 +518,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
-                Map.entry("environment/altar", new int[]{0, 2, 4}),
+                Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
@@ -1265,6 +1265,27 @@ public final class VisualCheckHarness {
                 new BlockHitResult(Vec3.atCenterOf(table.below()).relative(Direction.UP, 0.5D), Direction.UP, table.below(), false)));
         shot("altars-projected");
         pressEye(minecraft);
+
+        // The same altar where magic reaches half as far, one that fits there, and an odd block where it reaches twice as far.
+        goTo(minecraft, Level.END);
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            pinwheel(player.serverLevel(), table);
+        });
+        measured(minecraft, table, "end-too-wide");
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            compact(player.serverLevel(), table);
+        });
+        measured(minecraft, table, "end");
+        goTo(minecraft, Level.NETHER);
+        server(minecraft, player -> {
+            meadow(player.serverLevel());
+            pinwheel(player.serverLevel(), table);
+            player.serverLevel().setBlockAndUpdate(table.offset(6, 0, 1), Blocks.QUARTZ_BRICKS.defaultBlockState());
+        });
+        measured(minecraft, table, "nether");
+        goTo(minecraft, Level.OVERWORLD);
     }
 
     private static void pressEye(Minecraft minecraft) {
@@ -1321,8 +1342,10 @@ public final class VisualCheckHarness {
         for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-10, 0, 0), STAGE.offset(10, 6, 20))) {
             level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         }
+        Block ground = level.dimension() == Level.END ? Blocks.END_STONE
+                : level.dimension() == Level.NETHER ? Blocks.CRIMSON_NYLIUM : Blocks.GRASS_BLOCK;
         for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-14, -1, -2), STAGE.offset(14, -1, 24))) {
-            level.setBlockAndUpdate(pos, Blocks.GRASS_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(pos, ground.defaultBlockState());
         }
         // Lanterns drop as items when what carries them goes first.
         level.getEntitiesOfClass(ItemEntity.class, new AABB(STAGE).inflate(30.0D)).forEach(ItemEntity::discard);
@@ -1383,6 +1406,19 @@ public final class VisualCheckHarness {
         mirrored(level, table, 4, 3, 2, Blocks.AMETHYST_BLOCK.defaultBlockState());
         turned(level, table, 4, 0, 4, Blocks.CHISELED_DEEPSLATE.defaultBlockState());
         turned(level, table, 4, 1, 4, Blocks.SOUL_LANTERN.defaultBlockState());
+    }
+
+    /** The altar of the manual that fits in the End. */
+    private static void compact(ServerLevel level, BlockPos table) {
+        level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        turned(level, table, 1, 0, 1, ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+        ((WitnessPedestalBlockEntity) level.getBlockEntity(table.offset(1, 0, 1))).setItem(new ItemStack(ModItems.RECURSIVE_SEAL.get()));
+        for (int y = 0; y < 2; y++) {
+            mirrored(level, table, 2, y, 1, Blocks.BOOKSHELF.defaultBlockState());
+            turned(level, table, 2, y, 2, Blocks.OBSIDIAN.defaultBlockState());
+        }
+        mirrored(level, table, 2, 2, 1, Blocks.PURPUR_SLAB.defaultBlockState());
+        turned(level, table, 2, 2, 2, Blocks.END_ROD.defaultBlockState());
     }
 
     private static ChalkDrawing dyed(ChalkDrawing drawing, int corners, double radius, double degrees, ChalkColor color) {

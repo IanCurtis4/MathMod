@@ -1310,6 +1310,7 @@
   "block.mathmod.rune_anchor.figure.unconstructible": "Ruler and compass cannot make seven equal corners.",
   "structure.mathmod.reached": "This table inscribes proofs up to %s.",
   "structure.mathmod.next": "%s still needs, within %s blocks of the table:",
+  "structure.mathmod.next_there": "%s still needs, within %s blocks (%s):",
   "structure.mathmod.symmetry.half_turn": "- The same after half a turn. Blocks without a match: %s.",
   "structure.mathmod.symmetry.quarter_turns": "- Four equal sides. Blocks without a match: %s.",
   "structure.mathmod.symmetry.quarter_turns_and_mirrors": "- Four equal sides, in a mirror too. Blocks without a match: %s.",

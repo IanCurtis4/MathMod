@@ -117,7 +117,7 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 - [x] **E6.3** Validador no servidor com mensagem que aponta o bloco errado; cache invalidado por mudança de bloco na área. Feito em 23/12/2026, sem cache: a área é lida na hora.
 - [x] **E6.4** **Tiers por estrutura** (estilo Blood Magic): nível da Mesa T2 (pedestais), T3 (altar simétrico), T4 (arquivo + selo). Provas T3+ só inscrevem/executam em Mesa do nível certo. Feito em 23/12/2026, com uma mudança: o altar livre e simétrico foi escolhido pelo autor, a Mesa sozinha fica no T2, e só inscrever pede o altar.
 - [x] **E6.5** Página de multibloco no Patchouli gerada a partir do mesmo JSON, com o "fantasma" no mundo. Feito em 23/12/2026: a página tem um exemplo por nível, conferido por GameTest.
-- [ ] **E6.6** Constantes dimensionais (E3) podem exigir variação da estrutura (ex.: no End, o mesmo altar precisa de raio menor, coerente com `range_scale`).
+- [x] **E6.6** Constantes dimensionais (E3) podem exigir variação da estrutura (ex.: no End, o mesmo altar precisa de raio menor, coerente com `range_scale`). Feito em 23/12/2026: a área do altar é multiplicada pelo `range_scale`, 8 blocos no Nether e 2 no End.
 - **Aceite:** uma estrutura nova é adicionada só com JSON + página Patchouli, sem Java novo.
 
 ## E7 — Rituais (um por tradição)

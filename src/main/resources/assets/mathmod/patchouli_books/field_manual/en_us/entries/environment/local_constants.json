@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Three known places",
-      "text": "$(li)Overworld: range x1.$(li)Nether: range x2, and the aquatic aspect cannot be sustained.$(li)End: range x0.5.$(br2)A dimension nobody has measured follows the Overworld."
+      "text": "$(li)Overworld: range x1.$(li)Nether: range x2, and the aquatic aspect cannot be sustained.$(li)End: range x0.5.$(br2)A dimension nobody has measured follows the Overworld.$(br2)The area of an $(l:environment/altar)altar$(/l) follows the same number."
     },
     {
       "type": "patchouli:text",

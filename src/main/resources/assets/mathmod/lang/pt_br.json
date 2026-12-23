@@ -1310,6 +1310,7 @@
   "block.mathmod.rune_anchor.figure.unconstructible": "Sete cantos iguais não saem de régua e compasso.",
   "structure.mathmod.reached": "Esta Mesa inscreve provas até %s.",
   "structure.mathmod.next": "Para %s falta, a até %s blocos da Mesa:",
+  "structure.mathmod.next_there": "Para %s falta, a até %s blocos (%s):",
   "structure.mathmod.symmetry.half_turn": "- Meia-volta igual. Blocos sem par: %s.",
   "structure.mathmod.symmetry.quarter_turns": "- Quatro lados iguais. Blocos sem par: %s.",
   "structure.mathmod.symmetry.quarter_turns_and_mirrors": "- Quatro lados iguais, também no espelho. Blocos sem par: %s.",

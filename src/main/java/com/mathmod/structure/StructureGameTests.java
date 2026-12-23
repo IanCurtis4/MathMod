@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mathmod.MathMod;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.program.ProgramPresets;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.registry.ModBlocks;
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
@@ -51,6 +53,7 @@ public final class StructureGameTests {
     private static final String MANUAL = "/assets/mathmod/patchouli_books/field_manual/%s/entries/environment/altar.json";
     private static final int THREE = 0;
     private static final int FOUR = 1;
+    private static final int COMPACT = 2;
 
     private StructureGameTests() {
     }
@@ -58,19 +61,20 @@ public final class StructureGameTests {
     @GameTest(template = "empty")
     public static void theAltarsOfTheManualReachTheirLevels(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos table = table(helper, -46);
+        BlockPos table = table(level, helper, -46);
         try {
-            helper.assertTrue(sample("pt_br", THREE).equals(sample("en_us", THREE)) && sample("pt_br", FOUR).equals(sample("en_us", FOUR)),
+            helper.assertTrue(sample("pt_br", THREE).equals(sample("en_us", THREE)) && sample("pt_br", FOUR).equals(sample("en_us", FOUR))
+                            && sample("pt_br", COMPACT).equals(sample("en_us", COMPACT)),
                     "the manual must show the same altars in both languages");
-            expect(helper, table, RuneTier.REFINED, Kind.MASS);
+            expect(helper, level, table, RuneTier.REFINED, Kind.MASS);
             build(level, table, sample("en_us", THREE));
-            expect(helper, table, RuneTier.ARCANE, Kind.SYMMETRY, Kind.MASS, Kind.BLOCKS, Kind.PEDESTALS);
+            expect(helper, level, table, RuneTier.ARCANE, Kind.SYMMETRY, Kind.MASS, Kind.BLOCKS, Kind.PEDESTALS);
 
             clear(level, table);
             build(level, table, sample("en_us", FOUR));
-            expect(helper, table, RuneTier.ARCANE, Kind.PEDESTALS);
+            expect(helper, level, table, RuneTier.ARCANE, Kind.PEDESTALS);
             seal(level, table.offset(2, 0, 2), new ItemStack(ModItems.RECURSIVE_SEAL.get()));
-            expect(helper, table, RuneTier.METAMAGICAL);
+            expect(helper, level, table, RuneTier.METAMAGICAL);
         } finally {
             clear(level, table);
         }
@@ -80,12 +84,12 @@ public final class StructureGameTests {
     @GameTest(template = "empty")
     public static void oneOddBlockIsFoundAndTheRestOfTheWorldIsNot(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos table = table(helper, -34);
+        BlockPos table = table(level, helper, -34);
         try {
             build(level, table, sample("en_us", THREE));
             BlockPos corner = table.offset(3, 3, 3);
             level.setBlockAndUpdate(corner, Blocks.AIR.defaultBlockState());
-            expect(helper, table, RuneTier.REFINED, Kind.SYMMETRY);
+            expect(helper, level, table, RuneTier.REFINED, Kind.SYMMETRY);
             List<Built.Mismatch> cells = StructureScan.read(level, table).lacks().getFirst().cells();
             helper.assertTrue(cells.equals(List.of(new Built.Mismatch(new Cell(3, 3, 3), "minecraft:amethyst_block", null))),
                     "the empty corner must be the one named: " + cells);
@@ -98,7 +102,7 @@ public final class StructureGameTests {
             helper.assertTrue(DemonstrationTableBlock.supportedTier(level, table) == RuneTier.ARCANE,
                     "the ground, a torch, a hanging block and a far one must not count");
             level.setBlockAndUpdate(table.offset(-1, 0, 2), Blocks.OAK_PLANKS.defaultBlockState());
-            expect(helper, table, RuneTier.REFINED, Kind.SYMMETRY);
+            expect(helper, level, table, RuneTier.REFINED, Kind.SYMMETRY);
         } finally {
             clear(level, table);
         }
@@ -106,9 +110,43 @@ public final class StructureGameTests {
     }
 
     @GameTest(template = "empty")
+    public static void theAreaFollowsTheReachOfItsDimension(GameTestHelper helper) {
+        ServerLevel nether = helper.getLevel().getServer().getLevel(Level.NETHER);
+        BlockPos table = table(nether, helper, 230);
+        BlockPos far = table.offset(6, 0, 0);
+        try {
+            build(nether, table, sample("en_us", THREE));
+            expect(helper, nether, table, RuneTier.ARCANE, Kind.SYMMETRY, Kind.MASS, Kind.BLOCKS, Kind.PEDESTALS);
+            nether.setBlockAndUpdate(far, Blocks.OAK_PLANKS.defaultBlockState());
+            expect(helper, nether, table, RuneTier.REFINED, Kind.SYMMETRY);
+        } finally {
+            nether.setBlockAndUpdate(far, Blocks.AIR.defaultBlockState());
+            clear(nether, table);
+        }
+
+        ServerLevel end = helper.getLevel().getServer().getLevel(Level.END);
+        table = table(end, helper, 230);
+        try {
+            build(end, table, sample("en_us", THREE));
+            expect(helper, end, table, RuneTier.REFINED, Kind.MASS);
+            List<String> said = said(end, table);
+            helper.assertTrue(said.equals(List.of("reached", "next_there", "mass")), "the table must name the dimension: " + said);
+            clear(end, table);
+            end.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+            build(end, table, sample("en_us", COMPACT));
+            expect(helper, end, table, RuneTier.ARCANE, Kind.PEDESTALS);
+            seal(end, table.offset(1, 0, 1), new ItemStack(ModItems.RECURSIVE_SEAL.get()));
+            expect(helper, end, table, RuneTier.METAMAGICAL);
+        } finally {
+            clear(end, table);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void theDeskFollowsTheAltar(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos table = table(helper, -22);
+        BlockPos table = table(level, helper, -22);
         ServerPlayer player = player(helper, table);
         ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
         int lemma = ProgramPresets.presetForId("resistance_lemma").orElseThrow().buttonId();
@@ -139,7 +177,7 @@ public final class StructureGameTests {
     @GameTest(template = "empty")
     public static void anEmptyHandMeasuresTheAltar(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos table = table(helper, -10);
+        BlockPos table = table(level, helper, -10);
         ServerPlayer player = player(helper, table);
         try {
             use(level, player, table);
@@ -179,16 +217,16 @@ public final class StructureGameTests {
         return new Resource(shipped.source(), () -> new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private static void expect(GameTestHelper helper, BlockPos table, RuneTier tier, Kind... lacks) {
-        StructureScan.Reading reading = StructureScan.read(helper.getLevel(), table);
-        helper.assertTrue(DemonstrationTableBlock.supportedTier(helper.getLevel(), table) == tier
+    private static void expect(GameTestHelper helper, ServerLevel level, BlockPos table, RuneTier tier, Kind... lacks) {
+        StructureScan.Reading reading = StructureScan.read(level, table);
+        helper.assertTrue(DemonstrationTableBlock.supportedTier(level, table) == tier
                         && reading.lacks().stream().map(Lack::kind).toList().equals(List.of(lacks)),
                 "expected " + tier + " and " + List.of(lacks) + ", got " + reading);
     }
 
     /** The answers of the table, without their numbers and names. */
     private static List<String> said(ServerLevel level, BlockPos table) {
-        return StructureReport.lines(RuneTier.REFINED, StructureScan.read(level, table)).stream()
+        return StructureReport.lines(RuneTier.REFINED, StructureScan.read(level, table), DimensionConstantsServices.forLevel(level)).stream()
                 .map(line -> ((TranslatableContents) line.getContents()).getKey().substring("structure.mathmod.".length())).toList();
     }
 
@@ -227,8 +265,7 @@ public final class StructureGameTests {
     // ---- world
 
     /** A table on a stone floor in the middle of its chunk. */
-    private static BlockPos table(GameTestHelper helper, int y) {
-        ServerLevel level = helper.getLevel();
+    private static BlockPos table(ServerLevel level, GameTestHelper helper, int y) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         BlockPos table = new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8);
         clear(level, table);

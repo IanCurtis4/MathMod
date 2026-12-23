@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Três lugares",
-      "text": "$(li)Superfície: alcance x1.$(li)Nether: alcance x2, e o aspecto aquático não se sustenta.$(li)End: alcance x0,5.$(br2)Uma dimensão que ninguém mediu segue a Superfície."
+      "text": "$(li)Superfície: alcance x1.$(li)Nether: alcance x2, e o aspecto aquático não se sustenta.$(li)End: alcance x0,5.$(br2)Uma dimensão que ninguém mediu segue a Superfície.$(br2)A área de um $(l:environment/altar)altar$(/l) segue o mesmo número."
     },
     {
       "type": "patchouli:text",

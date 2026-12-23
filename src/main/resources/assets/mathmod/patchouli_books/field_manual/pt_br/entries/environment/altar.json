@@ -142,6 +142,50 @@
         "symmetrical": true
       },
       "text": "Um exemplo, com 16 estantes. O Selo vai em um dos pedestais."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Em outras dimensões",
+      "text": "A área do altar segue o alcance da magia em cada lugar:$(li)Superfície: 4 blocos.$(li)Nether: 8 blocos.$(li)End: 2 blocos.$(br2)O resto não muda.$(br2)No Nether, a simetria é conferida até 8 blocos. No End, o altar precisa ser compacto: blocos pesados, como obsidiana, ajudam."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Tier IV no End",
+      "multiblock": {
+        "mapping": {
+          "O": "minecraft:obsidian",
+          "V": "minecraft:purpur_slab",
+          "R": "minecraft:end_rod",
+          "0": "mathmod:demonstration_table",
+          "T": "mathmod:witness_pedestal",
+          "K": "minecraft:bookshelf"
+        },
+        "pattern": [
+          [
+            "RV VR",
+            "V   V",
+            "     ",
+            "V   V",
+            "RV VR"
+          ],
+          [
+            "OK KO",
+            "K   K",
+            "     ",
+            "K   K",
+            "OK KO"
+          ],
+          [
+            "OK KO",
+            "KT TK",
+            "  0  ",
+            "KT TK",
+            "OK KO"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "Um exemplo que cabe no End. Sem o Selo, ele vale como Tier III."
     }
   ]
 }

@@ -2,6 +2,7 @@ package com.mathmod.structure;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.physics.PhysicalProfiles;
 import com.mathmod.program.BlockSelectors;
 import com.mathmod.program.ItemSelectors;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,16 +42,19 @@ public final class StructureScan {
 
     public static Reading read(ServerLevel level, BlockPos core) {
         String id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(core).getBlock()).toString();
+        double rangeScale = DimensionConstantsServices.forLevel(level).rangeScale();
+        Map<StructureRule, List<Lack>> lacks = new LinkedHashMap<>();
         StructureRule reached = null;
-        List<StructureRule> rules = StructureRules.of(id);
-        for (StructureRule rule : rules) {
-            if (lacks(level, core, rule).isEmpty()) {
+        for (StructureRule written : StructureRules.of(id)) {
+            StructureRule rule = written.scaled(rangeScale);
+            lacks.put(rule, lacks(level, core, rule));
+            if (lacks.get(rule).isEmpty()) {
                 reached = rule;
             }
         }
         int above = reached == null ? 0 : reached.level();
-        Optional<StructureRule> next = rules.stream().filter(rule -> rule.level() > above).findFirst();
-        return new Reading(Optional.ofNullable(reached), next, next.map(rule -> lacks(level, core, rule)).orElse(List.of()));
+        Optional<StructureRule> next = lacks.keySet().stream().filter(rule -> rule.level() > above).findFirst();
+        return new Reading(Optional.ofNullable(reached), next, next.map(lacks::get).orElse(List.of()));
     }
 
     private static List<Lack> lacks(ServerLevel level, BlockPos core, StructureRule rule) {
@@ -66,6 +71,7 @@ public final class StructureScan {
 
     private static Built scan(ServerLevel level, BlockPos core, int radius, int height) {
         Map<Cell, Built.Part> parts = new HashMap<>();
+        Map<Block, Double> masses = new HashMap<>();
         for (BlockPos pos : BlockPos.betweenClosed(core.offset(-radius, 0, -radius), core.offset(radius, height - 1, radius))) {
             if (pos.equals(core) || !level.isLoaded(pos)) {
                 continue;
@@ -74,7 +80,7 @@ public final class StructureScan {
             if (state.isAir() || state.is(GROUND)) {
                 continue;
             }
-            double mass = PhysicalProfiles.resolve(state).physicalMass();
+            double mass = masses.computeIfAbsent(state.getBlock(), block -> PhysicalProfiles.resolve(state).physicalMass());
             if (mass > 0.0D) {
                 parts.put(new Cell(pos.getX() - core.getX(), pos.getY() - core.getY(), pos.getZ() - core.getZ()),
                         new Built.Part(BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(), mass));

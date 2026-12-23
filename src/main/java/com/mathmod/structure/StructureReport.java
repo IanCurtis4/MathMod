@@ -1,5 +1,8 @@
 package com.mathmod.structure;
 
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.runes.RuneTier;
 import com.mathmod.structure.StructureRule.Lack;
 import net.minecraft.core.BlockPos;
@@ -34,17 +37,21 @@ public final class StructureReport {
 
     /** @param reached the tier of the core as it stands */
     public static void send(ServerPlayer player, BlockPos core, RuneTier reached, StructureScan.Reading reading) {
-        lines(reached, reading).forEach(player::sendSystemMessage);
+        lines(reached, reading, DimensionConstantsServices.forLevel(player.serverLevel())).forEach(player::sendSystemMessage);
         for (Lack lack : reading.lacks()) {
             lack.cells().stream().limit(MARKED).forEach(mismatch -> mark(player, core, mismatch));
         }
     }
 
-    static List<Component> lines(RuneTier reached, StructureScan.Reading reading) {
+    /** @param here the dimension, which is named when it changes how far the altar goes */
+    static List<Component> lines(RuneTier reached, StructureScan.Reading reading, DimensionConstants here) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(KEY + "reached", Component.translatable(reached.translationKey())));
         reading.next().ifPresent(rule -> {
-            lines.add(Component.translatable(KEY + "next", tier(rule), rule.radius()));
+            lines.add(here.rangeScale() == 1.0D
+                    ? Component.translatable(KEY + "next", tier(rule), rule.radius())
+                    : Component.translatable(KEY + "next_there", tier(rule), rule.radius(),
+                            ProgramMessageComponents.dimension(here.dimensionId())));
             reading.lacks().forEach(lack -> {
                 lines.add(line(lack, rule));
                 lack.cells().stream().limit(NAMED).forEach(mismatch -> lines.add(line(mismatch)));

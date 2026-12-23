@@ -168,7 +168,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "structure.mathmod.symmetry." + symmetry.id());
             }
         }
-        for (String part : Set.of("reached", "next", "mass", "blocks", "pedestals", "missing", "surplus", "swap",
+        for (String part : Set.of("reached", "next", "next_there", "mass", "blocks", "pedestals", "missing", "surplus", "swap",
                 "east", "west", "north", "south", "up")) {
             assertBilingualKey(english, portuguese, "structure.mathmod." + part);
         }

@@ -18,10 +18,11 @@ Uma estrutura não é uma planta fixa. É uma figura construída em volta de um 
 ### O que conta
 
 - **Área:** até 4 blocos da Mesa para cada lado, na camada dela e nas quatro acima. É a mesma nos dois níveis. Assim, um altar de Tier IV incompleto continua valendo como Tier III.
+- **Em outras dimensões**, a área segue o `range_scale`, como o alcance das magias: 8 blocos no Nether e 2 no End, nunca mais que 8. A altura, o peso, as estantes e o Selo não mudam. No Nether, um altar comum serve, mas nada pode quebrar a simetria até 8 blocos. No End, só vale um altar compacto.
 - **Só o tipo do bloco.** A direção, a metade da laje e o que está dentro do bloco não contam para a simetria.
 - **Só o que se apoia no chão da Mesa**, bloco a bloco. Lustres e tetos presos por fora da área não contam.
 - **Não conta o que não tem corpo** (peso 0 no perfil físico), como tochas, plantas, giz e líquidos.
-- **Não conta o terreno**, a tag `mathmod:structure_ground`: pedra natural, terra, areia, cascalho, minérios, folhas, neve e gelo.
+- **Não conta o terreno**, a tag `mathmod:structure_ground`: pedra natural, terra, areia, cascalho, minérios, magma, folhas, neve e gelo.
 - **Peso:** é o do perfil físico de cada bloco, o mesmo que as magias de construto usam. Por isso, blocos de outros mods já valem.
 
 ### Simetria
@@ -32,10 +33,10 @@ Uma estrutura não é uma planta fixa. É uma figura construída em volta de um 
 
 ### O que o jogo mostra
 
-- **Usar a Mesa com a mão vazia** diz até onde ela inscreve e, para o nível seguinte, o que falta: blocos sem par, peso, estantes e Selo. Os dois lugares errados mais próximos aparecem com nome e posição.
+- **Usar a Mesa com a mão vazia** diz até onde ela inscreve e, para o nível seguinte, o que falta: blocos sem par, peso, estantes e Selo. Onde a dimensão muda a área, o aviso diz o nome dela. Os dois lugares errados mais próximos aparecem com nome e posição.
 - **No mundo:** o bloco que falta aparece por quatro segundos no lugar dele. O que sobra ou está trocado solta pó vermelho. São até 16 marcas.
 - **Na Mesa de Prova:** uma prova acima do altar mostra "Pede altar" no lugar de Inscrever.
-- **No manual:** a entrada Altares tem um exemplo de cada nível, que pode ser projetado no mundo. Um GameTest constrói os dois a partir da própria página e confere os níveis.
+- **No manual:** a entrada Altares tem um exemplo de cada nível e um que cabe no End. Eles podem ser projetados no mundo. Um GameTest constrói os três a partir da própria página e confere os níveis.
 
 ## Dados
 
@@ -55,7 +56,7 @@ Cada nível é um arquivo em `data/<namespace>/mathmod/structures/`. Um nível n
 }
 ```
 
-- `level` de 2 a 4, `radius` de 1 a 8, `height` de 1 a 16.
+- `level` de 2 a 4, `radius` de 1 a 8, `height` de 1 a 16. O `radius` é o da Superfície: o jogo o multiplica pelo `range_scale` da dimensão e arredonda, sempre entre 1 e 8.
 - `symmetry`: `none`, `half_turn`, `quarter_turns` ou `quarter_turns_and_mirrors`. Sem o campo, nenhuma.
 - `blocks` e `pedestals` aceitam um bloco ou item, ou uma tag com `#`. Sem os campos, nada é pedido.
 - O nível da Mesa é o do maior arquivo cumprido. Basta um arquivo por nível.
@@ -63,11 +64,10 @@ Cada nível é um arquivo em `data/<namespace>/mathmod/structures/`. Um nível n
 
 ## Diferenças em relação ao plano
 
-- **Sem cache (E6.3):** a área é lida na hora, 405 blocos no maior caso. Não há o que invalidar.
+- **Sem cache (E6.3):** a área é lida na hora, 405 blocos na Superfície e 1.445 no Nether. Não há o que invalidar.
 - **Sem tolerância (E6.1):** a simetria é exata. O aviso mostra o bloco errado, então uma margem só esconderia o erro.
-- **O exemplo do manual não sai do JSON (E6.5):** a regra não descreve uma planta. O GameTest garante que os dois exemplos cumprem as regras.
+- **O exemplo do manual não sai do JSON (E6.5):** a regra não descreve uma planta. O GameTest garante que os exemplos cumprem as regras.
 
-## Ainda falta na E6
+## Fica para depois
 
-- Variações por dimensão (E6.6).
 - Estruturas em volta da Âncora: o formato já aceita qualquer bloco no meio, mas a Âncora ainda não lê o nível. Isso entra com os rituais (E7).
