@@ -29,7 +29,7 @@ public final class ModItems {
 
     public static final DeferredItem<ChalkItem> CHALK = ITEMS.register(
             "chalk",
-            () -> new ChalkItem(new Item.Properties())
+            () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), new Item.Properties())
     );
 
     public static final DeferredItem<RuneAnchorItem> RUNE_ANCHOR = ITEMS.register(

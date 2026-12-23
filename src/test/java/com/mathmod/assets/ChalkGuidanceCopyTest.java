@@ -9,6 +9,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,10 +23,11 @@ class ChalkGuidanceCopyTest {
     private static final List<String> ANCHOR_KEYS = List.of(
             "item.mathmod.chalk.mode_changed",
             "item.mathmod.chalk.tooltip.mode",
+            "item.mathmod.chalk.tooltip.action.draw",
             "item.mathmod.chalk.tooltip.action.cycle",
             "item.mathmod.chalk.tooltip.action.inscribe",
             "item.mathmod.chalk.tooltip.action.erase",
-            "item.mathmod.chalk.anchor_hint",
+            "item.mathmod.chalk.draw_hint",
             "item.mathmod.chalk.anchor_saved",
             "item.mathmod.chalk.anchor_sacrifice_saved",
             "item.mathmod.chalk.anchor_offering_saved",
@@ -51,13 +54,13 @@ class ChalkGuidanceCopyTest {
     void bothLocalesDescribeTheImplementedAnchorCycle() throws Exception {
         Map<String, LocaleCopy> copies = Map.of(
                 "en_us", new LocaleCopy(
-                        List.of("choose", "theorem", "anchor", "inscribe", "erase"),
+                        List.of("draw", "theorem", "anchor", "inscribe", "erase"),
                         "Use",
                         "Sneak + Use",
                         Pattern.compile("(?i)\\b(?:program|preset)\\b")
                 ),
                 "pt_br", new LocaleCopy(
-                        List.of("escolher", "teorema", "âncora", "inscrev", "apagar"),
+                        List.of("riscar", "teorema", "âncora", "inscrev", "apagar"),
                         "Usar",
                         "Agachar + usar",
                         Pattern.compile("(?i)\\b(?:programa|predefinição)\\b")
@@ -68,14 +71,14 @@ class ChalkGuidanceCopyTest {
             JsonObject language = JsonParser.parseString(Files.readString(
                     LANGUAGE_ROOT.resolve(locale.getKey() + ".json")
             )).getAsJsonObject();
-            String hint = language.get("item.mathmod.chalk.anchor_hint")
-                    .getAsString()
-                    .toLowerCase();
+            String tooltip = Stream.of("mode", "action.draw", "action.cycle", "action.inscribe", "action.erase")
+                    .map(line -> language.get("item.mathmod.chalk.tooltip." + line).getAsString().toLowerCase())
+                    .collect(Collectors.joining(" "));
 
             for (String required : locale.getValue().required()) {
                 assertTrue(
-                        hint.contains(required),
-                        () -> locale.getKey() + " chalk hint must contain " + required
+                        tooltip.contains(required),
+                        () -> locale.getKey() + " chalk tooltip must contain " + required
                 );
             }
             assertTrue(

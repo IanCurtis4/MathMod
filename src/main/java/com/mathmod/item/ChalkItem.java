@@ -2,22 +2,26 @@ package com.mathmod.item;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.program.AnchorProgramPreset;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemNameBlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 
 import java.util.List;
 
-public class ChalkItem extends Item {
-    public ChalkItem(Properties properties) {
-        super(properties);
+/** Draws lines on the floor, and inscribes the chosen theorem on an anchor. Sneaking erases either one. */
+public class ChalkItem extends ItemNameBlockItem {
+    public ChalkItem(Block line, Properties properties) {
+        super(line, properties);
     }
 
     @Override
@@ -33,30 +37,46 @@ public class ChalkItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** A refused use returns FAIL, because PASS would go on to change the theorem in the air. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         Player player = context.getPlayer();
-        if (!level.isClientSide && player != null) {
-            if (level.getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity anchor) {
-                if (player.isSecondaryUseActive()) {
-                    String messageKey = anchor.clearProgram()
-                            ? "item.mathmod.chalk.anchor_cleared"
-                            : "item.mathmod.chalk.anchor_clear_empty";
-                    player.displayClientMessage(Component.translatable(messageKey), true);
-                } else {
-                    AnchorProgramPreset preset = ChalkPresetStorage.get(context.getItemInHand());
-                    if (anchor.setProgram(preset)) {
-                        player.displayClientMessage(Component.translatable(preset.saveMessageKey()), true);
-                    } else {
-                        player.displayClientMessage(Component.translatable("item.mathmod.chalk.anchor_invalid"), true);
-                    }
-                }
-            } else {
-                player.displayClientMessage(Component.translatable("item.mathmod.chalk.anchor_hint"), true);
+        if (level.getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity anchor) {
+            if (!level.isClientSide && player != null) {
+                inscribeOrErase(anchor, player, context.getItemInHand());
             }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
+        if (context.isSecondaryUseActive()) {
+            if (!onLine) {
+                return InteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                level.destroyBlock(context.getClickedPos(), false, player);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (onLine && context.getClickedFace() == Direction.UP) {
+            return InteractionResult.FAIL;
+        }
+        InteractionResult drawn = place(new BlockPlaceContext(context));
+        if (!drawn.consumesAction() && !level.isClientSide && player != null) {
+            player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
+        }
+        return drawn;
+    }
+
+    private static void inscribeOrErase(RuneAnchorBlockEntity anchor, Player player, ItemStack stack) {
+        String messageKey;
+        if (player.isSecondaryUseActive()) {
+            messageKey = anchor.clearProgram() ? "item.mathmod.chalk.anchor_cleared" : "item.mathmod.chalk.anchor_clear_empty";
+        } else {
+            AnchorProgramPreset preset = ChalkPresetStorage.get(stack);
+            messageKey = anchor.setProgram(preset) ? preset.saveMessageKey() : "item.mathmod.chalk.anchor_invalid";
+        }
+        player.displayClientMessage(Component.translatable(messageKey), true);
     }
 
     @Override
@@ -71,6 +91,9 @@ public class ChalkItem extends Item {
                 "item.mathmod.chalk.tooltip.mode",
                 Component.translatable(preset.displayNameKey())
         )));
+        tooltipComponents.add(ItemTooltipStyles.primaryAction(
+                Component.translatable("item.mathmod.chalk.tooltip.action.draw")
+        ));
         tooltipComponents.add(ItemTooltipStyles.secondaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.cycle")
         ));

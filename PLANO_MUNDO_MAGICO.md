@@ -101,11 +101,11 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 
 ## E5 — Glifos de giz
 
-- [ ] **E5.1** Bloco fino `chalk_glyph` colocado pelo Giz (gasta durabilidade), que conecta com vizinhos como redstone.
+- [x] **E5.1** Bloco fino `chalk_glyph` colocado pelo Giz (gasta um giz por bloco, em vez de durabilidade), que conecta com vizinhos como redstone. Regras em `docs/E5_CHALK_GLYPHS.md`.
 - [ ] **E5.2** Giz tingido por grandeza (cor = grandeza conduzida).
 - [ ] **E5.3** Reconhecimento de figura no servidor: círculo com *n* vértices → C*n*; raio → raio de região; estrela {n/k} → passo de composição; com tolerância declarada.
 - [ ] **E5.4** Glifo de gatilho ligado à Âncora: dispara uma vez por entidade que pisa (usa a entrada de redstone existente; não é programa temporal).
-- [ ] **E5.5** Interação com o mundo: chuva apaga glifo exposto ao céu; fogo queima. **No Nether, glifos não são lavados (sem chuva), mas o giz de aspecto aquático não funciona** (liga com E3).
+- [ ] **E5.5** Interação com o mundo: chuva apaga glifo exposto ao céu; fogo queima (feito; falta a regra do giz aquático). **No Nether, glifos não são lavados (sem chuva), mas o giz de aspecto aquático não funciona** (liga com E3).
 - [ ] **E5.6** GameTests de reconhecimento (figura certa, figura torta, figura incompleta).
 - **Aceite:** desenhar um hexágono de giz ao redor da Âncora dá C6 à prova, e o inspetor mostra de onde veio.
 

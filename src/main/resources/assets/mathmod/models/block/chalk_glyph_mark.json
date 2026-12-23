@@ -1,0 +1,25 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/calcite",
+    "line": "mathmod:block/chalk_glyph_mark"
+  },
+  "elements": [
+    {
+      "from": [3.5, 0.25, 3.5],
+      "to": [13.5, 0.25, 13.5],
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [0, 0, 10, 10],
+          "texture": "#line"
+        },
+        "down": {
+          "uv": [0, 10, 10, 0],
+          "texture": "#line"
+        }
+      }
+    }
+  ]
+}

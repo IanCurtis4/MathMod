@@ -1,0 +1,55 @@
+{
+  "multipart": [
+    {
+      "when": {"north": "false", "north_east": "false", "east": "false", "south_east": "false", "south": "false", "south_west": "false", "west": "false", "north_west": "false"},
+      "apply": {"model": "mathmod:block/chalk_glyph_mark"}
+    },
+    {
+      "when": {
+        "OR": [
+          {"north": "true"},
+          {"north_east": "true"},
+          {"east": "true"},
+          {"south_east": "true"},
+          {"south": "true"},
+          {"south_west": "true"},
+          {"west": "true"},
+          {"north_west": "true"}
+        ]
+      },
+      "apply": {"model": "mathmod:block/chalk_glyph_center"}
+    },
+    {
+      "when": {"north": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_side"}
+    },
+    {
+      "when": {"north_east": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_corner"}
+    },
+    {
+      "when": {"east": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_side", "y": 90}
+    },
+    {
+      "when": {"south_east": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_corner", "y": 90}
+    },
+    {
+      "when": {"south": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_side", "y": 180}
+    },
+    {
+      "when": {"south_west": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_corner", "y": 180}
+    },
+    {
+      "when": {"west": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_side", "y": 270}
+    },
+    {
+      "when": {"north_west": "true"},
+      "apply": {"model": "mathmod:block/chalk_glyph_corner", "y": 270}
+    }
+  ]
+}

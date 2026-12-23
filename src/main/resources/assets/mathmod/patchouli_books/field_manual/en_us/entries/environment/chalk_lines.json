@@ -1,0 +1,28 @@
+{
+  "name": "Chalk Lines",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The chalk that inscribes an Anchor also draws on the floor. Use it on top of a solid block: each block drawn on spends one chalk, which does not come back when the line is erased.$(br2)Lines do not change any proof yet. For now they mark and measure a place."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk",
+      "title": "Rune Chalk",
+      "text": "Leaves, glass panes and other partial tops do not hold a line."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How they join",
+      "text": "A line alone is only a mark. Beside another one, the two become a line.$(br2)They also join at the corner, when no other line already goes around between them.$(br2)A line does not climb or go down steps."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How they are erased",
+      "text": "$(li)Sneak and use the chalk on the line, or break it.$(li)Rain slowly washes what is under the open sky.$(li)Flowing water takes the line at once.$(li)Fire on a neighboring block burns it.$(li)Without the block below, the line is gone."
+    }
+  ]
+}

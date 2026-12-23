@@ -37,19 +37,20 @@ public final class MathemagicianGameTests {
 
     @GameTest(template = "empty", batch = "mathemagician_job", timeoutTicks = 400)
     public static void joblessVillagerTakesTheJobAtTheTable(GameTestHelper helper) {
-        for (int x = 0; x <= 2; x++) {
-            for (int z = 0; z <= 2; z++) {
-                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
-            }
-        }
+        // Walled in beside the table: a villager that strolls away can take longer than the test to come back.
         BlockPos table = new BlockPos(1, 2, 1);
+        BlockPos home = table.east();
+        List<BlockPos> walls = List.of(table.below(), home.below(), table.above(), home.east(), home.east().above(),
+                home.north(), home.north().above(), home.south(), home.south().above());
+        walls.forEach(wall -> helper.setBlock(wall, Blocks.STONE));
         helper.setBlock(table, ModBlocks.DEMONSTRATION_TABLE.get());
-        Villager villager = helper.spawn(EntityType.VILLAGER, new BlockPos(2, 2, 1));
+        Villager villager = helper.spawn(EntityType.VILLAGER, home);
         helper.succeedWhen(() -> {
             helper.assertTrue(villager.getVillagerData().getProfession() == ModVillagers.MATHEMAGICIAN.get(),
                     "a jobless villager beside a free table must become a Mathemagician");
             villager.discard();
             helper.setBlock(table, Blocks.AIR);
+            walls.forEach(wall -> helper.setBlock(wall, Blocks.AIR));
         });
     }
 

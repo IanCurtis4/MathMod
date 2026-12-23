@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -57,6 +58,24 @@ class AssetCoverageTest {
             assertTexture16("textures/item/" + PreparedWitnesses.id(quantity) + ".png");
             assertModelDoesNotUseMinecraftTexture("models/item/" + PreparedWitnesses.id(quantity) + ".json");
         }
+    }
+
+    @Test
+    void chalkLinesShowEveryLink() throws IOException {
+        assertTexture16("textures/block/chalk_glyph_line.png");
+        assertTexture16("textures/block/chalk_glyph_mark.png");
+        JsonObject blockstate = JsonParser.parseString(
+                Files.readString(ASSET_ROOT.resolve("blockstates/chalk_glyph.json"))).getAsJsonObject();
+        Set<String> shown = new LinkedHashSet<>();
+        blockstate.getAsJsonArray("multipart").forEach(part -> {
+            JsonObject when = part.getAsJsonObject().getAsJsonObject("when");
+            if (when.size() == 1 && !when.has("OR")) {
+                shown.addAll(when.keySet());
+            }
+            String model = part.getAsJsonObject().getAsJsonObject("apply").get("model").getAsString();
+            assertTrue(Files.exists(ASSET_ROOT.resolve("models/" + model.substring("mathmod:".length()) + ".json")), "Missing " + model);
+        });
+        assertEquals(Set.of("north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"), shown);
     }
 
     @Test

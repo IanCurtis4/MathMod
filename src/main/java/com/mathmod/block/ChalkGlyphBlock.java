@@ -1,0 +1,139 @@
+package com.mathmod.block;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction8;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+
+/** A chalk line on the floor. It joins the lines around it, and rain, water and fire erase it. */
+public class ChalkGlyphBlock extends Block {
+    public static final MapCodec<ChalkGlyphBlock> CODEC = simpleCodec(ChalkGlyphBlock::new);
+    /** One link per side and corner, in the order of {@link Direction8}. */
+    public static final List<BooleanProperty> LINKS = Arrays.stream(Direction8.values())
+            .map(side -> BooleanProperty.create(side.name().toLowerCase(Locale.ROOT)))
+            .toList();
+    private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
+
+    public ChalkGlyphBlock(Properties properties) {
+        super(properties);
+        BlockState state = stateDefinition.any();
+        for (BooleanProperty link : LINKS) {
+            state = state.setValue(link, false);
+        }
+        registerDefaultState(state);
+    }
+
+    @Override
+    protected MapCodec<? extends ChalkGlyphBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        LINKS.forEach(builder::add);
+    }
+
+    public static boolean linked(BlockState state, Direction8 side) {
+        return state.getValue(LINKS.get(side.ordinal()));
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockPos pos = context.getClickedPos();
+        return context.getLevel().getFluidState(pos).isEmpty() ? link(defaultBlockState(), context.getLevel(), pos) : null;
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        BlockPos below = pos.below();
+        return level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)
+                && Direction.Plane.HORIZONTAL.stream().noneMatch(side -> level.getBlockState(pos.relative(side)).is(BlockTags.FIRE));
+    }
+
+    @Override
+    protected BlockState updateShape(
+            BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return state.canSurvive(level, pos) ? link(state, level, pos) : Blocks.AIR.defaultBlockState();
+    }
+
+    /** Blocks only tell their six neighbours about a change, so the four corners are told here. */
+    @Override
+    protected void updateIndirectNeighbourShapes(BlockState state, LevelAccessor level, BlockPos pos, int flags, int recursionLeft) {
+        for (Direction8 side : Direction8.values()) {
+            BlockPos corner = pos.offset(side.getStepX(), 0, side.getStepZ());
+            if (isCorner(side) && level.getBlockState(corner).is(this)) {
+                Direction toward = side.getStepX() > 0 ? Direction.WEST : Direction.EAST;
+                BlockPos between = corner.relative(toward);
+                level.neighborShapeChanged(toward, level.getBlockState(between), corner, between, flags, recursionLeft);
+            }
+        }
+    }
+
+    /** A corner is joined only when no line already goes around it, so filled areas do not become a web. */
+    private BlockState link(BlockState state, BlockGetter level, BlockPos pos) {
+        for (Direction8 side : Direction8.values()) {
+            boolean joined = isLine(level, pos, side.getStepX(), side.getStepZ()) && (!isCorner(side)
+                    || !isLine(level, pos, side.getStepX(), 0) && !isLine(level, pos, 0, side.getStepZ()));
+            state = state.setValue(LINKS.get(side.ordinal()), joined);
+        }
+        return state;
+    }
+
+    private boolean isLine(BlockGetter level, BlockPos pos, int x, int z) {
+        return level.getBlockState(pos.offset(x, 0, z)).is(this);
+    }
+
+    private static boolean isCorner(Direction8 side) {
+        return side.getStepX() != 0 && side.getStepZ() != 0;
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.isRainingAt(pos)) {
+            level.removeBlock(pos, false);
+        }
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        BlockState turned = state;
+        for (int side = 0; side < LINKS.size(); side++) {
+            turned = turned.setValue(LINKS.get(rotation.rotate(side, LINKS.size())), state.getValue(LINKS.get(side)));
+        }
+        return turned;
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        BlockState flipped = state;
+        for (int side = 0; side < LINKS.size(); side++) {
+            flipped = flipped.setValue(LINKS.get(mirror.mirror(side, LINKS.size())), state.getValue(LINKS.get(side)));
+        }
+        return flipped;
+    }
+}

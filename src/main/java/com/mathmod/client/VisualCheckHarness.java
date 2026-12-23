@@ -52,6 +52,7 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
@@ -95,7 +96,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, items, villager, datapack. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, chalk, items, villager, datapack. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -199,6 +200,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("world")) {
             world(minecraft);
+        }
+        if (wanted("chalk")) {
+            chalk(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -470,6 +474,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
                 Map.entry("basics/world_anchors", new int[]{6}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
@@ -587,6 +592,80 @@ public final class VisualCheckHarness {
             useItem(minecraft, press, new ItemStack(Items.QUARTZ));
             shot("world-press-catalyst-" + size[0]);
         }
+    }
+
+    /** Lines drawn with the item itself, on three floors, and what it says when it cannot draw. */
+    private static void chalk(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        String[] figures = {
+                "..xxxxx...x..",
+                ".x.....x.....",
+                ".x.....x...x.",
+                "x.......x.x.x",
+                "x...A...x.x.x",
+                "x.......x..x.",
+                ".x.....x.....",
+                ".x.....x.xxxx",
+                "..xxxxx..xxxx"};
+        BlockPos corner = STAGE.offset(6, 0, 1);
+        BlockPos leaves = STAGE.offset(-3, 0, 1);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            for (int x = -9; x <= 9; x++) {
+                for (int z = 0; z <= 11; z++) {
+                    Block ground = z == 0 || z > 9 ? Blocks.GRASS_BLOCK : x > 0 ? Blocks.SMOOTH_STONE
+                            : x > -4 ? Blocks.QUARTZ_BLOCK : Blocks.DEEPSLATE_TILES;
+                    level.setBlockAndUpdate(STAGE.offset(x, -1, z), ground.defaultBlockState());
+                    for (int y = 0; y <= 3; y++) {
+                        level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+            for (int z = 0; z < figures.length; z++) {
+                for (int x = 0; x < figures[z].length(); x++) {
+                    BlockPos pos = corner.offset(-x, 0, z);
+                    if (figures[z].charAt(x) == 'x') {
+                        useChalk(player, pos.below());
+                    } else if (figures[z].charAt(x) == 'A') {
+                        level.setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+                    }
+                }
+            }
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(0.5D, 207.0D, 0.5D), 0.0F, 58.0F);
+            shot("chalk-above-" + size[0]);
+            stand(minecraft, new Vec3(2.5D, 200.0D, 0.5D), 0.0F, 25.0F);
+            shot("chalk-standing-" + size[0]);
+            server(minecraft, player -> {
+                player.serverLevel().setBlockAndUpdate(leaves, Blocks.OAK_LEAVES.defaultBlockState());
+                useChalk(player, leaves);
+            });
+            shot("chalk-refused-" + size[0]);
+            server(minecraft, player -> player.serverLevel().setBlockAndUpdate(leaves, Blocks.AIR.defaultBlockState()));
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(-3.5D, 201.0D, 1.5D), 0.0F, 55.0F);
+        shot("chalk-close");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.CHALK.get(), 32));
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("chalk-tooltip");
+        close(minecraft);
+    }
+
+    private static void useChalk(ServerPlayer player, BlockPos ground) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 32));
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(ground).relative(Direction.UP, 0.5D), Direction.UP, ground, false)));
     }
 
     private static void items(Minecraft minecraft) {

@@ -1,0 +1,28 @@
+{
+  "name": "Traços de giz",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O giz que inscreve uma Âncora também risca o chão. Use-o em cima de um bloco firme: cada bloco riscado gasta um giz, que não volta quando o traço é apagado.$(br2)Os traços ainda não mudam nenhuma prova. Por ora, servem para marcar e medir o lugar."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk",
+      "title": "Giz rúnico",
+      "text": "Folhas, vidraças e outros topos incompletos não seguram o traço."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como se ligam",
+      "text": "Um traço sozinho é só uma marca. Ao lado de outro, os dois viram uma linha.$(br2)Eles também se ligam pela quina, quando nenhum outro traço já faz a volta entre os dois.$(br2)A linha não sobe nem desce degraus."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como se apagam",
+      "text": "$(li)Agache e use o giz no traço, ou quebre-o.$(li)A chuva lava aos poucos o que está a céu aberto.$(li)Água corrente leva o traço na hora.$(li)Fogo em um bloco vizinho queima o traço.$(li)Sem o bloco de baixo, o traço some."
+    }
+  ]
+}

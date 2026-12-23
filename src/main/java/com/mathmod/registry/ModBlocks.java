@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.RemainderCisternBlock;
@@ -10,6 +11,7 @@ import com.mathmod.block.WitnessPressBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -66,6 +68,17 @@ public final class ModBlocks {
                     .strength(1.5F)
                     .sound(SoundType.DEEPSLATE)
                     .noOcclusion())
+    );
+
+    public static final DeferredBlock<ChalkGlyphBlock> CHALK_GLYPH = BLOCKS.register(
+            "chalk_glyph",
+            () -> new ChalkGlyphBlock(BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .instabreak()
+                    .randomTicks()
+                    .sound(SoundType.CALCITE)
+                    .pushReaction(PushReaction.DESTROY)
+                    .noLootTable())
     );
 
     private ModBlocks() {
