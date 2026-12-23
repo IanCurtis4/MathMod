@@ -37,7 +37,8 @@ public class GnomonBlockEntity extends BlockEntity {
     /** One step, at most once a second. A finished unit waits for room, and only one can wait. */
     void work(ServerLevel level, long now) {
         var chunk = level.getChunkAt(worldPosition);
-        GnomonClock clock = chunk.getData(ModAttachments.GNOMON_CLOCK).work(now, strength(level));
+        GnomonClock clock = chunk.getData(ModAttachments.GNOMON_CLOCK)
+                .work(now, RemainderSettings.current().pointsPerTick(strength(level)));
         if (clock.unitReady() && now >= nextSearchAt) {
             Optional<RemainderCisternBlockEntity> cistern = cistern(level);
             if (cistern.isPresent()) {

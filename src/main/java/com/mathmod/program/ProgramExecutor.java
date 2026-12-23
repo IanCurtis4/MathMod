@@ -1,6 +1,7 @@
 package com.mathmod.program;
 
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
@@ -723,7 +724,7 @@ public final class ProgramExecutor {
             if (!ItemSelectors.matches(new ItemStack(Items.AMETHYST_SHARD), itemSelector)) {
                 return false;
             }
-            int price = count * ProgramExecutionPolicy.REMAINDER_PER_AMETHYST;
+            int price = count * RemainderSettings.current().amethystPrice();
             boolean paid = RemainderCisternBlockEntity.nearest(level, anchorPos, null, cistern -> cistern.amount() >= price)
                     .map(cistern -> cistern.take(price))
                     .orElse(false);

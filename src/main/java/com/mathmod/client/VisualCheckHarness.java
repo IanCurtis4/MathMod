@@ -63,6 +63,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -73,8 +74,12 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -90,7 +95,7 @@ import java.util.function.Consumer;
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
-    /** Comma-separated groups: desk, resources, programmer, manual, world, items, villager. Empty means all. */
+    /** Comma-separated groups: desk, resources, programmer, manual, world, items, villager, datapack. Empty means all. */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
@@ -200,6 +205,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("villager")) {
             villager(minecraft);
+        }
+        if (wanted("datapack")) {
+            datapack(minecraft);
         }
     }
 
@@ -726,6 +734,41 @@ public final class VisualCheckHarness {
             server(minecraft, player -> player.serverLevel()
                     .getEntitiesOfClass(Villager.class, new AABB(STAGE).inflate(12.0D)).forEach(Villager::discard));
         }
+    }
+
+    /** A pack added to the open world changes the Remainder numbers with /reload alone. */
+    private static void datapack(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        BlockPos gnomon = STAGE.offset(1, 0, 3);
+        BlockPos cistern = STAGE.offset(-1, 0, 3);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(gnomon, ModBlocks.GNOMON.get().defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(cistern, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(cistern)).add(40);
+        });
+        use(minecraft, cistern);
+        shot("datapack-cistern-before");
+        server(minecraft, player -> {
+            Path pack = player.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("remainder-check");
+            Path file = pack.resolve("data/mathmod/mathmod/remainder.json");
+            try {
+                Files.createDirectories(file.getParent());
+                Files.writeString(pack.resolve("pack.mcmeta"),
+                        "{\"pack\": {\"pack_format\": 48, \"description\": \"Remainder check\"}}");
+                Files.writeString(file, "{\"schema_version\": 1, \"cistern_capacity\": 100, "
+                        + "\"gnomon_units_per_hour\": {\"weakest\": 45, \"strongest\": 60}}");
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+            player.getServer().getCommands().performPrefixedCommand(
+                    player.createCommandSourceStack().withPermission(2), "reload");
+        });
+        run(200, () -> { });
+        use(minecraft, cistern);
+        shot("datapack-cistern-after");
+        use(minecraft, gnomon);
+        shot("datapack-gnomon-after");
     }
 
     private static Villager mathemagician(ServerLevel level, int villagerLevel) {

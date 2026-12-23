@@ -7,32 +7,27 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GnomonClockTest {
-    @Test
-    void rateGoesFromTwoAndAHalfToTenPerHour() {
-        assertEquals(2.5D, GnomonClock.unitsPerHour(0));
-        assertEquals(10.0D, GnomonClock.unitsPerHour(15));
-        assertEquals(10.0D, GnomonClock.unitsPerHour(1_000));
-    }
+    private static final int FULL = RemainderSettings.DEFAULT.pointsPerTick(15);
 
     @Test
     void oneUnitTakesSixMinutesAtFullStrength() {
-        GnomonClock clock = GnomonClock.empty().work(0L, 15);
+        GnomonClock clock = GnomonClock.empty().work(0L, FULL);
         for (long now = 20L; now < 7_200L; now += 20L) {
-            clock = clock.work(now, 15);
+            clock = clock.work(now, FULL);
         }
         assertFalse(clock.unitReady());
-        clock = clock.work(7_200L, 15);
+        clock = clock.work(7_200L, FULL);
         assertTrue(clock.unitReady());
         assertEquals(0, clock.unitTaken().progress());
     }
 
     @Test
     void longGapsRepeatedInstantsAndTimeGoingBackGiveNothingExtra() {
-        GnomonClock clock = GnomonClock.empty().work(1_000L, 15);
+        GnomonClock clock = GnomonClock.empty().work(1_000L, FULL);
         assertEquals(0, clock.progress());
-        assertEquals(clock, clock.work(1_000L, 15));
-        assertEquals(2_000, clock.work(1_000_000L, 15).progress());
-        assertEquals(0, clock.work(10L, 15).progress());
+        assertEquals(clock, clock.work(1_000L, FULL));
+        assertEquals(2_000, clock.work(1_000_000L, FULL).progress());
+        assertEquals(0, clock.work(10L, FULL).progress());
     }
 
     @Test

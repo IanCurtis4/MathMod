@@ -55,7 +55,7 @@ public class RemainderCisternBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof RemainderCisternBlockEntity cistern) {
             player.displayClientMessage(Component.translatable("block.mathmod.remainder_cistern.status",
-                    cistern.amount(), RemainderCisternBlockEntity.CAPACITY), true);
+                    cistern.amount(), RemainderSettings.current().cisternCapacity()), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -66,7 +66,7 @@ public class GnomonBlock extends BaseEntityBlock {
                     gnomon.cistern(serverLevel).isPresent()
                             ? "block.mathmod.gnomon.status"
                             : "block.mathmod.gnomon.status_no_cistern",
-                    ProgramMessageComponents.number(GnomonClock.unitsPerHour(gnomon.strength(serverLevel))),
+                    ProgramMessageComponents.number(RemainderSettings.current().unitsPerHour(gnomon.strength(serverLevel))),
                     serverLevel.getChunkAt(pos).getData(ModAttachments.GNOMON_CLOCK).percent(),
                     RemainderCisternBlockEntity.reach(serverLevel)
             ), true);

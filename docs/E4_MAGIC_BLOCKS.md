@@ -123,8 +123,34 @@ Cada Gnômon trabalha uma vez por segundo. A busca por Cisterna só acontece com
 - **Aldeões antigos:** as ofertas são sorteadas quando o nível é alcançado. Quem já tem um nível não ganha a troca nova dele.
 - **Configuração:** com `mathemagicianTradesEnabled` desligado, só a compra de papel fica. Com `mathemagicianProfessionEnabled` desligado, ninguém assume o ofício e quem ainda não trocou o perde. Um aldeão sem profissão ainda pode ir até a mesa e deixá-la ocupada; ao religar a opção, basta quebrá-la e colocá-la de novo.
 
+## Números em arquivo de dados
+
+Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um datapack muda os valores com um arquivo no mesmo caminho.
+
+```json
+{
+  "schema_version": 1,
+  "gnomon_units_per_hour": { "weakest": 2.5, "strongest": 10.0 },
+  "cistern_capacity": 64,
+  "anchor_price_per_amethyst": 4
+}
+```
+
+| Campo | Valor |
+| --- | --- |
+| `schema_version` | obrigatório, `1` |
+| `gnomon_units_per_hour` | por chunk e por hora, de 0 a 60: `weakest` sem ressonância, `strongest` com força 15. As forças entre as duas são proporcionais, em passos de 0,1. `weakest` não pode passar de `strongest`. |
+| `cistern_capacity` | inteiro de 1 a 1024 |
+| `anchor_price_per_amethyst` | inteiro de 1 até a capacidade da Cisterna, já que uma só paga tudo |
+
+- **Campo que falta:** usa o valor do exemplo acima.
+- **Campo desconhecido ou valor inválido:** o arquivo inteiro é recusado, com erro no log que diz o pack e o motivo. Valem os últimos números aceitos desde que o servidor abriu, ou os do exemplo.
+- **Recarregar:** `/reload` aplica os números novos na hora. Os lados e o comparador de uma Cisterna parada se acertam quando o conteúdo dela muda.
+- **Capacidade menor que o conteúdo:** nada se perde. A Cisterna só volta a receber quando houver espaço.
+- **O que não muda por aqui:** os tetos, um só ritmo por chunk e a conta da sobra de um lançamento. O alcance segue a dimensão (`docs/E3_DIMENSION_CONSTANTS.md`).
+- **Manual do jogo:** cita os números do exemplo. As mensagens do Gnômon e da Cisterna mostram os que valem no mundo.
+
 ## Falta na E4
 
 - Resto para rituais (E4.4) e ressonância conforme a hora do dia (E4.5).
-- Ritmo, capacidade e preço em arquivo de dados. A W0 pede o ritmo como dado; por enquanto são números no código.
 - Âncoras ainda não têm Livro-Razão; a mensagem da Âncora mostra o gasto de Resto.

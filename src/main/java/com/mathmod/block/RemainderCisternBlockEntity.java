@@ -18,7 +18,6 @@ import java.util.function.Predicate;
 
 /** Stores Remainder as a number. It is not an item, so hoppers cannot move it. */
 public class RemainderCisternBlockEntity extends BlockEntity {
-    public static final int CAPACITY = 64;
     private static final int VERSION = 1;
     private static final String VERSION_TAG = "remainder_version";
     private static final String AMOUNT_TAG = "remainder";
@@ -37,7 +36,7 @@ public class RemainderCisternBlockEntity extends BlockEntity {
     }
 
     public int room() {
-        return newerData == null ? CAPACITY - amount : 0;
+        return newerData == null ? Math.max(0, RemainderSettings.current().cisternCapacity() - amount) : 0;
     }
 
     /** @return how much of it fitted */
@@ -57,7 +56,12 @@ public class RemainderCisternBlockEntity extends BlockEntity {
     }
 
     public int signal() {
-        return Math.ceilDiv(amount * 15, CAPACITY);
+        return filled(15);
+    }
+
+    /** How full it is, from 0 to {@code steps}. A pack may lower the capacity below what is already stored. */
+    private int filled(int steps) {
+        return Math.min(steps, Math.ceilDiv(amount * steps, RemainderSettings.current().cisternCapacity()));
     }
 
     private void setAmount(int next) {
@@ -67,7 +71,7 @@ public class RemainderCisternBlockEntity extends BlockEntity {
         amount = next;
         setChanged();
         if (level != null) {
-            BlockState shown = getBlockState().setValue(RemainderCisternBlock.FILL, Math.ceilDiv(amount * 4, CAPACITY));
+            BlockState shown = getBlockState().setValue(RemainderCisternBlock.FILL, filled(4));
             if (shown != getBlockState()) {
                 level.setBlock(worldPosition, shown, 2);
             }
@@ -121,7 +125,7 @@ public class RemainderCisternBlockEntity extends BlockEntity {
         if (tag.getInt(VERSION_TAG) > VERSION) {
             newerData = tag.copy();
         } else {
-            amount = Math.max(0, Math.min(CAPACITY, tag.getInt(AMOUNT_TAG)));
+            amount = Math.max(0, Math.min(RemainderSettings.MAX_CAPACITY, tag.getInt(AMOUNT_TAG)));
         }
     }
 

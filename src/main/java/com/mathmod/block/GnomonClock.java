@@ -14,10 +14,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
  */
 public record GnomonClock(int version, int progress, long lastTick) {
     public static final int VERSION = 1;
-    /** Six minutes at full strength for one unit. */
+    /** Ten points a tick make one unit in an hour. */
     public static final int POINTS_PER_UNIT = 720_000;
-    public static final int MIN_POINTS_PER_TICK = 25;
-    public static final int MAX_POINTS_PER_TICK = 100;
     /** Longest gap that counts. Time in which the chunk was not loaded is not worked. */
     public static final int MAX_STEP_TICKS = 20;
 
@@ -35,10 +33,10 @@ public record GnomonClock(int version, int progress, long lastTick) {
         return new GnomonClock(VERSION, 0, Long.MIN_VALUE);
     }
 
-    /** @param strength local field strength, 0 to 15 */
-    public GnomonClock work(long now, int strength) {
+    /** @param pointsPerTick see {@link RemainderSettings#pointsPerTick} */
+    public GnomonClock work(long now, int pointsPerTick) {
         long elapsed = lastTick == Long.MIN_VALUE || now <= lastTick ? 0L : Math.min(MAX_STEP_TICKS, now - lastTick);
-        return new GnomonClock(VERSION, progress + (int) elapsed * pointsPerTick(strength), now);
+        return new GnomonClock(VERSION, progress + (int) elapsed * pointsPerTick, now);
     }
 
     public boolean unitReady() {
@@ -51,14 +49,5 @@ public record GnomonClock(int version, int progress, long lastTick) {
 
     public int percent() {
         return progress / (POINTS_PER_UNIT / 100);
-    }
-
-    public static int pointsPerTick(int strength) {
-        return MIN_POINTS_PER_TICK
-                + (MAX_POINTS_PER_TICK - MIN_POINTS_PER_TICK) * Math.max(0, Math.min(15, strength)) / 15;
-    }
-
-    public static double unitsPerHour(int strength) {
-        return 72_000.0D * pointsPerTick(strength) / POINTS_PER_UNIT;
     }
 }

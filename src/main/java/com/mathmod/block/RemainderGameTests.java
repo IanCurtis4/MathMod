@@ -16,6 +16,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -32,8 +33,11 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /** Server proof of the Remainder loop: Gnomon, Cistern and Anchor. World time is simulated. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -53,7 +57,7 @@ public final class RemainderGameTests {
             RemainderCisternBlockEntity cistern = cistern(level, base.east(3));
             run(level, List.of(gnomon), HOUR, 20);
             int made = cistern.amount();
-            double expected = GnomonClock.unitsPerHour(gnomon.lastStrength());
+            double expected = RemainderSettings.current().unitsPerHour(gnomon.lastStrength());
             helper.assertTrue(made >= (int) expected - 1 && made <= Math.ceil(expected),
                     "one hour must make " + expected + ", made " + made);
             helper.assertTrue(cistern.getBlockState().getValue(RemainderCisternBlock.FILL) == 1, "the sides must show it");
@@ -113,7 +117,7 @@ public final class RemainderGameTests {
             replaced.work(level, now);
             helper.assertTrue(clock(level, base).progress() == before.progress(), "replacing must neither add nor reset");
             replaced.work(level, now + HOUR);
-            helper.assertTrue(clock(level, base).progress() - before.progress() <= 20 * GnomonClock.MAX_POINTS_PER_TICK,
+            helper.assertTrue(clock(level, base).progress() - before.progress() <= 20 * RemainderSettings.current().pointsPerTick(15),
                     "time without ticks, as in an unloaded chunk, must not count");
         } finally {
             clear(level, base);
@@ -137,11 +141,47 @@ public final class RemainderGameTests {
             run(level, List.of(gnomon), 200, 20);
             helper.assertTrue(own.amount() == 1, "only one unit may have been banked, got " + own.amount());
             own.add(1_000);
-            helper.assertTrue(own.amount() == RemainderCisternBlockEntity.CAPACITY && own.signal() == 15, "capacity is fixed");
+            helper.assertTrue(own.amount() == RemainderSettings.current().cisternCapacity() && own.signal() == 15, "capacity is fixed");
         } finally {
             level.removeBlock(acrossTheBorder, false);
             level.removeBlock(edge, false);
             level.removeBlock(edge.west(), false);
+            clear(level, base);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void datapackNumbersRuleTheLoop(GameTestHelper helper) {
+        var resources = helper.getLevel().getServer().getResourceManager();
+        Resource shipped = resources.getResource(RemainderSettingsReloadListener.FILE).orElseThrow();
+        helper.assertTrue(RemainderSettingsReloadListener.read(shipped).equals(Optional.of(RemainderSettings.current())),
+                "the server must publish what the datapacks define");
+        helper.assertTrue(RemainderSettings.current().equals(RemainderSettings.DEFAULT), "the shipped file holds the defaults");
+        helper.assertTrue(RemainderSettingsReloadListener.read(new Resource(shipped.source(),
+                        () -> new ByteArrayInputStream("{\"schema_version\":1,".getBytes(StandardCharsets.UTF_8)))).isEmpty(),
+                "a broken file must be refused");
+
+        ServerLevel level = helper.getLevel();
+        BlockPos base = base(helper, 245);
+        try {
+            GnomonBlockEntity gnomon = gnomon(level, base);
+            RemainderCisternBlockEntity cistern = cistern(level, base.east(3));
+            RuneAnchorBlockEntity anchor = anchor(level, base.above(2));
+            cistern.add(30);
+            RemainderSettings.publish(new RemainderSettings(60.0D, 60.0D, 20, 7));
+            helper.assertTrue(cistern.amount() == 30 && cistern.room() == 0 && cistern.signal() == 15,
+                    "a smaller capacity must close the Cistern without taking what it holds");
+            var saved = cistern.saveWithoutMetadata(level.registryAccess());
+            cistern.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(cistern.amount() == 30, "nor may a reload take it");
+            helper.assertTrue(anchor.execute(level).success() && cistern.amount() == 23, "the Anchor must take the new price");
+            cistern.take(23);
+            run(level, List.of(gnomon), HOUR / 6, 20);
+            helper.assertTrue(cistern.amount() >= 9 && cistern.amount() <= 10,
+                    "ten minutes at 60 an hour must make 10, made " + cistern.amount());
+        } finally {
+            RemainderSettings.publish(RemainderSettings.DEFAULT);
             clear(level, base);
         }
         helper.succeed();
@@ -186,7 +226,7 @@ public final class RemainderGameTests {
             helper.assertTrue(castDash(helper, player, dash, base).remainderStored() == 0, "without a Cistern it is lost");
             RemainderCisternBlockEntity near = cistern(level, base.east());
             RemainderCisternBlockEntity far = cistern(level, base.east(3));
-            near.add(RemainderCisternBlockEntity.CAPACITY);
+            near.add(RemainderSettings.current().cisternCapacity());
             helper.assertTrue(castDash(helper, player, dash, base).remainderStored() == 1 && far.amount() == 1,
                     "a full Cistern must be passed over");
             near.take(1);
@@ -199,7 +239,7 @@ public final class RemainderGameTests {
             helper.assertFalse(ProgramExecutor.execute(dash, player).success(), "a cast without items must fail");
             player.getAbilities().instabuild = true;
             helper.assertTrue(ProgramExecutor.execute(dash, player).remainderStored() == 0, "creative spends nothing");
-            helper.assertTrue(near.amount() == RemainderCisternBlockEntity.CAPACITY - 10 && far.amount() == 1,
+            helper.assertTrue(near.amount() == RemainderSettings.current().cisternCapacity() - 10 && far.amount() == 1,
                     "neither may fill a Cistern");
         } finally {
             clear(level, base);

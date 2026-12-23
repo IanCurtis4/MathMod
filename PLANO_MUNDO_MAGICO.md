@@ -88,15 +88,15 @@ Cada dimensão tem um **perfil de constantes** declarativo, carregado pelo mesmo
 
 ## E4 — Blocos mágicos
 
-- [ ] **E4.1** **Mesa de Demonstração funcional**: abre a Mesa de Prova; inscrever tier ≥ II só nela; mostra Livro-Razão completo; tem nível (T1–T4) calculado pelos blocos ao redor (o cálculo de nível vem da E6, aqui só o gancho).
-- [ ] **E4.2** **Pedestal de Testemunha**: segura um item; catalisadores não consumidos só valem em pedestal num raio da Mesa ou Âncora; o Livro-Razão lista o pedestal como origem.
-- [ ] **E4.3** **Resto** (recurso próprio): excedente de atributo pago vira Resto, guardado na Cisterna mais próxima; sem Cisterna, se perde como hoje.
+- [x] **E4.1** **Mesa de Demonstração funcional**: abre a Mesa de Prova; inscrever tier ≥ II só nela; mostra Livro-Razão completo; tem nível (T1–T4) calculado pelos blocos ao redor (o cálculo de nível vem da E6, aqui só o gancho). Feito em 22/12/2026.
+- [x] **E4.2** **Pedestal de Testemunha**: segura um item; catalisadores não consumidos só valem em pedestal num raio da Mesa ou Âncora; o Livro-Razão lista o pedestal como origem. Feito em 22/12/2026, com uma mudança do autor: o pedestal é vantagem, não exigência. O catalisador continua valendo no inventário e se desgasta pela metade no pedestal.
+- [x] **E4.3** **Resto** (recurso próprio): excedente de atributo pago vira Resto, guardado na Cisterna mais próxima; sem Cisterna, se perde como hoje. Feito em 22/12/2026: metade do excedente vira Resto.
 - [ ] **E4.4** **Cisterna do Resto**: armazena Resto (capacidade fixa), mostra o nível, entrega Resto a rituais e à Âncora num raio; comparador lê o nível.
 - [ ] **E4.5** **Gnômon (gerador ambiental, exceção da invariante 9)**: gera Resto devagar conforme o campo ambiental local (canal `resonance`: dimensão, bioma, altura, hora). Limites: taxa máxima por bloco, **um Gnômon ativo por chunk** (ou rendimento decrescente), só com chunk carregado normalmente, nada de force-load. Também lê o campo por redstone.
-- [ ] **E4.6** **Prensa de Testemunhas**: converte materiais em testemunhas preparadas de uma grandeza, sem mudar o valor total (só reduz a variedade no inventário).
+- [x] **E4.6** **Prensa de Testemunhas**: converte materiais em testemunhas preparadas de uma grandeza, sem mudar o valor total (só reduz a variedade no inventário). Feito em 22/12/2026.
 - [x] **E4.7** Âncora Rúnica consome Resto como alternativa a sacrifício de ametista.
-- [ ] **E4.8** Receitas, texturas, loot de aldeão matemágico, entradas Patchouli e EN/PT-BR para cada bloco.
-- **Primeira parte pronta:** Gnômon, Cisterna e Âncora paga com Resto. E4.4 e E4.5 seguem abertas pelos rituais, pela hora do dia e pelo ritmo em dados; E4.8, pelos outros blocos e pelo aldeão. Detalhes em `docs/E4_MAGIC_BLOCKS.md`.
+- [x] **E4.8** Receitas, texturas, loot de aldeão matemágico, entradas Patchouli e EN/PT-BR para cada bloco. Feito em 22/12/2026, com trocas do aldeão matemágico no lugar de loot.
+- **Primeira parte pronta:** Gnômon, Cisterna e Âncora paga com Resto. E4.4 e E4.5 seguem abertas pelos rituais (E7) e pela hora do dia. Ritmo, capacidade e preço já são dados. Detalhes em `docs/E4_MAGIC_BLOCKS.md`.
 - **Aceite:** um jogador de sobrevivência monta Mesa + 2 Pedestais + Cisterna + Gnômon e vê o Resto acumular e ser gasto, com tudo explicado no Livro-Razão.
 
 ## E5 — Glifos de giz
