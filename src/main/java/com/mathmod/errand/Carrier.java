@@ -86,6 +86,24 @@ public final class Carrier {
         return left;
     }
 
+    /** Puts a stack in a store. @return what does not fit */
+    public static ItemStack put(List<IItemHandler> to, ItemStack stack) {
+        return stack.isEmpty() ? ItemStack.EMPTY : insert(to, stack, false);
+    }
+
+    /** Takes one kind of item from a store, up to a number. */
+    public static ItemStack take(List<IItemHandler> from, ItemStack kind, int most) {
+        int taken = 0;
+        for (IItemHandler place : from) {
+            for (int slot = 0; slot < place.getSlots() && taken < most; slot++) {
+                if (ItemStack.isSameItemSameComponents(place.getStackInSlot(slot), kind)) {
+                    taken += place.extractItem(slot, most - taken, false).getCount();
+                }
+            }
+        }
+        return kind.copyWithCount(taken);
+    }
+
     private static boolean holds(IItemHandler place, ItemStack stack) {
         for (int slot = 0; slot < place.getSlots(); slot++) {
             if (ItemStack.isSameItemSameComponents(place.getStackInSlot(slot), stack)) {

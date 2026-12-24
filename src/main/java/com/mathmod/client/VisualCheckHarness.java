@@ -3,12 +3,14 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
+import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
@@ -56,6 +58,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -1435,6 +1438,7 @@ public final class VisualCheckHarness {
         stand(minecraft, new Vec3(furnace.getX() - 1.7D, 200.0D, furnace.getZ() - 1.7D), -45.0F, -8.0F);
         run(2, () -> minecraft.gui.getChat().clearMessages(false));
         shot("network-sheets-low");
+        board(minecraft, anchor, floor);
 
         Spot free = Spot.CENTER.at(2.5D, 0.0D);
         server(minecraft, player -> {
@@ -1465,6 +1469,68 @@ public final class VisualCheckHarness {
         });
         shot("network-sheet-tooltip");
         close(minecraft);
+    }
+
+    /** The board on its wall, its items with a tooltip and a search, then its errands: one works, one is off, one has no place. */
+    private static void board(Minecraft minecraft, BlockPos anchor, BlockPos floor) {
+        BlockPos wall = STAGE.offset(5, 2, 3);
+        BlockPos nowhere = STAGE.offset(-9, 1, 2);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(wall.offset(-1, -1, 1), wall.offset(1, 1, 1)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            level.setBlockAndUpdate(wall, ModBlocks.NETWORK_BOARD.get().defaultBlockState().setValue(NetworkBoardBlock.FACING, Direction.NORTH));
+            Container store = (Container) level.getBlockEntity(anchor.below());
+            List<Item> some = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.REDSTONE, Items.OAK_LOG, Items.GLASS, Items.DIAMOND, Items.BREAD,
+                    Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE,
+                    Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE, Items.COBBLESTONE);
+            for (int i = 0; i < some.size(); i++) {
+                store.setItem(4 + i, new ItemStack(some.get(i), i < 7 ? 7 * i + 3 : 64));
+            }
+            level.setBlockAndUpdate(nowhere, Blocks.STONE.defaultBlockState());
+            sheet(level, nowhere, Direction.UP, signed(ChalkDrawing.EMPTY.line(new Spot(0.0D, -2.0D), new Spot(0.0D, 2.0D), false).drawing(), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:bread"), new Mark(Spot.CENTER, Sign.NETWORK, 0)));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).center().turn(floor, 0);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(Items.TORCH, 32));
+        });
+        run(120, () -> { });
+        stand(minecraft, new Vec3(wall.getX() + 0.5D, wall.getY() - 1.0D, wall.getZ() - 1.6D), 0.0F, 4.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("network-board-wall");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            use(minecraft, wall);
+            STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 15);
+            shot("network-board-items-" + size[0]);
+            run(4, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 19, screen.getGuiTop() + 53);
+            });
+            shot("network-board-item-tooltip-" + size[0]);
+            run(4, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(box -> box.setValue("iron"));
+                moveCursor(minecraft, 1, 1);
+            });
+            shot("network-board-search-" + size[0]);
+            run(4, () -> {
+                NetworkBoardScreen screen = (NetworkBoardScreen) minecraft.screen;
+                screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(box -> box.setValue(""));
+                screen.showErrands();
+            });
+            shot("network-board-errands-" + size[0]);
+            run(4, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 60, screen.getGuiTop() + 58);
+            });
+            shot("network-board-errand-tooltip-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.serverLevel().removeBlock(nowhere.above(), false);
+            player.serverLevel().removeBlock(nowhere, false);
+        });
     }
 
     private static void network(Minecraft minecraft, BlockPos anchor, String name, int[] size, BiConsumer<Minecraft, BlockPos> act) {

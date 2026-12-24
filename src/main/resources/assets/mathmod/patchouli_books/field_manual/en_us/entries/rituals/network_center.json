@@ -106,6 +106,12 @@
       "type": "patchouli:text",
       "title": "A furnace by itself",
       "text": "With a chest below the Center, stick three Sheets on a furnace:$(li)On top: a line from raw ore to Here.$(li)On a side: a square of coal, Here, 1 dot.$(li)At the bottom: a line from Anything to Network.$(br2)Ore that goes into the chest comes back as ingots."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Board",
+      "text": "The $(item)Network Board$() goes on a wall in the area of the Center, outside the altar. Use it to open it.$(li)Items: search, click to take a stack, or click with an item in hand to put it in. It is free, like a chest.$(li)Phrases: each one says how it goes and why it stopped. There you turn it off or change its dots.$(br2)A new phrase takes chalk.",
+      "anchor": "board"
     }
   ]
 }

@@ -6,6 +6,7 @@ import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.client.screen.FieldLedgerScreen;
 import com.mathmod.client.screen.ManuscriptReaderScreen;
+import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.screen.RuneProgrammerMenu;
@@ -28,6 +29,7 @@ public final class MathModClient {
         event.register(ModMenus.RUNE_PROGRAMMER.get(), MathModClient::proofScreen);
         event.register(ModMenus.TALISMAN_RESOURCES.get(), TalismanResourcesScreen::new);
         event.register(ModMenus.FIELD_LEDGER.get(), FieldLedgerScreen::new);
+        event.register(ModMenus.NETWORK_BOARD.get(), NetworkBoardScreen::new);
         event.register(ModMenus.MANUSCRIPT_READER.get(), ManuscriptReaderScreen::new);
     }
 

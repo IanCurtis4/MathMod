@@ -73,20 +73,45 @@ public final class NetworkWords {
         };
     }
 
+    /** The same in a few words, with the item first, for a list. */
+    public static MutableComponent brief(Errand errand) {
+        if (errand.stores() || !ErrandPost.runs(errand)) {
+            return errand(errand);
+        }
+        Component group = groupName(errand.what());
+        Component what = group == null ? matter(errand.what()) : words("brief.group", group);
+        String way = errand.place() == Sign.HERE ? "_here" : "_there";
+        return switch (errand.kind()) {
+            case CARRY -> words("brief.carry" + way, what);
+            case MOVE -> words("brief.move" + way, what, Math.min(ErrandPost.MOST_ITEMS, amount(errand)));
+            case STOCK -> words("brief.stock", what, amount(errand));
+            case COUNT, MAKE -> errand(errand);
+        };
+    }
+
     private static int amount(Errand errand) {
         return ErrandPost.amount(errand, () -> ErrandPost.MOST_ITEMS);
     }
 
     /** The item or the group that a symbol names, or the symbol itself. */
     public static Component matter(Mark mark) {
-        ResourceLocation group = mark.group() ? ResourceLocation.tryParse(mark.matter().substring(1)) : null;
+        Component group = groupName(mark);
         if (group != null) {
-            // Groups that no mod gives a name to still have their path, which is in English.
-            String path = group.getPath().substring(group.getPath().lastIndexOf('/') + 1).replace('_', ' ');
-            return words("group", Component.translatableWithFallback(Tags.getTagTranslationKey(TagKey.create(Registries.ITEM, group)), path));
+            return words("group", group);
         }
         return mark.sign() == Sign.MATTER && !mark.matter().isBlank() ? ProgramMessageComponents.selector(mark.matter())
                 : Component.translatable(mark.sign().translationKey());
+    }
+
+    /** Null for what is no group. */
+    private static Component groupName(Mark mark) {
+        ResourceLocation group = mark.group() ? ResourceLocation.tryParse(mark.matter().substring(1)) : null;
+        if (group == null) {
+            return null;
+        }
+        // Groups that no mod gives a name to still have their path, which is in English.
+        String path = group.getPath().substring(group.getPath().lastIndexOf('/') + 1).replace('_', ' ');
+        return Component.translatableWithFallback(Tags.getTagTranslationKey(TagKey.create(Registries.ITEM, group)), path);
     }
 
     public static Component refusal(Trouble trouble) {

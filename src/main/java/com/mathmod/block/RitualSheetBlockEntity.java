@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -38,6 +39,10 @@ public class RitualSheetBlockEntity extends BlockEntity {
         return errand;
     }
 
+    public ChalkDrawing drawing() {
+        return SheetDrawing.load(drawing);
+    }
+
     /** The side of the block that the sheet is on. */
     public ItemPlace place() {
         Direction out = getBlockState().getValue(RitualSheetBlock.FACING);
@@ -47,6 +52,10 @@ public class RitualSheetBlockEntity extends BlockEntity {
     public void copy(ChalkDrawing copied) {
         show(SheetDrawing.save(copied));
         setChanged();
+        if (level instanceof ServerLevel serverLevel) {
+            NetworkCenters.changed(serverLevel, worldPosition);
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     private void show(CustomData next) {

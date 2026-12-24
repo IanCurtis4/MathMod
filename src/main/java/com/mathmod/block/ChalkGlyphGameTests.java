@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -143,54 +144,73 @@ public final class ChalkGlyphGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "empty")
+    /** Far from the other tests: those that build higher in the same chunk would keep the rain off. */
+    @GameTest(template = "empty", timeoutTicks = 200)
     public static void rainAndWaterWashLines(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        BlockPos open = floor(helper, 224);
-        ServerPlayer player = player(helper, open);
+        BlockPos open = middle(helper.absolutePos(BlockPos.ZERO).east(320), 224);
         BlockPos covered = open.west();
         BlockPos flooded = open.north().east();
-        draw(player, open);
-        draw(player, covered);
-        draw(player, flooded);
-        level.setBlockAndUpdate(covered.above(2), Blocks.STONE.defaultBlockState());
-        // A walled corner of two blocks: the water has nowhere else to go.
         BlockPos source = flooded.south();
-        level.setBlockAndUpdate(source.south(), Blocks.STONE.defaultBlockState());
-        for (BlockPos wall : new BlockPos[]{source.east(), flooded.east(), flooded.north(), flooded.west()}) {
-            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
-        }
-        helper.runAfterDelay(20, () -> {
-            float rain = level.getRainLevel(1.0F);
-            level.setRainLevel(0.0F);
-            level.getBlockState(open).randomTick(level, open, level.random);
-            helper.assertTrue(isLine(level, open), "a dry day must not wash a line");
-            level.setRainLevel(1.0F);
-            level.getBlockState(open).randomTick(level, open, level.random);
-            level.getBlockState(covered).randomTick(level, covered, level.random);
-            level.setRainLevel(rain);
-            helper.assertTrue(!isLine(level, open), "rain must wash a line under the open sky");
-            helper.assertTrue(isLine(level, covered), "a roof must keep the line");
-            level.setBlockAndUpdate(open, Blocks.STONE.defaultBlockState());
-            level.setBlockAndUpdate(source, Blocks.WATER.defaultBlockState());
-        });
-        helper.runAfterDelay(50, () -> {
-            helper.assertTrue(!isLine(level, flooded), "flowing water must take the line");
-            helper.assertTrue(isLine(level, covered), "water that does not reach a line must not erase it");
-            level.setBlockAndUpdate(source, Blocks.AIR.defaultBlockState());
-            clear(level, open);
-            helper.succeed();
-        });
+        ChunkPos chunk = new ChunkPos(open);
+        level.setChunkForced(chunk.x, chunk.z, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(open) && level.canSeeSky(open), "the chunk is still loading"))
+                .thenExecute(() -> {
+                    floor(level, open);
+                    ServerPlayer player = player(helper, open);
+                    draw(player, open);
+                    draw(player, covered);
+                    draw(player, flooded);
+                    level.setBlockAndUpdate(covered.above(2), Blocks.STONE.defaultBlockState());
+                    // A walled corner of two blocks: the water has nowhere else to go.
+                    level.setBlockAndUpdate(source.south(), Blocks.STONE.defaultBlockState());
+                    for (BlockPos wall : new BlockPos[]{source.east(), flooded.east(), flooded.north(), flooded.west()}) {
+                        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                    }
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    float rain = level.getRainLevel(1.0F);
+                    level.setRainLevel(0.0F);
+                    level.getBlockState(open).randomTick(level, open, level.random);
+                    helper.assertTrue(isLine(level, open), "a dry day must not wash a line");
+                    level.setRainLevel(1.0F);
+                    level.getBlockState(open).randomTick(level, open, level.random);
+                    level.getBlockState(covered).randomTick(level, covered, level.random);
+                    level.setRainLevel(rain);
+                    helper.assertTrue(!isLine(level, open), "rain must wash a line under the open sky");
+                    helper.assertTrue(isLine(level, covered), "a roof must keep the line");
+                    level.setBlockAndUpdate(open, Blocks.STONE.defaultBlockState());
+                    level.setBlockAndUpdate(source, Blocks.WATER.defaultBlockState());
+                })
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    helper.assertTrue(!isLine(level, flooded), "flowing water must take the line");
+                    helper.assertTrue(isLine(level, covered), "water that does not reach a line must not erase it");
+                    level.setBlockAndUpdate(source, Blocks.AIR.defaultBlockState());
+                    clear(level, open);
+                    level.setChunkForced(chunk.x, chunk.z, false);
+                })
+                .thenSucceed();
     }
 
     /** A 5 by 5 stone floor. Returns the free block above its center. */
     private static BlockPos floor(GameTestHelper helper, int y) {
-        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8);
-        clear(helper.getLevel(), center);
-        BlockPos.betweenClosed(center.offset(-2, -1, -2), center.offset(2, -1, 2))
-                .forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        BlockPos center = middle(helper.absolutePos(BlockPos.ZERO), y);
+        floor(helper.getLevel(), center);
         return center;
+    }
+
+    private static void floor(ServerLevel level, BlockPos center) {
+        clear(level, center);
+        BlockPos.betweenClosed(center.offset(-2, -1, -2), center.offset(2, -1, 2))
+                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+    }
+
+    /** The middle of the chunk of a place. */
+    private static BlockPos middle(BlockPos place, int y) {
+        return new BlockPos((place.getX() & ~15) + 8, y, (place.getZ() & ~15) + 8);
     }
 
     private static void clear(ServerLevel level, BlockPos center) {

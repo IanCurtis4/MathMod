@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
+import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
@@ -93,6 +94,16 @@ public final class ModBlocks {
                     .sound(SoundType.CHERRY_LEAVES)
                     .noOcclusion()
                     .pushReaction(PushReaction.DESTROY))
+    );
+
+    /** Shows a network of items. */
+    public static final DeferredBlock<NetworkBoardBlock> NETWORK_BOARD = BLOCKS.register(
+            "network_board",
+            () -> new NetworkBoardBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(1.5F)
+                    .sound(SoundType.DEEPSLATE)
+                    .noOcclusion())
     );
 
     private ModBlocks() {

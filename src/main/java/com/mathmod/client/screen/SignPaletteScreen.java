@@ -50,6 +50,12 @@ public final class SignPaletteScreen extends Screen {
     /** The dots on the tile of the symbol that has nothing else. */
     private static final int SAMPLE_DOTS = 5;
 
+    /** Draws a symbol that has a texture, around a point. */
+    static void draw(GuiGraphics graphics, Sign sign, int x, int y) {
+        graphics.blit(MathMod.id(sign.texture().orElseThrow()), x - TILE / 2 + (TILE - sign.width()) / 2, y - TILE / 2 + (TILE - sign.height()) / 2,
+                0.0F, 0.0F, sign.width(), sign.height(), sign.width(), sign.height());
+    }
+
     /** Where each group goes, as column and row. The states fill a whole row. */
     private enum Place {
         WHO(LEFT, 0), HOW_MUCH(RIGHT, 0), WHERE(LEFT, 1), TURN(RIGHT, 1), MEASURE(LEFT, 2), BECOMES(RIGHT, 2),
@@ -282,8 +288,7 @@ public final class SignPaletteScreen extends Screen {
                 return;
             }
             if (sign.texture().isPresent()) {
-                graphics.blit(MathMod.id(sign.texture().get()), getX() + (TILE - sign.width()) / 2, getY() + (TILE - sign.height()) / 2,
-                        0.0F, 0.0F, sign.width(), sign.height(), sign.width(), sign.height());
+                draw(graphics, sign, getX() + TILE / 2, getY() + TILE / 2);
                 return;
             }
             for (int i = 0; i < DOTS.length; i++) {

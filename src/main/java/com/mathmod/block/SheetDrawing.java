@@ -22,9 +22,13 @@ public final class SheetDrawing {
         return CustomData.of(tag);
     }
 
+    static ChalkDrawing load(CustomData copy) {
+        return AnchorDrawing.load(copy.copyTag().getList(CHALK_TAG, Tag.TAG_COMPOUND));
+    }
+
     /** What the copy says. Empty for a blank sheet. */
     public static Optional<Errand> errand(CustomData copy) {
         return copy.isEmpty() ? Optional.empty()
-                : NetworkReading.of(AnchorDrawing.load(copy.copyTag().getList(CHALK_TAG, Tag.TAG_COMPOUND))).errands().stream().findFirst();
+                : NetworkReading.of(load(copy)).errands().stream().findFirst();
     }
 }

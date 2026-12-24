@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.RuneProgrammerMenu;
 import com.mathmod.screen.TalismanResourcesMenu;
 import com.mathmod.screen.FieldLedgerMenu;
@@ -27,6 +28,9 @@ public final class ModMenus {
 
     public static final DeferredHolder<MenuType<?>, MenuType<ManuscriptReaderMenu>> MANUSCRIPT_READER =
             MENUS.register("manuscript_reader", () -> IMenuTypeExtension.create(ManuscriptReaderMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<NetworkBoardMenu>> NETWORK_BOARD =
+            MENUS.register("network_board", () -> IMenuTypeExtension.create(NetworkBoardMenu::new));
 
     private ModMenus() {
     }

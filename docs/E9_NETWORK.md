@@ -108,3 +108,23 @@ Só trabalham na área de um Centro aceso. O Centro faz todas elas uma vez por s
 ### Classes
 
 `NetworkCenter` (o que a Âncora lembra, a batida e o pagamento), `NetworkCenters` (os Centros acesos), `ErrandPost` (uma frase no mundo), `ItemPlace`, `ItemStore`, `Carrier` (o movimento), `ErrandReport` e `NetworkWords` (o que se diz ao jogador), `RitualSheetBlock` e `RitualSheetItem`. Testes: `NetworkGameTests`.
+
+## Terceira parte: o Quadro
+
+Um bloco de parede com uma tela (`network_board`). Serve para ver a rede e usar o depósito. Frase nova continua sendo trabalho de giz.
+
+- **De quem é:** do Centro aceso mais perto que o alcança. Sem um, ele só diz isso.
+- **Fora do altar:** perto da Âncora ele conta na simetria, como qualquer bloco, e o Centro apaga.
+- **Itens:** em ordem de nome, para nada mudar de lugar enquanto a rede trabalha. Itens com outros dados, como um nome, são outro tipo. A procura olha o nome, o id e o mod, sem acentos.
+- **Pegar e guardar:** clique pega uma pilha, o botão direito pega metade, e Shift manda para o inventário. Com um item no cursor, o clique guarda tudo e o botão direito guarda um. Shift no inventário também guarda.
+- **À mão é grátis**, como em um baú aberto. O preço em Resto é só do que a rede leva sozinha.
+- **Frases:** todas as da área, até 128, as mais próximas primeiro. Cada uma diz em poucas palavras o que faz (a frase inteira aparece com o cursor em cima), como foi a última batida e por que parou.
+- **Desligar:** o Centro lembra, também depois de o mundo fechar. Esquece quando a frase some.
+- **Mudar os pontos:** só da quantidade ("quantos"), de 1 a 8, e só nas frases que a rede já faz. Muda o desenho no chão ou na Folha.
+- **Partes não carregadas:** as frases de lá não aparecem até o lugar carregar.
+- **Permissões:** quem alcança o bloco usa, como um baú. Limitar ao dono do Centro fica para depois.
+- **Receita:** 5 pedregulhos de ardósia, 2 fragmentos de ametista, 1 painel de vidro e 1 giz.
+
+### Classes
+
+`NetworkBoardBlock`, `NetworkBoardMenu` (o que o servidor conta e faz; o cliente só pede), `NetworkBoardPayload` e `NetworkBoardRequestPayload`, `ItemStock` (a contagem), `NetworkBoardScreen` e `StockList`. O servidor olha o depósito 4 vezes por segundo enquanto a tela está aberta, e manda só o que mudou. Testes: `NetworkGameTests.aBoardOpensTheStore` e `NetworkBoardTest`.

@@ -53,6 +53,11 @@ public final class ModItems {
             () -> new RitualSheetItem(ModBlocks.RITUAL_SHEET.get(), new Item.Properties())
     );
 
+    public static final DeferredItem<DescribedBlockItem> NETWORK_BOARD = ITEMS.register(
+            "network_board",
+            () -> new DescribedBlockItem(ModBlocks.NETWORK_BOARD.get(), new Item.Properties())
+    );
+
     public static final DeferredItem<DescribedBlockItem> DEMONSTRATION_TABLE = ITEMS.register(
             "demonstration_table",
             () -> new DescribedBlockItem(ModBlocks.DEMONSTRATION_TABLE.get(), new Item.Properties())

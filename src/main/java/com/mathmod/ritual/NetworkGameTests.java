@@ -8,6 +8,7 @@ import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -20,6 +21,8 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.screen.NetworkBoardMenu;
+import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +34,9 @@ import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -308,6 +313,97 @@ public final class NetworkGameTests {
         carry(helper, List.of(from), List.of(liar), 10, 1000);
         helper.assertTrue(total(liar) >= 1 && total(from) + total(liar) == before, "the others go back to their place: " + total(from));
         helper.succeed();
+    }
+
+    /** What a player takes and puts at a board goes through the store. Nothing appears, nothing is lost. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBoardOpensTheStore(GameTestHelper helper) {
+        far(helper, 7, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            put(level, barrel, Items.COBBLESTONE, 64);
+            put(level, barrel, Items.COBBLESTONE, 40);
+            put(level, barrel, Items.IRON_SWORD, 1);
+            BlockPos chest = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            RitualSheetBlockEntity sheet = sheet(level, chest, Direction.UP,
+                    figure(4, matter("minecraft:cobblestone"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            // One of each other kind, also of those that networks do not run, so that the board has to name them all.
+            BlockPos others = center.offset(-5, 0, 0);
+            sheet(level, others, Direction.UP, line(matter("minecraft:dirt"), sign(Sign.HERE)));
+            sheet(level, others, Direction.WEST, figure(3, matter("#c:raw_materials"), sign(Sign.NETWORK), new Mark(Spot.CENTER, Sign.AMOUNT, 2)));
+            sheet(level, others, Direction.NORTH, figure(6, matter("minecraft:chest")));
+            // Outside the altar, which has to look the same from its four sides.
+            BlockPos wall = center.offset(5, 1, 3);
+            level.setBlockAndUpdate(wall, ModBlocks.NETWORK_BOARD.get().defaultBlockState());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getInventory().clearContent();
+
+            open(level, player, wall);
+            helper.assertTrue(player.containerMenu == player.inventoryMenu, "without a lit center there is nothing to show");
+            anchor.execute(level, player);
+            helper.assertTrue(anchor.center().lit(), "the center must light");
+            beats(level, anchor, 1);
+            anchor.center().turn(sheet.getBlockPos(), 0);
+            open(level, player, wall);
+            helper.assertTrue(player.containerMenu instanceof NetworkBoardMenu && player.containerMenu.stillValid(player), "now the board opens");
+            NetworkBoardMenu board = (NetworkBoardMenu) player.containerMenu;
+            helper.assertTrue(anchor.center().posts().size() == 4, "every sheet is on the board: " + anchor.center().posts());
+            helper.assertTrue(report(level, sheet) == State.OFF, "the sheet is off: " + report(level, sheet));
+            level.setBlockAndUpdate(barrel.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(barrel.below())).add(2);
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 0, "and carries nothing");
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).center().off(sheet.getBlockPos(), 0), "loading the world again leaves it off");
+
+            ItemStack stone = new ItemStack(Items.COBBLESTONE);
+            board.ask(Request.TAKE_HALF, stone, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().getCount() == 32 && count(level, barrel, Items.COBBLESTONE) == 72, "half of a stack: " + board.getCarried());
+            board.ask(Request.TAKE, stone, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().getCount() == 64 && count(level, barrel, Items.COBBLESTONE) == 40, "the cursor never holds more than a stack: " + board.getCarried());
+            board.ask(Request.TAKE, new ItemStack(Items.IRON_SWORD), BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().is(Items.COBBLESTONE) && count(level, barrel, Items.IRON_SWORD) == 1, "something else does not replace what it holds");
+            board.ask(Request.PUT_ONE, ItemStack.EMPTY, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().getCount() == 63 && count(level, barrel, Items.COBBLESTONE) == 41, "one goes back");
+            board.ask(Request.PUT, ItemStack.EMPTY, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().isEmpty() && count(level, barrel, Items.COBBLESTONE) == 104, "and then the others");
+            board.ask(Request.TAKE, new ItemStack(Items.DIAMOND), BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().isEmpty(), "what the store does not have cannot be taken");
+            board.ask(Request.TAKE_AWAY, stone, BlockPos.ZERO, 0);
+            helper.assertTrue(player.getInventory().countItem(Items.COBBLESTONE) == 64 && count(level, barrel, Items.COBBLESTONE) == 40, "a stack to the inventory");
+            Slot full = board.slots.stream().filter(slot -> slot.getItem().is(Items.COBBLESTONE)).findFirst().orElseThrow();
+            board.clicked(full.index, 0, ClickType.QUICK_MOVE, player);
+            helper.assertTrue(player.getInventory().countItem(Items.COBBLESTONE) == 0 && count(level, barrel, Items.COBBLESTONE) == 104, "and back with shift");
+
+            // The barrel has no room for another kind, and only for some more of the same.
+            for (int slot = 3; slot < 27; slot++) {
+                put(level, barrel, Items.STICK, 64);
+            }
+            board.setCarried(new ItemStack(Items.COBBLESTONE, 64));
+            board.ask(Request.PUT, ItemStack.EMPTY, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().getCount() == 40 && count(level, barrel, Items.COBBLESTONE) == 128, "what does not fit stays on the cursor: " + board.getCarried());
+            board.setCarried(ItemStack.EMPTY);
+
+            board.ask(Request.MORE, ItemStack.EMPTY, sheet.getBlockPos(), 0);
+            helper.assertTrue(sheet.errand().orElseThrow().amount(Errand.Question.HOW_MANY).dots() == 2, "one more dot on the sheet");
+            board.ask(Request.SWITCH, ItemStack.EMPTY, sheet.getBlockPos(), 0);
+            beats(level, anchor, LOOK);
+            helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 16, "on again, it fills up to two eighths of a stack: " + count(level, chest, Items.COBBLESTONE));
+            board.ask(Request.LESS, ItemStack.EMPTY, sheet.getBlockPos(), 0);
+            board.ask(Request.LESS, ItemStack.EMPTY, sheet.getBlockPos(), 0);
+            helper.assertTrue(sheet.errand().orElseThrow().amount(Errand.Question.HOW_MANY).dots() == 1, "never fewer than one dot");
+
+            anchor.execute(level, player);
+            board.ask(Request.TAKE, stone, BlockPos.ZERO, 0);
+            helper.assertTrue(board.getCarried().isEmpty(), "a center that went out gives nothing");
+            player.closeContainer();
+        });
+    }
+
+    private static void open(ServerLevel level, ServerPlayer player, BlockPos board) {
+        level.getBlockState(board).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(board), Direction.NORTH, board, false));
     }
 
     private static Carrier.Load carry(GameTestHelper helper, List<IItemHandler> from, List<IItemHandler> to, int most, int money) {

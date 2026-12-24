@@ -17,6 +17,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,9 +33,11 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * What an Anchor remembers about the network that it is the center of. The altar is one of Correspondence, and its square
@@ -56,6 +60,9 @@ public final class NetworkCenter {
     private static final String FREE_TAG = "free";
     private static final String CREDIT_TAG = "credit";
     private static final String BROKEN_TAG = "broken";
+    private static final String OFF_TAG = "off";
+    private static final String POS_TAG = "pos";
+    private static final String INDEX_TAG = "index";
 
     private boolean lit;
     /** Lit by a player in creative mode, who never pays. */
@@ -64,11 +71,16 @@ public final class NetworkCenter {
     private int credit;
     /** True when it went out by itself, because something of the altar was taken. */
     private boolean broken;
+    /** Errands that a player turned off at a board. */
+    private final Set<Said> off = new HashSet<>();
 
     // Not saved.
+    /** True when a player changed something that has to be saved. */
+    private boolean changed;
     private boolean look = true;
     private long beats;
     private ItemStore store = ItemStore.EMPTY;
+    /** All that were found, the nearest first. Those after the first {@link #MOST_ERRANDS} do nothing. */
     private List<ErrandPost> posts = List.of();
     private final Map<Said, ErrandReport> reports = new HashMap<>();
 
@@ -176,17 +188,22 @@ public final class NetworkCenter {
             }
         }
         int before = credit;
-        for (int i = tick; i < posts.size(); i += BEAT) {
+        for (int i = tick; i < Math.min(posts.size(), MOST_ERRANDS); i += BEAT) {
             ErrandPost post = posts.get(i);
             if (beats % ErrandPost.period(post.errand()) == 0) {
                 run(level, anchor, post);
             }
         }
-        return credit != before;
+        boolean save = changed || credit != before;
+        changed = false;
+        return save;
     }
 
     private void run(ServerLevel level, BlockPos anchor, ErrandPost post) {
         if (!level.isLoaded(post.pos()) || !RitualAltar.loaded(level, anchor)) {
+            return;
+        }
+        if (off(post.pos(), post.index())) {
             return;
         }
         ErrandReport report = post.run(level, store, items -> afford(level, anchor, items, post.weight()),
@@ -259,13 +276,38 @@ public final class NetworkCenter {
         places.sort(Comparator.comparingDouble((ItemPlace place) -> place.pos().distSqr(anchor)).thenComparing(ItemPlace::pos));
         store = ItemStore.of(level, places.stream()
                 .filter(place -> level.isLoaded(place.pos()) && !place.open(level).isEmpty()).limit(MOST_PLACES).toList());
-        posts = List.copyOf(found.subList(0, Math.min(found.size(), MOST_ERRANDS)));
+        posts = List.copyOf(found);
         reports.keySet().removeIf(said -> found.stream().noneMatch(post -> post.pos().equals(said.pos) && post.index() == said.index));
+        // What is gone does not have to be remembered, but what is only far away does.
+        off.removeIf(said -> level.isLoaded(said.pos) && found.stream().noneMatch(post -> post.pos().equals(said.pos) && post.index() == said.index));
         found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(new Said(post.pos(), post.index()), ErrandReport.of(State.CROWDED)));
     }
 
+    public ItemStore store() {
+        return store;
+    }
+
+    /** The errands in its area, the nearest first. */
+    public List<ErrandPost> posts() {
+        return posts;
+    }
+
+    public boolean off(BlockPos pos, int index) {
+        return off.contains(new Said(pos, index));
+    }
+
+    /** Turns an errand of this network off, or on again. */
+    public void turn(BlockPos pos, int index) {
+        Said said = new Said(pos, index);
+        if (posts.stream().anyMatch(post -> post.pos().equals(pos) && post.index() == index) && !off.remove(said)) {
+            off.add(said);
+        }
+        reports.remove(said);
+        changed = true;
+    }
+
     public ErrandReport report(BlockPos pos, int index) {
-        return reports.getOrDefault(new Said(pos, index), ErrandReport.of(State.WAITS));
+        return off(pos, index) ? ErrandReport.of(State.OFF) : reports.getOrDefault(new Said(pos, index), ErrandReport.of(State.WAITS));
     }
 
     /** What the center is doing, for a player who inspects it. */
@@ -275,7 +317,7 @@ public final class NetworkCenter {
         if (lit) {
             CorrespondenceRitual.ring(player, anchor, reach);
             lines.add(Component.translatable(KEY + "burns", reach));
-            lines.add(Component.translatable(KEY + "holds", store.places().size(), posts.size()));
+            lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS)));
             lines.add(free ? Component.translatable(KEY + "free")
                     : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
             return lines;
@@ -298,6 +340,14 @@ public final class NetworkCenter {
         tag.putBoolean(FREE_TAG, free);
         tag.putInt(CREDIT_TAG, credit);
         tag.putBoolean(BROKEN_TAG, broken);
+        ListTag switched = new ListTag();
+        off.forEach(said -> {
+            CompoundTag errand = new CompoundTag();
+            errand.putLong(POS_TAG, said.pos.asLong());
+            errand.putInt(INDEX_TAG, said.index);
+            switched.add(errand);
+        });
+        tag.put(OFF_TAG, switched);
         return tag;
     }
 
@@ -306,5 +356,8 @@ public final class NetworkCenter {
         free = tag.getBoolean(FREE_TAG);
         credit = Math.max(0, tag.getInt(CREDIT_TAG));
         broken = tag.getBoolean(BROKEN_TAG);
+        off.clear();
+        tag.getList(OFF_TAG, Tag.TAG_COMPOUND).forEach(errand -> off.add(new Said(
+                BlockPos.of(((CompoundTag) errand).getLong(POS_TAG)), ((CompoundTag) errand).getInt(INDEX_TAG))));
     }
 }

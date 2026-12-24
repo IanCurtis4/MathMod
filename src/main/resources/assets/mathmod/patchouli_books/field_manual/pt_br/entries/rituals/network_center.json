@@ -106,6 +106,12 @@
       "type": "patchouli:text",
       "title": "Uma fornalha sozinha",
       "text": "Com um baú embaixo do Centro, cole três Folhas em uma fornalha:$(li)Em cima: linha de minério bruto para Aqui.$(li)De um lado: quadrado de carvão, Aqui, 1 ponto.$(li)Embaixo: linha de Tudo para Rede.$(br2)O minério que entrar no baú volta como barra."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O Quadro",
+      "text": "O $(item)Quadro da rede$() vai em uma parede da área do Centro, fora do altar. Use para abrir.$(li)Itens: procure, clique para pegar uma pilha, ou com um item na mão para guardar. É grátis, como abrir um baú.$(li)Frases: cada uma diz como vai e por que parou. Ali você a desliga ou muda os pontos.$(br2)Frase nova, só com giz.",
+      "anchor": "board"
     }
   ]
 }

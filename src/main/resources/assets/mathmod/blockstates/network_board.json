@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "mathmod:block/network_board"
+    },
+    "facing=east": {
+      "model": "mathmod:block/network_board",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "mathmod:block/network_board",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "mathmod:block/network_board",
+      "y": 270
+    }
+  }
+}

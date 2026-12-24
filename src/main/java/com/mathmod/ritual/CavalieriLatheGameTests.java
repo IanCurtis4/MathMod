@@ -67,7 +67,6 @@ public final class CavalieriLatheGameTests {
     /** Blocks between two tests. The tests themselves stand within less than that. */
     private static final int FAR = 512;
     private static final int HEIGHT = 100;
-    private static final int LOADING_TICKS = 20;
     /** Beats after which the Lathe has looked again at what it waited for. */
     private static final int LOOK = 5;
     /** Where the stonecutter and the barrels of the manual stand. */
@@ -304,16 +303,18 @@ public final class CavalieriLatheGameTests {
         BlockPos center = place(helper, number);
         ChunkPos chunk = new ChunkPos(center);
         level.setChunkForced(chunk.x, chunk.z, true);
-        helper.runAfterDelay(LOADING_TICKS, () -> {
-            try {
-                test.accept(center);
-            } finally {
-                RitualGameTests.finish(level, center, level.players().stream().filter(player -> player.blockPosition().closerThan(center, 32.0D)).toArray(ServerPlayer[]::new));
-                level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(16.0D)).forEach(ItemEntity::discard);
-                level.setChunkForced(chunk.x, chunk.z, false);
-            }
-            helper.succeed();
-        });
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(center), "the chunk is still loading"))
+                .thenExecute(() -> {
+                    try {
+                        test.accept(center);
+                    } finally {
+                        RitualGameTests.finish(level, center, level.players().stream().filter(player -> player.blockPosition().closerThan(center, 32.0D)).toArray(ServerPlayer[]::new));
+                        level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(16.0D)).forEach(ItemEntity::discard);
+                        level.setChunkForced(chunk.x, chunk.z, false);
+                    }
+                })
+                .thenSucceed();
     }
 
     /** The middle of a chunk that no other test comes close to. */
