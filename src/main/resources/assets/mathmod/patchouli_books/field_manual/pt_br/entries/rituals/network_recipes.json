@@ -1,0 +1,32 @@
+{
+  "name": "A rede que fabrica",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:crafting_table",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "No $(l:rituals/network_center)Centro da rede$(/l), o $(thing)hexágono$() fabrica um item até a rede ter a quantidade escrita. Quando você gasta, ele repõe.$(br2)Desenhe em uma Âncora que encosta em uma bancada, ou cole uma Folha em qualquer lado dela. Os ingredientes saem do depósito, e o que fica pronto volta para ele."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O hexágono",
+      "text": "A partir do canto de dois anéis:$(li)O que sai.$(li)Quantos por vez.$(li)Aqui.$(li)Do quê.$(li)Quantos de cada.$(li)Até ter quantos.$(br2)Só o primeiro é preciso. Vazio, uma quantidade é meia pilha, e a rede escolhe a receita. Com “do quê”, desenhe também o Aqui."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os lugares",
+      "text": "$(li)$(thing)Bancada$() e $(thing)Cortador de pedras$(): na hora.$(li)$(thing)Fornalhas$() e $(thing)Defumador$(): a rede põe o que assar e tira o que ficou pronto. O carvão fica por sua conta, ou de um $(l:rituals/network_center#sheet)quadrado$(/l).$(li)$(thing)Outras máquinas$(): diga do quê. A rede põe pela face da Folha, e tira por qualquer uma."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma coisa puxa outra",
+      "text": "Um hexágono de Tábuas e outro de Gravetos na mesma bancada trabalham juntos: os gravetos gastam tábuas, e o outro repõe com troncos.$(br2)Se falta algo, a frase diz o nome. Itens com nome ou encantamento nunca são gastos.$(br2)Cada item que entra ou sai conta no preço em Resto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pedir",
+      "text": "No $(l:rituals/network_center#board)Quadro$(/l), os pontos de um hexágono são a meta dele.$(br2)O botão $(thing)Pedir$() faz mais, uma vez só, mesmo com a meta cumprida: um oitavo de pilha, ou uma pilha com Shift. Ctrl esquece o pedido.$(br2)Um $(l:rituals/network_logic)Sinete$(/l) no canto “até ter quantos” muda a meta sozinho."
+    }
+  ]
+}

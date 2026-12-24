@@ -18,11 +18,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 
 /**
@@ -42,9 +42,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return new PostId(pos, index);
     }
 
-    /** True for what networks can already do: carry, move, stock and count items. */
+    /** True for what networks can already do: carry, move, stock, count and make items. */
     public static boolean runs(Errand errand) {
-        return ofItems(errand.what()) && errand.kind() != Kind.MAKE
+        return ofItems(errand.what())
                 && errand.answers().stream().allMatch(answer -> !(answer instanceof Answer.Inner inner) || runs(inner.count()));
     }
 
@@ -52,10 +52,18 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return what.sign() == Sign.MATTER || what.sign() == Sign.ANYTHING;
     }
 
-    /** True when a value from elsewhere says how many. */
-    public static boolean ruled(Errand errand) {
-        return errand.kind().questions().contains(Question.HOW_MANY)
-                && (errand.answer(Question.HOW_MANY) instanceof Answer.Named || errand.answer(Question.HOW_MANY) instanceof Answer.Inner);
+    /** True when a value from elsewhere says an amount. */
+    public static boolean ruled(Errand errand, Question question) {
+        return errand.answer(question) instanceof Answer.Named || errand.answer(question) instanceof Answer.Inner;
+    }
+
+    /** The amount that a player may change at a board, or {@code null}. */
+    public static Question amount(Errand errand) {
+        return switch (errand.kind()) {
+            case MOVE, STOCK -> Question.HOW_MANY;
+            case MAKE -> Question.UNTIL;
+            case CARRY, COUNT -> null;
+        };
     }
 
     /** How many beats pass between two times that it is done. Each dot is one, and without any there is no wait. */
@@ -98,36 +106,34 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         });
     }
 
-    static int stack(Mark what) {
+    public static int stack(Mark what) {
         Item item = item(what);
         return item == null ? STACK : item.getDefaultMaxStackSize();
     }
 
     /**
      * @param store  the inventories of the network, and which places they are
-     * @param values what the names of the network are worth
+     * @param values  what the names of the network are worth
+     * @param ordered how many more a player asked for, of what it makes
      */
-    public ErrandReport run(Level level, ItemStore store, NetworkValues values, IntUnaryOperator afford, Consumer<ItemStack> lost) {
+    public ErrandReport run(Level level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
         if (!runs(errand)) {
             return ErrandReport.of(State.NOT_YET);
+        }
+        if (errand.kind() == Kind.MAKE) {
+            return make(level, store, values, ordered, purse, lost);
         }
         List<ItemPlace> free = places.stream().filter(place -> !store.has(level, place)).toList();
         List<IItemHandler> here = ItemPlace.open(level, free);
         if (here.isEmpty()) {
             return ErrandReport.of(free.size() < places.size() ? State.IN_STORE : State.NO_INVENTORY);
         }
-        int ruled = Judgement.YES;
-        if (ruled(errand)) {
-            OptionalInt value = errand.answer(Question.HOW_MANY) instanceof Answer.Named named ? values.named(named.seal())
-                    : OptionalInt.of(LogicPost.count(level, ((Answer.Inner) errand.answer(Question.HOW_MANY)).count(), places, store, () -> ItemStock.of(store.open(level))).number());
-            if (value.isEmpty() || value.getAsInt() == 0) {
-                return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
-            }
-            ruled = value.getAsInt();
+        boolean ruled = errand.kind() != Kind.CARRY && ruled(errand, Question.HOW_MANY);
+        OptionalInt value = ruled ? ruler(level, store, values, Question.HOW_MANY) : OptionalInt.of(Judgement.YES);
+        if (value.isEmpty() || value.getAsInt() == 0) {
+            return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
         }
-        int share = ruled;
-        IntSupplier wanted = () -> ruled(errand) ? Math.max(1, share * stack(errand.what()) / Judgement.YES)
-                : amount(errand, Question.HOW_MANY, () -> ItemPlace.room(here));
+        IntSupplier wanted = () -> ruled ? share(value.getAsInt()) : amount(errand, Question.HOW_MANY, () -> ItemPlace.room(here));
         List<IItemHandler> there = store.open(level);
         Predicate<ItemStack> what = matter(errand.what());
         int most = MOST_ITEMS;
@@ -142,8 +148,42 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             most = Math.min(most, wants - has);
         }
         boolean out = errand.place() == Sign.HERE;
-        Carrier.Load load = out ? Carrier.carry(there, here, what, most, afford, lost) : Carrier.carry(here, there, what, most, afford, lost);
+        Carrier.Load load = out ? Carrier.carry(there, here, what, most, purse::afford, lost) : Carrier.carry(here, there, what, most, purse::afford, lost);
+        purse.spend(load.moved());
         return load.moved() > 0 ? new ErrandReport(State.CARRIED, load.moved())
                 : ErrandReport.of(!load.found() ? out ? State.NOTHING_THERE : State.NOTHING_HERE : load.fits() ? State.UNPAID : State.NO_ROOM);
+    }
+
+    private ErrandReport make(Level level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
+        Item made = item(errand.what());
+        if (made == null) {
+            return ErrandReport.of(State.NO_RECIPE);
+        }
+        List<Integer> amounts = new ArrayList<>();
+        for (Question question : List.of(Question.AT_ONCE, Question.UNTIL)) {
+            OptionalInt value = ruler(level, store, values, question);
+            if (value.isEmpty() || value.getAsInt() == 0) {
+                return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+            }
+            amounts.add(ruled(errand, question) ? share(value.getAsInt()) : amount(errand, question, () -> ItemPlace.room(store.open(level))));
+        }
+        Mark from = errand.answer(Question.FROM) instanceof Answer.Symbol symbol ? symbol.mark() : null;
+        Amount each = errand.amount(Question.OF_EACH);
+        int ofEach = from == null ? 0 : Math.max(1, each.unit() == Errand.Unit.STACKS ? each.dots() * stack(from) : each.dots() * stack(from) / Mark.MOST_DOTS);
+        return new Maker(level, store, made, from, amounts.getFirst(), ofEach, amounts.getLast(), ordered, purse, lost).make(places);
+    }
+
+    /** The value that says an amount: 8 when it is written there, and nothing for a name without one. */
+    private OptionalInt ruler(Level level, ItemStore store, NetworkValues values, Question question) {
+        return switch (errand.answer(question)) {
+            case Answer.Named named -> values.named(named.seal());
+            case Answer.Inner inner -> OptionalInt.of(LogicPost.count(level, inner.count(), places, store, () -> ItemStock.of(store.open(level))).number());
+            default -> OptionalInt.of(Judgement.YES);
+        };
+    }
+
+    /** So many eighths of a stack. */
+    private int share(int value) {
+        return Math.max(1, value * stack(errand.what()) / Judgement.YES);
     }
 }

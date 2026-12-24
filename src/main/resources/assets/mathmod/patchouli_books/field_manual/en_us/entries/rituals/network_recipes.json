@@ -1,0 +1,32 @@
+{
+  "name": "A Network That Makes",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:crafting_table",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In a $(l:rituals/network_center)Network Center$(/l), the $(thing)hexagon$() makes an item until the network has the amount that you wrote. When you use some, it makes more.$(br2)Draw it on an Anchor that touches a crafting table, or stick a Sheet on any side of the table. What goes in comes from the store, and what comes out goes back there."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The hexagon",
+      "text": "From the corner with two rings:$(li)What comes out.$(li)How many at once.$(li)Here.$(li)From what.$(li)How many of each.$(li)Up to how many.$(br2)Only the first is needed. An empty amount is half a stack, and the network picks the recipe. With “from what”, draw Here as well."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The places",
+      "text": "$(li)$(thing)Crafting Table$() and $(thing)Stonecutter$(): at once.$(li)$(thing)Furnaces$() and $(thing)Smoker$(): the network puts in what to smelt and takes out what is ready. Coal is up to you, or to a $(l:rituals/network_center#sheet)square$(/l).$(li)$(thing)Other machines$(): say from what. It goes in at the side of the Sheet, and comes out of any side."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One leads to another",
+      "text": "A hexagon of Planks and one of Sticks at the same table work together: the sticks use up planks, and the other makes more out of logs.$(br2)If something is missing, the phrase says its name. Items with a name or an enchantment are never used up.$(br2)Each item that goes in or out counts for the price in Remainder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ordering",
+      "text": "At the $(l:rituals/network_center#board)Board$(/l), the dots of a hexagon are its goal.$(br2)The $(thing)Order$() button makes more, only once, even with the goal met: an eighth of a stack, or a stack with Shift. Ctrl forgets the order.$(br2)A $(l:rituals/network_logic)Seal$(/l) on the “up to how many” corner changes the goal by itself."
+    }
+  ]
+}

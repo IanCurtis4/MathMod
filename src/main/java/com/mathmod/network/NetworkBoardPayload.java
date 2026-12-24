@@ -52,9 +52,13 @@ public record NetworkBoardPayload(int containerId, State state, List<ItemStock.K
      * @param brief what it does, in a few words
      * @param words the same, as the drawing itself says it
      * @param sheet true on a sheet, false on the floor around an Anchor
+     * @param ordered how many more a player asked it to make, or {@link #NO_ORDERS}
      * @param dots  of its amount, or 0 when nothing there can be changed
      */
-    public record Line(BlockPos pos, int index, boolean sheet, Mark what, Component brief, Component words, ErrandReport report, boolean off, int dots) {
+    public record Line(BlockPos pos, int index, boolean sheet, Mark what, Component brief, Component words, ErrandReport report, boolean off, int dots, int ordered) {
+        /** For what makes nothing. */
+        public static final int NO_ORDERS = -1;
+
         private static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.ofMember(Line::write, Line::read);
 
         private void write(RegistryFriendlyByteBuf buffer) {
@@ -67,15 +71,17 @@ public record NetworkBoardPayload(int containerId, State state, List<ItemStock.K
             ComponentSerialization.STREAM_CODEC.encode(buffer, words);
             buffer.writeEnum(report.state());
             buffer.writeVarInt(report.number());
+            buffer.writeUtf(report.matter());
             buffer.writeBoolean(off);
             buffer.writeVarInt(dots);
+            buffer.writeVarInt(ordered + 1);
         }
 
         private static Line read(RegistryFriendlyByteBuf buffer) {
             return new Line(buffer.readBlockPos(), buffer.readVarInt(), buffer.readBoolean(),
                     new Mark(Spot.CENTER, buffer.readEnum(Sign.class), 0, buffer.readUtf(DrawSignPayload.MAX_MATTER)),
                     ComponentSerialization.STREAM_CODEC.decode(buffer), ComponentSerialization.STREAM_CODEC.decode(buffer),
-                    new ErrandReport(buffer.readEnum(ErrandReport.State.class), buffer.readVarInt()), buffer.readBoolean(), buffer.readVarInt());
+                    new ErrandReport(buffer.readEnum(ErrandReport.State.class), buffer.readVarInt(), buffer.readUtf()), buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt() - 1);
         }
     }
 

@@ -16,6 +16,7 @@ import com.mathmod.errand.ItemStore;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkValues;
 import com.mathmod.errand.PostId;
+import com.mathmod.errand.Purse;
 import com.mathmod.program.ProgramExecutionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -59,6 +60,8 @@ public final class NetworkCenter {
     public static final int MOST_PLACES = 128;
     /** Beats between two looks at the altar and at what stands in the area. */
     private static final int LOOK_BEATS = 5;
+    /** The most that players can ask of one errand. */
+    public static final int MOST_ORDERED = 999;
     /** Redstone stays this long after the last beat that said it, so it does not blink between two. */
     private static final int SIGNAL_TICKS = 2 * BEAT + BEAT / 2;
     private static final int MOST_REDSTONE = 15;
@@ -72,6 +75,8 @@ public final class NetworkCenter {
     private static final String BROKEN_TAG = "broken";
     private static final String OFF_TAG = "off";
     private static final String VALUES_TAG = "values";
+    private static final String ORDERS_TAG = "orders";
+    private static final String MORE_TAG = "more";
     private static final String POS_TAG = "pos";
     private static final String INDEX_TAG = "index";
 
@@ -84,6 +89,9 @@ public final class NetworkCenter {
     private boolean broken;
     /** Errands that a player turned off at a board. */
     private final Set<PostId> off = new HashSet<>();
+
+    /** How many more a player asked an errand to make, even when the network has enough. */
+    private final Map<PostId, Integer> orders = new HashMap<>();
 
     // Not saved.
     /** True when a player changed something that has to be saved. */
@@ -244,13 +252,23 @@ public final class NetworkCenter {
         if (off(post.pos(), post.index())) {
             return;
         }
-        ErrandReport report = post.run(level, store, values, items -> afford(level, anchor, items, post.weight()),
-                stack -> Block.popResource(level, post.pos(), stack));
-        if (!free && report.state() == State.CARRIED) {
-            credit = Math.max(0, credit - report.number() * post.weight());
+        Purse purse = new Purse() {
+            @Override
+            public int afford(int items) {
+                return NetworkCenter.this.afford(level, anchor, items, post.weight());
+            }
+
+            @Override
+            public void spend(int items) {
+                credit = free ? credit : Math.max(0, credit - items * post.weight());
+            }
+        };
+        ErrandReport report = post.run(level, store, values, ordered(post.pos(), post.index()), purse, stack -> Block.popResource(level, post.pos(), stack));
+        if (report.state() == State.MADE && orders.containsKey(post.id())) {
+            order(post.pos(), post.index(), -report.number());
         }
         reports.put(post.id(), report);
-        if (report.state() == State.CARRIED) {
+        if (report.state() == State.CARRIED || report.state() == State.MADE) {
             level.sendParticles(ParticleTypes.ENCHANT, post.pos().getX() + 0.5D, post.pos().getY() + 0.7D, post.pos().getZ() + 0.5D,
                     3, 0.2D, 0.2D, 0.2D, 0.0D);
         } else if (report.state() == State.UNPAID) {
@@ -332,6 +350,7 @@ public final class NetworkCenter {
         reports.keySet().removeIf(said -> !here.contains(said));
         // What is gone does not have to be remembered, but what is only far away does.
         off.removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
+        orders.keySet().removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
         found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
         logic.stream().skip(MOST_LOGIC).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
     }
@@ -362,6 +381,25 @@ public final class NetworkCenter {
         }
         reports.remove(said);
         changed = true;
+    }
+
+    /** How many are still to come of what a player asked for. */
+    public int ordered(BlockPos pos, int index) {
+        return orders.getOrDefault(new PostId(pos, index), 0);
+    }
+
+    /** Asks an errand to make more, or fewer with a negative number. */
+    public void order(BlockPos pos, int index, int more) {
+        PostId said = new PostId(pos, index);
+        if (posts.stream().anyMatch(post -> post.id().equals(said) && post.errand().kind() == Errand.Kind.MAKE)) {
+            int left = Mth.clamp(ordered(pos, index) + more, 0, MOST_ORDERED);
+            if (left == 0) {
+                orders.remove(said);
+            } else {
+                orders.put(said, left);
+            }
+            changed = true;
+        }
     }
 
     public ErrandReport report(BlockPos pos, int index) {
@@ -407,6 +445,15 @@ public final class NetworkCenter {
         });
         tag.put(OFF_TAG, switched);
         tag.put(VALUES_TAG, values.save());
+        ListTag asked = new ListTag();
+        orders.forEach((said, more) -> {
+            CompoundTag order = new CompoundTag();
+            order.putLong(POS_TAG, said.pos().asLong());
+            order.putInt(INDEX_TAG, said.index());
+            order.putInt(MORE_TAG, more);
+            asked.add(order);
+        });
+        tag.put(ORDERS_TAG, asked);
         return tag;
     }
 
@@ -415,6 +462,9 @@ public final class NetworkCenter {
         free = tag.getBoolean(FREE_TAG);
         credit = Math.max(0, tag.getInt(CREDIT_TAG));
         broken = tag.getBoolean(BROKEN_TAG);
+        orders.clear();
+        tag.getList(ORDERS_TAG, Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).forEach(order -> orders.put(
+                new PostId(BlockPos.of(order.getLong(POS_TAG)), order.getInt(INDEX_TAG)), Mth.clamp(order.getInt(MORE_TAG), 1, MOST_ORDERED)));
         values.load(tag.getList(VALUES_TAG, Tag.TAG_COMPOUND));
         off.clear();
         tag.getList(OFF_TAG, Tag.TAG_COMPOUND).forEach(errand -> off.add(new PostId(

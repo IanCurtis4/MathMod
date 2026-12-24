@@ -48,6 +48,7 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     /** The buttons at the right end of an errand. */
     private static final int STEP_WIDTH = 16;
     private static final int SWITCH_WIDTH = 50;
+    private static final int ORDER_WIDTH = 40;
     private static final int BUTTON_HEIGHT = 14;
     private static final int COUNT_WIDTH = 17;
     /** Three letters at full size would touch the count of the next item. */
@@ -56,11 +57,12 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     private enum View { ITEMS, ERRANDS }
 
     /** The buttons of one line on the screen. */
-    private record LineButtons(MathButton less, MathButton more, MathButton turn) {
+    private record LineButtons(MathButton less, MathButton more, MathButton turn, MathButton order) {
         private void hide() {
             less.visible = false;
             more.visible = false;
             turn.visible = false;
+            order.visible = false;
         }
     }
 
@@ -125,7 +127,15 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
                 addRenderableWidget(step(turnX, y + BUTTON_HEIGHT + 2, "less", "-", row, Request.LESS)),
                 addRenderableWidget(step(turnX + SWITCH_WIDTH - STEP_WIDTH, y + BUTTON_HEIGHT + 2, "more", "+", row, Request.MORE)),
                 addRenderableWidget(MathButton.iconAction(turnX, y, SWITCH_WIDTH, BUTTON_HEIGHT, text("turn_off"), text("turn_off"),
-                        button -> askLine(row, Request.SWITCH), MathButton.Tone.NEUTRAL)));
+                        button -> askLine(row, Request.SWITCH), MathButton.Tone.NEUTRAL)),
+                addRenderableWidget(order(turnX - ORDER_WIDTH - 3, y + BUTTON_HEIGHT + 2, row)));
+    }
+
+    private MathButton order(int x, int y, int row) {
+        MathButton button = MathButton.iconAction(x, y, ORDER_WIDTH, BUTTON_HEIGHT, text("order"), text("order"),
+                pressed -> askLine(row, hasControlDown() ? Request.CANCEL : hasShiftDown() ? Request.ORDER_STACK : Request.ORDER), MathButton.Tone.NEUTRAL);
+        button.setTooltip(Tooltip.create(text("order.tooltip")));
+        return button;
     }
 
     private MathButton step(int x, int y, String name, String sign, int row, Request request) {
@@ -167,6 +177,7 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
             at.less.active = line.dots() > 1;
             at.more.active = line.dots() < Mark.MOST_DOTS;
             at.turn.visible = true;
+            at.order.visible = line.ordered() >= 0;
             Component name = text(line.off() ? "turn_on" : "turn_off");
             at.turn.setMessage(name);
             at.turn.setFixedDisplayMessage(name);
@@ -345,9 +356,9 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
         int textX = x + 30;
         int textWidth = right - SWITCH_WIDTH - 8 - textX;
         // The reason why an errand stopped may need a second line.
-        List<FormattedCharSequence> report = font.split(line.report().line(), textWidth);
+        List<FormattedCharSequence> report = font.split(line.report().line(), textWidth - (line.ordered() >= 0 ? ORDER_WIDTH : 0));
         int top = report.size() > 1 ? y + 2 : y + 6;
-        graphics.drawString(font, fit(line.brief(), textWidth), textX, top, line.off() ? MathGuiTheme.MUTED : MathGuiTheme.IVORY, false);
+        graphics.drawString(font, fit(line.ordered() > 0 ? text("ordered", line.brief(), line.ordered()) : line.brief(), textWidth), textX, top, line.off() ? MathGuiTheme.MUTED : MathGuiTheme.IVORY, false);
         for (int i = 0; i < Math.min(2, report.size()); i++) {
             graphics.drawString(font, report.get(i), textX, top + (report.size() > 1 ? 10 : 13) + i * 10, color, false);
         }

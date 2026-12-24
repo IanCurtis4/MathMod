@@ -565,7 +565,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/network_recipes", new int[]{0, 2, 4})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1441,6 +1442,7 @@ public final class VisualCheckHarness {
         shot("network-sheets-low");
         logic(minecraft);
         board(minecraft, anchor, floor);
+        workshop(minecraft, anchor);
 
         Spot free = Spot.CENTER.at(2.5D, 0.0D);
         server(minecraft, player -> {
@@ -1583,6 +1585,58 @@ public final class VisualCheckHarness {
             player.serverLevel().removeBlock(nowhere.above(), false);
             player.serverLevel().removeBlock(nowhere, false);
         });
+    }
+
+    /** A drawing beside a crafting table, sheets on another and on a furnace, and what the board says of them. */
+    private static void workshop(Minecraft minecraft, BlockPos anchor) {
+        BlockPos floor = STAGE.offset(-11, 0, 15);
+        BlockPos table = STAGE.offset(3, 0, 1);
+        BlockPos wall = STAGE.offset(5, 2, 3);
+        Mark goal = new Mark(Spot.CENTER, Sign.AMOUNT, 2);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, floor, hexagon("minecraft:chest", null));
+            level.setBlockAndUpdate(floor.above(), Blocks.CRAFTING_TABLE.defaultBlockState());
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            level.setBlockAndUpdate(table.west(2), Blocks.FURNACE.defaultBlockState());
+            sheet(level, table, Direction.UP, hexagon("minecraft:oak_planks", goal));
+            sheet(level, table, Direction.NORTH, hexagon("minecraft:piston", goal));
+            sheet(level, table.west(2), Direction.UP, hexagon("minecraft:iron_ingot", null));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).center().order(table.north(), 0, 24);
+        });
+        run(100, () -> { });
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(floor.getX() + 0.5D, 204.0D, floor.getZ() - 5.5D), 0.0F, 42.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        inspect(minecraft, floor);
+        shot("network-recipes-floor");
+        stand(minecraft, new Vec3(table.getX() - 0.5D, 201.0D, table.getZ() - 2.5D), 0.0F, 30.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, table.above());
+        use(minecraft, table.north());
+        use(minecraft, table.west(2).above());
+        shot("network-recipes-sheets");
+        stand(minecraft, new Vec3(wall.getX() + 0.5D, wall.getY() - 1.0D, wall.getZ() - 1.6D), 0.0F, 4.0F);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            use(minecraft, wall);
+            STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 15);
+            run(4, () -> {
+                NetworkBoardScreen screen = (NetworkBoardScreen) minecraft.screen;
+                screen.showErrands();
+                String makes = Component.translatable("errand.mathmod.make", "", "", "").getString().split(" ")[0];
+                screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).forEach(box -> box.setValue(makes));
+            });
+            shot("network-recipes-board-" + size[0]);
+            run(5, () -> hoverWidget(minecraft, "screen.mathmod.network_board.order"));
+            shot("network-recipes-order-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static ChalkDrawing hexagon(String made, Mark goal) {
+        return signed(polygon(ChalkDrawing.EMPTY, 6, 2.5D, 0.0D), 2.5D, 0.0D, new Mark(Spot.CENTER, Sign.MATTER, 0, made), null, null, null, null, goal);
     }
 
     private static void network(Minecraft minecraft, BlockPos anchor, String name, int[] size, BiConsumer<Minecraft, BlockPos> act) {

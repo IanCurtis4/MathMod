@@ -1,5 +1,8 @@
 package com.mathmod.errand;
 
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import net.minecraft.network.chat.Component;
 
 import java.util.Locale;
@@ -7,9 +10,10 @@ import java.util.Locale;
 /**
  * How the last beat of an errand went.
  *
+ * @param matter the id of what is missing, or of a group of it. Otherwise empty
  * @param number the items that were carried, those that are already there, or the value of a count. Otherwise 0
  */
-public record ErrandReport(State state, int number) {
+public record ErrandReport(State state, int number, String matter) {
     public enum State {
         CARRIED,
         /** The place already has as many as it should. */
@@ -26,6 +30,24 @@ public record ErrandReport(State state, int number) {
         UNPAID,
         /** What a count or a judgement says now, from 0 to 8. */
         VALUE,
+        /** So many were made, or came out of a machine. */
+        MADE,
+        /** A machine works on it. */
+        MAKING,
+        /** The network has not got something that goes in. */
+        MISSING,
+        /** The network has nothing that becomes it. */
+        NO_INPUT,
+        /** The furnace has something to smelt and nothing to burn. */
+        NO_FUEL,
+        /** The machine is full of something else. */
+        BUSY,
+        /** This block does not make it. */
+        NO_RECIPE,
+        /** A machine whose recipes nobody knows, and the figure does not say what goes in. */
+        NO_SOURCE,
+        /** Nothing around it makes things. */
+        NO_BENCH,
         /** The value that says how many is 0. */
         HELD,
         /** Nothing in the network gives a value to the name that says how many. */
@@ -45,11 +67,19 @@ public record ErrandReport(State state, int number) {
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH, VALUE -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, WAITS -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, CROWDED, ASLEEP, OFF, NOT_YET -> Mood.STOPPED;
+                case CARRIED, ENOUGH, VALUE, MADE, MAKING -> Mood.WORKS;
+                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, MISSING, NO_INPUT, BUSY, WAITS -> Mood.WAITS;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NOT_YET -> Mood.STOPPED;
             };
         }
+    }
+
+    public ErrandReport(State state, int number) {
+        this(state, number, "");
+    }
+
+    static ErrandReport missing(String matter) {
+        return new ErrandReport(State.MISSING, 0, matter);
     }
 
     public static ErrandReport of(State state) {
@@ -60,6 +90,7 @@ public record ErrandReport(State state, int number) {
     public enum Mood { WORKS, WAITS, STOPPED }
 
     public Component line() {
-        return Component.translatable("errand.mathmod.state." + state.name().toLowerCase(Locale.ROOT), number);
+        return Component.translatable("errand.mathmod.state." + state.name().toLowerCase(Locale.ROOT),
+                state == State.MISSING ? NetworkWords.matter(new Mark(Spot.CENTER, Sign.MATTER, 0, matter)) : number);
     }
 }

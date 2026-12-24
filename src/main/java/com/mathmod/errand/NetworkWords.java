@@ -125,11 +125,19 @@ public final class NetworkWords {
         }
         return switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
-            case MOVE -> ruled(errand, words("move" + way, what, amount(errand)));
-            case STOCK -> ruled(errand, words("stock", what, amount(errand), ErrandPost.period(errand)));
+            case MOVE -> ruled(errand, Question.HOW_MANY, words("move" + way, what, amount(errand, Question.HOW_MANY)));
+            case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY), ErrandPost.period(errand)));
             case COUNT -> count(errand, what, way);
-            case MAKE -> words("other.make", what);
+            case MAKE -> make(errand, what);
         };
+    }
+
+    private static MutableComponent make(Errand errand, Component what) {
+        MutableComponent all = words("make", what, amount(errand, Question.AT_ONCE), amount(errand, Question.UNTIL));
+        if (errand.answer(Question.FROM) instanceof Answer.Symbol symbol) {
+            all.append(" ").append(words("make.from", matter(symbol.mark())));
+        }
+        return ruled(errand, Question.UNTIL, ruled(errand, Question.AT_ONCE, all));
     }
 
     private static MutableComponent count(Errand count, Component what, String way) {
@@ -146,8 +154,8 @@ public final class NetworkWords {
     }
 
     /** Says what decides, when it is a value from elsewhere. */
-    private static MutableComponent ruled(Errand errand, MutableComponent words) {
-        return switch (errand.answer(Question.HOW_MANY)) {
+    private static MutableComponent ruled(Errand errand, Question question, MutableComponent words) {
+        return switch (errand.answer(question)) {
             case Answer.Named named -> words.append(" ").append(words("ruled.named", seal(named.seal())));
             case Answer.Inner inner -> words.append(" ").append(words("ruled.inner", errand(inner.count())));
             default -> words;
@@ -164,21 +172,21 @@ public final class NetworkWords {
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
         return switch (errand.kind()) {
             case CARRY -> words("brief.carry" + way, what);
-            case MOVE -> words("brief.move" + way, what, amount(errand));
-            case STOCK -> words("brief.stock", what, amount(errand));
+            case MOVE -> words("brief.move" + way, what, amount(errand, Question.HOW_MANY));
+            case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
             case COUNT -> errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : "count") + way, what);
-            case MAKE -> errand(errand);
+            case MAKE -> words("brief.make", what, amount(errand, Question.UNTIL));
         };
     }
 
     /** How many, or from none to how many when a value decides. */
-    private static Component amount(Errand errand) {
-        if (ErrandPost.ruled(errand)) {
+    private static Component amount(Errand errand, Question question) {
+        if (ErrandPost.ruled(errand, question)) {
             return words("amount.ruled", ErrandPost.stack(errand.what()));
         }
-        int amount = ErrandPost.amount(errand, Question.HOW_MANY, () -> ErrandPost.MOST_ITEMS);
-        return Component.literal(Integer.toString(errand.kind() == Kind.MOVE ? Math.min(ErrandPost.MOST_ITEMS, amount) : amount));
+        int amount = ErrandPost.amount(errand, question, () -> ErrandPost.MOST_ITEMS);
+        return Component.literal(Integer.toString(errand.kind() == Kind.MOVE || question == Question.AT_ONCE ? Math.min(ErrandPost.MOST_ITEMS, amount) : amount));
     }
 
     /** The item or the group that a symbol names, or the symbol itself. */

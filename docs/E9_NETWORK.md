@@ -92,7 +92,7 @@ Só trabalham na área de um Centro aceso. O Centro faz todas elas uma vez por s
 - **Aqui:** em uma Âncora, todo inventário que encosta nela. Em uma Folha, só a face em que está colada.
 - **Destino:** é perguntado antes de o item sair, então nada fica no caminho. Um lugar cheio espera.
 - **Primeiro** completa as pilhas que já existem.
-- **Ainda não trabalham:** o hexágono, e as frases de Líquido, Faísca e Resto. A Âncora diz isso.
+- **Ainda não trabalham:** as frases de Líquido, Faísca e Resto. A Âncora diz isso.
 
 ### A Folha ritual
 
@@ -172,3 +172,36 @@ Um Sinete no canto "quantos" do triângulo ou do quadrado vale oitavos de uma pi
 ### Classes
 
 `LogicPost` (uma conta no mundo), `NetworkValues` (os valores, os fios e a memória), `ChalkLine` (a linha de blocos, que os gatilhos também usam) e `PostId`. Testes: `NetworkGameTests.aFarmStopsWhenTheStoreIsFull`, `aWireThatComesBackRemembers`, `aWireBringsAValue` e `aNameRulesAnErrand`.
+
+## Quinta parte: as Receitas
+
+O hexágono fabrica um item até a rede ter a quantidade do último canto. Trabalha uma vez por segundo, como as outras frases.
+
+### Onde
+
+- **Bancada** (a tag `c:player_workstations/crafting_tables`) e **Cortador de pedras**: do depósito para o depósito, na hora. O bloco só precisa estar ali.
+- **Fornalha, Alto-forno e Defumador:** a rede põe por cima o que assar e tira por baixo o que ficou pronto. O que está dentro já conta para a meta. O combustível não é escolha dela: sem ele, a frase diz isso.
+- **Outra máquina com inventário:** só com "do quê". A rede mantém ali dentro a quantidade de "quantos de cada", pela face da Folha, e tira o item por qualquer face.
+- **Folha:** vale o bloco inteiro, seja qual for a face. Âncora: o primeiro bloco encostado que fabrica.
+
+### A receita
+
+- **Qual:** a primeira, em ordem de id, para a qual há tudo. Se nenhuma dá, a frase diz o que falta na que está mais perto. Com "do quê", só valem as receitas que usam aquilo.
+- **Ingredientes:** entre os que servem, o que a rede tem mais. Itens com nome, encantamento ou desgaste nunca são gastos.
+- **Receitas especiais**, como fogos e tinturas de armadura, ficam fora: elas não têm um resultado fixo.
+- **O que sobra**, como baldes, volta ao depósito. O lugar para tudo é conferido antes de tirar qualquer coisa.
+- **Encadear** não tem regra própria: cada item com a sua meta puxa os outros.
+
+### Quantidades e preço
+
+- **Quantos por vez:** o máximo por segundo na bancada, ou dentro da fornalha. Vazio é meia pilha. No máximo 64. O que uma receita dá não se divide, então pode passar um pouco da meta.
+- **Meta por valor:** um Sinete ou um pentágono menor em "quantos por vez" ou em "até ter quantos". Com 0, espera.
+- **Preço:** cada item que entra e cada um que sai conta, com os mesmos 512 e 256 por Resto.
+
+### Pedidos
+
+No Quadro, os pontos mudam a meta. "Pedir" soma um oitavo de pilha (Shift, uma pilha; Ctrl esquece), até 999. O Centro lembra com o mundo, faz mesmo com a meta cumprida, e desconta o que fica pronto.
+
+### Classes
+
+`Maker` (a fabricação), `Purse` (o pagamento) e `ErrandReport` (os motivos, com o nome do que falta). Testes: `NetworkGameTests.aTableMakesWhatIsMissing`, `whatIsMadeIsNeverLost` e `aMachineGetsWhatItNeeds`.

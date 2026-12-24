@@ -57,7 +57,12 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         SWITCH,
         /** One dot more or less for its amount. */
         MORE,
-        LESS
+        LESS,
+        /** An eighth of a stack more of what an errand makes, once. */
+        ORDER,
+        ORDER_STACK,
+        /** Forgets what was asked for. */
+        CANCEL
     }
 
     public static final int INVENTORY_X = 70;
@@ -159,7 +164,8 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
     private static NetworkBoardPayload.Line line(NetworkCenter center, ErrandPost post) {
         ErrandReport report = center.report(post.pos(), post.index());
         return new NetworkBoardPayload.Line(post.pos(), post.index(), post.weight() > 1, post.errand().what(),
-                NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), amount(post.errand()).map(mark -> dots(post.errand())).orElse(0));
+                NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), amount(post.errand()).map(mark -> dots(post.errand())).orElse(0),
+                post.errand().kind() == Errand.Kind.MAKE && ErrandPost.runs(post.errand()) ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
     }
 
     /** A judgement speaks of many things, so its line has the symbol of what it becomes. */
@@ -169,7 +175,7 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
                 judgement == null ? post.count().what() : new Mark(Spot.CENTER, post.results().getFirst() instanceof Errand.Result.Signal ? Sign.SIGNAL : Sign.NOTE, 0),
                 judgement == null ? NetworkWords.brief(post.count()) : NetworkWords.briefJudgement(judgement),
                 judgement == null ? NetworkWords.errand(post.count()) : NetworkWords.judgement(judgement),
-                center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0);
+                center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0, NetworkBoardPayload.Line.NO_ORDERS);
     }
 
     // ---- what the player asks for
@@ -197,6 +203,9 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
                 setCarried(held.copyWithCount(held.getCount() - count + left.getCount()));
             }
             case SWITCH -> center.turn(of, index);
+            case ORDER, ORDER_STACK, CANCEL -> center.posts().stream().filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
+                    .ifPresent(post -> center.order(of, index, request == Request.CANCEL ? -NetworkCenter.MOST_ORDERED
+                            : ErrandPost.stack(post.errand().what()) / (request == Request.ORDER ? Mark.MOST_DOTS : 1)));
             case MORE, LESS -> center.posts().stream().filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
                     .ifPresent(post -> change(level, post, request == Request.MORE ? 1 : -1));
         }
@@ -241,12 +250,12 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
 
     /** The symbol that says how many, when there is one and the network runs the errand. */
     private static Optional<Mark> amount(Errand errand) {
-        return ErrandPost.runs(errand) && errand.kind().questions().contains(Errand.Question.HOW_MANY)
-                && errand.answer(Errand.Question.HOW_MANY) instanceof Errand.Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
+        return ErrandPost.runs(errand) && ErrandPost.amount(errand) != null
+                && errand.answer(ErrandPost.amount(errand)) instanceof Errand.Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
     }
 
     private static int dots(Errand errand) {
-        return errand.amount(Errand.Question.HOW_MANY).dots();
+        return errand.amount(ErrandPost.amount(errand)).dots();
     }
 
     /** Draws the same symbol with other dots, where the errand is written. */

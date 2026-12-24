@@ -91,6 +91,24 @@ public final class Carrier {
         return stack.isEmpty() ? ItemStack.EMPTY : insert(to, stack, false);
     }
 
+    /** How many of a stack would not fit. */
+    static int rest(List<IItemHandler> to, ItemStack stack) {
+        return insert(to, stack, true).getCount();
+    }
+
+    /** How many empty slots would take all of a stack. */
+    static int free(List<IItemHandler> to, ItemStack stack) {
+        int free = 0;
+        for (IItemHandler place : to) {
+            for (int slot = 0; slot < place.getSlots(); slot++) {
+                if (place.getStackInSlot(slot).isEmpty() && place.insertItem(slot, stack, true).isEmpty()) {
+                    free++;
+                }
+            }
+        }
+        return free;
+    }
+
     /** Takes one kind of item from a store, up to a number. */
     public static ItemStack take(List<IItemHandler> from, ItemStack kind, int most) {
         int taken = 0;

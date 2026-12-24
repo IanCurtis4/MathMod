@@ -28,6 +28,7 @@ import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -570,6 +571,147 @@ public final class NetworkGameTests {
             helper.assertTrue(report(level, sees) == State.OFF && report(level, carries) == State.NO_VALUE, "a count that is off gives no value: " + report(level, carries));
             player.closeContainer();
         });
+    }
+
+    /** Logs become planks and planks become sticks, each only up to its goal. An order asks for more, once. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aTableMakesWhatIsMissing(GameTestHelper helper) {
+        far(helper, 12, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            put(level, barrel, Items.OAK_LOG, 3);
+            ItemStack named = new ItemStack(Items.IRON_INGOT);
+            named.set(DataComponents.CUSTOM_NAME, Component.literal("Euclid"));
+            ((Container) level.getBlockEntity(barrel)).setItem(20, named);
+            BlockPos table = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            RitualSheetBlockEntity planks = sheet(level, table, Direction.UP, makes("minecraft:oak_planks", null, 1));
+            RitualSheetBlockEntity sticks = sheet(level, table, Direction.EAST, makes("minecraft:stick", null, 1));
+            RitualSheetBlockEntity nuggets = sheet(level, table, Direction.SOUTH, makes("minecraft:iron_nugget", null, 1));
+            RitualSheetBlockEntity bedrock = sheet(level, table, Direction.NORTH, makes("minecraft:bedrock", null, 1));
+            RitualSheetBlockEntity alone = sheet(level, center.offset(-5, 0, 0), Direction.UP, makes("minecraft:oak_planks", null, 1));
+            anchor.execute(level);
+            beats(level, anchor, 4);
+            helper.assertTrue(count(level, barrel, Items.OAK_LOG) == 0 && count(level, barrel, Items.OAK_PLANKS) == 8 && count(level, barrel, Items.STICK) == 8,
+                    "eight of each: " + count(level, barrel, Items.OAK_PLANKS) + ", " + count(level, barrel, Items.STICK));
+            helper.assertTrue(report(level, planks) == State.ENOUGH && report(level, sticks) == State.ENOUGH, "and then it stops: " + report(level, planks));
+            helper.assertTrue(report(level, nuggets) == State.MISSING && count(level, barrel, Items.IRON_INGOT) == 1, "an item with a name is not used up");
+            helper.assertTrue(report(level, bedrock) == State.NO_RECIPE && report(level, alone) == State.NO_BENCH, "each one says what is wrong: " + report(level, alone));
+            helper.assertTrue(anchor.center().credit() == 512 - 2 * (2 + 8 + 4 + 8 + 1 + 4), "what goes in and what comes out is paid: " + anchor.center().credit());
+
+            anchor.center().order(planks.getBlockPos(), 0, 8);
+            anchor.center().order(BlockPos.ZERO, 0, 8);
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, planks) == State.MISSING, "there are no logs for the order: " + report(level, planks));
+            helper.assertTrue(NetworkWords.report(level, planks.getBlockPos(), 0, planks.errand().orElseThrow()).matter().equals("#minecraft:oak_logs"), "and it says so");
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).center().ordered(planks.getBlockPos(), 0) == 8, "loading the world again keeps the order");
+            put(level, barrel, Items.OAK_LOG, 5);
+            beats(level, anchor, 4);
+            helper.assertTrue(count(level, barrel, Items.OAK_PLANKS) == 16 && count(level, barrel, Items.OAK_LOG) == 3 && anchor.center().ordered(planks.getBlockPos(), 0) == 0,
+                    "eight more, once: " + count(level, barrel, Items.OAK_PLANKS));
+        });
+    }
+
+    /** Buckets come back from a cake. Without room for what is made, nothing is taken. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void whatIsMadeIsNeverLost(GameTestHelper helper) {
+        far(helper, 13, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            put(level, barrel, Items.WHEAT, 3);
+            put(level, barrel, Items.SUGAR, 2);
+            put(level, barrel, Items.EGG, 1);
+            for (int i = 0; i < 3; i++) {
+                put(level, barrel, Items.MILK_BUCKET, 1);
+            }
+            for (int slot = 6; slot < 27; slot++) {
+                put(level, barrel, Items.DIRT, 64);
+            }
+            BlockPos table = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            RitualSheetBlockEntity cake = sheet(level, table, Direction.UP, makes("minecraft:cake", null, 1));
+            anchor.execute(level);
+            beats(level, anchor, 2);
+            helper.assertTrue(report(level, cake) == State.NO_ROOM && count(level, barrel, Items.WHEAT) == 3, "a full store takes no cake: " + report(level, cake));
+            for (int slot = 25; slot < 27; slot++) {
+                ((Container) level.getBlockEntity(barrel)).setItem(slot, ItemStack.EMPTY);
+            }
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, barrel, Items.CAKE) == 1 && count(level, barrel, Items.BUCKET) == 3 && count(level, barrel, Items.MILK_BUCKET) == 0
+                    && count(level, barrel, Items.EGG) == 0, "one cake and three buckets: " + count(level, barrel, Items.BUCKET));
+        });
+    }
+
+    /** A furnace gets only what the goal still needs. Another machine works once the figure says what goes in. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aMachineGetsWhatItNeeds(GameTestHelper helper) {
+        far(helper, 14, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            put(level, barrel, Items.RAW_IRON, 40);
+            put(level, barrel, Items.WHEAT, 40);
+            BlockPos furnace = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            RitualSheetBlockEntity ingots = sheet(level, furnace, Direction.EAST, makes("minecraft:iron_ingot", null, 1));
+            // A barrel stands for a machine of another mod.
+            BlockPos machine = center.offset(-5, 0, 0);
+            level.setBlockAndUpdate(machine, Blocks.BARREL.defaultBlockState());
+            RitualSheetBlockEntity bread = sheet(level, machine, Direction.WEST, makes("minecraft:bread", "minecraft:wheat", 1));
+            // On the floor, the table beside the Anchor makes it, for half of the price.
+            put(level, barrel, Items.GOLD_NUGGET, 12);
+            RuneAnchorBlockEntity gold = floor(level, center.offset(0, 0, 6), makes("minecraft:gold_ingot", null, 1));
+            level.setBlockAndUpdate(center.offset(0, 1, 6), Blocks.CRAFTING_TABLE.defaultBlockState());
+            RitualSheetBlockEntity unsaid = sheet(level, machine, Direction.UP, makes("minecraft:bread", null, 1));
+            anchor.execute(level);
+            beats(level, anchor, 3);
+            Container inside = (Container) level.getBlockEntity(furnace);
+            helper.assertTrue(inside.getItem(0).is(Items.RAW_IRON) && inside.getItem(0).getCount() == 8, "ore for eight ingots, and no more: " + inside.getItem(0));
+            helper.assertTrue(report(level, ingots) == State.NO_FUEL, "it does not burn: " + report(level, ingots));
+            helper.assertTrue(count(level, machine, Items.WHEAT) == 32 && report(level, bread) == State.MAKING, "half of a stack to work with: " + count(level, machine, Items.WHEAT));
+            helper.assertTrue(count(level, barrel, Items.GOLD_INGOT) == 1 && count(level, barrel, Items.GOLD_NUGGET) == 3 && state(gold) == State.MISSING,
+                    "one ingot out of twelve nuggets: " + state(gold));
+            helper.assertTrue(report(level, unsaid) == State.NO_SOURCE, "nobody said what goes in: " + report(level, unsaid));
+
+            inside.setItem(1, new ItemStack(Items.COAL, 4));
+            inside.setItem(0, new ItemStack(Items.RAW_IRON, 5));
+            inside.setItem(2, new ItemStack(Items.IRON_INGOT, 3));
+            put(level, machine, Items.BREAD, 9);
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, ingots) == State.MADE && count(level, barrel, Items.IRON_INGOT) == 3, "what is ready comes out: " + report(level, ingots));
+            helper.assertTrue(count(level, barrel, Items.BREAD) == 9 && count(level, machine, Items.BREAD) == 0, "also out of the other machine");
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, ingots) == State.MAKING && inside.getItem(0).getCount() == 5, "five more are on their way: " + inside.getItem(0));
+            inside.setItem(0, ItemStack.EMPTY);
+            ((Container) level.getBlockEntity(machine)).clearContent();
+            ((Container) level.getBlockEntity(barrel)).clearContent();
+            beats(level, anchor, 2);
+            helper.assertTrue(report(level, ingots) == State.NO_INPUT, "no ore of any kind: " + report(level, ingots));
+            put(level, barrel, Items.IRON_INGOT, 8);
+            put(level, barrel, Items.BREAD, 8);
+            put(level, barrel, Items.WHEAT, 8);
+            beats(level, anchor, 2);
+            helper.assertTrue(report(level, ingots) == State.ENOUGH && inside.getItem(0).isEmpty() && count(level, machine, Items.WHEAT) == 0, "with enough, nothing goes in");
+            inside.setItem(0, new ItemStack(Items.SAND, 2));
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, ingots) == State.BUSY && inside.getItem(0).is(Items.SAND), "the sand of someone else stays: " + report(level, ingots));
+        });
+    }
+
+    /** A hexagon at a block: what to make, maybe from what, and how many eighths of a stack to have. */
+    private static ChalkDrawing makes(String made, String from, int goal) {
+        return figure(6, matter(made), null, sign(Sign.HERE), from == null ? null : matter(from), null, new Mark(Spot.CENTER, Sign.AMOUNT, goal));
+    }
+
+    /** A center with a barrel below it, and Remainder to work with. */
+    private static RuneAnchorBlockEntity paid(ServerLevel level, BlockPos center) {
+        RuneAnchorBlockEntity anchor = network(level, center);
+        level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+        level.setBlockAndUpdate(center.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(1);
+        return anchor;
     }
 
     /** As much cobblestone as there are torches here. Half of a stack of them is all. */
