@@ -68,6 +68,8 @@ class ProgressionAssetTest {
                     "tradition.mathmod.keepers_of_remainder.summary",
                     "tradition.mathmod.gatherers_of_means.name",
                     "tradition.mathmod.gatherers_of_means.summary",
+                    "tradition.mathmod.boundary_builders.name",
+                    "tradition.mathmod.boundary_builders.summary",
                     "manuscript.mathmod.rotated_horizon.title",
                     "manuscript.mathmod.rotated_horizon.page.1",
                     "manuscript.mathmod.bound_measure.title",
@@ -84,6 +86,8 @@ class ProgressionAssetTest {
                     "manuscript.mathmod.divided_string.page.1",
                     "manuscript.mathmod.well_at_noon.title",
                     "manuscript.mathmod.well_at_noon.page.1",
+                    "manuscript.mathmod.slice_by_slice.title",
+                    "manuscript.mathmod.slice_by_slice.page.1",
                     "knowledge.mathmod.study.progress",
                     "knowledge.mathmod.epiphany.complete",
                     "knowledge.mathmod.route.harmonic_motion",
@@ -109,6 +113,7 @@ class ProgressionAssetTest {
             assertEntry(locale, "lore/three_sides", 2);
             assertEntry(locale, "lore/divided_string", 2);
             assertEntry(locale, "lore/well_at_noon", 2);
+            assertEntry(locale, "lore/slice_by_slice", 2);
             assertEntry(locale, "lore/cartographer_chests", 2);
             assertEntry(locale, "lore/mathemagician", 4);
         }
@@ -173,7 +178,7 @@ class ProgressionAssetTest {
         ));
         for (String acquisition : Set.of(
                 "rotated_horizon", "bound_measure", "ledger_of_remainders", "weighted_gathering", "four_witnesses", "three_sides",
-                "divided_string", "well_at_noon"
+                "divided_string", "well_at_noon", "slice_by_slice"
         )) {
             assertTrue(Files.isRegularFile(RESOURCES.resolve(
                     "data/mathmod/mathmod/manuscript_acquisition/" + acquisition + ".json"

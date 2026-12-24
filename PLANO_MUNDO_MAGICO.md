@@ -129,7 +129,7 @@ Ordem sugerida, do mais simples ao mais complexo:
 - [x] **E7.3** **Coro Harmônico** (Harmonic Correspondence): blocos de nota em razões harmônicas; amplia magias de seno/cosseno. Quatro notas que combinam duas a duas aumentam até 4 vezes a força dos empurrões medidos por uma onda, no círculo de giz ou em um talismã lançado ali. Detalhes em `docs/E7_RITUALS.md`.
 - [x] **E7.4** **Gnômon de Eratóstenes** (Horizon Measurers): sombra medida em dois horários; epifania de ângulo; Blink de longo alcance. Usa o Gnômon da E4.5. A parte da volta entre as duas horas diz quantas vezes a linha de giz cabe na viagem, de 64 a 1024 blocos. Detalhes em `docs/E7_RITUALS.md`.
 - [x] **E7.5** **Triangulação** (Horizon + Boundary): três Âncoras em triângulo; rede de Blink entre elas, mesma dimensão. A viagem carrega o destino por um momento, como um portal, porque a essa distância ele quase nunca estaria carregado. O alcance segue `range_scale` (rede maior no Nether, menor no End). Detalhes em `docs/E7_RITUALS.md`.
-- [ ] **E7.6** **Torno de Cavalieri** (Boundary Builders): construtos e regiões maiores; depois do P14, *Euclidean Bore*.
+- [x] **E7.6** **Torno de Cavalieri** (Boundary Builders): construtos e regiões maiores; depois do P14, *Euclidean Bore*. O desenho de giz é a fatia, meio molde de blocos é o perfil, e o Torno ergue a peça em volta da Âncora com os blocos do baú. Talismãs que moldam blocos crescem dentro dele. Falta só a parte que escava, que espera o P14. Detalhes em `docs/E7_RITUALS.md`.
 - Cada ritual: estrutura (E6), Livro-Razão, falha sem custo antes do efeito, página Patchouli, manuscrito de descoberta, GameTest.
 
 ## E8 — Ponder opcional

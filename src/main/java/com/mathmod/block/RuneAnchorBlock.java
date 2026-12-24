@@ -191,7 +191,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
-        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), () -> anchor.price(player.serverLevel())) : List.of(theorem(anchor)));
+        List<Component> turned = anchor.lathe().describe(player, anchor);
+        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), () -> anchor.price(player.serverLevel()))
+                : turned.isEmpty() ? List.of(theorem(anchor)) : turned);
         if (reads) {
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             signal(anchor).ifPresent(lines::add);
@@ -208,7 +210,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 lines.add(AnchorDrawing.describeMarks(anchor.drawing()));
             }
         }
-        if (!reads) {
+        if (!reads && turned.isEmpty()) {
             figure(player, anchor).ifPresent(lines::add);
         }
         if (anchor.hasProgram() && anchor.circle().speaks()) {

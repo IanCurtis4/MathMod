@@ -1,0 +1,8 @@
+{
+  "values": [
+    { "id": "#c:chests/wooden", "required": false },
+    { "id": "#c:chests/trapped", "required": false },
+    { "id": "#c:barrels", "required": false },
+    "#minecraft:shulker_boxes"
+  ]
+}

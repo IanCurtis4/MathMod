@@ -1,0 +1,129 @@
+{
+  "name": "Torno de Cavalieri",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:stonecutter",
+  "sortnum": 4,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Cavalieri via um sólido como uma pilha de fatias: quem conhece a fatia de cada altura conhece o sólido inteiro.$(br2)O Torno constrói assim. O giz diz a $(thing)forma$() da fatia, e um molde de blocos diz o $(thing)tamanho$() dela em cada altura. Fatia por fatia, ele ergue uma torre, uma cúpula ou uma muralha em volta de si."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que montar",
+      "text": "$(li)Uma Âncora rúnica sem teorema, com um desenho sem símbolos.$(li)Um Cortador de pedras.$(li)Um baú ou barril com os blocos da construção.$(li)Uma estrutura com o leste igual ao oeste e peso 16. O molde conta.$(br2)A área é de 4 blocos para cada lado e 9 camadas. Ela muda com a dimensão: 8 no Nether e 2 no End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Um exemplo",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "S": "minecraft:stonecutter",
+          "R": "minecraft:barrel",
+          "C": "minecraft:chiseled_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "B": "minecraft:deepslate_bricks",
+          "G": "minecraft:glass",
+          "P": "minecraft:dark_prismarine",
+          "A": "minecraft:amethyst_block"
+        },
+        "pattern": [
+          [
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "  PPA    ",
+            "         ",
+            "         ",
+            "         ",
+            "         "
+          ],
+          [
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            " PP      ",
+            "         ",
+            "         ",
+            "         ",
+            "         "
+          ],
+          [
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "BP       ",
+            "         ",
+            "         ",
+            "         ",
+            "         "
+          ],
+          [
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "G        ",
+            "         ",
+            "         ",
+            "         ",
+            "         "
+          ],
+          [
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "B        ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W"
+          ],
+          [
+            "C       C",
+            "         ",
+            "         ",
+            "        R",
+            "C   0   S",
+            "        R",
+            "         ",
+            "         ",
+            "C       C"
+          ]
+        ],
+        "symmetrical": false
+      },
+      "text": "O molde, ao norte, faz uma cúpula com janelas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A fatia",
+      "text": "Trace em volta da Âncora um círculo, um polígono ou uma estrela, e não ponha símbolos. Essa é a fatia.$(br2)Da Âncora até as pontas, cada bloco de giz é uma vez o molde: um círculo de raio 2 faz tudo 2 vezes maior.$(br2)Uma figura menor dentro dela é um furo, que atravessa a peça de cima a baixo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O molde",
+      "text": "O molde é $(l)metade$() do perfil, em pé sobre a Âncora, que é o eixo. Monte-o ao norte ou ao sul, logo acima do chão.$(br2)Cada bloco vira um anel do mesmo material. O molde acaba na primeira camada vazia, e a estrutura conta até ali.$(br2)Servem blocos inteiros, lajes, escadas, muros, cercas e painéis. Blocos que caem ou guardam algo não servem."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Girar",
+      "text": "Use a Âncora para girar, e de novo para parar. O Torno põe até 64 blocos por segundo, de baixo para cima, com o que há no baú. Se faltar algo, ele espera e avisa.$(br2)Ele só preenche o vazio: não quebra nada, não entra na água e deixa livre o lugar onde a estrutura está.$(br2)Agachado, use-a para ver a peça no ar e tudo o que ela pede."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "Além dos blocos, cada 64 deles custam $(l)4 pontos$() de Espaço: uma ametista, ou 4 de Resto de uma $(l:environment/remainder)Cisterna$(/l). Com giz da cor do Espaço, os materiais dele também pagam.$(br2)Parar não perde nada. O que já foi pago vale quando ele voltar a girar.$(br2)A peça tem até 32 blocos de raio e 64 de altura."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Talismãs",
+      "text": "Um talismã que molda blocos, como o Projétil de Cavalieri, também cresce dentro do Torno: o mesmo tanto que o desenho diz, até 128 blocos.$(br2)Ele gasta os blocos do tamanho novo e bate mais forte. Se faltarem blocos na mão, usa o maior tamanho que puder.$(br2)Para isso o molde não é preciso."
+    }
+  ]
+}

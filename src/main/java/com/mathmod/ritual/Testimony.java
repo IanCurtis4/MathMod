@@ -6,7 +6,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** What answers for a ritual: blocks around its Anchor that turn into each other, and must agree. */
-public sealed interface Testimony permits Witnesses, Voices, Needle {
+public sealed interface Testimony permits Witnesses, Voices, Needle, Blade {
     /** Those that lack the least first, then the nearest ones. */
     Comparator<Testimony> BEST = Comparator.<Testimony>comparingInt(testimony -> testimony.wrong().size())
             .thenComparingInt(testimony -> testimony.cells().getFirst().distanceSquared())

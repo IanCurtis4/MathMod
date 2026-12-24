@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "name_key": "tradition.mathmod.boundary_builders.name",
+  "summary_key": "tradition.mathmod.boundary_builders.summary",
+  "icon": "minecraft:stonecutter"
+}

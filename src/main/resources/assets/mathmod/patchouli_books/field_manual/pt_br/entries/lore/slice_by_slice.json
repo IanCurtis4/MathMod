@@ -1,0 +1,18 @@
+{
+  "name": "Fatia por fatia",
+  "category": "mathmod:lore",
+  "icon": "minecraft:stonecutter",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nota sobre moedas",
+      "text": "$(o)\"Pus duas pilhas de moedas na mesa, uma reta e outra torta. Perguntaram qual tinha mais prata. Contei as moedas de uma, e a outra respondeu.\"$()$(br2)Os Construtores de limites não mediam uma cúpula. Mediam a fatia dela em cada altura, e deixavam a altura somar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Construção recuperada",
+      "text": "Um perfil em pé, uma figura no chão e um eixo entre os dois bastam para dizer onde vai cada pedra.$(br2)A construção está em $(l:rituals/cavalieri_lathe)Torno de Cavalieri$(/l). Ela não depende deste manuscrito: quem tiver um Cortador de pedras pode girar."
+    }
+  ]
+}

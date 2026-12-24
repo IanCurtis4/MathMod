@@ -15,8 +15,9 @@ import java.util.Optional;
  * @param until the radius of the outer circle, or 0 without circles
  * @param from the radius of the inner circle, or 0 with fewer than two
  * @param trouble why it says nothing, or {@code null}
+ * @param slice   what a drawing without symbols is the shape of
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -56,6 +57,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** Each step clockwise is {@code step} out of {@code corners} of a turn. */
     public record Frame(int corners, int step) {
+    }
+
+    /** A drawing with symbols. */
+    public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble) {
+        this(phrases, frames, until, from, trouble, Optional.empty());
     }
 
     /** True when the drawing was meant to say something: it has symbols, even if they cannot be read. */
@@ -105,7 +111,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                     }
                     check(phrases, frames, circles.size());
                 }
-                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null);
+                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null, Slice.of(drawing));
             } catch (Unreadable unreadable) {
                 return new CircleReading(List.of(), List.copyOf(frames), until, from, unreadable.trouble);
             }

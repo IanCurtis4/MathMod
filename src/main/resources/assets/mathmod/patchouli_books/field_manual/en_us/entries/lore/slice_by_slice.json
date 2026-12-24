@@ -1,0 +1,18 @@
+{
+  "name": "Slice by Slice",
+  "category": "mathmod:lore",
+  "icon": "minecraft:stonecutter",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Note On Coins",
+      "text": "$(o)\"I put two piles of coins on the table, one straight and one leaning. They asked which had more silver. I counted the coins of one, and the other answered.\"$()$(br2)The Boundary Builders did not measure a dome. They measured its slice at each height, and let the height add them up."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recovered Construction",
+      "text": "An outline that stands, a figure on the floor and an axis between them are enough to say where every stone goes.$(br2)The construction is in $(l:rituals/cavalieri_lathe)Cavalieri's Lathe$(/l). It does not depend on this manuscript: whoever has a Stonecutter can turn."
+    }
+  ]
+}

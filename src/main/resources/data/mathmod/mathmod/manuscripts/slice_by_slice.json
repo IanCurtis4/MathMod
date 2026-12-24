@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:boundary_builders",
+  "title_key": "manuscript.mathmod.slice_by_slice.title",
+  "page_keys": ["manuscript.mathmod.slice_by_slice.page.1"],
+  "icon": "minecraft:stonecutter",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:lore/slice_by_slice"
+}

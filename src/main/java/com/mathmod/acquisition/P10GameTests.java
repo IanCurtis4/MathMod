@@ -31,14 +31,14 @@ public final class P10GameTests {
     public static void acquisitionGenerationPublishesWithLore(GameTestHelper helper) {
         helper.assertTrue(ManuscriptDefinitions.acquisitionGeneration() > 0L,
                 "P10 must publish an acquisition generation during server data reload");
-        helper.assertTrue(ManuscriptDefinitions.acquisitionSnapshot().candidates().size() == 8,
-                "P10 Luna must publish the eight built-in acquisition declarations");
+        helper.assertTrue(ManuscriptDefinitions.acquisitionSnapshot().candidates().size() == 9,
+                "P10 Luna must publish the nine built-in acquisition declarations");
         helper.assertTrue(ManuscriptDefinitions.acquisitionSnapshot().lootPool(
                 com.mathmod.util.NamespacedId.of("mathmod", "village_cartographer")
-        ).size() == 8, "The cartographer pool must contain the eight manuscript routes");
+        ).size() == 9, "The cartographer pool must contain the nine manuscript routes");
         helper.assertTrue(ManuscriptDefinitions.acquisitionSnapshot().lootPool(
                 com.mathmod.util.NamespacedId.of("mathmod", "mathemagician_house")
-        ).size() == 8, "The house pool must contain the eight manuscript routes");
+        ).size() == 9, "The house pool must contain the nine manuscript routes");
         helper.assertTrue(ManuscriptDefinitions.acquisitionConfig().villageLootChanceDenominator() >= 1,
                 "P10 server configuration must publish a valid bounded loot denominator");
         helper.assertTrue(ModBlocks.DEMONSTRATION_TABLE.get() != null,

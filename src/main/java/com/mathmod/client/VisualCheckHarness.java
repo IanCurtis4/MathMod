@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
@@ -53,6 +54,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
@@ -258,6 +260,7 @@ public final class VisualCheckHarness {
             stations(minecraft);
             choir(minecraft);
             gnomon(minecraft);
+            lathe(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -540,6 +543,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/three_sides", new int[]{0}),
                 Map.entry("lore/divided_string", new int[]{0}),
                 Map.entry("lore/well_at_noon", new int[]{0}),
+                Map.entry("lore/slice_by_slice", new int[]{0}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
@@ -550,7 +554,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1605,6 +1610,127 @@ public final class VisualCheckHarness {
                 .circle(south, south.at(1.0D, 0.0D), false).drawing().circle(south, south.at(2.0D, 0.0D), false).drawing()
                 .mark(new Mark(north, Sign.SELF, 0)).drawing().mark(new Mark(south, Sign.GAZE, 0)).drawing()
                 .mark(new Mark(south.at(1.0D, 0.0D), Sign.TURN_1, 0)).drawing().mark(new Mark(south.at(2.0D, 0.0D), Sign.TURN_2, 0)).drawing());
+    }
+
+    /** Cavalieri's Lathe: without a barrel or a mould, ready, a dome from the first slice to the last, and a star with a hole. */
+    private static void lathe(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos barrel = anchor.offset(1, 0, 4);
+        server(minecraft, player -> {
+            clearing(player.serverLevel(), anchor);
+            bench(player.serverLevel(), anchor);
+            player.serverLevel().setBlockAndUpdate(barrel, Blocks.AIR.defaultBlockState());
+            drawn(player.serverLevel(), anchor, ring(2.0D));
+        });
+        ritual(minecraft, anchor, "lathe-odd", VisualCheckHarness::use);
+        server(minecraft, player -> player.serverLevel().setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState()));
+        run(120, () -> { });
+        ritual(minecraft, anchor, "lathe-empty", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            domeMould(player.serverLevel(), anchor);
+            fill(player.serverLevel(), barrel, Items.DEEPSLATE_BRICKS, 416, Items.GLASS, 208);
+            offering(player.serverLevel(), anchor, 32);
+        });
+        ritual(minecraft, anchor, "lathe-ready", VisualCheckHarness::inspect);
+
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, new Vec3(anchor.getX() + 13.5D, 210.0D, anchor.getZ() - 12.5D), 46.0F, 22.0F);
+        inspect(minecraft, anchor);
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("rituals-lathe-outline");
+        run(60, () -> { });
+        use(minecraft, anchor);
+        shot("rituals-lathe-starts");
+        run(90, () -> { });
+        shot("rituals-lathe-half");
+        STEPS.add(() -> waited > 400 || !minecraft.level.getBlockState(anchor).getValue(RuneAnchorBlock.LIT));
+        shot("rituals-lathe-waits");
+        server(minecraft, player -> fill(player.serverLevel(), barrel.west(2), Items.DARK_PRISMARINE, 504, Items.AMETHYST_BLOCK, 2));
+        STEPS.add(() -> waited > 400 || minecraft.level.getBlockState(anchor.above(9)).is(Blocks.AMETHYST_BLOCK));
+        run(10, () -> { });
+        shot("rituals-lathe-done");
+        run(5, () -> minecraft.options.hideGui = true);
+        run(70, () -> { });
+        shot("rituals-lathe-dome");
+        stand(minecraft, new Vec3(anchor.getX() + 3.5D, 200.0D, anchor.getZ() + 3.5D), 135.0F, -14.0F);
+        shot("rituals-lathe-inside");
+
+        server(minecraft, player -> {
+            player.setGameMode(GameType.CREATIVE);
+            clearing(player.serverLevel(), anchor);
+            bench(player.serverLevel(), anchor);
+            for (int y = 1; y <= 4; y++) {
+                player.serverLevel().setBlockAndUpdate(anchor.offset(0, y, -2), (y == 4 ? Blocks.QUARTZ_BRICKS : Blocks.PRISMARINE_BRICKS).defaultBlockState());
+                player.serverLevel().setBlockAndUpdate(anchor.offset(0, y, -1), (y == 4 ? Blocks.QUARTZ_BRICKS : Blocks.PRISMARINE_BRICKS).defaultBlockState());
+            }
+            drawn(player.serverLevel(), anchor, polygon(polygon(ring(1.5D), 3, 3.0D, 0.0D), 3, 3.0D, 180.0D));
+        });
+        stand(minecraft, new Vec3(anchor.getX() + 11.5D, 222.0D, anchor.getZ() - 10.5D), 46.0F, 45.0F);
+        inspect(minecraft, anchor);
+        shot("rituals-lathe-star-outline");
+        run(60, () -> { });
+        use(minecraft, anchor);
+        run(500, () -> { });
+        shot("rituals-lathe-star");
+        run(5, () -> minecraft.options.hideGui = false);
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SURVIVAL);
+            clearing(player.serverLevel(), anchor);
+        });
+    }
+
+    /** The place of the largest solid, with its floor and nothing over it. */
+    private static void clearing(ServerLevel level, BlockPos anchor) {
+        if (level.getBlockEntity(anchor.offset(1, 0, 4)) instanceof Container barrel) {
+            barrel.clearContent();
+        }
+        if (level.getBlockEntity(anchor.offset(-1, 0, 4)) instanceof Container barrel) {
+            barrel.clearContent();
+        }
+        BlockPos.betweenClosed(anchor.offset(-15, 0, -15), anchor.offset(15, 24, 15)).forEach(pos -> {
+            if (!level.getBlockState(pos).isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            }
+        });
+        tiles(level);
+    }
+
+    /** The structure of the manual without its mould, and with more weight in its corners instead. */
+    private static void bench(ServerLevel level, BlockPos anchor) {
+        level.setBlockAndUpdate(anchor.offset(0, 0, 4), Blocks.STONECUTTER.defaultBlockState());
+        level.setBlockAndUpdate(anchor.offset(0, 0, -4), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        for (int side : new int[]{-1, 1}) {
+            level.setBlockAndUpdate(anchor.offset(side, 0, 4), Blocks.BARREL.defaultBlockState());
+            for (int end : new int[]{-4, 4}) {
+                level.setBlockAndUpdate(anchor.offset(4 * side, 0, end), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+                level.setBlockAndUpdate(anchor.offset(4 * side, 1, end), Blocks.AMETHYST_BLOCK.defaultBlockState());
+                level.setBlockAndUpdate(anchor.offset(4 * side, 0, end * 3 / 4), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                level.setBlockAndUpdate(anchor.offset(3 * side, 0, end), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+            }
+        }
+    }
+
+    private static void domeMould(ServerLevel level, BlockPos anchor) {
+        Object[][] blocks = {{4, 1, Blocks.DEEPSLATE_BRICKS}, {4, 2, Blocks.GLASS}, {4, 3, Blocks.DEEPSLATE_BRICKS},
+                {3, 3, Blocks.DARK_PRISMARINE}, {3, 4, Blocks.DARK_PRISMARINE}, {2, 4, Blocks.DARK_PRISMARINE}, {2, 5, Blocks.DARK_PRISMARINE},
+                {1, 5, Blocks.DARK_PRISMARINE}, {0, 5, Blocks.AMETHYST_BLOCK}};
+        for (Object[] block : blocks) {
+            level.setBlockAndUpdate(anchor.offset(0, (int) block[1], -(int) block[0]), ((Block) block[2]).defaultBlockState());
+        }
+    }
+
+    /** Puts two kinds of items into a barrel. */
+    private static void fill(ServerLevel level, BlockPos barrel, Item first, int count, Item second, int other) {
+        Container container = (Container) level.getBlockEntity(barrel);
+        int slot = 0;
+        for (int left = count; left > 0; left -= 64) {
+            container.setItem(slot++, new ItemStack(first, Math.min(64, left)));
+        }
+        for (int left = other; left > 0; left -= 64) {
+            container.setItem(slot++, new ItemStack(second, Math.min(64, left)));
+        }
     }
 
     /** Looks at the altar from above at both window sizes, after an empty hand did something to its Anchor. */

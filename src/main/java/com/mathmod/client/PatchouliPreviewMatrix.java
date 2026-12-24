@@ -31,6 +31,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "lore/three_sides", 2);
         addEntry(targets, "lore/divided_string", 2);
         addEntry(targets, "lore/well_at_noon", 2);
+        addEntry(targets, "lore/slice_by_slice", 2);
         addEntry(targets, "lore/runes_and_types", 2);
         addEntry(targets, "lore/rotated_horizon", 2);
         addEntry(targets, "lore/weighted_gathering", 2);
@@ -65,6 +66,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/triangulation", 8);
         addEntry(targets, "rituals/harmonic_choir", 8);
         addEntry(targets, "rituals/eratosthenes_gnomon", 8);
+        addEntry(targets, "rituals/cavalieri_lathe", 8);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

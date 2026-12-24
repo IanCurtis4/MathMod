@@ -238,8 +238,63 @@ Na primeira vez que alguém toca a Âncora com a medida pronta, aprende o que o 
 - Manual: categoria Rituais, entrada Gnômon de Eratóstenes, com um exemplo que pode ser projetado no mundo.
 - Manuscrito: "O poço ao meio-dia", dos Medidores de horizonte, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Não é preciso lê-lo para medir.
 
+## Torno de Cavalieri (E7.6)
+
+Cavalieri via um sólido como uma pilha de fatias. O Torno constrói assim: o giz diz a forma da fatia, um molde de blocos diz o tamanho dela em cada altura, e a peça sobe em volta da Âncora.
+
+### Forma
+
+- **No meio**, uma Âncora rúnica sem teorema e um desenho de giz **sem símbolos**. Os outros rituais leem uma frase. Este lê só a figura.
+- **Em volta**, uma estrutura (`docs/E6_STRUCTURES.md`) com o leste igual ao oeste, peso 16, um Cortador de pedras e um baú, barril ou caixa de shulker (tag `mathmod:lathe_stores`). A área é de 4 blocos para cada lado e até **9 camadas**, para caber o molde. O molde conta no peso, e a estrutura conta só até onde ele acaba. A regra é `data/mathmod/mathmod/structures/lathe.json`.
+- **O Cortador de pedras** ocupa o lugar dos testemunhos. Sem ele, um desenho sem símbolos não diz nada, como antes.
+
+### A fatia
+
+- A figura de fora, em volta da Âncora, é a borda: círculo, polígono ou estrela. Duas figuras iguais que se cruzam se somam, como na estrela de seis pontas.
+- A figura menor seguinte é um **furo**, que atravessa a peça de cima a baixo e cresce junto com ela, sempre na proporção da fatia mais larga. Um terceiro tamanho não tem sentido, e o Torno recusa.
+- O círculo que passa pelas pontas de uma figura só ajudou a traçá-la, e não conta.
+- **Da Âncora até as pontas, cada bloco é uma vez o molde.** Com raio 2, a peça é 2 vezes maior que ele em todas as direções.
+
+### O molde
+
+- É metade do perfil, em blocos, em pé sobre a Âncora, que é o eixo. Fica ao norte ou ao sul, logo acima do chão, na linha onde a estrutura se espelha. Dois lados diferentes são recusados.
+- **Acaba na primeira camada vazia.** O que está mais alto já é a peça, e por isso uma cúpula pronta não é lida como parte do próprio molde. A Âncora guarda a altura em que a peça passou a cobrir o molde, e a esquece quando esse lugar fica vazio.
+- Cada bloco vira um anel do mesmo material, e um vão no molde vira um vão na peça. Escadas e troncos giram de quarto em quarto de volta.
+- Servem blocos inteiros, lajes (a dupla gasta duas), escadas, muros, cercas e painéis. Não servem blocos que caem, que guardam algo ou que nenhum item coloca.
+- A peça tem até **32 blocos de raio e 64 de altura**.
+
+### Girar
+
+- Tocar a Âncora gira, e tocar de novo para. O Torno põe até **64 blocos por segundo**, da fatia de baixo para cima e no sentido do relógio, com os blocos do baú. A Âncora brilha enquanto isso.
+- Se faltar bloco ou pagamento, se houver alguém no lugar de um bloco ou se uma parte estiver em um pedaço do mundo que não está carregado, ele espera, avisa e segue sozinho.
+- **Nunca quebra nada.** Só preenche o ar e o que uma mão substituiria, como grama e neve. Água, lava e qualquer outro bloco ficam onde estão.
+- O lugar da estrutura fica livre: a área dela, até a camada onde o molde acaba, e nunca menos de 3 camadas. A peça passa por cima e em volta. Na camada do chão, ela também não cobre o giz, porque um bloco em cima apagaria o desenho.
+- Os blocos são postos em nome de quem tocou. Por isso valem a proteção do spawn e os eventos dos mods de terreno, e quem tocou precisa estar no jogo e na mesma dimensão.
+- Agachar e tocar mostra a peça no ar, o tamanho, os blocos que faltam, o preço e o que o Torno está esperando.
+
+### Preço
+
+- Os próprios blocos, mais **4 pontos de Espaço a cada 64**: uma ametista ou 4 de Resto. Com giz da cor do Espaço, os materiais dele também pagam.
+- Parar não perde nada: o que foi pago vale quando ele voltar a girar. Toda recusa é grátis. No modo criativo nada é cobrado.
+
+### Talismãs
+
+- Um talismã que molda blocos (`materialize_construct` e `fill_region`, como o Projétil de Cavalieri), lançado dentro da área, cresce tantas vezes quanto o desenho diz, até **128 blocos**. O preço da magia não muda, e ela gasta os blocos do tamanho novo.
+- Se faltarem blocos na mão, vale o maior tamanho que der. O molde não é preciso.
+
+### Por dentro
+
+- Classes: `Slice` (a fatia que o desenho diz), `Piece` (a geometria da peça, sem o jogo), `Mould` (o molde de blocos), `Blade` (o Cortador da estrutura), `CavalieriLathe` (o que a Âncora faz e diz) e `GrownMatter` (as regiões dos talismãs).
+- A Âncora salva só se gira, por quem, e quantos blocos já estão pagos. O que falta é achado de novo olhando o mundo.
+- Escavar (*Euclidean Bore*) fica para depois do P14, a base segura para mudar o terreno.
+
+### Onde se aprende
+
+- Manual: categoria Rituais, entrada Torno de Cavalieri, com uma cúpula que pode ser projetada no mundo.
+- Manuscrito: "Fatia por fatia", dos Construtores de limites, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 4. Não é preciso lê-lo para girar.
+
 ## Verificação
 
-- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest`, `SurveyTest`, `VoicesTest`, `WavesTest`, `SunLineTest` e `SunlightTest`.
-- GameTests: `RitualGameTests`, `TriangulationGameTests`, `HarmonicChoirGameTests` e `EratosthenesGnomonGameTests`. As estruturas são construídas a partir das páginas do manual.
+- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest`, `SurveyTest`, `VoicesTest`, `WavesTest`, `SunLineTest`, `SunlightTest`, `SliceTest` e `PieceTest`.
+- GameTests: `RitualGameTests`, `TriangulationGameTests`, `HarmonicChoirGameTests`, `EratosthenesGnomonGameTests` e `CavalieriLatheGameTests`. As estruturas são construídas a partir das páginas do manual.
 - Capturas no jogo: grupo `rituals` de `docs/UI_PREVIEWS.md`.

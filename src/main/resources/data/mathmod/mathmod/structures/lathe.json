@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "core": "mathmod:rune_anchor",
+  "level": 2,
+  "radius": 4,
+  "height": 9,
+  "symmetry": "mirror",
+  "mass": 16,
+  "blocks": {
+    "minecraft:stonecutter": 1,
+    "#mathmod:lathe_stores": 1
+  }
+}

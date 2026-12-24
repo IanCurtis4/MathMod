@@ -61,6 +61,11 @@ public record StructureRule(String id, String core, int level, int radius, int h
         return reach == radius ? this : new StructureRule(id, core, level, reach, height, symmetry, mass, blocks, pedestals);
     }
 
+    /** The same rule when only its lowest layers count. */
+    public StructureRule lowered(int layers) {
+        return layers >= height ? this : new StructureRule(id, core, level, radius, layers, symmetry, mass, blocks, pedestals);
+    }
+
     /**
      * What is missing, or nothing when the level is reached.
      *

@@ -214,6 +214,7 @@ Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema**
 - **Um pentágono menor no canto de "quanto":** é calculado antes, e dá a força do empurrão. Cada coisa contada vale um ponto. Uma velocidade já é uma velocidade.
 - **Onda no canto de "quanto":** junta o que uma onda soma entre duas voltas. Pede dois círculos em volta dela, cada um com uma volta, a menor no de dentro.
 - **Olhar entre duas voltas:** na linha que leva "Eu", dois círculos assim em volta do Olhar são duas horas do sol, de 1/8 a 3/8 de volta. A linha sozinha age como sempre, e com um Gnômon em volta mede uma viagem longa (`docs/E7_RITUALS.md`).
+- **Desenho sem símbolos:** não diz nada sozinho. Dentro de um Torno de Cavalieri é a fatia de uma construção, e a figura menor dentro dela é um furo (`docs/E7_RITUALS.md`).
 - **Juntar:** até 3 frases. Empurrões no mesmo alvo se somam. Linha, marca e alquimia defensiva ficam sozinhas. Uma medida só se junta a outra que também vira sinal.
 
 ### Limites

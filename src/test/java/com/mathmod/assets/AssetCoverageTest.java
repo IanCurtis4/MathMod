@@ -182,6 +182,11 @@ class AssetCoverageTest {
                 "measured_both", "reach", "ready", "leaves", "stayed", "lost", "no_room", "border", "traveled")) {
             assertBilingualKey(english, portuguese, "ritual.mathmod.gnomon." + part);
         }
+        for (String part : Set.of("incomplete", "needs", "needs_there", "not_ready", "crowded", "no_mould", "two_moulds", "unfit", "too_large",
+                "inside", "nothing", "starts", "stopped", "fell", "guarded", "done", "waits_far", "waits_way", "waits_blocks", "size",
+                "needs_blocks", "price", "ready", "turning")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.lathe." + part);
+        }
         assertBilingualKey(english, portuguese, "epiphany.mathmod.solar_angle.title");
         assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle.sung");
         for (String payment : Set.of("amethyst", "remainder", "dyed", "dyed_amethyst", "dyed_remainder")) {

@@ -26,6 +26,7 @@ import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.HarmonicChoir.Chorus;
 import com.mathmod.runes.MathModRuneBootstrap;
@@ -115,6 +116,7 @@ public final class ProgramExecutor {
         }
 
         Chorus chorus = Waves.push(graph) ? HarmonicChoir.around(caster).orElse(null) : null;
+        double growth = GrownMatter.shapedBy(graph) ? CavalieriLathe.growth(caster) : 1.0D;
         // The spell may move the caster: what is left over stays where it was cast.
         ServerLevel level = caster.serverLevel();
         BlockPos place = caster.blockPosition();
@@ -124,6 +126,7 @@ public final class ProgramExecutor {
         }
         try {
             Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, modifiers.constants(), false);
+            runtime.growth = growth;
             runtime.enact(chorus);
             int stored = RemainderCisternBlockEntity.store(level, place, escrow.settle(caster.getRandom()));
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
@@ -274,6 +277,8 @@ public final class ProgramExecutor {
         private LivingEntity kept;
         /** How many times stronger the waves are, because a choir sings along. */
         private double gain = 1.0D;
+        /** How many times larger what is shaped out of blocks may get, because it is cast inside of a Lathe. */
+        private double growth = 1.0D;
         private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
@@ -699,32 +704,40 @@ public final class ProgramExecutor {
             if (caster == null) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_missing_player");
             }
-            ConstructionFillService.Outcome outcome = ConstructionFillService.fill(
-                    level,
-                    caster,
-                    regionInput(node, "region"),
-                    stringConstant(node, "material", "minecraft:stone")
-            );
-            if (!outcome.success()) {
-                throw new ProgramExecutionException(outcome.messageKey());
+            String material = stringConstant(node, "material", "minecraft:stone");
+            ConstructionFillService.Outcome outcome = null;
+            for (SpatialRegion region : GrownMatter.sizes(regionInput(node, "region"), growth)) {
+                outcome = ConstructionFillService.fill(level, caster, region, material);
+                if (outcome.success()) {
+                    return Unit.INSTANCE;
+                }
             }
-            return Unit.INSTANCE;
+            throw new ProgramExecutionException(outcome.messageKey());
         }
 
         private ConstructBody materializeConstruct(ProgramNode node) {
-            RegionCandidatePlanner.Result result = RegionCandidatePlanner.plan(regionInput(node, "region"));
-            if (!result.valid() || result.plan().orElseThrow().positions().isEmpty()) {
-                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_positions");
-            }
             try {
                 String material = stringConstant(node, "material", "minecraft:stone");
                 if (!(ItemSelectors.exactItem(material) instanceof net.minecraft.world.item.BlockItem)) {
                     throw new IllegalArgumentException();
                 }
+                SpatialRegion written = regionInput(node, "region");
+                RegionCandidatePlanner.Result result = GrownMatter.sizes(written, growth).stream().map(RegionCandidatePlanner::plan)
+                        .filter(size -> hasBlocksFor(size, material)).findFirst().orElseGet(() -> RegionCandidatePlanner.plan(written));
+                if (!result.valid() || result.plan().orElseThrow().positions().isEmpty()) {
+                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_positions");
+                }
                 return ConstructBody.materialize(material, result.plan().orElseThrow().positions());
             } catch (IllegalArgumentException exception) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_item");
             }
+        }
+
+        /** True for a size that a construct may have, and that the caster can give the blocks for. */
+        private boolean hasBlocksFor(RegionCandidatePlanner.Result size, String material) {
+            int blocks = size.plan().map(plan -> plan.positions().size()).orElse(0);
+            return blocks > 0 && blocks <= GrownMatter.MAX_BLOCKS && caster != null
+                    && (caster.getAbilities().instabuild || caster.getInventory().countItem(ItemSelectors.exactItem(material)) >= blocks);
         }
 
         private ConstructBody spinConstruct(ProgramNode node) {

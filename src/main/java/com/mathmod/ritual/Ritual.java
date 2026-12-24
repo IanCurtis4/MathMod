@@ -19,7 +19,9 @@ public enum Ritual {
     /** A circle of pushes that waves measure, made stronger by note blocks in tune. */
     CHOIR(Symmetry.QUARTER_TURNS, 4),
     /** A line with two hours, which the shadow of a Gnomon makes as long as the horizon is far. */
-    GNOMON(Symmetry.NONE, 1);
+    GNOMON(Symmetry.NONE, 1),
+    /** A figure without symbols: the slice of a solid, which a blade turns as large as a mould says. */
+    LATHE(Symmetry.NONE, 1);
 
     private final Symmetry turns;
     private final int count;
@@ -35,7 +37,8 @@ public enum Ritual {
 
     /** Empty for a circle that only acts once, whatever stands around it. */
     static Optional<Ritual> of(CircleReading circle) {
-        return KeptCircle.of(circle).isPresent() ? Optional.of(CORRESPONDENCE)
+        return circle.slice().isPresent() ? Optional.of(LATHE)
+                : KeptCircle.of(circle).isPresent() ? Optional.of(CORRESPONDENCE)
                 : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION)
                 : SunLine.of(circle).isPresent() ? Optional.of(GNOMON)
                 : circle.found() && circle.phrases().stream().allMatch(Phrase::waves) ? Optional.of(CHOIR) : Optional.empty();

@@ -70,4 +70,4 @@ Cada nível é um arquivo em `data/<namespace>/mathmod/structures/`. Um nível n
 
 ## Fica para depois
 
-- Níveis para a Âncora. Por enquanto, a estrutura em volta dela só serve ao Altar de Correspondência (`docs/E7_RITUALS.md`), que não usa o campo `level`.
+- Níveis para a Âncora. Por enquanto, a estrutura em volta dela só serve aos rituais (`docs/E7_RITUALS.md`), que não usam o campo `level`.

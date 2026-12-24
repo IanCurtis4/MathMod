@@ -7,22 +7,17 @@ import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.Voices.Voice;
 import com.mathmod.structure.Cell;
-import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gameevent.GameEvent;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -76,25 +71,8 @@ public final class HarmonicChoir {
 
     /** The strongest choir that this caster stands in the middle of. */
     public static Optional<Chorus> around(ServerPlayer caster) {
-        ServerLevel level = caster.serverLevel();
-        BlockPos place = caster.blockPosition();
-        int reach = StructureRule.MAX_RADIUS;
-        List<Chorus> found = new ArrayList<>();
-        for (int x = SectionPos.blockToSectionCoord(place.getX() - reach); x <= SectionPos.blockToSectionCoord(place.getX() + reach); x++) {
-            for (int z = SectionPos.blockToSectionCoord(place.getZ() - reach); z <= SectionPos.blockToSectionCoord(place.getZ() + reach); z++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
-                if (chunk == null) {
-                    continue;
-                }
-                for (BlockEntity entity : chunk.getBlockEntities().values()) {
-                    if (entity instanceof RuneAnchorBlockEntity anchor && isChoir(anchor.circle())) {
-                        BlockPos pos = anchor.getBlockPos();
-                        anchor.altar(level).filter(altar -> altar.holds(pos, place)).flatMap(altar -> Chorus.of(pos, altar)).ifPresent(found::add);
-                    }
-                }
-            }
-        }
-        return found.stream().max(Comparator.comparingDouble(Chorus::gain));
+        return RitualAltar.around(caster, Ritual.CHOIR).stream().flatMap(ready -> Chorus.of(ready.anchor(), ready.altar()).stream())
+                .max(Comparator.comparingDouble(Chorus::gain));
     }
 
     private static boolean isChoir(CircleReading circle) {

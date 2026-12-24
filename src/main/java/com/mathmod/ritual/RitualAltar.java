@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.block.GnomonBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.dimension.DimensionConstants;
@@ -19,11 +20,15 @@ import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureRule.Lack;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.StonecutterBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -32,32 +37,42 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * What stands around a Rune Anchor for the ritual of its circle: a structure as symmetric as the figure in the circle, and
- * what answers for the ritual in it: the same catalyst on its pedestals, the chord of its note blocks or the shadow of its
- * Gnomon.
+ * what answers for the ritual in it: the same catalyst on its pedestals, the chord of its note blocks, the shadow of its
+ * Gnomon or the blade of its stonecutter.
  *
  * @param rule what the structure asks for, in this dimension
  * @param tier the tier of the circle, which the witnesses must reach
  */
 public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, Testimony testimony, RuneTier tier) {
     /**
-     * Empty for a circle without a ritual, and without its pedestals, note blocks or Gnomon in their places, which is how an
-     * altar starts.
+     * Empty for a circle without a ritual, and without its pedestals, note blocks, Gnomon or stonecutter in their places, which
+     * is how an altar starts.
      */
     public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle) {
-        return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual));
+        return read(level, anchor, circle, 0);
     }
 
-    private static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, Ritual ritual) {
-        return StructureScan.rule(level, ritual.rule()).flatMap(rule -> {
+    /** @param roof the layer where the solid of a Lathe already covers the structure, or 0 */
+    public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, int roof) {
+        return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual, roof));
+    }
+
+    private static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, Ritual ritual, int roof) {
+        return StructureScan.rule(level, ritual.rule()).flatMap(whole -> {
+            StructureRule rule = ritual == Ritual.LATHE ? whole.lowered(Mould.layers(level, anchor, whole, roof)) : whole;
             Built built = StructureScan.standing(level, anchor, rule);
-            RuneTier tier = ProgramTiers.requiredTier(CircleProgram.of(circle));
+            // Only a circle with symbols is a proof.
+            RuneTier tier = circle.found() ? ProgramTiers.requiredTier(CircleProgram.of(circle)) : RuneTier.FUNDAMENTAL;
             Optional<? extends Testimony> testimony = switch (ritual) {
                 case CORRESPONDENCE, TRIANGULATION -> Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
                 case CHOIR -> Voices.best(noteBlocks(level, anchor, built));
                 case GNOMON -> Needle.best(gnomons(level, anchor, built));
+                case LATHE -> Blade.best(stonecutters(level, anchor, built));
             };
             return testimony.map(found -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), found, tier));
         });
@@ -95,6 +110,39 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
             }
         }
         return gnomons;
+    }
+
+    private static Set<Cell> stonecutters(ServerLevel level, BlockPos anchor, Built built) {
+        return built.parts().keySet().stream()
+                .filter(cell -> level.getBlockState(StructureScan.at(anchor, cell)).getBlock() instanceof StonecutterBlock).collect(Collectors.toSet());
+    }
+
+    /** An altar where nothing is missing, and the Anchor in the middle of it. */
+    public record Ready(BlockPos anchor, CircleReading circle, RitualAltar altar) {
+    }
+
+    /** The altars for one ritual that this caster stands in the middle of. */
+    static List<Ready> around(ServerPlayer caster, Ritual ritual) {
+        ServerLevel level = caster.serverLevel();
+        BlockPos place = caster.blockPosition();
+        int reach = StructureRule.MAX_RADIUS;
+        List<Ready> found = new ArrayList<>();
+        for (int x = SectionPos.blockToSectionCoord(place.getX() - reach); x <= SectionPos.blockToSectionCoord(place.getX() + reach); x++) {
+            for (int z = SectionPos.blockToSectionCoord(place.getZ() - reach); z <= SectionPos.blockToSectionCoord(place.getZ() + reach); z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                    if (entity instanceof RuneAnchorBlockEntity anchor && Ritual.of(anchor.circle()).filter(ritual::equals).isPresent()) {
+                        BlockPos pos = anchor.getBlockPos();
+                        anchor.altar(level).filter(altar -> altar.complete() && altar.holds(pos, place))
+                                .ifPresent(altar -> found.add(new Ready(pos, anchor.circle(), altar)));
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     /** False when a part of the area is not loaded, so that nothing there can be judged. */
