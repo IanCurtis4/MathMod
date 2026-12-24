@@ -59,6 +59,11 @@ public final class ChalkTrigger {
         return !answered;
     }
 
+    /** Someone was brought here, so a trigger under their feet counts as one that they already stepped on. */
+    public static void arrive(ServerLevel level, Entity entity) {
+        STEPS.put(entity, new Step(level.getGameTime(), true));
+    }
+
     /** Enacts the Anchors of the line for the creatures that wait on this block. A refused step is tried again while they stay. */
     public static void answer(ServerLevel level, BlockPos pos) {
         List<LivingEntity> waiting = level.getEntitiesOfClass(LivingEntity.class, new AABB(pos),

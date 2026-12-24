@@ -12,7 +12,6 @@ import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModMobEffects;
-import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -57,7 +56,7 @@ public final class CorrespondenceRitual {
     private static final int NIGHT_MARGIN = 11 * BEAT;
     private static final int MINUTE = 60 * 20;
     private static final int RING_POINTS = 72;
-    private static final String KEY = CorrespondenceAltar.KEY;
+    private static final String KEY = Ritual.CORRESPONDENCE.key();
     private static final String LIT_TAG = "lit";
     private static final String FREE_TAG = "free";
     private static final String PAID_TAG = "paid";
@@ -95,7 +94,7 @@ public final class CorrespondenceRitual {
     }
 
     /** Lights the altar, or says why not. A refusal costs nothing. */
-    public ProgramExecutionResult light(ServerLevel level, BlockPos anchor, KeptCircle circle, CorrespondenceAltar altar, @Nullable ServerPlayer lighter) {
+    public ProgramExecutionResult light(ServerLevel level, BlockPos anchor, KeptCircle circle, RitualAltar altar, @Nullable ServerPlayer lighter) {
         if (!altar.complete()) {
             return ProgramExecutionResult.failure(KEY + "incomplete");
         }
@@ -201,11 +200,10 @@ public final class CorrespondenceRitual {
     }
 
     private boolean stands(ServerLevel level, BlockPos anchor, KeptCircle circle) {
-        int reach = StructureRule.MAX_RADIUS;
-        if (!level.hasChunksAt(anchor.offset(-reach, 0, -reach), anchor.offset(reach, 0, reach))) {
+        if (!RitualAltar.loaded(level, anchor)) {
             return true;
         }
-        Optional<CorrespondenceAltar> altar = CorrespondenceAltar.read(level, anchor, circle).filter(CorrespondenceAltar::complete);
+        Optional<RitualAltar> altar = RitualAltar.read(level, anchor, circle.reading()).filter(RitualAltar::complete);
         witnesses = altar.map(found -> found.witnesses().cells().stream().map(cell -> StructureScan.at(anchor, cell)).toList()).orElse(List.of());
         return altar.isPresent();
     }
@@ -264,7 +262,7 @@ public final class CorrespondenceRitual {
 
     /** What the altar around the Anchor is doing, for a player who inspects it. */
     public List<Component> describe(ServerPlayer player, BlockPos anchor, KeptCircle circle) {
-        Optional<CorrespondenceAltar> altar = CorrespondenceAltar.read(player.serverLevel(), anchor, circle);
+        Optional<RitualAltar> altar = RitualAltar.read(player.serverLevel(), anchor, circle.reading());
         List<Component> lines = new ArrayList<>();
         long reach = Math.round(circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale()));
         if (lit) {

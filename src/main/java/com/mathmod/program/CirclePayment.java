@@ -60,9 +60,24 @@ public final class CirclePayment {
      * catalysts must still be there.
      */
     public static ProgramExecutionResult renew(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, again(price), "lit");
+    }
+
+    /** Pays for a corner that is marked for the first time. */
+    public static ProgramExecutionResult mark(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "marked");
+    }
+
+    /** Pays for one trip from a marked corner. What the runes of its line spend was given when it was marked. */
+    public static ProgramExecutionResult travel(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, again(price), "traveled");
+    }
+
+    /** The price of a circle that goes on with what its runes spend, because that was already given. */
+    public static CirclePrice again(CirclePrice price) {
         Map<String, Integer> kept = new HashMap<>(price.materials());
         kept.keySet().removeIf(CirclePayment::spent);
-        return take(level, anchor, new CirclePrice(price.points(), price.quantities(), price.dyed(), kept), "lit");
+        return new CirclePrice(price.points(), price.quantities(), price.dyed(), kept);
     }
 
     /** Pays for the lighting of an altar. */

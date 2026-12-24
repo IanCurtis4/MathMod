@@ -36,8 +36,13 @@ public final class AnchorCircle {
     private AnchorCircle() {
     }
 
-    /** One line for how far it goes, one for each phrase, one for the price and what else can pay it. A circle that cannot be read has one line. */
-    public static List<Component> describe(CircleReading circle) {
+    /**
+     * One line for how far it goes, one for each phrase, one for the price and what else can pay it. A circle that cannot be
+     * read has one line.
+     *
+     * @param given true when what its runes spend was already given, and only the points are asked again
+     */
+    public static List<Component> describe(CircleReading circle, boolean given) {
         if (!circle.found()) {
             return List.of(ProgramMessageComponents.executionResult(refusal(circle.trouble())));
         }
@@ -46,7 +51,7 @@ public final class AnchorCircle {
                 ? words("says_until", blocks(circle.until()))
                 : words("says_between", blocks(circle.from()), blocks(circle.until())));
         circle.phrases().forEach(phrase -> lines.add(phrase(phrase, circle.frames())));
-        CirclePrice price = CirclePayment.price(circle);
+        CirclePrice price = given ? CirclePayment.again(CirclePayment.price(circle)) : CirclePayment.price(circle);
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
             lines.add(words("quantities", ProgramMessageComponents.attributes(price.quantities())));

@@ -49,7 +49,7 @@ import java.util.List;
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class RitualGameTests {
-    private static final String KEY = CorrespondenceAltar.KEY;
+    private static final String KEY = Ritual.CORRESPONDENCE.key();
     private static final String PAGE = "rituals/correspondence_altar";
     /** With this one, an altar reaches six blocks, so that no other test is inside. */
     private static final double OUTER = 1.5D;
@@ -290,7 +290,7 @@ public final class RitualGameTests {
         return anchor;
     }
 
-    private static void hold(ServerLevel level, BlockPos center, Item item) {
+    static void hold(ServerLevel level, BlockPos center, Item item) {
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-4, 0, -4), center.offset(4, 0, 4))) {
             if (level.getBlockEntity(pos) instanceof WitnessPedestalBlockEntity pedestal) {
                 pedestal.setItem(new ItemStack(item));
@@ -298,7 +298,7 @@ public final class RitualGameTests {
         }
     }
 
-    private static void beats(ServerLevel level, RuneAnchorBlockEntity anchor, int count) {
+    static void beats(ServerLevel level, RuneAnchorBlockEntity anchor, int count) {
         for (int i = 0; i < count; i++) {
             beat(level, anchor);
         }
@@ -309,7 +309,7 @@ public final class RitualGameTests {
     }
 
     /** The block itself shows whether the altar is at work. */
-    private static boolean shines(ServerLevel level, BlockPos anchor) {
+    static boolean shines(ServerLevel level, BlockPos anchor) {
         return level.getBlockState(anchor).getValue(RuneAnchorBlock.LIT) && level.getBlockState(anchor).getLightEmission(level, anchor) > 0;
     }
 
@@ -321,7 +321,7 @@ public final class RitualGameTests {
     }
 
     /** The same Anchor as it comes back from the disk. */
-    private static RuneAnchorBlockEntity reloaded(ServerLevel level, RuneAnchorBlockEntity anchor) {
+    static RuneAnchorBlockEntity reloaded(ServerLevel level, RuneAnchorBlockEntity anchor) {
         HolderLookup.Provider registries = level.registryAccess();
         RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(anchor.getBlockPos(), anchor.getBlockState());
         loaded.setLevel(level);
@@ -331,7 +331,7 @@ public final class RitualGameTests {
 
     // ---- world
 
-    private static ServerPlayer player(GameTestHelper helper, BlockPos center) {
+    static ServerPlayer player(GameTestHelper helper, BlockPos center) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
         player.setGameMode(GameType.SURVIVAL);
@@ -347,14 +347,14 @@ public final class RitualGameTests {
         return pig;
     }
 
-    private static ItemEntity drop(ServerLevel level, BlockPos anchor, Item item, int count) {
+    static ItemEntity drop(ServerLevel level, BlockPos anchor, Item item, int count) {
         ItemEntity entity = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(item, count), 0.0D, 0.0D, 0.0D);
         entity.setNeverPickUp();
         level.addFreshEntity(entity);
         return entity;
     }
 
-    private static void clearAround(ServerLevel level, BlockPos center) {
+    static void clearAround(ServerLevel level, BlockPos center) {
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-5, 0, -5), center.offset(5, 4, 5))) {
             if (level.getBlockEntity(pos) instanceof WitnessPedestalBlockEntity pedestal) {
                 pedestal.setItem(ItemStack.EMPTY);
@@ -366,7 +366,7 @@ public final class RitualGameTests {
     }
 
     /** Leaves nothing behind that another test could meet. Players go far away instead. */
-    private static void finish(ServerLevel level, BlockPos center, Entity... entities) {
+    static void finish(ServerLevel level, BlockPos center, Entity... entities) {
         for (Entity entity : entities) {
             if (entity instanceof ServerPlayer player) {
                 player.moveTo(center.getX() + 0.5D, 319.0D, center.getZ() + 0.5D);

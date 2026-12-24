@@ -20,7 +20,7 @@ class WitnessesTest {
 
     @Test
     void fourOfOneKindAgree() {
-        assertTrue(Witnesses.best(around(new Cell(3, 0, 1), QUARTZ, QUARTZ, QUARTZ, QUARTZ), 2).orElseThrow().agree());
+        assertTrue(Witnesses.best(around(new Cell(3, 0, 1), QUARTZ, QUARTZ, QUARTZ, QUARTZ), 2, Ritual.CORRESPONDENCE).orElseThrow().agree());
     }
 
     @Test
@@ -28,7 +28,7 @@ class WitnessesTest {
         Cell cell = new Cell(3, 0, 1);
 
         for (Held odd : List.of(LAPIS, MATRIX, Held.NOTHING)) {
-            assertEquals(List.of(cell.turned()), Witnesses.best(around(cell, QUARTZ, odd, QUARTZ, QUARTZ), 2).orElseThrow().wrong());
+            assertEquals(List.of(cell.turned()), Witnesses.best(around(cell, QUARTZ, odd, QUARTZ, QUARTZ), 2, Ritual.CORRESPONDENCE).orElseThrow().wrong());
         }
     }
 
@@ -43,11 +43,11 @@ class WitnessesTest {
     void pedestalsThatDoNotTurnIntoEachOtherAreNoAltar() {
         Map<Cell, Held> three = around(new Cell(3, 0, 1), QUARTZ, QUARTZ, QUARTZ, QUARTZ);
         three.remove(new Cell(3, 0, 1));
-        assertEquals(Optional.empty(), Witnesses.best(three, 2));
+        assertEquals(Optional.empty(), Witnesses.best(three, 2, Ritual.CORRESPONDENCE));
 
         three.put(new Cell(3, 1, 1), QUARTZ);
-        assertEquals(Optional.empty(), Witnesses.best(three, 2), "another height");
-        assertEquals(Optional.empty(), Witnesses.best(Map.of(new Cell(0, 2, 0), QUARTZ), 2), "above the Anchor");
+        assertEquals(Optional.empty(), Witnesses.best(three, 2, Ritual.CORRESPONDENCE), "another height");
+        assertEquals(Optional.empty(), Witnesses.best(Map.of(new Cell(0, 2, 0), QUARTZ), 2, Ritual.CORRESPONDENCE), "above the Anchor");
     }
 
     @Test
@@ -55,14 +55,28 @@ class WitnessesTest {
         Map<Cell, Held> pedestals = around(new Cell(2, 0, 0), QUARTZ, LAPIS, Held.NOTHING, QUARTZ);
         pedestals.putAll(around(new Cell(4, 0, 4), LAPIS, LAPIS, LAPIS, LAPIS));
 
-        Witnesses best = Witnesses.best(pedestals, 2).orElseThrow();
+        Witnesses best = Witnesses.best(pedestals, 2, Ritual.CORRESPONDENCE).orElseThrow();
         assertTrue(best.agree());
         assertTrue(best.cells().contains(new Cell(4, 0, 4)));
         assertFalse(best.cells().contains(new Cell(2, 0, 0)));
     }
 
+    @Test
+    void theLineNeedsTwoFaceToFace() {
+        Map<Cell, Held> pedestals = new HashMap<>(Map.of(new Cell(2, 0, 1), QUARTZ, new Cell(-2, 0, 1), QUARTZ));
+        assertEquals(Optional.empty(), Witnesses.best(pedestals, 1, Ritual.TRIANGULATION), "side by side is not half a turn");
+
+        pedestals.put(new Cell(-2, 0, -1), LAPIS);
+        Witnesses two = Witnesses.best(pedestals, 1, Ritual.TRIANGULATION).orElseThrow();
+        assertEquals(2, two.cells().size());
+        assertEquals(1, two.wrong().size());
+
+        pedestals.put(new Cell(-2, 0, -1), QUARTZ);
+        assertEquals("quartz", Witnesses.best(pedestals, 1, Ritual.TRIANGULATION).orElseThrow().item());
+    }
+
     private static int wrong(Map<Cell, Held> pedestals, int tier) {
-        return Witnesses.best(pedestals, tier).orElseThrow().wrong().size();
+        return Witnesses.best(pedestals, tier, Ritual.CORRESPONDENCE).orElseThrow().wrong().size();
     }
 
     /** One pedestal for each quarter turn from the first cell. */

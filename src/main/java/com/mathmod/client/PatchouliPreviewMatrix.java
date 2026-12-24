@@ -28,6 +28,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "lore/ledger_of_remainders", 2);
         addEntry(targets, "lore/mathemagician", 4);
         addEntry(targets, "lore/parallel_proofs", 2);
+        addEntry(targets, "lore/three_sides", 2);
         addEntry(targets, "lore/runes_and_types", 2);
         addEntry(targets, "lore/rotated_horizon", 2);
         addEntry(targets, "lore/weighted_gathering", 2);
@@ -59,6 +60,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/dyed_chalk", 6);
         addEntry(targets, "environment/altar", 8);
         addEntry(targets, "rituals/correspondence_altar", 8);
+        addEntry(targets, "rituals/triangulation", 8);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

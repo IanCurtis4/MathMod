@@ -10,8 +10,10 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
-import com.mathmod.ritual.CorrespondenceAltar;
 import com.mathmod.ritual.KeptCircle;
+import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.TriangulationNet;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -106,6 +108,14 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
     }
 
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (level instanceof ServerLevel serverLevel && !state.is(newState.getBlock())) {
+            TriangulationNet.of(serverLevel).remove(pos);
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -158,7 +168,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     displayAnchorStatus(serverPlayer, anchor);
                 } else {
                     ProgramExecutionResult result = anchor.execute(serverLevel, serverPlayer);
-                    Optional<CorrespondenceAltar> incomplete = result.success() ? Optional.empty()
+                    Optional<RitualAltar> incomplete = result.success() ? Optional.empty()
                             : anchor.altar(serverLevel).filter(altar -> !altar.complete());
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
@@ -179,11 +189,12 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
-        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle()) : List.of(theorem(anchor)));
+        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), anchor.ritualPaid()) : List.of(theorem(anchor)));
         if (reads) {
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             signal(anchor).ifPresent(lines::add);
             KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
+            SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {

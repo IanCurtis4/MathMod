@@ -252,6 +252,7 @@ public final class VisualCheckHarness {
         }
         if (wanted("rituals")) {
             rituals(minecraft);
+            stations(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -531,6 +532,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/four_witnesses", new int[]{0}),
+                Map.entry("lore/three_sides", new int[]{0}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
@@ -538,7 +540,8 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1350,6 +1353,81 @@ public final class VisualCheckHarness {
         server(minecraft, player -> player.removeAllEffects());
     }
 
+    /** The Triangulation: a station without witnesses, ready, marked and alone, then the closed triangle, a trip and a corner that fell. */
+    private static void stations(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos near = STAGE.offset(0, 0, 4);
+        List<BlockPos> others = List.of(STAGE.offset(-12, 0, 15), STAGE.offset(12, 0, 15));
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            station(player.serverLevel(), near, Items.AIR);
+        });
+        ritual(minecraft, near, "station-empty", VisualCheckHarness::use);
+        server(minecraft, player -> station(player.serverLevel(), near, Items.QUARTZ));
+        ritual(minecraft, near, "station-ready", VisualCheckHarness::inspect);
+        server(minecraft, player -> {
+            others.forEach(corner -> station(player.serverLevel(), corner, Items.QUARTZ));
+            for (BlockPos corner : List.of(near, others.getFirst(), others.getLast())) {
+                offering(player.serverLevel(), corner, 16);
+                drop(player.serverLevel(), corner, Items.ENDER_PEARL, 1);
+            }
+        });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, near);
+        shot("rituals-station-marked");
+        ritual(minecraft, near, "station-alone", VisualCheckHarness::use);
+        others.forEach(corner -> use(minecraft, corner));
+        run(80, () -> { });
+        ritual(minecraft, near, "station-closed", VisualCheckHarness::inspect);
+
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(near.getX() + 0.5D, 212.0D, near.getZ() - 11.5D), 0.0F, 34.0F);
+        run(40, () -> { });
+        shot("rituals-station-net");
+        stand(minecraft, new Vec3(near.getX() + 5.5D, 201.0D, near.getZ() - 5.5D), 40.0F, 8.0F);
+        run(20, () -> { });
+        shot("rituals-station-arch");
+        run(5, () -> minecraft.options.hideGui = false);
+
+        stand(minecraft, new Vec3(near.getX() - 0.5D, 200.0D, near.getZ() - 2.5D), 140.0F, 4.0F);
+        use(minecraft, near);
+        shot("rituals-station-look");
+        stand(minecraft, new Vec3(near.getX() - 0.5D, 200.0D, near.getZ() - 2.5D), -25.0F, 4.0F);
+        shot("rituals-station-leaves");
+        use(minecraft, near);
+        run(10, () -> { });
+        shot("rituals-station-arrives");
+
+        server(minecraft, player -> player.serverLevel().setBlockAndUpdate(near.offset(3, 4, 0), Blocks.AIR.defaultBlockState()));
+        run(120, () -> { });
+        ritual(minecraft, near, "station-left", VisualCheckHarness::inspect);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(24.0D)).forEach(ItemEntity::discard);
+        });
+    }
+
+    /** The station of the manual, with its chalk line from "I" to the gaze. */
+    private static void station(ServerLevel level, BlockPos anchor, Item witness) {
+        Spot north = new Spot(0.0D, -3.0D);
+        Spot south = new Spot(0.0D, 3.0D);
+        for (int side : new int[]{-1, 1}) {
+            level.setBlockAndUpdate(anchor.offset(2 * side, 0, 0), ModBlocks.WITNESS_PEDESTAL.get().defaultBlockState());
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(anchor.offset(2 * side, 0, 0))).setItem(new ItemStack(witness));
+            level.setBlockAndUpdate(anchor.offset(3 * side, 0, 0), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+            for (int y = 1; y <= 3; y++) {
+                level.setBlockAndUpdate(anchor.offset(3 * side, y, 0), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+            }
+            level.setBlockAndUpdate(anchor.offset(3 * side, 4, 0), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(2 * side, 4, 0), Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(side, 4, 0), Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        }
+        level.setBlockAndUpdate(anchor.above(4), Blocks.AMETHYST_BLOCK.defaultBlockState());
+        drawn(level, anchor, ChalkDrawing.EMPTY.line(north, south, false).drawing()
+                .mark(new Mark(north, Sign.SELF, 0)).drawing().mark(new Mark(south, Sign.GAZE, 0)).drawing());
+    }
+
     /** Looks at the altar from above at both window sizes, after an empty hand did something to its Anchor. */
     private static void ritual(Minecraft minecraft, BlockPos anchor, String name, BiConsumer<Minecraft, BlockPos> act) {
         for (int[] size : SIZES) {
@@ -1567,7 +1645,7 @@ public final class VisualCheckHarness {
         for (int x = -25; x <= 25; x++) {
             for (int z = 0; z <= 19; z++) {
                 level.setBlockAndUpdate(STAGE.offset(x, -1, z), Blocks.DEEPSLATE_TILES.defaultBlockState());
-                for (int y = 0; y <= 3; y++) {
+                for (int y = 0; y <= 4; y++) {
                     level.setBlockAndUpdate(STAGE.offset(x, y, z), Blocks.AIR.defaultBlockState());
                 }
             }

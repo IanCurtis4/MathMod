@@ -1,0 +1,18 @@
+{
+  "name": "Três lados do caminho",
+  "category": "mathmod:lore",
+  "icon": "minecraft:ender_pearl",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Folha de medição",
+      "text": "$(o)\"De dois pontos que conheço, medi um terceiro onde nunca pisei. Quando o triângulo fechou, já não importava em qual dos três eu estava.\"$()$(br2)Os Medidores de horizonte mediam montanhas sem subir nelas. Bastavam uma base e dois ângulos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Construção recuperada",
+      "text": "Eles concluíram que um lugar bem medido já está ao alcance. O giz só precisa dizer quem vai e para onde olha.$(br2)A construção está em $(l:rituals/triangulation)Triangulação$(/l). Ela não depende deste manuscrito: quem souber ler a linha pode montá-la."
+    }
+  ]
+}

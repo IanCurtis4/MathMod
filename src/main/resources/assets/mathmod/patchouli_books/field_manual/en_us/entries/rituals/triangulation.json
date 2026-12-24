@@ -1,0 +1,106 @@
+{
+  "name": "Triangulation",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:ender_pearl",
+  "sortnum": 1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A chalk line from $(thing)I$() to $(thing)Gaze$() carries you 8 blocks at most. With three Anchors in a triangle, the same line carries you from one corner to another.$(br2)This is how a surveyor measures a distant place: without going there, from two points that are already known.$(br2)The whole net stays in the same dimension."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What to build",
+      "text": "$(li)A Rune Anchor without a theorem, with the $(l:environment/circles)chalk line$(/l).$(li)Two Witness Pedestals facing each other, with the Anchor in the middle.$(li)The same catalyst on both. Any of them will do.$(li)A structure that half a turn leaves the same, weighing 8.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "One example",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "T": "mathmod:witness_pedestal",
+          "C": "minecraft:chiseled_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "   B   ",
+            "   S   ",
+            "   S   ",
+            "   A   ",
+            "   S   ",
+            "   S   ",
+            "   B   "
+          ],
+          [
+            "   W   ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "   W   "
+          ],
+          [
+            "   W   ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "   W   "
+          ],
+          [
+            "   W   ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "       ",
+            "   W   "
+          ],
+          [
+            "   C   ",
+            "   T   ",
+            "       ",
+            "   0   ",
+            "       ",
+            "   T   ",
+            "   C   "
+          ]
+        ],
+        "symmetrical": false
+      },
+      "text": "The chalk line runs under the arch."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The triangle",
+      "text": "$(li)Three marked corners with the same catalyst. Another catalyst makes another net.$(li)Each angle of $(l)30°$() or more. A thin triangle measures badly.$(li)Each block that the line says counts as $(l)8$() in the world: 64 without dots on Gaze, 128 with all. Dimensions change it.$(br2)Height does not count. A fourth corner can make the net larger."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mark and travel",
+      "text": "Use the Anchor with an empty hand to mark the corner. When the triangle closes, the Anchors shine, and sparks point to the other corners.$(br2)Then look toward a corner and use the Anchor. You reach the same place around the other one, or the nearest free space.$(br2)Sneak and use the Anchor to see the net in the air."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "With a trigger",
+      "text": "A $(l:environment/chalk_lines)chalk trigger$(/l) linked to the Anchor carries whoever steps on it to the corner they look toward.$(br2)Whoever arrives on another trigger does not go back at once: they must step off it and on again.$(br2)The trip loads the other corner for a moment, as a portal does. After it, nothing stays loaded."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "Marking costs the same as the line, with the Ender Pearl, only once.$(br2)Each trip costs just the points of the line: 3 without dots on Gaze, and 5 with all of them. The payment lies near the Anchor that you leave from, on the floor or in a $(l:environment/remainder)Cistern$(/l).$(br2)If the trip cannot happen, nothing is spent."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What undoes the net",
+      "text": "$(li)If the structure or the witnesses change, the corner leaves the net. Repair it and mark it again, at no cost.$(li)If the line changes, or the Anchor gets a theorem, marking costs again.$(li)If a distant corner fell, you only find out when you try to go there. Trying is free.$(br2)Rain washes chalk away, so cover the line."
+    }
+  ]
+}

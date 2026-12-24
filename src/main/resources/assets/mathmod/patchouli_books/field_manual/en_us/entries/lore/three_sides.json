@@ -1,0 +1,18 @@
+{
+  "name": "Three Sides Of A Way",
+  "category": "mathmod:lore",
+  "icon": "minecraft:ender_pearl",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Survey Sheet",
+      "text": "$(o)\"From two points I know, I measured a third where I never stood. When the triangle closed, it no longer mattered which of the three I was at.\"$()$(br2)The Horizon Measurers measured mountains without climbing them. A base and two angles were enough."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recovered Construction",
+      "text": "They concluded that a place measured well is already within reach. The chalk only has to say who goes and where they look.$(br2)The construction is in $(l:rituals/triangulation)Triangulation$(/l). It does not depend on this manuscript: whoever can read the line can build it."
+    }
+  ]
+}

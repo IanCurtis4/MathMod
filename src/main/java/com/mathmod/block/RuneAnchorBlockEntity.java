@@ -12,9 +12,11 @@ import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.registry.ModBlockEntities;
-import com.mathmod.ritual.CorrespondenceAltar;
 import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.KeptCircle;
+import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
@@ -56,6 +58,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
     private static final String DRAWING_TAG = "drawing";
     private static final String RITUAL_TAG = "correspondence";
+    private static final String CORNER_TAG = "triangulation";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -69,6 +72,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     /** The blocks under each chalk stroke and symbol of the drawing. */
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
     private final CorrespondenceRitual ritual = new CorrespondenceRitual();
+    private final TriangulationCorner corner = new TriangulationCorner();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -185,18 +189,28 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return hasProgram() || circle().speaks();
     }
 
-    /** The altar that the circle would light, or that it lit. Empty when nothing like one stands around this Anchor. */
-    public Optional<CorrespondenceAltar> altar(ServerLevel level) {
-        return hasProgram() ? Optional.empty() : KeptCircle.of(circle()).flatMap(kept -> CorrespondenceAltar.read(level, worldPosition, kept));
+    /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
+    public Optional<RitualAltar> altar(ServerLevel level) {
+        return hasProgram() ? Optional.empty() : RitualAltar.read(level, worldPosition, circle());
     }
 
     public CorrespondenceRitual ritual() {
         return ritual;
     }
 
+    public TriangulationCorner corner() {
+        return corner;
+    }
+
+    /** True when the ritual already took what the runes of the circle spend, and will not ask for it again. */
+    public boolean ritualPaid() {
+        return ritual.lit() || corner.paid();
+    }
+
     private void forgetRitual() {
         if (level instanceof ServerLevel serverLevel) {
             ritual.forget(serverLevel, worldPosition);
+            corner.forget(serverLevel, worldPosition);
             shine(serverLevel);
         }
     }
@@ -204,8 +218,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     /** The block itself says from afar whether the altar is at work. */
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
-        if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != ritual.shines()) {
-            level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, ritual.shines()));
+        boolean shines = ritual.shines() || corner.shines(level, worldPosition);
+        if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
+            level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
     }
 
@@ -214,8 +229,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     }
 
     /**
-     * Enacts the inscribed theorem or, without one, what the circle says. With an altar around, the circle lights it, or
-     * puts it out.
+     * Enacts the inscribed theorem or, without one, what the circle says. With an altar around, the circle starts its
+     * ritual, or puts it out.
      *
      * @param toucher who touched the Anchor or stepped on its trigger, when it is a player
      */
@@ -236,7 +251,10 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             return out;
         }
         ProgramExecutionResult result = altar(level)
-                .map(altar -> ritual.light(level, worldPosition, new KeptCircle(circle()), altar, toucher))
+                .map(altar -> switch (altar.ritual()) {
+                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(circle()), altar, toucher);
+                    case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), altar, toucher);
+                })
                 .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
         if (result.success()) {
             AnchorCircle.glow(level, worldPosition, drawing);
@@ -323,6 +341,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (ritual.beat(level, worldPosition, circle(), drawing)) {
             setChanged();
         }
+        corner.beat(level, worldPosition, this);
         shine(level);
     }
 
@@ -360,6 +379,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
         ritual.load(tag.getCompound(RITUAL_TAG));
+        corner.load(tag.getCompound(CORNER_TAG));
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -403,6 +423,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             tag.put(RITUAL_TAG, ritual.save());
+            tag.put(CORNER_TAG, corner.save());
         }
     }
 

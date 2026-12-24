@@ -4,6 +4,7 @@ import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.program.ProgramTiers;
@@ -28,19 +29,20 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * The Altar of Correspondence as it stands around a Rune Anchor: a structure with four equal sides, and the same catalyst
- * on four pedestals.
+ * What stands around a Rune Anchor for the ritual of its circle: a structure as symmetric as the figure in the circle, and
+ * the same catalyst on its pedestals.
  *
  * @param rule what the structure asks for, in this dimension
  * @param tier the tier of the circle, which the witnesses must reach
  */
-public record CorrespondenceAltar(StructureRule rule, List<Lack> lacks, Witnesses witnesses, RuneTier tier) {
-    public static final String RULE = "mathmod:correspondence";
-    static final String KEY = "ritual.mathmod.correspondence.";
+public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, Witnesses witnesses, RuneTier tier) {
+    /** Empty for a circle without a ritual, and without its pedestals in their places, which is how an altar starts. */
+    public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle) {
+        return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual));
+    }
 
-    /** Empty without four pedestals at quarter turns, which is how an altar starts. */
-    public static Optional<CorrespondenceAltar> read(ServerLevel level, BlockPos anchor, KeptCircle circle) {
-        return StructureScan.rule(level, RULE).flatMap(rule -> {
+    private static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, Ritual ritual) {
+        return StructureScan.rule(level, ritual.rule()).flatMap(rule -> {
             Built built = StructureScan.standing(level, anchor, rule);
             Map<Cell, Held> pedestals = new HashMap<>();
             for (Cell cell : built.parts().keySet()) {
@@ -49,10 +51,16 @@ public record CorrespondenceAltar(StructureRule rule, List<Lack> lacks, Witnesse
                             .map(catalyst -> new Held(catalyst.id(), catalyst.tier())).orElse(Held.NOTHING));
                 }
             }
-            RuneTier tier = ProgramTiers.requiredTier(CircleProgram.of(circle.reading()));
-            return Witnesses.best(pedestals, tier.level())
-                    .map(witnesses -> new CorrespondenceAltar(rule, StructureScan.lacks(level, anchor, rule, built), witnesses, tier));
+            RuneTier tier = ProgramTiers.requiredTier(CircleProgram.of(circle));
+            return Witnesses.best(pedestals, tier.level(), ritual)
+                    .map(witnesses -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), witnesses, tier));
         });
+    }
+
+    /** False when a part of the area is not loaded, so that nothing there can be judged. */
+    static boolean loaded(ServerLevel level, BlockPos anchor) {
+        int reach = StructureRule.MAX_RADIUS;
+        return level.hasChunksAt(anchor.offset(-reach, 0, -reach), anchor.offset(reach, 0, reach));
     }
 
     public boolean complete() {
@@ -69,12 +77,12 @@ public record CorrespondenceAltar(StructureRule rule, List<Lack> lacks, Witnesse
     List<Component> lines(DimensionConstants here) {
         List<Component> lines = new ArrayList<>();
         lines.add(here.rangeScale() == 1.0D
-                ? Component.translatable(KEY + "needs", rule.radius())
-                : Component.translatable(KEY + "needs_there", rule.radius(), ProgramMessageComponents.dimension(here.dimensionId())));
+                ? Component.translatable(ritual.key() + "needs", rule.radius())
+                : Component.translatable(ritual.key() + "needs_there", rule.radius(), ProgramMessageComponents.dimension(here.dimensionId())));
         lines.addAll(StructureReport.lines(rule, lacks));
         if (!witnesses.agree()) {
-            lines.add(Component.translatable(KEY + "witnesses", Component.translatable(tier.translationKey()),
-                    Witnesses.COUNT - witnesses.wrong().size(), Witnesses.COUNT));
+            lines.add(Component.translatable(ritual.key() + "witnesses", Component.translatable(tier.translationKey()),
+                    witnesses.cells().size() - witnesses.wrong().size(), witnesses.cells().size()));
         }
         return lines;
     }

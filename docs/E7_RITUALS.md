@@ -48,15 +48,73 @@ O círculo de giz (`docs/E5_CHALK_GLYPHS.md`) continua sendo a fórmula. O altar
 
 - O efeito é o do círculo: cada frase vira a mesma prova de sempre, com o alvo escolhido pelo altar (`ProgramExecutor.keep`). Uma dimensão que proíbe a magia também a proíbe no altar.
 - O estado do altar fica salvo na Âncora: aceso, minutos pagos, se espera pagamento e se apagou sozinho.
-- Classes: `KeptCircle` (escala e duração), `Witnesses` (os quatro pedestais), `CorrespondenceAltar` (o que está em volta) e `CorrespondenceRitual` (o que a Âncora lembra e faz a cada segundo).
+- Classes: `KeptCircle` (escala e duração), `Witnesses` (os pedestais), `RitualAltar` (o que está em volta) e `CorrespondenceRitual` (o que a Âncora lembra e faz a cada segundo). `Ritual` diz qual ritual o círculo pede.
 
 ### Onde se aprende
 
 - Manual: categoria Rituais, entrada Correspondência, com um exemplo que pode ser projetado no mundo.
 - Manuscrito: "Os quatro testemunhos", dos Compositores de correspondências, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 4. Ele conta a origem do altar. Não é preciso lê-lo para montar um.
 
+## Triangulação (E7.5)
+
+Três Âncoras em triângulo formam uma rede de viagem. A fórmula é a linha de giz que leva quem toca até onde olha: um traço com "Eu" em uma ponta e "Olhar" na outra. Sozinha ela alcança 8 blocos. Em um triângulo, ela leva de um canto ao outro.
+
+### A estação de cada canto
+
+- **No meio**, uma Âncora rúnica sem teorema e um círculo com essa linha e mais nada.
+- **Em volta**, uma estrutura (`docs/E6_STRUCTURES.md`) que meia-volta deixa igual, com peso 8 e dois Pedestais de testemunho, um de frente para o outro. A regra é `data/mathmod/mathmod/structures/triangulation.json`. A área segue a dimensão.
+- **Nos pedestais**, o mesmo catalisador nos dois. A linha é de Tier I, então qualquer catalisador serve. Ele não se desgasta.
+- Com menos de dois pedestais assim, a linha leva a 8 blocos, como sempre. Com os dois e algo faltando, a Âncora recusa sem gastar nada e diz o que falta.
+
+### O triângulo
+
+- **Marcar** o canto é tocar a Âncora com a estação pronta. Três cantos marcados fecham um triângulo quando cada lado cabe no alcance das linhas das duas pontas e **cada ângulo tem 30° ou mais**. Em um triângulo fino, um erro pequeno de ângulo vira um erro grande de distância, e por isso agrimensores também o evitam.
+- **Alcance:** cada bloco que a linha diz vale 8 no mundo, vezes o `range_scale` da dimensão, até 256.
+
+| Pontos no Olhar | A linha diz | Lado na Superfície | Preço |
+|---|---|---|---|
+| nenhum, ou 4 | 8 blocos | 64 blocos | 3 pontos |
+| 1 | 2 blocos | 16 blocos | 3 pontos |
+| 6 | 12 blocos | 96 blocos | 4 pontos |
+| 8 | 16 blocos | 128 blocos | 5 pontos |
+
+- Só contam as distâncias no mapa. A altura é livre.
+- Todos os cantos têm o mesmo catalisador. Outro catalisador faz outra rede, mesmo no mesmo lugar.
+- Um quarto canto que fecha outro triângulo com dois da rede a aumenta.
+- As Âncoras de um triângulo fechado **brilham**, e faíscas saem de cada uma na direção de até quatro outras. Agachar e tocar mostra o mapa da rede no ar e a distância de cada canto. Se o triângulo não fecha, a Âncora diz por quê: faltam cantos, um lado é longo demais ou um ângulo é pequeno demais.
+
+### A viagem
+
+- Tocar uma Âncora marcada leva ao canto **para onde o jogador olha**, o mais próximo da direção do olhar, até 45° dela. Um gatilho de giz faz o mesmo com quem pisa nele. Quem chega em cima de outro gatilho não volta na hora: precisa sair dele e pisar de novo.
+- O jogador chega ao mesmo lugar em volta da outra Âncora. Se ali não houver chão, espaço ou segurança, chega ao lugar livre mais próximo, até 4 blocos dela. Sem nenhum, a viagem é recusada.
+- O outro canto é conferido na hora: a Âncora, a linha, a estrutura e os testemunhos. Se algo caiu, ele sai da rede, e ninguém viaja nem paga.
+- **Pedaços carregados:** o plano pedia cantos já carregados. Com lados de 64 blocos ou mais, o destino quase nunca estaria. A viagem carrega o outro canto por um momento, como um portal, e nada fica carregado depois.
+
+### Preço
+
+- **Marcar** custa o mesmo que a linha, com a Pérola de Ender, uma vez só por Âncora.
+- **Cada viagem** custa só os pontos da linha, pagos no canto de onde se sai: ametista ou materiais da cor jogados perto, ou Resto de uma Cisterna.
+- Toda recusa é grátis. No modo criativo nada é cobrado.
+
+### O que desfaz
+
+- A estrutura ou os testemunhos mudam: o canto sai da rede, conferido a cada 5 segundos. Marcar de novo não custa nada.
+- O que a linha diz muda, ou a Âncora recebe um teorema: o canto se perde, e marcar volta a custar.
+- A Âncora é quebrada: o canto sai na hora.
+
+### Por dentro
+
+- Os cantos de cada dimensão ficam salvos em `TriangulationNet`, para uma Âncora conhecer as que não estão carregadas. A Âncora só guarda se já foi paga.
+- Classes: `SightLine` (o alcance), `Survey` (a geometria, sem o jogo), `TriangulationNet` (onde estão os cantos) e `TriangulationCorner` (marcar, viajar e o que a Âncora diz). `RitualAltar` e `Witnesses` são os mesmos do Altar de Correspondência.
+- Uma dimensão que proíbe a magia da linha também proíbe marcar e viajar.
+
+### Onde se aprende
+
+- Manual: categoria Rituais, entrada Triangulação, com um exemplo que pode ser projetado no mundo.
+- Manuscrito: "Três lados do caminho", dos Medidores de horizonte, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Não é preciso lê-lo para montar uma rede.
+
 ## Verificação
 
-- Testes sem o jogo: `KeptCircleTest` e `WitnessesTest`.
-- GameTests: `RitualGameTests`. O altar é construído a partir da página do manual.
+- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest` e `SurveyTest`.
+- GameTests: `RitualGameTests` e `TriangulationGameTests`. O altar e as estações são construídos a partir das páginas do manual.
 - Capturas no jogo: grupo `rituals` de `docs/UI_PREVIEWS.md`.

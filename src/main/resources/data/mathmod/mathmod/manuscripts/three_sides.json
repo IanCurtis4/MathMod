@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:horizon_measurers",
+  "title_key": "manuscript.mathmod.three_sides.title",
+  "page_keys": ["manuscript.mathmod.three_sides.page.1"],
+  "icon": "minecraft:ender_pearl",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:lore/three_sides"
+}

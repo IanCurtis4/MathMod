@@ -128,7 +128,7 @@ Ordem sugerida, do mais simples ao mais complexo:
 - [ ] **E7.2** **Arquivo do Resto** (Keepers): Parcimônia e Conservação viram propriedade de um raio, não poção pessoal.
 - [ ] **E7.3** **Coro Harmônico** (Harmonic Correspondence): blocos de nota em razões harmônicas; amplia magias de seno/cosseno.
 - [ ] **E7.4** **Gnômon de Eratóstenes** (Horizon Measurers): sombra medida em dois horários; epifania de ângulo; Blink de longo alcance. Usa o Gnômon da E4.5.
-- [ ] **E7.5** **Triangulação** (Horizon + Boundary): três Âncoras em triângulo; rede de Blink entre elas, mesma dimensão, chunks carregados. O alcance segue `range_scale` (rede maior no Nether, menor no End).
+- [x] **E7.5** **Triangulação** (Horizon + Boundary): três Âncoras em triângulo; rede de Blink entre elas, mesma dimensão. A viagem carrega o destino por um momento, como um portal, porque a essa distância ele quase nunca estaria carregado. O alcance segue `range_scale` (rede maior no Nether, menor no End). Detalhes em `docs/E7_RITUALS.md`.
 - [ ] **E7.6** **Torno de Cavalieri** (Boundary Builders): construtos e regiões maiores; depois do P14, *Euclidean Bore*.
 - Cada ritual: estrutura (E6), Livro-Razão, falha sem custo antes do efeito, página Patchouli, manuscrito de descoberta, GameTest.
 
