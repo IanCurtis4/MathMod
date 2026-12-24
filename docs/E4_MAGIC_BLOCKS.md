@@ -132,7 +132,8 @@ Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um da
   "schema_version": 1,
   "gnomon_units_per_hour": { "weakest": 2.5, "strongest": 10.0 },
   "cistern_capacity": 64,
-  "anchor_price_per_amethyst": 4
+  "anchor_price_per_amethyst": 4,
+  "network_items_per_unit": 512
 }
 ```
 
@@ -142,6 +143,7 @@ Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um da
 | `gnomon_units_per_hour` | por chunk e por hora, de 0 a 60: `weakest` sem ressonância, `strongest` com força 15. As forças entre as duas são proporcionais, em passos de 0,1. `weakest` não pode passar de `strongest`. |
 | `cistern_capacity` | inteiro de 1 a 1024 |
 | `anchor_price_per_amethyst` | inteiro de 1 até a capacidade da Cisterna, já que uma só paga tudo |
+| `network_items_per_unit` | itens que 1 Resto leva na rede (`docs/E9_NETWORK.md`), inteiro de 1 a 1000000. Uma Folha gasta o dobro. |
 
 - **Campo que falta:** usa o valor do exemplo acima.
 - **Campo desconhecido ou valor inválido:** o arquivo inteiro é recusado, com erro no log que diz o pack e o motivo. Valem os últimos números aceitos desde que o servidor abriu, ou os do exemplo.

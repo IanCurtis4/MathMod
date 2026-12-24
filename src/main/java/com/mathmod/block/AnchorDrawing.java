@@ -9,6 +9,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.program.ProgramMessageComponents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -155,8 +156,8 @@ public final class AnchorDrawing {
                     if (!list.getSiblings().isEmpty()) {
                         list.append(", ");
                     }
-                    Component name = mark.dots() == 0 ? Component.translatable(mark.sign().translationKey())
-                            : Component.translatable(KEY + ".dots", Component.translatable(mark.sign().translationKey()), mark.dots(), Mark.MOST_DOTS);
+                    Component name = mark.dots() == 0 ? NetworkWords.matter(mark)
+                            : Component.translatable(KEY + ".dots", NetworkWords.matter(mark), mark.dots(), Mark.MOST_DOTS);
                     list.append(mark.spot().same(Spot.CENTER) ? Component.translatable(KEY + ".in_the_middle", name) : name);
                 });
         return Component.translatable(KEY + ".marks", list);

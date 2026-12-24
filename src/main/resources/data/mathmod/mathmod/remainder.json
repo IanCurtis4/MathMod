@@ -2,5 +2,6 @@
   "schema_version": 1,
   "gnomon_units_per_hour": { "weakest": 2.5, "strongest": 10.0 },
   "cistern_capacity": 64,
-  "anchor_price_per_amethyst": 4
+  "anchor_price_per_amethyst": 4,
+  "network_items_per_unit": 512
 }

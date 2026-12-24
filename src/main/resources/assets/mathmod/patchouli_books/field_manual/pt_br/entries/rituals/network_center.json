@@ -1,0 +1,111 @@
+{
+  "name": "Centro da rede",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:ritual_sheet",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um altar pode guardar e levar itens. O $(thing)Centro da rede$() liga os inventários de uma área, e quem diz o que vai para onde é o giz.$(br2)Monte o $(l:rituals/correspondence_altar)Altar de Correspondência$(/l), com um catalisador de qualquer Tier. Desenhe na Âncora um quadrado que diz $(thing)Tudo$() e, no canto seguinte, $(thing)Rede$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Acender",
+      "text": "Use a Âncora com a mão vazia para acender, e de novo para apagar. Acender é grátis.$(br2)Agachado, use a Âncora para ver a área, os inventários e as frases.$(br2)Cada bloco do círculo de fora vale $(l)4$() no mundo, até 64. Sem círculo, a área é de 32 blocos."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Um exemplo",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "T": "mathmod:witness_pedestal",
+          "C": "minecraft:chiseled_deepslate",
+          "W": "minecraft:deepslate_brick_wall",
+          "A": "minecraft:amethyst_block",
+          "B": "minecraft:deepslate_bricks",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "A       A",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "A       A"
+          ],
+          [
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W"
+          ],
+          [
+            "WS     SW",
+            "S       S",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "S       S",
+            "WS     SW"
+          ],
+          [
+            "CBS   SBC",
+            "BT     TB",
+            "S       S",
+            "         ",
+            "    0    ",
+            "         ",
+            "S       S",
+            "BT     TB",
+            "CBS   SBC"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "É a mesma construção da Correspondência."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O depósito",
+      "text": "A rede guarda os itens nos inventários que encostam na Âncora do Centro. O melhor lugar é embaixo dela, porque o que fica em volta conta na simetria.$(br2)Para usar outro baú da área, cole nele uma $(l:rituals/network_center#sheet)Folha$(/l) com a cópia do desenho do Centro. Cabem 128 inventários."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As frases",
+      "text": "Desenhe em outra Âncora. O canto de dois anéis diz o quê.$(li)Linha: leva sem parar, até 64 por segundo.$(li)Triângulo: leva a quantidade do terceiro canto a cada segundo.$(li)Quadrado: mantém aqui a quantidade do terceiro canto, sem tirar o que sobra. Os pontos do quarto são os segundos de espera.$(br2)$(thing)Aqui$() traz, e $(thing)Rede$() leva."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os símbolos",
+      "text": "Para desenhar um item, segure o giz em uma mão e o item na outra. A paleta mostra o item e os grupos dele, como todos os minérios brutos.$(br2)$(thing)Tudo$() serve para qualquer item.$(br2)Em uma Âncora, Aqui é todo bloco que encosta nela. Cada ponto de uma quantidade é um oitavo de pilha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Folha ritual",
+      "text": "Use a Folha em uma Âncora para copiar a frase dela. Depois, use em um bloco para colar nessa face. O $(thing)Aqui$() da Folha é só essa face.$(br2)Isso importa em uma fornalha: o minério entra por cima, o carvão pelo lado, e o que ficou pronto sai por baixo.$(br2)Use a Folha colada com a mão vazia para ler como ela vai.",
+      "anchor": "sheet"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "$(li)Desenhos no chão: 1 Resto leva $(l)512$() itens.$(li)Folhas: 1 Resto leva $(l)256$().$(br2)O Resto sai de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos do Centro. Sem Resto, tudo espera, e nada se perde.$(br2)O que já foi pago fica guardado quando o Centro apaga."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma fornalha sozinha",
+      "text": "Com um baú embaixo do Centro, cole três Folhas em uma fornalha:$(li)Em cima: linha de minério bruto para Aqui.$(li)De um lado: quadrado de carvão, Aqui, 1 ponto.$(li)Embaixo: linha de Tudo para Rede.$(br2)O minério que entrar no baú volta como barra."
+    }
+  ]
+}

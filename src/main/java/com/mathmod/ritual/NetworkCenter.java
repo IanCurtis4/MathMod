@@ -1,0 +1,310 @@
+package com.mathmod.ritual;
+
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RemainderSettings;
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.errand.ErrandPost;
+import com.mathmod.errand.ErrandReport;
+import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.ItemPlace;
+import com.mathmod.errand.ItemStore;
+import com.mathmod.program.ProgramExecutionResult;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * What an Anchor remembers about the network that it is the center of. The altar is one of Correspondence, and its square
+ * says "anything, network". While it is lit, every drawing and every sheet about matter in its area does its errand once
+ * a beat, and pays with Remainder for what it carries.
+ */
+public final class NetworkCenter {
+    /** Ticks between two beats. The errands are spread over them. */
+    public static final int BEAT = CorrespondenceRitual.BEAT;
+    /** The most errands that one network runs. */
+    public static final int MOST_ERRANDS = 64;
+    /** The most inventories in one store. */
+    public static final int MOST_PLACES = 128;
+    /** Beats between two looks at the altar and at what stands in the area. */
+    private static final int LOOK_BEATS = 5;
+    /** What an item costs on a sheet, when on the floor it costs one. */
+    private static final int SHEET_WEIGHT = 2;
+    private static final String KEY = Ritual.NETWORK.key();
+    private static final String LIT_TAG = "lit";
+    private static final String FREE_TAG = "free";
+    private static final String CREDIT_TAG = "credit";
+    private static final String BROKEN_TAG = "broken";
+
+    private boolean lit;
+    /** Lit by a player in creative mode, who never pays. */
+    private boolean free;
+    /** Items that are paid for and not carried yet. They stay when the center goes out. */
+    private int credit;
+    /** True when it went out by itself, because something of the altar was taken. */
+    private boolean broken;
+
+    // Not saved.
+    private boolean look = true;
+    private long beats;
+    private ItemStore store = ItemStore.EMPTY;
+    private List<ErrandPost> posts = List.of();
+    private final Map<Said, ErrandReport> reports = new HashMap<>();
+
+    /** One errand of a drawing. */
+    private record Said(BlockPos pos, int index) {
+    }
+
+    public boolean lit() {
+        return lit;
+    }
+
+    /** Items that are paid for and not carried yet. */
+    public int credit() {
+        return credit;
+    }
+
+    /** True for a drawing that makes its Anchor the center of a network. */
+    public static boolean says(NetworkReading reading) {
+        return reading.errands().stream().anyMatch(Errand::stores);
+    }
+
+    /** Blocks from the center to the end of its area. */
+    public static double reach(ServerLevel level, NetworkReading reading) {
+        return KeptCircle.reach(reading.until(), DimensionConstantsServices.forLevel(level).rangeScale());
+    }
+
+    /** Lights the center, or puts it out. A refusal costs nothing, and neither does the light. */
+    public ProgramExecutionResult touch(ServerLevel level, BlockPos anchor, NetworkReading reading, @Nullable RitualAltar altar, @Nullable ServerPlayer toucher) {
+        if (lit) {
+            goOut(level, anchor, false);
+            return ProgramExecutionResult.success(KEY + "put_out");
+        }
+        if (altar == null) {
+            return ProgramExecutionResult.failure(KEY + "no_altar");
+        }
+        if (!altar.complete()) {
+            return ProgramExecutionResult.failure(KEY + "incomplete");
+        }
+        lit = true;
+        free = toucher != null && toucher.getAbilities().instabuild;
+        broken = false;
+        look = true;
+        level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        NetworkCenters.keep(level, anchor, this, reach(level, reading));
+        NetworkCenters.lookAgain(level);
+        if (toucher != null) {
+            CorrespondenceRitual.ring(toucher, anchor, reach(level, reading));
+        }
+        return ProgramExecutionResult.success(KEY + "lit");
+    }
+
+    private void goOut(ServerLevel level, BlockPos anchor, boolean byItself) {
+        lit = false;
+        free = false;
+        broken = byItself;
+        store = ItemStore.EMPTY;
+        posts = List.of();
+        reports.clear();
+        NetworkCenters.drop(level, anchor);
+        NetworkCenters.lookAgain(level);
+        level.playSound(null, anchor, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);
+    }
+
+    /** The Anchor says something else now. */
+    public void forget(ServerLevel level, BlockPos anchor) {
+        if (lit) {
+            goOut(level, anchor, true);
+        }
+    }
+
+    /** Something in the area changed, so the next beat looks at all of it. */
+    void lookAgain() {
+        look = true;
+    }
+
+    /** A whole beat at once. */
+    public boolean beat(ServerLevel level, BlockPos anchor, NetworkReading reading) {
+        boolean changed = false;
+        for (int tick = 0; tick < BEAT && lit; tick++) {
+            changed |= tick(level, anchor, reading, tick);
+        }
+        return changed;
+    }
+
+    /**
+     * One tick of a beat, which does its share of the errands.
+     *
+     * @param tick from 0 to the last one of a beat
+     * @return true when something changed that has to be saved
+     */
+    public boolean tick(ServerLevel level, BlockPos anchor, NetworkReading reading, int tick) {
+        if (!lit) {
+            return false;
+        }
+        if (tick == 0) {
+            beats++;
+            NetworkCenters.keep(level, anchor, this, reach(level, reading));
+            if (look || beats % LOOK_BEATS == 0) {
+                look = false;
+                if (!stands(level, anchor)) {
+                    goOut(level, anchor, true);
+                    return true;
+                }
+                survey(level, anchor, reach(level, reading));
+            }
+        }
+        int before = credit;
+        for (int i = tick; i < posts.size(); i += BEAT) {
+            ErrandPost post = posts.get(i);
+            if (beats % ErrandPost.period(post.errand()) == 0) {
+                run(level, anchor, post);
+            }
+        }
+        return credit != before;
+    }
+
+    private void run(ServerLevel level, BlockPos anchor, ErrandPost post) {
+        if (!level.isLoaded(post.pos()) || !RitualAltar.loaded(level, anchor)) {
+            return;
+        }
+        ErrandReport report = post.run(level, store, items -> afford(level, anchor, items, post.weight()),
+                stack -> Block.popResource(level, post.pos(), stack));
+        if (!free && report.state() == State.CARRIED) {
+            credit = Math.max(0, credit - report.number() * post.weight());
+        }
+        reports.put(new Said(post.pos(), post.index()), report);
+        if (report.state() == State.CARRIED) {
+            level.sendParticles(ParticleTypes.ENCHANT, post.pos().getX() + 0.5D, post.pos().getY() + 0.7D, post.pos().getZ() + 0.5D,
+                    3, 0.2D, 0.2D, 0.2D, 0.0D);
+        } else if (report.state() == State.UNPAID) {
+            level.sendParticles(ParticleTypes.SMOKE, anchor.getX() + 0.5D, anchor.getY() + 1.05D, anchor.getZ() + 0.5D,
+                    2, 0.15D, 0.02D, 0.15D, 0.0D);
+        }
+    }
+
+    /** How many of so many items can be carried now. Buys more when the credit is too small, one Remainder at a time. */
+    private int afford(ServerLevel level, BlockPos anchor, int items, int weight) {
+        if (free) {
+            return items;
+        }
+        while (credit < items * weight) {
+            Optional<RemainderCisternBlockEntity> cistern = RemainderCisternBlockEntity.nearest(level, anchor, null, near -> near.amount() > 0);
+            if (cistern.isEmpty() || !cistern.get().take(1)) {
+                break;
+            }
+            credit += RemainderSettings.current().itemsPerUnit();
+        }
+        return Math.min(items, credit / weight);
+    }
+
+    private static boolean stands(ServerLevel level, BlockPos anchor) {
+        return !RitualAltar.loaded(level, anchor) || RitualAltar.network(level, anchor).filter(RitualAltar::complete).isPresent();
+    }
+
+    /** Finds the store and the errands of the area, in loaded chunks only. */
+    private void survey(ServerLevel level, BlockPos anchor, double reach) {
+        List<ItemPlace> places = new ArrayList<>(ItemPlace.around(anchor));
+        List<ErrandPost> found = new ArrayList<>();
+        int blocks = Mth.ceil(reach);
+        for (int x = SectionPos.blockToSectionCoord(anchor.getX() - blocks); x <= SectionPos.blockToSectionCoord(anchor.getX() + blocks); x++) {
+            for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - blocks); z <= SectionPos.blockToSectionCoord(anchor.getZ() + blocks); z++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
+                if (chunk == null) {
+                    continue;
+                }
+                for (BlockEntity entity : chunk.getBlockEntities().values()) {
+                    BlockPos pos = entity.getBlockPos();
+                    if (pos.equals(anchor) || NetworkCenters.of(level, pos).filter(center -> center == this).isEmpty()) {
+                        continue;
+                    }
+                    if (entity instanceof RitualSheetBlockEntity sheet && sheet.errand().isPresent()) {
+                        if (sheet.errand().get().stores()) {
+                            places.add(sheet.place());
+                        } else {
+                            found.add(new ErrandPost(pos, 0, sheet.errand().get(), List.of(sheet.place()), SHEET_WEIGHT));
+                        }
+                    } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !says(other.network())) {
+                        List<Errand> errands = other.network().errands();
+                        for (int i = 0; i < errands.size(); i++) {
+                            found.add(new ErrandPost(pos, i, errands.get(i), ItemPlace.around(pos), 1));
+                        }
+                    }
+                }
+            }
+        }
+        // The same ones stay in a network that is too large, whatever order the chunks have.
+        found.sort(Comparator.comparingDouble((ErrandPost post) -> post.pos().distSqr(anchor)).thenComparing(ErrandPost::pos).thenComparingInt(ErrandPost::index));
+        places.sort(Comparator.comparingDouble((ItemPlace place) -> place.pos().distSqr(anchor)).thenComparing(ItemPlace::pos));
+        store = ItemStore.of(level, places.stream()
+                .filter(place -> level.isLoaded(place.pos()) && !place.open(level).isEmpty()).limit(MOST_PLACES).toList());
+        posts = List.copyOf(found.subList(0, Math.min(found.size(), MOST_ERRANDS)));
+        reports.keySet().removeIf(said -> found.stream().noneMatch(post -> post.pos().equals(said.pos) && post.index() == said.index));
+        found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(new Said(post.pos(), post.index()), ErrandReport.of(State.CROWDED)));
+    }
+
+    public ErrandReport report(BlockPos pos, int index) {
+        return reports.getOrDefault(new Said(pos, index), ErrandReport.of(State.WAITS));
+    }
+
+    /** What the center is doing, for a player who inspects it. */
+    public List<Component> describe(ServerPlayer player, BlockPos anchor, NetworkReading reading, Optional<RitualAltar> altar) {
+        List<Component> lines = new ArrayList<>();
+        long reach = Math.round(reach(player.serverLevel(), reading));
+        if (lit) {
+            CorrespondenceRitual.ring(player, anchor, reach);
+            lines.add(Component.translatable(KEY + "burns", reach));
+            lines.add(Component.translatable(KEY + "holds", store.places().size(), posts.size()));
+            lines.add(free ? Component.translatable(KEY + "free")
+                    : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
+            return lines;
+        }
+        if (broken) {
+            lines.add(Component.translatable(KEY + "broken"));
+        }
+        if (altar.filter(RitualAltar::complete).isPresent()) {
+            CorrespondenceRitual.ring(player, anchor, reach);
+            lines.add(Component.translatable(KEY + "ready", reach));
+        } else {
+            lines.add(Component.translatable(KEY + (altar.isPresent() ? "not_ready" : "no_altar")));
+        }
+        return lines;
+    }
+
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean(LIT_TAG, lit);
+        tag.putBoolean(FREE_TAG, free);
+        tag.putInt(CREDIT_TAG, credit);
+        tag.putBoolean(BROKEN_TAG, broken);
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        lit = tag.getBoolean(LIT_TAG);
+        free = tag.getBoolean(FREE_TAG);
+        credit = Math.max(0, tag.getInt(CREDIT_TAG));
+        broken = tag.getBoolean(BROKEN_TAG);
+    }
+}

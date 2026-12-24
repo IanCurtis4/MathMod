@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,8 +92,12 @@ public final class AnchorCircle {
 
     /** Shows the player the spot that keeps the circle from being read. */
     public static void pointAt(ServerPlayer player, BlockPos anchor, CircleReading circle) {
-        if (circle.trouble() != null) {
-            Spot spot = circle.trouble().spot();
+        pointAt(player, anchor, circle.trouble() == null ? null : circle.trouble().spot());
+    }
+
+    /** @param spot the place to show, or {@code null} for none */
+    public static void pointAt(ServerPlayer player, BlockPos anchor, @Nullable Spot spot) {
+        if (spot != null) {
             player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
                     anchor.getX() + spot.x() + 0.5D, anchor.getY() + (spot.same(Spot.CENTER) ? 1.4D : 0.6D), anchor.getZ() + spot.z() + 0.5D,
                     16, 0.05D, 0.3D, 0.05D, 0.0D);

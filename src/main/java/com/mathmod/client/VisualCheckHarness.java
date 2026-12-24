@@ -3,6 +3,8 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RitualSheetBlock;
+import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
@@ -261,6 +263,9 @@ public final class VisualCheckHarness {
             choir(minecraft);
             gnomon(minecraft);
             lathe(minecraft);
+        }
+        if (wanted("network")) {
+            network(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -555,7 +560,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1372,6 +1378,109 @@ public final class VisualCheckHarness {
         server(minecraft, player -> player.removeAllEffects());
     }
 
+    /** A network: its center without witnesses and lit, a furnace with three sheets, a drawing on the floor, and the palette with an item. */
+    private static void network(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos furnace = STAGE.offset(9, 1, 6);
+        BlockPos floor = STAGE.offset(-11, 0, 8);
+        Mark here = new Mark(Spot.CENTER, Sign.HERE, 0);
+        Mark there = new Mark(Spot.CENTER, Sign.NETWORK, 0);
+        Mark all = new Mark(Spot.CENTER, Sign.ANYTHING, 0);
+        Mark ore = new Mark(Spot.CENTER, Sign.MATTER, 0, "#c:raw_materials");
+        ChalkDrawing store = signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, all, there, null, null);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, anchor);
+            drawn(level, anchor, store);
+            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(12);
+            fill(level, anchor.below(), Items.RAW_IRON, 40, Items.COAL, 30);
+            drawn(level, floor, signed(polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D), 2.5D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:raw_iron"), here, new Mark(Spot.CENTER, Sign.AMOUNT, 2)));
+            level.setBlockAndUpdate(floor.above(), Blocks.CHEST.defaultBlockState());
+            level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            level.setBlockAndUpdate(furnace.east(), Blocks.BARREL.defaultBlockState());
+            sheet(level, furnace, Direction.UP, signed(ChalkDrawing.EMPTY.line(new Spot(0.0D, -2.0D), new Spot(0.0D, 2.0D), false).drawing(), 2.0D, 0.0D, ore, here));
+            sheet(level, furnace, Direction.WEST, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"), here, new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            sheet(level, furnace, Direction.DOWN, signed(ChalkDrawing.EMPTY.line(new Spot(0.0D, -2.0D), new Spot(0.0D, 2.0D), false).drawing(), 2.0D, 0.0D, all, there));
+            sheet(level, furnace.east(), Direction.NORTH, store);
+        });
+        for (int[] size : SIZES) {
+            network(minecraft, anchor, "untouched", size, VisualCheckHarness::use);
+            network(minecraft, anchor, "not-ready", size, VisualCheckHarness::inspect);
+        }
+        server(minecraft, player -> {
+            witnesses(player.serverLevel(), anchor, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).execute(player.serverLevel());
+        });
+        run(100, () -> { });
+        for (int[] size : SIZES) {
+            network(minecraft, anchor, "lit", size, VisualCheckHarness::inspect);
+            stand(minecraft, new Vec3(floor.getX() + 0.5D, 204.0D, floor.getZ() - 5.5D), 0.0F, 42.0F);
+            inspect(minecraft, floor);
+            shot("network-floor-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(furnace.getX() - 1.7D, 201.0D, furnace.getZ() - 1.7D), -45.0F, 24.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, furnace.west());
+        use(minecraft, furnace.above());
+        use(minecraft, furnace.below());
+        use(minecraft, furnace.east().north());
+        shot("network-sheets");
+        stand(minecraft, new Vec3(furnace.getX() - 1.7D, 200.0D, furnace.getZ() - 1.7D), -45.0F, -8.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("network-sheets-low");
+
+        Spot free = Spot.CENTER.at(2.5D, 0.0D);
+        server(minecraft, player -> {
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(floor)).setDrawing(polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RAW_IRON));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, floor, free.toward(Spot.CENTER, -0.5D), free, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, floor, free);
+            shot("network-palette-" + size[0]);
+            run(5, () -> hoverWidget(minecraft, "item.minecraft.raw_iron"));
+            shot("network-palette-tooltip-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            ItemStack copy = new ItemStack(ModItems.RITUAL_SHEET.get());
+            copy.applyComponents(player.serverLevel().getBlockEntity(furnace.west()).collectComponents());
+            player.getInventory().setItem(0, copy);
+            player.inventoryMenu.broadcastChanges();
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("network-sheet-tooltip");
+        close(minecraft);
+    }
+
+    private static void network(Minecraft minecraft, BlockPos anchor, String name, int[] size, BiConsumer<Minecraft, BlockPos> act) {
+        resize(minecraft, size);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 207.0D, anchor.getZ() - 9.5D), 0.0F, 36.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        act.accept(minecraft, anchor);
+        shot("network-" + name + "-" + size[0]);
+    }
+
+    private static void sheet(ServerLevel level, BlockPos carrier, Direction side, ChalkDrawing drawing) {
+        level.setBlockAndUpdate(carrier.relative(side), ModBlocks.RITUAL_SHEET.get().defaultBlockState().setValue(RitualSheetBlock.FACING, side));
+        ((RitualSheetBlockEntity) level.getBlockEntity(carrier.relative(side))).copy(drawing);
+        level.sendBlockUpdated(carrier.relative(side), level.getBlockState(carrier.relative(side)), level.getBlockState(carrier.relative(side)), Block.UPDATE_ALL);
+    }
+
     /** The Triangulation: a station without witnesses, ready, marked and alone, then the closed triangle, a trip and a corner that fell. */
     private static void stations(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
@@ -1983,7 +2092,7 @@ public final class VisualCheckHarness {
     private static ChalkDrawing signed(ChalkDrawing drawing, double radius, double degrees, Mark... marks) {
         for (int i = 0; i < marks.length; i++) {
             if (marks[i] != null) {
-                drawing = drawing.mark(new Mark(corner(marks.length, radius, degrees, i), marks[i].sign(), marks[i].dots())).drawing();
+                drawing = drawing.mark(new Mark(corner(marks.length, radius, degrees, i), marks[i].sign(), marks[i].dots(), marks[i].matter())).drawing();
             }
         }
         return drawing;

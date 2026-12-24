@@ -127,6 +127,14 @@ public enum Sign {
         return group == Group.MATTER || group == Group.SITE || this == FULL || this == WORKING || this == NOTE;
     }
 
+    /** False for the symbols of what networks cannot do yet. Drawings with them are read, but nobody is offered them. */
+    public boolean offered() {
+        return switch (this) {
+            case LIQUID, SPARK, REMAINDER, FULL, WORKING, NOTE -> false;
+            default -> true;
+        };
+    }
+
     /** States that only work on others. */
     public boolean harms() {
         return this == WITHERING || this == SOUL_BIND;

@@ -15,13 +15,16 @@ import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /** Asks the server to draw the symbol chosen for a spot. The server checks the spot, the floor, the chalk and the distance. */
-public record DrawSignPayload(BlockPos anchor, Spot spot, Sign sign, int dots) implements CustomPacketPayload {
+public record DrawSignPayload(BlockPos anchor, Spot spot, Sign sign, int dots, String matter) implements CustomPacketPayload {
+    /** Longer ids are refused. */
+    public static final int MAX_MATTER = 256;
     public static final Type<DrawSignPayload> TYPE = new Type<>(MathMod.id("draw_sign"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DrawSignPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, DrawSignPayload::anchor,
             LaidInstrument.SPOT, DrawSignPayload::spot,
             NeoForgeStreamCodecs.enumCodec(Sign.class), DrawSignPayload::sign,
             ByteBufCodecs.VAR_INT, DrawSignPayload::dots,
+            ByteBufCodecs.stringUtf8(MAX_MATTER), DrawSignPayload::matter,
             DrawSignPayload::new);
 
     @Override
@@ -30,6 +33,6 @@ public record DrawSignPayload(BlockPos anchor, Spot spot, Sign sign, int dots) i
     }
 
     public static void handle(DrawSignPayload payload, IPayloadContext context) {
-        ChalkItem.drawSign((ServerPlayer) context.player(), payload.anchor(), payload.spot(), payload.sign(), payload.dots());
+        ChalkItem.drawSign((ServerPlayer) context.player(), payload.anchor(), payload.spot(), payload.sign(), payload.dots(), payload.matter());
     }
 }

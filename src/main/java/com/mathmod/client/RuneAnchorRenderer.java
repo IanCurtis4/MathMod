@@ -7,6 +7,7 @@ import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.item.ChalkItem;
@@ -16,6 +17,7 @@ import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.registry.ModDataComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -24,6 +26,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -73,7 +76,10 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private record Preview(List<Stroke> strokes, List<DrawnPixels.Run> runs) {
     }
 
+    private final ItemRenderer items;
+
     RuneAnchorRenderer(BlockEntityRendererProvider.Context context) {
+        items = context.getItemRenderer();
     }
 
     @Override
@@ -107,6 +113,16 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         Floor floor = new Floor(level, anchor.getBlockPos(), pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
         shown.chalk().forEach(run -> floor.run(run, run.color().rgb()));
         shown.drawing().marks().forEach(floor::dots);
+        for (Mark mark : shown.drawing().marks()) {
+            if (mark.sign() == Sign.MATTER) {
+                // An item flat on the floor, with its top to the north.
+                pose.pushPose();
+                pose.translate(mark.spot().x(), Floor.above(mark) + SIGN_HEIGHT, mark.spot().z());
+                pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                MatterIcons.flat(items, mark, 0.75F, pose, buffers, level, floor.light(mark));
+                pose.popPose();
+            }
+        }
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
         }

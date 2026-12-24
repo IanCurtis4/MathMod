@@ -210,19 +210,19 @@ public final class InstrumentGameTests {
             helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).is(ModBlocks.CHALK_GLYPH.get()), "away from the spots chalk still draws lines");
             helper.assertTrue(player.getMainHandItem().getCount() == 9, "a line block takes one chalk");
 
-            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 3);
+            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 3, "");
             helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 3))) && player.getMainHandItem().getCount() == 8,
                     "a symbol takes one chalk: " + anchor.drawing().marks());
-            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 5);
+            ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 5, "");
             helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 5))) && player.getMainHandItem().getCount() == 8,
                     "other dots take none: " + anchor.drawing().marks());
-            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0);
+            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0, "");
             helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.UP, 0))) && player.getMainHandItem().getCount() == 7,
                     "another symbol takes the place of the first: " + anchor.drawing().marks());
-            ChalkItem.drawSign(player, center, new Spot(1.5D, 1.5D), Sign.UP, 0);
-            ChalkItem.drawSign(player, center, new Spot(Double.NaN, 0.0D), Sign.UP, 0);
+            ChalkItem.drawSign(player, center, new Spot(1.5D, 1.5D), Sign.UP, 0, "");
+            ChalkItem.drawSign(player, center, new Spot(Double.NaN, 0.0D), Sign.UP, 0, "");
             player.moveTo(center.getX() + 40.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
-            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0);
+            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0, "");
             player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
             helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 7,
                     "a symbol needs a spot, and a player near it: " + anchor.drawing().marks());
@@ -235,7 +235,7 @@ public final class InstrumentGameTests {
             helper.assertTrue(anchor.drawing().marks().isEmpty() && anchor.drawing().strokes().size() == 1,
                     "sneaking must erase the symbol before the stroke under it: " + anchor.drawing());
 
-            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0);
+            ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0, "");
             level.removeBlock(center.offset(1, -1, 5), false);
         });
         helper.runAfterDelay(35, () -> {
@@ -255,7 +255,7 @@ public final class InstrumentGameTests {
         anchor.clearProgram();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 10));
 
-        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0);
+        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0, "");
         helper.assertTrue(anchor.drawing().isEmpty(), "a symbol in the middle needs a drawing around it");
         use(player, center, touch);
         helper.assertTrue(anchor.hasProgram(), "without a drawing, chalk must inscribe the Anchor at once");
@@ -264,7 +264,7 @@ public final class InstrumentGameTests {
         use(player, center, touch);
         helper.assertTrue(!anchor.hasProgram(), "with a drawing, chalk on the Anchor must ask first");
         ChalkItem.inscribe(player, center);
-        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0);
+        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0, "");
         helper.assertTrue(anchor.hasProgram() && anchor.drawing().marks().size() == 1, "the Anchor must take both the theorem and the symbol");
 
         use(player, center, rub);
@@ -358,7 +358,7 @@ public final class InstrumentGameTests {
             use(player, center, new Press(dyed, false, new Spot(2.0D, 2.0D)));
             helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).isAir() && player.getMainHandItem().getCount() == 2,
                     "dyed chalk must not draw lines by hand");
-            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0);
+            ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0, "");
             helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 1, "it must put symbols");
             useInTheAir(player, dyed);
             helper.assertTrue(player.getMainHandItem().getComponents().equals(new ItemStack(dyed).getComponents()), "it must hold no theorem");

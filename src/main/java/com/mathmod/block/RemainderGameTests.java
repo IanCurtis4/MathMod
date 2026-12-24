@@ -169,7 +169,7 @@ public final class RemainderGameTests {
             RemainderCisternBlockEntity cistern = cistern(level, base.east(3));
             RuneAnchorBlockEntity anchor = anchor(level, base.above(2));
             cistern.add(30);
-            RemainderSettings.publish(new RemainderSettings(60.0D, 60.0D, 20, 7));
+            RemainderSettings.publish(new RemainderSettings(60.0D, 60.0D, 20, 7, 512));
             helper.assertTrue(cistern.amount() == 30 && cistern.room() == 0 && cistern.signal() == 15,
                     "a smaller capacity must close the Cistern without taking what it holds");
             var saved = cistern.saveWithoutMetadata(level.registryAccess());

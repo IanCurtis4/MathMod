@@ -6,6 +6,7 @@ import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramMessageComponents;
@@ -57,6 +58,11 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
         return read(level, anchor, circle, 0);
     }
 
+    /** The altar for the center of a network. Any catalyst serves, because only the errands are paid. */
+    public static Optional<RitualAltar> network(ServerLevel level, BlockPos anchor) {
+        return read(level, anchor, CircleReading.of(ChalkDrawing.EMPTY), Ritual.NETWORK, 0);
+    }
+
     /** @param roof the layer where the solid of a Lathe already covers the structure, or 0 */
     public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, int roof) {
         return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual, roof));
@@ -69,7 +75,7 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
             // Only a circle with symbols is a proof.
             RuneTier tier = circle.found() ? ProgramTiers.requiredTier(CircleProgram.of(circle)) : RuneTier.FUNDAMENTAL;
             Optional<? extends Testimony> testimony = switch (ritual) {
-                case CORRESPONDENCE, TRIANGULATION -> Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
+                case CORRESPONDENCE, NETWORK, TRIANGULATION -> Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
                 case CHOIR -> Voices.best(noteBlocks(level, anchor, built));
                 case GNOMON -> Needle.best(gnomons(level, anchor, built));
                 case LATHE -> Blade.best(stonecutters(level, anchor, built));

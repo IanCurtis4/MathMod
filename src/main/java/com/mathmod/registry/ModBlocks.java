@@ -5,6 +5,7 @@ import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.RemainderCisternBlock;
+import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.WitnessPedestalBlock;
 import com.mathmod.block.WitnessPressBlock;
@@ -80,6 +81,18 @@ public final class ModBlocks {
                     .sound(SoundType.CALCITE)
                     .pushReaction(PushReaction.DESTROY)
                     .noLootTable())
+    );
+
+    /** Stuck on the side of another block. */
+    public static final DeferredBlock<RitualSheetBlock> RITUAL_SHEET = BLOCKS.register(
+            "ritual_sheet",
+            () -> new RitualSheetBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .noCollission()
+                    .strength(0.2F)
+                    .sound(SoundType.CHERRY_LEAVES)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.DESTROY))
     );
 
     private ModBlocks() {

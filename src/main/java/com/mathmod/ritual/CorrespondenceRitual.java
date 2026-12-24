@@ -315,7 +315,10 @@ public final class CorrespondenceRitual {
 
     /** Shows one player where the area ends. */
     private static void ring(ServerPlayer player, BlockPos anchor, KeptCircle circle) {
-        double reach = circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale());
+        ring(player, anchor, circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale()));
+    }
+
+    static void ring(ServerPlayer player, BlockPos anchor, double reach) {
         for (int point = 0; point < RING_POINTS; point++) {
             float turn = Mth.TWO_PI * point / RING_POINTS;
             player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,

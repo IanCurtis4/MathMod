@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
@@ -12,6 +13,8 @@ import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
+import com.mathmod.ritual.NetworkCenter;
+import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
@@ -114,6 +117,8 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (level instanceof ServerLevel serverLevel && !state.is(newState.getBlock())) {
             TriangulationNet.of(serverLevel).remove(pos);
+            NetworkCenters.drop(serverLevel, pos);
+            NetworkCenters.changed(serverLevel, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
@@ -179,6 +184,8 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     ));
                     if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
                         AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
+                    } else if (!anchor.hasProgram() && anchor.network().speaks()) {
+                        AnchorCircle.pointAt(serverPlayer, pos, NetworkWords.trouble(anchor.network()));
                     } else if (!anchor.hasProgram()) {
                         AnchorCircle.pointAt(serverPlayer, pos, anchor.circle());
                     }
@@ -190,6 +197,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
 
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (!anchor.hasProgram() && anchor.network().speaks()) {
+            displayNetwork(player, anchor);
+            return;
+        }
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
         List<Component> turned = anchor.lathe().describe(player, anchor);
         List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), () -> anchor.price(player.serverLevel()))
@@ -220,6 +231,16 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 "block.mathmod.rune_anchor.trigger_refused", ProgramMessageComponents.executionResult(result))));
         if (anchor.hasProgram()) {
             anchor.environmentalReport().ifPresent(report -> addEnvironmentalReport(lines, report));
+        }
+        lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
+    }
+
+    private static void displayNetwork(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        BlockPos pos = anchor.getBlockPos();
+        List<Component> lines = new ArrayList<>(NetworkWords.describe(player.serverLevel(), pos, anchor.network()));
+        AnchorCircle.pointAt(player, pos, NetworkWords.trouble(anchor.network()));
+        if (NetworkCenter.says(anchor.network())) {
+            lines.addAll(anchor.center().describe(player, pos, anchor.network(), anchor.altar(player.serverLevel())));
         }
         lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
     }

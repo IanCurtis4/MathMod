@@ -1,0 +1,465 @@
+package com.mathmod.ritual;
+
+import com.google.gson.JsonObject;
+import com.mathmod.MathMod;
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RitualSheetBlock;
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SheetDrawing;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.errand.Carrier;
+import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.item.RitualSheetItem;
+import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
+import com.mathmod.structure.StructureGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/** Networks around a real Anchor: what lights the center, what the drawings and the sheets carry, and what it costs. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class NetworkGameTests {
+    private static final String KEY = Ritual.NETWORK.key();
+    private static final String PAGE = "rituals/network_center";
+    /** With this one, a center reaches six blocks. */
+    private static final double OUTER = 1.5D;
+    private static final int HEIGHT = 200;
+    private static final int FAR = 160;
+    /** Beats between two looks at the altar. */
+    private static final int LOOK = 5;
+
+    private NetworkGameTests() {
+    }
+
+    /** One item takes 200 ticks to smelt. Nobody touches anything after the center is lit. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aFurnaceFeedsItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = place(helper, 1);
+        BlockPos furnace = center.offset(5, 0, 0);
+        BlockPos barrel = center.below();
+        BlockPos cistern = barrel.below();
+        hold(level, center, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(center), "the chunk is still loading"))
+                .thenExecute(() -> {
+                    RuneAnchorBlockEntity anchor = network(level, center);
+                    level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+                    put(level, barrel, Items.RAW_IRON, 3);
+                    put(level, barrel, Items.COAL, 16);
+                    put(level, barrel, Items.SAND, 5);
+                    level.setBlockAndUpdate(cistern, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+                    ((RemainderCisternBlockEntity) level.getBlockEntity(cistern)).add(1);
+                    level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+                    level.setBlockAndUpdate(furnace.below(), Blocks.AIR.defaultBlockState());
+                    sheet(level, furnace, Direction.UP, line(matter("#c:raw_materials"), new Mark(Spot.CENTER, Sign.HERE, 0)));
+                    sheet(level, furnace, Direction.EAST, figure(4, matter("minecraft:coal"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+                    sheet(level, furnace, Direction.DOWN, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+                    ProgramExecutionResult lit = anchor.execute(level);
+                    helper.assertTrue(lit.success() && anchor.center().lit(), "the center must light: " + lit);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(count(level, barrel, Items.IRON_INGOT) == 1, "no ingot in the store yet"))
+                .thenExecute(() -> {
+                    helper.assertTrue(count(level, furnace, Items.RAW_IRON) == 2 && count(level, barrel, Items.RAW_IRON) == 0, "all the ore went into the furnace");
+                    helper.assertTrue(count(level, furnace, Items.COAL) == 8 && count(level, barrel, Items.COAL) == 7,
+                            "eight of coal stay in it, and one burns: " + count(level, furnace, Items.COAL));
+                    helper.assertTrue(count(level, furnace, Items.SAND) == 0 && count(level, barrel, Items.SAND) == 5, "nobody asked for the sand");
+                    RemainderCisternBlockEntity remainder = (RemainderCisternBlockEntity) level.getBlockEntity(cistern);
+                    int credit = ((RuneAnchorBlockEntity) level.getBlockEntity(center)).center().credit();
+                    helper.assertTrue(remainder.amount() == 0 && credit == 512 - 2 * (3 + 9 + 1), "13 items on sheets cost 26 of 512: " + credit);
+                    clean(level, center);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theCenterNeedsItsAltar(GameTestHelper helper) {
+        far(helper, 2, center -> {
+            ServerLevel level = helper.getLevel();
+            helper.assertTrue(manual("pt_br").equals(manual("en_us")), "the manual must show the same altar in both languages");
+            RuneAnchorBlockEntity anchor = network(level, center);
+            RitualGameTests.hold(level, center, Items.AIR);
+            helper.assertTrue(anchor.execute(level).messageKey().equals(KEY + "incomplete") && !anchor.center().lit(), "without witnesses it stays dark");
+            RitualGameTests.hold(level, center, Items.QUARTZ);
+            helper.assertTrue(anchor.execute(level).messageKey().equals(KEY + "lit") && RitualGameTests.shines(level, center), "now it is lit");
+            helper.assertTrue(anchor.trigger(level, null) && anchor.center().lit(), "a step on a trigger leaves it lit");
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).center().lit(), "and so does loading the world again");
+            helper.assertTrue(anchor.execute(level).messageKey().equals(KEY + "put_out") && !RitualGameTests.shines(level, center), "a touch puts it out");
+
+            anchor.execute(level);
+            level.setBlockAndUpdate(center.offset(4, 3, 4), Blocks.AIR.defaultBlockState());
+            beats(level, anchor, LOOK);
+            helper.assertTrue(!anchor.center().lit(), "a missing block puts it out");
+            level.setBlockAndUpdate(center.offset(4, 3, 4), Blocks.AMETHYST_BLOCK.defaultBlockState());
+            helper.assertTrue(anchor.execute(level).success(), "it lights again once it is whole");
+            anchor.setProgram(AnchorProgramPreset.ANCHOR_PULSE);
+            helper.assertTrue(!anchor.center().lit(), "a theorem takes the place of the drawing");
+        });
+    }
+
+    /** The floor costs one for each item and a sheet two. What is paid for stays. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void whatIsCarriedIsPaid(GameTestHelper helper) {
+        far(helper, 3, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos store = center.below();
+            BlockPos chest = center.offset(5, 1, 0);
+            level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(store.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(store.below());
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            for (int i = 0; i < 9; i++) {
+                put(level, chest, Items.COBBLESTONE, 64);
+            }
+            RuneAnchorBlockEntity floor = floor(level, chest.below(), figure(3, sign(Sign.ANYTHING), sign(Sign.NETWORK), new Mark(Spot.CENTER, Sign.AMOUNT, 4)));
+            helper.assertTrue(state(floor) == State.ASLEEP, "no center, no work: " + state(floor));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(floor) == State.UNPAID && count(level, store, Items.COBBLESTONE) == 0, "nothing moves without Remainder: " + state(floor));
+            cistern.add(2);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, store, Items.COBBLESTONE) == 32 && cistern.amount() == 1 && anchor.center().credit() == 480,
+                    "32 a beat, one each: " + anchor.center().credit());
+            anchor.execute(level);
+            helper.assertTrue(state(floor) == State.ASLEEP && anchor.center().credit() == 480, "what is paid for stays when it goes out");
+
+            level.setBlockAndUpdate(floor.getBlockPos(), Blocks.STONE.defaultBlockState());
+            sheet(level, chest, Direction.UP, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, store, Items.COBBLESTONE) == 96 && anchor.center().credit() == 480 - 128, "a sheet costs two for each: " + anchor.center().credit());
+            beats(level, anchor, 20);
+            helper.assertTrue(count(level, store, Items.COBBLESTONE) + count(level, chest, Items.COBBLESTONE) == 576, "nothing is lost on the way");
+            helper.assertTrue(count(level, store, Items.COBBLESTONE) == 32 + (480 + 512) / 2 && cistern.amount() == 0,
+                    "it stops with the last Remainder: " + count(level, store, Items.COBBLESTONE));
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aStockIsNeverTooMuch(GameTestHelper helper) {
+        far(helper, 4, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos store = center.below();
+            BlockPos chest = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            put(level, store, Items.ENDER_PEARL, 16);
+            put(level, store, Items.TORCH, 64);
+            RitualSheetBlockEntity torches = sheet(level, chest, Direction.UP, figure(4, matter("minecraft:torch"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 2), null));
+            sheet(level, chest, Direction.SOUTH, figure(4, matter("minecraft:ender_pearl"), null, new Mark(Spot.CENTER, Sign.AMOUNT, 4), new Mark(Spot.CENTER, Sign.TIME, 3)));
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            anchor.execute(level, player);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, chest, Items.TORCH) == 16 && report(level, torches) == State.CARRIED, "two eighths of a stack: " + count(level, chest, Items.TORCH));
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, chest, Items.TORCH) == 16 && report(level, torches) == State.ENOUGH, "and no more than that");
+            helper.assertTrue(count(level, chest, Items.ENDER_PEARL) == 8, "half a stack of pearls is 8, by the third beat");
+            put(level, chest, Items.TORCH, 40);
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, chest, Items.TORCH) == 56, "it never takes away what a player puts there");
+            helper.assertTrue(anchor.center().credit() == 0, "in creative mode nobody pays");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSheetOfTheCenterMakesAStore(GameTestHelper helper) {
+        far(helper, 5, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            BlockPos left = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(left, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT));
+            level.setBlockAndUpdate(left.east(), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.RIGHT));
+            BlockPos box = center.offset(-5, 0, 0);
+            level.setBlockAndUpdate(box, Blocks.BARREL.defaultBlockState());
+            put(level, box, Items.DIRT, 10);
+            sheet(level, left, Direction.UP, anchor.drawing());
+            RitualSheetBlockEntity in = sheet(level, box, Direction.UP, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            RitualSheetBlockEntity same = sheet(level, left, Direction.SOUTH, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            // Seven blocks from the center, which is one too many.
+            RitualSheetBlockEntity outside = sheet(level, center.offset(0, 0, 6), Direction.SOUTH, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            anchor.execute(level, player);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, box, Items.DIRT) == 0 && count(level, left, Items.DIRT) + count(level, left.east(), Items.DIRT) == 10, "the large chest is the store now");
+            helper.assertTrue(report(level, in) == State.CARRIED && report(level, same) == State.IN_STORE, "a store does not carry to itself: " + report(level, same));
+            helper.assertTrue(report(level, outside) == State.ASLEEP, "a sheet outside does nothing: " + report(level, outside));
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, in) == State.NOTHING_HERE, "the barrel is empty: " + report(level, in));
+
+            RitualSheetBlockEntity later = sheet(level, box, Direction.NORTH, line(matter("minecraft:dirt"), sign(Sign.HERE)));
+            level.setBlockAndUpdate(in.getBlockPos(), Blocks.AIR.defaultBlockState());
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, later) == State.CARRIED && count(level, box, Items.DIRT) == 10, "a new sheet works on the next beat");
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSheetCopiesAndSticks(GameTestHelper helper) {
+        far(helper, 6, center -> {
+            ServerLevel level = helper.getLevel();
+            ChalkDrawing ores = line(matter("minecraft:raw_iron"), sign(Sign.HERE));
+            BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+            floor(level, center, ores);
+            BlockPos chest = center.offset(2, 0, 0);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 2));
+
+            use(player, chest, Direction.WEST);
+            helper.assertTrue(level.isEmptyBlock(chest.west()) && player.containerMenu != player.inventoryMenu, "a blank sheet leaves the chest to its use");
+            player.closeContainer();
+            use(player, center, Direction.UP);
+            ItemStack copy = player.getInventory().items.stream().filter(stack -> RitualSheetItem.errand(stack).isPresent()).findFirst().orElse(ItemStack.EMPTY);
+            helper.assertTrue(copy.getCount() == 1 && player.getMainHandItem().getCount() == 1 && RitualSheetItem.errand(player.getMainHandItem()).isEmpty(),
+                    "one of the two takes the copy: " + player.getInventory().items);
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, copy.split(1));
+            use(player, chest, Direction.WEST);
+            BlockPos on = chest.west();
+            helper.assertTrue(level.getBlockState(on).is(ModBlocks.RITUAL_SHEET.get()) && level.getBlockState(on).getValue(RitualSheetBlock.FACING) == Direction.WEST
+                    && player.containerMenu instanceof InventoryMenu && player.getMainHandItem().isEmpty(), "a written sheet sticks, and the chest stays closed");
+            RitualSheetBlockEntity sheet = (RitualSheetBlockEntity) level.getBlockEntity(on);
+            helper.assertTrue(sheet.errand().orElseThrow().what().matter().equals("minecraft:raw_iron") && sheet.place().pos().equals(chest) && sheet.place().side() == Direction.WEST,
+                    "it means the side that it is on: " + sheet.place());
+
+            level.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+            List<ItemEntity> drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(on).inflate(1.0D), item -> item.getItem().is(ModItems.RITUAL_SHEET.get()));
+            helper.assertTrue(level.isEmptyBlock(on) && drops.size() == 1 && RitualSheetItem.errand(drops.getFirst().getItem()).isPresent(),
+                    "without its block it falls, and keeps the copy: " + drops);
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void whatIsCarriedIsNeverLost(GameTestHelper helper) {
+        ItemStackHandler from = new ItemStackHandler(3);
+        from.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 64));
+        from.setStackInSlot(1, new ItemStack(Items.IRON_SWORD));
+        from.setStackInSlot(2, new ItemStack(Items.COBBLESTONE, 30));
+        ItemStackHandler small = new ItemStackHandler(1);
+        small.setStackInSlot(0, new ItemStack(Items.COBBLESTONE, 60));
+        ItemStackHandler empty = new ItemStackHandler(1);
+        Carrier.Load load = carry(helper, List.of(from), List.of(empty, small), 64, 1000);
+        helper.assertTrue(load.moved() == 64 && small.getStackInSlot(0).getCount() == 64 && empty.getStackInSlot(0).getCount() == 60, "first onto what is there: " + load);
+        load = carry(helper, List.of(from), List.of(empty, small), 64, 3);
+        helper.assertTrue(load.moved() == 3 && empty.getStackInSlot(0).getCount() == 63, "only what can be paid for: " + load);
+        ItemStackHandler chest = new ItemStackHandler(9);
+        ItemStackHandler parts = new ItemStackHandler(3);
+        for (int slot = 0; slot < 3; slot++) {
+            parts.setStackInSlot(slot, new ItemStack(Items.DIRT, 10));
+        }
+        load = carry(helper, List.of(parts), List.of(chest), 64, 15);
+        helper.assertTrue(load.moved() == 15 && total(parts) == 15, "the money is for all the slots together: " + load);
+        load = carry(helper, List.of(from), List.of(small), 64, 1000);
+        helper.assertTrue(load.moved() == 0 && load.found() && !load.fits() && total(from) == 28, "a full place takes nothing: " + load);
+
+        // An inventory that promises room and then takes only one.
+        ItemStackHandler liar = new ItemStackHandler(1) {
+            @Override
+            public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+                return simulate ? ItemStack.EMPTY : getStackInSlot(0).isEmpty() ? rest(stack) : stack;
+            }
+
+            private ItemStack rest(ItemStack stack) {
+                setStackInSlot(0, stack.copyWithCount(1));
+                return stack.copyWithCount(stack.getCount() - 1);
+            }
+        };
+        int before = total(from);
+        carry(helper, List.of(from), List.of(liar), 10, 1000);
+        helper.assertTrue(total(liar) >= 1 && total(from) + total(liar) == before, "the others go back to their place: " + total(from));
+        helper.succeed();
+    }
+
+    private static Carrier.Load carry(GameTestHelper helper, List<IItemHandler> from, List<IItemHandler> to, int most, int money) {
+        return Carrier.carry(from, to, stack -> true, most, items -> Math.min(items, money), lost -> helper.fail("lost " + lost));
+    }
+
+    private static int total(IItemHandler place) {
+        return Carrier.count(List.of(place), stack -> true);
+    }
+
+    // ---- drawings
+
+    private static Mark sign(Sign sign) {
+        return new Mark(Spot.CENTER, sign, 0);
+    }
+
+    private static Mark matter(String matter) {
+        return new Mark(Spot.CENTER, Sign.MATTER, 0, matter);
+    }
+
+    private static ChalkDrawing line(Mark what, Mark where) {
+        return put(put(ChalkDrawing.EMPTY.line(new Spot(-2.0D, 0.0D), new Spot(2.0D, 0.0D), false).drawing(), new Spot(-2.0D, 0.0D), what), new Spot(2.0D, 0.0D), where);
+    }
+
+    /** A regular figure with these symbols on its corners. */
+    private static ChalkDrawing figure(int corners, Mark... marks) {
+        ChalkDrawing drawing = ChalkDrawing.EMPTY;
+        for (int i = 0; i < corners; i++) {
+            drawing = drawing.line(corner(corners, i), corner(corners, i + 1), false).drawing();
+        }
+        for (int i = 0; i < marks.length; i++) {
+            if (marks[i] != null) {
+                drawing = put(drawing, corner(corners, i), marks[i]);
+            }
+        }
+        return drawing;
+    }
+
+    private static Spot corner(int corners, int corner) {
+        return Spot.CENTER.at(1.0D, Math.PI * 2.0D * corner / corners);
+    }
+
+    private static ChalkDrawing put(ChalkDrawing drawing, Spot spot, Mark mark) {
+        return drawing.mark(new Mark(spot, mark.sign(), mark.dots(), mark.matter())).drawing();
+    }
+
+    // ---- world
+
+    private static JsonObject manual(String locale) {
+        return StructureGameTests.sample(PAGE, locale, 0);
+    }
+
+    /** The altar of the manual with its witnesses, around an Anchor that says "anything, network". It is not lit. */
+    private static RuneAnchorBlockEntity network(ServerLevel level, BlockPos center) {
+        ChalkDrawing drawing = figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)).circle(Spot.CENTER, new Spot(0.0D, -OUTER), false).drawing();
+        RuneAnchorBlockEntity anchor = RitualGameTests.built(level, center, manual("en_us"), drawing);
+        RitualGameTests.hold(level, center, Items.QUARTZ);
+        return anchor;
+    }
+
+    /** Another Anchor with a drawing about matter. */
+    private static RuneAnchorBlockEntity floor(ServerLevel level, BlockPos pos, ChalkDrawing drawing) {
+        level.setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+        anchor.setDrawing(drawing);
+        return anchor;
+    }
+
+    private static RitualSheetBlockEntity sheet(ServerLevel level, BlockPos carrier, Direction side, ChalkDrawing drawing) {
+        if (level.isEmptyBlock(carrier)) {
+            level.setBlockAndUpdate(carrier, Blocks.STONE.defaultBlockState());
+        }
+        BlockPos pos = carrier.relative(side);
+        level.setBlockAndUpdate(pos, ModBlocks.RITUAL_SHEET.get().defaultBlockState().setValue(RitualSheetBlock.FACING, side));
+        RitualSheetBlockEntity sheet = (RitualSheetBlockEntity) level.getBlockEntity(pos);
+        ItemStack copy = new ItemStack(ModItems.RITUAL_SHEET.get());
+        copy.set(ModDataComponents.SHEET_DRAWING.get(), SheetDrawing.save(drawing));
+        sheet.applyComponentsFromItemStack(copy);
+        NetworkCenters.changed(level, pos);
+        return sheet;
+    }
+
+    private static void use(ServerPlayer player, BlockPos pos, Direction side) {
+        player.gameMode.useItemOn(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).relative(side, 0.5D), side, pos, false));
+    }
+
+    private static State state(RuneAnchorBlockEntity floor) {
+        return NetworkWords.report((ServerLevel) floor.getLevel(), floor.getBlockPos(), 0, floor.network().errands().getFirst()).state();
+    }
+
+    private static State report(ServerLevel level, RitualSheetBlockEntity sheet) {
+        return NetworkWords.report(level, sheet.getBlockPos(), 0, sheet.errand().orElseThrow()).state();
+    }
+
+    private static void beats(ServerLevel level, RuneAnchorBlockEntity anchor, int count) {
+        for (int i = 0; i < count; i++) {
+            anchor.center().beat(level, anchor.getBlockPos(), anchor.network());
+        }
+    }
+
+    private static void put(ServerLevel level, BlockPos pos, Item item, int count) {
+        Container container = (Container) level.getBlockEntity(pos);
+        for (int slot = 0; slot < container.getContainerSize(); slot++) {
+            if (container.getItem(slot).isEmpty()) {
+                container.setItem(slot, new ItemStack(item, count));
+                return;
+            }
+        }
+        throw new IllegalStateException("no empty slot at " + pos);
+    }
+
+    private static int count(ServerLevel level, BlockPos pos, Item item) {
+        return ((Container) level.getBlockEntity(pos)).countItem(item);
+    }
+
+    /** The middle of a chunk that no other test comes close to. */
+    private static BlockPos place(GameTestHelper helper, int number) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO).south(FAR * number);
+        return new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+    }
+
+    private static void hold(ServerLevel level, BlockPos center, boolean loaded) {
+        ChunkPos chunk = new ChunkPos(center);
+        level.setChunkForced(chunk.x, chunk.z, loaded);
+    }
+
+    /** Runs far from everything else, as soon as the place is there. */
+    private static void far(GameTestHelper helper, int number, Consumer<BlockPos> test) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = place(helper, number);
+        hold(level, center, true);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(center), "the chunk is still loading"))
+                .thenExecute(() -> {
+                    try {
+                        test.accept(center);
+                    } finally {
+                        clean(level, center);
+                    }
+                })
+                .thenSucceed();
+    }
+
+    /** Takes everything away, and nothing falls out. */
+    private static void clean(ServerLevel level, BlockPos center) {
+        BlockPos.betweenClosed(center.offset(-7, -2, -7), center.offset(7, 5, 7)).forEach(pos -> {
+            Clearable.tryClear(level.getBlockEntity(pos));
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        });
+        RitualGameTests.finish(level, center, level.players().stream().filter(player -> player.blockPosition().closerThan(center, 32.0D)).toArray(ServerPlayer[]::new));
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(16.0D)).forEach(ItemEntity::discard);
+        hold(level, center, false);
+    }
+}

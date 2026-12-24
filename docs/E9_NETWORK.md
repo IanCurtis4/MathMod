@@ -4,7 +4,7 @@ Adotada em 24/12/2026, com o transporte antes da lógica. Regras de origem: a E9
 
 ## Primeira parte: ler os desenhos
 
-`NetworkReading` lê um desenho que fala de matéria. Ele não muda nada no mundo: o que cada frase faz vem nas partes seguintes. Enquanto elas não chegam, a paleta não oferece os símbolos novos.
+`NetworkReading` lê um desenho que fala de matéria. Ele não muda nada no mundo: o que cada frase faz vem nas partes seguintes. A paleta só oferece os símbolos do que a rede já faz (`Sign.offered`).
 
 ### Quem lê o quê
 
@@ -64,3 +64,47 @@ Até três círculos fora do meio, sem nenhuma linha reta além das estrelas dos
 ### Classes
 
 `Errand` (a frase), `Judgement` (os círculos e a conta), `Seal` (o nome) e `NetworkReading` (a leitura e os motivos de recusa). São Java puro, sem o jogo. Testes: `NetworkReadingTest`.
+
+## Segunda parte: levar itens
+
+### O Centro
+
+- **Forma:** a do Altar de Correspondência (`structures/network.json`), com quatro pedestais iguais, de qualquer Tier. A Âncora não tem teorema, e o quadrado dela diz Tudo e Rede.
+- **Tocar** acende ou apaga. Um gatilho de giz só acende. Acender é grátis.
+- **Apaga sozinho** quando a estrutura, as testemunhas ou o desenho mudam. O que já foi pago fica.
+- **Área:** 4 blocos por bloco do círculo de fora, vezes `range_scale`, até 64. Sem círculo, 32.
+- **Mais de um Centro:** cada Folha e cada desenho é do Centro aceso mais perto que o alcança.
+
+### O depósito
+
+Os inventários que encostam na Âncora do Centro, e os que têm uma Folha com a cópia do quadrado dele. São no máximo 128, os mais próximos primeiro. As duas metades de um baú grande são um só.
+
+### As frases
+
+Só trabalham na área de um Centro aceso. O Centro faz todas elas uma vez por segundo, espalhadas nos 20 ticks, e no máximo 64.
+
+| Figura | O que faz |
+|---|---|
+| Linha | leva até 64 itens por segundo |
+| Triângulo | leva a quantidade escrita por segundo, até 64 |
+| Quadrado | completa até a quantidade escrita e nunca tira o que sobra. Os pontos do último canto são os segundos entre duas conferências |
+
+- **Aqui:** em uma Âncora, todo inventário que encosta nela. Em uma Folha, só a face em que está colada.
+- **Destino:** é perguntado antes de o item sair, então nada fica no caminho. Um lugar cheio espera.
+- **Primeiro** completa as pilhas que já existem.
+- **Ainda não trabalham:** o pentágono, o hexágono, o Juízo, os Sinetes, e as frases de Líquido, Faísca e Resto. A Âncora diz isso.
+
+### A Folha ritual
+
+- Copia uma frase de uma Âncora, e pode copiar de novo por cima.
+- Escrita, ela se cola antes de o bloco abrir a tela dele. Agachado, o uso é do bloco.
+- Cai quando o bloco dela some, e guarda a cópia.
+- Receita: 2 papéis, 1 giz e 1 fragmento de ametista dão 2 Folhas.
+
+### O preço
+
+1 Resto leva 512 itens dos desenhos no chão, ou 256 das Folhas (`network_items_per_unit` em `remainder.json`). Sai de uma Cisterna a até 4 blocos do Centro. Quem acende no modo criativo não paga.
+
+### Classes
+
+`NetworkCenter` (o que a Âncora lembra, a batida e o pagamento), `NetworkCenters` (os Centros acesos), `ErrandPost` (uma frase no mundo), `ItemPlace`, `ItemStore`, `Carrier` (o movimento), `ErrandReport` e `NetworkWords` (o que se diz ao jogador), `RitualSheetBlock` e `RitualSheetItem`. Testes: `NetworkGameTests`.

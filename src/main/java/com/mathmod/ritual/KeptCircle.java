@@ -36,8 +36,16 @@ public record KeptCircle(CircleReading reading) {
     }
 
     private double written() {
-        return reading.until() > 0.0D ? Math.min(reading.until(), ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS)
-                : ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
+        return written(reading.until());
+    }
+
+    private static double written(double until) {
+        return until > 0.0D ? Math.min(until, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS) : ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
+    }
+
+    /** How far any altar with this outer circle reaches. @param until the radius of the circle, or 0 without one */
+    static double reach(double until, double rangeScale) {
+        return Math.min(written(until) * REACH * rangeScale, MAX_REACH);
     }
 
     /** Both circles are scaled the same, so that a limit on the outer one never closes the ring. */

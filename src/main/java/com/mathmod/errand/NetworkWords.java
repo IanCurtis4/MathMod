@@ -1,0 +1,119 @@
+package com.mathmod.errand;
+
+import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.NetworkReading.Trouble;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.figure.AnchorFigure;
+import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.ritual.NetworkCenters;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.neoforged.neoforge.common.Tags;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Says in words what a drawing about matter does, or why it cannot be read. */
+public final class NetworkWords {
+    private static final String KEY = "errand.mathmod.";
+
+    private NetworkWords() {
+    }
+
+    /** Each errand and how it goes, or the reason why the drawing says nothing. */
+    public static List<Component> describe(ServerLevel level, BlockPos anchor, NetworkReading reading) {
+        if (reading.trouble() != null) {
+            return List.of(refusal(reading.trouble()));
+        }
+        List<Component> lines = new ArrayList<>();
+        for (int i = 0; i < reading.errands().size(); i++) {
+            Errand errand = reading.errands().get(i);
+            lines.add(errand(errand));
+            if (!errand.stores()) {
+                lines.add(report(level, anchor, i, errand).line());
+            }
+        }
+        if (reading.judgement().isPresent()) {
+            lines.add(words("judgement"));
+            lines.add(ErrandReport.of(State.NOT_YET).line());
+        }
+        return lines;
+    }
+
+    public static ErrandReport report(ServerLevel level, BlockPos pos, int index, Errand errand) {
+        return !ErrandPost.runs(errand) ? ErrandReport.of(State.NOT_YET)
+                : NetworkCenters.of(level, pos).map(center -> center.report(pos, index)).orElse(ErrandReport.of(State.ASLEEP));
+    }
+
+    public static MutableComponent errand(Errand errand) {
+        if (errand.stores()) {
+            return words("store");
+        }
+        Component what = matter(errand.what());
+        String way = errand.place() == Sign.HERE ? "_here" : "_there";
+        if (!ErrandPost.runs(errand)) {
+            return words("other." + id(errand.kind()), what);
+        }
+        return switch (errand.kind()) {
+            case CARRY -> words("carry" + way, what);
+            case MOVE -> words("move" + way, what, Math.min(ErrandPost.MOST_ITEMS, amount(errand)));
+            case STOCK -> words("stock", what, amount(errand), ErrandPost.period(errand));
+            case COUNT, MAKE -> words("other." + id(errand.kind()), what);
+        };
+    }
+
+    private static int amount(Errand errand) {
+        return ErrandPost.amount(errand, () -> ErrandPost.MOST_ITEMS);
+    }
+
+    /** The item or the group that a symbol names, or the symbol itself. */
+    public static Component matter(Mark mark) {
+        ResourceLocation group = mark.group() ? ResourceLocation.tryParse(mark.matter().substring(1)) : null;
+        if (group != null) {
+            // Groups that no mod gives a name to still have their path, which is in English.
+            String path = group.getPath().substring(group.getPath().lastIndexOf('/') + 1).replace('_', ' ');
+            return words("group", Component.translatableWithFallback(Tags.getTagTranslationKey(TagKey.create(Registries.ITEM, group)), path));
+        }
+        return mark.sign() == Sign.MATTER && !mark.matter().isBlank() ? ProgramMessageComponents.selector(mark.matter())
+                : Component.translatable(mark.sign().translationKey());
+    }
+
+    public static Component refusal(Trouble trouble) {
+        return ProgramMessageComponents.executionResult(failure(trouble));
+    }
+
+    public static ProgramExecutionResult failure(Trouble trouble) {
+        Object[] arguments = switch (trouble.problem()) {
+            case NO_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE -> new Object[0];
+            case TOO_MANY_ERRANDS -> new Object[]{NetworkReading.MAX_ERRANDS};
+            case WRONG_SIGN -> trouble.question() == null ? new Object[]{AnchorFigure.place(trouble.spot()), words("asks.other")}
+                    : new Object[]{AnchorFigure.place(trouble.spot()), words("asks." + id(trouble.question()))};
+            default -> new Object[]{AnchorFigure.place(trouble.spot())};
+        };
+        return ProgramExecutionResult.failure(KEY + "trouble." + id(trouble.problem()), arguments);
+    }
+
+    /** The spot that keeps the drawing from being read, or {@code null}. */
+    public static Spot trouble(NetworkReading reading) {
+        return reading.trouble() == null ? null : reading.trouble().spot();
+    }
+
+    private static MutableComponent words(String key, Object... arguments) {
+        return Component.translatable(KEY + key, arguments);
+    }
+
+    private static String id(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
+    }
+}

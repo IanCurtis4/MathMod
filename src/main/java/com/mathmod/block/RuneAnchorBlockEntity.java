@@ -4,7 +4,9 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
@@ -19,6 +21,8 @@ import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.EratosthenesGnomon;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
+import com.mathmod.ritual.NetworkCenter;
+import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
@@ -67,6 +71,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private static final String CORNER_TAG = "triangulation";
     private static final String SHADOWS_TAG = "gnomon";
     private static final String LATHE_TAG = "lathe";
+    private static final String CENTER_TAG = "network";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -77,6 +82,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     /** What the drawing says, read once for each drawing. */
     private CircleReading circle;
+    /** What it says to a network, when it is about matter. */
+    private NetworkReading network;
     /** The blocks under each chalk stroke and symbol of the drawing. */
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
     private final CorrespondenceRitual ritual = new CorrespondenceRitual();
@@ -84,6 +91,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private final HarmonicChoir choir = new HarmonicChoir();
     private final EratosthenesGnomon gnomon = new EratosthenesGnomon();
     private final CavalieriLathe lathe = new CavalieriLathe();
+    private final NetworkCenter center = new NetworkCenter();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -195,6 +203,14 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return circle;
     }
 
+    /** What the drawing around this Anchor says to a network of items. */
+    public NetworkReading network() {
+        if (network == null) {
+            network = NetworkReading.of(drawing);
+        }
+        return network;
+    }
+
     /** True when there is something to enact: an inscribed theorem or a circle with symbols. */
     public boolean speaks() {
         return hasProgram() || circle().speaks();
@@ -202,7 +218,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
     public Optional<RitualAltar> altar(ServerLevel level) {
-        return hasProgram() ? Optional.empty() : RitualAltar.read(level, worldPosition, circle(), lathe.roof());
+        return hasProgram() ? Optional.empty() : network().speaks()
+                ? NetworkCenter.says(network()) ? RitualAltar.network(level, worldPosition) : Optional.empty()
+                : RitualAltar.read(level, worldPosition, circle(), lathe.roof());
     }
 
     public CorrespondenceRitual ritual() {
@@ -219,6 +237,10 @@ public class RuneAnchorBlockEntity extends BlockEntity {
 
     public CavalieriLathe lathe() {
         return lathe;
+    }
+
+    public NetworkCenter center() {
+        return center;
     }
 
     /** True when the ritual already took what the runes of the circle spend, and will not ask for it again. */
@@ -242,6 +264,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             choir.forget();
             gnomon.forget();
             lathe.forget();
+            center.forget(serverLevel, worldPosition);
             shine(serverLevel);
         }
     }
@@ -250,7 +273,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines();
+                || gnomon.shines() || lathe.shines() || center.lit();
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -269,6 +292,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     public ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher) {
         if (program != null) {
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
+        }
+        if (network().speaks()) {
+            return executeNetwork(level, toucher);
         }
         if (ritual.lit() || lathe.turns()) {
             ProgramExecutionResult out = ritual.lit() ? ritual.putOut(level, worldPosition) : lathe.stop(level, worldPosition);
@@ -289,6 +315,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), standing, toucher);
                     case CHOIR -> choir.touch(level, worldPosition, circle(), standing, toucher);
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
+                    case NETWORK -> throw new IllegalStateException("a drawing about matter has its own way");
                     case LATHE -> lathe.touch(level, worldPosition, circle().slice().orElseThrow(), drawing, standing, toucher);
                 })
                 .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
@@ -300,12 +327,29 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return result;
     }
 
+    /** Lights the center of a network or puts it out. Any other drawing about matter works by itself, and only says how it goes. */
+    private ProgramExecutionResult executeNetwork(ServerLevel level, @Nullable ServerPlayer toucher) {
+        if (network().trouble() != null) {
+            return NetworkWords.failure(network().trouble());
+        }
+        if (!NetworkCenter.says(network())) {
+            return ProgramExecutionResult.success(network().errands().isEmpty() ? "errand.mathmod.state.not_yet"
+                    : NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
+        }
+        ProgramExecutionResult result = center.touch(level, worldPosition, network(), altar(level).orElse(null), toucher);
+        if (result.success()) {
+            shine(level);
+            setChanged();
+        }
+        return result;
+    }
+
     /**
      * Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last
      * step. A lit altar stays lit.
      */
     public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
-        if (ritual.lit()) {
+        if (ritual.lit() || center.lit()) {
             return true;
         }
         if (level.getGameTime() < triggerRestUntil) {
@@ -333,9 +377,13 @@ public class RuneAnchorBlockEntity extends BlockEntity {
 
     public void setDrawing(ChalkDrawing next) {
         CircleReading before = circle();
+        NetworkReading said = network();
         showDrawing(next);
-        if (!circle().equals(before)) {
+        if (!circle().equals(before) || !network().equals(said)) {
             forgetRitual();
+            if (level instanceof ServerLevel serverLevel) {
+                NetworkCenters.changed(serverLevel, worldPosition);
+            }
         }
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -346,13 +394,21 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
         circle = null;
+        network = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
                 && next.marks().stream().noneMatch(kept -> kept == chalk));
     }
 
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
     static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
-        if (anchor.drawing.isEmpty() || (level.getGameTime() + pos.hashCode()) % FLOOR_TICKS != 0L) {
+        if (anchor.drawing.isEmpty()) {
+            return;
+        }
+        int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
+        if (anchor.center.lit() && anchor.center.tick(level, pos, anchor.network(), tick)) {
+            anchor.setChanged();
+        }
+        if (tick != 0) {
             return;
         }
         ChalkDrawing left = anchor.drawing;
@@ -425,6 +481,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         corner.load(tag.getCompound(CORNER_TAG));
         gnomon.load(tag.getCompound(SHADOWS_TAG));
         lathe.load(tag.getCompound(LATHE_TAG));
+        center.load(tag.getCompound(CENTER_TAG));
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -471,6 +528,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());
             tag.put(LATHE_TAG, lathe.save());
+            tag.put(CENTER_TAG, center.save());
         }
     }
 

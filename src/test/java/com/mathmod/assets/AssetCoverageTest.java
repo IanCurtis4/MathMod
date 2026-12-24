@@ -5,9 +5,12 @@ import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
+import com.mathmod.errand.ErrandReport;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CustomInputSlot;
@@ -194,6 +197,43 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle." + done + payment);
             }
         }
+    }
+
+    @Test
+    void everythingANetworkSaysIsBilingual() throws IOException {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        String key = "errand.mathmod.";
+        for (ErrandReport.State state : ErrandReport.State.values()) {
+            assertBilingualKey(english, portuguese, key + "state." + state.name().toLowerCase(Locale.ROOT));
+        }
+        for (NetworkReading.Problem problem : NetworkReading.Problem.values()) {
+            assertBilingualKey(english, portuguese, key + "trouble." + problem.name().toLowerCase(Locale.ROOT));
+        }
+        for (Errand.Question question : Errand.Question.values()) {
+            assertBilingualKey(english, portuguese, key + "asks." + question.name().toLowerCase(Locale.ROOT));
+        }
+        for (Errand.Kind kind : Errand.Kind.values()) {
+            assertBilingualKey(english, portuguese, key + "other." + kind.name().toLowerCase(Locale.ROOT));
+        }
+        for (String part : Set.of("asks.other", "store", "carry_here", "carry_there", "move_here", "move_there", "stock", "judgement", "by_itself", "group")) {
+            assertBilingualKey(english, portuguese, key + part);
+        }
+        for (String part : Set.of("lit", "put_out", "no_altar", "incomplete", "needs", "needs_there", "witnesses", "ready", "not_ready",
+                "broken", "burns", "holds", "credit", "free")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.network." + part);
+        }
+        for (String part : Set.of("blank", "one_only", "nothing", "copied", "tooltip.stick", "tooltip.blank", "tooltip.copy")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.ritual_sheet." + part);
+        }
+        for (String text : Set.of("block.mathmod.ritual_sheet", "item.mathmod.chalk.sign_no_item",
+                "screen.mathmod.sign_palette.hold_item", "screen.mathmod.sign_palette.group")) {
+            assertBilingualKey(english, portuguese, text);
+        }
+        assertTexture16("textures/item/ritual_sheet.png");
+        assertTexture16("textures/block/ritual_sheet.png");
+        assertModelDoesNotUseMinecraftTexture("models/item/ritual_sheet.json");
+        assertModelDoesNotUseMinecraftTexture("models/block/ritual_sheet.json");
     }
 
     @Test

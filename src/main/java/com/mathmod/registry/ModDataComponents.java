@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.component.CustomData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -89,6 +90,13 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("compass_shape", builder -> builder
                     .persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .cacheEncoding());
+
+    /** The copy of a drawing on a ritual sheet. Without it the sheet is blank. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SHEET_DRAWING =
+            DATA_COMPONENTS.registerComponentType("sheet_drawing", builder -> builder
+                    .persistent(CustomData.CODEC)
+                    .networkSynchronized(CustomData.STREAM_CODEC)
                     .cacheEncoding());
 
     private ModDataComponents() {

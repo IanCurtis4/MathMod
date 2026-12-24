@@ -14,6 +14,8 @@ import java.util.Set;
 public enum Ritual {
     /** A circle of lasting states, kept in a wide area. */
     CORRESPONDENCE(Symmetry.QUARTER_TURNS, 4),
+    /** The same altar with a square about matter, which is the center of a network. {@link NetworkCenter} knows its drawing. */
+    NETWORK(Symmetry.QUARTER_TURNS, 4),
     /** A line that carries whoever touches it, over long ways between three Anchors. */
     TRIANGULATION(Symmetry.HALF_TURN, 2),
     /** A circle of pushes that waves measure, made stronger by note blocks in tune. */

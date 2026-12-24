@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +43,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("witness_pedestal", () -> new BlockEntityType<>(
                     WitnessPedestalBlockEntity::new,
                     Set.of(ModBlocks.WITNESS_PEDESTAL.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualSheetBlockEntity>> RITUAL_SHEET =
+            BLOCK_ENTITIES.register("ritual_sheet", () -> new BlockEntityType<>(
+                    RitualSheetBlockEntity::new,
+                    Set.of(ModBlocks.RITUAL_SHEET.get()),
                     null
             ));
 

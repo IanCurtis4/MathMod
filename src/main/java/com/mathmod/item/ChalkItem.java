@@ -174,7 +174,7 @@ public class ChalkItem extends ItemNameBlockItem {
     }
 
     /** Puts a symbol on a spot, for a player who chose it with chalk in the hand. */
-    public static void drawSign(ServerPlayer player, BlockPos pos, Spot near, Sign sign, int dots) {
+    public static void drawSign(ServerPlayer player, BlockPos pos, Spot near, Sign sign, int dots, String matter) {
         RuneAnchorBlockEntity anchor = reached(player, pos, near);
         if (anchor == null) {
             return;
@@ -185,7 +185,11 @@ public class ChalkItem extends ItemNameBlockItem {
             tell(player, "sign_lost");
             return;
         }
-        Mark mark = new Mark(spot, sign, dots);
+        if (sign == Sign.MATTER && !Matters.known(matter)) {
+            tell(player, "sign_no_item");
+            return;
+        }
+        Mark mark = new Mark(spot, sign, dots, matter);
         ChalkDrawing.Drawn drawn = drawing.mark(mark);
         if (drawn.problem() != null) {
             if (drawn.problem() != ChalkDrawing.Problem.ALREADY_THERE) {
@@ -198,11 +202,11 @@ public class ChalkItem extends ItemNameBlockItem {
             return;
         }
         // Dots are only a touch of the same chalk.
-        if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign).isEmpty()) {
+        if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign && before.matter().equals(mark.matter())).isEmpty()) {
             held(player).consume(1, player);
         }
         anchor.setDrawing(drawn.drawing());
-        if (anchor.circle().found() && !anchor.hasProgram()) {
+        if ((anchor.circle().found() || anchor.network().found()) && !anchor.hasProgram()) {
             tell(player, "circle_reads");
         }
         player.level().playSound(null, pos.offset((int) Math.round(spot.x()), 0, (int) Math.round(spot.z())),
