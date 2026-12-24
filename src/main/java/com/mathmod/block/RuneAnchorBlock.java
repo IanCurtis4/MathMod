@@ -14,6 +14,7 @@ import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationNet;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -190,12 +191,13 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
     private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
-        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), anchor.ritualPaid()) : List.of(theorem(anchor)));
+        List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), () -> anchor.price(player.serverLevel())) : List.of(theorem(anchor)));
         if (reads) {
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             signal(anchor).ifPresent(lines::add);
             KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
+            SunLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.gnomon().describe(player, anchor, line)));
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {

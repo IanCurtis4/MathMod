@@ -1,0 +1,94 @@
+{
+  "name": "Eratosthenes' Gnomon",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:gnomon",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Eratosthenes measured the world with two shadows. He saw what part of a turn lay between them, and took the way as many times as that part fits in the whole turn.$(br2)With a Gnomon, the Anchor does the same sum. The chalk line from $(thing)Me$() to $(thing)Gaze$() carries you over the horizon: from 64 to $(l)1024$() blocks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What to build",
+      "text": "$(li)A Rune Anchor without a theorem, with the drawing described ahead.$(li)A Gnomon under the open sky, north or south of the Anchor.$(li)A structure with its east equal to its west, as the way of the sun is, weighing 8.$(br2)The area is 4 blocks to each side. In the Nether and the End the sun does not move, so there is nothing to measure."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "One example",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "G": "mathmod:gnomon",
+          "A": "minecraft:amethyst_block",
+          "C": "minecraft:chiseled_deepslate",
+          "B": "minecraft:deepslate_bricks",
+          "W": "minecraft:deepslate_brick_wall",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "    A    ",
+            "         ",
+            "         ",
+            "         ",
+            "G        ",
+            "         ",
+            "         ",
+            "         ",
+            "    A    "
+          ],
+          [
+            "    W   S",
+            "         ",
+            "         ",
+            "         ",
+            "B        ",
+            "         ",
+            "         ",
+            "         ",
+            "    W   S"
+          ],
+          [
+            "    C   B",
+            "         ",
+            "         ",
+            "         ",
+            "C   0    ",
+            "         ",
+            "         ",
+            "         ",
+            "    C   B"
+          ]
+        ],
+        "symmetrical": false
+      },
+      "text": "Keep the floor free on both sides of the Gnomon."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The drawing",
+      "text": "Draw the $(l:environment/circles)line$(/l) from Me to Gaze. Around the Gaze, draw two circles and put a turn on each. They are two hours of the sun:$(li)1/8: mid-morning$(li)1/4: noon$(li)3/8: mid-afternoon$(br2)The smaller one goes on the inner circle. As the sun rises or sets, a shadow has no end. So 0 and 1/2 are of no use."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Measuring",
+      "text": "Leave it all standing and wait nearby. When the sun gets to each hour, the Anchor marks the tip of the shadow and tells you.$(br2)If it rains at that hour, it measures the next day. The Anchor keeps its marks.$(br2)With both, it shines. Sneak and use it to see the hours in the air, and how far the trip goes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The sum",
+      "text": "$(li)1/8 of a turn between the hours: 8 times the line. That is 512 blocks without dots on the Gaze, and 1024 with all of them.$(li)1/4 of a turn: 4 times the line. That is 256 blocks, or 512 with all the dots.$(br2)Whoever touches the Anchor with the measure ready sees what a turn is, and learns the same as from $(l:lore/rotated_horizon)The Rotated Horizon$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Traveling",
+      "text": "Look where you want to go and use the Anchor, or step on a $(l:environment/chalk_lines)chalk trigger$(/l). The other side takes a while to appear: wait within 4 blocks of where you touched it.$(br2)You arrive on the nearest free ground to the measured point, or on the surface of the water.$(br2)It is a one-way trip. Bring what you need to return."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "Measuring is free. Each trip costs an Ender Pearl and the price of the line, as many times as it fits in the turn:$(li)1/4 of a turn: 12 to 20 points.$(li)1/8 of a turn: 24 to 40 points.$(br2)The payment lies near the Anchor, on the floor or in a $(l:environment/remainder)Cistern$(/l). If the trip cannot happen, nothing is spent."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "core": "mathmod:rune_anchor",
+  "level": 2,
+  "radius": 4,
+  "height": 5,
+  "symmetry": "mirror",
+  "mass": 8,
+  "blocks": {
+    "mathmod:gnomon": 1
+  }
+}

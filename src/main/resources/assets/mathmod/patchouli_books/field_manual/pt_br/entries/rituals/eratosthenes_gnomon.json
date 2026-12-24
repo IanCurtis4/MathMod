@@ -1,0 +1,94 @@
+{
+  "name": "Gnômon de Eratóstenes",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:gnomon",
+  "sortnum": 3,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Eratóstenes mediu o mundo com duas sombras. Viu que parte de uma volta havia entre elas, e multiplicou o caminho por quantas vezes ela cabe na volta inteira.$(br2)Com um Gnômon, a Âncora faz a mesma conta. A linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você por cima do horizonte: de 64 a $(l)1024$() blocos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que montar",
+      "text": "$(li)Uma Âncora rúnica sem teorema, com o desenho descrito adiante.$(li)Um Gnômon, com céu aberto em cima, ao norte ou ao sul da Âncora.$(li)Uma estrutura com o leste igual ao oeste, como o caminho do sol, e peso 8.$(br2)A área é de 4 blocos para cada lado. No Nether e no End o sol não anda, e não há o que medir."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Um exemplo",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "G": "mathmod:gnomon",
+          "A": "minecraft:amethyst_block",
+          "C": "minecraft:chiseled_deepslate",
+          "B": "minecraft:deepslate_bricks",
+          "W": "minecraft:deepslate_brick_wall",
+          "S": "minecraft:deepslate_brick_slab"
+        },
+        "pattern": [
+          [
+            "    A    ",
+            "         ",
+            "         ",
+            "         ",
+            "G        ",
+            "         ",
+            "         ",
+            "         ",
+            "    A    "
+          ],
+          [
+            "    W   S",
+            "         ",
+            "         ",
+            "         ",
+            "B        ",
+            "         ",
+            "         ",
+            "         ",
+            "    W   S"
+          ],
+          [
+            "    C   B",
+            "         ",
+            "         ",
+            "         ",
+            "C   0    ",
+            "         ",
+            "         ",
+            "         ",
+            "    C   B"
+          ]
+        ],
+        "symmetrical": false
+      },
+      "text": "Deixe livre o chão dos dois lados do Gnômon."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O desenho",
+      "text": "Trace a $(l:environment/circles)linha$(/l) de Eu até Olhar. Em volta do Olhar, faça dois círculos e ponha uma volta em cada um. São duas horas do sol:$(li)1/8: meio da manhã$(li)1/4: meio-dia$(li)3/8: meio da tarde$(br2)A menor fica no círculo de dentro. Quando o sol nasce ou se põe, a sombra não tem fim. Por isso 0 e 1/2 não servem."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Medir",
+      "text": "Deixe tudo montado e espere por perto. Quando o sol chega a cada hora, a Âncora marca a ponta da sombra e avisa você.$(br2)Se chover na hora, ela mede no dia seguinte. As marcas ficam guardadas na Âncora.$(br2)Com as duas, ela brilha. Agachado, use-a para ver as horas no ar e quanto a viagem anda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A conta",
+      "text": "$(li)1/8 de volta entre as horas: 8 vezes a linha. São 512 blocos sem pontos no Olhar, e 1024 com todos.$(li)1/4 de volta: 4 vezes a linha. São 256 blocos, ou 512 com todos os pontos.$(br2)Quem toca a Âncora com a medida pronta entende o que é uma volta: aprende o mesmo que em $(l:lore/rotated_horizon)O horizonte rotacionado$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Viajar",
+      "text": "Olhe para onde quer ir e use a Âncora, ou pise em um $(l:environment/chalk_lines)gatilho de giz$(/l). O outro lado demora um pouco a aparecer: espere a menos de 4 blocos de onde tocou.$(br2)Você chega ao chão livre mais próximo do ponto medido, ou à superfície da água.$(br2)A viagem é só de ida. Leve com que voltar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "Medir é grátis. Cada viagem custa uma Pérola de Ender e o preço da linha, tantas vezes quanto ela cabe na volta:$(li)1/4 de volta: de 12 a 20 pontos.$(li)1/8 de volta: de 24 a 40 pontos.$(br2)O pagamento fica perto da Âncora, no chão ou em uma $(l:environment/remainder)Cisterna$(/l). Se a viagem não puder acontecer, nada é cobrado."
+    }
+  ]
+}

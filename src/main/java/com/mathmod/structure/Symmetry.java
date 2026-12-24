@@ -11,6 +11,8 @@ import java.util.Set;
 public enum Symmetry {
     NONE,
     HALF_TURN,
+    /** East and west alike, as the way of the sun is. */
+    MIRROR,
     QUARTER_TURNS,
     QUARTER_TURNS_AND_MIRRORS;
 
@@ -20,6 +22,8 @@ public enum Symmetry {
         images.add(cell);
         if (this == HALF_TURN) {
             images.add(cell.turned().turned());
+        } else if (this == MIRROR) {
+            images.add(cell.mirrored());
         } else if (this != NONE) {
             Cell image = cell;
             for (int turn = 0; turn < 4; turn++) {

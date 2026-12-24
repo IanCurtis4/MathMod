@@ -17,7 +17,9 @@ public enum Ritual {
     /** A line that carries whoever touches it, over long ways between three Anchors. */
     TRIANGULATION(Symmetry.HALF_TURN, 2),
     /** A circle of pushes that waves measure, made stronger by note blocks in tune. */
-    CHOIR(Symmetry.QUARTER_TURNS, 4);
+    CHOIR(Symmetry.QUARTER_TURNS, 4),
+    /** A line with two hours, which the shadow of a Gnomon makes as long as the horizon is far. */
+    GNOMON(Symmetry.NONE, 1);
 
     private final Symmetry turns;
     private final int count;
@@ -35,6 +37,7 @@ public enum Ritual {
     static Optional<Ritual> of(CircleReading circle) {
         return KeptCircle.of(circle).isPresent() ? Optional.of(CORRESPONDENCE)
                 : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION)
+                : SunLine.of(circle).isPresent() ? Optional.of(GNOMON)
                 : circle.found() && circle.phrases().stream().allMatch(Phrase::waves) ? Optional.of(CHOIR) : Optional.empty();
     }
 

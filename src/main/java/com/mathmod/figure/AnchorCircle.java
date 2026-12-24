@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /** Says in words what a chalk circle does and costs, or why the Anchor cannot read it. */
 public final class AnchorCircle {
@@ -40,9 +41,9 @@ public final class AnchorCircle {
      * One line for how far it goes, one for each phrase, one for the price and what else can pay it. A circle that cannot be
      * read has one line.
      *
-     * @param given true when what its runes spend was already given, and only the points are asked again
+     * @param cost what it costs in this place, only asked for a circle that was {@linkplain CircleReading#found() found}
      */
-    public static List<Component> describe(CircleReading circle, boolean given) {
+    public static List<Component> describe(CircleReading circle, Supplier<CirclePrice> cost) {
         if (!circle.found()) {
             return List.of(ProgramMessageComponents.executionResult(refusal(circle.trouble())));
         }
@@ -51,7 +52,7 @@ public final class AnchorCircle {
                 ? words("says_until", blocks(circle.until()))
                 : words("says_between", blocks(circle.from()), blocks(circle.until())));
         circle.phrases().forEach(phrase -> lines.add(phrase(phrase, circle.frames())));
-        CirclePrice price = given ? CirclePayment.again(CirclePayment.price(circle)) : CirclePayment.price(circle);
+        CirclePrice price = cost.get();
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
             lines.add(words("quantities", ProgramMessageComponents.attributes(price.quantities())));
@@ -112,12 +113,19 @@ public final class AnchorCircle {
 
     private static Component phrase(Phrase phrase, List<CircleReading.Frame> frames) {
         return switch (phrase.kind()) {
-            case CARRY -> words(phrase.who() == Sign.SELF ? "carry" : "point",
-                    ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS));
+            case CARRY -> carry(phrase);
             case PUSH -> words("push", words("who." + phrase.who().id()), way(phrase.where(), frames), strength(phrase));
             case KEEP -> state(phrase);
             case MEASURE -> words(phrase.becomes().id(), measure(phrase));
         };
+    }
+
+    private static Component carry(Phrase phrase) {
+        Component blocks = ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS);
+        if (phrase.answer(Question.HOW_FAR) instanceof Answer.Gathered hours) {
+            return words("carry_hours", blocks, words("hour." + hours.from()), words("hour." + hours.to()));
+        }
+        return words(phrase.who() == Sign.SELF ? "carry" : "point", blocks);
     }
 
     /** A direction, turned by the figures around it. Up is the axis of the turn, so it stays. */

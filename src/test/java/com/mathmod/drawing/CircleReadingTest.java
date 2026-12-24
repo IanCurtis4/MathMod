@@ -108,6 +108,40 @@ class CircleReadingTest {
     }
 
     @Test
+    void aGazeBetweenTwoTurnsAsksForTwoHours() {
+        Spot east = Spot.CENTER.at(4.0D, 0.0D);
+        ChalkDrawing line = gaze(Sign.SELF, east);
+        assertEquals(new Answer.Gathered(6, 1, 3), hours(line, east, Sign.TURN_1, Sign.TURN_3).phrases().getFirst().answer(Question.HOW_FAR));
+        assertEquals(6, hours(line, east, Sign.TURN_1, Sign.TURN_2).phrases().getFirst().dots(Question.HOW_FAR, 4));
+        assertEquals(Problem.NO_HOURS, hours(line, east, Sign.TURN_0, Sign.TURN_2).trouble().problem(), "no shadow ends as the sun rises");
+        assertEquals(Problem.NO_HOURS, hours(line, east, Sign.TURN_2, Sign.TURN_4).trouble().problem());
+        assertEquals(Problem.NO_HOURS, hours(line, east, Sign.TURN_3, Sign.TURN_1).trouble().problem(), "the inner circle comes first");
+        assertEquals(Problem.NO_HOURS, hours(line, east, Sign.TURN_2).trouble().problem(), "one hour measures nothing");
+        assertEquals(symbol(Sign.GAZE, 6), hours(line, east).phrases().getFirst().answer(Question.HOW_FAR), "circles alone say nothing here");
+        assertEquals(Problem.LOOSE_SIGN, hours(gaze(Sign.FLAG, east), east, Sign.TURN_1, Sign.TURN_3).trouble().problem());
+    }
+
+    private ChalkDrawing gaze(Sign who, Spot far) {
+        drawing = ChalkDrawing.EMPTY;
+        accept(drawing.line(far.at(4.0D, Math.PI), far, false));
+        mark(far.at(4.0D, Math.PI), sign(who));
+        mark(far, dots(Sign.GAZE, 6));
+        return drawing;
+    }
+
+    /** @param turns those of the circles around a corner, from the inside out */
+    private CircleReading hours(ChalkDrawing line, Spot corner, Sign... turns) {
+        drawing = line;
+        for (int circle = 1; circle <= 2; circle++) {
+            accept(drawing.circle(corner, corner.at(circle, 0.0D), false));
+            if (circle <= turns.length) {
+                mark(corner.at(circle, 1.0D), sign(turns[circle - 1]));
+            }
+        }
+        return CircleReading.of(drawing);
+    }
+
+    @Test
     void aSmallerFigureStandsWhereASymbolWould() {
         polygon(Spot.CENTER, 3, 1, 5.0D, 0.0D);
         Spot corner = Spot.CENTER.at(5.0D, SIXTH * 4.0D);

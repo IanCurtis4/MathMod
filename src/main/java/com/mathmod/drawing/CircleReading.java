@@ -39,6 +39,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         TOO_MANY_CIRCLES,
         /** A wave without two circles that say where it starts and ends. */
         NO_LIMITS,
+        /** A gaze whose turns are no two hours of the day. As the sun rises and sets, a shadow has no end to measure. */
+        NO_HOURS,
         /** A measure without a symbol on the Anchor that says what it becomes. */
         NO_RESULT,
         /** The measure cannot become that. */
@@ -262,8 +264,12 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             }
             Mark who = to.sign() == Sign.GAZE ? from : to;
             Mark far = who == from ? to : from;
-            return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D),
-                    List.of(answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot()), answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot())), null,
+            Phrase.Answer carried = answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot());
+            Phrase.Answer reach = answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot());
+            if (who.sign() == Sign.SELF && !turns(far).isEmpty()) {
+                reach = between(far, 1, 3, Problem.NO_HOURS);
+            }
+            return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D), List.of(carried, reach), null,
                     DrawnFigures.color(drawing, line)));
         }
 
@@ -287,24 +293,27 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
             unread.remove(mark);
-            return mark.sign() == Sign.WAVE ? gathered(mark) : new Phrase.Answer.Symbol(mark.sign(), mark.dots());
+            return mark.sign() == Sign.WAVE ? between(mark, 0, 4, Problem.NO_LIMITS) : new Phrase.Answer.Symbol(mark.sign(), mark.dots());
         }
 
-        /** The two circles around a wave, each with a turn on it: the inner one is where it starts, the outer one where it ends. */
-        private Phrase.Answer gathered(Mark wave) {
-            List<Mark> turns = DrawnFigures.circles(drawing, wave.spot()).stream()
+        /** The turns on the circles around a symbol, from the inside out. */
+        private List<Mark> turns(Mark symbol) {
+            return DrawnFigures.circles(drawing, symbol.spot()).stream()
                     .sorted(Comparator.comparingDouble(Stroke.Circle::radius))
                     .map(circle -> unread.stream().filter(mark -> mark.sign().group() == Sign.Group.TURN
                             && circle.distanceTo(mark.spot()) < Spot.SAME).findFirst().orElse(null))
                     .filter(Objects::nonNull).toList();
-            if (turns.size() != 2) {
-                throw new Unreadable(Problem.NO_LIMITS, wave.spot(), null);
-            }
-            if (eighths(turns.get(0)) >= eighths(turns.get(1))) {
-                throw new Unreadable(Problem.NO_LIMITS, wave.spot(), null);
+        }
+
+        /** Two circles around a symbol, each with a turn on it: the inner one is where it starts, the outer one where it ends. */
+        private Phrase.Answer between(Mark symbol, int least, int most, Problem otherwise) {
+            List<Mark> turns = turns(symbol);
+            if (turns.size() != 2 || eighths(turns.get(0)) < least || eighths(turns.get(1)) > most
+                    || eighths(turns.get(0)) >= eighths(turns.get(1))) {
+                throw new Unreadable(otherwise, symbol.spot(), null);
             }
             unread.removeAll(turns);
-            return new Phrase.Answer.Gathered(wave.dots(), eighths(turns.get(0)), eighths(turns.get(1)));
+            return new Phrase.Answer.Gathered(symbol.dots(), eighths(turns.get(0)), eighths(turns.get(1)));
         }
 
         private static int eighths(Mark turn) {

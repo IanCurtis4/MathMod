@@ -1,0 +1,18 @@
+{
+  "name": "The Well at Noon",
+  "category": "mathmod:lore",
+  "icon": "mathmod:gnomon",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Note On A Well",
+      "text": "$(o)\"At noon, the sun reaches the water at the bottom of the well. In the other city, at the same hour, the rod still casts a shadow. Between the two shadows lies a part of a turn. Between the two cities lies the same part of the world.\"$()$(br2)The Horizon Measurers walked that way only once. The rest they multiplied."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recovered Construction",
+      "text": "One rod alone will do too, if it waits: between two hours of the same day, the sun makes a part of a turn.$(br2)The construction is in $(l:rituals/eratosthenes_gnomon)Eratosthenes' Gnomon$(/l). It does not depend on this manuscript: whoever has the patience for a morning can measure."
+    }
+  ]
+}

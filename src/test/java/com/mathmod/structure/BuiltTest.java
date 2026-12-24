@@ -27,6 +27,7 @@ class BuiltTest {
         assertEquals(4, Symmetry.QUARTER_TURNS_AND_MIRRORS.images(new Cell(3, 0, 3)).size());
         assertEquals(Set.of(new Cell(0, 2, 0)), Symmetry.QUARTER_TURNS_AND_MIRRORS.images(new Cell(0, 2, 0)));
         assertEquals(Set.of(cell, new Cell(-3, 1, 2)), Symmetry.HALF_TURN.images(cell));
+        assertEquals(Set.of(cell, new Cell(-3, 1, -2)), Symmetry.MIRROR.images(cell), "the sun goes from east to west");
     }
 
     @Test

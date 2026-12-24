@@ -153,7 +153,7 @@ class AssetCoverageTest {
         for (String part : Set.of("says", "says_until", "says_between", "price", "materials", "silent", "status_signal", "executed",
                 "executed_amethyst", "executed_remainder", "missing_payment", "missing_material", "too_long", "needs_player",
                 "quantities", "dyed", "not_asked_quantity", "executed_dyed", "executed_dyed_amethyst", "executed_dyed_remainder",
-                "carry", "point", "push", "keep", "keep_plain", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
+                "carry", "carry_hours", "hour.1", "hour.2", "hour.3", "point", "push", "keep", "keep_plain", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
                 "who.self", "who.creatures", "who.foes", "to.self", "to.creatures", "to.foes", "of.creatures", "of.foes", "of.ore",
                 "measure.place", "measure.distance", "measure.speed", "measure.speeds", "measure.count", "measure.at_most", "measure.times")) {
             assertBilingualKey(english, portuguese, key + part);
@@ -178,9 +178,14 @@ class AssetCoverageTest {
                 "way.east", "way.southeast", "way.south", "way.southwest", "way.west", "way.northwest")) {
             assertBilingualKey(english, portuguese, "ritual.mathmod.choir." + part);
         }
+        for (String part : Set.of("incomplete", "needs", "needs_there", "covered", "not_ready", "no_sun", "waits", "rain", "measures", "measured",
+                "measured_both", "reach", "ready", "leaves", "stayed", "lost", "no_room", "border", "traveled")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.gnomon." + part);
+        }
+        assertBilingualKey(english, portuguese, "epiphany.mathmod.solar_angle.title");
         assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle.sung");
         for (String payment : Set.of("amethyst", "remainder", "dyed", "dyed_amethyst", "dyed_remainder")) {
-            for (String done : Set.of("lit_", "marked_", "traveled_", "sung_")) {
+            for (String done : Set.of("lit_", "marked_", "traveled_", "sung_", "departed_")) {
                 assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle." + done + payment);
             }
         }

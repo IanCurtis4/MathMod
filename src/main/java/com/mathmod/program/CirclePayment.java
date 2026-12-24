@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
@@ -73,6 +74,16 @@ public final class CirclePayment {
         return take(level, anchor, again(price), "traveled");
     }
 
+    /** Pays for one trip as far as a shadow tells. */
+    public static ProgramExecutionResult depart(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "departed");
+    }
+
+    /** Why this could not be paid now. Takes nothing. */
+    public static Optional<ProgramExecutionResult> refusal(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return Optional.of(take(level, anchor, price, "executed", false)).filter(result -> !result.success());
+    }
+
     /** The price of a circle that goes on with what its runes spend, because that was already given. */
     public static CirclePrice again(CirclePrice price) {
         Map<String, Integer> kept = new HashMap<>(price.materials());
@@ -100,6 +111,11 @@ public final class CirclePayment {
      * @param done the messages that say what was spent
      */
     private static ProgramExecutionResult take(ServerLevel level, BlockPos anchor, CirclePrice price, String done) {
+        return take(level, anchor, price, done, true);
+    }
+
+    /** @param really false to leave everything where it is */
+    private static ProgramExecutionResult take(ServerLevel level, BlockPos anchor, CirclePrice price, String done, boolean really) {
         Offering offering = Offering.near(level, anchor);
         for (Map.Entry<String, Integer> material : price.materials().entrySet()) {
             boolean lies = offering.count(material.getKey()) >= material.getValue();
@@ -118,7 +134,9 @@ public final class CirclePayment {
         if (offering.count(amethyst) >= shards) {
             Map<String, Integer> dyed = offering.take(share);
             offering.take(amethyst, shards);
-            offering.spend();
+            if (really) {
+                offering.spend();
+            }
             return dyed.isEmpty() ? paid(done + "_amethyst", shards)
                     : shards == 0 ? paid(done + "_dyed", ProgramMessageComponents.selectors(dyed))
                     : paid(done + "_dyed_amethyst", ProgramMessageComponents.selectors(dyed), shards);
@@ -126,9 +144,11 @@ public final class CirclePayment {
         CirclePrice.Share exact = price.share(piles, 1);
         if (ItemSelectors.matches(new ItemStack(Items.AMETHYST_SHARD), amethyst) && RemainderCisternBlockEntity
                 .nearest(level, anchor, null, cistern -> cistern.amount() >= exact.left())
-                .filter(cistern -> cistern.take(exact.left())).isPresent()) {
+                .filter(cistern -> !really || cistern.take(exact.left())).isPresent()) {
             Map<String, Integer> dyed = offering.take(exact);
-            offering.spend();
+            if (really) {
+                offering.spend();
+            }
             return dyed.isEmpty() ? paid(done + "_remainder", exact.left())
                     : paid(done + "_dyed_remainder", ProgramMessageComponents.selectors(dyed), exact.left());
         }

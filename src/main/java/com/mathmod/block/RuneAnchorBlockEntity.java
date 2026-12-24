@@ -7,16 +7,20 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.CorrespondenceRitual;
+import com.mathmod.ritual.EratosthenesGnomon;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mojang.serialization.DataResult;
@@ -60,6 +64,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private static final String DRAWING_TAG = "drawing";
     private static final String RITUAL_TAG = "correspondence";
     private static final String CORNER_TAG = "triangulation";
+    private static final String SHADOWS_TAG = "gnomon";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -75,6 +80,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private final CorrespondenceRitual ritual = new CorrespondenceRitual();
     private final TriangulationCorner corner = new TriangulationCorner();
     private final HarmonicChoir choir = new HarmonicChoir();
+    private final EratosthenesGnomon gnomon = new EratosthenesGnomon();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -204,9 +210,22 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return corner;
     }
 
+    public EratosthenesGnomon gnomon() {
+        return gnomon;
+    }
+
     /** True when the ritual already took what the runes of the circle spend, and will not ask for it again. */
     public boolean ritualPaid() {
         return ritual.lit() || corner.paid();
+    }
+
+    /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
+    public CirclePrice price(ServerLevel level) {
+        CirclePrice price = CirclePayment.price(circle());
+        if (ritualPaid()) {
+            return CirclePayment.again(price);
+        }
+        return SunLine.of(circle()).filter(line -> altar(level).isPresent()).map(EratosthenesGnomon::price).orElse(price);
     }
 
     private void forgetRitual() {
@@ -214,6 +233,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             ritual.forget(serverLevel, worldPosition);
             corner.forget(serverLevel, worldPosition);
             choir.forget();
+            gnomon.forget();
             shine(serverLevel);
         }
     }
@@ -221,7 +241,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     /** The block itself says from afar whether the altar is at work. */
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
-        boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines();
+        boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
+                || gnomon.shines();
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -258,6 +279,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
                     case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(circle()), altar, toucher);
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), altar, toucher);
                     case CHOIR -> choir.touch(level, worldPosition, circle(), altar, toucher);
+                    case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), altar, toucher);
                 })
                 .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
         if (result.success()) {
@@ -347,6 +369,9 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         }
         corner.beat(level, worldPosition, this);
         choir.beat(level, worldPosition, this);
+        if (gnomon.beat(level, worldPosition, this)) {
+            setChanged();
+        }
         shine(level);
     }
 
@@ -385,6 +410,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
         ritual.load(tag.getCompound(RITUAL_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
+        gnomon.load(tag.getCompound(SHADOWS_TAG));
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -429,6 +455,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             tag.put(RITUAL_TAG, ritual.save());
             tag.put(CORNER_TAG, corner.save());
+            tag.put(SHADOWS_TAG, gnomon.save());
         }
     }
 

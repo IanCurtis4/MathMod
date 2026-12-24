@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:horizon_measurers",
+  "title_key": "manuscript.mathmod.well_at_noon.title",
+  "page_keys": ["manuscript.mathmod.well_at_noon.page.1"],
+  "icon": "mathmod:gnomon",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:lore/well_at_noon"
+}

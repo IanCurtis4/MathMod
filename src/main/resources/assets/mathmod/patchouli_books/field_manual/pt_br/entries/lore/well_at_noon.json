@@ -1,0 +1,18 @@
+{
+  "name": "O poço ao meio-dia",
+  "category": "mathmod:lore",
+  "icon": "mathmod:gnomon",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nota sobre um poço",
+      "text": "$(o)\"Ao meio-dia, o sol chega à água no fundo do poço. Na outra cidade, à mesma hora, a haste ainda faz sombra. Entre as duas sombras há uma parte de uma volta. Entre as duas cidades há a mesma parte do mundo.\"$()$(br2)Os Medidores de horizonte andaram esse caminho uma vez só. O resto eles multiplicaram."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Construção recuperada",
+      "text": "Uma haste sozinha também serve, se esperar: entre duas horas do mesmo dia, o sol faz uma parte da volta.$(br2)A construção está em $(l:rituals/eratosthenes_gnomon)Gnômon de Eratóstenes$(/l). Ela não depende deste manuscrito: quem tiver paciência para uma manhã pode medir."
+    }
+  ]
+}

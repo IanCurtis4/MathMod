@@ -173,8 +173,73 @@ Um Bloco musical tem 25 notas, de meio em meio tom. Duas notas combinam quando a
 - Manual: categoria Rituais, entrada Coro Harmônico, com um exemplo que pode ser projetado no mundo.
 - Manuscrito: "A corda dividida", dos Coletores de médias, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Ele dá a pista do acorde mais forte. Não é preciso lê-lo para montar um Coro.
 
+## Gnômon de Eratóstenes (E7.4)
+
+Um Gnômon mede a sombra em duas horas do dia, e a Âncora calcula com ela uma viagem por cima do horizonte. A Triangulação leva depressa entre três lugares conhecidos. O Gnômon leva longe, para um lugar onde ninguém esteve, e só de ida.
+
+### Forma
+
+- **No meio**, uma Âncora rúnica sem teorema e a linha de giz de "Eu" a "Olhar", com **dois círculos em volta do Olhar**, cada um com uma volta. São duas horas do sol, a menor no círculo de dentro (`docs/E5_CHALK_GLYPHS.md`).
+- **Em volta**, uma estrutura (`docs/E6_STRUCTURES.md`) com o leste igual ao oeste, peso 8 e um Gnômon. A regra é `data/mathmod/mathmod/structures/gnomon.json`. A simetria é a do caminho do sol, e por isso um Gnômon sozinho fica na linha norte-sul da Âncora.
+- **O Gnômon** ocupa o lugar dos testemunhos: não há pedestais nem catalisador. Ele precisa de céu aberto em cima.
+- Sem Gnômon na área, a linha leva a poucos blocos, como sempre. Com um Gnômon e algo faltando, a Âncora recusa sem gastar nada.
+
+### As duas horas
+
+As voltas contam desde o nascer do sol, em oitavos de uma volta inteira:
+
+| Volta | Hora | `/time set` | Sombra |
+|---|---|---|---|
+| 1/8 | Meio da manhã | 2213 | Do tamanho da haste, para oeste |
+| 1/4 | Meio-dia | 6000 | Nenhuma |
+| 3/8 | Meio da tarde | 9787 | Do tamanho da haste, para leste |
+
+- Com 0 ou 1/2 o sol está no horizonte, e a sombra não tem fim. O círculo diz isso e não é lido.
+- **A Âncora mede sozinha** quando o sol chega à hora, se a estrutura estiver de pé e não chover. Uma nota toca, e um aviso aparece para quem está a até 16 blocos.
+- **A marca fica guardada na Âncora**, mesmo que o círculo mude. Só quebrar a Âncora a apaga.
+- A tolerância é de 9 segundos para cada lado. Se o tempo saltar, como ao dormir, a hora perdida não conta.
+- A sombra aparece no chão até a segunda medida, e as pontas medidas ficam acesas. Onde o sol não anda, como no Nether e no End, não há medida.
+
+### A conta
+
+A parte da volta entre as duas horas diz quantas vezes a linha cabe na volta inteira. Cada bloco da linha vale 8 no mundo, como na Triangulação.
+
+| Entre as horas | Vezes | Viagem sem pontos no Olhar | De 1 a 8 pontos |
+|---|---|---|---|
+| 1/4 de volta (manhã e tarde) | 4 | 256 blocos | 64 a 512 |
+| 1/8 de volta (meio-dia e uma das outras) | 8 | 512 blocos | 128 a 1024 |
+
+O alcance é multiplicado pelo `range_scale` da dimensão, até **1024** blocos.
+
+### Viajar
+
+- Tocar a Âncora, ou pisar em um gatilho de giz ligado a ela, leva o jogador na direção do olhar. A altura do olhar não conta.
+- O outro lado é carregado por um momento, como em um portal. Se demorar, a Âncora avisa, e o jogador espera a até 4 blocos de onde tocou, por no máximo 15 segundos. Quem se afasta não viaja e não paga.
+- A chegada é no chão com céu aberto mais próximo, a até 8 blocos do ponto medido e sem lava. Se só houver água, é na superfície dela. Sem lugar, a viagem é recusada.
+- Também é recusada a viagem que passa da borda do mundo.
+
+### Preço
+
+- Medir é grátis. Cada viagem custa os pontos da linha, tantas vezes quanto ela cabe na volta, e **uma Pérola de Ender**: de 12 a 20 pontos com 1/4 de volta, e de 24 a 40 com 1/8.
+- Agachar e tocar a Âncora mostra o preço da viagem no lugar do da linha. O pagamento é conferido ao tocar e cobrado só na partida. Toda recusa é grátis. No modo criativo nada é cobrado.
+
+### Epifania
+
+Na primeira vez que alguém toca a Âncora com a medida pronta, aprende o que o manuscrito "O horizonte rotacionado" ensina: as runas de rotação e o teorema do quarto de volta. Quem mediu um ângulo sabe o que é uma volta.
+
+### Por dentro
+
+- Classes: `SunLine` (o que o círculo pede), `Sunlight` (onde está o sol, sem o jogo), `Needle` (o Gnômon da estrutura), `EratosthenesGnomon` (o que a Âncora faz e diz) e `Journey` (o que as viagens têm em comum com a Triangulação).
+- A Âncora salva só as horas medidas. Uma viagem que espera pelo outro lado não é salva.
+- O ritmo em que o Gnômon gera Resto não muda com a hora do dia. Isso segue aberto na E4.5.
+
+### Onde se aprende
+
+- Manual: categoria Rituais, entrada Gnômon de Eratóstenes, com um exemplo que pode ser projetado no mundo.
+- Manuscrito: "O poço ao meio-dia", dos Medidores de horizonte, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Não é preciso lê-lo para medir.
+
 ## Verificação
 
-- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest`, `SurveyTest`, `VoicesTest` e `WavesTest`.
-- GameTests: `RitualGameTests`, `TriangulationGameTests` e `HarmonicChoirGameTests`. O altar, as estações e o Coro são construídos a partir das páginas do manual.
+- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest`, `SurveyTest`, `VoicesTest`, `WavesTest`, `SunLineTest` e `SunlightTest`.
+- GameTests: `RitualGameTests`, `TriangulationGameTests`, `HarmonicChoirGameTests` e `EratosthenesGnomonGameTests`. As estruturas são construídas a partir das páginas do manual.
 - Capturas no jogo: grupo `rituals` de `docs/UI_PREVIEWS.md`.

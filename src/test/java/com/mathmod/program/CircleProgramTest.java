@@ -123,6 +123,8 @@ class CircleProgramTest {
         assertEquals(1, hop.amethyst(AMETHYST_PRICE));
         CirclePrice blink = price(phrase(Kind.CARRY, sign(Sign.SELF), dots(Sign.GAZE, 6)));
         assertEquals(Map.of("minecraft:ender_pearl", 1), blink.materials());
+        CirclePrice far = blink.times(8);
+        assertTrue(far.points() == 8 * blink.points() && far.materials().equals(blink.materials()), "a longer way costs more points, and still one pearl: " + far);
         CirclePrice sweep = price(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 7)));
         assertTrue(sweep.materials().isEmpty(), "amethyst that a rune names is counted in points: " + sweep);
         assertTrue(sweep.points() > price(phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.STEP), dots(Sign.IMPULSE, 2))).points(), "more dots cost more");

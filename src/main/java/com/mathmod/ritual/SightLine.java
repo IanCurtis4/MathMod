@@ -14,19 +14,26 @@ public record SightLine(CircleReading reading) {
     public static final int REACH = 8;
     public static final double MAX_REACH = 256.0D;
 
-    /** Empty for a circle that says anything else, or that only marks a place. */
+    /** Empty for a circle that says anything else, or that only marks a place. With two hours it is a {@link SunLine}. */
     public static Optional<SightLine> of(CircleReading reading) {
-        return reading.found() && reading.phrases().size() == 1 && phrase(reading).kind() == Phrase.Kind.CARRY && phrase(reading).who() == Sign.SELF
-                ? Optional.of(new SightLine(reading)) : Optional.empty();
+        return carries(reading) && SunLine.of(reading).isEmpty() ? Optional.of(new SightLine(reading)) : Optional.empty();
     }
 
     /** The longest side of a triangle with this corner. @param rangeScale of the dimension */
     public double reach(double rangeScale) {
-        double written = phrase(reading).dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS;
-        return Math.min(written * REACH * rangeScale, MAX_REACH);
+        return Math.min(written(reading) * REACH * rangeScale, MAX_REACH);
     }
 
-    private static Phrase phrase(CircleReading reading) {
+    static boolean carries(CircleReading reading) {
+        return reading.found() && reading.phrases().size() == 1 && phrase(reading).kind() == Phrase.Kind.CARRY && phrase(reading).who() == Sign.SELF;
+    }
+
+    /** The blocks that the line itself says. */
+    static double written(CircleReading reading) {
+        return phrase(reading).dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS;
+    }
+
+    static Phrase phrase(CircleReading reading) {
         return reading.phrases().getFirst();
     }
 }

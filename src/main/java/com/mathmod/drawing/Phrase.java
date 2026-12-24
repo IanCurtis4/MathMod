@@ -45,7 +45,10 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         record Inner(Phrase phrase) implements Answer {
         }
 
-        /** What a wave adds up to between the turns of the inner and the outer circle around it, in eighths of a turn. */
+        /**
+         * A symbol between two turns, those of the inner and the outer circle around it, in eighths of a turn. A wave adds up
+         * from one to the other. For a gaze they are two hours of the sun.
+         */
         record Gathered(int dots, int from, int to) implements Answer {
         }
     }
@@ -111,6 +114,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
 
     /** The dots of the corner, or {@code usual} without any. */
     public int dots(Question question, int usual) {
-        return answer(question) instanceof Answer.Symbol symbol && symbol.dots() > 0 ? symbol.dots() : usual;
+        int dots = switch (answer(question)) {
+            case Answer.Symbol symbol -> symbol.dots();
+            case Answer.Gathered gathered -> gathered.dots();
+            default -> 0;
+        };
+        return dots > 0 ? dots : usual;
     }
 }

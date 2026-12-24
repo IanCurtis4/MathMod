@@ -61,6 +61,17 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
         return new CirclePrice(points + (amethyst == null ? 0 : amethyst * amethystPrice), quantities, dyed, materials);
     }
 
+    /** The same circle this many times over. What its runes spend is given once. */
+    public CirclePrice times(int times) {
+        return new CirclePrice(points * times, times(quantities, times), times(dyed, times), materials);
+    }
+
+    private static Map<String, Integer> times(Map<String, Integer> amounts, int times) {
+        Map<String, Integer> all = new LinkedHashMap<>();
+        amounts.forEach((id, amount) -> all.put(id, amount * times));
+        return all;
+    }
+
     /** The shards that pay it. Change is not given: a Cistern pays the exact points. */
     public int amethyst(int amethystPrice) {
         return Math.ceilDiv(points, amethystPrice);

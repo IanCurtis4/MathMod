@@ -257,6 +257,7 @@ public final class VisualCheckHarness {
             rituals(minecraft);
             stations(minecraft);
             choir(minecraft);
+            gnomon(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -538,6 +539,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/four_witnesses", new int[]{0}),
                 Map.entry("lore/three_sides", new int[]{0}),
                 Map.entry("lore/divided_string", new int[]{0}),
+                Map.entry("lore/well_at_noon", new int[]{0}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
@@ -547,7 +549,8 @@ public final class VisualCheckHarness {
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1521,6 +1524,87 @@ public final class VisualCheckHarness {
                 .mark(new Mark(corner(3, 3.0D, 0.0D, 1), who, 0)).drawing().mark(new Mark(corner(3, 3.0D, 0.0D, 2), Sign.UP, 0)).drawing()
                 .mark(new Mark(wave, Sign.WAVE, 0)).drawing()
                 .mark(new Mark(wave.at(1.0D, 0.0D), Sign.TURN_0, 0)).drawing().mark(new Mark(wave.at(2.0D, 0.0D), Sign.TURN_4, 0)).drawing();
+    }
+
+    /** The Gnomon of Eratosthenes: without a pair or the sky, before and after its two hours, and a trip over the horizon. */
+    private static void gnomon(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos roof = anchor.offset(0, 4, -4);
+        BlockPos east = anchor.offset(4, 2, 0);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            BlockPos.betweenClosed(roof, roof.above(40)).forEach(pos -> level.removeBlock(pos, false));
+            needle(level, anchor);
+            level.setBlockAndUpdate(roof, Blocks.DEEPSLATE_TILES.defaultBlockState());
+            level.setBlockAndUpdate(east, Blocks.AIR.defaultBlockState());
+        });
+        ritual(minecraft, anchor, "gnomon-odd", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(roof, Blocks.AIR.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(east, Blocks.AMETHYST_BLOCK.defaultBlockState());
+        });
+        run(120, () -> { });
+        ritual(minecraft, anchor, "gnomon-waits", VisualCheckHarness::use);
+        server(minecraft, player -> player.serverLevel().setDayTime(2_213L));
+        run(25, () -> { });
+        shot("rituals-gnomon-morning");
+        ritual(minecraft, anchor, "gnomon-one", VisualCheckHarness::inspect);
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(anchor.getX() + 5.5D, 202.0D, anchor.getZ() + 4.5D), 138.0F, 14.0F);
+        shot("rituals-gnomon-shadow");
+        run(5, () -> minecraft.options.hideGui = false);
+        server(minecraft, player -> player.serverLevel().setDayTime(6_000L));
+        run(25, () -> { });
+        shot("rituals-gnomon-noon");
+        ritual(minecraft, anchor, "gnomon-ready", VisualCheckHarness::inspect);
+
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 208.0D, anchor.getZ() - 9.5D), 0.0F, 40.0F);
+        shot("rituals-gnomon-above");
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 201.0D, anchor.getZ() + 6.5D), 180.0F, 6.0F);
+        inspect(minecraft, anchor);
+        shot("rituals-gnomon-dial");
+        run(5, () -> minecraft.options.hideGui = false);
+
+        server(minecraft, player -> {
+            offering(player.serverLevel(), anchor, 32);
+            drop(player.serverLevel(), anchor, Items.ENDER_PEARL, 1);
+        });
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, new Vec3(anchor.getX() + 1.5D, 200.0D, anchor.getZ() - 1.5D), 45.0F, 8.0F);
+        use(minecraft, anchor, 3);
+        shot("rituals-gnomon-leaves");
+        STEPS.add(() -> waited > 400 || minecraft.player.position().distanceTo(Vec3.atCenterOf(anchor)) > 100.0D);
+        run(20, () -> { });
+        shot("rituals-gnomon-arrives");
+        run(100, () -> { });
+        shot("rituals-gnomon-landed");
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The structure of the manual, with a line that asks for the morning and noon. */
+    private static void needle(ServerLevel level, BlockPos anchor) {
+        level.setBlockAndUpdate(anchor.offset(0, 0, -4), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+        level.setBlockAndUpdate(anchor.offset(0, 1, -4), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(anchor.offset(0, 2, -4), ModBlocks.GNOMON.get().defaultBlockState());
+        for (int side : new int[]{-4, 4}) {
+            level.setBlockAndUpdate(anchor.offset(side, 0, 0), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(side, 1, 0), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(side, 2, 0), Blocks.AMETHYST_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(side, 0, 4), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(side, 1, 4), Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        }
+        Spot north = new Spot(0.0D, -2.0D);
+        Spot south = new Spot(0.0D, 2.0D);
+        drawn(level, anchor, ChalkDrawing.EMPTY.line(north, south, false).drawing()
+                .circle(south, south.at(1.0D, 0.0D), false).drawing().circle(south, south.at(2.0D, 0.0D), false).drawing()
+                .mark(new Mark(north, Sign.SELF, 0)).drawing().mark(new Mark(south, Sign.GAZE, 0)).drawing()
+                .mark(new Mark(south.at(1.0D, 0.0D), Sign.TURN_1, 0)).drawing().mark(new Mark(south.at(2.0D, 0.0D), Sign.TURN_2, 0)).drawing());
     }
 
     /** Looks at the altar from above at both window sizes, after an empty hand did something to its Anchor. */

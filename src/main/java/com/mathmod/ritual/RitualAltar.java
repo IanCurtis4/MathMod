@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.dimension.DimensionConstants;
@@ -23,6 +24,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -33,15 +35,16 @@ import java.util.Optional;
 
 /**
  * What stands around a Rune Anchor for the ritual of its circle: a structure as symmetric as the figure in the circle, and
- * what answers for the ritual in it: the same catalyst on its pedestals, or the chord of its note blocks.
+ * what answers for the ritual in it: the same catalyst on its pedestals, the chord of its note blocks or the shadow of its
+ * Gnomon.
  *
  * @param rule what the structure asks for, in this dimension
  * @param tier the tier of the circle, which the witnesses must reach
  */
 public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, Testimony testimony, RuneTier tier) {
     /**
-     * Empty for a circle without a ritual, and without its pedestals or note blocks in their places, which is how an altar
-     * starts.
+     * Empty for a circle without a ritual, and without its pedestals, note blocks or Gnomon in their places, which is how an
+     * altar starts.
      */
     public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle) {
         return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual));
@@ -51,8 +54,11 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
         return StructureScan.rule(level, ritual.rule()).flatMap(rule -> {
             Built built = StructureScan.standing(level, anchor, rule);
             RuneTier tier = ProgramTiers.requiredTier(CircleProgram.of(circle));
-            Optional<? extends Testimony> testimony = ritual == Ritual.CHOIR ? Voices.best(noteBlocks(level, anchor, built))
-                    : Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
+            Optional<? extends Testimony> testimony = switch (ritual) {
+                case CORRESPONDENCE, TRIANGULATION -> Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
+                case CHOIR -> Voices.best(noteBlocks(level, anchor, built));
+                case GNOMON -> Needle.best(gnomons(level, anchor, built));
+            };
             return testimony.map(found -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), found, tier));
         });
     }
@@ -78,6 +84,17 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
             }
         }
         return noteBlocks;
+    }
+
+    private static Map<Cell, Boolean> gnomons(ServerLevel level, BlockPos anchor, Built built) {
+        Map<Cell, Boolean> gnomons = new HashMap<>();
+        for (Cell cell : built.parts().keySet()) {
+            BlockPos pos = StructureScan.at(anchor, cell);
+            if (level.getBlockState(pos).getBlock() instanceof GnomonBlock) {
+                gnomons.put(cell, level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY() + 1);
+            }
+        }
+        return gnomons;
     }
 
     /** False when a part of the area is not loaded, so that nothing there can be judged. */
@@ -112,8 +129,9 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
         if (testimony instanceof Voices voices) {
             lines.addAll(HarmonicChoir.lines(voices));
         } else if (!testimony.agree()) {
-            lines.add(Component.translatable(ritual.key() + "witnesses", Component.translatable(tier.translationKey()),
-                    testimony.cells().size() - testimony.wrong().size(), testimony.cells().size()));
+            lines.add(testimony instanceof Needle ? Component.translatable(ritual.key() + "covered")
+                    : Component.translatable(ritual.key() + "witnesses", Component.translatable(tier.translationKey()),
+                            testimony.cells().size() - testimony.wrong().size(), testimony.cells().size()));
         }
         return lines;
     }

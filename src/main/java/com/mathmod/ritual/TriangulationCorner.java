@@ -3,7 +3,6 @@ package com.mathmod.ritual;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.figure.AnchorCircle;
-import com.mathmod.figure.ChalkTrigger;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -20,11 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.vehicle.DismountHelper;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -159,25 +154,10 @@ public final class TriangulationCorner {
         ProgramExecutionResult result = creative(player) ? new ProgramExecutionResult(true, KEY + "traveled", List.of(distance), Map.of(), Map.of())
                 : CirclePayment.travel(level, anchor, CirclePayment.price(line.reading()));
         if (result.success()) {
-            carry(level, player, landing.get());
+            Journey.carry(level, player, landing.get());
             AnchorCircle.glow(level, there, other.drawing());
         }
         return result;
-    }
-
-    private static void carry(ServerLevel level, ServerPlayer player, Vec3 to) {
-        Vec3 from = player.position();
-        depart(level, from);
-        player.teleportTo(level, to.x, to.y, to.z, player.getYRot(), player.getXRot());
-        player.resetFallDistance();
-        // A trigger under the feet of the traveler would send them back at once.
-        ChalkTrigger.arrive(level, player);
-        depart(level, to);
-    }
-
-    private static void depart(ServerLevel level, Vec3 at) {
-        level.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 1.0D, at.z, 32, 0.25D, 0.45D, 0.25D, 0.05D);
-        level.playSound(null, at.x, at.y, at.z, SoundEvents.CHORUS_FRUIT_TELEPORT, SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
     /** Loads the other corner for the moment of the trip, as a portal does. */
@@ -193,26 +173,15 @@ public final class TriangulationCorner {
     /** The place that is to the other Anchor what the place of the player is to this one, or else the free one nearest to it. */
     static Optional<Vec3> landing(ServerLevel level, ServerPlayer player, BlockPos from, BlockPos to) {
         Vec3 same = player.position().add(Vec3.atLowerCornerOf(to.subtract(from)));
-        Vec3 floor = safe(level, player, BlockPos.containing(same)).orElse(null);
-        if (floor != null && fits(level, player, new Vec3(same.x, floor.y, same.z))) {
+        Vec3 floor = Journey.safe(level, player, BlockPos.containing(same)).orElse(null);
+        if (floor != null && Journey.fits(level, player, new Vec3(same.x, floor.y, same.z))) {
             return Optional.of(new Vec3(same.x, floor.y, same.z));
         }
         return BlockPos.betweenClosedStream(to.offset(-LANDING, -LANDING_HEIGHT, -LANDING), to.offset(LANDING, LANDING_HEIGHT, LANDING))
                 .map(BlockPos::immutable)
                 .sorted(Comparator.<BlockPos>comparingDouble(pos -> Vec3.atBottomCenterOf(pos).distanceToSqr(same)).thenComparing(Comparator.naturalOrder()))
-                .flatMap(pos -> safe(level, player, pos).stream())
+                .flatMap(pos -> Journey.safe(level, player, pos).stream())
                 .findFirst();
-    }
-
-    private static Optional<Vec3> safe(ServerLevel level, ServerPlayer player, BlockPos pos) {
-        return Optional.ofNullable(DismountHelper.findSafeDismountLocation(EntityType.PLAYER, level, pos, true))
-                .filter(place -> fits(level, player, place));
-    }
-
-    private static boolean fits(ServerLevel level, ServerPlayer player, Vec3 place) {
-        AABB body = player.getDimensions(player.getPose()).makeBoundingBox(place);
-        return level.noCollision(player, body)
-                && BlockPos.betweenClosedStream(body.deflate(1.0E-7D)).noneMatch(pos -> level.getFluidState(pos).is(FluidTags.LAVA));
     }
 
     /** The line says something else now, so the corner is no corner any more. */
@@ -295,8 +264,7 @@ public final class TriangulationCorner {
             if (!list.getSiblings().isEmpty()) {
                 list.append(", ");
             }
-            list.append(Component.translatable(KEY + "way." + Winds.of(corner.x() - here.x(), corner.z() - here.z()),
-                    Math.round(here.distanceTo(corner))));
+            list.append(Journey.way(corner.x() - here.x(), corner.z() - here.z(), Math.round(here.distanceTo(corner))));
         }
         return list;
     }

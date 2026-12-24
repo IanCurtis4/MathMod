@@ -82,6 +82,8 @@ class ProgressionAssetTest {
                     "manuscript.mathmod.three_sides.page.1",
                     "manuscript.mathmod.divided_string.title",
                     "manuscript.mathmod.divided_string.page.1",
+                    "manuscript.mathmod.well_at_noon.title",
+                    "manuscript.mathmod.well_at_noon.page.1",
                     "knowledge.mathmod.study.progress",
                     "knowledge.mathmod.epiphany.complete",
                     "knowledge.mathmod.route.harmonic_motion",
@@ -106,6 +108,7 @@ class ProgressionAssetTest {
             assertEntry(locale, "lore/four_witnesses", 2);
             assertEntry(locale, "lore/three_sides", 2);
             assertEntry(locale, "lore/divided_string", 2);
+            assertEntry(locale, "lore/well_at_noon", 2);
             assertEntry(locale, "lore/cartographer_chests", 2);
             assertEntry(locale, "lore/mathemagician", 4);
         }
@@ -170,7 +173,7 @@ class ProgressionAssetTest {
         ));
         for (String acquisition : Set.of(
                 "rotated_horizon", "bound_measure", "ledger_of_remainders", "weighted_gathering", "four_witnesses", "three_sides",
-                "divided_string"
+                "divided_string", "well_at_noon"
         )) {
             assertTrue(Files.isRegularFile(RESOURCES.resolve(
                     "data/mathmod/mathmod/manuscript_acquisition/" + acquisition + ".json"

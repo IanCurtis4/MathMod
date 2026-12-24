@@ -57,7 +57,7 @@ Cada nível é um arquivo em `data/<namespace>/mathmod/structures/`. Um nível n
 ```
 
 - `level` de 2 a 4, `radius` de 1 a 8, `height` de 1 a 16. O `radius` é o da Superfície: o jogo o multiplica pelo `range_scale` da dimensão e arredonda, sempre entre 1 e 8.
-- `symmetry`: `none`, `half_turn`, `quarter_turns` ou `quarter_turns_and_mirrors`. Sem o campo, nenhuma.
+- `symmetry`: `none`, `half_turn`, `mirror` (leste igual a oeste), `quarter_turns` ou `quarter_turns_and_mirrors`. Sem o campo, nenhuma.
 - `blocks` e `pedestals` aceitam um bloco ou item, ou uma tag com `#`. Sem os campos, nada é pedido.
 - O nível da Mesa é o do maior arquivo cumprido. Basta um arquivo por nível.
 - Um arquivo com campo desconhecido, valor fora do limite ou bloco que não existe é recusado e registrado no log. A última versão válida dele continua valendo. `/reload` aplica os novos.
