@@ -209,13 +209,17 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return List.copyOf(spots);
     }
 
-    /** The spots that can hold a symbol: those on a chalk stroke, the centres of circles, and the middle of the drawing. */
+    /**
+     * The spots that can hold a symbol: those on a chalk stroke, the centres of circles, and the middle of the drawing. In a
+     * judgement the place between the circles is what a symbol says, so there every spot can hold one.
+     */
     public List<Spot> markSpots() {
         if (!hasChalk()) {
             return List.of();
         }
+        boolean anywhere = Judgement.drawn(this);
         List<Spot> spots = new ArrayList<>(spots().stream()
-                .filter(spot -> spot.same(Spot.CENTER) || strokes.stream().anyMatch(stroke ->
+                .filter(spot -> anywhere || spot.same(Spot.CENTER) || strokes.stream().anyMatch(stroke ->
                         !stroke.guide() && stroke.distanceTo(spot) < Spot.SAME
                                 || stroke instanceof Stroke.Circle circle && circle.center().same(spot)))
                 .toList());

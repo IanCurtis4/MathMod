@@ -1,0 +1,471 @@
+package com.mathmod.drawing;
+
+import com.mathmod.drawing.Errand.Amount;
+import com.mathmod.drawing.Errand.Answer;
+import com.mathmod.drawing.Errand.Kind;
+import com.mathmod.drawing.Errand.Question;
+import com.mathmod.drawing.Errand.Result;
+import com.mathmod.drawing.Errand.Unit;
+import com.mathmod.drawing.NetworkReading.Problem;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** What a network reads: the examples of the design, and what goes wrong in the drawings that say nothing. */
+class NetworkReadingTest {
+    private static final double TURN = Math.PI * 2.0D;
+    private static final Mark IRON = item("minecraft:iron_ingot");
+    private static final Mark COAL = item("minecraft:coal");
+    private static final Spot WEST = new Spot(-3.0D, 0.0D);
+    private static final Spot EAST = new Spot(3.0D, 0.0D);
+    private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+
+    // ---- errands
+
+    @Test
+    void aFurnaceIsFedWithThreeDrawings() {
+        line(item("#c:ores"), sign(Sign.HERE));
+        Errand ores = only();
+        assertEquals(Kind.CARRY, ores.kind());
+        assertEquals("#c:ores", ores.what().matter());
+        assertTrue(ores.what().group());
+        assertEquals(Sign.HERE, ores.place());
+
+        line(sign(Sign.NETWORK), sign(Sign.ANYTHING));
+        assertEquals(Sign.ANYTHING, only().what().sign(), "either end of a line can say what");
+        assertEquals(Sign.NETWORK, only().place());
+
+        polygon(4, COAL, sign(Sign.HERE), dots(Sign.AMOUNT, 1), null);
+        assertEquals(Kind.STOCK, only().kind());
+        assertEquals(new Amount(Unit.EIGHTHS_OF_A_STACK, 1), only().amount(Question.HOW_MANY));
+        assertFalse(only().stores());
+    }
+
+    @Test
+    void anErrandStartsAtTheCornerThatSaysWhat() {
+        for (int turn = 0; turn < 3; turn++) {
+            Mark[] marks = new Mark[3];
+            marks[turn] = IRON;
+            marks[(turn + 1) % 3] = sign(Sign.HERE);
+            marks[(turn + 2) % 3] = dots(Sign.COUNT, 2);
+            polygon(3, marks);
+            assertEquals(Kind.MOVE, only().kind());
+            assertEquals(Sign.HERE, only().place());
+            assertEquals(new Amount(Unit.STACKS, 2), only().amount(Question.HOW_MANY));
+        }
+    }
+
+    @Test
+    void anEmptyCornerIsTheUsualAnswer() {
+        polygon(3, IRON, null, null);
+        assertEquals(Sign.NETWORK, only().place());
+        assertEquals(new Amount(Unit.EIGHTHS_OF_A_STACK, 4), only().amount(Question.HOW_MANY));
+        polygon(4, IRON, null, dots(Sign.FULL, 0), null);
+        assertEquals(Sign.HERE, only().place());
+        assertEquals(new Amount(Unit.EIGHTHS_OF_THE_ROOM, 4), only().amount(Question.HOW_MANY));
+    }
+
+    @Test
+    void aSquareOfEverythingIsTheStore() {
+        polygon(4, sign(Sign.ANYTHING), sign(Sign.NETWORK), null, null);
+        circle(Spot.CENTER, 8.0D);
+        assertTrue(only().stores());
+        assertEquals(8.0D, NetworkReading.of(drawing).until(), 1.0E-6D);
+        polygon(4, sign(Sign.ANYTHING), null, null, null);
+        assertTrue(only().stores());
+        assertTrouble(Problem.WRONG_SIGN, 4, 1, sign(Sign.ANYTHING), sign(Sign.HERE), null, null);
+        assertTrouble(Problem.NOT_ASKED, 4, 2, sign(Sign.ANYTHING), null, dots(Sign.AMOUNT, 3), null);
+        assertTrouble(Problem.WRONG_SIGN, 4, 1, IRON, sign(Sign.NETWORK), null, null);
+    }
+
+    @Test
+    void aCountBecomesWhatIsInTheMiddle() {
+        polygon(5, IRON, null, null, dots(Sign.COUNT, 8), null);
+        assertEquals(Problem.NO_RESULT, trouble().problem());
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertEquals(new Result.Signal(), only().result());
+        assertEquals(Sign.NETWORK, only().place());
+        assertEquals(new Amount(Unit.STACKS, 8), only().amount(Question.UNTIL));
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertEquals(new Result.Note(), only().result());
+        mark(Spot.CENTER, sign(Sign.TIME));
+        star(Spot.CENTER, new Shape(5, 2), 2.0D, 0.0D);
+        assertEquals(new Result.Named(new Seal(new Shape(5, 2), Sign.TIME, "")), only().result());
+
+        polygon(5, sign(Sign.ANYTHING), sign(Sign.WORKING), null, null, null);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertEquals(Sign.HERE, only().place(), "only a block works");
+        assertTrouble(Problem.WRONG_SIGN, 5, 0, IRON, sign(Sign.WORKING), null, null, null);
+        assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(Sign.ANYTHING), sign(Sign.WORKING), sign(Sign.NETWORK), null, null);
+        assertTrouble(Problem.NOT_ASKED, 5, 3, IRON, sign(Sign.FULL), null, dots(Sign.AMOUNT, 3), null);
+        assertTrouble(Problem.NOT_ASKED, 5, 1, IRON, dots(Sign.FULL, 3), null, null, null);
+    }
+
+    @Test
+    void aHexagonMakes() {
+        polygon(6, item("minecraft:piston"), dots(Sign.AMOUNT, 1), null, null, null, dots(Sign.COUNT, 1));
+        assertEquals(Kind.MAKE, only().kind());
+        assertEquals("minecraft:piston", only().what().matter());
+        assertEquals(new Amount(Unit.STACKS, 1), only().amount(Question.UNTIL));
+        assertEquals(new Answer.Usual(), only().answer(Question.FROM), "the recipe that the game knows");
+
+        for (int turn = 0; turn < 6; turn++) {
+            Mark[] marks = new Mark[6];
+            marks[turn] = IRON;
+            marks[(turn + 2) % 6] = sign(Sign.HERE);
+            marks[(turn + 3) % 6] = item("minecraft:raw_iron");
+            polygon(6, marks);
+            assertEquals("minecraft:iron_ingot", only().what().matter(), "turned " + turn);
+        }
+        polygon(6, IRON, null, null, item("minecraft:raw_iron"), null, null);
+        assertEquals(Problem.NO_PLACE, trouble().problem(), "it could be read both ways");
+        polygon(6, IRON, item("minecraft:raw_iron"), null, null, null, null);
+        assertEquals(Problem.TWO_STARTS, trouble().problem());
+        assertTrouble(Problem.WRONG_SIGN, 6, 0, item("#c:ingots"), null, null, null, null, null);
+        assertTrouble(Problem.WRONG_SIGN, 6, 2, IRON, null, sign(Sign.NETWORK), null, null, null);
+        assertTrouble(Problem.NOT_ASKED, 6, 4, IRON, null, null, null, dots(Sign.AMOUNT, 1), null);
+    }
+
+    @Test
+    void aNameOrACountStandsForAnAmount() {
+        polygon(3, IRON, sign(Sign.HERE), sign(Sign.TIME));
+        assertEquals(Problem.WRONG_SIGN, trouble().problem());
+        Spot corner = Spot.CENTER.at(5.0D, TURN * 2.0D / 3.0D);
+        star(corner, new Shape(8, 3), 1.5D, 0.3D);
+        assertEquals(new Answer.Named(new Seal(new Shape(8, 3), Sign.TIME, "")), only().answer(Question.HOW_MANY));
+
+        mark(corner, COAL);
+        assertEquals(new Answer.Named(new Seal(new Shape(8, 3), Sign.MATTER, "minecraft:coal")), only().answer(Question.HOW_MANY),
+                "an item in a name starts nothing");
+
+        polygon(3, IRON, sign(Sign.HERE), null);
+        figure(corner, 5, 2.0D, COAL, sign(Sign.FULL), null, null, null);
+        assertTrue(only().answer(Question.HOW_MANY) instanceof Answer.Inner inner && inner.count().kind() == Kind.COUNT
+                && inner.count().result() == null && inner.count().measure() == Sign.FULL, "" + only());
+
+        Spot second = Spot.CENTER.at(5.0D, TURN / 3.0D);
+        polygon(3, IRON, sign(Sign.TIME), null);
+        star(second, new Shape(5, 2), 1.5D, 0.0D);
+        assertEquals(Problem.WRONG_SIGN, trouble().problem(), "a value is no place");
+    }
+
+    @Test
+    void namesAreEqualWhateverTheirSizeAndTurn() {
+        Seal first = seal(1.0D, 0.0D, new Shape(5, 2), Sign.TIME);
+        assertEquals(first, seal(2.5D, 0.4D, new Shape(5, 2), Sign.TIME));
+        Set<Seal> names = new HashSet<>();
+        Shape.ALL.stream().filter(shape -> shape.step() > 1).forEach(shape -> {
+            names.add(seal(2.0D, 0.0D, shape, Sign.TIME));
+            names.add(seal(2.0D, 0.0D, shape, Sign.WAVE));
+        });
+        assertEquals(8, names.size());
+    }
+
+    @Test
+    void threeErrandsShareACircleAndCountsStayTogether() {
+        polygon(3, IRON, sign(Sign.HERE), null);
+        for (int i = 1; i <= NetworkReading.MAX_ERRANDS; i++) {
+            figure(Spot.CENTER, 3, 5.0D + i, i * 0.35D, COAL, null, null);
+            if (i < NetworkReading.MAX_ERRANDS) {
+                assertEquals(i + 1, NetworkReading.of(drawing).errands().size());
+            }
+        }
+        assertEquals(Problem.TOO_MANY_ERRANDS, trouble().problem());
+
+        polygon(5, IRON, null, null, null, null);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        figure(Spot.CENTER, 5, 7.0D, 0.2D, COAL, null, null, null, null);
+        assertEquals(2, NetworkReading.of(drawing).errands().size());
+        figure(Spot.CENTER, 3, 3.0D, 0.0D, COAL, null, null);
+        assertEquals(Problem.ALONE, trouble().problem());
+    }
+
+    @Test
+    void whatCannotBeReadSaysWhere() {
+        assertFalse(NetworkReading.of(drawing).speaks());
+        assertTrouble(Problem.NO_START, 3, 0, null, sign(Sign.HERE), null);
+        assertTrouble(Problem.TWO_STARTS, 3, 1, IRON, COAL, null);
+        assertTrouble(Problem.WRONG_SIGN, 3, 1, IRON, sign(Sign.UP), null);
+        assertEquals(Question.WHERE_TO, trouble().question());
+        assertTrouble(Problem.WRONG_SIGN, 3, 0, sign(Sign.CREATURES), sign(Sign.HERE), null);
+        assertTrouble(Problem.NO_ITEM, 3, 0, item(""), null, null);
+        assertTrouble(Problem.NOT_ASKED, 3, 0, new Mark(Spot.CENTER, Sign.MATTER, 2, "minecraft:coal"), null, null);
+        polygon(3, IRON, null, null);
+        mark(Spot.CENTER, sign(Sign.HERE));
+        assertEquals(Problem.LOOSE_SIGN, trouble().problem());
+        line(IRON, COAL);
+        assertEquals(Problem.TWO_STARTS, trouble().problem());
+        polygon(3, IRON, null, null);
+        circle(Spot.CENTER, 6.0D);
+        circle(Spot.CENTER, 7.0D);
+        assertEquals(Problem.TOO_MANY_CIRCLES, trouble().problem());
+    }
+
+    @Test
+    void theOtherCirclesAreNotForANetwork() {
+        polygon(3, sign(Sign.SELF), sign(Sign.UP), null);
+        assertFalse(NetworkReading.of(drawing).speaks());
+        assertTrue(CircleReading.of(drawing).found());
+        polygon(5, sign(Sign.CREATURES), null, null, null, null);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertFalse(NetworkReading.of(drawing).speaks());
+        assertTrue(CircleReading.of(drawing).found());
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertEquals(CircleReading.Problem.NO_RESULT, CircleReading.of(drawing).trouble().problem(), "a proof writes no notes");
+
+        drawing = ChalkDrawing.EMPTY;
+        circle(EAST, 1.0D);
+        circle(EAST, 2.0D);
+        mark(EAST, dots(Sign.GAZE, 6));
+        assertFalse(NetworkReading.of(drawing).speaks(), "the hours of the sun, before their line is drawn");
+    }
+
+    // ---- judgements
+
+    @Test
+    void whereTheSymbolStandsIsTheOperation() {
+        assertEquals(List.of(true, true), place(Spot.CENTER));
+        assertEquals(List.of(true, false), place(new Spot(-4.0D, 0.0D)));
+        assertEquals(List.of(false, true), place(new Spot(4.0D, 0.0D)));
+        assertEquals(List.of(false, false), place(new Spot(0.0D, 6.0D)));
+    }
+
+    private List<Boolean> place(Spot spot) {
+        twoCircles();
+        circle(Spot.CENTER, 8.0D);
+        mark(new Spot(-2.0D, 0.0D), IRON);
+        mark(new Spot(2.0D, 0.0D), new Mark(Spot.CENTER, Sign.MATTER, 8, "minecraft:coal"));
+        assertTrue(drawing.markSpots().stream().anyMatch(spot::same), "a symbol can be put at " + spot);
+        mark(spot, sign(Sign.SIGNAL));
+        Judgement judgement = judgement();
+        assertEquals(List.of(new Judgement.Source.Stored(at(-2.0D, IRON), 0),
+                new Judgement.Source.Stored(new Mark(new Spot(2.0D, 0.0D), Sign.MATTER, 8, "minecraft:coal"), 8)),
+                judgement.conditions().stream().map(Judgement.Condition::source).toList());
+        return judgement.outcomes().getFirst().inside();
+    }
+
+    @Test
+    void threeCirclesHaveEightPlacesAndEachIsOneAnswer() {
+        List<Spot> places = List.of(Spot.CENTER, new Spot(0.0D, 2.0D), new Spot(-2.0D, -2.0D), new Spot(2.0D, -2.0D),
+                new Spot(-5.0D, 0.0D), new Spot(5.0D, 0.0D), new Spot(0.0D, -5.0D), new Spot(0.0D, 6.0D));
+        Set<List<Boolean>> found = new HashSet<>();
+        for (Spot place : places) {
+            drawing = ChalkDrawing.EMPTY;
+            circle(WEST, 4.0D);
+            circle(EAST, 4.0D);
+            circle(new Spot(0.0D, -3.0D), 4.0D);
+            circle(Spot.CENTER, 8.0D);
+            mark(place, sign(Sign.NOTE));
+            Judgement judgement = judgement();
+            List<Boolean> inside = judgement.outcomes().getFirst().inside();
+            found.add(inside);
+            for (int state = 0; state < 8; state++) {
+                List<Integer> values = List.of((state & 1) * 8, (state >> 1 & 1) * 8, (state >> 2 & 1) * 8);
+                boolean same = values.equals(inside.stream().map(in -> in ? 8 : 0).toList());
+                assertEquals(Map.of(new Result.Note(), same ? 8 : 0), judgement.judge(values));
+            }
+        }
+        assertEquals(8, found.size());
+    }
+
+    @Test
+    void severalSymbolsAskForAnyOfTheirPlaces() {
+        twoCircles();
+        mark(new Spot(-4.0D, 0.0D), sign(Sign.SIGNAL));
+        mark(new Spot(4.0D, 0.0D), sign(Sign.SIGNAL));
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        Judgement judgement = judgement();
+        assertEquals(new Judgement.Source.Wire(), judgement.conditions().getFirst().source());
+        assertEquals(Map.of(new Result.Signal(), 8, new Result.Note(), 0), judgement.judge(List.of(8, 0)));
+        assertEquals(Map.of(new Result.Signal(), 0, new Result.Note(), 8), judgement.judge(List.of(8, 8)));
+        assertEquals(Map.of(new Result.Signal(), 5, new Result.Note(), 3), judgement.judge(List.of(6, 3)));
+    }
+
+    @Test
+    void aFarmStopsWhenTheStoreIsFull() {
+        circle(new Spot(-3.0D, 0.0D), 2.0D);
+        circle(Spot.CENTER, 8.0D);
+        mark(new Spot(-3.0D, 0.0D), new Mark(Spot.CENTER, Sign.MATTER, 8, "minecraft:iron_ingot"));
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        Judgement judgement = judgement();
+        int goal = 8 * 64;
+        for (int count = 0; count <= goal + 64; count++) {
+            boolean works = judgement.judge(List.of(Judgement.value(count, goal))).get(new Result.Signal()) > 0;
+            assertEquals(count < goal, works, "with " + count);
+        }
+        assertEquals(7, Judgement.value(Long.MAX_VALUE / 2 - 1, Long.MAX_VALUE / 2));
+        assertEquals(8, Judgement.value(1, 1));
+    }
+
+    @Test
+    void aNoteThatComesBackRemembers() {
+        circle(WEST, 4.0D);
+        circle(EAST, 4.0D);
+        circle(new Spot(0.0D, -3.0D), 4.0D);
+        circle(Spot.CENTER, 8.0D);
+        // West sets, east clears, north is the note of the beat before. Kept without clearing, or set in any way.
+        for (Spot place : List.of(Spot.CENTER, new Spot(0.0D, 2.0D), new Spot(-2.0D, -2.0D), new Spot(-5.0D, 0.0D), new Spot(0.0D, -5.0D))) {
+            mark(place, sign(Sign.NOTE));
+        }
+        Judgement judgement = judgement();
+        int note = 0;
+        StringBuilder beats = new StringBuilder();
+        for (int[] beat : new int[][]{{0, 0}, {8, 0}, {0, 0}, {0, 0}, {0, 8}, {0, 0}}) {
+            note = judgement.judge(List.of(beat[0], beat[1], note)).get(new Result.Note());
+            beats.append(note);
+        }
+        assertEquals("088800", beats.toString());
+    }
+
+    @Test
+    void aJudgementTakesNames() {
+        circle(WEST, 2.5D);
+        mark(WEST, sign(Sign.TIME));
+        star(WEST, new Shape(5, 2), 1.5D, 0.0D);
+        mark(EAST, sign(Sign.WAVE));
+        star(EAST, new Shape(5, 2), 1.5D, 0.0D);
+        circle(Spot.CENTER, 8.0D);
+        Judgement judgement = judgement();
+        assertEquals(new Judgement.Source.Named(new Seal(new Shape(5, 2), Sign.TIME, "")), judgement.conditions().getFirst().source());
+        assertEquals(new Result.Named(new Seal(new Shape(5, 2), Sign.WAVE, "")), judgement.outcomes().getFirst().result());
+    }
+
+    @Test
+    void whatCannotBeJudgedSaysWhere() {
+        twoCircles();
+        mark(new Spot(0.0D, 6.0D), sign(Sign.SIGNAL));
+        assertEquals(Problem.NO_OUTSIDE, trouble().problem());
+        circle(Spot.CENTER, 8.0D);
+        assertNull(NetworkReading.of(drawing).trouble());
+        circle(Spot.CENTER, 7.0D);
+        assertEquals(Problem.TOO_MANY_CIRCLES, trouble().problem());
+
+        twoCircles();
+        mark(new Spot(6.0D, 0.0D), sign(Sign.SIGNAL));
+        assertEquals(Problem.ON_THE_EDGE, trouble().problem());
+        twoCircles();
+        mark(new Spot(2.0D, 0.0D), sign(Sign.HERE));
+        assertEquals(Problem.WRONG_SIGN, trouble().problem());
+        twoCircles();
+        mark(new Spot(2.0D, 0.0D), IRON);
+        assertEquals(Problem.NO_RESULT, trouble().problem());
+        mark(Spot.CENTER, sign(Sign.UP));
+        assertEquals(Problem.LOOSE_SIGN, trouble().problem());
+        twoCircles();
+        circle(new Spot(0.0D, 3.0D), 3.0D);
+        circle(new Spot(0.0D, -3.0D), 3.0D);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertEquals(Problem.TOO_MANY_CONDITIONS, trouble().problem());
+    }
+
+    // ---- drawing
+
+    private Judgement judgement() {
+        NetworkReading reading = NetworkReading.of(drawing);
+        assertNull(reading.trouble());
+        assertTrue(reading.errands().isEmpty());
+        return reading.judgement().orElseThrow();
+    }
+
+    private Errand only() {
+        NetworkReading reading = NetworkReading.of(drawing);
+        assertNull(reading.trouble());
+        assertEquals(1, reading.errands().size());
+        assertTrue(reading.judgement().isEmpty());
+        return reading.errands().getFirst();
+    }
+
+    private NetworkReading.Trouble trouble() {
+        NetworkReading reading = NetworkReading.of(drawing);
+        assertTrue(reading.speaks() && !reading.found(), "" + reading);
+        return reading.trouble();
+    }
+
+    private void assertTrouble(Problem problem, int corners, int corner, Mark... marks) {
+        polygon(corners, marks);
+        if (corners == 5) {
+            mark(Spot.CENTER, sign(Sign.SIGNAL));
+        }
+        assertEquals(problem, trouble().problem());
+        assertTrue(trouble().spot().same(Spot.CENTER.at(5.0D, TURN * corner / corners)), problem + " at " + trouble().spot());
+    }
+
+    private Seal seal(double radius, double first, Shape shape, Sign sign) {
+        drawing = ChalkDrawing.EMPTY;
+        mark(EAST, sign(sign));
+        star(EAST, shape, radius, first);
+        return Seal.of(drawing, drawing.marks().getFirst()).orElseThrow();
+    }
+
+    private void twoCircles() {
+        drawing = ChalkDrawing.EMPTY;
+        circle(new Spot(-2.0D, 0.0D), 4.0D);
+        circle(new Spot(2.0D, 0.0D), 4.0D);
+    }
+
+    private void line(Mark west, Mark east) {
+        drawing = ChalkDrawing.EMPTY;
+        accept(drawing.line(WEST, EAST, false));
+        mark(WEST, west);
+        mark(EAST, east);
+    }
+
+    private void polygon(int corners, Mark... marks) {
+        drawing = ChalkDrawing.EMPTY;
+        figure(Spot.CENTER, corners, 5.0D, 0.0D, marks);
+    }
+
+    private void figure(Spot center, int corners, double radius, Mark... marks) {
+        figure(center, corners, radius, 0.0D, marks);
+    }
+
+    private void figure(Spot center, int corners, double radius, double first, Mark... marks) {
+        star(center, new Shape(corners, 1), radius, first);
+        for (int i = 0; i < corners; i++) {
+            if (marks[i] != null) {
+                mark(center.at(radius, first + TURN * i / corners), marks[i]);
+            }
+        }
+    }
+
+    private void star(Spot center, Shape shape, double radius, double first) {
+        accept(drawing.figure(shape, center, center.at(radius, first), false, ChalkColor.WHITE));
+    }
+
+    private void circle(Spot center, double radius) {
+        accept(drawing.circle(center, center.at(radius, 0.0D), false));
+    }
+
+    private void mark(Spot spot, Mark mark) {
+        accept(drawing.mark(new Mark(spot, mark.sign(), mark.dots(), mark.matter())));
+    }
+
+    private void accept(ChalkDrawing.Drawn drawn) {
+        assertNull(drawn.problem());
+        drawing = drawn.drawing();
+    }
+
+    private static Mark at(double x, Mark mark) {
+        return new Mark(new Spot(x, 0.0D), mark.sign(), mark.dots(), mark.matter());
+    }
+
+    private static Mark item(String matter) {
+        return new Mark(Spot.CENTER, Sign.MATTER, 0, matter);
+    }
+
+    private static Mark sign(Sign sign) {
+        return new Mark(Spot.CENTER, sign, 0);
+    }
+
+    private static Mark dots(Sign sign, int dots) {
+        return new Mark(Spot.CENTER, sign, dots);
+    }
+}

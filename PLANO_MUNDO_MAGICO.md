@@ -23,6 +23,7 @@
 | E6 | Motor de estruturas multibloco + tiers por estrutura | E4 | 0.4.x |
 | E7 | Rituais, um por tradição | E6 (e E5 para alguns) | 0.5.x+ |
 | E8 | Ponder opcional | E7 | depois |
+| E9 | Matemagia como lógica: rede de itens, Folhas, Juízo e receitas | E7 | depois dos rituais |
 
 No quadro de entregas, E1–E8 aparecem como `W1`–`W8`.
 
@@ -137,6 +138,19 @@ Ordem sugerida, do mais simples ao mais complexo:
 - [ ] **E8.1** Integração opcional com a biblioteca Ponder (só carrega se presente; ATM10 já traz).
 - [ ] **E8.2** Cenas animadas para Coro Harmônico e Triangulação.
 - **Aceite:** o mod funciona igual sem Ponder.
+
+## E9 — Matemagia como lógica (adotada em 24/12/2026)
+
+Proposta completa: https://claude.ai/artifact/PfLAUr5Qjzc8uud6gL3L3g. Começa depois dos rituais (E7), com o transporte antes da lógica.
+
+- [x] **E9.1** **Leitura:** matéria, hexágono e Juízo reconhecidos pelo leitor de círculos, com testes fora do jogo.
+- [ ] **E9.2** **Transporte:** Centro, Folha, linha, triângulo e quadrado com matéria. Pronto quando uma fornalha se alimenta sozinha na sobrevivência.
+- [ ] **E9.3** **Quadro:** procurar, guardar e retirar; lista de frases com o motivo de cada parada.
+- [ ] **E9.4** **Lógica:** pentágono de matéria, Juízo, fio com valor de 0 a 8, Sinete e memória.
+- [ ] **E9.5** **Receitas:** hexágono em bancadas e fornalhas.
+- [ ] **E9.6** **Líquidos, energia e blocos:** Faísca, Líquido, leitura e escrita de estados, inventário na Prensa e na Âncora.
+- [ ] **E9.7** **Rede grande:** Centros unidos por triângulos.
+- **Ligação com a E7.2:** o Arquivo do Resto passa a ser o Centro da rede, e não um ritual separado de Parcimônia e Conservação.
 
 ---
 

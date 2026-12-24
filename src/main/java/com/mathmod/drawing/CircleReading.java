@@ -254,7 +254,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private Sign becomes() {
             Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).orElse(null);
-            if (middle == null || middle.sign().group() != Sign.Group.BECOMES) {
+            if (middle == null || middle.sign() != Sign.FLAG && middle.sign() != Sign.SIGNAL) {
                 throw new Unreadable(Problem.NO_RESULT, Spot.CENTER, null);
             }
             unread.remove(middle);

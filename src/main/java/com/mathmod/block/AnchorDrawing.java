@@ -48,6 +48,7 @@ public final class AnchorDrawing {
     private static final String SIGN_TAG = "sign";
     private static final String SPOT_TAG = "spot";
     private static final String DOTS_TAG = "dots";
+    private static final String MATTER_TAG = "matter";
 
     /** @param pointer the place that was clicked, counted from the Anchor */
     public record Click(RuneAnchorBlockEntity anchor, Spot pointer) {
@@ -182,6 +183,9 @@ public final class AnchorDrawing {
             tag.putString(SIGN_TAG, mark.sign().id());
             tag.put(SPOT_TAG, numbers(mark.spot().x(), mark.spot().z()));
             tag.putInt(DOTS_TAG, mark.dots());
+            if (!mark.matter().isEmpty()) {
+                tag.putString(MATTER_TAG, mark.matter());
+            }
             chalk.add(tag);
         }
         return chalk;
@@ -203,7 +207,7 @@ public final class AnchorDrawing {
                 loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide, color));
             } else if (spot.size() == 2) {
                 Sign.fromId(tag.getString(SIGN_TAG)).ifPresent(sign ->
-                        marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG))));
+                        marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG), tag.getString(MATTER_TAG))));
             }
         }
         return ChalkDrawing.checked(loaded, marks);

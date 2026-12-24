@@ -95,7 +95,7 @@ public final class SignPaletteScreen extends Screen {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
         for (Place place : Place.values()) {
-            List<Sign> signs = Arrays.stream(Sign.values()).filter(sign -> sign.group() == place.group()).toList();
+            List<Sign> signs = Arrays.stream(Sign.values()).filter(sign -> sign.group() == place.group() && !sign.ofNetwork()).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,

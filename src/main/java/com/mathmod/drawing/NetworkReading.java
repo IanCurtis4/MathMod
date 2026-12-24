@@ -1,0 +1,399 @@
+package com.mathmod.drawing;
+
+import com.mathmod.drawing.Errand.Answer;
+import com.mathmod.drawing.Errand.Kind;
+import com.mathmod.drawing.Errand.Question;
+import com.mathmod.drawing.Errand.Result;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * What a drawing says to a network of items. It is read like any {@linkplain CircleReading circle}, from the outside in and
+ * clockwise from the corner with two rings, and it is either up to three errands or one judgement. Figures without symbols
+ * say nothing here, because matter has no direction to turn.
+ *
+ * @param until the radius of the outer circle, or 0 without circles
+ * @param trouble why it says nothing, or {@code null}
+ */
+public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, double until, Trouble trouble) {
+    public static final int MAX_ERRANDS = 3;
+    /** Nearest a symbol of a judgement can be to the line of a circle, in blocks. Closer, nobody could tell its side. */
+    public static final double EDGE = 0.25D;
+
+    public enum Problem {
+        /** A symbol that nothing reads. */
+        LOOSE_SIGN,
+        /** No corner says what. */
+        NO_START,
+        TWO_STARTS,
+        /** The symbol does not answer what its corner asks. */
+        WRONG_SIGN,
+        /** The rest of the figure leaves nothing to say on this corner. */
+        NOT_ASKED,
+        /** The symbol of an item without the item. */
+        NO_ITEM,
+        /** A count without a symbol on the Anchor that says what it becomes. */
+        NO_RESULT,
+        /** Counts share the middle, so nothing else goes with them. */
+        ALONE,
+        TOO_MANY_ERRANDS,
+        TOO_MANY_CIRCLES,
+        TOO_MANY_CONDITIONS,
+        /** A hexagon with two items, and without {@link Sign#HERE} to tell which one is made. */
+        NO_PLACE,
+        /** On the line of a circle a symbol is neither inside nor outside. */
+        ON_THE_EDGE,
+        /** Outside of every condition, only the circle around the Anchor says where the drawing ends. */
+        NO_OUTSIDE
+    }
+
+    /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
+    public record Trouble(Problem problem, Spot spot, Question question) {
+    }
+
+    public NetworkReading {
+        errands = List.copyOf(errands);
+    }
+
+    /** True when the drawing is about matter, even if it cannot be read. Then it is nothing for {@link CircleReading}. */
+    public boolean speaks() {
+        return trouble != null || found();
+    }
+
+    public boolean found() {
+        return trouble == null && (!errands.isEmpty() || judgement.isPresent());
+    }
+
+    public static NetworkReading of(ChalkDrawing drawing) {
+        List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
+        double until = circles.isEmpty() ? 0.0D : circles.getFirst().radius();
+        boolean judges = Judgement.drawn(drawing) && drawing.marks().stream()
+                .anyMatch(mark -> mark.sign().ofNetwork() || mark.sign() == Sign.SIGNAL || Seal.of(drawing, mark).isPresent());
+        if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork())) {
+            return new NetworkReading(List.of(), Optional.empty(), until, null);
+        }
+        try {
+            Reader reader = new Reader(drawing);
+            return judges ? new NetworkReading(List.of(), Optional.of(reader.judgement(circles)), until, null)
+                    : new NetworkReading(reader.errands(circles.size()), Optional.empty(), until, null);
+        } catch (Unreadable unreadable) {
+            return new NetworkReading(List.of(), Optional.empty(), until, unreadable.trouble);
+        }
+    }
+
+    private static final class Reader {
+        private final ChalkDrawing drawing;
+        private final List<Mark> unread;
+
+        private Reader(ChalkDrawing drawing) {
+            this.drawing = drawing;
+            this.unread = new ArrayList<>(drawing.marks());
+        }
+
+        // ---- errands
+
+        private List<Errand> errands(int circles) {
+            List<Errand> errands = new ArrayList<>();
+            for (DrawnFigures.Figure figure : DrawnFigures.figures(drawing, Spot.CENTER)) {
+                if (speaks(figure)) {
+                    errands.add(errand(figure, true));
+                }
+            }
+            for (Stroke.Line line : DrawnFigures.lines(drawing)) {
+                carried(line).ifPresent(errands::add);
+            }
+            if (!unread.isEmpty()) {
+                throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
+            }
+            if (circles > 1) {
+                throw new Unreadable(Problem.TOO_MANY_CIRCLES, Spot.CENTER, null);
+            }
+            if (errands.size() > MAX_ERRANDS) {
+                throw new Unreadable(Problem.TOO_MANY_ERRANDS, Spot.CENTER, null);
+            }
+            long counts = errands.stream().filter(errand -> errand.kind() == Kind.COUNT).count();
+            if (counts > 0 && counts < errands.size()) {
+                throw new Unreadable(Problem.ALONE, Spot.CENTER, null);
+            }
+            return errands;
+        }
+
+        /** A star is a name, so only a polygon asks questions. */
+        private boolean speaks(DrawnFigures.Figure figure) {
+            return kind(figure).isPresent()
+                    && corners(figure).stream().anyMatch(corner -> symbol(corner).isPresent() || inner(corner).isPresent());
+        }
+
+        private static Optional<Kind> kind(DrawnFigures.Figure figure) {
+            for (Kind kind : Kind.values()) {
+                if (figure.step() == 1 && kind.questions().size() == figure.corners()) {
+                    return Optional.of(kind);
+                }
+            }
+            return Optional.empty();
+        }
+
+        private static List<Spot> corners(DrawnFigures.Figure figure) {
+            List<Spot> corners = new ArrayList<>();
+            for (int i = 0; i < figure.corners(); i++) {
+                corners.add(figure.corner(i));
+            }
+            return corners;
+        }
+
+        private Optional<Mark> symbol(Spot spot) {
+            return drawing.markAt(spot, Spot.SAME);
+        }
+
+        /** The largest pentagon with symbols that has a corner of another figure as its middle. */
+        private Optional<DrawnFigures.Figure> inner(Spot corner) {
+            return DrawnFigures.figures(drawing, corner).stream()
+                    .filter(figure -> kind(figure).filter(kind -> kind == Kind.COUNT).isPresent())
+                    .filter(figure -> figure.radius() < corner.distanceTo(Spot.CENTER) - Spot.SAME)
+                    .filter(figure -> corners(figure).stream().anyMatch(spot -> symbol(spot).isPresent()))
+                    .findFirst();
+        }
+
+        private Errand errand(DrawnFigures.Figure figure, boolean outer) {
+            Kind kind = kind(figure).orElseThrow();
+            List<Spot> corners = corners(figure);
+            Question first = kind.questions().getFirst();
+            // A name may have the symbol of an item too, and it starts nothing.
+            List<Spot> starts = corners.stream()
+                    .filter(corner -> symbol(corner).filter(mark -> mark.sign().starts() && Seal.of(drawing, mark).isEmpty()).isPresent())
+                    .toList();
+            if (kind == Kind.MAKE && starts.size() == 2) {
+                // Two corners of a hexagon can hold an item: what comes out, and three corners later what goes in.
+                starts = List.of(made(corners, starts));
+            }
+            if (starts.size() != 1) {
+                throw new Unreadable(starts.isEmpty() ? Problem.NO_START : Problem.TWO_STARTS,
+                        starts.isEmpty() ? corners.getFirst() : starts.get(1), null);
+            }
+            Collections.rotate(corners, -corners.indexOf(starts.getFirst()));
+            List<Answer> answers = new ArrayList<>();
+            for (int i = 0; i < corners.size(); i++) {
+                answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
+            }
+            Errand errand = new Errand(kind, figure.center(), answers, kind == Kind.COUNT && outer ? result() : null,
+                    DrawnFigures.color(drawing, figure));
+            check(errand, corners);
+            return errand;
+        }
+
+        /** What comes out and what goes in are opposite corners. The place is two corners after what comes out. */
+        private Spot made(List<Spot> corners, List<Spot> starts) {
+            int one = corners.indexOf(starts.get(0));
+            int other = corners.indexOf(starts.get(1));
+            if (other - one != 3) {
+                throw new Unreadable(Problem.TWO_STARTS, starts.get(1), null);
+            }
+            boolean placeAfterOne = symbol(corners.get((one + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE).isPresent();
+            boolean placeAfterOther = symbol(corners.get((other + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE).isPresent();
+            if (placeAfterOne == placeAfterOther) {
+                throw new Unreadable(Problem.NO_PLACE, starts.get(1), null);
+            }
+            return placeAfterOne ? starts.get(0) : starts.get(1);
+        }
+
+        /** A line that is not the side of a figure, with one end that says what and one that says where. */
+        private Optional<Errand> carried(Stroke.Line line) {
+            Mark from = symbol(line.from()).filter(unread::contains).orElse(null);
+            Mark to = symbol(line.to()).filter(unread::contains).orElse(null);
+            if (from == null || to == null) {
+                return Optional.empty();
+            }
+            if (from.sign().starts() == to.sign().starts()) {
+                throw new Unreadable(from.sign().starts() ? Problem.TWO_STARTS : Problem.NO_START, to.spot(), null);
+            }
+            Mark what = from.sign().starts() ? from : to;
+            Mark where = what == from ? to : from;
+            Errand errand = new Errand(Kind.CARRY, line.from().toward(line.to(), 0.5D),
+                    List.of(answer(Kind.CARRY, Question.WHAT, what.spot()), answer(Kind.CARRY, Question.WHERE_TO, where.spot())), null,
+                    DrawnFigures.color(drawing, line));
+            check(errand, List.of(what.spot(), where.spot()));
+            return Optional.of(errand);
+        }
+
+        private Answer answer(Kind kind, Question question, Spot corner) {
+            Mark mark = symbol(corner).orElse(null);
+            boolean amount = asksForAmount(kind, question);
+            if (mark == null) {
+                Optional<DrawnFigures.Figure> inner = inner(corner);
+                if (inner.isEmpty()) {
+                    return new Answer.Usual();
+                }
+                if (!amount) {
+                    throw new Unreadable(Problem.WRONG_SIGN, corner, question);
+                }
+                return new Answer.Inner(errand(inner.get(), false));
+            }
+            Optional<Seal> seal = Seal.of(drawing, mark);
+            if (seal.isPresent() ? !amount : !answers(question, mark.sign())) {
+                throw new Unreadable(Problem.WRONG_SIGN, corner, question);
+            }
+            checkItem(mark);
+            unread.remove(mark);
+            return seal.isPresent() ? new Answer.Named(seal.get()) : new Answer.Symbol(mark);
+        }
+
+        /** A value from elsewhere can stand for these. */
+        private static boolean asksForAmount(Kind kind, Question question) {
+            return question == Question.HOW_MANY || question == Question.AT_ONCE || kind == Kind.MAKE && question == Question.UNTIL;
+        }
+
+        private static boolean answers(Question question, Sign sign) {
+            return switch (question) {
+                case WHAT -> sign.group() == Sign.Group.MATTER;
+                case MADE, FROM -> sign == Sign.MATTER;
+                case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE;
+                case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
+                case HOW_OFTEN -> sign == Sign.TIME || sign == Sign.AMOUNT;
+                case MEASURE -> sign == Sign.COUNT || sign == Sign.FULL || sign == Sign.WORKING;
+                case TIMES -> sign == Sign.AMOUNT;
+            };
+        }
+
+        private static void checkItem(Mark mark) {
+            if (mark.sign() == Sign.MATTER && mark.matter().isBlank()) {
+                throw new Unreadable(Problem.NO_ITEM, mark.spot(), null);
+            }
+        }
+
+        private static void check(Errand errand, List<Spot> corners) {
+            // Dots on a corner that says what have nothing to count.
+            errand.answers().forEach(answer -> {
+                if (answer instanceof Answer.Symbol symbol && symbol.mark().sign().group() == Sign.Group.MATTER && symbol.mark().dots() > 0) {
+                    throw new Unreadable(Problem.NOT_ASKED, symbol.mark().spot(), null);
+                }
+            });
+            switch (errand.kind()) {
+                case CARRY, MOVE -> {
+                }
+                case STOCK -> {
+                    if (errand.stores()) {
+                        // The store takes everything, so it has no number to keep.
+                        require(errand, corners, Question.WHERE, errand.place() == Sign.NETWORK);
+                        leaveEmpty(errand, corners, Question.HOW_MANY);
+                        leaveEmpty(errand, corners, Question.HOW_OFTEN);
+                    } else {
+                        require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
+                    }
+                }
+                case COUNT -> {
+                    if (errand.measure() == Sign.WORKING) {
+                        require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING);
+                        require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
+                    }
+                    if (errand.answer(Question.MEASURE) instanceof Answer.Symbol symbol && symbol.mark().dots() > 0) {
+                        throw new Unreadable(Problem.NOT_ASKED, symbol.mark().spot(), null);
+                    }
+                    if (errand.measure() != Sign.COUNT) {
+                        leaveEmpty(errand, corners, Question.UNTIL);
+                    }
+                }
+                case MAKE -> {
+                    if (errand.what().group()) {
+                        // A recipe has one outcome, and a group has many.
+                        throw new Unreadable(Problem.WRONG_SIGN, corners.getFirst(), Question.MADE);
+                    }
+                    require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
+                    if (errand.answer(Question.FROM) instanceof Answer.Usual) {
+                        leaveEmpty(errand, corners, Question.OF_EACH);
+                    }
+                }
+            }
+        }
+
+        private static void require(Errand errand, List<Spot> corners, Question question, boolean right) {
+            if (!right) {
+                throw new Unreadable(Problem.WRONG_SIGN, corners.get(errand.kind().questions().indexOf(question)), question);
+            }
+        }
+
+        private static void leaveEmpty(Errand errand, List<Spot> corners, Question question) {
+            if (!(errand.answer(question) instanceof Answer.Usual)) {
+                throw new Unreadable(Problem.NOT_ASKED, corners.get(errand.kind().questions().indexOf(question)), null);
+            }
+        }
+
+        private Result result() {
+            Mark middle = symbol(Spot.CENTER).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
+            Result result = result(middle).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
+            unread.remove(middle);
+            return result;
+        }
+
+        private Optional<Result> result(Mark mark) {
+            Optional<Seal> seal = Seal.of(drawing, mark);
+            if (seal.isPresent()) {
+                checkItem(mark);
+                return Optional.of(new Result.Named(seal.get()));
+            }
+            return mark.sign() == Sign.SIGNAL ? Optional.of(new Result.Signal())
+                    : mark.sign() == Sign.NOTE ? Optional.of(new Result.Note()) : Optional.empty();
+        }
+
+        // ---- judgement
+
+        private Judgement judgement(List<Stroke.Circle> around) {
+            if (around.size() > 1) {
+                throw new Unreadable(Problem.TOO_MANY_CIRCLES, Spot.CENTER, null);
+            }
+            List<Judgement.Condition> conditions = Judgement.circles(drawing).stream()
+                    .map(circle -> new Judgement.Condition(circle, source(circle.center()))).toList();
+            if (conditions.size() > Judgement.MAX_CONDITIONS) {
+                throw new Unreadable(Problem.TOO_MANY_CONDITIONS, conditions.getLast().circle().center(), null);
+            }
+            List<Judgement.Outcome> outcomes = new ArrayList<>();
+            for (Mark mark : List.copyOf(unread)) {
+                Result result = result(mark).orElseThrow(() -> new Unreadable(Problem.LOOSE_SIGN, mark.spot(), null));
+                outcomes.add(new Judgement.Outcome(result, inside(conditions, around, mark.spot())));
+            }
+            if (outcomes.isEmpty()) {
+                throw new Unreadable(Problem.NO_RESULT, Spot.CENTER, null);
+            }
+            return new Judgement(conditions, outcomes);
+        }
+
+        private Judgement.Source source(Spot middle) {
+            Mark mark = symbol(middle).orElse(null);
+            if (mark == null) {
+                return new Judgement.Source.Wire();
+            }
+            Optional<Seal> seal = Seal.of(drawing, mark);
+            if (seal.isEmpty() && mark.sign().group() != Sign.Group.MATTER) {
+                throw new Unreadable(Problem.WRONG_SIGN, middle, Question.WHAT);
+            }
+            checkItem(mark);
+            unread.remove(mark);
+            return seal.isPresent() ? new Judgement.Source.Named(seal.get()) : new Judgement.Source.Stored(mark, mark.dots());
+        }
+
+        private static List<Boolean> inside(List<Judgement.Condition> conditions, List<Stroke.Circle> around, Spot spot) {
+            List<Boolean> inside = new ArrayList<>();
+            for (Judgement.Condition condition : conditions) {
+                if (condition.circle().distanceTo(spot) < EDGE) {
+                    throw new Unreadable(Problem.ON_THE_EDGE, spot, null);
+                }
+                inside.add(spot.distanceTo(condition.circle().center()) < condition.circle().radius());
+            }
+            if (!inside.contains(true) && (around.isEmpty() || spot.distanceTo(Spot.CENTER) > around.getFirst().radius() - EDGE)) {
+                throw new Unreadable(Problem.NO_OUTSIDE, spot, null);
+            }
+            return inside;
+        }
+    }
+
+    private static final class Unreadable extends RuntimeException {
+        private final transient Trouble trouble;
+
+        private Unreadable(Problem problem, Spot spot, Question question) {
+            super(null, null, false, false);
+            trouble = new Trouble(problem, spot, question);
+        }
+    }
+}

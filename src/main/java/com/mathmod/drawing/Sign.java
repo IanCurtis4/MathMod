@@ -23,6 +23,16 @@ public enum Sign {
     /** Dots alone. */
     AMOUNT(Group.HOW_MUCH, null, 0, 0),
 
+    /** One item or a group of items. The {@link Mark} says which. */
+    MATTER(Group.MATTER, null, 0, 0),
+    ANYTHING(Group.MATTER, "formula/anything", 11, 11),
+    LIQUID(Group.MATTER, "formula/liquid", 9, 11),
+    SPARK(Group.MATTER, "formula/spark", 9, 11),
+    REMAINDER(Group.MATTER, "formula/remainder", 11, 11),
+
+    HERE(Group.SITE, "formula/here", 11, 11),
+    NETWORK(Group.SITE, "formula/network", 13, 13),
+
     TURN_0(Group.TURN, "formula/turn_0", 13, 13),
     TURN_1(Group.TURN, "formula/turn_1", 13, 13),
     TURN_2(Group.TURN, "formula/turn_2", 13, 13),
@@ -33,9 +43,13 @@ public enum Sign {
     SPEED(Group.MEASURE, "runes/entity_velocities", 16, 16),
     JOIN(Group.MEASURE, "formula/join", 9, 7),
     SPLIT(Group.MEASURE, "formula/split", 7, 7),
+    FULL(Group.MEASURE, "formula/full", 9, 11),
+    WORKING(Group.MEASURE, "formula/working", 11, 11),
 
     FLAG(Group.BECOMES, "formula/icon_mark", 16, 16),
     SIGNAL(Group.BECOMES, "runes/emit_anchor_redstone", 16, 16),
+    /** A value that goes on along the chalk line. */
+    NOTE(Group.BECOMES, "formula/note", 11, 9),
 
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),
@@ -52,7 +66,7 @@ public enum Sign {
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, TURN, MEASURE, BECOMES, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SITE, TURN, MEASURE, BECOMES, STATE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
@@ -95,7 +109,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH || this == GAZE;
+        return group == Group.HOW_MUCH || group == Group.MATTER || this == GAZE || this == FULL;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
@@ -103,9 +117,14 @@ public enum Sign {
         return this == AMOUNT ? 1 : 0;
     }
 
-    /** A figure is read from the corner that says who, which has a second ring. */
+    /** A figure is read from the corner that says who, or what, which has a second ring. */
     public boolean starts() {
-        return group == Group.WHO;
+        return group == Group.WHO || group == Group.MATTER;
+    }
+
+    /** Only the drawings of a network use these. {@link NetworkReading} reads them, and {@link CircleReading} does not. */
+    public boolean ofNetwork() {
+        return group == Group.MATTER || group == Group.SITE || this == FULL || this == WORKING || this == NOTE;
     }
 
     /** States that only work on others. */
