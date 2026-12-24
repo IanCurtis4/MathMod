@@ -333,8 +333,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             return NetworkWords.failure(network().trouble());
         }
         if (!NetworkCenter.says(network())) {
-            return ProgramExecutionResult.success(network().errands().isEmpty() ? "errand.mathmod.state.not_yet"
-                    : NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
+            return ProgramExecutionResult.success(NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
         }
         ProgramExecutionResult result = center.touch(level, worldPosition, network(), altar(level).orElse(null), toucher);
         if (result.success()) {

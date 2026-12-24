@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.figure.ChalkTrigger;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.ritual.NetworkCenters;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -37,6 +39,7 @@ import net.neoforged.neoforge.common.Tags;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.OptionalInt;
 
 /**
  * A chalk line on the floor. It joins the lines around it and the Anchors beside it, can be a corner of a figure or,
@@ -149,6 +152,35 @@ public class ChalkGlyphBlock extends Block {
                     anchors > 0 ? "block.mathmod.chalk_glyph.trigger_joined" : "block.mathmod.chalk_glyph.trigger_loose", anchors), true);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A line in a network tells the value that it brings. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level instanceof ServerLevel serverLevel) {
+            OptionalInt value = NetworkCenters.of(serverLevel, pos).map(center -> center.values().wire(serverLevel, pos)).orElse(OptionalInt.empty());
+            if (value.isEmpty()) {
+                return InteractionResult.PASS;
+            }
+            player.displayClientMessage(Component.translatable("block.mathmod.chalk_glyph.value", value.getAsInt()), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** A network follows its wires again when one of them changes. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean movedByPiston) {
+        if (level instanceof ServerLevel serverLevel && !before.is(this)) {
+            NetworkCenters.changed(serverLevel, pos);
+        }
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean movedByPiston) {
+        if (level instanceof ServerLevel serverLevel && !next.is(this)) {
+            NetworkCenters.changed(serverLevel, pos);
+        }
+        super.onRemove(state, level, pos, next, movedByPiston);
     }
 
     @Override

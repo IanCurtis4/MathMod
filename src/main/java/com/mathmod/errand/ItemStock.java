@@ -8,6 +8,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * What a store has, one entry for each kind of item. Items with other data, such as another name, are another kind.
@@ -41,6 +42,10 @@ public record ItemStock(Object2IntMap<ItemStack> kinds, int slots, int used) {
             }
         }
         return new ItemStock(kinds, slots, used);
+    }
+
+    public long count(Predicate<ItemStack> what) {
+        return kinds.object2IntEntrySet().stream().filter(kind -> what.test(kind.getKey())).mapToLong(Object2IntMap.Entry::getIntValue).sum();
     }
 
     /** What has to be told to someone who knows an earlier stock. */

@@ -39,7 +39,7 @@ public record Judgement(List<Condition> conditions, List<Outcome> outcomes) {
     }
 
     /** @param inside for each condition, in order, whether the symbol stands inside of it */
-    public record Outcome(Errand.Result result, List<Boolean> inside) {
+    public record Outcome(Errand.Result result, Spot spot, List<Boolean> inside) {
         public Outcome {
             inside = List.copyOf(inside);
         }
@@ -81,7 +81,7 @@ public record Judgement(List<Condition> conditions, List<Outcome> outcomes) {
     }
 
     /** True for circles away from the middle with no straight chalk but the stars of names: nothing else is drawn like that. */
-    static boolean drawn(ChalkDrawing drawing) {
+    public static boolean drawn(ChalkDrawing drawing) {
         List<Stroke.Circle> circles = circles(drawing);
         if (circles.isEmpty()) {
             return false;

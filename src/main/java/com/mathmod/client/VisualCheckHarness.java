@@ -564,7 +564,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8})
+                Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1438,6 +1439,7 @@ public final class VisualCheckHarness {
         stand(minecraft, new Vec3(furnace.getX() - 1.7D, 200.0D, furnace.getZ() - 1.7D), -45.0F, -8.0F);
         run(2, () -> minecraft.gui.getChat().clearMessages(false));
         shot("network-sheets-low");
+        logic(minecraft);
         board(minecraft, anchor, floor);
 
         Spot free = Spot.CENTER.at(2.5D, 0.0D);
@@ -1469,6 +1471,56 @@ public final class VisualCheckHarness {
         });
         shot("network-sheet-tooltip");
         close(minecraft);
+    }
+
+    /** A judgement about an item and about a count, the wire between them, and the palette in the middle of a circle. */
+    private static void logic(Minecraft minecraft) {
+        BlockPos judges = STAGE.offset(-6, 0, -2);
+        BlockPos counts = judges.offset(12, 0, 0);
+        Spot west = new Spot(-1.5D, 0.0D);
+        Spot east = new Spot(1.5D, 0.0D);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            // North of the usual stage there is no floor.
+            BlockPos.betweenClosed(STAGE.offset(-14, -1, -12), STAGE.offset(12, -1, -1)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            ChalkDrawing judgement = ring(5.5D).circle(west, west.at(3.0D, 0.0D), false).drawing().circle(east, east.at(3.0D, 0.0D), false).drawing();
+            for (Mark mark : List.of(new Mark(west, Sign.MATTER, 2, "minecraft:raw_iron"), new Mark(new Spot(-3.5D, 0.0D), Sign.SIGNAL, 0),
+                    new Mark(new Spot(0.0D, -4.0D), Sign.SIGNAL, 0))) {
+                judgement = judgement.mark(mark).drawing();
+            }
+            drawn(level, judges, judgement);
+            drawn(level, counts, signed(polygon(ChalkDrawing.EMPTY, 5, 2.5D, 0.0D), 2.5D, 0.0D, new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"),
+                    null, null, new Mark(Spot.CENTER, Sign.COUNT, 1), null).mark(new Mark(Spot.CENTER, Sign.NOTE, 0)).drawing());
+            // From beside the count to the line of the east circle.
+            for (int x = 4; x < 12; x++) {
+                level.setBlockAndUpdate(judges.east(x), Block.updateFromNeighbourShapes(ModBlocks.CHALK_GLYPH.get().defaultBlockState(), level, judges.east(x)));
+            }
+        });
+        run(100, () -> { });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(judges.getX() + 4.5D, 207.0D, judges.getZ() - 8.5D), 0.0F, 42.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("network-logic-floor-" + size[0]);
+            inspect(minecraft, judges);
+            shot("network-logic-judgement-" + size[0]);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            inspect(minecraft, counts);
+            shot("network-logic-count-" + size[0]);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            use(minecraft, judges.east(8));
+            shot("network-logic-wire-" + size[0]);
+        }
+        server(minecraft, player -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RAW_IRON)));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, judges, west.toward(Spot.CENTER, -0.5D), west, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, judges, west);
+            shot("network-logic-palette-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> player.getInventory().clearContent());
     }
 
     /** The board on its wall, its items with a tooltip and a search, then its errands: one works, one is off, one has no place. */

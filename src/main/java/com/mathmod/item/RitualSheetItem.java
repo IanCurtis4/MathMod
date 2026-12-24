@@ -73,6 +73,11 @@ public class RitualSheetItem extends BlockItem {
         if (reading.errands().size() != 1) {
             return Component.translatable("item.mathmod.ritual_sheet." + (reading.found() ? "one_only" : "nothing"));
         }
+        Errand errand = reading.errands().getFirst();
+        if (errand.kind() == Errand.Kind.COUNT && !(errand.result() instanceof Errand.Result.Named)) {
+            // Redstone and chalk both start on the floor.
+            return Component.translatable("item.mathmod.ritual_sheet.name_only");
+        }
         ItemStack copy = stack.copyWithCount(1);
         copy.set(ModDataComponents.SHEET_DRAWING.get(), SheetDrawing.save(anchor.drawing()));
         if (!ItemStack.isSameItemSameComponents(copy, stack)) {
@@ -80,7 +85,7 @@ public class RitualSheetItem extends BlockItem {
             player.getInventory().placeItemBackInInventory(copy);
         }
         anchor.getLevel().playSound(null, anchor.getBlockPos(), SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);
-        return Component.translatable("item.mathmod.ritual_sheet.copied", NetworkWords.errand(reading.errands().getFirst()));
+        return Component.translatable("item.mathmod.ritual_sheet.copied", NetworkWords.errand(errand));
     }
 
     @Override

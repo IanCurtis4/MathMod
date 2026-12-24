@@ -1,9 +1,17 @@
 package com.mathmod.errand;
 
 import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Errand.Answer;
+import com.mathmod.drawing.Errand.Kind;
+import com.mathmod.drawing.Errand.Question;
+import com.mathmod.drawing.Errand.Result;
+import com.mathmod.drawing.Errand.Unit;
+import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.Judgement.Source;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.NetworkReading.Trouble;
+import com.mathmod.drawing.Seal;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.figure.AnchorFigure;
@@ -44,11 +52,61 @@ public final class NetworkWords {
                 lines.add(report(level, anchor, i, errand).line());
             }
         }
-        if (reading.judgement().isPresent()) {
-            lines.add(words("judgement"));
-            lines.add(ErrandReport.of(State.NOT_YET).line());
-        }
+        reading.judgement().ifPresent(judgement -> {
+            lines.add(judgement(judgement));
+            LogicPost.Thought thought = NetworkCenters.of(level, anchor).map(center -> center.values().thought(new PostId(anchor, 0))).orElse(null);
+            ErrandReport report = NetworkCenters.of(level, anchor).map(center -> center.report(anchor, 0)).orElse(ErrandReport.of(State.ASLEEP));
+            if (thought == null || report.state() != State.VALUE) {
+                lines.add(report.line());
+                return;
+            }
+            for (int i = 0; i < thought.conditions().size(); i++) {
+                lines.add(condition(level, anchor, judgement.conditions().get(i), i, thought.conditions().get(i)));
+            }
+            thought.results().forEach((result, value) -> lines.add(words("worth", becomes(result), value)));
+        });
         return lines;
+    }
+
+    /** What one circle of a judgement asks, and its value. */
+    private static Component condition(ServerLevel level, BlockPos anchor, Judgement.Condition condition, int number, int value) {
+        Component where = AnchorFigure.place(condition.circle().center());
+        return switch (condition.source()) {
+            case Source.Wire ignored -> NetworkCenters.of(level, anchor).filter(center -> center.values().wired(new PostId(anchor, 0), number)).isPresent()
+                    ? words("circle.wire", where, value) : words("circle.loose", where);
+            case Source.Named named -> words("circle.named", where, seal(named.seal()), value);
+            case Source.Stored stored -> words("circle.stored", where, matter(stored.what()), LogicPost.goal(stored), value);
+        };
+    }
+
+    public static MutableComponent judgement(Judgement judgement) {
+        return words("judgement", judgement.conditions().size(), becomes(judgement.outcomes().stream().map(Judgement.Outcome::result).distinct().toList()));
+    }
+
+    /** The same in a few words, for a list. */
+    public static MutableComponent briefJudgement(Judgement judgement) {
+        return words("brief.judgement", becomes(judgement.outcomes().stream().map(Judgement.Outcome::result).distinct().toList()));
+    }
+
+    private static Component becomes(List<Result> results) {
+        MutableComponent all = Component.empty();
+        for (int i = 0; i < results.size(); i++) {
+            all.append(i == 0 ? "" : ", ").append(becomes(results.get(i)));
+        }
+        return all;
+    }
+
+    private static Component becomes(Result result) {
+        return switch (result) {
+            case Result.Signal ignored -> words("becomes.signal");
+            case Result.Note ignored -> words("becomes.note");
+            case Result.Named named -> seal(named.seal());
+        };
+    }
+
+    /** A name is told by its symbol and its star. */
+    private static Component seal(Seal seal) {
+        return words("seal", matter(new Mark(Spot.CENTER, seal.sign(), 0, seal.matter())), seal.star().corners());
     }
 
     public static ErrandReport report(ServerLevel level, BlockPos pos, int index, Errand errand) {
@@ -67,9 +125,32 @@ public final class NetworkWords {
         }
         return switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
-            case MOVE -> words("move" + way, what, Math.min(ErrandPost.MOST_ITEMS, amount(errand)));
-            case STOCK -> words("stock", what, amount(errand), ErrandPost.period(errand));
-            case COUNT, MAKE -> words("other." + id(errand.kind()), what);
+            case MOVE -> ruled(errand, words("move" + way, what, amount(errand)));
+            case STOCK -> ruled(errand, words("stock", what, amount(errand), ErrandPost.period(errand)));
+            case COUNT -> count(errand, what, way);
+            case MAKE -> words("other.make", what);
+        };
+    }
+
+    private static MutableComponent count(Errand count, Component what, String way) {
+        MutableComponent all = switch (count.measure()) {
+            case WORKING -> words("count.working");
+            case FULL -> words("count.full" + way, what);
+            default -> words("count.count" + way, what, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
+                    ? words("amount.room", count.amount(Question.UNTIL).dots()) : Component.literal(Integer.toString(ErrandPost.amount(count, Question.UNTIL, () -> 0))));
+        };
+        if (LogicPost.times(count) > 1) {
+            all.append(" ").append(words("count.times", LogicPost.times(count)));
+        }
+        return count.result() == null ? all : all.append(" ").append(words("count.becomes", becomes(count.result())));
+    }
+
+    /** Says what decides, when it is a value from elsewhere. */
+    private static MutableComponent ruled(Errand errand, MutableComponent words) {
+        return switch (errand.answer(Question.HOW_MANY)) {
+            case Answer.Named named -> words.append(" ").append(words("ruled.named", seal(named.seal())));
+            case Answer.Inner inner -> words.append(" ").append(words("ruled.inner", errand(inner.count())));
+            default -> words;
         };
     }
 
@@ -83,14 +164,21 @@ public final class NetworkWords {
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
         return switch (errand.kind()) {
             case CARRY -> words("brief.carry" + way, what);
-            case MOVE -> words("brief.move" + way, what, Math.min(ErrandPost.MOST_ITEMS, amount(errand)));
+            case MOVE -> words("brief.move" + way, what, amount(errand));
             case STOCK -> words("brief.stock", what, amount(errand));
-            case COUNT, MAKE -> errand(errand);
+            case COUNT -> errand.measure() == Sign.WORKING ? words("brief.working")
+                    : words("brief." + (errand.measure() == Sign.FULL ? "full" : "count") + way, what);
+            case MAKE -> errand(errand);
         };
     }
 
-    private static int amount(Errand errand) {
-        return ErrandPost.amount(errand, () -> ErrandPost.MOST_ITEMS);
+    /** How many, or from none to how many when a value decides. */
+    private static Component amount(Errand errand) {
+        if (ErrandPost.ruled(errand)) {
+            return words("amount.ruled", ErrandPost.stack(errand.what()));
+        }
+        int amount = ErrandPost.amount(errand, Question.HOW_MANY, () -> ErrandPost.MOST_ITEMS);
+        return Component.literal(Integer.toString(errand.kind() == Kind.MOVE ? Math.min(ErrandPost.MOST_ITEMS, amount) : amount));
     }
 
     /** The item or the group that a symbol names, or the symbol itself. */

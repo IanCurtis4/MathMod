@@ -7,9 +7,11 @@ import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Carrier;
@@ -28,6 +30,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
@@ -44,6 +47,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -402,6 +406,192 @@ public final class NetworkGameTests {
         });
     }
 
+    /** The example of the farm: redstone while something is missing, and none once the store has all of it. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aFarmStopsWhenTheStoreIsFull(GameTestHelper helper) {
+        far(helper, 8, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            Spot west = new Spot(-3.0D, 0.0D);
+            ChalkDrawing missing = put(put(circle(circle(ChalkDrawing.EMPTY, west, 2.0D), Spot.CENTER, 8.0D),
+                    west, new Mark(west, Sign.MATTER, 1, "minecraft:wheat")), Spot.CENTER, sign(Sign.SIGNAL));
+            RuneAnchorBlockEntity farm = floor(level, center.below(5), missing);
+            helper.assertTrue(farm.network().judgement().isPresent(), "a judgement: " + farm.network());
+            anchor.execute(level);
+            int[][] expected = {{0, 15}, {32, 8}, {31, 2}, {1, 0}, {5, 0}};
+            for (int[] step : expected) {
+                if (step[0] > 0) {
+                    put(level, barrel, Items.WHEAT, step[0]);
+                }
+                beats(level, anchor, 1);
+                helper.assertTrue(farm.signalPower() == step[1], count(level, barrel, Items.WHEAT) + " of 64 must give " + step[1] + ", not " + farm.signalPower());
+            }
+            Clearable.tryClear(level.getBlockEntity(barrel));
+            anchor.center().turn(farm.getBlockPos(), 0);
+            beats(level, anchor, 1);
+            helper.assertTrue(farm.signalPower() == 0, "turned off, it gives nothing");
+            anchor.center().turn(farm.getBlockPos(), 0);
+            beats(level, anchor, 1);
+            helper.assertTrue(farm.signalPower() == 15 && anchor.center().credit() == 0, "on again, and to count costs nothing");
+        });
+    }
+
+    /** One chalk block from the middle to the third circle brings back what the beat before said. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWireThatComesBackRemembers(GameTestHelper helper) {
+        far(helper, 9, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            Spot west = new Spot(-2.0D, 0.0D);
+            Spot east = new Spot(2.0D, 0.0D);
+            Spot north = new Spot(0.0D, -3.0D);
+            ChalkDrawing latch = circle(circle(circle(circle(ChalkDrawing.EMPTY, west, 4.0D), east, 4.0D), north, 4.0D), Spot.CENTER, 8.0D);
+            latch = put(put(latch, west, matter("minecraft:dirt")), east, matter("minecraft:sand"));
+            for (Spot place : List.of(Spot.CENTER, new Spot(0.0D, 2.0D), new Spot(-2.0D, -2.0D), new Spot(-5.0D, 0.0D), new Spot(0.0D, -5.0D))) {
+                latch = put(latch, place, sign(Sign.SIGNAL));
+            }
+            RuneAnchorBlockEntity says = floor(level, center.below(5), latch);
+            helper.assertTrue(says.network().judgement().isPresent(), "a judgement: " + says.network());
+            anchor.execute(level);
+            put(level, barrel, Items.DIRT, 1);
+            beats(level, anchor, 1);
+            helper.assertTrue(says.signalPower() == 15, "dirt sets it: " + says.signalPower());
+            Clearable.tryClear(level.getBlockEntity(barrel));
+            beats(level, anchor, 1);
+            helper.assertTrue(says.signalPower() == 0, "without a wire it forgets");
+
+            chalk(level, says.getBlockPos().south());
+            put(level, barrel, Items.DIRT, 1);
+            beats(level, anchor, 1);
+            Clearable.tryClear(level.getBlockEntity(barrel));
+            beats(level, anchor, 3);
+            helper.assertTrue(says.signalPower() == 15, "with one it remembers: " + says.signalPower());
+            RuneAnchorBlockEntity again = RitualGameTests.reloaded(level, anchor);
+            beats(level, again, 1);
+            helper.assertTrue(says.signalPower() == 15, "also after the world is loaded again: " + says.signalPower());
+            List<String> told = NetworkWords.describe(level, says.getBlockPos(), says.network()).stream().map(Component::getString).toList();
+            helper.assertTrue(told.size() == 5, "what it is, three circles and one result: " + told);
+            put(level, barrel, Items.SAND, 1);
+            beats(level, again, 1);
+            Clearable.tryClear(level.getBlockEntity(barrel));
+            beats(level, again, 2);
+            helper.assertTrue(says.signalPower() == 0, "sand clears it");
+        });
+    }
+
+    /** A note goes from Anchor to Anchor, one beat later, and only where the line ends. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aWireBringsAValue(GameTestHelper helper) {
+        far(helper, 10, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            BlockPos counts = center.offset(-3, -5, 0);
+            RuneAnchorBlockEntity from = floor(level, counts,
+                    put(figure(5, matter("minecraft:dirt"), null, null, new Mark(Spot.CENTER, Sign.AMOUNT, 8), null), Spot.CENTER, sign(Sign.NOTE)));
+            RuneAnchorBlockEntity to = floor(level, center.offset(3, -5, 0),
+                    put(circle(ChalkDrawing.EMPTY, new Spot(-1.0D, 0.0D), 2.0D), Spot.CENTER, sign(Sign.SIGNAL)));
+            helper.assertTrue(from.network().found() && to.network().judgement().isPresent(), "both must read: " + from.network() + to.network());
+            for (int x = 1; x <= 3; x++) {
+                chalk(level, counts.east(x));
+            }
+            put(level, barrel, Items.DIRT, 32);
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(from) == State.VALUE && to.signalPower() == 0, "the first beat only counts: " + state(from));
+            beats(level, anchor, 1);
+            helper.assertTrue(to.signalPower() == 8 && from.signalPower() == 0, "half of a stack is 4 of 8: " + to.signalPower());
+            helper.assertTrue(anchor.center().values().wire(level, counts.east(2)).orElse(-1) == 4, "the wire tells it too");
+            chalk(level, counts.east(4));
+            beats(level, anchor, 2);
+            helper.assertTrue(to.signalPower() == 0, "a line that only crosses the circle brings nothing");
+            level.setBlockAndUpdate(counts.east(4), Blocks.AIR.defaultBlockState());
+            beats(level, anchor, 2);
+            helper.assertTrue(to.signalPower() == 8, "and it does again where it ends");
+            level.setBlockAndUpdate(counts.east(2), Blocks.AIR.defaultBlockState());
+            beats(level, anchor, 2);
+            helper.assertTrue(to.signalPower() == 0, "a cut wire brings nothing");
+        });
+    }
+
+    /** A name needs no wire. It says how much an errand carries, and with 0 the errand waits. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNameRulesAnErrand(GameTestHelper helper) {
+        far(helper, 11, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            put(level, barrel, Items.COBBLESTONE, 64);
+            BlockPos chest = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            BlockPos furnace = center.offset(-5, 0, 0);
+            level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            Spot third = corner(3, 2);
+            ChalkDrawing ruled = figure(3, matter("minecraft:cobblestone"), sign(Sign.HERE), sign(Sign.TIME))
+                    .figure(new Shape(5, 2), third, third.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing();
+            RitualSheetBlockEntity carries = sheet(level, chest, Direction.UP, ruled);
+            RitualSheetBlockEntity inner = sheet(level, chest, Direction.SOUTH, inner());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            helper.assertTrue(anchor.execute(level, player).success(), "the center must light");
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, carries) == State.NO_VALUE, "nobody says that name: " + report(level, carries));
+            helper.assertTrue(report(level, inner) == State.HELD, "no torch, no cobblestone: " + report(level, inner));
+
+            ChalkDrawing works = put(figure(5, sign(Sign.ANYTHING), sign(Sign.WORKING)), Spot.CENTER, sign(Sign.TIME))
+                    .figure(new Shape(5, 2), Spot.CENTER, Spot.CENTER.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing();
+            RitualSheetBlockEntity sees = sheet(level, furnace, Direction.UP, works);
+            helper.assertTrue(sees.errand().isPresent(), "the count must read");
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, sees) == State.VALUE && report(level, carries) == State.HELD, "the furnace is cold: " + report(level, carries));
+            level.setBlockAndUpdate(furnace, level.getBlockState(furnace).setValue(BlockStateProperties.LIT, true));
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 64, "at 8 it carries a stack: " + count(level, chest, Items.COBBLESTONE));
+
+            put(level, barrel, Items.COBBLESTONE, 64);
+            level.setBlockAndUpdate(furnace, level.getBlockState(furnace).setValue(BlockStateProperties.LIT, false));
+            put(level, chest, Items.TORCH, 16);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 64 + 32, "the figure inside says 4 of 8: " + count(level, chest, Items.COBBLESTONE));
+
+            BlockPos wall = center.offset(5, 1, 3);
+            level.setBlockAndUpdate(wall, ModBlocks.NETWORK_BOARD.get().defaultBlockState());
+            open(level, player, wall);
+            helper.assertTrue(player.containerMenu instanceof NetworkBoardMenu, "the board opens with counts on it");
+            player.containerMenu.broadcastChanges();
+            ((NetworkBoardMenu) player.containerMenu).ask(Request.SWITCH, ItemStack.EMPTY, sees.getBlockPos(), 0);
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, sees) == State.OFF && report(level, carries) == State.NO_VALUE, "a count that is off gives no value: " + report(level, carries));
+            player.closeContainer();
+        });
+    }
+
+    /** As much cobblestone as there are torches here. Half of a stack of them is all. */
+    private static ChalkDrawing inner() {
+        Spot third = corner(3, 2);
+        ChalkDrawing drawing = figure(3, matter("minecraft:cobblestone"), sign(Sign.HERE));
+        for (int i = 0; i < 5; i++) {
+            drawing = drawing.line(third.at(0.6D, Math.PI * 2.0D * i / 5), third.at(0.6D, Math.PI * 2.0D * (i + 1) / 5), false).drawing();
+        }
+        return put(put(drawing, third.at(0.6D, 0.0D), matter("minecraft:torch")), third.at(0.6D, Math.PI * 4.0D / 5), sign(Sign.HERE));
+    }
+
+    private static ChalkDrawing circle(ChalkDrawing drawing, Spot middle, double radius) {
+        return drawing.circle(middle, middle.at(radius, 0.0D), false).drawing();
+    }
+
+    /** One block of a chalk line, on stone. */
+    private static void chalk(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(ModBlocks.CHALK_GLYPH.get().defaultBlockState(), level, pos));
+    }
+
     private static void open(ServerLevel level, ServerPlayer player, BlockPos board) {
         level.getBlockState(board).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(board), Direction.NORTH, board, false));
     }
@@ -447,7 +637,11 @@ public final class NetworkGameTests {
     }
 
     private static ChalkDrawing put(ChalkDrawing drawing, Spot spot, Mark mark) {
-        return drawing.mark(new Mark(spot, mark.sign(), mark.dots(), mark.matter())).drawing();
+        ChalkDrawing.Drawn drawn = drawing.mark(new Mark(spot, mark.sign(), mark.dots(), mark.matter()));
+        if (drawn.problem() != null) {
+            throw new IllegalStateException(mark + " at " + spot + ": " + drawn.problem());
+        }
+        return drawn.drawing();
     }
 
     // ---- world
@@ -550,7 +744,7 @@ public final class NetworkGameTests {
 
     /** Takes everything away, and nothing falls out. */
     private static void clean(ServerLevel level, BlockPos center) {
-        BlockPos.betweenClosed(center.offset(-7, -2, -7), center.offset(7, 5, 7)).forEach(pos -> {
+        BlockPos.betweenClosed(center.offset(-7, -6, -7), center.offset(7, 5, 7)).forEach(pos -> {
             Clearable.tryClear(level.getBlockEntity(pos));
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         });

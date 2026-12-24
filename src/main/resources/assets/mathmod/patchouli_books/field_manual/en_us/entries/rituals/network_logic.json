@@ -1,0 +1,48 @@
+{
+  "name": "Network Logic",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:chalk",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In a $(l:rituals/network_center)Network Center$(/l), chalk also counts and decides. Every value goes from $(l)0$() to $(l)8$(), like the dots. Zero is no, and the rest is yes, more or less strongly.$(br2)Each second the network does all its sums, and then its phrases. To count and decide is free. Sneak and use the Anchor to read the values."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Counting",
+      "text": "The $(thing)pentagon$() asks, from the corner with two rings: what, which measure, where, up to how many, times how many.$(li)$(thing)How Many$(): 8 once it has the amount.$(li)$(thing)Full$(): eighths of the place that are taken.$(li)$(thing)Working$(): 8 while the block is lit, only with Anything.$(br2)The symbol on the Anchor says what the value becomes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What it becomes",
+      "text": "$(li)$(thing)Signal$(): redstone at the Anchor. An 8 becomes 15.$(li)$(thing)Note$(): goes on along the chalk line.$(li)$(thing)Seal$(): a star around a symbol. It is a name, and all equal Seals in the network have the same value, with no wire.$(br2)A Sheet only counts for a Seal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Judgement",
+      "text": "Draw up to three circles away from the middle. Each one is a condition, and where the Signal, the Note or the Seal stands is the operation.$(li)Inside two: one $(l)and$() the other.$(li)Outside one: $(l)not$().$(li)In many places: one $(l)or$() another.$(br2)To use the outside of them all, draw a circle around the Anchor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Conditions",
+      "text": "The middle of each circle says where its value comes from.$(li)$(thing)An item$(): what the network has. Dots are stacks, and with none one item is enough.$(li)$(thing)A Seal$(): its value.$(li)$(thing)Nothing$(): the wire that ends on the line of the circle.$(br2)It is only 8 once the goal is met."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The wire",
+      "text": "A line of chalk blocks brings a value. It starts beside the Anchor, or at the Note symbol, and goes into the circle where it $(l)ends$(). Those it only crosses do not count.$(br2)Use the line with an empty hand to see the value.$(br2)Each trip takes a second. A wire that comes back to its own Judgement is a $(l)memory$().",
+      "anchor": "wire"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ruling a phrase",
+      "text": "Put a Seal on the “how many” corner of a triangle or a square. With 0 the phrase waits, and with 8 it means a stack.$(br2)A smaller pentagon on that corner does the same, without a name."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A farm that stops",
+      "text": "Around an Anchor in the area:$(li)A circle away from the middle, with Wheat and 8 dots in its center.$(li)Another around the Anchor.$(li)The Signal on the Anchor, outside of the first.$(br2)While the network has less than 8 stacks of wheat, the Anchor gives redstone. Connect the farm to it."
+    }
+  ]
+}

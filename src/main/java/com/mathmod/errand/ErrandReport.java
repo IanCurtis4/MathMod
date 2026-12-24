@@ -7,7 +7,7 @@ import java.util.Locale;
 /**
  * How the last beat of an errand went.
  *
- * @param number the items that were carried, or those that are already there. Otherwise 0
+ * @param number the items that were carried, those that are already there, or the value of a count. Otherwise 0
  */
 public record ErrandReport(State state, int number) {
     public enum State {
@@ -24,6 +24,14 @@ public record ErrandReport(State state, int number) {
         /** Its place is a part of the store already. */
         IN_STORE,
         UNPAID,
+        /** What a count or a judgement says now, from 0 to 8. */
+        VALUE,
+        /** The value that says how many is 0. */
+        HELD,
+        /** Nothing in the network gives a value to the name that says how many. */
+        NO_VALUE,
+        /** Nothing around it shows whether it works. */
+        NO_MACHINE,
         /** More errands than one network runs. */
         CROWDED,
         /** Not in the area of a network that is lit. */
@@ -37,9 +45,9 @@ public record ErrandReport(State state, int number) {
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, WAITS -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, CROWDED, ASLEEP, OFF, NOT_YET -> Mood.STOPPED;
+                case CARRIED, ENOUGH, VALUE -> Mood.WORKS;
+                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, WAITS -> Mood.WAITS;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, CROWDED, ASLEEP, OFF, NOT_YET -> Mood.STOPPED;
             };
         }
     }

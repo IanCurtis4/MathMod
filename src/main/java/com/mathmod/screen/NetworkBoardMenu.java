@@ -2,11 +2,15 @@ package com.mathmod.screen;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Carrier;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ItemStock;
+import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -31,6 +35,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * The screen of a board. The server tells what the store has and how the errands go, and does what the player asks. What a
@@ -132,8 +137,9 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         ServerLevel level = serverPlayer.serverLevel();
         Optional<NetworkCenter> center = center();
         ItemStock stock = center.map(lit -> ItemStock.of(lit.store().open(level))).orElseGet(ItemStock::empty);
-        List<NetworkBoardPayload.Line> lines = center.map(lit -> lit.posts().stream()
-                .limit(NetworkBoardPayload.MOST_LINES).map(post -> line(lit, post)).toList()).orElse(List.of());
+        List<NetworkBoardPayload.Line> lines = center.map(lit -> Stream.concat(
+                        lit.values().posts().stream().map(post -> line(lit, post)), lit.posts().stream().map(post -> line(lit, post)))
+                .limit(NetworkBoardPayload.MOST_LINES).toList()).orElse(List.of());
         NetworkBoardPayload.State state = new NetworkBoardPayload.State(center.isPresent(),
                 center.map(lit -> lit.store().places().size()).orElse(0), stock.slots(), stock.used(), lines);
         List<ItemStock.Kind> changes = stock.since(told);
@@ -154,6 +160,16 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         ErrandReport report = center.report(post.pos(), post.index());
         return new NetworkBoardPayload.Line(post.pos(), post.index(), post.weight() > 1, post.errand().what(),
                 NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), amount(post.errand()).map(mark -> dots(post.errand())).orElse(0));
+    }
+
+    /** A judgement speaks of many things, so its line has the symbol of what it becomes. */
+    private static NetworkBoardPayload.Line line(NetworkCenter center, LogicPost post) {
+        Judgement judgement = post.judgement();
+        return new NetworkBoardPayload.Line(post.pos(), post.id().index(), post.sheet(),
+                judgement == null ? post.count().what() : new Mark(Spot.CENTER, post.results().getFirst() instanceof Errand.Result.Signal ? Sign.SIGNAL : Sign.NOTE, 0),
+                judgement == null ? NetworkWords.brief(post.count()) : NetworkWords.briefJudgement(judgement),
+                judgement == null ? NetworkWords.errand(post.count()) : NetworkWords.judgement(judgement),
+                center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0);
     }
 
     // ---- what the player asks for

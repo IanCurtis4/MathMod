@@ -3,6 +3,7 @@ package com.mathmod.client.screen;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.MatterIcons;
+import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -80,7 +81,7 @@ public final class SignPaletteScreen extends Screen {
     private int left;
     private int top;
     /** The symbol that waits for its dots. */
-    private Sign waiting;
+    private Mark waiting;
 
     private SignPaletteScreen(BlockPos anchor, Spot spot) {
         super(Component.translatable(KEY + (spot.same(Spot.CENTER) ? "title_middle" : "title")));
@@ -90,7 +91,7 @@ public final class SignPaletteScreen extends Screen {
 
     public static void open(BlockPos anchor, Spot spot) {
         SignPaletteScreen screen = new SignPaletteScreen(anchor, spot);
-        screen.waiting = screen.drawn().map(Mark::sign).filter(SignPaletteScreen::asksForDots).orElse(null);
+        screen.waiting = screen.drawn().filter(screen::asksForDots).orElse(null);
         Minecraft.getInstance().setScreen(screen);
     }
 
@@ -111,8 +112,8 @@ public final class SignPaletteScreen extends Screen {
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,
-                        Component.translatable(sign.translationKey()), () -> choose(sign),
-                        () -> waiting == sign || waiting == null && drawn().filter(mark -> mark.sign() == sign).isPresent());
+                        Component.translatable(sign.translationKey()), () -> choose(new Mark(spot, sign, 0)),
+                        () -> waiting != null && waiting.sign() == sign || waiting == null && drawn().filter(mark -> mark.sign() == sign).isPresent());
                 tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n")
                         .append(MathGuiTheme.tooltipSecondary(Component.translatable(sign.hintKey())))));
                 addRenderableWidget(tile);
@@ -124,7 +125,8 @@ public final class SignPaletteScreen extends Screen {
             int many = i;
             Tile tile = new Tile(left + LEFT + i * TILE, top + DOTS_ROW + NAME, Sign.AMOUNT, i,
                     i == 0 ? Component.translatable(KEY + "no_dots") : Component.translatable(KEY + "dots", i, Mark.MOST_DOTS),
-                    () -> draw(waiting, many), () -> drawn().filter(mark -> mark.sign() == waiting && mark.dots() == many).isPresent());
+                    () -> draw(new Mark(spot, waiting.sign(), many, waiting.matter())),
+                    () -> waiting != null && drawn().filter(mark -> isSame(mark, waiting) && mark.dots() == many).isPresent());
             tile.setTooltip(Tooltip.create(tile.getMessage()));
             dots.add(addRenderableWidget(tile));
         }
@@ -150,8 +152,8 @@ public final class SignPaletteScreen extends Screen {
         for (int i = 0; i < Math.max(1, names.size()); i++) {
             Mark mark = new Mark(spot, Sign.MATTER, 0, names.isEmpty() ? "" : names.get(i));
             Tile tile = new Tile(x + i * TILE, y, mark, 0, NetworkWords.matter(mark),
-                    () -> drawn().filter(before -> before.sign() == Sign.MATTER && before.matter().equals(mark.matter())).isPresent(),
-                    names.isEmpty() ? () -> { } : () -> draw(mark));
+                    () -> waiting != null ? isSame(waiting, mark) : drawn().filter(before -> isSame(before, mark)).isPresent(),
+                    names.isEmpty() ? () -> { } : () -> choose(mark));
             tile.active = !names.isEmpty();
             tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(
                     Component.translatable(names.isEmpty() ? KEY + "hold_item" : mark.group() ? KEY + "group" : Sign.MATTER.hintKey())))));
@@ -164,32 +166,40 @@ public final class SignPaletteScreen extends Screen {
         return minecraft.player.getMainHandItem() == chalk() ? minecraft.player.getOffhandItem() : minecraft.player.getMainHandItem();
     }
 
-    /** Dots around a matter only count in a judgement, which networks do not run yet. */
-    private static boolean asksForDots(Sign sign) {
-        return sign.measured() && sign.group() != Sign.Group.MATTER;
+    private static boolean isSame(Mark mark, Mark other) {
+        return mark.sign() == other.sign() && mark.matter().equals(other.matter());
+    }
+
+    /** Dots around a matter only count in the middle of a circle of a judgement, where they are stacks. */
+    private boolean asksForDots(Mark mark) {
+        return mark.sign().measured() && (mark.sign().group() != Sign.Group.MATTER || judges());
+    }
+
+    private boolean judges() {
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Judgement.drawn(entity.drawing());
     }
 
     private ItemStack chalk() {
         return ChalkItem.held(minecraft.player);
     }
 
-    private void choose(Sign sign) {
-        if (asksForDots(sign)) {
-            waiting = sign;
+    private void choose(Mark mark) {
+        if (asksForDots(mark)) {
+            waiting = mark;
             showDots();
         } else {
-            draw(sign, 0);
+            draw(mark);
         }
     }
 
     private void showDots() {
         for (int i = 0; i < dots.size(); i++) {
-            dots.get(i).visible = waiting != null && i >= waiting.fewestDots();
+            dots.get(i).visible = waiting != null && i >= waiting.sign().fewestDots();
+            if (i == 0) {
+                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign() == Sign.MATTER ? "no_stacks" : "no_dots")));
+                dots.get(i).setTooltip(Tooltip.create(dots.get(i).getMessage()));
+            }
         }
-    }
-
-    private void draw(Sign sign, int many) {
-        draw(new Mark(spot, sign, many));
     }
 
     private void draw(Mark mark) {
@@ -207,8 +217,8 @@ public final class SignPaletteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int many = key - GLFW.GLFW_KEY_0;
-        if (waiting != null && many >= waiting.fewestDots() && many <= Mark.MOST_DOTS) {
-            draw(waiting, many);
+        if (waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
+            draw(new Mark(spot, waiting.sign(), many, waiting.matter()));
             return true;
         }
         if (minecraft.options.keyInventory.matches(key, scanCode)) {
@@ -233,7 +243,7 @@ public final class SignPaletteScreen extends Screen {
             graphics.drawString(font, Component.translatable(place.group().translationKey()), left + place.x, top + place.y, MathGuiTheme.TEAL, false);
         }
         Component below = waiting == null ? Component.translatable(KEY + "choose")
-                : Component.translatable(KEY + "how_many", Component.translatable(waiting.translationKey()));
+                : Component.translatable(KEY + (waiting.sign() == Sign.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));
         graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
     }
 

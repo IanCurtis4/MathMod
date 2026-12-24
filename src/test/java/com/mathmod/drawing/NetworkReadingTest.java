@@ -284,6 +284,7 @@ class NetworkReadingTest {
         mark(Spot.CENTER, sign(Sign.NOTE));
         Judgement judgement = judgement();
         assertEquals(new Judgement.Source.Wire(), judgement.conditions().getFirst().source());
+        assertEquals(new Spot(-4.0D, 0.0D), judgement.outcomes().getFirst().spot(), "a wire starts at its symbol");
         assertEquals(Map.of(new Result.Signal(), 8, new Result.Note(), 0), judgement.judge(List.of(8, 0)));
         assertEquals(Map.of(new Result.Signal(), 0, new Result.Note(), 8), judgement.judge(List.of(8, 8)));
         assertEquals(Map.of(new Result.Signal(), 5, new Result.Note(), 3), judgement.judge(List.of(6, 3)));

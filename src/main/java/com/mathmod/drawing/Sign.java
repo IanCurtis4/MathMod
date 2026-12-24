@@ -130,7 +130,7 @@ public enum Sign {
     /** False for the symbols of what networks cannot do yet. Drawings with them are read, but nobody is offered them. */
     public boolean offered() {
         return switch (this) {
-            case LIQUID, SPARK, REMAINDER, FULL, WORKING, NOTE -> false;
+            case LIQUID, SPARK, REMAINDER -> false;
             default -> true;
         };
     }

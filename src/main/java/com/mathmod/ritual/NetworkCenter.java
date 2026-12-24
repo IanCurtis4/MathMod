@@ -6,12 +6,16 @@ import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
+import com.mathmod.errand.LogicPost;
+import com.mathmod.errand.NetworkValues;
+import com.mathmod.errand.PostId;
 import com.mathmod.program.ProgramExecutionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -49,18 +53,25 @@ public final class NetworkCenter {
     public static final int BEAT = CorrespondenceRitual.BEAT;
     /** The most errands that one network runs. */
     public static final int MOST_ERRANDS = 64;
+    /** The most counts and judgements in one network. They come on top of the errands. */
+    public static final int MOST_LOGIC = 64;
     /** The most inventories in one store. */
     public static final int MOST_PLACES = 128;
     /** Beats between two looks at the altar and at what stands in the area. */
     private static final int LOOK_BEATS = 5;
+    /** Redstone stays this long after the last beat that said it, so it does not blink between two. */
+    private static final int SIGNAL_TICKS = 2 * BEAT + BEAT / 2;
+    private static final int MOST_REDSTONE = 15;
     /** What an item costs on a sheet, when on the floor it costs one. */
     private static final int SHEET_WEIGHT = 2;
+    private static final Errand.Result SIGNAL = new Errand.Result.Signal();
     private static final String KEY = Ritual.NETWORK.key();
     private static final String LIT_TAG = "lit";
     private static final String FREE_TAG = "free";
     private static final String CREDIT_TAG = "credit";
     private static final String BROKEN_TAG = "broken";
     private static final String OFF_TAG = "off";
+    private static final String VALUES_TAG = "values";
     private static final String POS_TAG = "pos";
     private static final String INDEX_TAG = "index";
 
@@ -72,7 +83,7 @@ public final class NetworkCenter {
     /** True when it went out by itself, because something of the altar was taken. */
     private boolean broken;
     /** Errands that a player turned off at a board. */
-    private final Set<Said> off = new HashSet<>();
+    private final Set<PostId> off = new HashSet<>();
 
     // Not saved.
     /** True when a player changed something that has to be saved. */
@@ -82,11 +93,9 @@ public final class NetworkCenter {
     private ItemStore store = ItemStore.EMPTY;
     /** All that were found, the nearest first. Those after the first {@link #MOST_ERRANDS} do nothing. */
     private List<ErrandPost> posts = List.of();
-    private final Map<Said, ErrandReport> reports = new HashMap<>();
-
-    /** One errand of a drawing. */
-    private record Said(BlockPos pos, int index) {
-    }
+    /** What its counts and judgements say. They are saved, because some of them remember. */
+    private final NetworkValues values = new NetworkValues();
+    private final Map<PostId, ErrandReport> reports = new HashMap<>();
 
     public boolean lit() {
         return lit;
@@ -138,6 +147,7 @@ public final class NetworkCenter {
         broken = byItself;
         store = ItemStore.EMPTY;
         posts = List.of();
+        values.forget();
         reports.clear();
         NetworkCenters.drop(level, anchor);
         NetworkCenters.lookAgain(level);
@@ -187,6 +197,9 @@ public final class NetworkCenter {
                 survey(level, anchor, reach(level, reading));
             }
         }
+        if (tick == 0 && RitualAltar.loaded(level, anchor)) {
+            think(level);
+        }
         int before = credit;
         for (int i = tick; i < Math.min(posts.size(), MOST_ERRANDS); i += BEAT) {
             ErrandPost post = posts.get(i);
@@ -199,6 +212,31 @@ public final class NetworkCenter {
         return save;
     }
 
+    /** All counts and judgements of a beat go before its errands, which obey them. */
+    private void think(ServerLevel level) {
+        changed |= values.beat(level, store, off::contains);
+        for (LogicPost post : values.posts()) {
+            LogicPost.Thought thought = values.thought(post.id());
+            if (!level.isLoaded(post.pos())) {
+                continue;
+            }
+            if (thought != null) {
+                reports.put(post.id(), thought.report());
+            }
+            if (!post.sheet() && post.results().contains(SIGNAL) && level.getBlockEntity(post.pos()) instanceof RuneAnchorBlockEntity says) {
+                int power = redstone(values.at(post.pos(), SIGNAL));
+                if (power > 0 || says.signalPower() > 0) {
+                    says.activateSignal(level, power, SIGNAL_TICKS);
+                }
+            }
+        }
+    }
+
+    /** From 0 to 8, as redstone from 0 to 15. */
+    static int redstone(int value) {
+        return Math.round(value * (float) MOST_REDSTONE / Judgement.YES);
+    }
+
     private void run(ServerLevel level, BlockPos anchor, ErrandPost post) {
         if (!level.isLoaded(post.pos()) || !RitualAltar.loaded(level, anchor)) {
             return;
@@ -206,12 +244,12 @@ public final class NetworkCenter {
         if (off(post.pos(), post.index())) {
             return;
         }
-        ErrandReport report = post.run(level, store, items -> afford(level, anchor, items, post.weight()),
+        ErrandReport report = post.run(level, store, values, items -> afford(level, anchor, items, post.weight()),
                 stack -> Block.popResource(level, post.pos(), stack));
         if (!free && report.state() == State.CARRIED) {
             credit = Math.max(0, credit - report.number() * post.weight());
         }
-        reports.put(new Said(post.pos(), post.index()), report);
+        reports.put(post.id(), report);
         if (report.state() == State.CARRIED) {
             level.sendParticles(ParticleTypes.ENCHANT, post.pos().getX() + 0.5D, post.pos().getY() + 0.7D, post.pos().getZ() + 0.5D,
                     3, 0.2D, 0.2D, 0.2D, 0.0D);
@@ -244,6 +282,7 @@ public final class NetworkCenter {
     private void survey(ServerLevel level, BlockPos anchor, double reach) {
         List<ItemPlace> places = new ArrayList<>(ItemPlace.around(anchor));
         List<ErrandPost> found = new ArrayList<>();
+        List<LogicPost> logic = new ArrayList<>();
         int blocks = Mth.ceil(reach);
         for (int x = SectionPos.blockToSectionCoord(anchor.getX() - blocks); x <= SectionPos.blockToSectionCoord(anchor.getX() + blocks); x++) {
             for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - blocks); z <= SectionPos.blockToSectionCoord(anchor.getZ() + blocks); z++) {
@@ -259,14 +298,22 @@ public final class NetworkCenter {
                     if (entity instanceof RitualSheetBlockEntity sheet && sheet.errand().isPresent()) {
                         if (sheet.errand().get().stores()) {
                             places.add(sheet.place());
+                        } else if (sheet.errand().get().kind() == Errand.Kind.COUNT) {
+                            logic.add(new LogicPost(new PostId(pos, 0), sheet.errand().get(), null, List.of(sheet.place()), true));
                         } else {
                             found.add(new ErrandPost(pos, 0, sheet.errand().get(), List.of(sheet.place()), SHEET_WEIGHT));
                         }
                     } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !says(other.network())) {
                         List<Errand> errands = other.network().errands();
                         for (int i = 0; i < errands.size(); i++) {
-                            found.add(new ErrandPost(pos, i, errands.get(i), ItemPlace.around(pos), 1));
+                            if (errands.get(i).kind() == Errand.Kind.COUNT) {
+                                logic.add(new LogicPost(new PostId(pos, i), errands.get(i), null, ItemPlace.around(pos), false));
+                            } else {
+                                found.add(new ErrandPost(pos, i, errands.get(i), ItemPlace.around(pos), 1));
+                            }
                         }
+                        other.network().judgement().ifPresent(judgement ->
+                                logic.add(new LogicPost(new PostId(pos, 0), null, judgement, ItemPlace.around(pos), false)));
                     }
                 }
             }
@@ -277,10 +324,16 @@ public final class NetworkCenter {
         store = ItemStore.of(level, places.stream()
                 .filter(place -> level.isLoaded(place.pos()) && !place.open(level).isEmpty()).limit(MOST_PLACES).toList());
         posts = List.copyOf(found);
-        reports.keySet().removeIf(said -> found.stream().noneMatch(post -> post.pos().equals(said.pos) && post.index() == said.index));
+        logic.sort(Comparator.comparingDouble((LogicPost post) -> post.pos().distSqr(anchor)).thenComparing(LogicPost::pos).thenComparingInt(post -> post.id().index()));
+        values.look(level, logic.stream().limit(MOST_LOGIC).toList());
+        Set<PostId> here = new HashSet<>();
+        found.forEach(post -> here.add(post.id()));
+        logic.forEach(post -> here.add(post.id()));
+        reports.keySet().removeIf(said -> !here.contains(said));
         // What is gone does not have to be remembered, but what is only far away does.
-        off.removeIf(said -> level.isLoaded(said.pos) && found.stream().noneMatch(post -> post.pos().equals(said.pos) && post.index() == said.index));
-        found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(new Said(post.pos(), post.index()), ErrandReport.of(State.CROWDED)));
+        off.removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
+        found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
+        logic.stream().skip(MOST_LOGIC).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
     }
 
     public ItemStore store() {
@@ -292,14 +345,19 @@ public final class NetworkCenter {
         return posts;
     }
 
+    /** Its counts and judgements, and what they say. */
+    public NetworkValues values() {
+        return values;
+    }
+
     public boolean off(BlockPos pos, int index) {
-        return off.contains(new Said(pos, index));
+        return off.contains(new PostId(pos, index));
     }
 
     /** Turns an errand of this network off, or on again. */
     public void turn(BlockPos pos, int index) {
-        Said said = new Said(pos, index);
-        if (posts.stream().anyMatch(post -> post.pos().equals(pos) && post.index() == index) && !off.remove(said)) {
+        PostId said = new PostId(pos, index);
+        if ((posts.stream().anyMatch(post -> post.id().equals(said)) || values.posts().stream().anyMatch(post -> post.id().equals(said))) && !off.remove(said)) {
             off.add(said);
         }
         reports.remove(said);
@@ -307,7 +365,7 @@ public final class NetworkCenter {
     }
 
     public ErrandReport report(BlockPos pos, int index) {
-        return off(pos, index) ? ErrandReport.of(State.OFF) : reports.getOrDefault(new Said(pos, index), ErrandReport.of(State.WAITS));
+        return off(pos, index) ? ErrandReport.of(State.OFF) : reports.getOrDefault(new PostId(pos, index), ErrandReport.of(State.WAITS));
     }
 
     /** What the center is doing, for a player who inspects it. */
@@ -317,7 +375,7 @@ public final class NetworkCenter {
         if (lit) {
             CorrespondenceRitual.ring(player, anchor, reach);
             lines.add(Component.translatable(KEY + "burns", reach));
-            lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS)));
+            lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS) + values.posts().size()));
             lines.add(free ? Component.translatable(KEY + "free")
                     : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
             return lines;
@@ -343,11 +401,12 @@ public final class NetworkCenter {
         ListTag switched = new ListTag();
         off.forEach(said -> {
             CompoundTag errand = new CompoundTag();
-            errand.putLong(POS_TAG, said.pos.asLong());
-            errand.putInt(INDEX_TAG, said.index);
+            errand.putLong(POS_TAG, said.pos().asLong());
+            errand.putInt(INDEX_TAG, said.index());
             switched.add(errand);
         });
         tag.put(OFF_TAG, switched);
+        tag.put(VALUES_TAG, values.save());
         return tag;
     }
 
@@ -356,8 +415,9 @@ public final class NetworkCenter {
         free = tag.getBoolean(FREE_TAG);
         credit = Math.max(0, tag.getInt(CREDIT_TAG));
         broken = tag.getBoolean(BROKEN_TAG);
+        values.load(tag.getList(VALUES_TAG, Tag.TAG_COMPOUND));
         off.clear();
-        tag.getList(OFF_TAG, Tag.TAG_COMPOUND).forEach(errand -> off.add(new Said(
+        tag.getList(OFF_TAG, Tag.TAG_COMPOUND).forEach(errand -> off.add(new PostId(
                 BlockPos.of(((CompoundTag) errand).getLong(POS_TAG)), ((CompoundTag) errand).getInt(INDEX_TAG))));
     }
 }

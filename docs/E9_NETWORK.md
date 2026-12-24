@@ -53,7 +53,7 @@ Até três círculos fora do meio, sem nenhuma linha reta além das estrelas dos
 
 - **O resultado** é um Sinal, um Recado ou um Sinete.
 - **Valor:** de 0 a 8. Dentro de um círculo conta o valor dele, e fora conta o que falta para 8. Vale o menor. O mesmo resultado em vários lugares vale o maior.
-- **De onde vem o valor de um círculo**, pelo que está no centro dele: nada é o fio que encosta nele; um Sinete é o valor com aquele nome; uma matéria é o que a rede tem dela.
+- **De onde vem o valor de um círculo**, pelo que está no centro dele: nada é o fio que termina nele; um Sinete é o valor com aquele nome; uma matéria é o que a rede tem dela.
 - **Pontos em volta da matéria** são pilhas, e a meta é essa. Sem pontos, basta uma unidade.
 - **Arredondamento:** para baixo. O valor só chega a 8 com a meta cumprida, então o que falta nunca some.
 - **Fora de todos os círculos**, o resultado precisa estar dentro de um círculo em volta da Âncora, que diz onde o desenho acaba.
@@ -92,7 +92,7 @@ Só trabalham na área de um Centro aceso. O Centro faz todas elas uma vez por s
 - **Aqui:** em uma Âncora, todo inventário que encosta nela. Em uma Folha, só a face em que está colada.
 - **Destino:** é perguntado antes de o item sair, então nada fica no caminho. Um lugar cheio espera.
 - **Primeiro** completa as pilhas que já existem.
-- **Ainda não trabalham:** o pentágono, o hexágono, o Juízo, os Sinetes, e as frases de Líquido, Faísca e Resto. A Âncora diz isso.
+- **Ainda não trabalham:** o hexágono, e as frases de Líquido, Faísca e Resto. A Âncora diz isso.
 
 ### A Folha ritual
 
@@ -128,3 +128,47 @@ Um bloco de parede com uma tela (`network_board`). Serve para ver a rede e usar 
 ### Classes
 
 `NetworkBoardBlock`, `NetworkBoardMenu` (o que o servidor conta e faz; o cliente só pede), `NetworkBoardPayload` e `NetworkBoardRequestPayload`, `ItemStock` (a contagem), `NetworkBoardScreen` e `StockList`. O servidor olha o depósito 4 vezes por segundo enquanto a tela está aberta, e manda só o que mudou. Testes: `NetworkGameTests.aBoardOpensTheStore` e `NetworkBoardTest`.
+
+## Quarta parte: a Lógica
+
+O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um valor de 0 a 8. É grátis, e só vale na área de um Centro aceso. São até 64 por Centro, além das 64 frases.
+
+### A batida
+
+- **Primeiro os valores, depois as frases.** Toda conta lê o que a batida anterior escreveu, e as frases leem os valores novos. Por isso um laço é memória, e nunca uma volta sem fim.
+- **O que fica guardado:** o Centro salva os valores com o mundo. O de um desenho em um lugar não carregado fica como estava. Apagar o Centro esquece todos.
+
+### Contar
+
+- **Quantos:** o que há, vezes o último canto, dividido pela meta. O 8 só aparece com a meta cumprida.
+- **Cheio:** cada espaço conta pelo que cabe nele daquele item, então 16 pérolas enchem um espaço.
+- **Trabalhando:** 8 quando um bloco encostado está aceso, como uma fornalha. Os blocos que trabalham sem acender ficam para a E9.6.
+- **Aqui** é o mesmo das frases: o que encosta na Âncora, ou a face da Folha.
+
+### O que o valor vira
+
+- **Sinal:** redstone na Âncora, de 0 a 15 (1 vira 2, 4 vira 8, 8 vira 15). Some até 2,5 segundos depois de o Centro parar.
+- **Recado:** o fio que encosta na Âncora, quando o símbolo está nela, ou o que termina a até 1 bloco do símbolo.
+- **O Sinal também segue pelo fio** que encosta na Âncora. Assim um Juízo se lembra do próprio Sinal sem um segundo símbolo.
+- **Sinete:** todo Sinete igual da rede, e vale o maior. Folhas só contam para Sinetes: redstone na face da Folha fica para a E9.6.
+
+### O fio
+
+- É uma linha de blocos de giz, com até 128 de comprimento, na altura da Âncora.
+- **Entra no círculo em cuja linha ele termina.** O que ele só atravessa não conta, porque um fio que sai do meio sempre cruza alguma linha. Um bloco sozinho é começo e fim.
+- Vários valores no mesmo fio: vale o maior.
+- Com a mão vazia, a linha diz o valor que traz.
+
+### Mandar em uma frase
+
+Um Sinete no canto "quantos" do triângulo ou do quadrado vale oitavos de uma pilha. Com 0 a frase espera. Um nome a que ninguém dá valor deixa a frase parada, e ela diz isso. Um pentágono menor no canto é contado na hora, sem esperar uma batida. A linha não tem quantidade, então nada manda nela: use um triângulo.
+
+### O que mudou nas telas
+
+- A paleta oferece Cheio, Trabalhando e Recado. No centro de um círculo de Juízo, a Matéria pergunta quantas pilhas.
+- O Quadro lista contagens e Juízos antes das frases, com o valor de agora, e também os desliga. Desligado, não dá valor nenhum.
+- Agachado na Âncora: cada círculo, de onde vem o valor dele, e cada resultado.
+
+### Classes
+
+`LogicPost` (uma conta no mundo), `NetworkValues` (os valores, os fios e a memória), `ChalkLine` (a linha de blocos, que os gatilhos também usam) e `PostId`. Testes: `NetworkGameTests.aFarmStopsWhenTheStoreIsFull`, `aWireThatComesBackRemembers`, `aWireBringsAValue` e `aNameRulesAnErrand`.

@@ -5,7 +5,6 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction8;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,7 +95,7 @@ public final class ChalkTrigger {
 
     /** The Anchors that the line touches or surrounds as a figure, the nearest first. */
     public static List<BlockPos> anchors(ServerLevel level, BlockPos start) {
-        Set<BlockPos> line = line(level, start);
+        Set<BlockPos> line = ChalkLine.of(level, start, REACH);
         Set<BlockPos> anchors = new HashSet<>();
         List<BlockPos> corners = new ArrayList<>();
         for (BlockPos pos : line) {
@@ -123,24 +122,6 @@ public final class ChalkTrigger {
                 .sorted(Comparator.<BlockPos>comparingDouble(start::distSqr).thenComparing(Comparator.naturalOrder()))
                 .limit(MAX_ANCHORS)
                 .toList();
-    }
-
-    private static Set<BlockPos> line(ServerLevel level, BlockPos start) {
-        Set<BlockPos> line = new HashSet<>(Set.of(start));
-        List<BlockPos> ends = List.of(start);
-        for (int length = 0; length < REACH && !ends.isEmpty(); length++) {
-            List<BlockPos> next = new ArrayList<>();
-            for (BlockPos pos : ends) {
-                for (Direction8 side : Direction8.values()) {
-                    BlockPos neighbor = pos.offset(side.getStepX(), 0, side.getStepZ());
-                    if (level.hasChunkAt(neighbor) && level.getBlockState(neighbor).is(ModBlocks.CHALK_GLYPH.get()) && line.add(neighbor)) {
-                        next.add(neighbor);
-                    }
-                }
-            }
-            ends = next;
-        }
-        return line;
     }
 
     private static Set<ChalkFigure.Cell> cells(Collection<BlockPos> blocks, BlockPos anchor) {

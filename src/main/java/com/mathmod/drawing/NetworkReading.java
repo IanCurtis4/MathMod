@@ -351,7 +351,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             List<Judgement.Outcome> outcomes = new ArrayList<>();
             for (Mark mark : List.copyOf(unread)) {
                 Result result = result(mark).orElseThrow(() -> new Unreadable(Problem.LOOSE_SIGN, mark.spot(), null));
-                outcomes.add(new Judgement.Outcome(result, inside(conditions, around, mark.spot())));
+                outcomes.add(new Judgement.Outcome(result, mark.spot(), inside(conditions, around, mark.spot())));
             }
             if (outcomes.isEmpty()) {
                 throw new Unreadable(Problem.NO_RESULT, Spot.CENTER, null);

@@ -1,0 +1,48 @@
+{
+  "name": "A lógica da rede",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:chalk",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "No $(l:rituals/network_center)Centro da rede$(/l), o giz também conta e decide. Todo valor vai de $(l)0$() a $(l)8$(), como os pontos. Zero é não, e o resto é sim, com mais ou menos força.$(br2)A cada segundo, a rede faz todas as contas e depois as frases. Contar e decidir é grátis. Use a Âncora agachado para ler os valores."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Contar",
+      "text": "O $(thing)pentágono$() pergunta, a partir do canto de dois anéis: o quê, qual medida, onde, até quantos, vezes quanto.$(li)$(thing)Quantos$(): vale 8 quando chega à quantidade.$(li)$(thing)Cheio$(): os oitavos ocupados do lugar.$(li)$(thing)Trabalhando$(): 8 com o bloco aceso, só com Tudo.$(br2)O símbolo na Âncora diz o que o valor vira."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que o valor vira",
+      "text": "$(li)$(thing)Sinal$(): redstone na Âncora. O 8 vira 15.$(li)$(thing)Recado$(): segue pela linha de giz.$(li)$(thing)Sinete$(): uma estrela em volta de um símbolo. É um nome, e todo Sinete igual na rede tem o mesmo valor, sem fio.$(br2)Uma Folha só conta para um Sinete."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Juízo",
+      "text": "Desenhe até três círculos fora do meio. Cada um é uma condição, e o lugar do Sinal, do Recado ou do Sinete é a operação.$(li)Dentro de dois: um $(l)e$() o outro.$(li)Fora de um: $(l)não$().$(li)Em vários lugares: um $(l)ou$() outro.$(br2)Para usar o lado de fora de todos, trace um círculo em volta da Âncora."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As condições",
+      "text": "O centro de cada círculo diz de onde vem o valor.$(li)$(thing)Um item$(): o que a rede tem. Os pontos são pilhas, e sem pontos basta uma unidade.$(li)$(thing)Um Sinete$(): o valor dele.$(li)$(thing)Nada$(): o fio que termina na linha do círculo.$(br2)O 8 só aparece com a meta cumprida."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O fio",
+      "text": "Uma linha de giz, bloco a bloco, leva um valor. Ela começa encostada na Âncora, ou no símbolo Recado, e entra no círculo em que $(l)termina$(). Os que ela só atravessa não contam.$(br2)Use a linha com a mão vazia para ver o valor.$(br2)Cada volta leva um segundo. Um fio que volta ao próprio Juízo é uma $(l)memória$().",
+      "anchor": "wire"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mandar em uma frase",
+      "text": "Ponha um Sinete no canto “quantos” de um triângulo ou de um quadrado. Com 0 a frase espera, e com 8 vale uma pilha.$(br2)Um pentágono menor nesse canto faz o mesmo, sem nome."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma fazenda que para",
+      "text": "Em uma Âncora da área:$(li)Um círculo fora do meio, com Trigo e 8 pontos no centro.$(li)Outro em volta da Âncora.$(li)O Sinal na Âncora, fora do primeiro.$(br2)Enquanto faltar trigo para 8 pilhas, a Âncora dá redstone. Ligue nela a fazenda."
+    }
+  ]
+}
