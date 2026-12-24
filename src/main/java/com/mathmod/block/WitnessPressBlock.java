@@ -3,6 +3,7 @@ package com.mathmod.block;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.program.ProgramResources;
+import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModItems;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -23,7 +24,11 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -31,11 +36,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
 /** Turns one item that proofs spend into witnesses of single quantities, with the same total value (E4.6). */
-public class WitnessPressBlock extends HorizontalDirectionalBlock {
+public class WitnessPressBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<WitnessPressBlock> CODEC = simpleCodec(WitnessPressBlock::new);
     /** The plate is lowered for a moment after each item. */
     public static final BooleanProperty PRESSING = BooleanProperty.create("pressing");
@@ -73,28 +79,29 @@ public class WitnessPressBlock extends HorizontalDirectionalBlock {
     @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        Map<String, Integer> made = ProgramResources.materialsMatching(stack).stream()
-                .map(PreparedWitnesses::press)
-                .filter(witnesses -> !witnesses.isEmpty())
-                .findFirst()
-                .orElse(Map.of());
+        Map<String, Integer> made = WitnessPressBlockEntity.witnesses(stack);
         if (made.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (level instanceof ServerLevel serverLevel) {
-            serverLevel.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack.copyWithCount(1)),
-                    pos.getX() + 0.5D, pos.getY() + 0.4D, pos.getZ() + 0.5D, 8, 0.15D, 0.05D, 0.15D, 0.05D);
+            press(serverLevel, pos, state, stack);
             // Given out before the item is taken, so they never land in the hand that is still pressing.
             made.forEach((quantity, amount) -> player.getInventory().placeItemBackInInventory(
                     new ItemStack(ModItems.PREPARED_WITNESSES.get(quantity).get(), amount)));
             stack.consume(1, player);
-            level.setBlockAndUpdate(pos, state.setValue(PRESSING, true));
-            level.scheduleTick(pos, this, PRESSING_TICKS);
-            level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.5F, 1.2F);
             player.displayClientMessage(Component.translatable("block.mathmod.witness_press.pressed",
                     ProgramMessageComponents.attributes(made)), true);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** Shows and sounds that one of these items is pressed. */
+    static void press(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
+        level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack.copyWithCount(1)),
+                pos.getX() + 0.5D, pos.getY() + 0.4D, pos.getZ() + 0.5D, 8, 0.15D, 0.05D, 0.15D, 0.05D);
+        level.setBlockAndUpdate(pos, state.setValue(PRESSING, true));
+        level.scheduleTick(pos, state.getBlock(), PRESSING_TICKS);
+        level.playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 0.5F, 1.2F);
     }
 
     /** Says what the Press takes, or why it refuses the held item. */
@@ -108,6 +115,29 @@ public class WitnessPressBlock extends HorizontalDirectionalBlock {
             player.displayClientMessage(Component.translatable("block.mathmod.witness_press." + reason), true);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new WitnessPressBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide || type != ModBlockEntities.WITNESS_PRESS.get() ? null : (BlockEntityTicker<T>) (BlockEntityTicker<WitnessPressBlockEntity>)
+                (tickLevel, pos, tickState, press) -> WitnessPressBlockEntity.serverTick((ServerLevel) tickLevel, pos, tickState, press);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof WitnessPressBlockEntity press) {
+            for (int slot = 0; slot < press.items().getSlots(); slot++) {
+                popResource(level, pos, press.items().getStackInSlot(slot));
+            }
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
     @Override

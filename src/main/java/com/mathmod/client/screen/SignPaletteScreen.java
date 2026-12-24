@@ -21,7 +21,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -60,7 +59,8 @@ public final class SignPaletteScreen extends Screen {
     /** Where each group goes, as column and row. The states fill a whole row. */
     private enum Place {
         WHO(LEFT, 0), HOW_MUCH(RIGHT, 0), WHERE(LEFT, 1), TURN(RIGHT, 1), MEASURE(LEFT, 2), BECOMES(RIGHT, 2),
-        MATTER(LEFT, 3), SITE(RIGHT, 3), STATE(LEFT, 4);
+        /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
+        SITE(RIGHT + 66, 2), MATTER(LEFT, 3), STATE(LEFT, 4);
 
         private final int x;
         private final int y;
@@ -108,12 +108,12 @@ public final class SignPaletteScreen extends Screen {
         top = (height - HEIGHT) / 2;
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> sign.group() == place.group() && sign.offered() && sign != Sign.MATTER).toList();
+                    .filter(sign -> sign.group() == place.group() && sign != Sign.MATTER).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,
                         Component.translatable(sign.translationKey()), () -> choose(new Mark(spot, sign, 0)),
-                        () -> waiting != null && waiting.sign() == sign || waiting == null && drawn().filter(mark -> mark.sign() == sign).isPresent());
+                        () -> waiting != null && isSame(waiting, new Mark(spot, sign, 0)) || waiting == null && drawn().filter(mark -> isSame(mark, new Mark(spot, sign, 0))).isPresent());
                 tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n")
                         .append(MathGuiTheme.tooltipSecondary(Component.translatable(sign.hintKey())))));
                 addRenderableWidget(tile);
@@ -147,16 +147,23 @@ public final class SignPaletteScreen extends Screen {
     /** The item in the other hand, and its groups. Without one, a hint in their place. */
     private void addMatter() {
         List<String> names = Matters.of(other());
-        int x = left + Place.MATTER.x + TILE;
+        // After the symbols that name nothing.
+        int x = left + Place.MATTER.x + TILE * (int) Arrays.stream(Sign.values()).filter(sign -> sign.group() == Sign.Group.MATTER && sign != Sign.MATTER).count();
         int y = top + Place.MATTER.y + NAME;
-        for (int i = 0; i < Math.max(1, names.size()); i++) {
-            Mark mark = new Mark(spot, Sign.MATTER, 0, names.isEmpty() ? "" : names.get(i));
+        List<Mark> marks = new ArrayList<>();
+        Matters.liquid(other()).ifPresent(liquid -> marks.add(new Mark(spot, Sign.LIQUID, 0, liquid)));
+        names.forEach(name -> marks.add(new Mark(spot, Sign.MATTER, 0, name)));
+        if (marks.isEmpty()) {
+            marks.add(new Mark(spot, Sign.MATTER, 0));
+        }
+        for (int i = 0; i < marks.size(); i++) {
+            Mark mark = marks.get(i);
             Tile tile = new Tile(x + i * TILE, y, mark, 0, NetworkWords.matter(mark),
                     () -> waiting != null ? isSame(waiting, mark) : drawn().filter(before -> isSame(before, mark)).isPresent(),
                     names.isEmpty() ? () -> { } : () -> choose(mark));
             tile.active = !names.isEmpty();
             tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(
-                    Component.translatable(names.isEmpty() ? KEY + "hold_item" : mark.group() ? KEY + "group" : Sign.MATTER.hintKey())))));
+                    Component.translatable(names.isEmpty() ? KEY + "hold_item" : mark.group() ? KEY + "group" : mark.sign().hintKey())))));
             addRenderableWidget(tile);
         }
     }
@@ -196,7 +203,7 @@ public final class SignPaletteScreen extends Screen {
         for (int i = 0; i < dots.size(); i++) {
             dots.get(i).visible = waiting != null && i >= waiting.sign().fewestDots();
             if (i == 0) {
-                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign() == Sign.MATTER ? "no_stacks" : "no_dots")));
+                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign().group() == Sign.Group.MATTER ? "no_stacks" : "no_dots")));
                 dots.get(i).setTooltip(Tooltip.create(dots.get(i).getMessage()));
             }
         }
@@ -243,7 +250,7 @@ public final class SignPaletteScreen extends Screen {
             graphics.drawString(font, Component.translatable(place.group().translationKey()), left + place.x, top + place.y, MathGuiTheme.TEAL, false);
         }
         Component below = waiting == null ? Component.translatable(KEY + "choose")
-                : Component.translatable(KEY + (waiting.sign() == Sign.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));
+                : Component.translatable(KEY + (waiting.sign().group() == Sign.Group.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));
         graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
     }
 
@@ -253,8 +260,7 @@ public final class SignPaletteScreen extends Screen {
         private static final int[][] DOTS = {{12, 3}, {15, 6}, {15, 12}, {12, 15}, {6, 15}, {3, 12}, {3, 6}, {6, 3}};
         private final Sign sign;
         /** What a symbol of matter names, which is shown in its place. */
-        private final List<Item> items;
-        private final boolean group;
+        private final Mark mark;
         private final int many;
         private final Runnable press;
         private final BooleanSupplier selected;
@@ -266,8 +272,7 @@ public final class SignPaletteScreen extends Screen {
         private Tile(int x, int y, Mark mark, int many, Component name, BooleanSupplier selected, Runnable press) {
             super(x, y, TILE, TILE, name);
             this.sign = mark.sign();
-            this.items = Matters.shown(mark);
-            this.group = mark.group();
+            this.mark = mark;
             this.many = many;
             this.press = press;
             this.selected = selected;
@@ -286,15 +291,15 @@ public final class SignPaletteScreen extends Screen {
             if (on || isHoveredOrFocused()) {
                 MathGuiTheme.outlineChamfered(graphics, getX(), getY(), TILE, TILE, on ? MathGuiTheme.TEAL : MathGuiTheme.GOLD);
             }
-            if (sign == Sign.MATTER) {
-                if (!items.isEmpty()) {
-                    graphics.renderItem(MatterIcons.now(items), getX() + (TILE - 16) / 2, getY() + (TILE - 16) / 2);
-                    if (group) {
-                        // The corner of a second tile under this one, so that a group does not look like its item.
-                        graphics.fill(getX() + 3, getY() + TILE - 1, getX() + TILE, getY() + TILE, MathGuiTheme.TEAL);
-                        graphics.fill(getX() + TILE - 1, getY() + 3, getX() + TILE, getY() + TILE - 1, MathGuiTheme.TEAL);
-                    }
+            if (MatterIcons.draw(graphics, mark, getX() + (TILE - 16) / 2, getY() + (TILE - 16) / 2)) {
+                if (mark.group()) {
+                    // The corner of a second tile under this one, so that a group does not look like its item.
+                    graphics.fill(getX() + 3, getY() + TILE - 1, getX() + TILE, getY() + TILE, MathGuiTheme.TEAL);
+                    graphics.fill(getX() + TILE - 1, getY() + 3, getX() + TILE, getY() + TILE - 1, MathGuiTheme.TEAL);
                 }
+                return;
+            }
+            if (sign == Sign.MATTER) {
                 return;
             }
             if (sign.texture().isPresent()) {

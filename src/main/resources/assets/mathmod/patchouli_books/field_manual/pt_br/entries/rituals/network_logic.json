@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "Contar",
-      "text": "O $(thing)pentágono$() pergunta, a partir do canto de dois anéis: o quê, qual medida, onde, até quantos, vezes quanto.$(li)$(thing)Quantos$(): vale 8 quando chega à quantidade.$(li)$(thing)Cheio$(): os oitavos ocupados do lugar.$(li)$(thing)Trabalhando$(): 8 com o bloco aceso, só com Tudo.$(br2)O símbolo na Âncora diz o que o valor vira."
+      "text": "O $(thing)pentágono$() pergunta, a partir do canto de dois anéis: o quê, qual medida, onde, até quantos, vezes quanto.$(li)$(thing)Quantos$(): vale 8 quando chega à quantidade.$(li)$(thing)Cheio$(): os oitavos ocupados do lugar.$(li)$(thing)Trabalhando$(): 8 com o bloco em trabalho, só com Tudo.$(br2)O símbolo na Âncora diz o que o valor vira."
     },
     {
       "type": "patchouli:text",
       "title": "O que o valor vira",
-      "text": "$(li)$(thing)Sinal$(): redstone na Âncora. O 8 vira 15.$(li)$(thing)Recado$(): segue pela linha de giz.$(li)$(thing)Sinete$(): uma estrela em volta de um símbolo. É um nome, e todo Sinete igual na rede tem o mesmo valor, sem fio.$(br2)Uma Folha só conta para um Sinete."
+      "text": "$(li)$(thing)Sinal$(): redstone na Âncora. O 8 vira 15.$(li)$(thing)Recado$(): segue pela linha de giz.$(li)$(thing)Sinete$(): uma estrela em volta de um símbolo. É um nome, e todo Sinete igual na rede tem o mesmo valor, sem fio.$(br2)Uma Folha também dá redstone, e em uma placa escreve o Recado."
     },
     {
       "type": "patchouli:text",

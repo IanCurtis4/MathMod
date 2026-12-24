@@ -7,12 +7,16 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
+import com.mathmod.program.ItemSelectors;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
+import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.registry.ModBlockEntities;
@@ -40,11 +44,13 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.IdentityHashMap;
@@ -54,7 +60,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Supplier;
 
-public class RuneAnchorBlockEntity extends BlockEntity {
+public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeaker {
+    /** Stacks of offerings that an Anchor keeps, so that hoppers and networks can feed it. */
+    private static final int OFFERINGS = 5;
     /** Ticks between two proofs started by chalk triggers. */
     public static final int TRIGGER_REST_TICKS = 5;
     /** Ticks between two looks at the floor under the drawing, and between two beats of a ritual. */
@@ -72,6 +80,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private static final String SHADOWS_TAG = "gnomon";
     private static final String LATHE_TAG = "lathe";
     private static final String CENTER_TAG = "network";
+    private static final String OFFERINGS_TAG = "offerings";
+    private static final String WORKS_TAG = "told_to_work";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -92,6 +102,19 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private final EratosthenesGnomon gnomon = new EratosthenesGnomon();
     private final CavalieriLathe lathe = new CavalieriLathe();
     private final NetworkCenter center = new NetworkCenter();
+    private final ItemStackHandler offerings = new ItemStackHandler(OFFERINGS) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return ItemSelectors.matches(stack, AnchorPresetConfig.sacrificeSelector()) || !ProgramResources.materialsMatching(stack).isEmpty();
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            setChanged();
+        }
+    };
+    /** What a network last told it. Only a change does something. */
+    private boolean toldToWork;
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -159,6 +182,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return true;
     }
 
+    @Override
     public int signalPower() {
         return level == null ? signal.power() : signal.powerAt(level.getGameTime());
     }
@@ -167,6 +191,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         return level == null ? 0L : signal.remainingTicks(level.getGameTime());
     }
 
+    @Override
     public void activateSignal(ServerLevel level, int power, int durationTicks) {
         setSignal(level, TimedRedstoneSignal.activate(level.getGameTime(), power, durationTicks));
     }
@@ -193,6 +218,30 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
         refreshSignal(level);
+    }
+
+    /** What was put in for the next payment. Each payment takes from the floor first. */
+    public ItemStackHandler offerings() {
+        return offerings;
+    }
+
+    /**
+     * Starts or stops for a network. A theorem or a circle without a ritual acts once, each time that the word changes to yes.
+     * The center of a network does not listen, because it could never wake itself again.
+     */
+    public void work(ServerLevel level, boolean works) {
+        if (toldToWork == works || NetworkCenter.says(network())) {
+            return;
+        }
+        toldToWork = works;
+        setChanged();
+        if (works) {
+            if (!lathe.turns()) {
+                trigger(level, null);
+            }
+        } else if (program == null && (ritual.lit() || lathe.turns())) {
+            execute(level);
+        }
     }
 
     /** What the chalk circle around this Anchor says. */
@@ -481,6 +530,10 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         gnomon.load(tag.getCompound(SHADOWS_TAG));
         lathe.load(tag.getCompound(LATHE_TAG));
         center.load(tag.getCompound(CENTER_TAG));
+        if (tag.contains(OFFERINGS_TAG)) {
+            offerings.deserializeNBT(registries, tag.getCompound(OFFERINGS_TAG));
+        }
+        toldToWork = tag.getBoolean(WORKS_TAG);
         if (tag.contains(PROGRAM_TAG)) {
             DataResult<ProgramGraph> result = ProgramGraph.CODEC.parse(NbtOps.INSTANCE, tag.get(PROGRAM_TAG));
             program = result.result().orElse(null);
@@ -521,6 +574,8 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (environmentalReport != null) {
             tag.put(ENVIRONMENTAL_REPORT_TAG, environmentalReport.save());
         }
+        tag.put(OFFERINGS_TAG, offerings.serializeNBT(registries));
+        tag.putBoolean(WORKS_TAG, toldToWork);
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             tag.put(RITUAL_TAG, ritual.save());

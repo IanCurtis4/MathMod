@@ -2,6 +2,7 @@ package com.mathmod.program;
 
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.kubejs.RuneMaterialDefinition;
@@ -14,7 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -24,7 +27,7 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 
 /**
- * Pays for a chalk circle with what lies around its Anchor: amethyst on the floor, or else Remainder from a Cistern. A
+ * Pays for a chalk circle with what lies around its Anchor or was put in it: amethyst, or else Remainder from a Cistern. A
  * figure in dyed chalk takes materials of its quantity first. The materials of the runes lie there too. A catalyst may
  * also stand on a Witness Pedestal, and stays.
  */
@@ -168,24 +171,62 @@ public final class CirclePayment {
         return ProgramResources.materialForSelector(selector).map(RuneMaterialDefinition::consumed).orElse(true);
     }
 
-    /** The items on the floor, the nearest first. Nothing leaves the floor before {@link #spend}. */
-    private record Offering(List<ItemEntity> items, int[] left) {
+    /** One stack that can be taken from. */
+    private interface Pile {
+        ItemStack stack();
+
+        void leave(int count);
+    }
+
+    private record OnFloor(ItemEntity entity) implements Pile {
+        @Override
+        public ItemStack stack() {
+            return entity.getItem();
+        }
+
+        @Override
+        public void leave(int count) {
+            // A new stack, because clients are only told about one that is another object.
+            entity.setItem(entity.getItem().copyWithCount(count));
+            if (entity.getItem().isEmpty()) {
+                entity.discard();
+            }
+        }
+    }
+
+    private record InAnchor(ItemStackHandler offerings, int slot) implements Pile {
+        @Override
+        public ItemStack stack() {
+            return offerings.getStackInSlot(slot);
+        }
+
+        @Override
+        public void leave(int count) {
+            offerings.setStackInSlot(slot, stack().copyWithCount(count));
+        }
+    }
+
+    /** The items on the floor, the nearest first, and then those in the Anchor. Nothing leaves its place before {@link #spend}. */
+    private record Offering(List<Pile> items, int[] left) {
         private static Offering near(ServerLevel level, BlockPos anchor) {
             Vec3 center = Vec3.atCenterOf(anchor);
             double size = 2.0D * AnchorPresetConfig.sacrificeRadius();
-            List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(center, size, size, size), entity -> !entity.isRemoved())
-                    .stream().sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(center))).toList();
-            return new Offering(items, items.stream().mapToInt(entity -> entity.getItem().getCount()).toArray());
+            List<Pile> items = new ArrayList<>(level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(center, size, size, size), entity -> !entity.isRemoved())
+                    .stream().sorted(Comparator.comparingDouble(entity -> entity.distanceToSqr(center))).map(OnFloor::new).toList());
+            if (level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity) {
+                IntStream.range(0, entity.offerings().getSlots()).mapToObj(slot -> new InAnchor(entity.offerings(), slot)).forEach(items::add);
+            }
+            return new Offering(items, items.stream().mapToInt(pile -> pile.stack().getCount()).toArray());
         }
 
         private int count(String selector) {
-            return IntStream.range(0, left.length).filter(item -> ItemSelectors.matches(items.get(item).getItem(), selector)).map(item -> left[item]).sum();
+            return IntStream.range(0, left.length).filter(item -> ItemSelectors.matches(items.get(item).stack(), selector)).map(item -> left[item]).sum();
         }
 
         private void take(String selector, int units) {
             int open = units;
             for (int item = 0; item < left.length; item++) {
-                if (open > 0 && ItemSelectors.matches(items.get(item).getItem(), selector)) {
+                if (open > 0 && ItemSelectors.matches(items.get(item).stack(), selector)) {
                     int taken = Math.min(open, left[item]);
                     left[item] -= taken;
                     open -= taken;
@@ -196,7 +237,7 @@ public final class CirclePayment {
         /** What each item is worth in dyed chalk. The other payment is not, because it is worth more as itself. */
         private List<CirclePrice.Pile> piles(String payment) {
             return IntStream.range(0, left.length).mapToObj(item -> {
-                ItemStack stack = items.get(item).getItem();
+                ItemStack stack = items.get(item).stack();
                 Map<String, Integer> worth = new HashMap<>();
                 if (!ItemSelectors.matches(stack, payment)) {
                     ProgramResources.materialsMatching(stack).stream().filter(RuneMaterialDefinition::consumed)
@@ -212,7 +253,7 @@ public final class CirclePayment {
             for (int item = 0; item < left.length; item++) {
                 if (share.units()[item] > 0) {
                     left[item] -= share.units()[item];
-                    taken.merge(BuiltInRegistries.ITEM.getKey(items.get(item).getItem().getItem()).toString(), share.units()[item], Integer::sum);
+                    taken.merge(BuiltInRegistries.ITEM.getKey(items.get(item).stack().getItem()).toString(), share.units()[item], Integer::sum);
                 }
             }
             return taken;
@@ -220,13 +261,8 @@ public final class CirclePayment {
 
         private void spend() {
             for (int item = 0; item < left.length; item++) {
-                ItemEntity entity = items.get(item);
-                if (left[item] < entity.getItem().getCount()) {
-                    // A new stack, because clients are only told about one that is another object.
-                    entity.setItem(entity.getItem().copyWithCount(left[item]));
-                    if (entity.getItem().isEmpty()) {
-                        entity.discard();
-                    }
+                if (left[item] < items.get(item).stack().getCount()) {
+                    items.get(item).leave(left[item]);
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.mathmod.block;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.errand.ItemPlace;
+import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.ritual.NetworkCenters;
@@ -15,6 +16,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -24,12 +26,15 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /** The drawing on a sheet, which the network around it reads. Clients get it too, to show the figure. */
-public class RitualSheetBlockEntity extends BlockEntity {
+public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeaker {
     private static final String DRAWING_TAG = "drawing";
+    private static final String SIGNAL_TAG = "signal";
+    private static final String UNTIL_TAG = "signal_until";
 
     private CustomData drawing = CustomData.EMPTY;
     /** What the drawing says, read once. */
     private Optional<Errand> errand = Optional.empty();
+    private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
 
     public RitualSheetBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.RITUAL_SHEET.get(), pos, state);
@@ -46,7 +51,41 @@ public class RitualSheetBlockEntity extends BlockEntity {
     /** The side of the block that the sheet is on. */
     public ItemPlace place() {
         Direction out = getBlockState().getValue(RitualSheetBlock.FACING);
-        return new ItemPlace(worldPosition.relative(out.getOpposite()), out);
+        return new ItemPlace(worldPosition.relative(out.getOpposite()), out, true);
+    }
+
+    @Override
+    public int signalPower() {
+        return level == null ? signal.power() : signal.powerAt(level.getGameTime());
+    }
+
+    @Override
+    public void activateSignal(ServerLevel level, int power, int ticks) {
+        int before = signal.power();
+        signal = TimedRedstoneSignal.activate(level.getGameTime(), power, ticks);
+        setChanged();
+        if (before != signal.power()) {
+            tellNeighbors(level);
+        }
+        rest(level);
+    }
+
+    /** Ends the signal when its time is over, or looks again later. */
+    void rest(ServerLevel level) {
+        long left = signal.remainingTicks(level.getGameTime());
+        if (left > 0L) {
+            level.scheduleTick(worldPosition, getBlockState().getBlock(), (int) left);
+        } else if (signal.power() > 0) {
+            signal = TimedRedstoneSignal.off();
+            setChanged();
+            tellNeighbors(level);
+        }
+    }
+
+    /** Also those of its block, which the signal goes through. */
+    private void tellNeighbors(ServerLevel level) {
+        level.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+        level.updateNeighborsAt(place().pos(), getBlockState().getBlock());
     }
 
     public void copy(ChalkDrawing copied) {
@@ -68,6 +107,7 @@ public class RitualSheetBlockEntity extends BlockEntity {
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
             NetworkCenters.changed(serverLevel, worldPosition);
+            rest(serverLevel);
         }
     }
 
@@ -75,12 +115,17 @@ public class RitualSheetBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         show(CustomData.of(tag.getCompound(DRAWING_TAG)));
+        signal = new TimedRedstoneSignal(Mth.clamp(tag.getInt(SIGNAL_TAG), 0, 15), Math.max(0L, tag.getLong(UNTIL_TAG)));
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.put(DRAWING_TAG, drawing.copyTag());
+        if (signal.power() > 0) {
+            tag.putInt(SIGNAL_TAG, signal.power());
+            tag.putLong(UNTIL_TAG, signal.expiresAt());
+        }
     }
 
     /** From the item, when it is placed. */
@@ -103,6 +148,8 @@ public class RitualSheetBlockEntity extends BlockEntity {
     @SuppressWarnings("deprecation")
     public void removeComponentsFromTag(CompoundTag tag) {
         tag.remove(DRAWING_TAG);
+        tag.remove(SIGNAL_TAG);
+        tag.remove(UNTIL_TAG);
     }
 
     @Override

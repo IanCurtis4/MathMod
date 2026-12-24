@@ -4,7 +4,7 @@ Adotada em 24/12/2026, com o transporte antes da lógica. Regras de origem: a E9
 
 ## Primeira parte: ler os desenhos
 
-`NetworkReading` lê um desenho que fala de matéria. Ele não muda nada no mundo: o que cada frase faz vem nas partes seguintes. A paleta só oferece os símbolos do que a rede já faz (`Sign.offered`).
+`NetworkReading` lê um desenho que fala de matéria. Ele não muda nada no mundo: o que cada frase faz vem nas partes seguintes.
 
 ### Quem lê o quê
 
@@ -92,7 +92,6 @@ Só trabalham na área de um Centro aceso. O Centro faz todas elas uma vez por s
 - **Aqui:** em uma Âncora, todo inventário que encosta nela. Em uma Folha, só a face em que está colada.
 - **Destino:** é perguntado antes de o item sair, então nada fica no caminho. Um lugar cheio espera.
 - **Primeiro** completa as pilhas que já existem.
-- **Ainda não trabalham:** as frases de Líquido, Faísca e Resto. A Âncora diz isso.
 
 ### A Folha ritual
 
@@ -120,7 +119,7 @@ Um bloco de parede com uma tela (`network_board`). Serve para ver a rede e usar 
 - **À mão é grátis**, como em um baú aberto. O preço em Resto é só do que a rede leva sozinha.
 - **Frases:** todas as da área, até 128, as mais próximas primeiro. Cada uma diz em poucas palavras o que faz (a frase inteira aparece com o cursor em cima), como foi a última batida e por que parou.
 - **Desligar:** o Centro lembra, também depois de o mundo fechar. Esquece quando a frase some.
-- **Mudar os pontos:** só da quantidade ("quantos"), de 1 a 8, e só nas frases que a rede já faz. Muda o desenho no chão ou na Folha.
+- **Mudar os pontos:** só da quantidade ("quantos"), ou do símbolo do meio em uma linha, de 1 a 8. Muda o desenho no chão ou na Folha.
 - **Partes não carregadas:** as frases de lá não aparecem até o lugar carregar.
 - **Permissões:** quem alcança o bloco usa, como um baú. Limitar ao dono do Centro fica para depois.
 - **Receita:** 5 pedregulhos de ardósia, 2 fragmentos de ametista, 1 painel de vidro e 1 giz.
@@ -142,7 +141,7 @@ O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um val
 
 - **Quantos:** o que há, vezes o último canto, dividido pela meta. O 8 só aparece com a meta cumprida.
 - **Cheio:** cada espaço conta pelo que cabe nele daquele item, então 16 pérolas enchem um espaço.
-- **Trabalhando:** 8 quando um bloco encostado está aceso, como uma fornalha. Os blocos que trabalham sem acender ficam para a E9.6.
+- **Trabalhando:** 8 quando um bloco encostado está aceso, como uma fornalha. A sexta parte diz como a rede olha os outros blocos.
 - **Aqui** é o mesmo das frases: o que encosta na Âncora, ou a face da Folha.
 
 ### O que o valor vira
@@ -150,7 +149,7 @@ O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um val
 - **Sinal:** redstone na Âncora, de 0 a 15 (1 vira 2, 4 vira 8, 8 vira 15). Some até 2,5 segundos depois de o Centro parar.
 - **Recado:** o fio que encosta na Âncora, quando o símbolo está nela, ou o que termina a até 1 bloco do símbolo.
 - **O Sinal também segue pelo fio** que encosta na Âncora. Assim um Juízo se lembra do próprio Sinal sem um segundo símbolo.
-- **Sinete:** todo Sinete igual da rede, e vale o maior. Folhas só contam para Sinetes: redstone na face da Folha fica para a E9.6.
+- **Sinete:** todo Sinete igual da rede, e vale o maior.
 
 ### O fio
 
@@ -161,7 +160,7 @@ O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um val
 
 ### Mandar em uma frase
 
-Um Sinete no canto "quantos" do triângulo ou do quadrado vale oitavos de uma pilha. Com 0 a frase espera. Um nome a que ninguém dá valor deixa a frase parada, e ela diz isso. Um pentágono menor no canto é contado na hora, sem esperar uma batida. A linha não tem quantidade, então nada manda nela: use um triângulo.
+Um Sinete no canto "quantos" do triângulo ou do quadrado vale oitavos de uma pilha. Com 0 a frase espera. Um nome a que ninguém dá valor deixa a frase parada, e ela diz isso. Um pentágono menor no canto é contado na hora, sem esperar uma batida. A linha não tem quantidade, então o nome dela fica no meio do desenho (sexta parte).
 
 ### O que mudou nas telas
 
@@ -205,3 +204,58 @@ No Quadro, os pontos mudam a meta. "Pedir" soma um oitavo de pilha (Shift, uma p
 ### Classes
 
 `Maker` (a fabricação), `Purse` (o pagamento) e `ErrandReport` (os motivos, com o nome do que falta). Testes: `NetworkGameTests.aTableMakesWhatIsMissing`, `whatIsMadeIsNeverLost` e `aMachineGetsWhatItNeeds`.
+
+## Sexta parte: líquidos, energia, blocos e vazão
+
+As mesmas figuras levam o que não tem pedaços, mudam blocos e controlam a própria velocidade.
+
+### Líquido, Faísca e Resto
+
+| Símbolo | Uma "pilha" | Um ponto | Equivale a 1 item |
+|---|---|---|---|
+| Líquido | 8000 mB | 1 balde | 125 mB |
+| Faísca | 64 000 FE | 8000 FE | 1000 FE |
+| Resto | 64 | 8 | 1 |
+
+- **Uma pilha** é também o máximo de uma frase por batida.
+- **Qual líquido:** o símbolo sozinho vale para qualquer um. Desenhado com um balde cheio na outra mão, guarda aquele.
+- **Faísca nunca vira Resto**, ou qualquer gerador substituiria um Gnômon.
+- **Depósito:** o quadrado de Tudo guarda itens, tanques, baterias e Cisternas. "Tudo" em uma frase continua a ser só itens.
+- **Prensa e Âncora** encostadas no Centro não viram depósito sozinhas, só com uma Folha.
+- **Caldeirões** só dão e recebem tudo de uma vez, então uma parte menor espera.
+- **No Quadro** aparecem antes dos itens, e não saem com o cursor.
+
+### A vazão
+
+Um símbolo no meio do desenho vale para todas as frases dele.
+
+- **Tempo:** uma vez a cada tantos segundos.
+- **Impulso:** tantas vezes por batida, até 8 x 64, pelo dobro do preço.
+- **Sinete:** oitavos da vazão. Com 0, espera. Manda também em uma linha.
+- **Sem pontos** são 4. O canto "de quanto em quanto tempo" do quadrado vence o Tempo do meio.
+- O quadrado do depósito não aceita nenhum. O Impulso não vale para mudar blocos.
+
+### Mudar um bloco
+
+"O quê" é Sinal ou Trabalhando, em uma linha (8 de 8) ou em um triângulo, sempre com Aqui. É grátis.
+
+- **Sinal:** redstone na Âncora ou na Folha, que alimenta o bloco dela como um botão. Dura 50 ticks depois da última batida.
+- **Trabalhando:** abre, acende ou afina os blocos da tag `mathmod:network_obeys`: portas, alçapões, portões, velas, fogueiras, lâmpadas de cobre e blocos musicais (3 tons por ponto).
+- **Âncoras Rúnicas** também obedecem: começam quando o valor passa a ser sim, e apagam com 0. O Centro de uma rede não escuta, porque não poderia acordar sozinho.
+
+### Ler um bloco
+
+- **Sinal, Quantos, Aqui:** o que um comparador diria, ou a redstone que passa ali. De 0 a 15 vira de 0 a 8, e qualquer sinal vale ao menos 1.
+- **Tudo, Trabalhando, Aqui:** também o suporte de poções, o fabricador, a Prensa, e os blocos de outros mods com uma propriedade como `active` ou `running`.
+- **Recado em uma placa:** a Folha de uma contagem colada em uma placa sem cera escreve o nome, a quantidade e o valor.
+
+### Blocos com inventário
+
+- **Prensa:** entra por qualquer lado, sai do mesmo jeito, e prensa um item por segundo. À mão continua na hora.
+- **Âncora:** 5 pilhas de oferendas. O pagamento sai do chão, depois dela, e por fim da Cisterna.
+- **Pedestal:** só uma Folha o alcança. Um funil não tira a testemunha de um ritual.
+- Todos soltam o que têm quando quebram.
+
+### Classes
+
+`Substance`, `Vessel` e `Pourer` (o que não tem pedaços), `BlockWork` (ler e mudar blocos), `RedstoneSpeaker` e `WitnessPressBlockEntity`. Testes: `NetworkGameTests` e `WitnessPressGameTests.aPressWorksByItself`.

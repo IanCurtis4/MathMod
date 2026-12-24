@@ -1,0 +1,47 @@
+{
+  "name": "Líquidos e blocos",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:lava_bucket",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "No $(l:rituals/network_center)Centro da rede$(/l), as mesmas figuras levam o que não tem pedaços e mandam nos blocos.$(br2)O canto de dois anéis diz o quê: $(thing)Líquido$(), $(thing)Faísca$(), $(thing)Resto$(), $(thing)Sinal$() ou $(thing)Trabalhando$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Líquidos",
+      "text": "Sozinho, o símbolo vale para qualquer líquido. Segure o giz e um balde cheio para desenhar só aquele.$(br2)Um ponto é $(l)1$() balde, e uma frase leva até 8 por segundo. Um balde custa como 8 itens.$(br2)Um tanque que encosta na Âncora, ou com uma Folha de depósito, guarda para a rede."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Faísca e Resto",
+      "text": "$(li)$(thing)Faísca$(): a energia das máquinas de outros mods. Um ponto é 8000 FE, que custam como 8 itens.$(li)$(thing)Resto$(): vai de uma Cisterna a outra. Um ponto é 8 de Resto.$(br2)Uma bateria e uma Cisterna também entram no depósito com uma Folha. A Faísca nunca vira Resto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A vazão",
+      "text": "Um símbolo no meio do desenho muda a velocidade das frases dele.$(li)$(thing)Tempo$(): uma vez a cada tantos segundos.$(li)$(thing)Impulso$(): tantas vezes por segundo, pelo dobro do preço.$(li)$(l:rituals/network_logic)Sinete$(/l): o valor é a vazão, e 0 espera.$(br2)No Quadro, mude os pontos dele em uma linha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dar redstone",
+      "text": "Escreva Sinal e Aqui.$(li)Linha: sinal inteiro.$(li)Triângulo: a força do terceiro canto, em oitavos, ou a de um Sinete.$(br2)Vale em uma Âncora e em uma Folha, que passa o sinal ao bloco dela como um botão. É grátis."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mudar um bloco",
+      "text": "Com Trabalhando e Aqui, a rede abre portas e alçapões, acende velas, fogueiras e lâmpadas de cobre, e afina blocos musicais. Um 0 fecha ou apaga.$(br2)Uma Âncora também obedece: o ritual ou o círculo dela começa. O Centro de uma rede não."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ler um bloco",
+      "text": "Os dois são $(l:rituals/network_logic)pentágonos$(/l) que olham Aqui.$(li)Sinal, Quantos: o que um comparador diria, de 0 a 8.$(li)Tudo, Trabalhando: 8 com o bloco aceso, aberto ou em trabalho.$(br2)Cole em uma placa uma Folha de contagem com o Recado no meio. Ela escreve o que há."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Abastecer blocos",
+      "text": "$(li)A $(l:lore/witnesses)Prensa$(/l) aceita materiais por qualquer lado e prensa um por segundo.$(li)A Âncora guarda 5 pilhas de oferendas e paga com elas.$(li)Só uma Folha alcança um Pedestal, e nenhum funil."
+    }
+  ]
+}

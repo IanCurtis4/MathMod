@@ -213,10 +213,9 @@ class AssetCoverageTest {
         for (Errand.Question question : Errand.Question.values()) {
             assertBilingualKey(english, portuguese, key + "asks." + question.name().toLowerCase(Locale.ROOT));
         }
-        for (Errand.Kind kind : Errand.Kind.values()) {
-            assertBilingualKey(english, portuguese, key + "other." + kind.name().toLowerCase(Locale.ROOT));
-        }
-        for (String part : Set.of("asks.other", "store", "carry_here", "carry_there", "move_here", "move_there", "stock", "judgement", "by_itself", "group")) {
+        for (String part : Set.of("asks.other", "store", "carry_here", "carry_there", "move_here", "move_there", "stock", "judgement", "by_itself", "group",
+                "signal", "block", "count.signal", "brief.signal", "brief.block", "brief.count_signal", "pace.named", "pace.times", "pace.period",
+                "amount.liquid", "amount.energy", "of_eight")) {
             assertBilingualKey(english, portuguese, key + part);
         }
         for (String part : Set.of("lit", "put_out", "no_altar", "incomplete", "needs", "needs_there", "witnesses", "ready", "not_ready",

@@ -1,5 +1,6 @@
 package com.mathmod.errand;
 
+import com.google.common.base.Suppliers;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Amount;
 import com.mathmod.drawing.Errand.Answer;
@@ -13,16 +14,20 @@ import com.mathmod.program.ItemSelectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -37,19 +42,11 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
     /** The most that one errand carries in one beat. */
     public static final int MOST_ITEMS = 64;
     private static final int STACK = 64;
+    /** Redstone stays this long after the last beat that said it, so it does not blink between two. */
+    public static final int SIGNAL_TICKS = 50;
 
     public PostId id() {
         return new PostId(pos, index);
-    }
-
-    /** True for what networks can already do: carry, move, stock, count and make items. */
-    public static boolean runs(Errand errand) {
-        return ofItems(errand.what())
-                && errand.answers().stream().allMatch(answer -> !(answer instanceof Answer.Inner inner) || runs(inner.count()));
-    }
-
-    static boolean ofItems(Mark what) {
-        return what.sign() == Sign.MATTER || what.sign() == Sign.ANYTHING;
     }
 
     /** True when a value from elsewhere says an amount. */
@@ -57,19 +54,20 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return errand.answer(question) instanceof Answer.Named || errand.answer(question) instanceof Answer.Inner;
     }
 
-    /** The amount that a player may change at a board, or {@code null}. */
-    public static Question amount(Errand errand) {
-        return switch (errand.kind()) {
-            case MOVE, STOCK -> Question.HOW_MANY;
-            case MAKE -> Question.UNTIL;
-            case CARRY, COUNT -> null;
+    /** The symbol whose dots a player may change at a board: how many, or how fast for a line, which has no amount. */
+    public static Optional<Mark> dial(Errand errand) {
+        Answer answer = switch (errand.kind()) {
+            case MOVE, STOCK -> errand.answer(Question.HOW_MANY);
+            case MAKE -> errand.answer(Question.UNTIL);
+            case CARRY -> errand.pace();
+            case COUNT -> new Answer.Usual();
         };
+        return answer instanceof Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
     }
 
-    /** How many beats pass between two times that it is done. Each dot is one, and without any there is no wait. */
-    public static int period(Errand errand) {
-        return errand.kind() == Kind.STOCK && errand.answer(Question.HOW_OFTEN) instanceof Answer.Symbol symbol
-                ? Math.max(1, symbol.mark().dots()) : 1;
+    /** What the dots of a {@link #dial} say now. Without any they stand for the usual amount. */
+    public static int dots(Mark dial) {
+        return dial.dots() == 0 ? Errand.USUAL_DOTS : dial.dots();
     }
 
     /** An id or a group that no pack knows any more matches nothing. */
@@ -84,6 +82,13 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return item(what) == null ? stack -> false : stack -> stack.is(item(what));
     }
 
+    /** The liquids that a symbol names. What is no liquid has only one kind, which is always right. */
+    static Predicate<FluidStack> fluid(Mark what) {
+        ResourceLocation id = ResourceLocation.tryParse(what.matter());
+        return what.matter().isEmpty() ? stack -> true
+                : stack -> !stack.isEmpty() && BuiltInRegistries.FLUID.getKey(stack.getFluid()).equals(id);
+    }
+
     /** The one item that a symbol names, or {@code null}. */
     private static Item item(Mark what) {
         ResourceLocation id = ResourceLocation.tryParse(what.matter());
@@ -92,40 +97,101 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
     }
 
     /**
-     * How many items an errand speaks of. A stack is as large as the item allows, and 64 for a group.
+     * How many items an errand speaks of, or how much of a {@link Substance}. A stack is as large as the item allows, and 64
+     * for a group.
      *
      * @param room the most that its place could hold, only asked for eighths of the room
      */
-    public static int amount(Errand errand, Question question, IntSupplier room) {
+    public static int amount(Errand errand, Question question, LongSupplier room) {
         Amount amount = errand.amount(question);
         int stack = stack(errand.what());
         return Math.max(1, switch (amount.unit()) {
             case EIGHTHS_OF_A_STACK -> amount.dots() * stack / Mark.MOST_DOTS;
             case STACKS -> amount.dots() * stack;
-            case EIGHTHS_OF_THE_ROOM -> (int) ((long) amount.dots() * room.getAsInt() / Mark.MOST_DOTS);
+            case EIGHTHS_OF_THE_ROOM -> (int) Math.min(Integer.MAX_VALUE, amount.dots() * room.getAsLong() / Mark.MOST_DOTS);
         });
     }
 
     public static int stack(Mark what) {
+        Substance substance = Substance.of(what);
+        if (substance != null) {
+            return substance.stack();
+        }
         Item item = item(what);
         return item == null ? STACK : item.getDefaultMaxStackSize();
     }
 
+    /** The most that a figure carries of this at one time. */
+    static int most(Mark what) {
+        Substance substance = Substance.of(what);
+        return substance == null ? MOST_ITEMS : substance.stack();
+    }
+
+    /** What each item costs here. Haste doubles it. */
+    public int price() {
+        return errand.times() > 1 ? 2 * weight : weight;
+    }
+
     /**
-     * @param store  the inventories of the network, and which places they are
+     * Everything that it does on one beat.
+     *
+     * @param store   the inventories of the network, and which places they are
      * @param values  what the names of the network are worth
      * @param ordered how many more a player asked for, of what it makes
      */
-    public ErrandReport run(Level level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
-        if (!runs(errand)) {
-            return ErrandReport.of(State.NOT_YET);
+    public ErrandReport run(ServerLevel level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
+        int pace = Judgement.YES;
+        if (errand.pace() instanceof Answer.Named named) {
+            OptionalInt value = values.named(named.seal());
+            if (value.isEmpty() || value.getAsInt() == 0 && !errand.writes()) {
+                return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+            }
+            pace = value.getAsInt();
         }
+        if (errand.writes()) {
+            return write(level, store, values, pace);
+        }
+        ErrandReport all = null;
+        for (int time = 0; time < errand.times(); time++) {
+            ErrandReport one = once(level, store, values, ordered - (all == null ? 0 : all.number()), pace, purse, lost);
+            if (one.state() != State.CARRIED && one.state() != State.MADE) {
+                return all == null ? one : all;
+            }
+            all = all == null ? one : new ErrandReport(one.state(), all.number() + one.number());
+        }
+        return all;
+    }
+
+    /** Redstone, or what a block does. It costs nothing, because nothing is carried. */
+    private ErrandReport write(ServerLevel level, ItemStore store, NetworkValues values, int pace) {
+        OptionalInt said = errand.kind() == Kind.CARRY ? OptionalInt.of(Judgement.YES)
+                : ruled(errand, Question.HOW_MANY) ? ruler(level, store, values, Question.HOW_MANY)
+                : OptionalInt.of(errand.amount(Question.HOW_MANY).dots());
+        if (said.isEmpty()) {
+            return ErrandReport.of(State.NO_VALUE);
+        }
+        int value = Math.min(pace, said.getAsInt());
+        if (errand.what().sign() == Sign.WORKING) {
+            List<BlockPos> obey = places.stream().map(ItemPlace::pos).filter(near -> level.isLoaded(near) && BlockWork.obeys(level, near)).toList();
+            obey.forEach(near -> BlockWork.change(level, near, value));
+            return obey.isEmpty() ? ErrandReport.of(State.NO_STATE) : new ErrandReport(State.VALUE, value);
+        }
+        if (level.getBlockEntity(pos) instanceof RedstoneSpeaker speaker) {
+            speaker.speak(level, BlockWork.power(value), SIGNAL_TICKS * errand.period());
+        }
+        return new ErrandReport(State.VALUE, value);
+    }
+
+    /** @param pace how many eighths of the usual flow, at least 1 */
+    private ErrandReport once(ServerLevel level, ItemStore store, NetworkValues values, int ordered, int pace, Purse purse, Consumer<ItemStack> lost) {
         if (errand.kind() == Kind.MAKE) {
-            return make(level, store, values, ordered, purse, lost);
+            return make(level, store, values, ordered, pace, purse, lost);
         }
+        Substance substance = Substance.of(errand.what());
         List<ItemPlace> free = places.stream().filter(place -> !store.has(level, place)).toList();
-        List<IItemHandler> here = ItemPlace.open(level, free);
-        if (here.isEmpty()) {
+        List<IItemHandler> here = substance == null ? ItemPlace.open(level, free) : List.of();
+        List<Vessel> vessels = substance == null ? List.of() : ItemPlace.vessels(level, free, substance);
+        if (here.isEmpty() && vessels.isEmpty()) {
             return ErrandReport.of(free.size() < places.size() ? State.IN_STORE : State.NO_INVENTORY);
         }
         boolean ruled = errand.kind() != Kind.CARRY && ruled(errand, Question.HOW_MANY);
@@ -133,28 +199,42 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (value.isEmpty() || value.getAsInt() == 0) {
             return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
         }
-        IntSupplier wanted = () -> ruled ? share(value.getAsInt()) : amount(errand, Question.HOW_MANY, () -> ItemPlace.room(here));
-        List<IItemHandler> there = store.open(level);
-        Predicate<ItemStack> what = matter(errand.what());
-        int most = MOST_ITEMS;
+        IntSupplier wanted = () -> ruled ? share(value.getAsInt())
+                : amount(errand, Question.HOW_MANY, () -> substance == null ? ItemPlace.room(here) : Pourer.room(vessels));
+        int most = most(errand.what());
         if (errand.kind() == Kind.MOVE) {
             most = Math.min(most, wanted.getAsInt());
         } else if (errand.kind() == Kind.STOCK) {
-            int has = Carrier.count(here, what);
+            int has = substance == null ? Carrier.count(here, matter(errand.what()))
+                    : (int) Math.min(Integer.MAX_VALUE, Pourer.count(vessels, fluid(errand.what())));
             int wants = wanted.getAsInt();
             if (has >= wants) {
                 return new ErrandReport(State.ENOUGH, has);
             }
             most = Math.min(most, wants - has);
         }
+        if (pace < Judgement.YES) {
+            // A slower flow, and not a smaller stock.
+            most = Math.max(1, Math.min(most, share(most(errand.what()), pace)));
+        }
         boolean out = errand.place() == Sign.HERE;
-        Carrier.Load load = out ? Carrier.carry(there, here, what, most, purse::afford, lost) : Carrier.carry(here, there, what, most, purse::afford, lost);
-        purse.spend(load.moved());
+        Carrier.Load load;
+        if (substance == null) {
+            List<IItemHandler> there = store.open(level);
+            load = Carrier.carry(out ? there : here, out ? here : there, matter(errand.what()), most, purse::afford, lost);
+            purse.spend(load.moved());
+        } else {
+            List<Vessel> there = store.vessels(level, substance);
+            int each = substance.perItem();
+            load = Pourer.carry(out ? there : vessels, out ? vessels : there, fluid(errand.what()), most,
+                    amount -> (int) Math.min(amount, (long) purse.afford(Math.ceilDiv(amount, each)) * each));
+            purse.spend(Math.ceilDiv(load.moved(), each));
+        }
         return load.moved() > 0 ? new ErrandReport(State.CARRIED, load.moved())
                 : ErrandReport.of(!load.found() ? out ? State.NOTHING_THERE : State.NOTHING_HERE : load.fits() ? State.UNPAID : State.NO_ROOM);
     }
 
-    private ErrandReport make(Level level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
+    private ErrandReport make(Level level, ItemStore store, NetworkValues values, int ordered, int pace, Purse purse, Consumer<ItemStack> lost) {
         Item made = item(errand.what());
         if (made == null) {
             return ErrandReport.of(State.NO_RECIPE);
@@ -170,20 +250,24 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         Mark from = errand.answer(Question.FROM) instanceof Answer.Symbol symbol ? symbol.mark() : null;
         Amount each = errand.amount(Question.OF_EACH);
         int ofEach = from == null ? 0 : Math.max(1, each.unit() == Errand.Unit.STACKS ? each.dots() * stack(from) : each.dots() * stack(from) / Mark.MOST_DOTS);
-        return new Maker(level, store, made, from, amounts.getFirst(), ofEach, amounts.getLast(), ordered, purse, lost).make(places);
+        return new Maker(level, store, made, from, Math.max(1, share(amounts.getFirst(), pace)), ofEach, amounts.getLast(), ordered, purse, lost).make(places);
     }
 
     /** The value that says an amount: 8 when it is written there, and nothing for a name without one. */
     private OptionalInt ruler(Level level, ItemStore store, NetworkValues values, Question question) {
         return switch (errand.answer(question)) {
             case Answer.Named named -> values.named(named.seal());
-            case Answer.Inner inner -> OptionalInt.of(LogicPost.count(level, inner.count(), places, store, () -> ItemStock.of(store.open(level))).number());
+            case Answer.Inner inner -> OptionalInt.of(LogicPost.count(level, inner.count(), places, store, Suppliers.memoize(() -> ItemStock.of(store.open(level)))).number());
             default -> OptionalInt.of(Judgement.YES);
         };
     }
 
     /** So many eighths of a stack. */
     private int share(int value) {
-        return Math.max(1, value * stack(errand.what()) / Judgement.YES);
+        return Math.max(1, share(stack(errand.what()), value));
+    }
+
+    private static int share(int amount, int value) {
+        return (int) ((long) amount * value / Judgement.YES);
     }
 }

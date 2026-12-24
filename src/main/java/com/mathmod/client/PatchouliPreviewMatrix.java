@@ -70,6 +70,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/network_center", 10);
         addEntry(targets, "rituals/network_logic", 8);
         addEntry(targets, "rituals/network_recipes", 5);
+        addEntry(targets, "rituals/network_blocks", 8);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);
     }

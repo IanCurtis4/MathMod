@@ -185,7 +185,7 @@ public class ChalkItem extends ItemNameBlockItem {
             tell(player, "sign_lost");
             return;
         }
-        if (sign == Sign.MATTER && !Matters.known(matter)) {
+        if (!Matters.known(sign, matter)) {
             tell(player, "sign_no_item");
             return;
         }

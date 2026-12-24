@@ -8,8 +8,10 @@ import java.util.List;
  *
  * @param answers one for each question of the kind, in order
  * @param result what a count around the Anchor becomes, or {@code null}
+ * @param pace   the symbol in the middle of the drawing, which says how fast it goes: {@link Sign#TIME}, {@link Sign#IMPULSE}
+ *               or a name. {@link Answer.Usual} for once a beat
  */
-public record Errand(Kind kind, Spot center, List<Answer> answers, Result result, ChalkColor color) {
+public record Errand(Kind kind, Spot center, List<Answer> answers, Result result, Answer pace, ChalkColor color) {
     /** Dots of an amount that does not say how many. */
     public static final int USUAL_DOTS = 4;
 
@@ -82,6 +84,32 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         answers = List.copyOf(answers);
     }
 
+    Errand at(Answer next) {
+        return new Errand(kind, center, answers, result, next, color);
+    }
+
+    /** How many times it is done on one beat. */
+    public int times() {
+        return pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE ? dots(symbol.mark()) : 1;
+    }
+
+    /** How many beats pass from one time to the next. */
+    public int period() {
+        if (kind == Kind.STOCK && answer(Question.HOW_OFTEN) instanceof Answer.Symbol symbol) {
+            return Math.max(1, symbol.mark().dots());
+        }
+        return pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.TIME ? dots(symbol.mark()) : 1;
+    }
+
+    private static int dots(Mark mark) {
+        return mark.dots() == 0 ? USUAL_DOTS : mark.dots();
+    }
+
+    /** True for a figure that changes a block instead of carrying something: redstone, or what the block does. */
+    public boolean writes() {
+        return kind != Kind.COUNT && (what().sign() == Sign.SIGNAL || what().sign() == Sign.WORKING);
+    }
+
     public Answer answer(Question question) {
         return answers.get(kind.questions().indexOf(question));
     }
@@ -125,6 +153,6 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
             case FULL -> Unit.EIGHTHS_OF_THE_ROOM;
             default -> Unit.EIGHTHS_OF_A_STACK;
         };
-        return new Amount(unit, symbol.mark().dots() == 0 ? USUAL_DOTS : symbol.mark().dots());
+        return new Amount(unit, dots(symbol.mark()));
     }
 }

@@ -7,6 +7,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ItemStock;
+import com.mathmod.errand.ItemStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -28,6 +29,17 @@ import java.util.List;
 public record NetworkBoardPayload(int containerId, State state, List<ItemStock.Kind> changes) implements CustomPacketPayload {
     /** The most errands on a board. */
     public static final int MOST_LINES = 128;
+    /** The most liquids on a board. */
+    public static final int MOST_TANKED = 64;
+    private static final StreamCodec<RegistryFriendlyByteBuf, Mark> WHAT = StreamCodec.composite(
+            NeoForgeStreamCodecs.enumCodec(Sign.class), Mark::sign,
+            ByteBufCodecs.stringUtf8(DrawSignPayload.MAX_MATTER), Mark::matter,
+            (sign, matter) -> new Mark(Spot.CENTER, sign, 0, matter));
+    private static final StreamCodec<RegistryFriendlyByteBuf, ItemStore.Tanked> TANKED = StreamCodec.composite(
+            WHAT, ItemStore.Tanked::what,
+            ByteBufCodecs.VAR_LONG, ItemStore.Tanked::amount,
+            ByteBufCodecs.VAR_LONG, ItemStore.Tanked::room,
+            ItemStore.Tanked::new);
     public static final Type<NetworkBoardPayload> TYPE = new Type<>(MathMod.id("network_board"));
 
     /**
@@ -35,14 +47,16 @@ public record NetworkBoardPayload(int containerId, State state, List<ItemStock.K
      * @param places inventories in the store
      * @param slots  slots in all of them
      * @param used   slots with something
+     * @param tanked what the store has that is no item
      */
-    public record State(boolean lit, int places, int slots, int used, List<Line> lines) {
+    public record State(boolean lit, int places, int slots, int used, List<Line> lines, List<ItemStore.Tanked> tanked) {
         private static final StreamCodec<RegistryFriendlyByteBuf, State> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, State::lit,
                 ByteBufCodecs.VAR_INT, State::places,
                 ByteBufCodecs.VAR_INT, State::slots,
                 ByteBufCodecs.VAR_INT, State::used,
                 Line.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_LINES)), State::lines,
+                TANKED.apply(ByteBufCodecs.list(MOST_TANKED)), State::tanked,
                 State::new);
     }
 
@@ -65,8 +79,7 @@ public record NetworkBoardPayload(int containerId, State state, List<ItemStock.K
             buffer.writeBlockPos(pos);
             buffer.writeVarInt(index);
             buffer.writeBoolean(sheet);
-            buffer.writeEnum(what.sign());
-            buffer.writeUtf(what.matter(), DrawSignPayload.MAX_MATTER);
+            WHAT.encode(buffer, what);
             ComponentSerialization.STREAM_CODEC.encode(buffer, brief);
             ComponentSerialization.STREAM_CODEC.encode(buffer, words);
             buffer.writeEnum(report.state());
@@ -79,7 +92,7 @@ public record NetworkBoardPayload(int containerId, State state, List<ItemStock.K
 
         private static Line read(RegistryFriendlyByteBuf buffer) {
             return new Line(buffer.readBlockPos(), buffer.readVarInt(), buffer.readBoolean(),
-                    new Mark(Spot.CENTER, buffer.readEnum(Sign.class), 0, buffer.readUtf(DrawSignPayload.MAX_MATTER)),
+                    WHAT.decode(buffer),
                     ComponentSerialization.STREAM_CODEC.decode(buffer), ComponentSerialization.STREAM_CODEC.decode(buffer),
                     new ErrandReport(buffer.readEnum(ErrandReport.State.class), buffer.readVarInt(), buffer.readUtf()), buffer.readBoolean(), buffer.readVarInt(), buffer.readVarInt() - 1);
         }

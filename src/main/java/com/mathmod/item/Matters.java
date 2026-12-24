@@ -11,12 +11,15 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.fluids.FluidUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
-/** The items, and the groups of items, that the symbol of matter can name. A group is a tag. */
+/** The items, and the groups of items, that the symbol of matter can name. A group is a tag. Liquids are named too, one by one. */
 public final class Matters {
     /** Groups offered for one item. */
     public static final int MOST_GROUPS = 4;
@@ -42,19 +45,39 @@ public final class Matters {
         return names;
     }
 
+    /** The liquid in a bucket or another container, as the symbol of liquid names it. */
+    public static Optional<String> liquid(ItemStack stack) {
+        return FluidUtil.getFluidContained(stack.copyWithCount(1)).filter(fluid -> !fluid.isEmpty())
+                .map(fluid -> BuiltInRegistries.FLUID.getKey(fluid.getFluid()).toString());
+    }
+
     /** Leaves out groups that are not about what a thing is. */
     private static boolean means(ResourceLocation tag) {
         return !tag.getPath().startsWith("ore_rates") && !tag.getPath().startsWith("ores_in_ground") && !tag.getPath().startsWith("hidden")
                 && members(tag).size() > 1;
     }
 
-    /** True for an item or a group that this game has. */
-    public static boolean known(String matter) {
+    /** True for what this game has, or for a symbol that names nothing. */
+    public static boolean known(Sign sign, String matter) {
+        if (sign != Sign.LIQUID) {
+            return sign != Sign.MATTER || known(matter);
+        }
+        ResourceLocation id = ResourceLocation.tryParse(matter);
+        return matter.isEmpty() || matter.length() <= DrawSignPayload.MAX_MATTER && id != null && BuiltInRegistries.FLUID.containsKey(id);
+    }
+
+    private static boolean known(String matter) {
         if (matter.length() > DrawSignPayload.MAX_MATTER) {
             return false;
         }
         ResourceLocation id = ResourceLocation.tryParse(matter.startsWith("#") ? matter.substring(1) : matter);
         return id != null && (matter.startsWith("#") ? !members(id).isEmpty() : BuiltInRegistries.ITEM.containsKey(id));
+    }
+
+    /** The liquid that a symbol names. Empty for one that is any liquid. */
+    public static Optional<Fluid> fluid(Mark mark) {
+        return mark.sign() != Sign.LIQUID || mark.matter().isEmpty() ? Optional.empty()
+                : Optional.ofNullable(ResourceLocation.tryParse(mark.matter())).flatMap(BuiltInRegistries.FLUID::getOptional);
     }
 
     /** The items that a symbol names, to show them. Empty for any other symbol. */

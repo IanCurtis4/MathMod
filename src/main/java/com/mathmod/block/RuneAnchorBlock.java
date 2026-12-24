@@ -22,6 +22,7 @@ import com.mathmod.ritual.TriangulationNet;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -48,7 +49,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class RuneAnchorBlock extends BaseEntityBlock {
@@ -116,6 +119,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (level instanceof ServerLevel serverLevel && !state.is(newState.getBlock())) {
+            if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
+                for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
+                    popResource(level, pos, anchor.offerings().getStackInSlot(slot));
+                }
+            }
             TriangulationNet.of(serverLevel).remove(pos);
             NetworkCenters.drop(serverLevel, pos);
             NetworkCenters.changed(serverLevel, pos);
@@ -232,6 +240,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (anchor.hasProgram()) {
             anchor.environmentalReport().ifPresent(report -> addEnvironmentalReport(lines, report));
         }
+        offerings(anchor).ifPresent(lines::add);
         lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
     }
 
@@ -242,7 +251,20 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (NetworkCenter.says(anchor.network())) {
             lines.addAll(anchor.center().describe(player, pos, anchor.network(), anchor.altar(player.serverLevel())));
         }
+        offerings(anchor).ifPresent(lines::add);
         lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
+    }
+
+    private static Optional<Component> offerings(RuneAnchorBlockEntity anchor) {
+        Map<String, Integer> kept = new LinkedHashMap<>();
+        for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
+            ItemStack stack = anchor.offerings().getStackInSlot(slot);
+            if (!stack.isEmpty()) {
+                kept.merge(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(), Integer::sum);
+            }
+        }
+        return kept.isEmpty() ? Optional.empty()
+                : Optional.of(Component.translatable("block.mathmod.rune_anchor.offerings", ProgramMessageComponents.selectors(kept)));
     }
 
     private static Component theorem(RuneAnchorBlockEntity anchor) {

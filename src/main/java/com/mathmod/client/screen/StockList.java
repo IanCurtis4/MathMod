@@ -1,6 +1,8 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.errand.ItemStock;
+import com.mathmod.errand.ItemStore;
+import com.mathmod.errand.NetworkWords;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Comparator;
@@ -32,18 +34,23 @@ final class StockList {
                 .toList();
     }
 
+    /** The liquids, the energy and the Remainder that the search asks for, in the order of the server. */
+    static List<ItemStore.Tanked> found(List<ItemStore.Tanked> tanked, String query) {
+        return tanked.stream().filter(tank -> PaletteSearch.matches(query, NetworkWords.matter(tank.what()).getString(), tank.what().matter())).toList();
+    }
+
     private static String name(ItemStack stack) {
         return stack.getHoverName().getString();
     }
 
     /** At most four letters. It never says more than there is. */
-    static String shortCount(int count) {
+    static String shortCount(long count) {
         if (count < 1_000) {
-            return Integer.toString(count);
+            return Long.toString(count);
         }
-        int unit = count < 1_000_000 ? 1_000 : count < 1_000_000_000 ? 1_000_000 : 1_000_000_000;
+        long unit = count < 1_000_000 ? 1_000 : count < 1_000_000_000 ? 1_000_000 : 1_000_000_000;
         String letter = unit == 1_000 ? "k" : unit == 1_000_000 ? "M" : "G";
-        int tenths = (int) (count * 10L / unit);
+        long tenths = count * 10L / unit;
         return tenths < 100 && tenths % 10 != 0
                 ? String.format(Locale.ROOT, "%d.%d%s", tenths / 10, tenths % 10, letter)
                 : tenths / 10 + letter;

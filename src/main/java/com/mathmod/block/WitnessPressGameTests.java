@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -24,8 +25,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.List;
@@ -64,6 +67,26 @@ public final class WitnessPressGameTests {
             helper.assertTrue(!helper.getLevel().getBlockState(press).getValue(WitnessPressBlock.PRESSING), "the plate must go back up");
             helper.getLevel().setBlockAndUpdate(press, Blocks.AIR.defaultBlockState());
             helper.succeed();
+        });
+    }
+
+    /** Hoppers and networks put things in and take the witnesses out. */
+    @GameTest(template = "empty")
+    public static void aPressWorksByItself(GameTestHelper helper) {
+        BlockPos press = place(helper);
+        ServerLevel level = helper.getLevel();
+        IItemHandler items = level.getCapability(Capabilities.ItemHandler.BLOCK, press, Direction.UP);
+        helper.assertTrue(items.insertItem(0, new ItemStack(Items.DIRT), false).getCount() == 1, "dirt cannot be pressed");
+        helper.assertTrue(items.insertItem(0, new ItemStack(Items.AMETHYST_SHARD, 2), false).isEmpty(), "amethyst goes in");
+        helper.assertTrue(items.extractItem(0, 1, false).isEmpty(), "and does not come out again");
+        helper.succeedWhen(() -> {
+            int witnesses = 0;
+            for (int slot = 1; slot < items.getSlots(); slot++) {
+                witnesses += items.extractItem(slot, 64, true).getCount();
+            }
+            helper.assertTrue(witnesses == 8 && items.getStackInSlot(0).isEmpty(), "two amethysts are 8 points: " + witnesses);
+            ((WitnessPressBlockEntity) level.getBlockEntity(press)).items().setSize(10);
+            level.setBlockAndUpdate(press, Blocks.AIR.defaultBlockState());
         });
     }
 

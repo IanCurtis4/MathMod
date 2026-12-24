@@ -4,14 +4,15 @@ package com.mathmod.drawing;
  * A symbol on a spot of a drawing.
  *
  * @param dots how much, in eighths of the most there can be. None means the usual amount
- * @param matter for {@link Sign#MATTER}, the id of an item, or of a group of items after a {@code #}. Otherwise empty
+ * @param matter for {@link Sign#MATTER}, the id of an item, or of a group of items after a {@code #}. For {@link Sign#LIQUID},
+ *               the id of a fluid, or empty for any. Otherwise empty
  */
 public record Mark(Spot spot, Sign sign, int dots, String matter) {
     public static final int MOST_DOTS = 8;
 
     public Mark {
         dots = sign.measured() ? Math.clamp(dots, sign.fewestDots(), MOST_DOTS) : 0;
-        matter = sign == Sign.MATTER ? matter : "";
+        matter = sign == Sign.MATTER || sign == Sign.LIQUID ? matter : "";
     }
 
     public Mark(Spot spot, Sign sign, int dots) {

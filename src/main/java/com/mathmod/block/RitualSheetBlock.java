@@ -6,6 +6,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -113,9 +114,38 @@ public class RitualSheetBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return level.getBlockEntity(pos) instanceof RitualSheetBlockEntity sheet ? sheet.signalPower() : 0;
+    }
+
+    /** Through its own block, like a button. */
+    @Override
+    protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+        return direction == state.getValue(FACING) ? getSignal(state, level, pos, direction) : 0;
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (level.getBlockEntity(pos) instanceof RitualSheetBlockEntity sheet) {
+            sheet.rest(level);
+        }
+    }
+
+    @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        boolean gone = !state.is(newState.getBlock());
+        boolean spoke = gone && getSignal(state, level, pos, Direction.UP) > 0;
         super.onRemove(state, level, pos, newState, movedByPiston);
-        if (level instanceof ServerLevel serverLevel && !state.is(newState.getBlock())) {
+        if (level instanceof ServerLevel serverLevel && gone) {
+            if (spoke) {
+                level.updateNeighborsAt(pos, this);
+                level.updateNeighborsAt(pos.relative(state.getValue(FACING).getOpposite()), this);
+            }
             NetworkCenters.changed(serverLevel, pos);
         }
     }

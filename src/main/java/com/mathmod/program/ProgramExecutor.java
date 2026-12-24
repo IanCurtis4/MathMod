@@ -830,10 +830,25 @@ public final class ProgramExecutor {
                 return position;
             }
 
-            if (anchorPos != null && payWithRemainder(itemSelector, count)) {
+            if (anchorPos != null && (payFromAnchor(itemSelector, count) || payWithRemainder(itemSelector, count))) {
                 return position;
             }
             throw new ProgramExecutionException("block.mathmod.rune_anchor.missing_sacrifice");
+        }
+
+        /** From what hoppers and networks put in the Anchor. */
+        private boolean payFromAnchor(String itemSelector, int count) {
+            if (!(level.getBlockEntity(anchorPos) instanceof RuneAnchorBlockEntity anchor)) {
+                return false;
+            }
+            for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
+                ItemStack stack = anchor.offerings().getStackInSlot(slot);
+                if (stack.getCount() >= count && ItemSelectors.matches(stack, itemSelector)) {
+                    anchor.offerings().extractItem(slot, count, false);
+                    return true;
+                }
+            }
+            return false;
         }
 
         /** Only stands in for amethyst, so a pack that asks for a dearer offering is not undercut. */

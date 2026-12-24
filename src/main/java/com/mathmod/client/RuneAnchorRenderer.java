@@ -107,6 +107,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         Arrays.fill(light, -1);
         // Each symbol has a texture of its own, so they all go before the chalk.
         for (Mark mark : shown.drawing().marks()) {
+            if (MatterIcons.has(mark)) {
+                continue;
+            }
             mark.sign().texture().ifPresent(texture -> new Floor(level, anchor.getBlockPos(), pose.last(),
                     buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture))), light).sign(mark));
         }
@@ -114,7 +117,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         shown.chalk().forEach(run -> floor.run(run, run.color().rgb()));
         shown.drawing().marks().forEach(floor::dots);
         for (Mark mark : shown.drawing().marks()) {
-            if (mark.sign() == Sign.MATTER) {
+            if (MatterIcons.has(mark)) {
                 // An item flat on the floor, with its top to the north.
                 pose.pushPose();
                 pose.translate(mark.spot().x(), Floor.above(mark) + SIGN_HEIGHT, mark.spot().z());

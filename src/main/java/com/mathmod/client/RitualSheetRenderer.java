@@ -55,7 +55,7 @@ final class RitualSheetRenderer implements BlockEntityRenderer<RitualSheetBlockE
         figure(errand, pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(STROKE)),
                 errand.color().rgb(), light);
         Mark what = errand.what();
-        if (what.sign() == Sign.MATTER) {
+        if (what.sign() == Sign.MATTER || MatterIcons.has(what)) {
             pose.translate(0.0F, 0.0F, 2.0F * ABOVE);
             MatterIcons.flat(items, what, 0.36F, pose, buffers, sheet.getLevel(), light);
         } else {

@@ -1,0 +1,47 @@
+{
+  "name": "Liquids and blocks",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:lava_bucket",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In a $(l:rituals/network_center)network$(/l), the same figures carry what has no pieces, and command blocks.$(br2)The corner with two rings says what: $(thing)Liquid$(), $(thing)Spark$(), $(thing)Remainder$(), $(thing)Signal$() or $(thing)Working$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Liquids",
+      "text": "Alone, the symbol is any liquid. Hold the chalk and a full bucket to draw only that one.$(br2)A dot is $(l)1$() bucket, and a phrase carries up to 8 a second. A bucket costs as much as 8 items.$(br2)A tank that touches the Anchor, or that has a store Sheet, keeps them for the network."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Spark and Remainder",
+      "text": "$(li)$(thing)Spark$(): the energy of machines from other mods. A dot is 8000 FE, which cost as much as 8 items.$(li)$(thing)Remainder$(): goes from Cistern to Cistern. A dot is 8 of it.$(br2)A Sheet adds a battery or a Cistern to the store too. Spark never becomes Remainder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The flow",
+      "text": "A symbol in the middle of a drawing changes the speed of its phrases.$(li)$(thing)Time$(): once every so many seconds.$(li)$(thing)Impulse$(): so many times a second, for twice the price.$(li)$(l:rituals/network_logic)Seal$(/l): its value is the flow, and 0 waits.$(br2)At the Board, change its dots on a line."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Giving redstone",
+      "text": "Write Signal and Here.$(li)Line: full signal.$(li)Triangle: the strength on the third corner, in eighths, or that of a Seal.$(br2)It works on an Anchor and on a Sheet, which powers its block like a button. It is free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Changing a block",
+      "text": "With Working and Here, the network opens doors and trapdoors, lights candles, campfires and copper bulbs, and tunes note blocks. A 0 closes or puts out.$(br2)An Anchor obeys too: its ritual or its circle starts. The Center of a network does not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading a block",
+      "text": "Both are $(l:rituals/network_logic)pentagons$(/l) that look Here.$(li)Signal, How many: what a comparator would say, from 0 to 8.$(li)Anything, Working: 8 when the block is lit, open or at work.$(br2)Stick a counting Sheet with a Note in the middle on a sign. It writes what there is."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Feeding blocks",
+      "text": "$(li)The $(l:lore/witnesses)Press$(/l) takes materials on every side and presses one a second.$(li)The Anchor keeps 5 stacks of offerings and pays with them.$(li)Only a Sheet reaches a Pedestal, and no hopper."
+    }
+  ]
+}

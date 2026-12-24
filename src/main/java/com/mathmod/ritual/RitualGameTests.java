@@ -61,7 +61,8 @@ public final class RitualGameTests {
     public static void theAltarOfTheManualKeepsAStateInItsArea(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         helper.assertTrue(manual("pt_br").equals(manual("en_us")), "the manual must show the same altar in both languages");
-        RuneAnchorBlockEntity anchor = altar(level, helper, -58, square(Sign.SELF, Sign.SWIFTNESS));
+        // Away from the ground, where the players of other tests stand.
+        RuneAnchorBlockEntity anchor = altar(level, helper, 86, square(Sign.SELF, Sign.SWIFTNESS));
         BlockPos center = anchor.getBlockPos();
         ServerPlayer player = player(helper, center);
         ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);

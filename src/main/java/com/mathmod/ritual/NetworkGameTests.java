@@ -17,6 +17,8 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Carrier;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.Pourer;
+import com.mathmod.errand.Vessel;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
@@ -48,11 +50,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.EnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -700,6 +705,154 @@ public final class NetworkGameTests {
         });
     }
 
+    /** Liquids and Remainder go from vessel to vessel, and are paid by what they weigh. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void whatHasNoPiecesIsCarried(GameTestHelper helper) {
+        far(helper, 15, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos lava = center.offset(-5, 0, 0);
+            level.setBlockAndUpdate(lava, Blocks.LAVA_CAULDRON.defaultBlockState());
+            BlockPos tank = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(tank, Blocks.CAULDRON.defaultBlockState());
+            sheet(level, tank, Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            RitualSheetBlockEntity water = sheet(level, lava, Direction.UP, line(liquid("minecraft:water"), sign(Sign.NETWORK)));
+            RitualSheetBlockEntity any = sheet(level, lava, Direction.WEST, line(sign(Sign.LIQUID), sign(Sign.NETWORK)));
+            BlockPos cistern = center.offset(0, 0, 5);
+            level.setBlockAndUpdate(cistern, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(cistern)).add(20);
+            BlockPos kept = center.offset(0, 0, -5);
+            level.setBlockAndUpdate(kept, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            sheet(level, kept, Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            RitualSheetBlockEntity remainder = sheet(level, cistern, Direction.UP,
+                    figure(3, sign(Sign.REMAINDER), sign(Sign.NETWORK), new Mark(Spot.CENTER, Sign.AMOUNT, 1)));
+            RitualSheetBlockEntity spark = sheet(level, cistern, Direction.EAST, line(sign(Sign.SPARK), sign(Sign.NETWORK)));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(level.getBlockState(lava).is(Blocks.CAULDRON) && level.getBlockState(tank).is(Blocks.LAVA_CAULDRON), "the lava must change its cauldron");
+            helper.assertTrue(report(level, water) == State.NOTHING_HERE && report(level, any) == State.CARRIED, "only what is named: " + report(level, water));
+            helper.assertTrue(((RemainderCisternBlockEntity) level.getBlockEntity(cistern)).amount() == 12
+                    && ((RemainderCisternBlockEntity) level.getBlockEntity(kept)).amount() == 8, "an eighth of a stack of Remainder: " + report(level, remainder));
+            helper.assertTrue(report(level, spark) == State.NO_INVENTORY, "a Cistern holds no energy: " + report(level, spark));
+            helper.assertTrue(anchor.center().credit() == 512 - 2 * (8 + 8), "a bucket costs as much as 8 items: " + anchor.center().credit());
+            level.setBlockAndUpdate(lava, Blocks.WATER_CAULDRON.defaultBlockState().setValue(BlockStateProperties.LEVEL_CAULDRON, 3));
+            beats(level, anchor, 1);
+            helper.assertTrue(report(level, water) == State.NO_ROOM && level.getBlockState(lava).is(Blocks.WATER_CAULDRON), "water does not go onto lava: " + report(level, water));
+        });
+    }
+
+    /** No block of the game holds energy, so two batteries stand for those of other mods. */
+    @GameTest(template = "empty")
+    public static void energyGoesAsFarAsItIsPaid(GameTestHelper helper) {
+        EnergyStorage from = new EnergyStorage(100_000, 100_000, 100_000, 90_000);
+        EnergyStorage to = new EnergyStorage(50_000);
+        List<Vessel> source = List.of(new Vessel.Battery(from));
+        List<Vessel> target = List.of(new Vessel.Battery(to));
+        helper.assertTrue(Pourer.carry(source, target, kind -> true, 64_000, amount -> Math.min(amount, 8_000)).moved() == 8_000, "no more than was paid");
+        helper.assertTrue(Pourer.carry(source, target, kind -> true, 64_000, amount -> amount).moved() == 42_000, "no more than fits");
+        helper.assertTrue(from.getEnergyStored() == 40_000 && to.getEnergyStored() == 50_000, "and nothing is lost: " + from.getEnergyStored());
+        Carrier.Load full = Pourer.carry(source, target, kind -> true, 64_000, amount -> amount);
+        helper.assertTrue(full.moved() == 0 && full.found() && !full.fits(), "a full battery waits");
+        helper.succeed();
+    }
+
+    /** The symbol in the middle makes an errand slower or faster, and haste costs twice as much. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theMiddleRulesTheFlow(GameTestHelper helper) {
+        far(helper, 16, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            for (int i = 0; i < 12; i++) {
+                put(level, barrel, Items.COBBLESTONE, 64);
+            }
+            BlockPos fast = center.offset(5, 0, 0);
+            BlockPos slow = center.offset(-5, 0, 0);
+            BlockPos ruled = center.offset(0, 0, 5);
+            for (BlockPos pos : List.of(fast, slow, ruled)) {
+                level.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
+            }
+            ChalkDrawing carries = line(matter("minecraft:cobblestone"), sign(Sign.HERE));
+            sheet(level, slow, Direction.UP, put(carries, Spot.CENTER, new Mark(Spot.CENTER, Sign.TIME, 2)));
+            RitualSheetBlockEntity named = sheet(level, ruled, Direction.UP, put(carries, Spot.CENTER, sign(Sign.TIME))
+                    .figure(new Shape(5, 2), Spot.CENTER, Spot.CENTER.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing());
+            anchor.execute(level);
+            beats(level, anchor, 4);
+            helper.assertTrue(count(level, slow, Items.COBBLESTONE) == 128, "every second beat: " + count(level, slow, Items.COBBLESTONE));
+            helper.assertTrue(report(level, named) == State.NO_VALUE && count(level, ruled, Items.COBBLESTONE) == 0, "nobody says that name");
+            int credit = anchor.center().credit();
+            level.setBlockAndUpdate(slow.above(), Blocks.AIR.defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(4);
+            sheet(level, fast, Direction.UP, put(carries, Spot.CENTER, new Mark(Spot.CENTER, Sign.IMPULSE, 3)));
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, fast, Items.COBBLESTONE) == 192, "three times in one beat: " + count(level, fast, Items.COBBLESTONE));
+            int paid = credit - anchor.center().credit();
+            helper.assertTrue(Math.floorMod(paid, 512) == 192 * 4 % 512, "at twice the price of a sheet: " + paid);
+        });
+    }
+
+    /** The network gives redstone, opens and tunes blocks, reads them, and writes on signs. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void blocksAreReadAndChanged(GameTestHelper helper) {
+        far(helper, 17, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            put(level, center.below(), Items.WHEAT, 64);
+            BlockPos stone = center.offset(5, 0, 0);
+            Mark half = new Mark(Spot.CENTER, Sign.AMOUNT, 4);
+            RitualSheetBlockEntity signal = sheet(level, stone, Direction.UP, figure(3, sign(Sign.SIGNAL), sign(Sign.HERE), half));
+            BlockPos lamp = stone.north();
+            level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+            BlockPos note = center.offset(-5, 0, 0);
+            level.setBlockAndUpdate(note, Blocks.NOTE_BLOCK.defaultBlockState());
+            RitualSheetBlockEntity tunes = sheet(level, note, Direction.UP, figure(3, sign(Sign.WORKING), sign(Sign.HERE), half));
+            BlockPos trapdoor = center.offset(1, 0, 6);
+            level.setBlockAndUpdate(trapdoor, Blocks.IRON_TRAPDOOR.defaultBlockState());
+            RuneAnchorBlockEntity opens = floor(level, center.offset(0, 0, 6), line(sign(Sign.WORKING), sign(Sign.HERE)));
+            RitualSheetBlockEntity stubborn = sheet(level, stone, Direction.SOUTH, line(sign(Sign.WORKING), sign(Sign.HERE)));
+            BlockPos sign = center.offset(0, 0, -5);
+            level.setBlockAndUpdate(sign.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(sign, Blocks.OAK_SIGN.defaultBlockState());
+            sheet(level, sign, Direction.UP, put(figure(5, matter("minecraft:wheat"), null, null, new Mark(Spot.CENTER, Sign.COUNT, 2)), Spot.CENTER, sign(Sign.NOTE)));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(signal.signalPower() == 8 && report(level, signal) == State.VALUE, "4 of 8 is 8 of 15: " + signal.signalPower());
+            for (Errand errand : List.of(signal.errand().orElseThrow(), tunes.errand().orElseThrow(), stubborn.errand().orElseThrow())) {
+                helper.assertTrue(!NetworkWords.errand(errand).getString().isEmpty() && !NetworkWords.brief(errand).getString().isEmpty(), "it can be read");
+            }
+            helper.assertTrue(level.getBlockState(lamp).getValue(BlockStateProperties.LIT), "the block under the sheet passes it on, as with a button");
+            helper.assertTrue(level.getBlockState(note).getValue(BlockStateProperties.NOTE) == 12 && report(level, tunes) == State.VALUE, "4 of 8 is an octave");
+            helper.assertTrue(level.getBlockState(trapdoor).getValue(BlockStateProperties.OPEN) && state(opens) == State.VALUE, "the iron trapdoor opens: " + state(opens));
+            helper.assertTrue(report(level, stubborn) == State.NO_STATE, "stone does nothing: " + report(level, stubborn));
+            SignText text = ((SignBlockEntity) level.getBlockEntity(sign)).getText(true);
+            helper.assertTrue(text.getMessage(0, false).getString().equals(Items.WHEAT.getDescription().getString()) && text.getMessage(1, false).getString().contains("64"),
+                    "the sign says what and how many: " + text.getMessage(0, false).getString() + ", " + text.getMessage(1, false).getString());
+            helper.assertTrue(anchor.center().credit() == 0 && ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).amount() == 1, "words are free");
+        });
+    }
+
+    /** The offerings of an Anchor come in through any inventory, and pay for its circle. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anAnchorIsFedByTheNetwork(GameTestHelper helper) {
+        far(helper, 18, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            put(level, barrel, Items.DIRT, 5);
+            put(level, barrel, Items.AMETHYST_SHARD, 64);
+            BlockPos circle = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(circle.west().below(), Blocks.STONE.defaultBlockState());
+            RuneAnchorBlockEntity fed = floor(level, circle, figure(3, sign(Sign.SELF), sign(Sign.UP), new Mark(Spot.CENTER, Sign.IMPULSE, 4)));
+            sheet(level, circle, Direction.UP, line(sign(Sign.ANYTHING), sign(Sign.HERE)));
+            anchor.execute(level);
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, barrel, Items.DIRT) == 5 && fed.offerings().getStackInSlot(0).getCount() == 64, "it only takes what pays: " + fed.offerings().getStackInSlot(0));
+            ServerPlayer player = RitualGameTests.player(helper, circle);
+            ProgramExecutionResult done = fed.execute(level, player);
+            helper.assertTrue(done.success() && fed.offerings().getStackInSlot(0).getCount() < 64, "and pays with it: " + done);
+        });
+    }
+
     /** A hexagon at a block: what to make, maybe from what, and how many eighths of a stack to have. */
     private static ChalkDrawing makes(String made, String from, int goal) {
         return figure(6, matter(made), null, sign(Sign.HERE), from == null ? null : matter(from), null, new Mark(Spot.CENTER, Sign.AMOUNT, goal));
@@ -754,6 +907,10 @@ public final class NetworkGameTests {
 
     private static Mark matter(String matter) {
         return new Mark(Spot.CENTER, Sign.MATTER, 0, matter);
+    }
+
+    private static Mark liquid(String fluid) {
+        return new Mark(Spot.CENTER, Sign.LIQUID, 0, fluid);
     }
 
     private static ChalkDrawing line(Mark what, Mark where) {

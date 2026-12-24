@@ -105,6 +105,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             for (Stroke.Line line : DrawnFigures.lines(drawing)) {
                 carried(line).ifPresent(errands::add);
             }
+            Answer pace = pace(errands);
             if (!unread.isEmpty()) {
                 throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
             }
@@ -118,7 +119,30 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             if (counts > 0 && counts < errands.size()) {
                 throw new Unreadable(Problem.ALONE, Spot.CENTER, null);
             }
-            return errands;
+            return pace == null ? errands : errands.stream().map(errand -> paced(errand, pace)).toList();
+        }
+
+        /** What stands in the middle of errands says how fast all of them go. In the middle of a count it is the result. */
+        private Answer pace(List<Errand> errands) {
+            Mark middle = symbol(Spot.CENTER).filter(unread::contains).orElse(null);
+            if (middle == null || errands.isEmpty() || errands.getFirst().kind() == Kind.COUNT) {
+                return null;
+            }
+            Optional<Seal> seal = Seal.of(drawing, middle);
+            if (seal.isEmpty() && middle.sign() != Sign.TIME && middle.sign() != Sign.IMPULSE) {
+                return null;
+            }
+            checkItem(middle);
+            unread.remove(middle);
+            return seal.isPresent() ? new Answer.Named(seal.get()) : new Answer.Symbol(middle);
+        }
+
+        private static Errand paced(Errand errand, Answer pace) {
+            // The store does nothing by itself, and a block that already is so gains nothing from being told again.
+            if (errand.stores() || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
+                throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
+            }
+            return errand.at(pace);
         }
 
         /** A star is a name, so only a polygon asks questions. */
@@ -163,7 +187,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             Question first = kind.questions().getFirst();
             // A name may have the symbol of an item too, and it starts nothing.
             List<Spot> starts = corners.stream()
-                    .filter(corner -> symbol(corner).filter(mark -> mark.sign().starts() && Seal.of(drawing, mark).isEmpty()).isPresent())
+                    .filter(corner -> symbol(corner).filter(mark -> starts(kind, mark.sign()) && Seal.of(drawing, mark).isEmpty()).isPresent())
                     .toList();
             if (kind == Kind.MAKE && starts.size() == 2) {
                 // Two corners of a hexagon can hold an item: what comes out, and three corners later what goes in.
@@ -179,7 +203,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
             }
             Errand errand = new Errand(kind, figure.center(), answers, kind == Kind.COUNT && outer ? result() : null,
-                    DrawnFigures.color(drawing, figure));
+                    new Answer.Usual(), DrawnFigures.color(drawing, figure));
             check(errand, corners);
             return errand;
         }
@@ -206,16 +230,25 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             if (from == null || to == null) {
                 return Optional.empty();
             }
-            if (from.sign().starts() == to.sign().starts()) {
-                throw new Unreadable(from.sign().starts() ? Problem.TWO_STARTS : Problem.NO_START, to.spot(), null);
+            if (starts(Kind.CARRY, from.sign()) == starts(Kind.CARRY, to.sign())) {
+                throw new Unreadable(starts(Kind.CARRY, from.sign()) ? Problem.TWO_STARTS : Problem.NO_START, to.spot(), null);
             }
-            Mark what = from.sign().starts() ? from : to;
+            Mark what = starts(Kind.CARRY, from.sign()) ? from : to;
             Mark where = what == from ? to : from;
             Errand errand = new Errand(Kind.CARRY, line.from().toward(line.to(), 0.5D),
                     List.of(answer(Kind.CARRY, Question.WHAT, what.spot()), answer(Kind.CARRY, Question.WHERE_TO, where.spot())), null,
-                    DrawnFigures.color(drawing, line));
+                    new Answer.Usual(), DrawnFigures.color(drawing, line));
             check(errand, List.of(what.spot(), where.spot()));
             return Optional.of(errand);
+        }
+
+        /** What a figure can be about. Redstone and the work of a block have no second ring, because elsewhere they are results. */
+        private static boolean starts(Kind kind, Sign sign) {
+            return switch (sign) {
+                case SIGNAL -> true;
+                case WORKING -> kind == Kind.CARRY || kind == Kind.MOVE;
+                default -> sign.starts();
+            };
         }
 
         private Answer answer(Kind kind, Question question, Spot corner) {
@@ -232,7 +265,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 return new Answer.Inner(errand(inner.get(), false));
             }
             Optional<Seal> seal = Seal.of(drawing, mark);
-            if (seal.isPresent() ? !amount : !answers(question, mark.sign())) {
+            if (seal.isPresent() ? !amount : !answers(kind, question, mark.sign())) {
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
             checkItem(mark);
@@ -245,9 +278,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             return question == Question.HOW_MANY || question == Question.AT_ONCE || kind == Kind.MAKE && question == Question.UNTIL;
         }
 
-        private static boolean answers(Question question, Sign sign) {
+        private static boolean answers(Kind kind, Question question, Sign sign) {
             return switch (question) {
-                case WHAT -> sign.group() == Sign.Group.MATTER;
+                case WHAT -> starts(kind, sign) && sign.group() != Sign.Group.WHO;
                 case MADE, FROM -> sign == Sign.MATTER;
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
@@ -272,8 +305,15 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             });
             switch (errand.kind()) {
                 case CARRY, MOVE -> {
+                    if (errand.writes()) {
+                        require(errand, corners, Question.WHERE_TO, errand.place() == Sign.HERE);
+                        if (errand.kind() == Kind.MOVE) {
+                            require(errand, corners, Question.HOW_MANY, errand.amount(Question.HOW_MANY).unit() == Errand.Unit.EIGHTHS_OF_A_STACK);
+                        }
+                    }
                 }
                 case STOCK -> {
+                    require(errand, corners, Question.WHAT, errand.what().sign() != Sign.SIGNAL);
                     if (errand.stores()) {
                         // The store takes everything, so it has no number to keep.
                         require(errand, corners, Question.WHERE, errand.place() == Sign.NETWORK);
@@ -284,6 +324,12 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     }
                 }
                 case COUNT -> {
+                    if (errand.what().sign() == Sign.SIGNAL) {
+                        // Redstone goes from 0 to 15 anyway, so there is no goal to say.
+                        require(errand, corners, Question.MEASURE, errand.measure() == Sign.COUNT);
+                        require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
+                        leaveEmpty(errand, corners, Question.UNTIL);
+                    }
                     if (errand.measure() == Sign.WORKING) {
                         require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING);
                         require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);

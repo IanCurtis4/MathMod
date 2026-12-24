@@ -20,15 +20,19 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenters;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.entity.SignText;
 import net.neoforged.neoforge.common.Tags;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -75,7 +79,7 @@ public final class NetworkWords {
             case Source.Wire ignored -> NetworkCenters.of(level, anchor).filter(center -> center.values().wired(new PostId(anchor, 0), number)).isPresent()
                     ? words("circle.wire", where, value) : words("circle.loose", where);
             case Source.Named named -> words("circle.named", where, seal(named.seal()), value);
-            case Source.Stored stored -> words("circle.stored", where, matter(stored.what()), LogicPost.goal(stored), value);
+            case Source.Stored stored -> words("circle.stored", where, matter(stored.what()), quantity(stored.what(), LogicPost.goal(stored)), value);
         };
     }
 
@@ -110,8 +114,7 @@ public final class NetworkWords {
     }
 
     public static ErrandReport report(ServerLevel level, BlockPos pos, int index, Errand errand) {
-        return !ErrandPost.runs(errand) ? ErrandReport.of(State.NOT_YET)
-                : NetworkCenters.of(level, pos).map(center -> center.report(pos, index)).orElse(ErrandReport.of(State.ASLEEP));
+        return NetworkCenters.of(level, pos).map(center -> center.report(pos, index)).orElse(ErrandReport.of(State.ASLEEP));
     }
 
     public static MutableComponent errand(Errand errand) {
@@ -120,16 +123,32 @@ public final class NetworkWords {
         }
         Component what = matter(errand.what());
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
-        if (!ErrandPost.runs(errand)) {
-            return words("other." + id(errand.kind()), what);
-        }
-        return switch (errand.kind()) {
+        MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words("move" + way, what, amount(errand, Question.HOW_MANY)));
-            case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY), ErrandPost.period(errand)));
+            case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY), errand.period()));
             case COUNT -> count(errand, what, way);
             case MAKE -> make(errand, what);
         };
+        return switch (errand.pace()) {
+            case Answer.Named named -> all.append(" ").append(words("pace.named", seal(named.seal())));
+            case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", errand.times()));
+            // A square already says how often it looks.
+            case Answer.Symbol ignored when errand.kind() != Kind.STOCK && errand.period() > 1 -> all.append(" ").append(words("pace.period", errand.period()));
+            default -> all;
+        };
+    }
+
+    /** What a figure about redstone or about the work of a block does. */
+    private static MutableComponent written(Errand errand) {
+        String key = errand.what().sign() == Sign.SIGNAL ? "signal" : "block";
+        MutableComponent all = words(key, value(errand));
+        return errand.kind() == Kind.MOVE ? ruled(errand, Question.HOW_MANY, all) : all;
+    }
+
+    private static Component value(Errand errand) {
+        return errand.kind() == Kind.MOVE && ErrandPost.ruled(errand, Question.HOW_MANY) ? words("amount.ruled", Judgement.YES)
+                : Component.literal(Integer.toString(errand.kind() == Kind.CARRY ? Judgement.YES : errand.amount(Question.HOW_MANY).dots()));
     }
 
     private static MutableComponent make(Errand errand, Component what) {
@@ -141,11 +160,11 @@ public final class NetworkWords {
     }
 
     private static MutableComponent count(Errand count, Component what, String way) {
-        MutableComponent all = switch (count.measure()) {
+        MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : switch (count.measure()) {
             case WORKING -> words("count.working");
             case FULL -> words("count.full" + way, what);
             default -> words("count.count" + way, what, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
-                    ? words("amount.room", count.amount(Question.UNTIL).dots()) : Component.literal(Integer.toString(ErrandPost.amount(count, Question.UNTIL, () -> 0))));
+                    ? words("amount.room", count.amount(Question.UNTIL).dots()) : quantity(count.what(), ErrandPost.amount(count, Question.UNTIL, () -> 0)));
         };
         if (LogicPost.times(count) > 1) {
             all.append(" ").append(words("count.times", LogicPost.times(count)));
@@ -164,17 +183,20 @@ public final class NetworkWords {
 
     /** The same in a few words, with the item first, for a list. */
     public static MutableComponent brief(Errand errand) {
-        if (errand.stores() || !ErrandPost.runs(errand)) {
+        if (errand.stores()) {
             return errand(errand);
         }
         Component group = groupName(errand.what());
         Component what = group == null ? matter(errand.what()) : words("brief.group", group);
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
+        if (errand.writes()) {
+            return words(errand.what().sign() == Sign.SIGNAL ? "brief.signal" : "brief.block", value(errand));
+        }
         return switch (errand.kind()) {
             case CARRY -> words("brief.carry" + way, what);
             case MOVE -> words("brief.move" + way, what, amount(errand, Question.HOW_MANY));
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
-            case COUNT -> errand.measure() == Sign.WORKING ? words("brief.working")
+            case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : "count") + way, what);
             case MAKE -> words("brief.make", what, amount(errand, Question.UNTIL));
         };
@@ -183,10 +205,46 @@ public final class NetworkWords {
     /** How many, or from none to how many when a value decides. */
     private static Component amount(Errand errand, Question question) {
         if (ErrandPost.ruled(errand, question)) {
-            return words("amount.ruled", ErrandPost.stack(errand.what()));
+            return words("amount.ruled", quantity(errand.what(), ErrandPost.stack(errand.what())));
         }
-        int amount = ErrandPost.amount(errand, question, () -> ErrandPost.MOST_ITEMS);
-        return Component.literal(Integer.toString(errand.kind() == Kind.MOVE || question == Question.AT_ONCE ? Math.min(ErrandPost.MOST_ITEMS, amount) : amount));
+        if (errand.kind() == Kind.STOCK && errand.amount(question).unit() == Unit.EIGHTHS_OF_THE_ROOM) {
+            return words("amount.room", errand.amount(question).dots());
+        }
+        int most = ErrandPost.most(errand.what());
+        int amount = ErrandPost.amount(errand, question, () -> most);
+        return quantity(errand.what(), errand.kind() == Kind.MOVE || question == Question.AT_ONCE ? Math.min(most, amount) : amount);
+    }
+
+    /** A number of items, or an amount with its unit. */
+    public static Component quantity(Mark what, long amount) {
+        return switch (what.sign()) {
+            case LIQUID -> words("amount.liquid", amount);
+            case SPARK -> words("amount.energy", amount);
+            default -> Component.literal(Long.toString(amount));
+        };
+    }
+
+    /** Writes on the sign that a sheet is stuck on: what is counted, how much there is, and the value. */
+    public static void write(ServerLevel level, LogicPost post, ItemStore store, int value) {
+        BlockPos pos = post.places().getFirst().pos();
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof SignBlockEntity sign) || sign.isWaxed()) {
+            return;
+        }
+        Errand count = post.count();
+        boolean whole = count.measure() != Sign.WORKING && count.what().sign() != Sign.SIGNAL;
+        List<Component> lines = List.of(whole ? matter(count.what()) : Component.translatable((count.what().sign() == Sign.SIGNAL ? Sign.SIGNAL : Sign.WORKING).translationKey()),
+                whole ? quantity(count.what(), LogicPost.number(level, count, post.places(), store, () -> ItemStock.of(store.open(level)))) : Component.empty(),
+                words("of_eight", value));
+        for (boolean front : new boolean[]{true, false}) {
+            SignText before = sign.getText(front);
+            SignText next = before;
+            for (int line = 0; line < lines.size(); line++) {
+                next = next.setMessage(line, lines.get(line));
+            }
+            if (!Arrays.equals(before.getMessages(false), next.getMessages(false))) {
+                sign.setText(next, front);
+            }
+        }
     }
 
     /** The item or the group that a symbol names, or the symbol itself. */
@@ -194,6 +252,10 @@ public final class NetworkWords {
         Component group = groupName(mark);
         if (group != null) {
             return words("group", group);
+        }
+        ResourceLocation liquid = mark.sign() == Sign.LIQUID && !mark.matter().isEmpty() ? ResourceLocation.tryParse(mark.matter()) : null;
+        if (liquid != null) {
+            return BuiltInRegistries.FLUID.getOptional(liquid).map(fluid -> fluid.getFluidType().getDescription()).orElseGet(() -> Component.literal(mark.matter()));
         }
         return mark.sign() == Sign.MATTER && !mark.matter().isBlank() ? ProgramMessageComponents.selector(mark.matter())
                 : Component.translatable(mark.sign().translationKey());

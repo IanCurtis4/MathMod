@@ -11,7 +11,7 @@ import java.util.Locale;
  * How the last beat of an errand went.
  *
  * @param matter the id of what is missing, or of a group of it. Otherwise empty
- * @param number the items that were carried, those that are already there, or the value of a count. Otherwise 0
+ * @param number how much was carried, how much is already there, or the value of a count. Otherwise 0
  */
 public record ErrandReport(State state, int number, String matter) {
     public enum State {
@@ -23,7 +23,7 @@ public record ErrandReport(State state, int number, String matter) {
         /** The network has nothing that the errand could bring to the place. */
         NOTHING_THERE,
         NO_ROOM,
-        /** Nothing around it opens an inventory. */
+        /** Nothing around it holds what the errand is about. */
         NO_INVENTORY,
         /** Its place is a part of the store already. */
         IN_STORE,
@@ -62,14 +62,14 @@ public record ErrandReport(State state, int number, String matter) {
         OFF,
         /** In a network, which has not come to it yet. */
         WAITS,
-        /** A kind of errand that networks do not run yet. */
-        NOT_YET;
+        /** The network may not change this block. */
+        NO_STATE;
 
         public Mood mood() {
             return switch (this) {
                 case CARRIED, ENOUGH, VALUE, MADE, MAKING -> Mood.WORKS;
                 case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, MISSING, NO_INPUT, BUSY, WAITS -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NOT_YET -> Mood.STOPPED;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE -> Mood.STOPPED;
             };
         }
     }

@@ -3,11 +3,13 @@ package com.mathmod.ritual;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
-import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.errand.BlockWork;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.State;
@@ -15,8 +17,10 @@ import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkValues;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Purse;
+import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.program.ProgramExecutionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -62,12 +66,10 @@ public final class NetworkCenter {
     private static final int LOOK_BEATS = 5;
     /** The most that players can ask of one errand. */
     public static final int MOST_ORDERED = 999;
-    /** Redstone stays this long after the last beat that said it, so it does not blink between two. */
-    private static final int SIGNAL_TICKS = 2 * BEAT + BEAT / 2;
-    private static final int MOST_REDSTONE = 15;
     /** What an item costs on a sheet, when on the floor it costs one. */
     private static final int SHEET_WEIGHT = 2;
     private static final Errand.Result SIGNAL = new Errand.Result.Signal();
+    private static final Errand.Result NOTE = new Errand.Result.Note();
     private static final String KEY = Ritual.NETWORK.key();
     private static final String LIT_TAG = "lit";
     private static final String FREE_TAG = "free";
@@ -211,7 +213,7 @@ public final class NetworkCenter {
         int before = credit;
         for (int i = tick; i < Math.min(posts.size(), MOST_ERRANDS); i += BEAT) {
             ErrandPost post = posts.get(i);
-            if (beats % ErrandPost.period(post.errand()) == 0) {
+            if (beats % post.errand().period() == 0) {
                 run(level, anchor, post);
             }
         }
@@ -231,18 +233,13 @@ public final class NetworkCenter {
             if (thought != null) {
                 reports.put(post.id(), thought.report());
             }
-            if (!post.sheet() && post.results().contains(SIGNAL) && level.getBlockEntity(post.pos()) instanceof RuneAnchorBlockEntity says) {
-                int power = redstone(values.at(post.pos(), SIGNAL));
-                if (power > 0 || says.signalPower() > 0) {
-                    says.activateSignal(level, power, SIGNAL_TICKS);
-                }
+            if (post.results().contains(SIGNAL) && level.getBlockEntity(post.pos()) instanceof RedstoneSpeaker says) {
+                says.speak(level, BlockWork.power(values.at(post.pos(), SIGNAL)), ErrandPost.SIGNAL_TICKS);
+            }
+            if (post.sheet() && thought != null && thought.report().state() == State.VALUE && post.results().contains(NOTE)) {
+                NetworkWords.write(level, post, store, thought.report().number());
             }
         }
-    }
-
-    /** From 0 to 8, as redstone from 0 to 15. */
-    static int redstone(int value) {
-        return Math.round(value * (float) MOST_REDSTONE / Judgement.YES);
     }
 
     private void run(ServerLevel level, BlockPos anchor, ErrandPost post) {
@@ -255,12 +252,12 @@ public final class NetworkCenter {
         Purse purse = new Purse() {
             @Override
             public int afford(int items) {
-                return NetworkCenter.this.afford(level, anchor, items, post.weight());
+                return NetworkCenter.this.afford(level, anchor, items, post.price());
             }
 
             @Override
             public void spend(int items) {
-                credit = free ? credit : Math.max(0, credit - items * post.weight());
+                credit = free ? credit : Math.max(0, credit - items * post.price());
             }
         };
         ErrandReport report = post.run(level, store, values, ordered(post.pos(), post.index()), purse, stack -> Block.popResource(level, post.pos(), stack));
@@ -298,7 +295,9 @@ public final class NetworkCenter {
 
     /** Finds the store and the errands of the area, in loaded chunks only. */
     private void survey(ServerLevel level, BlockPos anchor, double reach) {
-        List<ItemPlace> places = new ArrayList<>(ItemPlace.around(anchor));
+        // What stands beside the center by chance is no store: a Press would use up what comes in.
+        List<ItemPlace> places = new ArrayList<>(ItemPlace.around(anchor).stream().filter(place -> !level.isLoaded(place.pos())
+                || !(level.getBlockState(place.pos()).getBlock() instanceof WitnessPressBlock) && !(level.getBlockState(place.pos()).getBlock() instanceof RuneAnchorBlock)).toList());
         List<ErrandPost> found = new ArrayList<>();
         List<LogicPost> logic = new ArrayList<>();
         int blocks = Mth.ceil(reach);
@@ -340,7 +339,7 @@ public final class NetworkCenter {
         found.sort(Comparator.comparingDouble((ErrandPost post) -> post.pos().distSqr(anchor)).thenComparing(ErrandPost::pos).thenComparingInt(ErrandPost::index));
         places.sort(Comparator.comparingDouble((ItemPlace place) -> place.pos().distSqr(anchor)).thenComparing(ItemPlace::pos));
         store = ItemStore.of(level, places.stream()
-                .filter(place -> level.isLoaded(place.pos()) && !place.open(level).isEmpty()).limit(MOST_PLACES).toList());
+                .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(MOST_PLACES).toList());
         posts = List.copyOf(found);
         logic.sort(Comparator.comparingDouble((LogicPost post) -> post.pos().distSqr(anchor)).thenComparing(LogicPost::pos).thenComparingInt(post -> post.id().index()));
         values.look(level, logic.stream().limit(MOST_LOGIC).toList());

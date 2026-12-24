@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "Counting",
-      "text": "The $(thing)pentagon$() asks, from the corner with two rings: what, which measure, where, up to how many, times how many.$(li)$(thing)How Many$(): 8 once it has the amount.$(li)$(thing)Full$(): eighths of the place that are taken.$(li)$(thing)Working$(): 8 while the block is lit, only with Anything.$(br2)The symbol on the Anchor says what the value becomes."
+      "text": "The $(thing)pentagon$() asks, from the corner with two rings: what, which measure, where, up to how many, times how many.$(li)$(thing)How Many$(): 8 once it has the amount.$(li)$(thing)Full$(): eighths of the place that are taken.$(li)$(thing)Working$(): 8 while the block is at work, only with Anything.$(br2)The symbol on the Anchor says what the value becomes."
     },
     {
       "type": "patchouli:text",
       "title": "What it becomes",
-      "text": "$(li)$(thing)Signal$(): redstone at the Anchor. An 8 becomes 15.$(li)$(thing)Note$(): goes on along the chalk line.$(li)$(thing)Seal$(): a star around a symbol. It is a name, and all equal Seals in the network have the same value, with no wire.$(br2)A Sheet only counts for a Seal."
+      "text": "$(li)$(thing)Signal$(): redstone at the Anchor. An 8 becomes 15.$(li)$(thing)Note$(): goes on along the chalk line.$(li)$(thing)Seal$(): a star around a symbol. It is a name, and all equal Seals in the network have the same value, with no wire.$(br2)A Sheet gives redstone too, and on a sign it writes the Note."
     },
     {
       "type": "patchouli:text",

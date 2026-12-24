@@ -11,15 +11,13 @@ import com.mathmod.errand.ErrandReport.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -54,12 +52,6 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
                 : judgement.outcomes().stream().map(Judgement.Outcome::result).distinct().toList();
     }
 
-    /** False for a judgement about something that networks do not hold yet. */
-    public static boolean runs(Judgement judgement) {
-        return judgement.conditions().stream()
-                .allMatch(condition -> !(condition.source() instanceof Source.Stored stored) || ErrandPost.ofItems(stored.what()));
-    }
-
     /**
      * @param stock  what the store has, only asked for when something counts it
      * @param values what the last beat said
@@ -70,49 +62,67 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
             ErrandReport report = count(level, count, places, store, stock);
             return new Thought(report, List.of(), Map.of(count.result(), report.number()));
         }
-        if (!runs(judgement)) {
-            return new Thought(ErrandReport.of(State.NOT_YET), List.of(), new LinkedHashMap<>());
-        }
         List<Integer> conditions = new ArrayList<>();
         for (int i = 0; i < judgement.conditions().size(); i++) {
             conditions.add(switch (judgement.conditions().get(i).source()) {
                 case Source.Wire ignored -> wire.applyAsInt(i);
                 case Source.Named named -> values.named(named.seal()).orElse(0);
-                case Source.Stored stored -> Judgement.value(stock.get().count(ErrandPost.matter(stored.what())), goal(stored));
+                case Source.Stored stored -> Judgement.value(store.count(level, stored.what(), stock), goal(stored));
             });
         }
         Map<Result, Integer> judged = judgement.judge(conditions);
         return new Thought(new ErrandReport(State.VALUE, judged.values().stream().mapToInt(Integer::intValue).max().orElse(0)), conditions, judged);
     }
 
-    /** How many of an item make a full yes. */
+    /** How much of it makes a full yes. */
     static int goal(Source.Stored stored) {
         return Math.max(1, stored.stacks() * ErrandPost.stack(stored.what()));
     }
 
     /** What a pentagon measures now. The report has the value, or the reason why there is none. */
     static ErrandReport count(Level level, Errand count, List<ItemPlace> places, ItemStore store, Supplier<ItemStock> stock) {
-        if (!ErrandPost.runs(count)) {
-            return ErrandReport.of(State.NOT_YET);
-        }
         int times = times(count);
+        List<ItemPlace> loaded = places.stream().filter(place -> level.isLoaded(place.pos())).toList();
         if (count.measure() == Sign.WORKING) {
-            List<BlockState> machines = places.stream().filter(place -> level.isLoaded(place.pos()))
-                    .map(place -> level.getBlockState(place.pos())).filter(state -> state.hasProperty(BlockStateProperties.LIT)).toList();
-            return machines.isEmpty() ? ErrandReport.of(State.NO_MACHINE)
-                    : new ErrandReport(State.VALUE, machines.stream().anyMatch(state -> state.getValue(BlockStateProperties.LIT)) ? Judgement.YES : 0);
+            OptionalInt works = loaded.stream().map(place -> BlockWork.works(level, place.pos())).filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).max();
+            return works.isEmpty() ? ErrandReport.of(State.NO_MACHINE) : new ErrandReport(State.VALUE, Math.min(Judgement.YES, works.getAsInt() * times));
         }
-        List<IItemHandler> inventories = count.place() == Sign.HERE ? ItemPlace.open(level, places) : store.open(level);
-        if (inventories.isEmpty() && count.place() == Sign.HERE) {
+        if (count.what().sign() == Sign.SIGNAL) {
+            int signal = loaded.stream().mapToInt(place -> BlockWork.redstone(level, place)).max().orElse(0);
+            return new ErrandReport(State.VALUE, Math.min(Judgement.YES, signal * times));
+        }
+        boolean here = count.place() == Sign.HERE;
+        Substance substance = Substance.of(count.what());
+        if (substance != null) {
+            List<Vessel> vessels = here ? ItemPlace.vessels(level, places, substance) : store.vessels(level, substance);
+            if (vessels.isEmpty() && here) {
+                return ErrandReport.of(State.NO_INVENTORY);
+            }
+            long amount = Pourer.count(vessels, ErrandPost.fluid(count.what())) * times;
+            long goal = count.measure() == Sign.FULL ? Math.max(1L, Pourer.room(vessels)) : ErrandPost.amount(count, Question.UNTIL, () -> Pourer.room(vessels));
+            return new ErrandReport(State.VALUE, Judgement.value(amount, goal));
+        }
+        List<IItemHandler> inventories = here ? ItemPlace.open(level, places) : store.open(level);
+        if (inventories.isEmpty() && here) {
             return ErrandReport.of(State.NO_INVENTORY);
         }
         Predicate<ItemStack> what = ErrandPost.matter(count.what());
         if (count.measure() == Sign.FULL) {
             return new ErrandReport(State.VALUE, fullness(inventories, what, times));
         }
-        long items = count.place() == Sign.HERE ? Carrier.count(inventories, what) : stock.get().count(what);
+        long items = here ? Carrier.count(inventories, what) : stock.get().count(what);
         return new ErrandReport(State.VALUE, Judgement.value(items * times,
                         ErrandPost.amount(count, Question.UNTIL, () -> ItemPlace.room(inventories))));
+    }
+
+    /** What a pentagon counted, as a number, for a sign. */
+    static long number(Level level, Errand count, List<ItemPlace> places, ItemStore store, Supplier<ItemStock> stock) {
+        if (count.place() == Sign.NETWORK) {
+            return store.count(level, count.what(), stock);
+        }
+        Substance substance = Substance.of(count.what());
+        return substance == null ? Carrier.count(ItemPlace.open(level, places), ErrandPost.matter(count.what()))
+                : Pourer.count(ItemPlace.vessels(level, places, substance), ErrandPost.fluid(count.what()));
     }
 
     /** Dots of the last corner of a pentagon. Without any, once. */

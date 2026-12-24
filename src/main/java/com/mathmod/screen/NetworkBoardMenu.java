@@ -146,7 +146,8 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
                         lit.values().posts().stream().map(post -> line(lit, post)), lit.posts().stream().map(post -> line(lit, post)))
                 .limit(NetworkBoardPayload.MOST_LINES).toList()).orElse(List.of());
         NetworkBoardPayload.State state = new NetworkBoardPayload.State(center.isPresent(),
-                center.map(lit -> lit.store().places().size()).orElse(0), stock.slots(), stock.used(), lines);
+                center.map(lit -> lit.store().places().size()).orElse(0), stock.slots(), stock.used(), lines,
+                center.map(lit -> lit.store().tanked(level).stream().limit(NetworkBoardPayload.MOST_TANKED).toList()).orElse(List.of()));
         List<ItemStock.Kind> changes = stock.since(told);
         if (changes.isEmpty() && state.equals(toldState)) {
             return;
@@ -164,8 +165,8 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
     private static NetworkBoardPayload.Line line(NetworkCenter center, ErrandPost post) {
         ErrandReport report = center.report(post.pos(), post.index());
         return new NetworkBoardPayload.Line(post.pos(), post.index(), post.weight() > 1, post.errand().what(),
-                NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), amount(post.errand()).map(mark -> dots(post.errand())).orElse(0),
-                post.errand().kind() == Errand.Kind.MAKE && ErrandPost.runs(post.errand()) ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
+                NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), ErrandPost.dial(post.errand()).map(ErrandPost::dots).orElse(0),
+                post.errand().kind() == Errand.Kind.MAKE ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
     }
 
     /** A judgement speaks of many things, so its line has the symbol of what it becomes. */
@@ -248,20 +249,10 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
-    /** The symbol that says how many, when there is one and the network runs the errand. */
-    private static Optional<Mark> amount(Errand errand) {
-        return ErrandPost.runs(errand) && ErrandPost.amount(errand) != null
-                && errand.answer(ErrandPost.amount(errand)) instanceof Errand.Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
-    }
-
-    private static int dots(Errand errand) {
-        return errand.amount(ErrandPost.amount(errand)).dots();
-    }
-
     /** Draws the same symbol with other dots, where the errand is written. */
     private static void change(ServerLevel level, ErrandPost post, int by) {
-        Mark mark = amount(post.errand()).orElse(null);
-        int dots = dots(post.errand()) + by;
+        Mark mark = ErrandPost.dial(post.errand()).orElse(null);
+        int dots = mark == null ? 0 : ErrandPost.dots(mark) + by;
         if (mark == null || dots < 1 || dots > Mark.MOST_DOTS) {
             return;
         }

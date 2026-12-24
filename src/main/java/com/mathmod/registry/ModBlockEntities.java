@@ -6,9 +6,12 @@ import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
+import com.mathmod.block.WitnessPressBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -53,10 +56,24 @@ public final class ModBlockEntities {
                     null
             ));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WitnessPressBlockEntity>> WITNESS_PRESS =
+            BLOCK_ENTITIES.register("witness_press", () -> new BlockEntityType<>(
+                    WitnessPressBlockEntity::new,
+                    Set.of(ModBlocks.WITNESS_PRESS.get()),
+                    null
+            ));
+
     private ModBlockEntities() {
+    }
+
+    /** What hoppers, pipes and networks reach. The Cistern stays closed, because Remainder is not an item. */
+    private static void open(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, WITNESS_PRESS.get(), (press, side) -> press.handler());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RUNE_ANCHOR.get(), (anchor, side) -> anchor.offerings());
     }
 
     public static void register(IEventBus modEventBus) {
         BLOCK_ENTITIES.register(modEventBus);
+        modEventBus.addListener(ModBlockEntities::open);
     }
 }

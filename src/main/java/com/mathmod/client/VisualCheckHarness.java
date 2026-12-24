@@ -93,6 +93,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -566,7 +567,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/network_recipes", new int[]{0, 2, 4})
+                Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
+                Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1443,6 +1445,7 @@ public final class VisualCheckHarness {
         logic(minecraft);
         board(minecraft, anchor, floor);
         workshop(minecraft, anchor);
+        vessels(minecraft, anchor);
 
         Spot free = Spot.CENTER.at(2.5D, 0.0D);
         server(minecraft, player -> {
@@ -1633,6 +1636,80 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** Lava and Remainder in the store, blocks that obey, a sign that counts, a hasty drawing, and the palette with a bucket. */
+    private static void vessels(Minecraft minecraft, BlockPos anchor) {
+        BlockPos row = STAGE.offset(8, 0, 14);
+        BlockPos floor = STAGE.offset(-11, 0, 8);
+        BlockPos wall = STAGE.offset(5, 2, 3);
+        Mark here = new Mark(Spot.CENTER, Sign.HERE, 0);
+        Mark there = new Mark(Spot.CENTER, Sign.NETWORK, 0);
+        Mark lava = new Mark(Spot.CENTER, Sign.LIQUID, 0, "minecraft:lava");
+        ChalkDrawing store = signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), there, null, null);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setBlockAndUpdate(row, Blocks.LAVA_CAULDRON.defaultBlockState());
+            sheet(level, row, Direction.NORTH, straight(lava, there));
+            level.setBlockAndUpdate(row.east(), Blocks.CAULDRON.defaultBlockState());
+            sheet(level, row.east(), Direction.NORTH, store);
+            level.setBlockAndUpdate(row.east(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(row.east(2))).add(20);
+            sheet(level, row.east(2), Direction.NORTH, store);
+            level.setBlockAndUpdate(row.east(3), Blocks.COPPER_BULB.defaultBlockState());
+            sheet(level, row.east(3), Direction.NORTH, straight(new Mark(Spot.CENTER, Sign.WORKING, 0), here));
+            level.setBlockAndUpdate(row.east(4), Blocks.REDSTONE_LAMP.defaultBlockState());
+            sheet(level, row.east(4), Direction.NORTH, signed(polygon(ChalkDrawing.EMPTY, 3, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.SIGNAL, 0), here, new Mark(Spot.CENTER, Sign.AMOUNT, 4)));
+            level.setBlockAndUpdate(row.east(5), Blocks.OAK_SIGN.defaultBlockState().setValue(BlockStateProperties.ROTATION_16, 8));
+            sheet(level, row.east(5), Direction.UP, signed(polygon(ChalkDrawing.EMPTY, 5, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:cobblestone"), null, null, new Mark(Spot.CENTER, Sign.COUNT, 8), null)
+                    .mark(new Mark(Spot.CENTER, Sign.NOTE, 0)).drawing());
+            drawn(level, floor, signed(polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D), 2.5D, 0.0D, lava, here, new Mark(Spot.CENTER, Sign.AMOUNT, 2))
+                    .mark(new Mark(Spot.CENTER, Sign.IMPULSE, 3)).drawing());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).center().turn(floor, 0);
+        });
+        run(120, () -> { });
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(row.getX() + 3.0D, 201.0D, row.getZ() - 3.2D), 0.0F, 26.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        for (int i = 0; i < 5; i++) {
+            use(minecraft, row.east(i).north());
+        }
+        shot("network-vessels-row");
+        stand(minecraft, new Vec3(floor.getX() + 0.5D, 204.0D, floor.getZ() - 5.5D), 0.0F, 42.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        inspect(minecraft, floor);
+        shot("network-vessels-floor");
+        stand(minecraft, new Vec3(wall.getX() + 0.5D, wall.getY() - 1.0D, wall.getZ() - 1.6D), 0.0F, 4.0F);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            use(minecraft, wall);
+            STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 15);
+            run(4, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 19, screen.getGuiTop() + 53);
+            });
+            shot("network-vessels-tooltip-" + size[0]);
+            close(minecraft);
+        }
+        Spot free = Spot.CENTER.at(2.5D, 0.0D);
+        server(minecraft, player -> {
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(floor)).setDrawing(polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.LAVA_BUCKET));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, floor, free.toward(Spot.CENTER, -0.5D), free, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, floor, free);
+            shot("network-vessels-palette-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static ChalkDrawing straight(Mark what, Mark where) {
+        return signed(ChalkDrawing.EMPTY.line(new Spot(0.0D, -2.0D), new Spot(0.0D, 2.0D), false).drawing(), 2.0D, 0.0D, what, where);
     }
 
     private static ChalkDrawing hexagon(String made, Mark goal) {

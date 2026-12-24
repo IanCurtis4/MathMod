@@ -228,6 +228,65 @@ class NetworkReadingTest {
         assertFalse(NetworkReading.of(drawing).speaks(), "the hours of the sun, before their line is drawn");
     }
 
+    // ---- flow, blocks and what has no pieces
+
+    @Test
+    void theMiddleSaysHowFast() {
+        line(IRON, sign(Sign.HERE));
+        assertEquals(1, only().times());
+        assertEquals(1, only().period());
+        mark(Spot.CENTER, dots(Sign.IMPULSE, 3));
+        assertEquals(3, only().times());
+        mark(Spot.CENTER, dots(Sign.TIME, 5));
+        assertEquals(5, only().period());
+        mark(Spot.CENTER, sign(Sign.TIME));
+        assertEquals(Errand.USUAL_DOTS, only().period(), "without dots it is the usual amount");
+
+        polygon(4, IRON, sign(Sign.HERE), null, dots(Sign.TIME, 2));
+        mark(Spot.CENTER, dots(Sign.TIME, 8));
+        assertEquals(2, only().period(), "the corner of a stock says more than the middle");
+        polygon(4, sign(Sign.ANYTHING), sign(Sign.NETWORK), null, null);
+        mark(Spot.CENTER, dots(Sign.TIME, 2));
+        assertEquals(Problem.NOT_ASKED, trouble().problem(), "the store does nothing by itself");
+    }
+
+    @Test
+    void aNameInTheMiddleRulesTheFlow() {
+        line(IRON, sign(Sign.HERE));
+        mark(Spot.CENTER, sign(Sign.TIME));
+        star(Spot.CENTER, new Shape(5, 2), 1.0D, 0.0D);
+        assertTrue(only().pace() instanceof Errand.Answer.Named);
+        assertEquals(1, only().period());
+    }
+
+    @Test
+    void someFiguresChangeABlock() {
+        line(sign(Sign.SIGNAL), sign(Sign.HERE));
+        assertTrue(only().writes());
+        polygon(3, sign(Sign.WORKING), sign(Sign.HERE), dots(Sign.AMOUNT, 2));
+        assertTrue(only().writes());
+        mark(Spot.CENTER, dots(Sign.IMPULSE, 2));
+        assertEquals(Problem.NOT_ASKED, trouble().problem());
+        polygon(3, sign(Sign.SIGNAL), sign(Sign.NETWORK), null);
+        assertEquals(Question.WHERE_TO, trouble().question(), "a network has no redstone of its own");
+        polygon(5, sign(Sign.SIGNAL), sign(Sign.COUNT), sign(Sign.HERE), null, null);
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertEquals(Kind.COUNT, only().kind());
+        assertFalse(only().writes(), "a count only reads");
+        polygon(4, sign(Sign.SIGNAL), sign(Sign.HERE), null, null);
+        assertEquals(Problem.WRONG_SIGN, trouble().problem());
+    }
+
+    @Test
+    void aLiquidMayHaveAName() {
+        line(new Mark(Spot.CENTER, Sign.LIQUID, 0, "minecraft:lava"), sign(Sign.HERE));
+        assertEquals("minecraft:lava", only().what().matter());
+        for (Sign sign : new Sign[]{Sign.LIQUID, Sign.SPARK, Sign.REMAINDER}) {
+            line(sign(sign), sign(Sign.HERE));
+            assertEquals(sign, only().what().sign());
+        }
+    }
+
     // ---- judgements
 
     @Test

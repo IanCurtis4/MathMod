@@ -4,7 +4,8 @@ import com.mathmod.client.MatterIcons;
 import com.mathmod.drawing.Mark;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ItemStock;
-import com.mathmod.item.Matters;
+import com.mathmod.errand.ItemStore;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.network.NetworkBoardPayload;
 import com.mathmod.network.NetworkBoardRequestPayload;
 import com.mathmod.screen.NetworkBoardMenu;
@@ -20,7 +21,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -70,6 +70,8 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     private final List<LineButtons> buttons = new ArrayList<>();
     private NetworkBoardPayload.State state;
     private List<ItemStock.Kind> items = List.of();
+    /** They come before the items, because there are only a few of them. */
+    private List<ItemStore.Tanked> tanked = List.of();
     private List<NetworkBoardPayload.Line> lines = List.of();
     private View view = View.ITEMS;
     private EditBox search;
@@ -162,6 +164,7 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     /** Looks again for what the search asks, and puts the right buttons on the lines that show. */
     private void find() {
         items = stock.found(query);
+        tanked = state == null ? List.of() : StockList.found(state.tanked(), query);
         lines = state == null ? List.of() : state.lines().stream()
                 .filter(line -> PaletteSearch.matches(query, line.words().getString(), line.report().line().getString())).toList();
         scroll = Math.clamp(scroll, 0, mostScroll());
@@ -185,7 +188,7 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     }
 
     private int rows() {
-        return view == View.ITEMS ? (items.size() + COLUMNS - 1) / COLUMNS : lines.size();
+        return view == View.ITEMS ? (tanked.size() + items.size() + COLUMNS - 1) / COLUMNS : lines.size();
     }
 
     private int rowsShown() {
@@ -227,15 +230,20 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
         return view == View.ITEMS && isHovering(MARGIN, LIST_Y, COLUMNS * CELL, ROWS * CELL, mouseX, mouseY);
     }
 
-    /** What is under the mouse, or null. */
+    /** The item under the mouse, or null. */
     private ItemStock.Kind itemAt(double mouseX, double mouseY) {
+        int index = cellAt(mouseX, mouseY) - tanked.size();
+        return index >= 0 && index < items.size() ? items.get(index) : null;
+    }
+
+    /** The number of the cell under the mouse, or -1. */
+    private int cellAt(double mouseX, double mouseY) {
         if (!overItems(mouseX, mouseY)) {
-            return null;
+            return -1;
         }
         int column = (int) (mouseX - leftPos - MARGIN) / CELL;
         int row = (int) (mouseY - topPos - LIST_Y) / CELL;
-        int index = (scroll + row) * COLUMNS + column;
-        return column >= 0 && column < COLUMNS && row >= 0 && index >= 0 && index < items.size() ? items.get(index) : null;
+        return column >= 0 && column < COLUMNS && row >= 0 ? (scroll + row) * COLUMNS + column : -1;
     }
 
     @Override
@@ -347,10 +355,7 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
         MathGuiTheme.fillChamfered(graphics, x, y, right - x, LINE - 2, MathGuiTheme.SURFACE_ROW);
         int color = color(line.report());
         graphics.fill(x + 3, y + 4, x + 5, y + LINE - 6, color);
-        List<Item> shown = Matters.shown(line.what());
-        if (!shown.isEmpty()) {
-            graphics.renderItem(MatterIcons.now(shown), x + 9, y + 8);
-        } else if (line.what().sign().texture().isPresent()) {
+        if (!MatterIcons.draw(graphics, line.what(), x + 9, y + 8) && line.what().sign().texture().isPresent()) {
             SignPaletteScreen.draw(graphics, line.what().sign(), x + 17, y + 16);
         }
         int textX = x + 30;
@@ -391,9 +396,15 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
                 state.lines().stream().filter(line -> line.report().state().mood() == ErrandReport.Mood.WORKS).count(), state.lines().size());
         graphics.drawString(font, summary, WIDTH - MARGIN - font.width(summary), titleLabelY, MathGuiTheme.MUTED, false);
         if (view == View.ITEMS) {
-            for (int index = scroll * COLUMNS; index < Math.min(items.size(), (scroll + ROWS) * COLUMNS); index++) {
+            for (int index = scroll * COLUMNS; index < Math.min(tanked.size() + items.size(), (scroll + ROWS) * COLUMNS); index++) {
                 int place = index - scroll * COLUMNS;
-                item(graphics, items.get(index), MARGIN + place % COLUMNS * CELL + 1, LIST_Y + place / COLUMNS * CELL + 1);
+                int x = MARGIN + place % COLUMNS * CELL + 1;
+                int y = LIST_Y + place / COLUMNS * CELL + 1;
+                if (index < tanked.size()) {
+                    tank(graphics, tanked.get(index), x, y);
+                } else {
+                    item(graphics, items.get(index - tanked.size()), x, y);
+                }
             }
             if (overItems(mouseX, mouseY)) {
                 int x = MARGIN + (mouseX - leftPos - MARGIN) / CELL * CELL + 1;
@@ -430,7 +441,19 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
     private void item(GuiGraphics graphics, ItemStock.Kind kind, int x, int y) {
         graphics.renderItem(kind.item(), x, y);
         graphics.renderItemDecorations(font, kind.item(), x, y, "");
-        String count = StockList.shortCount(kind.count());
+        count(graphics, kind.count(), x, y);
+    }
+
+    /** A liquid shows itself, and the others their symbols. */
+    private void tank(GuiGraphics graphics, ItemStore.Tanked tank, int x, int y) {
+        if (!MatterIcons.draw(graphics, tank.what(), x, y)) {
+            SignPaletteScreen.draw(graphics, tank.what().sign(), x + 8, y + 8);
+        }
+        count(graphics, tank.amount(), x, y);
+    }
+
+    private void count(GuiGraphics graphics, long number, int x, int y) {
+        String count = StockList.shortCount(number);
         float scale = count.length() < 3 ? 1.0F : Math.min(LONG_COUNT, COUNT_WIDTH / (float) font.width(count));
         graphics.pose().pushPose();
         graphics.pose().translate(x + COUNT_WIDTH, y + 17, 200.0F);
@@ -448,6 +471,14 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
             List<Component> about = new ArrayList<>(getTooltipFromContainerItem(kind.item()));
             about.add(1, MathGuiTheme.tooltip(text("count", kind.count()), MathGuiTheme.GOLD));
             graphics.renderTooltip(font, about, kind.item().getTooltipImage(), kind.item(), mouseX, mouseY);
+        }
+        int cell = cellAt(mouseX, mouseY);
+        if (cell >= 0 && cell < tanked.size() && menu.getCarried().isEmpty()) {
+            ItemStore.Tanked tank = tanked.get(cell);
+            MathTooltipRenderer.render(graphics, font, List.of(
+                    MathGuiTheme.tooltipPrimary(NetworkWords.matter(tank.what()).copy()),
+                    MathGuiTheme.tooltip(text("tanked", NetworkWords.quantity(tank.what(), tank.amount()), NetworkWords.quantity(tank.what(), tank.room())), MathGuiTheme.GOLD),
+                    MathGuiTheme.tooltipSecondary(text("tanked.hint"))), mouseX, mouseY);
         }
         if (view == View.ERRANDS && isHovering(MARGIN, LIST_Y, LIST_RIGHT - MARGIN - SWITCH_WIDTH - 6, LINES * LINE, mouseX, mouseY)) {
             int index = scroll + (mouseY - topPos - LIST_Y) / LINE;
