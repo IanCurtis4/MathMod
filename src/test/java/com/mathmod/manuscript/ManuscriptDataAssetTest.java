@@ -43,10 +43,11 @@ class ManuscriptDataAssetTest {
         ManuscriptSnapshotBuildResult result = builder.build();
         assertTrue(result.publishable(), () -> "Diagnostics: " + result.diagnostics());
         assertEquals(4, result.snapshot().traditions().size());
-        assertEquals(6, result.snapshot().manuscripts().size());
+        assertEquals(7, result.snapshot().manuscripts().size());
         assertEquals(
                 List.of(
                         id("bound_measure"),
+                        id("divided_string"),
                         id("four_witnesses"),
                         id("ledger_of_remainders"),
                         id("rotated_horizon"),

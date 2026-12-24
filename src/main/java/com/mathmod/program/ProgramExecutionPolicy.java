@@ -25,6 +25,8 @@ public final class ProgramExecutionPolicy {
     public static final double MAX_TARGET_QUERY_RADIUS = 8.0D;
     public static final int MAX_TARGET_LIST_SIZE = 8;
     public static final double MAX_ENTITY_LIST_PUSH_LENGTH = 1.0D;
+    /** With a Harmonic Choir. The game tells players of no speed above 3.9. */
+    public static final double MAX_SUNG_PUSH_LENGTH = 3.75D;
     public static final double MAX_BLOCK_QUERY_RADIUS = 5.0D;
     public static final int MAX_BLOCK_LIST_SIZE = 64;
     public static final double MAX_REGION_RADIUS = 8.0D;

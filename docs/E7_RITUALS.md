@@ -113,8 +113,68 @@ Três Âncoras em triângulo formam uma rede de viagem. A fórmula é a linha de
 - Manual: categoria Rituais, entrada Triangulação, com um exemplo que pode ser projetado no mundo.
 - Manuscrito: "Três lados do caminho", dos Medidores de horizonte, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Não é preciso lê-lo para montar uma rede.
 
+## Coro Harmônico (E7.3)
+
+Quatro Blocos musicais afinados em volta de uma Âncora reforçam os empurrões medidos por uma onda. O Altar de Correspondência aumenta a área e o tempo, a Triangulação aumenta a distância, e o Coro aumenta a **força**.
+
+### Forma
+
+- **No meio**, uma Âncora rúnica sem teorema e um círculo em que todas as frases são triângulos com uma Onda no canto que pergunta quanto. É o seno acumulado entre duas partes de uma volta (`docs/E5_CHALK_GLYPHS.md`).
+- **Em volta**, uma estrutura (`docs/E6_STRUCTURES.md`) com quatro lados iguais, peso 16 e quatro Blocos musicais a um quarto de volta um do outro. A regra é `data/mathmod/mathmod/structures/choir.json`. A área segue a dimensão.
+- **As vozes** ocupam o lugar dos testemunhos: não há pedestais nem catalisador. Cada bloco precisa de ar em cima, como no jogo, ou fica abafado. O bloco embaixo muda só o instrumento.
+- Com menos de quatro blocos assim, o círculo empurra como sempre. Com quatro e algo faltando, a Âncora recusa sem gastar nada.
+
+### O acorde
+
+Um Bloco musical tem 25 notas, de meio em meio tom. Duas notas combinam quando a razão entre elas é de números pequenos, até o arredondamento do próprio bloco (menos de 1%):
+
+| Toques de diferença | Razão | A voz soma |
+|---|---|---|
+| 12, 19, 24 | 2:1, 3:1, 4:1 | 1 |
+| 7, 16 | 3:2, 5:2 | 1/2 |
+| 5, 9, 17, 21 | 4:3, 5:3, 8:3, 10:3 | 1/3 |
+| 4 | 5:4 | 1/4 |
+| 3, 8, 15, 20 | 6:5, 8:5, 12:5, 16:5 | 1/5 |
+
+- **Afinado:** as quatro notas são diferentes, e cada par combina.
+- **Força:** uma voz na razão p:q com a mais grave encontra a crista dela a cada q ondas, e por isso soma 1/q. A mais grave soma 1. A força é a soma das quatro.
+- São 480 acordes, de 1,6 até **4 vezes**. O máximo é a série harmônica 1:2:3:4, nos toques 0, 12, 19 e 24. O acorde maior (0, 4, 7, 12) dá 2,75, e o menor (0, 3, 7, 12), 2,7.
+- **Afinar:** a Âncora procura o acorde que muda menos blocos e, depois, com menos toques. O chat diz quantos toques faltam em cada voz.
+
+### Cantar
+
+- Tocar a Âncora, ou pisar em um gatilho de giz, faz os quatro blocos soarem e o círculo agir uma vez.
+- A força multiplica o que a onda diz. O limite de um empurrão sobe de 1,5 (jogador) e 1 (criaturas) para **3,75**. O jogo não informa a um jogador velocidades acima de 3,9.
+
+| Para cima, com meia onda e 4 pontos | Força | Altura |
+|---|---|---|
+| Sem Coro | 1,05 | 6 blocos |
+| Acorde maior | 2,88 | 37 blocos |
+| Série harmônica | 3,75 (limite) | 57 blocos |
+
+- **Queda:** um jogador lançado pelo Coro só se machuca pelo que cair abaixo do lugar de onde saiu, como com uma carga de vento. Criaturas não têm essa proteção.
+- **A área não muda:** valem os círculos do desenho e as 8 criaturas mais próximas.
+- **Talismãs:** quem lança, de dentro da área da estrutura, um talismã que empurra com Seno ou Cosseno recebe a mesma força. Dos teoremas prontos, são Passo harmônico e Salto por quadratura. Só conta a onda que mede o empurrão, e não uma que escolha alvos.
+- A Âncora **brilha** enquanto o Coro está afinado, conferido a cada 5 segundos. Agachar e tocar mostra a força e a razão de cada voz.
+
+### Preço
+
+- Cada uso custa o mesmo que o círculo, qualquer que seja o acorde. Um empurrão para cima custa de 6 a 10 pontos em "eu" e de 14 a 23 em criaturas.
+- Um talismã paga só o preço dele. Toda recusa é grátis. No modo criativo nada é cobrado.
+
+### Por dentro
+
+- Classes: `Voices` (o acorde, sem o jogo), `HarmonicChoir` (o que a Âncora faz e diz) e `Waves` (se uma onda mede um empurrão). `Testimony` é o que `Voices` e `Witnesses` têm em comum, e `RitualAltar` lê os dois.
+- A força entra em `ProgramExecutor`, no próprio empurrão. O grafo da prova e o preço não mudam.
+- Nada é salvo: a primeira batida depois de carregar confere o Coro de novo.
+
+### Onde se aprende
+
+- Manual: categoria Rituais, entrada Coro Harmônico, com um exemplo que pode ser projetado no mundo.
+- Manuscrito: "A corda dividida", dos Coletores de médias, em baús de cartógrafo e na casa do Matemágico, ou comprado no nível 3. Ele dá a pista do acorde mais forte. Não é preciso lê-lo para montar um Coro.
+
 ## Verificação
 
-- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest` e `SurveyTest`.
-- GameTests: `RitualGameTests` e `TriangulationGameTests`. O altar e as estações são construídos a partir das páginas do manual.
+- Testes sem o jogo: `KeptCircleTest`, `WitnessesTest`, `SightLineTest`, `SurveyTest`, `VoicesTest` e `WavesTest`.
+- GameTests: `RitualGameTests`, `TriangulationGameTests` e `HarmonicChoirGameTests`. O altar, as estações e o Coro são construídos a partir das páginas do manual.
 - Capturas no jogo: grupo `rituals` de `docs/UI_PREVIEWS.md`.

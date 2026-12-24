@@ -174,8 +174,13 @@ class AssetCoverageTest {
                 "way.east", "way.southeast", "way.south", "way.southwest", "way.west", "way.northwest")) {
             assertBilingualKey(english, portuguese, "ritual.mathmod.triangulation." + part);
         }
+        for (String part : Set.of("incomplete", "needs", "needs_there", "tune", "muffled", "ready", "not_ready", "way.north", "way.northeast",
+                "way.east", "way.southeast", "way.south", "way.southwest", "way.west", "way.northwest")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.choir." + part);
+        }
+        assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle.sung");
         for (String payment : Set.of("amethyst", "remainder", "dyed", "dyed_amethyst", "dyed_remainder")) {
-            for (String done : Set.of("lit_", "marked_", "traveled_")) {
+            for (String done : Set.of("lit_", "marked_", "traveled_", "sung_")) {
                 assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle." + done + payment);
             }
         }

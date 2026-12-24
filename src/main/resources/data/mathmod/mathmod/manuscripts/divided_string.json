@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:gatherers_of_means",
+  "title_key": "manuscript.mathmod.divided_string.title",
+  "page_keys": ["manuscript.mathmod.divided_string.page.1"],
+  "icon": "minecraft:note_block",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:lore/divided_string"
+}

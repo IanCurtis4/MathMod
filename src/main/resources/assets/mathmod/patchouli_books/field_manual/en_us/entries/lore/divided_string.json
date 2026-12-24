@@ -1,0 +1,18 @@
+{
+  "name": "The Divided String",
+  "category": "mathmod:lore",
+  "icon": "minecraft:note_block",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A Note On A String",
+      "text": "$(o)\"The whole string gave the first note. Half of it gave the second, a third the third, a quarter the fourth. I played all four, and the cup on the table moved by itself.\"$()$(br2)The Gatherers of Means were not after music. They wanted to know when two different waves push the same way."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Recovered Construction",
+      "text": "The answer was a ratio of small numbers: the smaller they are, the more often the crests meet.$(br2)The construction is in $(l:rituals/harmonic_choir)Harmonic Choir$(/l). It does not depend on this manuscript: whoever has a good ear can tune it."
+    }
+  ]
+}

@@ -80,6 +80,11 @@ public final class CirclePayment {
         return new CirclePrice(price.points(), price.quantities(), price.dyed(), kept);
     }
 
+    /** Pays for a circle that a choir makes stronger, which costs what the circle costs. */
+    static ProgramExecutionResult sing(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "sung");
+    }
+
     /** Pays for the lighting of an altar. */
     public static ProgramExecutionResult light(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return take(level, anchor, price, "lit");

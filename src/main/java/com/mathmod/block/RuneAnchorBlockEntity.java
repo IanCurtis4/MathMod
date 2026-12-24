@@ -13,6 +13,7 @@ import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.CorrespondenceRitual;
+import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
@@ -73,6 +74,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
     private final CorrespondenceRitual ritual = new CorrespondenceRitual();
     private final TriangulationCorner corner = new TriangulationCorner();
+    private final HarmonicChoir choir = new HarmonicChoir();
 
     public RuneAnchorBlockEntity(BlockPos pos, BlockState blockState) {
         super(ModBlockEntities.RUNE_ANCHOR.get(), pos, blockState);
@@ -211,6 +213,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
         if (level instanceof ServerLevel serverLevel) {
             ritual.forget(serverLevel, worldPosition);
             corner.forget(serverLevel, worldPosition);
+            choir.forget();
             shine(serverLevel);
         }
     }
@@ -218,7 +221,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
     /** The block itself says from afar whether the altar is at work. */
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
-        boolean shines = ritual.shines() || corner.shines(level, worldPosition);
+        boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines();
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -254,6 +257,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
                 .map(altar -> switch (altar.ritual()) {
                     case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(circle()), altar, toucher);
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), altar, toucher);
+                    case CHOIR -> choir.touch(level, worldPosition, circle(), altar, toucher);
                 })
                 .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
         if (result.success()) {
@@ -342,6 +346,7 @@ public class RuneAnchorBlockEntity extends BlockEntity {
             setChanged();
         }
         corner.beat(level, worldPosition, this);
+        choir.beat(level, worldPosition, this);
         shine(level);
     }
 

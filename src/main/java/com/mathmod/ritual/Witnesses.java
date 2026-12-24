@@ -4,7 +4,6 @@ import com.mathmod.structure.Cell;
 
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,7 +17,7 @@ import java.util.Set;
  * @param wrong those that hold nothing, a catalyst that is too weak, or another one than most of them
  * @param item  the catalyst that most of them hold, or nothing when none of them serves
  */
-public record Witnesses(List<Cell> cells, List<Cell> wrong, String item) {
+public record Witnesses(List<Cell> cells, List<Cell> wrong, String item) implements Testimony {
     /** What one pedestal holds. @param tier 0 for anything that is not a catalyst */
     public record Held(String item, int tier) {
         public static final Held NOTHING = new Held("", 0);
@@ -29,10 +28,6 @@ public record Witnesses(List<Cell> cells, List<Cell> wrong, String item) {
         wrong = List.copyOf(wrong);
     }
 
-    public boolean agree() {
-        return wrong.isEmpty();
-    }
-
     /**
      * Those that lack the least. Empty when no pedestals stand as the ritual asks.
      *
@@ -40,19 +35,7 @@ public record Witnesses(List<Cell> cells, List<Cell> wrong, String item) {
      * @param tier      the lowest tier that serves
      */
     public static Optional<Witnesses> best(Map<Cell, Held> pedestals, int tier, Ritual ritual) {
-        Set<Set<Cell>> groups = new HashSet<>();
-        for (Cell cell : pedestals.keySet()) {
-            Set<Cell> images = ritual.turns().images(cell);
-            if (images.size() == ritual.pedestals() && pedestals.keySet().containsAll(images)) {
-                groups.add(Set.copyOf(images));
-            }
-        }
-        return groups.stream().map(group -> of(group, pedestals, tier))
-                .min(Comparator.<Witnesses>comparingInt(group -> group.wrong.size())
-                        .thenComparingInt(group -> group.cells.getFirst().distanceSquared())
-                        .thenComparingInt(group -> group.cells.getFirst().y())
-                        .thenComparingInt(group -> group.cells.getFirst().x())
-                        .thenComparingInt(group -> group.cells.getFirst().z()));
+        return ritual.groups(pedestals.keySet()).stream().map(group -> of(group, pedestals, tier)).min(BEST);
     }
 
     private static Witnesses of(Set<Cell> group, Map<Cell, Held> pedestals, int tier) {

@@ -104,6 +104,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return sign(Question.TOGETHER, measure() == Sign.COUNT ? Sign.JOIN : Sign.SPLIT);
     }
 
+    /** True for a push that is as strong as what a wave adds up to. */
+    public boolean waves() {
+        return kind == Kind.PUSH && answer(Question.HOW_MUCH) instanceof Answer.Gathered;
+    }
+
     /** The dots of the corner, or {@code usual} without any. */
     public int dots(Question question, int usual) {
         return answer(question) instanceof Answer.Symbol symbol && symbol.dots() > 0 ? symbol.dots() : usual;

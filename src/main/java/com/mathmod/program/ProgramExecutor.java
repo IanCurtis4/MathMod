@@ -26,6 +26,8 @@ import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.ritual.HarmonicChoir;
+import com.mathmod.ritual.HarmonicChoir.Chorus;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
@@ -112,6 +114,7 @@ public final class ProgramExecutor {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
 
+        Chorus chorus = Waves.push(graph) ? HarmonicChoir.around(caster).orElse(null) : null;
         // The spell may move the caster: what is left over stays where it was cast.
         ServerLevel level = caster.serverLevel();
         BlockPos place = caster.blockPosition();
@@ -121,7 +124,7 @@ public final class ProgramExecutor {
         }
         try {
             Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, modifiers.constants(), false);
-            runtime.evaluate(graph.outputNodeId());
+            runtime.enact(chorus);
             int stored = RemainderCisternBlockEntity.store(level, place, escrow.settle(caster.getRandom()));
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
             return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations())
@@ -173,6 +176,12 @@ public final class ProgramExecutor {
      * @param caster "I" on the floor: who touched the Anchor or stepped on its trigger. {@code null} for anything else
      */
     public static ProgramExecutionResult executeCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        return executeCircle(circle, level, anchorPos, caster, null);
+    }
+
+    /** @param chorus the choir around the Anchor, which makes the waves of the circle stronger, or {@code null} */
+    public static ProgramExecutionResult executeCircle(
+            CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, @Nullable Chorus chorus) {
         ProgramGraph graph = CircleProgram.of(circle);
         Optional<ProgramExecutionResult> refusal = refusal(circle, level);
         if (refusal.isPresent()) {
@@ -186,10 +195,11 @@ public final class ProgramExecutor {
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
             ProgramExecutionResult payment = caster != null && caster.getAbilities().instabuild
-                    ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
-                    : CirclePayment.take(level, anchorPos, CirclePayment.price(circle));
+                    ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle." + (chorus == null ? "executed" : "sung"))
+                    : chorus == null ? CirclePayment.take(level, anchorPos, CirclePayment.price(circle))
+                    : CirclePayment.sing(level, anchorPos, CirclePayment.price(circle));
             if (payment.success()) {
-                new Runtime(graph, level, caster, origin, anchorPos, constants, false).evaluate(graph.outputNodeId());
+                new Runtime(graph, level, caster, origin, anchorPos, constants, false).enact(chorus);
             }
             return payment;
         } catch (ProgramExecutionException exception) {
@@ -262,6 +272,8 @@ public final class ProgramExecutor {
         private int remainderSpent;
         /** The creature that an altar gives its state to, in the place of the ones that the proof looks for. */
         private LivingEntity kept;
+        /** How many times stronger the waves are, because a choir sings along. */
+        private double gain = 1.0D;
         private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
@@ -285,6 +297,15 @@ public final class ProgramExecutor {
             ProgramNormalizer.normalize(graph, MathModRuneBootstrap.registry())
                     .valuesByNode()
                     .forEach((nodeId, value) -> valuesByNode.put(nodeId, value.runtimeValue()));
+        }
+
+        /** Enacts the whole proof, with the choir around it when there is one. */
+        private void enact(@Nullable Chorus chorus) {
+            gain = chorus == null ? 1.0D : chorus.gain();
+            evaluate(graph.outputNodeId());
+            if (chorus != null) {
+                chorus.sing(level);
+            }
         }
 
         private Object evaluate(String nodeId) {
@@ -1185,8 +1206,23 @@ public final class ProgramExecutor {
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
-            vector = limitedLength(node, "vector_length", vector, ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH);
-            return new EntityPushEffectPlan(targets, vector);
+            return new EntityPushEffectPlan(targets, pushed(node, vector, ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH), sung(node));
+        }
+
+        /** A push within its limit, which is a higher one for a wave that a choir makes stronger. */
+        private Vec3 pushed(ProgramNode node, Vec3 vector, double most) {
+            return sung(node) ? limitedLength(node, "vector_length", vector.scale(gain), ProgramExecutionPolicy.MAX_SUNG_PUSH_LENGTH)
+                    : limitedLength(node, "vector_length", vector, most);
+        }
+
+        private boolean sung(ProgramNode node) {
+            return gain > 1.0D && Waves.measure(graph, node.id());
+        }
+
+        /** What a wave lifts it also puts down: only a fall below this place hurts, as after a wind charge. */
+        private static void softenLanding(ServerPlayer player) {
+            player.currentImpulseImpactPos = player.position();
+            player.setIgnoreFallDamageFromCurrentImpulse(true);
         }
 
         private EffectPlan healEntitiesPlan(ProgramNode node) {
@@ -1510,12 +1546,13 @@ public final class ProgramExecutor {
 
         private Object pushSelf(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
-            Vec3 vector = vectorInput(node, "vector");
-            vector = limitedLength(node, "vector_length", vector, ProgramExecutionPolicy.MAX_PUSH_LENGTH);
-            player.push(vector);
+            player.push(pushed(node, vectorInput(node, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
             player.hurtMarked = true;
             player.hasImpulse = true;
             player.resetFallDistance();
+            if (sung(node)) {
+                softenLanding(player);
+            }
             return Unit.INSTANCE;
         }
 
@@ -1822,7 +1859,8 @@ public final class ProgramExecutor {
             void execute(ServerLevel level);
         }
 
-        private record EntityPushEffectPlan(List<Entity> targets, Vec3 vector) implements EffectPlan {
+        /** @param soft true when the players among them land without harm */
+        private record EntityPushEffectPlan(List<Entity> targets, Vec3 vector, boolean soft) implements EffectPlan {
             @Override
             public void execute(ServerLevel level) {
                 int affected = 0;
@@ -1834,6 +1872,9 @@ public final class ProgramExecutor {
                     livingEntity.hasImpulse = true;
                     if (livingEntity instanceof ServerPlayer player) {
                         player.hurtMarked = true;
+                        if (soft) {
+                            softenLanding(player);
+                        }
                     }
                     level.sendParticles(
                             ParticleTypes.END_ROD,

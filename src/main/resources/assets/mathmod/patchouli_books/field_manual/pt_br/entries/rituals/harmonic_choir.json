@@ -1,0 +1,93 @@
+{
+  "name": "Coro Harmônico",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:note_block",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um triângulo de giz empurra, e uma $(thing)Onda$() no canto que pergunta quanto dá a medida. Com quatro Blocos musicais afinados em volta, a mesma onda empurra até $(l)4 vezes$() mais forte.$(br2)Duas notas combinam quando suas ondas se encontram depois de poucas voltas. Em cada encontro, uma reforça a outra."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que montar",
+      "text": "$(li)Uma Âncora rúnica sem teorema. No $(l:environment/circles)círculo$(/l), só triângulos, cada um com sua Onda.$(li)Quatro Blocos musicais, a um quarto de volta um do outro, com ar em cima.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado, 8 no Nether e 2 no End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "Um exemplo",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "N": "minecraft:note_block",
+          "A": "minecraft:amethyst_block",
+          "C": "minecraft:chiseled_deepslate",
+          "B": "minecraft:deepslate_bricks",
+          "W": "minecraft:deepslate_brick_wall"
+        },
+        "pattern": [
+          [
+            "N       N",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "N       N"
+          ],
+          [
+            "AW     WA",
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W",
+            "AW     WA"
+          ],
+          [
+            "CB     BC",
+            "B       B",
+            "         ",
+            "         ",
+            "    0    ",
+            "         ",
+            "         ",
+            "B       B",
+            "CB     BC"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "O bloco embaixo de cada nota muda o instrumento."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Afinar",
+      "text": "Cada toque em um Bloco musical sobe a nota em meio tom. As quatro notas precisam ser diferentes e combinar duas a duas.$(br2)Use a Âncora com a mão vazia. Se o Coro estiver desafinado, o chat diz que voz tocar, e quantas vezes.$(br2)Quando tudo combina, a Âncora brilha. Agachado, use-a para ver a força e a razão de cada voz."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A força do acorde",
+      "text": "A voz mais grave soma 1. Para as outras, conte os toques acima dela:$(li)12, 19 ou 24: soma 1$(li)7 ou 16: soma 1/2$(li)5, 9, 17 ou 21: soma 1/3$(li)4: soma 1/4$(li)3, 8, 15 ou 20: soma 1/5$(br2)Sete toques são a razão 3:2. As ondas se encontram a cada 2 voltas da voz grave, e por isso ela soma 1/2."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cantar",
+      "text": "Use a Âncora, ou pise em um $(l:environment/chalk_lines)gatilho de giz$(/l) ligado a ela. Os quatro blocos tocam, e o círculo age.$(br2)Sem o Coro, a força de um empurrão vai até 1,5, ou até 1 para criaturas. Com ele, vai até 3,75: uns 57 blocos para cima.$(br2)Quem o Coro lança só se machuca se cair abaixo de onde saiu. Criaturas não têm essa proteção."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Com um talismã",
+      "text": "O Coro também reforça os talismãs que empurram com Seno ou Cosseno, como $(thing)Passo harmônico$() e $(thing)Salto por quadratura$().$(br2)Lance o talismã de dentro da área da estrutura, e os quatro blocos tocam junto.$(br2)Você paga só o preço do talismã."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "Cada uso custa o mesmo que o círculo, qualquer que seja o acorde. Um empurrão para cima custa:$(li)Em você: de 6 a 10 pontos.$(li)Em criaturas: de 14 a 23 pontos.$(br2)Se faltar algo, ou se não houver quem empurrar, nada é cobrado. Uma $(l:environment/remainder)Cisterna$(/l) conta como bloco da estrutura, então ponha-a embaixo do piso."
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "A corda dividida",
+  "category": "mathmod:lore",
+  "icon": "minecraft:note_block",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Nota sobre uma corda",
+      "text": "$(o)\"A corda inteira deu a primeira nota. A metade deu a segunda, o terço a terceira, o quarto a quarta. Toquei as quatro, e o copo sobre a mesa andou sozinho.\"$()$(br2)Os Coletores de médias não procuravam música. Queriam saber quando duas ondas diferentes empurram para o mesmo lado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Construção recuperada",
+      "text": "A resposta foi uma razão de números pequenos: quanto menores, mais vezes as cristas se encontram.$(br2)A construção está em $(l:rituals/harmonic_choir)Coro Harmônico$(/l). Ela não depende deste manuscrito: quem tiver bom ouvido pode afiná-la."
+    }
+  ]
+}

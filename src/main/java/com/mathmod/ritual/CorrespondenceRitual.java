@@ -204,7 +204,7 @@ public final class CorrespondenceRitual {
             return true;
         }
         Optional<RitualAltar> altar = RitualAltar.read(level, anchor, circle.reading()).filter(RitualAltar::complete);
-        witnesses = altar.map(found -> found.witnesses().cells().stream().map(cell -> StructureScan.at(anchor, cell)).toList()).orElse(List.of());
+        witnesses = altar.map(found -> found.testimony().cells().stream().map(cell -> StructureScan.at(anchor, cell)).toList()).orElse(List.of());
         return altar.isPresent();
     }
 

@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
-import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -18,7 +17,6 @@ import com.mathmod.structure.StructureGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -64,8 +62,8 @@ public final class TriangulationGameTests {
         try {
             RitualGameTests.hold(level, center, Items.AIR);
             ProgramExecutionResult refused = net.first.execute(level, player);
-            helper.assertTrue(refused.messageKey().equals(KEY + "incomplete") && said(level, net.first).equals(List.of("needs", "witnesses")),
-                    "only the witnesses are missing: " + refused + said(level, net.first));
+            helper.assertTrue(refused.messageKey().equals(KEY + "incomplete") && RitualGameTests.said(level, net.first).equals(List.of("needs", "witnesses")),
+                    "only the witnesses are missing: " + refused + RitualGameTests.said(level, net.first));
             RitualGameTests.hold(level, center, Items.QUARTZ);
             helper.assertTrue(net.first.execute(level).messageKey().equals(PAYMENT + "needs_player"), "\"I\" is a player");
             helper.assertTrue(shards.getItem().getCount() == 64 && pearls.getItem().getCount() == 2, "nothing was spent so far");
@@ -171,8 +169,8 @@ public final class TriangulationGameTests {
 
             level.setBlockAndUpdate(center.offset(3, 4, 0), Blocks.AIR.defaultBlockState());
             RitualGameTests.beats(level, net.first, 5);
-            helper.assertTrue(!net.first.corner().marked(level, center) && said(level, net.first).equals(List.of("needs", "symmetry.half_turn", "missing")),
-                    "an Anchor sees by itself that its station broke: " + said(level, net.first));
+            helper.assertTrue(!net.first.corner().marked(level, center) && RitualGameTests.said(level, net.first).equals(List.of("needs", "symmetry.half_turn", "missing")),
+                    "an Anchor sees by itself that its station broke: " + RitualGameTests.said(level, net.first));
             level.setBlockAndUpdate(center.offset(3, 4, 0), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
             RuneAnchorBlockEntity loaded = RitualGameTests.reloaded(level, net.first);
             helper.assertTrue(loaded.execute(level, net.player).messageKey().equals(KEY + "marked_again") && shards.getItem().getCount() == left,
@@ -299,13 +297,8 @@ public final class TriangulationGameTests {
 
     /** The station of the manual, with quartz on its pedestals. */
     private static RuneAnchorBlockEntity station(ServerLevel level, BlockPos center) {
-        RitualGameTests.clearAround(level, center);
-        BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5))
-                .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState()));
-        StructureGameTests.build(level, center, manual("en_us"));
+        RuneAnchorBlockEntity anchor = RitualGameTests.built(level, center, manual("en_us"), line(0));
         RitualGameTests.hold(level, center, Items.QUARTZ);
-        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center);
-        anchor.setDrawing(line(0));
         return anchor;
     }
 
@@ -324,12 +317,5 @@ public final class TriangulationGameTests {
     private static void stand(ServerPlayer player, BlockPos anchor, Vec3 beside, float yaw) {
         Vec3 place = Vec3.atBottomCenterOf(anchor).add(beside);
         player.moveTo(place.x, place.y, place.z, yaw, 0.0F);
-    }
-
-    /** What the Anchor says is missing, without the numbers and names. */
-    private static List<String> said(ServerLevel level, RuneAnchorBlockEntity anchor) {
-        return anchor.altar(level).orElseThrow().lines(DimensionConstantsServices.forLevel(level)).stream()
-                .map(line -> ((TranslatableContents) line.getContents()).getKey())
-                .map(key -> key.replace(KEY, "").replace("structure.mathmod.", "")).toList();
     }
 }

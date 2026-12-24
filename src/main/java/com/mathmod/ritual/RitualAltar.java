@@ -8,6 +8,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.program.ProgramTiers;
+import com.mathmod.ritual.Voices.Sung;
 import com.mathmod.ritual.Witnesses.Held;
 import com.mathmod.runes.RuneTier;
 import com.mathmod.structure.Built;
@@ -20,6 +21,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -30,13 +33,16 @@ import java.util.Optional;
 
 /**
  * What stands around a Rune Anchor for the ritual of its circle: a structure as symmetric as the figure in the circle, and
- * the same catalyst on its pedestals.
+ * what answers for the ritual in it: the same catalyst on its pedestals, or the chord of its note blocks.
  *
  * @param rule what the structure asks for, in this dimension
  * @param tier the tier of the circle, which the witnesses must reach
  */
-public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, Witnesses witnesses, RuneTier tier) {
-    /** Empty for a circle without a ritual, and without its pedestals in their places, which is how an altar starts. */
+public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, Testimony testimony, RuneTier tier) {
+    /**
+     * Empty for a circle without a ritual, and without its pedestals or note blocks in their places, which is how an altar
+     * starts.
+     */
     public static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle) {
         return Ritual.of(circle).flatMap(ritual -> read(level, anchor, circle, ritual));
     }
@@ -44,17 +50,34 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, W
     private static Optional<RitualAltar> read(ServerLevel level, BlockPos anchor, CircleReading circle, Ritual ritual) {
         return StructureScan.rule(level, ritual.rule()).flatMap(rule -> {
             Built built = StructureScan.standing(level, anchor, rule);
-            Map<Cell, Held> pedestals = new HashMap<>();
-            for (Cell cell : built.parts().keySet()) {
-                if (level.getBlockEntity(StructureScan.at(anchor, cell)) instanceof WitnessPedestalBlockEntity pedestal) {
-                    pedestals.put(cell, WitnessPedestals.catalyst(pedestal.item())
-                            .map(catalyst -> new Held(catalyst.id(), catalyst.tier())).orElse(Held.NOTHING));
-                }
-            }
             RuneTier tier = ProgramTiers.requiredTier(CircleProgram.of(circle));
-            return Witnesses.best(pedestals, tier.level(), ritual)
-                    .map(witnesses -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), witnesses, tier));
+            Optional<? extends Testimony> testimony = ritual == Ritual.CHOIR ? Voices.best(noteBlocks(level, anchor, built))
+                    : Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
+            return testimony.map(found -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), found, tier));
         });
+    }
+
+    private static Map<Cell, Held> pedestals(ServerLevel level, BlockPos anchor, Built built) {
+        Map<Cell, Held> pedestals = new HashMap<>();
+        for (Cell cell : built.parts().keySet()) {
+            if (level.getBlockEntity(StructureScan.at(anchor, cell)) instanceof WitnessPedestalBlockEntity pedestal) {
+                pedestals.put(cell, WitnessPedestals.catalyst(pedestal.item())
+                        .map(catalyst -> new Held(catalyst.id(), catalyst.tier())).orElse(Held.NOTHING));
+            }
+        }
+        return pedestals;
+    }
+
+    private static Map<Cell, Sung> noteBlocks(ServerLevel level, BlockPos anchor, Built built) {
+        Map<Cell, Sung> noteBlocks = new HashMap<>();
+        for (Cell cell : built.parts().keySet()) {
+            BlockPos pos = StructureScan.at(anchor, cell);
+            BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof NoteBlock) {
+                noteBlocks.put(cell, new Sung(state.getValue(NoteBlock.NOTE), !level.getBlockState(pos.above()).isAir()));
+            }
+        }
+        return noteBlocks;
     }
 
     /** False when a part of the area is not loaded, so that nothing there can be judged. */
@@ -64,14 +87,20 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, W
     }
 
     public boolean complete() {
-        return lacks.isEmpty() && witnesses.agree();
+        return lacks.isEmpty() && testimony.agree();
+    }
+
+    /** True for a place in the area of the structure around this Anchor. */
+    boolean holds(BlockPos anchor, BlockPos place) {
+        return Math.abs(place.getX() - anchor.getX()) <= rule.radius() && Math.abs(place.getZ() - anchor.getZ()) <= rule.radius()
+                && place.getY() >= anchor.getY() && place.getY() < anchor.getY() + rule.height();
     }
 
     /** Tells the player what is missing, and shows it in its place. */
     public void report(ServerPlayer player, BlockPos anchor) {
         lines(DimensionConstantsServices.forLevel(player.serverLevel())).forEach(player::sendSystemMessage);
         StructureReport.mark(player, anchor, lacks);
-        witnesses.wrong().forEach(cell -> StructureReport.markWrong(player, Vec3.atCenterOf(StructureScan.at(anchor, cell).above())));
+        testimony.wrong().forEach(cell -> StructureReport.markWrong(player, Vec3.atCenterOf(StructureScan.at(anchor, cell).above())));
     }
 
     List<Component> lines(DimensionConstants here) {
@@ -80,9 +109,11 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, W
                 ? Component.translatable(ritual.key() + "needs", rule.radius())
                 : Component.translatable(ritual.key() + "needs_there", rule.radius(), ProgramMessageComponents.dimension(here.dimensionId())));
         lines.addAll(StructureReport.lines(rule, lacks));
-        if (!witnesses.agree()) {
+        if (testimony instanceof Voices voices) {
+            lines.addAll(HarmonicChoir.lines(voices));
+        } else if (!testimony.agree()) {
             lines.add(Component.translatable(ritual.key() + "witnesses", Component.translatable(tier.translationKey()),
-                    witnesses.cells().size() - witnesses.wrong().size(), witnesses.cells().size()));
+                    testimony.cells().size() - testimony.wrong().size(), testimony.cells().size()));
         }
         return lines;
     }

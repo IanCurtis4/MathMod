@@ -1,0 +1,93 @@
+{
+  "name": "Harmonic Choir",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:note_block",
+  "sortnum": 2,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A chalk triangle pushes, and a $(thing)Wave$() on the corner that asks how much gives the measure. With four Note Blocks in tune around it, the same wave pushes up to $(l)4 times$() harder.$(br2)Two notes go well together when their waves meet after a few swings. At each meeting, one makes the other stronger."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What to build",
+      "text": "$(li)A Rune Anchor without a theorem. In its $(l:environment/circles)circle$(/l), only triangles, each with its Wave.$(li)Four Note Blocks, a quarter turn apart, with air above.$(li)A structure with four equal sides, weighing 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+    },
+    {
+      "type": "patchouli:multiblock",
+      "name": "One example",
+      "multiblock": {
+        "mapping": {
+          "0": "mathmod:rune_anchor",
+          "N": "minecraft:note_block",
+          "A": "minecraft:amethyst_block",
+          "C": "minecraft:chiseled_deepslate",
+          "B": "minecraft:deepslate_bricks",
+          "W": "minecraft:deepslate_brick_wall"
+        },
+        "pattern": [
+          [
+            "N       N",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "N       N"
+          ],
+          [
+            "AW     WA",
+            "W       W",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "         ",
+            "W       W",
+            "AW     WA"
+          ],
+          [
+            "CB     BC",
+            "B       B",
+            "         ",
+            "         ",
+            "    0    ",
+            "         ",
+            "         ",
+            "B       B",
+            "CB     BC"
+          ]
+        ],
+        "symmetrical": true
+      },
+      "text": "The block under each note changes the instrument."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tuning",
+      "text": "Each touch on a Note Block raises the note by half a tone. The four notes must be different, and every two must go well together.$(br2)Use the Anchor with an empty hand. If the Choir is out of tune, the chat says which voice to touch, and how often.$(br2)When all is in tune, the Anchor shines. Sneak and use it to see the strength and the ratios."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How strong a chord is",
+      "text": "The lowest voice adds 1. For the others, count the touches above it:$(li)12, 19 or 24: adds 1$(li)7 or 16: adds 1/2$(li)5, 9, 17 or 21: adds 1/3$(li)4: adds 1/4$(li)3, 8, 15 or 20: adds 1/5$(br2)The ratio 3:2 is seven touches. The waves meet at every 2 swings of the low voice, so it adds 1/2."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Singing",
+      "text": "Use the Anchor, or step on a $(l:environment/chalk_lines)chalk trigger$(/l) linked to it. The four blocks sound, and the circle acts.$(br2)Without the Choir, a push has a strength of 1.5 at most, or 1 for creatures. With it, up to 3.75: some 57 blocks up.$(br2)Whoever the Choir throws is only hurt by falling below where they started. Creatures are not safe."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "With a talisman",
+      "text": "The Choir also strengthens the talismans that push with a sine or a cosine, such as $(thing)Harmonic Step$() and $(thing)Quadrature Leap$().$(br2)Cast the talisman inside the area of the structure, and the four blocks sound along.$(br2)You only pay the price of the talisman."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "Each use costs the same as the circle, whatever the chord. A push upward costs:$(li)On you: 6 to 10 points.$(li)On creatures: 14 to 23 points.$(br2)If anything is missing, or there is nobody to push, nothing is spent. A $(l:environment/remainder)Cistern$(/l) counts as a block of the structure, so put it under the floor."
+    }
+  ]
+}

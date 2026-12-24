@@ -1,31 +1,41 @@
 package com.mathmod.ritual;
 
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.structure.Cell;
 import com.mathmod.structure.Symmetry;
 
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 /** The rituals that a chalk circle around a Rune Anchor can start. What the circle says tells which one it is. */
 public enum Ritual {
     /** A circle of lasting states, kept in a wide area. */
     CORRESPONDENCE(Symmetry.QUARTER_TURNS, 4),
     /** A line that carries whoever touches it, over long ways between three Anchors. */
-    TRIANGULATION(Symmetry.HALF_TURN, 2);
+    TRIANGULATION(Symmetry.HALF_TURN, 2),
+    /** A circle of pushes that waves measure, made stronger by note blocks in tune. */
+    CHOIR(Symmetry.QUARTER_TURNS, 4);
 
     private final Symmetry turns;
-    private final int pedestals;
+    private final int count;
 
-    /** @param turns what brings one pedestal to the next */
-    Ritual(Symmetry turns, int pedestals) {
+    /**
+     * @param turns what brings one of the blocks that answer for the ritual to the next
+     * @param count how many of them there are
+     */
+    Ritual(Symmetry turns, int count) {
         this.turns = turns;
-        this.pedestals = pedestals;
+        this.count = count;
     }
 
     /** Empty for a circle that only acts once, whatever stands around it. */
     static Optional<Ritual> of(CircleReading circle) {
         return KeptCircle.of(circle).isPresent() ? Optional.of(CORRESPONDENCE)
-                : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION) : Optional.empty();
+                : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION)
+                : circle.found() && circle.phrases().stream().allMatch(Phrase::waves) ? Optional.of(CHOIR) : Optional.empty();
     }
 
     /** The structure that the ritual needs around its Anchor. */
@@ -38,12 +48,16 @@ public enum Ritual {
         return "ritual.mathmod." + id() + ".";
     }
 
-    Symmetry turns() {
-        return turns;
-    }
-
-    int pedestals() {
-        return pedestals;
+    /** The sets of cells that turn into each other, and are as many as the ritual asks for. */
+    Set<Set<Cell>> groups(Set<Cell> cells) {
+        Set<Set<Cell>> groups = new HashSet<>();
+        for (Cell cell : cells) {
+            Set<Cell> images = turns.images(cell);
+            if (images.size() == count && cells.containsAll(images)) {
+                groups.add(Set.copyOf(images));
+            }
+        }
+        return groups;
     }
 
     private String id() {

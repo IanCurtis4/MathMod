@@ -280,11 +280,15 @@ public final class RitualGameTests {
     /** The altar of the manual around an Anchor with that drawing, in the middle of its chunk. Its pedestals are empty. */
     private static RuneAnchorBlockEntity altar(ServerLevel level, GameTestHelper helper, int y, ChalkDrawing drawing) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8);
+        return built(level, new BlockPos((origin.getX() & ~15) + 8, y, (origin.getZ() & ~15) + 8), manual("en_us"), drawing);
+    }
+
+    /** A structure of the manual on a stone floor, around an Anchor with that drawing. */
+    static RuneAnchorBlockEntity built(ServerLevel level, BlockPos center, JsonObject manual, ChalkDrawing drawing) {
         clearAround(level, center);
         BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5))
                 .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState()));
-        StructureGameTests.build(level, center, manual("en_us"));
+        StructureGameTests.build(level, center, manual);
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center);
         anchor.setDrawing(drawing);
         return anchor;
@@ -314,10 +318,11 @@ public final class RitualGameTests {
     }
 
     /** What the Anchor says is missing, without the numbers and names. */
-    private static List<String> said(ServerLevel level, RuneAnchorBlockEntity anchor) {
-        return anchor.altar(level).orElseThrow().lines(DimensionConstantsServices.forLevel(level)).stream()
+    static List<String> said(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        RitualAltar altar = anchor.altar(level).orElseThrow();
+        return altar.lines(DimensionConstantsServices.forLevel(level)).stream()
                 .map(line -> ((TranslatableContents) line.getContents()).getKey())
-                .map(key -> key.replace(KEY, "").replace("structure.mathmod.", "")).toList();
+                .map(key -> key.replace(altar.ritual().key(), "").replace("structure.mathmod.", "")).toList();
     }
 
     /** The same Anchor as it comes back from the disk. */
@@ -339,7 +344,7 @@ public final class RitualGameTests {
         return player;
     }
 
-    private static Pig pig(ServerLevel level, BlockPos pos) {
+    static Pig pig(ServerLevel level, BlockPos pos) {
         Pig pig = EntityType.PIG.create(level);
         pig.setNoAi(true);
         pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);

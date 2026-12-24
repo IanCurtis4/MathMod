@@ -53,7 +53,6 @@ public final class TriangulationCorner {
     private static final double MAP_STEP = 0.1D;
     /** It stays where it is put, so that the line is a line. */
     private static final ParticleOptions MAP_LINE = ParticleTypes.SCRAPE;
-    private static final String[] WAYS = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
 
     /** True once the line was paid for. It stays when the corner leaves the net, and goes with the line. */
     private boolean paid;
@@ -109,7 +108,11 @@ public final class TriangulationCorner {
     }
 
     private static Corner corner(ServerLevel level, BlockPos anchor, SightLine line, RitualAltar altar) {
-        return new Corner(anchor.getX(), anchor.getY(), anchor.getZ(), reach(level, line), altar.witnesses().item());
+        return new Corner(anchor.getX(), anchor.getY(), anchor.getZ(), reach(level, line), witness(altar));
+    }
+
+    private static String witness(RitualAltar altar) {
+        return altar.testimony() instanceof Witnesses witnesses ? witnesses.item() : "";
     }
 
     /** What still stands around an Anchor of the net. Empty when it is no corner any more. */
@@ -145,7 +148,7 @@ public final class TriangulationCorner {
         int distance = (int) Math.round(here.distanceTo(goal));
         load(level, there);
         if (!(level.getBlockEntity(there) instanceof RuneAnchorBlockEntity other)
-                || standing(level, other).filter(altar -> altar.witnesses().item().equals(goal.witness())).isEmpty()) {
+                || standing(level, other).filter(altar -> witness(altar).equals(goal.witness())).isEmpty()) {
             TriangulationNet.of(level).remove(there);
             return failure("broken_there", distance);
         }
@@ -292,8 +295,7 @@ public final class TriangulationCorner {
             if (!list.getSiblings().isEmpty()) {
                 list.append(", ");
             }
-            double yaw = Math.toDegrees(Math.atan2(here.x() - corner.x(), corner.z() - here.z()));
-            list.append(Component.translatable(KEY + "way." + WAYS[Math.floorMod(Math.round((float) yaw / 45.0F), WAYS.length)],
+            list.append(Component.translatable(KEY + "way." + Winds.of(corner.x() - here.x(), corner.z() - here.z()),
                     Math.round(here.distanceTo(corner))));
         }
         return list;

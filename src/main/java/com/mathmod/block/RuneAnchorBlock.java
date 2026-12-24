@@ -10,6 +10,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
@@ -195,6 +196,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             signal(anchor).ifPresent(lines::add);
             KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
+            lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {

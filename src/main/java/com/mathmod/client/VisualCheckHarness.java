@@ -32,6 +32,8 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
+import com.mathmod.structure.Cell;
+import com.mathmod.structure.StructureScan;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -78,6 +80,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -253,6 +256,7 @@ public final class VisualCheckHarness {
         if (wanted("rituals")) {
             rituals(minecraft);
             stations(minecraft);
+            choir(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -533,6 +537,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/four_witnesses", new int[]{0}),
                 Map.entry("lore/three_sides", new int[]{0}),
+                Map.entry("lore/divided_string", new int[]{0}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
@@ -541,7 +546,8 @@ public final class VisualCheckHarness {
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1131,8 +1137,13 @@ public final class VisualCheckHarness {
     }
 
     /** Three pigs near the Anchor, and no others. */
+    /** Also the ones still in the air. */
+    private static void noPigs(ServerLevel level, BlockPos anchor) {
+        level.getEntities(EntityType.PIG, new AABB(anchor).inflate(16.0D, 80.0D, 16.0D), pig -> true).forEach(pig -> pig.discard());
+    }
+
     private static void pigs(ServerLevel level, BlockPos anchor) {
-        level.getEntities(EntityType.PIG, new AABB(anchor).inflate(16.0D), pig -> true).forEach(pig -> pig.discard());
+        noPigs(level, anchor);
         for (int[] spot : new int[][]{{-2, 1}, {1, -2}, {2, 2}}) {
             var pig = EntityType.PIG.create(level);
             pig.moveTo(anchor.getX() + spot[0] + 0.5D, anchor.getY(), anchor.getZ() + spot[1] + 0.5D);
@@ -1428,6 +1439,90 @@ public final class VisualCheckHarness {
                 .mark(new Mark(north, Sign.SELF, 0)).drawing().mark(new Mark(south, Sign.GAZE, 0)).drawing());
     }
 
+    /** The Harmonic Choir: untouched, with a silent voice, in tune, seen from outside, throwing pigs and throwing the player. */
+    private static void choir(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            noteBlocks(player.serverLevel(), anchor, 0, 0, 0, 0);
+            drawn(player.serverLevel(), anchor, waveCircle(Sign.CREATURES));
+        });
+        ritual(minecraft, anchor, "choir-untouched", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            noteBlocks(player.serverLevel(), anchor, 0, 12, 18, 24);
+            player.serverLevel().setBlockAndUpdate(anchor.offset(4, 3, 4), Blocks.DEEPSLATE_BRICK_SLAB.defaultBlockState());
+        });
+        ritual(minecraft, anchor, "choir-odd", VisualCheckHarness::use);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(anchor.offset(4, 3, 4), Blocks.AIR.defaultBlockState());
+            noteBlocks(player.serverLevel(), anchor, 0, 7, 4, 12);
+        });
+        run(120, () -> { });
+        ritual(minecraft, anchor, "choir-ready", VisualCheckHarness::inspect);
+
+        server(minecraft, player -> {
+            pigs(player.serverLevel(), anchor);
+            offering(player.serverLevel(), anchor, 32);
+        });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 203.0D, anchor.getZ() - 11.5D), 0.0F, 8.0F);
+        // The notes only last a moment.
+        use(minecraft, anchor, 3);
+        shot("rituals-choir-sings");
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 212.0D, anchor.getZ() - 16.5D), 0.0F, 12.0F);
+        server(minecraft, player -> pigs(player.serverLevel(), anchor));
+        use(minecraft, anchor);
+        shot("rituals-choir-pigs");
+
+        server(minecraft, player -> {
+            noPigs(player.serverLevel(), anchor);
+            noteBlocks(player.serverLevel(), anchor, 0, 12, 19, 24);
+            drawn(player.serverLevel(), anchor, waveCircle(Sign.SELF));
+        });
+        run(40, () -> { });
+        run(5, () -> minecraft.options.hideGui = true);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 208.0D, anchor.getZ() - 8.5D), 0.0F, 44.0F);
+        shot("rituals-choir-above");
+        stand(minecraft, new Vec3(anchor.getX() + 8.5D, 203.0D, anchor.getZ() - 8.5D), 45.0F, 16.0F);
+        shot("rituals-choir-corner");
+        run(5, () -> minecraft.options.hideGui = false);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 200.0D, anchor.getZ() - 0.5D), 0.0F, 75.0F);
+        use(minecraft, anchor);
+        run(25, () -> { });
+        shot("rituals-choir-flight");
+        run(120, () -> { });
+        shot("rituals-choir-landed");
+    }
+
+    /** The structure of the manual, with these notes clockwise from the northeast. */
+    private static void noteBlocks(ServerLevel level, BlockPos anchor, int... notes) {
+        Cell corner = new Cell(4, 0, -4);
+        Cell side = new Cell(3, 0, -4);
+        Cell other = new Cell(4, 0, -3);
+        for (int note : notes) {
+            level.setBlockAndUpdate(StructureScan.at(anchor, corner), Blocks.CHISELED_DEEPSLATE.defaultBlockState());
+            level.setBlockAndUpdate(StructureScan.at(anchor, corner).above(), Blocks.AMETHYST_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(StructureScan.at(anchor, corner).above(2), Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, note));
+            for (Cell flank : List.of(side, other)) {
+                level.setBlockAndUpdate(StructureScan.at(anchor, flank), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+                level.setBlockAndUpdate(StructureScan.at(anchor, flank).above(), Blocks.DEEPSLATE_BRICK_WALL.defaultBlockState());
+            }
+            corner = corner.turned();
+            side = side.turned();
+            other = other.turned();
+        }
+    }
+
+    /** A triangle that pushes up as strongly as half a wave says, with the wave to the north. */
+    private static ChalkDrawing waveCircle(Sign who) {
+        Spot wave = corner(3, 3.0D, 0.0D, 0);
+        return polygon(ChalkDrawing.EMPTY, 3, 3.0D, 0.0D).circle(wave, wave.at(1.0D, 0.0D), false).drawing().circle(wave, wave.at(2.0D, 0.0D), false).drawing()
+                .mark(new Mark(corner(3, 3.0D, 0.0D, 1), who, 0)).drawing().mark(new Mark(corner(3, 3.0D, 0.0D, 2), Sign.UP, 0)).drawing()
+                .mark(new Mark(wave, Sign.WAVE, 0)).drawing()
+                .mark(new Mark(wave.at(1.0D, 0.0D), Sign.TURN_0, 0)).drawing().mark(new Mark(wave.at(2.0D, 0.0D), Sign.TURN_4, 0)).drawing();
+    }
+
     /** Looks at the altar from above at both window sizes, after an empty hand did something to its Anchor. */
     private static void ritual(Minecraft minecraft, BlockPos anchor, String name, BiConsumer<Minecraft, BlockPos> act) {
         for (int[] size : SIZES) {
@@ -1613,8 +1708,10 @@ public final class VisualCheckHarness {
     }
 
     private static void drop(ServerLevel level, BlockPos anchor, Item item, int count) {
-        level.addFreshEntity(new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D,
-                new ItemStack(item, count), 0.0D, 0.0D, 0.0D));
+        ItemEntity dropped = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D,
+                new ItemStack(item, count), 0.0D, 0.0D, 0.0D);
+        dropped.setNeverPickUp();
+        level.addFreshEntity(dropped);
     }
 
     /** Throws the creatures inside it one sixth of a turn away from north. */
@@ -1966,6 +2063,10 @@ public final class VisualCheckHarness {
     }
 
     private static void server(Minecraft minecraft, Consumer<ServerPlayer> action) {
+        server(minecraft, 6, action);
+    }
+
+    private static void server(Minecraft minecraft, int settle, Consumer<ServerPlayer> action) {
         STEPS.add(() -> {
             if (waited == 1) {
                 serverDone = false;
@@ -1976,7 +2077,7 @@ public final class VisualCheckHarness {
                     serverDone = true;
                 });
             }
-            return serverDone && waited > 6;
+            return serverDone && waited > settle;
         });
     }
 
@@ -2043,7 +2144,11 @@ public final class VisualCheckHarness {
     }
 
     private static void use(Minecraft minecraft, BlockPos pos) {
-        server(minecraft, player -> player.serverLevel().getBlockState(pos).useWithoutItem(
+        use(minecraft, pos, 6);
+    }
+
+    private static void use(Minecraft minecraft, BlockPos pos, int settle) {
+        server(minecraft, settle, player -> player.serverLevel().getBlockState(pos).useWithoutItem(
                 player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false)));
     }
 
