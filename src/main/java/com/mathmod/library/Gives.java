@@ -22,7 +22,7 @@ public enum Gives {
     public static Gives of(Does does, boolean sheet) {
         return sheet ? NOTHING : switch (does) {
             case PUSH, KEEP, CARRY, STOCK, MAKE, CHANGE -> ACTION;
-            case MEASURE, COUNT, JUDGE -> VALUE;
+            case MEASURE, COUNT, JUDGE, LIST -> VALUE;
             case STORE -> STORE;
             case TRAVEL -> WAY;
             case GREAT -> GREAT;

@@ -2,6 +2,7 @@ package com.mathmod.client.screen;
 
 import com.mathmod.drawing.Formula;
 import com.mathmod.drawing.FormulaEdits;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.NetworkWords;
@@ -30,6 +31,9 @@ final class FormulaCode {
             return formula.clauses().stream().map(clause -> PieceLinks.figure(0, text(clause.kind(), clause.pieces().stream()
                     .map(piece -> PieceLinks.piece(piece.question(), whole(scene, piece))).toArray()))).toList();
         }
+        if (!formula.clauses().isEmpty() && formula.clauses().getFirst().kind().equals("network.list")) {
+            return list(formula);
+        }
         Optional<Double> reach = FormulaEdits.reach(scene.drawing());
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < formula.clauses().size(); i++) {
@@ -42,6 +46,30 @@ final class FormulaCode {
             lines.add(PieceLinks.figure(i, line));
         }
         return lines;
+    }
+
+    /** What is done last stands first, as when functions are applied. Each stage has a line, tied to its own figure. */
+    private static List<Component> list(Formula formula) {
+        List<Component> lines = new ArrayList<>();
+        formula.middle().ifPresent(middle -> lines.add(PieceLinks.figure(0, Component.empty().append(PieceLinks.piece(PieceLinks.MIDDLE, answer(middle))).append(" ("))));
+        int last = formula.clauses().size() - 1;
+        for (int i = last; i >= 0; i--) {
+            Formula.Clause clause = formula.clauses().get(i);
+            List<Formula.Piece> pieces = clause.pieces();
+            boolean flipped = pieces.size() == 3 && pieces.get(1).question().equals("gap");
+            Object[] arguments = pieces.stream().filter(piece -> !piece.question().equals("gap")).map(piece -> PieceLinks.piece(piece.question(), told(piece, pieces.getFirst()))).toArray();
+            // Without an open number before the drawn one, the gap is simply what is still to come.
+            lines.add(PieceLinks.figure(i, Component.literal(" ".repeat(last - i + 1)).append(text(clause.kind() + (flipped ? "_flipped" : ""), arguments)).append(i == 0 ? ")".repeat(last + 1) : " (")));
+        }
+        return lines;
+    }
+
+    /** @param function without dots, a coil starts where its function says */
+    private static Component told(Formula.Piece piece, Formula.Piece function) {
+        Mark mark = piece.mark().orElseThrow();
+        return mark.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(mark.dots()))
+                : mark.sign() == Sign.COIL ? Component.literal(Integer.toString(mark.dots() > 0 ? mark.dots()
+                        : Listing.Function.of(function.mark().orElseThrow().sign()).orElseThrow().start())) : answer(mark);
     }
 
     /** The name of the drawing that stands on a corner, without the end of its sentence. Its own pieces are none of this formula. */

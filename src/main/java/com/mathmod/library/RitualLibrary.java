@@ -7,6 +7,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Phrase;
@@ -135,6 +136,9 @@ public final class RitualLibrary {
         if (network.judgement().isPresent()) {
             return judgement(level, pos, network.judgement().get());
         }
+        if (network.list().isPresent()) {
+            return list(level, pos, network.list().get());
+        }
         if (network.found()) {
             return errands(level, pos, false, network.errands(), network.errands().stream()
                     .map(errand -> BlockPlaces.of(level, pos, errand, ItemPlace.around(pos), network.until())).toList());
@@ -212,6 +216,18 @@ public final class RitualLibrary {
         ErrandReport report = NetworkCenters.of(level, pos).map(center -> center.report(pos, 0)).orElse(ErrandReport.of(State.ASLEEP));
         return new LibraryEntry(pos, false, symbol(Sign.NOTE), NetworkWords.briefJudgement(judgement), List.of(NetworkWords.judgement(judgement)),
                 Does.JUDGE, List.of(Target.NETWORK), report.state().mood(), report.line(), List.of());
+    }
+
+    private static LibraryEntry list(ServerLevel level, BlockPos pos, Listing list) {
+        ErrandReport report = NetworkCenters.of(level, pos).map(center -> center.report(pos, 0)).orElse(ErrandReport.of(State.ASLEEP));
+        Target target = switch (list.source().sign()) {
+            case ROLL -> Target.PLAYERS;
+            case CREATURES -> Target.CREATURES;
+            case FOES -> Target.FOES;
+            default -> Target.NETWORK;
+        };
+        return new LibraryEntry(pos, false, new Mark(Spot.CENTER, list.source().sign(), 0, list.source().matter()), NetworkWords.briefList(list), List.of(NetworkWords.list(list)),
+                Does.LIST, List.of(target), report.state().mood(), report.line(), List.of());
     }
 
     /** @param places those of each errand */

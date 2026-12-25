@@ -8,6 +8,9 @@ import com.mathmod.drawing.Errand.Result;
 import com.mathmod.drawing.Errand.Unit;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Judgement.Source;
+import com.mathmod.drawing.Listing;
+import com.mathmod.drawing.Listing.Function;
+import com.mathmod.drawing.Listing.Stage;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.NetworkReading.Trouble;
@@ -37,10 +40,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /** Says in words what a drawing about matter does, or why it cannot be read. */
 public final class NetworkWords {
     private static final String KEY = "errand.mathmod.";
+
+    /** Values of beads in one line of words. */
+    private static final int MOST_SHOWN = 8;
 
     private NetworkWords() {
     }
@@ -74,7 +81,67 @@ public final class NetworkWords {
             }
             thought.results().forEach((result, value) -> lines.add(words("worth", becomes(result), value)));
         });
+        reading.list().ifPresent(list -> {
+            LogicPost.Thought thought = NetworkCenters.of(level, anchor).map(center -> center.values().thought(new PostId(anchor, 0))).orElse(null);
+            ErrandReport report = NetworkCenters.of(level, anchor).map(center -> center.report(anchor, 0)).orElse(ErrandReport.of(State.ASLEEP));
+            boolean known = thought != null && report.state() == State.VALUE && thought.beads().size() == list.stages().size() + 1;
+            lines.add(PieceLinks.figure(0, words("list.of." + (list.ofItems() ? "items" : "living"), PieceLinks.piece("list_of", listed(list)))));
+            if (known) {
+                lines.add(beads(thought.beads().getFirst()));
+            }
+            for (int i = 0; i < list.stages().size(); i++) {
+                lines.add(PieceLinks.figure(i + 1, stage(list.stages().get(i))));
+                if (known && !(list.stages().get(i) instanceof Stage.RollUp)) {
+                    lines.add(beads(thought.beads().get(i + 1)));
+                }
+            }
+            lines.add(PieceLinks.figure(0, words("count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(list.result())))));
+            lines.add(report.line());
+        });
         return lines;
+    }
+
+    /** The values on the line now, the first ones of a long list. */
+    private static Component beads(List<Integer> beads) {
+        if (beads.isEmpty()) {
+            return words("list.empty");
+        }
+        String shown = beads.stream().limit(MOST_SHOWN).map(String::valueOf).collect(Collectors.joining(" ")) + (beads.size() > MOST_SHOWN ? " ..." : "");
+        return beads.size() >= Listing.MOST_BEADS ? words("list.full", Listing.MOST_BEADS, shown) : words("list.beads", beads.size(), shown);
+    }
+
+    private static Component listed(Listing list) {
+        return list.source().dots() == 0 ? matter(list.source()) : words("list.stacks", matter(list.source()), list.source().dots());
+    }
+
+    /** What happens to the beads on one place of the line. */
+    private static MutableComponent stage(Stage stage) {
+        return switch (stage) {
+            case Stage.Sieve sieve -> sieve.keeps().sign() == Sign.AMOUNT ? words("list.sieve.least", PieceLinks.piece("keeps", number(sieve.keeps().dots())))
+                    : words("list.sieve", PieceLinks.piece("keeps", matter(sieve.keeps())));
+            case Stage.Each each -> words("list.each." + id(each.function()) + (each.function() == Function.MISSING && each.gapFirst() ? "_from" : ""),
+                    PieceLinks.piece("held", number(each.held())));
+            case Stage.RollUp up -> words("list.roll_up." + id(up.function()) + (up.function() == Function.MISSING && up.gapFirst() ? "_from" : ""),
+                    PieceLinks.piece("start", number(up.start())));
+            case Stage.First ignored -> words("list.first");
+            case Stage.Rest ignored -> words("list.rest");
+        };
+    }
+
+    private static Component number(int number) {
+        return Component.literal(Integer.toString(number));
+    }
+
+    /** All of a list in one sentence. */
+    public static MutableComponent list(Listing list) {
+        MutableComponent all = words("list.of." + (list.ofItems() ? "items" : "living"), listed(list));
+        list.stages().forEach(stage -> all.append(" ").append(stage(stage)));
+        return all.append(" ").append(words("count.becomes", becomes(list.result())));
+    }
+
+    public static MutableComponent briefList(Listing list) {
+        Component group = groupName(list.source());
+        return words("brief.list", group == null ? matter(list.source()) : words("brief.group", group), becomes(list.result()));
     }
 
     /** What one circle of a judgement asks, and its value. */
@@ -303,7 +370,8 @@ public final class NetworkWords {
 
     public static ProgramExecutionResult failure(Trouble trouble) {
         Object[] arguments = switch (trouble.problem()) {
-            case NO_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE -> new Object[0];
+            case NO_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED -> new Object[0];
+            case TOO_MANY_STAGES -> new Object[]{Listing.MOST_STAGES};
             case TOO_MANY_ERRANDS -> new Object[]{NetworkReading.MAX_ERRANDS};
             case WRONG_SIGN -> trouble.question() == null ? new Object[]{AnchorFigure.place(trouble.spot()), words("asks.other")}
                     : new Object[]{AnchorFigure.place(trouble.spot()), words("asks." + id(trouble.question()))};

@@ -19,8 +19,10 @@ import com.mathmod.errand.Carrier;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.PostId;
 import com.mathmod.errand.Pourer;
 import com.mathmod.errand.Vessel;
+import com.mathmod.guide.Lessons;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
@@ -57,6 +59,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -671,6 +676,87 @@ public final class NetworkGameTests {
 
     private static List<BlockPos> leads(List<RitualLink> links, Role role) {
         return links.stream().filter(link -> link.role() == role).flatMap(link -> link.to().stream()).toList();
+    }
+
+    /** The list of the lesson: what ran out is still on it, and the greatest lack becomes redstone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListKnowsWhatIsMissingMost(GameTestHelper helper) {
+        far(helper, 35, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos barrel = center.below();
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            put(level, barrel, Items.RAW_IRON, 64);
+            put(level, barrel, Items.RAW_COPPER, 40);
+            RuneAnchorBlockEntity list = floor(level, center.offset(3, -5, 0), Lessons.of("list").steps().getLast().after());
+            helper.assertTrue(list.network().list().isPresent(), "it must read: " + list.network());
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            List<List<Integer>> beads = anchor.center().values().thought(new PostId(list.getBlockPos(), 0)).beads();
+            helper.assertTrue(beads.equals(List.of(List.of(8, 5, 0), List.of(0, 3, 8), List.of(8))), "iron, copper, and no gold: " + beads);
+            helper.assertTrue(anchor.center().report(list.getBlockPos(), 0).state() == State.VALUE && list.signalPower() == 15, "gold is missing whole: " + list.signalPower());
+            put(level, barrel, Items.RAW_GOLD, 48);
+            beats(level, anchor, 1);
+            helper.assertTrue(list.signalPower() == 6, "now copper is missing most, 3 of 8: " + list.signalPower());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            LibraryEntry entry = entry(RitualLibrary.of(player), list.getBlockPos());
+            helper.assertTrue(entry.does() == Does.LIST && entry.gives() == Gives.VALUE, "the library knows it, and it fits on a corner that asks for a value: " + entry);
+            helper.assertTrue(leads(RitualLinks.of(player, anchor), Role.PHRASE).contains(list.getBlockPos()), "the Center leads to it");
+            helper.assertTrue(RitualLinks.of(player, list).stream().anyMatch(link -> link.role() == Role.NETWORK), "and it leads to the Center");
+            helper.assertTrue(RitualGauges.of(level, list, true).size() == 4, "the list, two stages and the value: " + RitualGauges.of(level, list, true));
+            anchor.center().turn(list.getBlockPos(), 0);
+            beats(level, anchor, 1);
+            helper.assertTrue(anchor.center().report(list.getBlockPos(), 0).state() == State.OFF && anchor.center().values().thought(new PostId(list.getBlockPos(), 0)) == null, "a board can turn it off");
+        });
+    }
+
+    /** Only those who signed are on the list of a Roll, and only creatures are among the creatures. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListKnowsWhoIsHurt(GameTestHelper helper) {
+        far(helper, 36, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            RuneAnchorBlockEntity roll = floor(level, center.offset(-3, -5, 0), Lessons.of("roll").steps().getLast().after());
+            RuneAnchorBlockEntity people = floor(level, center.offset(3, -5, 0), listed(Sign.ROLL));
+            RuneAnchorBlockEntity creatures = floor(level, center.offset(0, -5, 3), listed(Sign.CREATURES));
+            ServerPlayer signed = RitualGameTests.player(helper, center.offset(2, 0, 2));
+            ServerPlayer other = RitualGameTests.player(helper, center.offset(2, 0, 3));
+            Pig pig = EntityType.PIG.create(level);
+            pig.setNoAi(true);
+            pig.setNoGravity(true);
+            pig.moveTo(center.offset(-2, 1, 2).getCenter());
+            level.addFreshEntity(pig);
+            try {
+                other.setHealth(2.0F);
+                anchor.execute(level);
+                beats(level, anchor, 1);
+                helper.assertTrue(people.signalPower() == 15, "nobody signed, so nobody is hurt: " + people.signalPower());
+                roll.execute(level, signed);
+                signed.setHealth(10.0F);
+                beats(level, anchor, 1);
+                helper.assertTrue(people.signalPower() == 8, "half of the health is 4 of 8, and the other one did not sign: " + people.signalPower());
+                helper.assertTrue(creatures.signalPower() == 15, "the pig is well, and players are no creatures: " + creatures.signalPower());
+                pig.setHealth(pig.getMaxHealth() / 4.0F);
+                beats(level, anchor, 1);
+                helper.assertTrue(creatures.signalPower() == 4, "a quarter is 2 of 8: " + creatures.signalPower());
+                signed.moveTo(center.getX() + 90.5D, center.getY(), center.getZ() + 0.5D);
+                beats(level, anchor, 1);
+                helper.assertTrue(people.signalPower() == 15, "far from the network nobody counts them: " + people.signalPower());
+            } finally {
+                pig.discard();
+                level.removePlayerImmediately(signed, Entity.RemovalReason.DISCARDED);
+                level.removePlayerImmediately(other, Entity.RemovalReason.DISCARDED);
+            }
+        });
+    }
+
+    /** The least health of a list, as redstone. */
+    private static ChalkDrawing listed(Sign who) {
+        Spot start = new Spot(0.0D, -4.0D);
+        Spot middle = new Spot(1.0D, -2.0D);
+        ChalkDrawing drawing = circle(ChalkDrawing.EMPTY.line(start, Spot.CENTER, false).drawing(), middle, 1.0D);
+        return put(put(put(put(put(drawing, start, sign(who)), Spot.CENTER, sign(Sign.SIGNAL)), middle, sign(Sign.LEAST)),
+                new Spot(1.0D, -3.0D), sign(Sign.COIL)), new Spot(2.0D, -2.0D), sign(Sign.GAP));
     }
 
     /** A name needs no wire. It says how much an errand carries, and with 0 the errand waits. */

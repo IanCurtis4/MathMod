@@ -43,6 +43,26 @@
       "type": "patchouli:text",
       "title": "A farm that stops",
       "text": "Around an Anchor in the area:$(li)A circle away from the middle, with Wheat and 8 dots in its center.$(li)Another around the Anchor.$(li)The Signal on the Anchor, outside of the first.$(br2)While the network has less than 8 stacks of wheat, the Anchor gives redstone. Connect the farm to it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lists",
+      "text": "A line of chalk goes from what is listed to the Anchor. Each thing becomes a $(thing)bead$() worth 0 to 8.$(li)$(thing)A group$(): one bead for each item, even one that ran out.$(li)$(thing)Anything$(): what the network has. Dots are the stacks worth 8.$(li)$(thing)Roll, Creatures, Hostile$(): the health of each.$(br2)The Anchor takes only one value. What stands on the line is done in order."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Each and rolling up",
+      "text": "A circle that only touches the line rolls along it. In its middle, what it does: $(thing)the greatest, the least, both together, what is missing$().$(br2)On its line, two symbols, read clockwise from where it touches. The bead goes into the $(thing)Gap$().$(li)With dots on the other, it changes $(l)each$().$(li)With the $(thing)Coil$(), it $(l)rolls up$() all into one value."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sieve and cuts",
+      "text": "$(li)$(thing)Sieve$(): a circle centered on the line. Only the item in its middle passes, or what is worth its dots or more.$(li)$(thing)First$(): a stroke that cuts the line at a right angle. Only the first bead passes.$(li)$(thing)Rest of the list$(): a stroke that stops at the line. The first bead falls off.$(br2)Items come from the most to the fewest, and beings from the nearest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is missing most",
+      "text": "In the guide, the lesson of the list does this:$(li)It lists the raw materials.$(li)Each becomes what is missing to reach 8.$(li)It rolls up and keeps the greatest.$(br2)The light is stronger the more one of them is missing. Put a Seal in place of the Signal, and a phrase of the network can use that value."
     }
   ]
 }

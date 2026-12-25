@@ -43,6 +43,26 @@
       "type": "patchouli:text",
       "title": "Uma fazenda que para",
       "text": "Em uma Âncora da área:$(li)Um círculo fora do meio, com Trigo e 8 pontos no centro.$(li)Outro em volta da Âncora.$(li)O Sinal na Âncora, fora do primeiro.$(br2)Enquanto faltar trigo para 8 pilhas, a Âncora dá redstone. Ligue nela a fazenda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Listas",
+      "text": "Uma linha de giz vai do que se lista até a Âncora. Cada coisa vira uma $(thing)conta$(), com valor de 0 a 8.$(li)$(thing)Um grupo$(): uma conta por item, até do que acabou.$(li)$(thing)Tudo$(): o que a rede tem. Os pontos são as pilhas que valem 8.$(li)$(thing)Rol, Criaturas, Hostis$(): a vida de cada um.$(br2)A Âncora só aceita um valor. O que fica na linha é feito em ordem."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cada um e enrolar",
+      "text": "Um círculo que só encosta na linha rola por ela. No meio, o que faz: $(thing)o maior, o menor, os dois juntos, o que falta$().$(br2)No traço dele, dois símbolos, lidos como o relógio a partir da linha. A conta entra no $(thing)Vão$().$(li)Com pontos no outro, muda $(l)cada um$().$(li)Com a $(thing)Espiral$(), $(l)enrola$() todas em um só valor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Peneira e cortes",
+      "text": "$(li)$(thing)Peneira$(): um círculo com o centro na linha. Só passa o item do meio, ou quem vale os pontos do meio ou mais.$(li)$(thing)Primeiro$(): um traço que corta a linha em ângulo reto. Só passa a primeira conta.$(li)$(thing)Resto da lista$(): um traço que para na linha. A primeira conta cai.$(br2)Os itens vêm do que há mais ao que há menos, e os seres, do mais perto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que mais falta",
+      "text": "No guia, a lição da lista faz isto:$(li)Lista os minérios brutos.$(li)Cada um vira o que falta para 8.$(li)Enrola e fica com o maior.$(br2)A luz fica mais forte quanto mais falta algum deles. Troque o Sinal por um Sinete, e uma frase da rede pode usar esse valor."
     }
   ]
 }

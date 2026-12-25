@@ -61,6 +61,8 @@ public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
         THERE,
         /** From 0 to 8. */
         VALUE,
+        /** Beads on the line of a list. */
+        BEADS,
         /** Hours of the sun that were measured. */
         HOURS,
         /** Other corners that it reaches. */

@@ -9,6 +9,7 @@ import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.errand.Beads;
 import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.BlockWork;
 import com.mathmod.errand.ErrandPost;
@@ -366,6 +367,9 @@ public final class NetworkCenter {
                 || !(level.getBlockState(place.pos()).getBlock() instanceof WitnessPressBlock) && !(level.getBlockState(place.pos()).getBlock() instanceof RuneAnchorBlock)).toList());
         List<ErrandPost> found = new ArrayList<>();
         List<LogicPost> logic = new ArrayList<>();
+        // The lists share it, and it is filled while they are found.
+        List<BlockPos> rolls = new ArrayList<>();
+        Beads.Area area = new Beads.Area(anchor, reach, rolls);
         int blocks = Mth.ceil(reach);
         for (int x = SectionPos.blockToSectionCoord(anchor.getX() - blocks); x <= SectionPos.blockToSectionCoord(anchor.getX() + blocks); x++) {
             for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - blocks); z <= SectionPos.blockToSectionCoord(anchor.getZ() + blocks); z++) {
@@ -382,7 +386,7 @@ public final class NetworkCenter {
                         if (sheet.errand().get().stores()) {
                             places.add(sheet.place());
                         } else if (sheet.errand().get().kind() == Errand.Kind.COUNT) {
-                            logic.add(new LogicPost(new PostId(pos, 0), sheet.errand().get(), null, sheet.places(), true));
+                            logic.add(LogicPost.of(new PostId(pos, 0), sheet.errand().get(), sheet.places(), true));
                         } else {
                             found.add(new ErrandPost(pos, 0, sheet.errand().get(), sheet.places(), SHEET_WEIGHT));
                         }
@@ -391,13 +395,17 @@ public final class NetworkCenter {
                         for (int i = 0; i < errands.size(); i++) {
                             List<ItemPlace> here = BlockPlaces.of(level, pos, errands.get(i), ItemPlace.around(pos), other.network().until());
                             if (errands.get(i).kind() == Errand.Kind.COUNT) {
-                                logic.add(new LogicPost(new PostId(pos, i), errands.get(i), null, here, false));
+                                logic.add(LogicPost.of(new PostId(pos, i), errands.get(i), here, false));
                             } else {
                                 found.add(new ErrandPost(pos, i, errands.get(i), here, 1));
                             }
                         }
                         other.network().judgement().ifPresent(judgement ->
-                                logic.add(new LogicPost(new PostId(pos, 0), null, judgement, ItemPlace.around(pos), false)));
+                                logic.add(LogicPost.of(new PostId(pos, 0), judgement, ItemPlace.around(pos))));
+                        other.network().list().ifPresent(list -> logic.add(LogicPost.of(new PostId(pos, 0), list, area)));
+                        if (other.isRoll()) {
+                            rolls.add(pos);
+                        }
                     }
                 }
             }

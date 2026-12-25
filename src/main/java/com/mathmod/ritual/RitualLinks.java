@@ -219,7 +219,7 @@ public final class RitualLinks {
         return Stream.concat(
                 center.posts().stream().filter(post -> seals(post.errand()).anyMatch(seal::equals)).map(post -> post.pos()),
                 center.values().posts().stream().filter(post -> post.count() != null ? seals(post.count()).anyMatch(seal::equals)
-                        : post.judgement().conditions().stream().anyMatch(condition -> condition.source().equals(new Source.Named(seal)))).map(LogicPost::pos));
+                        : post.judgement() != null && post.judgement().conditions().stream().anyMatch(condition -> condition.source().equals(new Source.Named(seal)))).map(LogicPost::pos));
     }
 
     // ---- one link

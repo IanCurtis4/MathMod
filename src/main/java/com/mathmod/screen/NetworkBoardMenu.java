@@ -177,6 +177,10 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
     /** A judgement speaks of many things, so its line has the symbol of what it becomes. */
     private static NetworkBoardPayload.Line line(NetworkCenter center, LogicPost post) {
         Judgement judgement = post.judgement();
+        if (post.list() != null) {
+            return new NetworkBoardPayload.Line(post.pos(), post.id().index(), post.sheet(), post.list().source(), NetworkWords.briefList(post.list()), NetworkWords.list(post.list()),
+                    center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0, NetworkBoardPayload.Line.NO_ORDERS);
+        }
         return new NetworkBoardPayload.Line(post.pos(), post.id().index(), post.sheet(),
                 judgement == null ? post.count().what() : new Mark(Spot.CENTER, post.results().getFirst() instanceof Errand.Result.Signal ? Sign.SIGNAL : Sign.NOTE, 0),
                 judgement == null ? NetworkWords.brief(post.count()) : NetworkWords.briefJudgement(judgement),

@@ -55,6 +55,15 @@ public enum Sign {
     /** A value that goes on along the chalk line. */
     NOTE(Group.BECOMES, "formula/note", 11, 9),
 
+    /** The question of a function that nobody answered yet. */
+    GAP(Group.FUNCTION, "formula/gap", 11, 11),
+    /** What was rolled up so far. Its dots are where that starts. */
+    COIL(Group.FUNCTION, "formula/coil", 11, 11),
+    GREATEST(Group.FUNCTION, "formula/greatest", 11, 11),
+    LEAST(Group.FUNCTION, "formula/least", 11, 11),
+    SUM(Group.FUNCTION, "formula/sum", 11, 11),
+    MISSING(Group.FUNCTION, "formula/missing", 11, 11),
+
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),
     RESISTANCE(Group.STATE, "runes/resistance_entities_plan", 16, 16),
@@ -70,7 +79,7 @@ public enum Sign {
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SITE, TURN, MEASURE, BECOMES, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SITE, TURN, MEASURE, BECOMES, FUNCTION, STATE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
@@ -113,7 +122,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH || group == Group.MATTER || this == GAZE || this == FULL;
+        return group == Group.HOW_MUCH || group == Group.MATTER || this == GAZE || this == FULL || this == COIL;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
@@ -128,7 +137,7 @@ public enum Sign {
 
     /** Only the drawings of a network use these. {@link NetworkReading} reads them, and {@link CircleReading} does not. */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SITE || this == FULL || this == WORKING || this == NOTE;
+        return group == Group.MATTER || group == Group.SITE || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
     }
 
     /** States that only work on others. */

@@ -103,3 +103,55 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 ### Classes
 
 `drawing.RollDrawing` e `great.Roll` (sem Minecraft), `great.RollWords`, `great.WardView` (o que os clientes sabem). `ritual`: `GreatWard` (o que ela faz e guarda), `WardPlan` (o que os cantos dizem), `KeptStates` (dar um estado de novo, também usado pelo Altar). `network.RollErasePayload`. `client`: `WardShells` e `ShellDrawing`, que o ensaio também usa. Testes: `RollTest`, `RollDrawingTest`, `GreatShellTest`, `GreatWardGameTests`.
+
+## Quarta parte: listas e funções
+
+### Regras
+
+- **Uma lista é uma linha de giz** que vai do símbolo do que se lista até a Âncora. Cada coisa vira uma **conta**, com valor de 0 a 8. O símbolo na Âncora diz o que o valor final vira: Sinal, Recado ou Sinete, como em uma contagem ou um Juízo.
+- **Onde vale:** em uma Âncora na área de um Centro aceso, uma vez por segundo, de graça. Em Folhas, não.
+- **A ordem na linha é a ordem das contas:** o que está mais perto do começo é feito antes.
+
+| Na linha | Nome | O que faz |
+| --- | --- | --- |
+| Círculo com o centro na linha | Peneira | passa o item do meio, ou quem vale os pontos do meio ou mais |
+| Círculo que só encosta, com um Vão e pontos | Cada um | a conta entra no Vão, e o resultado fica no lugar dela |
+| O mesmo, com a Espiral no lugar dos pontos | Enrolar | a Espiral guarda o que se enrolou até ali, e todas viram um valor |
+| Traço que corta a linha em ângulo reto | Primeiro | só a primeira conta passa |
+| Traço que para na linha, em ângulo reto | Resto da lista | a primeira conta cai, e as outras seguem |
+
+- **As funções:** o maior, o menor, os dois juntos (até 8) e o que falta (o primeiro menos o segundo, nunca abaixo de 0). As duas perguntas se leem no sentido do relógio, a partir do ponto em que o círculo encosta na linha. Por isso o lugar do Vão muda o que falta em o que sobra.
+- **De onde a Espiral começa:** os pontos dela. Sem pontos: 0 para o maior e os dois juntos, 8 para o menor e o que falta.
+- **O que se lista:**
+  - um grupo de itens: uma conta para cada item do grupo, também para o que acabou. Um item só: uma conta. Tudo: uma conta para cada item que a rede tem. Do que há mais ao que há menos. Uma pilha vale 8, ou tantas pilhas quantos os pontos do símbolo;
+  - Rol, Criaturas ou Hostis: quem está na área da rede, a partir do mais perto do desenho. O valor é a vida. Do Rol, só entra quem assinou um Rol dessa área. Criaturas não inclui jogadores.
+- **A Âncora só aceita um valor.** Depois de enrolar ou de ficar com o primeiro, só cabe Cada um. O primeiro de uma lista vazia é 0.
+- **Sempre termina:** até 64 contas e 8 coisas na linha, ou 512 passos. Nada na linha volta atrás. Memória continua a ser do fio (`E9_NETWORK.md`), com um segundo por volta.
+
+### Na tela
+
+- O texto tem uma linha para cada coisa no traço e, embaixo, os valores das contas naquele ponto, até oito.
+- *Como função*: o que é feito por último vem primeiro, como em `Sinal (enrolar (O maior) 0 (cada (O que falta 8) (qualquer um de “minérios brutos”)))`.
+- As funções têm um painel próprio na paleta. A biblioteca diz "Percorre uma lista" e que ela dá um valor. O Quadro lista e desliga listas como contagens.
+- Lição no guia 3D: *Lista: o que mais falta*. No manual, quatro páginas em *A lógica da rede*.
+
+### Escolhas desta parte
+
+- A lista é da rede, e não um verbo da figura grande: ela dá um valor, e um valor já serve em fios, Sinetes, frases e no nível da Proteção.
+- A composição é a ordem na linha. Círculos encostados um no outro não foram feitos.
+- Ficaram de fora: guardar uma função em uma Folha ou em um canto, a peneira ao contrário e as camadas das brocas como lista (E11.6 e E11.7).
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** na lição do guia e no manual. Uma pronta no mundo é da E11½.
+2. **Que tradição, e para quê:** proposta: os contadores de armazém, para saber o que falta antes do inverno. A decidir com as ruínas.
+3. **Quando quebra:** a Âncora diz o que falta e em que ponto da linha. Uma ruína poderia trazer a linha sem a Espiral.
+4. **O lugar:** a lista vê o que há na área: itens guardados, criaturas e pessoas. A chuva lava o giz sem teto, como o de outros desenhos.
+5. **O que a acorda:** a batida da rede, a cada segundo. Sem Centro aceso, ela dorme.
+6. **Quem paga sem ninguém perto:** ninguém. Contar é grátis, e o Centro já tem o preço dele.
+7. **O que diz para fora:** redstone, Recado, Sinete, a tela, o Quadro e a biblioteca.
+8. **O que a limita:** 64 contas, 8 coisas na linha, a área da rede e um valor de 0 a 8. Pessoas só entram depois de assinar.
+
+### Classes
+
+`drawing`: `Listing` (o que a lista faz) e `ListingReader` (a leitura do giz), sem Minecraft. `errand`: `Beads` (o que há na lista, no mundo) e `LogicPost`. Uma função nova é um valor de `Listing.Function`, um símbolo e os seus textos `errand.mathmod.list.*`. Testes: `ListingTest`, `NetworkGameTests.aListKnowsWhatIsMissingMost` e `aListKnowsWhoIsHurt`, e o grupo `lists` da verificação visual.

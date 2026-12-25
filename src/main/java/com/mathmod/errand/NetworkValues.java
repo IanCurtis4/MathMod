@@ -122,7 +122,7 @@ public final class NetworkValues {
     private void tap(ServerLevel level, LogicPost post) {
         List<Result> onAnchor = new ArrayList<>();
         if (post.judgement() == null) {
-            onAnchor.add(post.count().result());
+            onAnchor.addAll(post.results());
         } else {
             for (Judgement.Outcome outcome : post.judgement().outcomes()) {
                 if (outcome.result() instanceof Result.Signal || outcome.result() instanceof Result.Note && outcome.spot().same(Spot.CENTER)) {

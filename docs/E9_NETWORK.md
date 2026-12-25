@@ -130,7 +130,7 @@ Um bloco de parede com uma tela (`network_board`). Serve para ver a rede e usar 
 
 ## Quarta parte: a Lógica
 
-O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um valor de 0 a 8. É grátis, e só vale na área de um Centro aceso. São até 64 por Centro, além das 64 frases.
+O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um valor de 0 a 8. É grátis, e só vale na área de um Centro aceso. A lista faz o mesmo e está na quarta parte de `E11_GREAT_RITUALS.md`. São até 64 por Centro, além das 64 frases.
 
 ### A batida
 

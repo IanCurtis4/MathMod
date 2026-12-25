@@ -15,14 +15,14 @@ import java.util.stream.Stream;
 
 /**
  * What a drawing says to a network of items. It is read like any {@linkplain CircleReading circle}, from the outside in and
- * clockwise from the corner with two rings, and it is either up to three errands or one judgement. Figures without symbols
+ * clockwise from the corner with two rings, and it is either up to three errands, one judgement or one list. Figures without symbols
  * say nothing here, because matter has no direction to turn.
  *
  * @param until the radius of the outer circle, or 0 without circles
  * @param sight the dots of the line that joins this center to others, or 0 without that line
  * @param trouble why it says nothing, or {@code null}
  */
-public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, double until, int sight, Trouble trouble) {
+public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, Optional<Listing> list, double until, int sight, Trouble trouble) {
     public static final int MAX_ERRANDS = 3;
     /** Nearest a symbol of a judgement can be to the line of a circle, in blocks. Closer, nobody could tell its side. */
     public static final double EDGE = 0.25D;
@@ -51,7 +51,24 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         /** On the line of a circle a symbol is neither inside nor outside. */
         ON_THE_EDGE,
         /** Outside of every condition, only the circle around the Anchor says where the drawing ends. */
-        NO_OUTSIDE
+        NO_OUTSIDE,
+        /** A symbol that only works beside the line of a list, and there is none. */
+        NO_LIST,
+        /** Chalk that neither crosses the line of a list nor touches it. */
+        OFF_THE_LINE,
+        /** A sieve without what it lets through. */
+        NO_SIEVE,
+        /** A circle that rolls along a list and does not say what it does. */
+        NO_FUNCTION,
+        /** A function needs one answer and one gap, which each bead fills. */
+        NO_GAP,
+        /** The line brings many beads to the Anchor, which takes one value. */
+        NOT_ROLLED,
+        /** There is no list left here, only one value. */
+        ONE_VALUE,
+        /** Nobody could tell which one the beads meet first. */
+        TWO_AT_ONCE,
+        TOO_MANY_STAGES
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -68,26 +85,33 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public boolean found() {
-        return trouble == null && (!errands.isEmpty() || judgement.isPresent());
+        return trouble == null && (!errands.isEmpty() || judgement.isPresent() || list.isPresent());
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
         List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
         double until = circles.isEmpty() ? 0.0D : circles.getFirst().radius();
+        if (ListingReader.drawn(drawing)) {
+            try {
+                return new NetworkReading(List.of(), Optional.empty(), Optional.of(new ListingReader(drawing).read()), until, 0, null);
+            } catch (Unreadable unreadable) {
+                return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, unreadable.trouble);
+            }
+        }
         boolean judges = Judgement.drawn(drawing) && drawing.marks().stream()
                 .anyMatch(mark -> mark.sign().ofNetwork() || mark.sign() == Sign.SIGNAL || Seal.of(drawing, mark).isPresent());
         if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork())) {
-            return new NetworkReading(List.of(), Optional.empty(), until, 0, null);
+            return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, null);
         }
         try {
             Reader reader = new Reader(drawing);
             if (judges) {
-                return new NetworkReading(List.of(), Optional.of(reader.judgement(circles)), until, 0, null);
+                return new NetworkReading(List.of(), Optional.of(reader.judgement(circles)), Optional.empty(), until, 0, null);
             }
             List<Errand> errands = reader.errands(circles.size());
-            return new NetworkReading(errands, Optional.empty(), until, reader.sight, null);
+            return new NetworkReading(errands, Optional.empty(), Optional.empty(), until, reader.sight, null);
         } catch (Unreadable unreadable) {
-            return new NetworkReading(List.of(), Optional.empty(), until, 0, unreadable.trouble);
+            return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, unreadable.trouble);
         }
     }
 
@@ -96,6 +120,11 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NetworkReading reading = of(drawing);
         if (!reading.found()) {
             return List.of();
+        }
+        if (reading.list().isPresent()) {
+            ListingReader reader = new ListingReader(drawing);
+            reader.read();
+            return reader.clauses();
         }
         if (reading.judgement().isPresent()) {
             return List.of(clause(drawing, reading.judgement().get()));
@@ -114,6 +143,23 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
 
     private static Formula.Piece piece(ChalkDrawing drawing, String question, Spot spot) {
         return new Formula.Piece(question, spot, drawing.markAt(spot, Spot.SAME), Optional.empty());
+    }
+
+    /** What a value becomes by a symbol, or empty for a symbol that is no result. */
+    static Optional<Result> result(ChalkDrawing drawing, Mark mark) {
+        Optional<Seal> seal = Seal.of(drawing, mark);
+        if (seal.isPresent()) {
+            checkItem(mark);
+            return Optional.of(new Result.Named(seal.get()));
+        }
+        return mark.sign() == Sign.SIGNAL ? Optional.of(new Result.Signal())
+                : mark.sign() == Sign.NOTE ? Optional.of(new Result.Note()) : Optional.empty();
+    }
+
+    static void checkItem(Mark mark) {
+        if ((mark.sign() == Sign.MATTER || mark.sign() == Sign.BLOCK) && mark.matter().isBlank()) {
+            throw new Unreadable(Problem.NO_ITEM, mark.spot(), null);
+        }
     }
 
     private static final class Reader {
@@ -369,12 +415,6 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             };
         }
 
-        private static void checkItem(Mark mark) {
-            if ((mark.sign() == Sign.MATTER || mark.sign() == Sign.BLOCK) && mark.matter().isBlank()) {
-                throw new Unreadable(Problem.NO_ITEM, mark.spot(), null);
-            }
-        }
-
         private static void check(Errand errand, List<Spot> corners) {
             // Dots on a corner that says what have nothing to count.
             errand.answers().forEach(answer -> {
@@ -449,19 +489,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
 
         private Result result() {
             Mark middle = symbol(Spot.CENTER).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
-            Result result = result(middle).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
+            Result result = NetworkReading.result(drawing, middle).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
             unread.remove(middle);
             return result;
-        }
-
-        private Optional<Result> result(Mark mark) {
-            Optional<Seal> seal = Seal.of(drawing, mark);
-            if (seal.isPresent()) {
-                checkItem(mark);
-                return Optional.of(new Result.Named(seal.get()));
-            }
-            return mark.sign() == Sign.SIGNAL ? Optional.of(new Result.Signal())
-                    : mark.sign() == Sign.NOTE ? Optional.of(new Result.Note()) : Optional.empty();
         }
 
         // ---- judgement
@@ -477,7 +507,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             }
             List<Judgement.Outcome> outcomes = new ArrayList<>();
             for (Mark mark : List.copyOf(unread)) {
-                Result result = result(mark).orElseThrow(() -> new Unreadable(Problem.LOOSE_SIGN, mark.spot(), null));
+                Result result = NetworkReading.result(drawing, mark).orElseThrow(() -> new Unreadable(Problem.LOOSE_SIGN, mark.spot(), null));
                 outcomes.add(new Judgement.Outcome(result, mark.spot(), inside(conditions, around, mark.spot())));
             }
             if (outcomes.isEmpty()) {
@@ -515,10 +545,10 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
     }
 
-    private static final class Unreadable extends RuntimeException {
+    static final class Unreadable extends RuntimeException {
         private final transient Trouble trouble;
 
-        private Unreadable(Problem problem, Spot spot, Question question) {
+        Unreadable(Problem problem, Spot spot, Question question) {
             super(null, null, false, false);
             trouble = new Trouble(problem, spot, question);
         }

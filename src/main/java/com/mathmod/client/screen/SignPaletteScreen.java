@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.MatterIcons;
 import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -63,13 +64,22 @@ public final class SignPaletteScreen extends Screen {
     /** Where each group goes, as column and row. The states fill a whole row. */
     private enum Place {
         WHO(LEFT, 0), HOW_MUCH(RIGHT, 0), WHERE(LEFT, 1), TURN(RIGHT, 1), MEASURE(LEFT, 2), BECOMES(RIGHT, 2),
+        /** Three beside how much, and the others under them. */
+        FUNCTION(RIGHT + 104, 0, 3),
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
         SITE(RIGHT + 62, 2), MATTER(LEFT, 3), STATE(LEFT, 4);
 
         private final int x;
         private final int y;
+        /** Tiles in one row. */
+        private final int across;
 
         Place(int x, int row) {
+            this(x, row, Integer.MAX_VALUE);
+        }
+
+        Place(int x, int row, int across) {
+            this.across = across;
             this.x = x;
             this.y = TOP + row * ROW;
         }
@@ -121,7 +131,7 @@ public final class SignPaletteScreen extends Screen {
                     .filter(sign -> sign.group() == place.group() && sign != Sign.MATTER && sign != Sign.BLOCK).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
-                Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,
+                Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,
                         Component.translatable(sign.translationKey()), () -> choose(new Mark(spot, sign, 0)),
                         () -> waiting != null && isSame(waiting, new Mark(spot, sign, 0)) || waiting == null && drawn().filter(mark -> isSame(mark, new Mark(spot, sign, 0))).isPresent());
                 tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n")
@@ -197,13 +207,13 @@ public final class SignPaletteScreen extends Screen {
         return mark.sign() == other.sign() && mark.matter().equals(other.matter());
     }
 
-    /** Dots around a matter only count in the middle of a circle of a judgement, where they are stacks. */
+    /** Dots around a matter only count in the middle of a circle of a judgement and at the start of a list, where they are stacks. */
     private boolean asksForDots(Mark mark) {
         return mark.sign().measured() && (mark.sign().group() != Sign.Group.MATTER || judges());
     }
 
     private boolean judges() {
-        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Judgement.drawn(entity.drawing());
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && (Judgement.drawn(entity.drawing()) || Listing.startsAt(entity.drawing(), spot));
     }
 
     private ItemStack chalk() {
@@ -266,6 +276,8 @@ public final class SignPaletteScreen extends Screen {
         MathGuiTheme.fillChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.INK);
         MathGuiTheme.outlineChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.GOLD);
         graphics.drawString(font, title, left + LEFT, top + 11, MathGuiTheme.IVORY, false);
+        // One panel for the functions, whose second row would seem to go on from the turns.
+        MathGuiTheme.fillChamfered(graphics, left + Place.FUNCTION.x - 3, top + Place.FUNCTION.y - 3, Place.FUNCTION.across * TILE + 4, 2 * ROW, MathGuiTheme.SURFACE_RAISED);
         for (Place place : Place.values()) {
             graphics.drawString(font, Component.translatable(place.group().translationKey()), left + place.x, top + place.y, MathGuiTheme.TEAL, false);
         }

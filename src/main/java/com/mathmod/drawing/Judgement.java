@@ -102,6 +102,11 @@ public record Judgement(List<Condition> conditions, List<Outcome> outcomes) {
         return lines.stream().allMatch(line -> stars.stream().anyMatch(star -> isSide(line, star)));
     }
 
+    /** True for a line of the star that makes a name of the symbol on the Anchor. */
+    static boolean ofStar(ChalkDrawing drawing, Stroke.Line line) {
+        return DrawnFigures.figures(drawing, Spot.CENTER).stream().anyMatch(figure -> figure.step() > 1 && isSide(line, figure));
+    }
+
     private static boolean isSide(Stroke.Line line, DrawnFigures.Figure star) {
         for (int i = 0; i < star.corners(); i++) {
             Stroke.Line side = new Stroke.Line(star.corner(i), star.corner(i + star.step()), false);

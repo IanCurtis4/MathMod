@@ -310,6 +310,9 @@ public final class VisualCheckHarness {
         if (wanted("ward")) {
             ward(minecraft);
         }
+        if (wanted("lists")) {
+            lists(minecraft);
+        }
         if (wanted("guide")) {
             guide(minecraft);
         }
@@ -687,7 +690,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
@@ -2378,6 +2381,97 @@ public final class VisualCheckHarness {
             shot("guide-topics-" + lesson.id());
             close(minecraft);
         }
+    }
+
+    /** A lit network with two lists: the one of the lesson, and one with a sieve and both cuts, which then has nothing to roll it up. */
+    private static void lists(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos taught = STAGE.offset(-11, 0, 10);
+        BlockPos cut = STAGE.offset(11, 0, 10);
+        Spot start = new Spot(0.0D, -7.0D);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            correspondence(level, anchor);
+            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            fill(level, anchor.below(), Items.RAW_IRON, 64, Items.RAW_COPPER, 40);
+            drawn(level, taught, Lessons.of("list").steps().getLast().after());
+            ChalkDrawing drawing = ChalkDrawing.EMPTY.line(start, Spot.CENTER, false).drawing()
+                    .circle(new Spot(0.0D, -5.0D), new Spot(0.0D, -4.0D), false).drawing()
+                    .line(new Spot(0.0D, -3.0D), new Spot(1.5D, -3.0D), false).drawing()
+                    .line(new Spot(-1.5D, -2.0D), new Spot(1.5D, -2.0D), false).drawing();
+            for (Mark mark : List.of(new Mark(start, Sign.ANYTHING, 2), new Mark(new Spot(0.0D, -5.0D), Sign.MATTER, 0, "#c:raw_materials"), new Mark(Spot.CENTER, Sign.SIGNAL, 0))) {
+                drawing = drawing.mark(mark).drawing();
+            }
+            drawn(level, cut, drawing);
+            witnesses(level, anchor, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
+        });
+        run(100, () -> { });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(taught.getX() + 0.5D, 206.0D, taught.getZ() - 12.5D), 0.0F, 42.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("lists-floor-" + size[0]);
+            wardScene(minecraft, taught, "list", size);
+            wardScene(minecraft, cut, "list-cut", size);
+        }
+        resize(minecraft, SIZES[0]);
+        for (BlockPos pos : List.of(taught, cut)) {
+            server(minecraft, player -> {
+                player.setShiftKeyDown(true);
+                player.serverLevel().getBlockState(pos).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+                player.setShiftKeyDown(false);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+            for (int i = 0; i < 20; i++) {
+                run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+            }
+            shot("scenes-list-function" + (pos == cut ? "-cut" : ""));
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+            for (int i = 0; i < 5; i++) {
+                run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+            }
+            shot("scenes-list-words" + (pos == cut ? "-cut" : ""));
+            for (int i = 0; i < 20; i++) {
+                run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+            }
+            shot("scenes-list-words-end" + (pos == cut ? "-cut" : ""));
+            close(minecraft);
+        }
+        // The dots of what is listed are stacks, and the functions stand on the right.
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, taught, new Spot(4.5D, -5.0D), new Spot(2.0D, -5.0D), new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, taught, new Spot(2.0D, -5.0D));
+            run(12, () -> hoverWidget(minecraft, Sign.MISSING.translationKey()));
+            shot("lists-palette-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        aim(minecraft, taught, new Spot(1.5D, -7.0D), new Spot(0.0D, -7.0D), new ItemStack(ModItems.CHALK.get(), 32));
+        useInstrument(minecraft, taught, new Spot(0.0D, -7.0D));
+        run(12, () -> { });
+        shot("lists-palette-start");
+        close(minecraft);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), cut, ChalkDrawing.EMPTY.line(start, Spot.CENTER, false).drawing().mark(new Mark(start, Sign.FOES, 0)).drawing().mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing());
+        });
+        run(40, () -> { });
+        wardScene(minecraft, cut, "list-whole", SIZES[0]);
+        Lesson lesson = Lessons.of("list");
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+        }
+        run(2, () -> ((GuideScreen) minecraft.screen).list());
+        shot("guide-topics-" + lesson.id());
+        close(minecraft);
     }
 
     private static void wardScene(Minecraft minecraft, BlockPos pos, String name, int[] size) {

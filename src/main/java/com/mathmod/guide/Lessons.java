@@ -48,7 +48,7 @@ public final class Lessons {
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(),
-            center(), carry(), sheet(), keep(), make(), judgement(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), list(), union());
 
     private Lessons() {
     }
@@ -73,7 +73,7 @@ public final class Lessons {
         }
         NetworkReading network = NetworkReading.of(drawing);
         if (network.found()) {
-            return of(network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
+            return of(network.list().isPresent() ? "list" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
                 case COUNT -> "judgement";
@@ -420,6 +420,21 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
                 .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:redstone_lamp")
                 .step(Tool.HAND).turn(1, 0, 0, "minecraft:redstone_lamp[lit=true]").dial(wheat, 25, "2").dial(Spot.CENTER, 75, "6")
+                .build();
+    }
+
+    private static Lesson list() {
+        Spot metals = north(7.0D);
+        Spot each = new Spot(2.0D, -5.0D);
+        Spot most = new Spot(-2.0D, -3.0D);
+        return new LessonBuilder("list", Group.NETWORK)
+                .step(Tool.RULER).lines(metals, Spot.CENTER)
+                .step(Tool.CHALK).mark(metals, Sign.MATTER, 0, "#c:raw_materials").mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.SET_SQUARE).square(DOWN, north(5.0D)).square(ACROSS, east(2.0D)).square(DOWN, north(3.0D)).square(ACROSS, east(-2.0D))
+                .step(Tool.COMPASS).circle(each, north(5.0D)).circle(most, north(3.0D))
+                .step(Tool.CHALK).mark(each, Sign.MISSING, 0).mark(new Spot(2.0D, -7.0D), Sign.AMOUNT, 8).mark(new Spot(4.0D, -5.0D), Sign.GAP, 0)
+                .step(Tool.CHALK).mark(most, Sign.GREATEST, 0).mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides()
+                .step(Tool.HAND).put(1, 0, 0, "minecraft:redstone_lamp[lit=true]").dial(metals, 100, "8 5 2").dial(each, 100, "0 3 6").dial(Spot.CENTER, 75, "6")
                 .build();
     }
 

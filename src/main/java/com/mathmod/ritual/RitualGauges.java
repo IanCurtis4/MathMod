@@ -16,6 +16,8 @@ import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemStock;
+import com.mathmod.errand.LogicPost;
+import com.mathmod.errand.PostId;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
@@ -148,6 +150,7 @@ public final class RitualGauges {
 
     private static void network(ServerLevel level, BlockPos pos, NetworkReading reading, Formula formula, boolean closely, List<Gauge> gauges) {
         reading.judgement().ifPresent(judgement -> judgement(level, pos, judgement, gauges));
+        reading.list().ifPresent(list -> list(level, pos, formula, gauges));
         for (int i = 0; i < reading.errands().size(); i++) {
             errand(level, pos, i, reading.errands().get(i), formula, closely, gauges);
         }
@@ -160,6 +163,23 @@ public final class RitualGauges {
             gauges.add(center.isPresent() && report.state().mood() == Mood.WORKS ? value(outcome.spot(), center.get().values().at(pos, outcome.result()))
                     : Gauge.state(outcome.spot(), report.state().mood()));
         }
+    }
+
+    /** On what is listed and on each stage, how many beads the line has after it. */
+    private static void list(ServerLevel level, BlockPos pos, Formula formula, List<Gauge> gauges) {
+        Optional<NetworkCenter> center = NetworkCenters.of(level, pos);
+        ErrandReport report = center.map(found -> found.report(pos, 0)).orElse(ErrandReport.of(State.ASLEEP));
+        LogicPost.Thought thought = center.map(found -> found.values().thought(new PostId(pos, 0))).orElse(null);
+        Mood mood = report.state().mood();
+        for (int i = 0; i < formula.clauses().size(); i++) {
+            if (formula.clauses().get(i).pieces().isEmpty()) {
+                continue;
+            }
+            Spot spot = formula.clauses().get(i).pieces().getFirst().spot();
+            gauges.add(thought == null || mood != Mood.WORKS || i >= thought.beads().size() ? Gauge.state(spot, mood)
+                    : Gauge.of(spot, thought.beads().get(i).isEmpty() ? Mood.WAITS : mood, Kind.BEADS, thought.beads().get(i).size()));
+        }
+        gauges.add(mood == Mood.WORKS ? value(Spot.CENTER, report.number()) : Gauge.state(Spot.CENTER, mood));
     }
 
     private static Gauge value(Spot spot, int value) {

@@ -6,7 +6,7 @@ import com.mathmod.drawing.Phrase;
 /** What a ritual does. It is one of the tags that a ritual has by itself. */
 public enum Does {
     PUSH, KEEP, TRAVEL, SUN, MEASURE, SOLID,
-    STORE, CARRY, STOCK, MAKE, COUNT, JUDGE, CHANGE,
+    STORE, CARRY, STOCK, MAKE, COUNT, JUDGE, LIST, CHANGE,
     /** A figure between Anchors, with a whole drawing on each corner. */
     GREAT,
     /** People sign there. */

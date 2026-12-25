@@ -5,6 +5,7 @@ import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Errand.Result;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Judgement.Source;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
@@ -23,23 +24,41 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * A count or a judgement in the world. It moves nothing and costs nothing: once a beat it says a value from 0 to 8.
+ * A count, a judgement or a list in the world. It moves nothing and costs nothing: once a beat it says a value from 0 to 8.
  *
  * @param count     the one that is not {@code null} is what it says
  * @param places    what it means by "here"
+ * @param area      where a list looks for living things
  * @param sheet     true on a sheet, false on the floor around an Anchor
  */
-public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement judgement, List<ItemPlace> places, boolean sheet) {
+public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement judgement, @Nullable Listing list, List<ItemPlace> places, boolean sheet, @Nullable Beads.Area area) {
     /**
      * What it said on one beat.
      *
      * @param conditions the value of each circle of a judgement, in order
      * @param results    what each symbol is worth
+     * @param beads      what was on a list, at its start and after each stage
      */
-    public record Thought(ErrandReport report, List<Integer> conditions, Map<Result, Integer> results) {
+    public record Thought(ErrandReport report, List<Integer> conditions, Map<Result, Integer> results, List<List<Integer>> beads) {
         public Thought {
             conditions = List.copyOf(conditions);
         }
+
+        Thought(ErrandReport report, List<Integer> conditions, Map<Result, Integer> results) {
+            this(report, conditions, results, List.of());
+        }
+    }
+
+    public static LogicPost of(PostId id, Errand count, List<ItemPlace> places, boolean sheet) {
+        return new LogicPost(id, count, null, null, places, sheet, null);
+    }
+
+    public static LogicPost of(PostId id, Judgement judgement, List<ItemPlace> places) {
+        return new LogicPost(id, null, judgement, null, places, false, null);
+    }
+
+    public static LogicPost of(PostId id, Listing list, Beads.Area area) {
+        return new LogicPost(id, null, null, list, List.of(), false, area);
     }
 
     public BlockPos pos() {
@@ -48,7 +67,7 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
 
     /** Each different thing that it gives a value to, in the order of the drawing. */
     public List<Result> results() {
-        return count != null ? List.of(count.result())
+        return count != null ? List.of(count.result()) : list != null ? List.of(list.result())
                 : judgement.outcomes().stream().map(Judgement.Outcome::result).distinct().toList();
     }
 
@@ -61,6 +80,10 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
         if (count != null) {
             ErrandReport report = count(level, count, places, store, stock);
             return new Thought(report, List.of(), Map.of(count.result(), report.number()));
+        }
+        if (list != null) {
+            Listing.Run run = Beads.run(level, list, pos(), area, stock);
+            return new Thought(new ErrandReport(State.VALUE, run.value()), List.of(), Map.of(list.result(), run.value()), run.beads());
         }
         List<Integer> conditions = new ArrayList<>();
         for (int i = 0; i < judgement.conditions().size(); i++) {
