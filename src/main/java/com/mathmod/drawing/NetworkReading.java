@@ -7,8 +7,11 @@ import com.mathmod.drawing.Errand.Result;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * What a drawing says to a network of items. It is read like any {@linkplain CircleReading circle}, from the outside in and
@@ -88,9 +91,37 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
     }
 
+    /** The errands, or the judgement, with the spot of each corner. None when the drawing cannot be read. */
+    static List<Formula.Clause> clauses(ChalkDrawing drawing) {
+        NetworkReading reading = of(drawing);
+        if (!reading.found()) {
+            return List.of();
+        }
+        if (reading.judgement().isPresent()) {
+            return List.of(clause(drawing, reading.judgement().get()));
+        }
+        Reader reader = new Reader(drawing);
+        reader.errands(DrawnFigures.circles(drawing, Spot.CENTER).size());
+        return reader.clauses;
+    }
+
+    /** First the conditions, then what stands between them. */
+    private static Formula.Clause clause(ChalkDrawing drawing, Judgement judgement) {
+        return new Formula.Clause("network.judge", Stream.concat(
+                judgement.conditions().stream().map(condition -> piece(drawing, "condition", condition.circle().center())),
+                judgement.outcomes().stream().map(outcome -> piece(drawing, "outcome", outcome.spot()))).toList());
+    }
+
+    private static Formula.Piece piece(ChalkDrawing drawing, String question, Spot spot) {
+        return new Formula.Piece(question, spot, drawing.markAt(spot, Spot.SAME), Optional.empty());
+    }
+
     private static final class Reader {
         private final ChalkDrawing drawing;
         private final List<Mark> unread;
+        /** Where the outer errands stand, and the smaller ones by the corner that they stand on. */
+        private final List<Formula.Clause> clauses = new ArrayList<>();
+        private final Map<Spot, Formula.Clause> inners = new HashMap<>();
         private int sight;
 
         private Reader(ChalkDrawing drawing) {
@@ -213,7 +244,23 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             Errand errand = new Errand(kind, figure.center(), answers, kind == Kind.COUNT && outer ? result() : null,
                     new Answer.Usual(), DrawnFigures.color(drawing, figure));
             check(errand, corners);
+            Formula.Clause clause = clause(kind, corners);
+            if (outer) {
+                clauses.add(clause);
+            } else {
+                inners.put(figure.center(), clause);
+            }
             return errand;
+        }
+
+        private Formula.Clause clause(Kind kind, List<Spot> corners) {
+            List<Formula.Piece> pieces = new ArrayList<>();
+            for (int i = 0; i < corners.size(); i++) {
+                Spot corner = corners.get(i);
+                pieces.add(Formula.Piece.of(kind.questions().get(i), corner, symbol(corner),
+                        inners.entrySet().stream().filter(entry -> entry.getKey().same(corner)).map(Map.Entry::getValue).findFirst()));
+            }
+            return Formula.Clause.of("network", kind, pieces);
         }
 
         /** What comes out and what goes in are opposite corners. The place is two corners after what comes out. */
@@ -268,6 +315,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     List.of(answer(Kind.CARRY, Question.WHAT, what.spot()), answer(Kind.CARRY, Question.WHERE_TO, where.spot())), null,
                     new Answer.Usual(), DrawnFigures.color(drawing, line));
             check(errand, List.of(what.spot(), where.spot()));
+            clauses.add(clause(Kind.CARRY, List.of(what.spot(), where.spot())));
             return Optional.of(errand);
         }
 

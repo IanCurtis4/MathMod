@@ -1,0 +1,486 @@
+package com.mathmod.client.screen;
+
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.client.MatterIcons;
+import com.mathmod.client.SceneModel;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Formula;
+import com.mathmod.drawing.FormulaEdits;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.item.Matters;
+import com.mathmod.network.RitualMarkPayload;
+import com.mathmod.network.RitualReachPayload;
+import com.mathmod.scene.PieceLinks;
+import com.mathmod.scene.RitualScene;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import javax.annotation.Nullable;
+
+/**
+ * The side of the screen that says what a drawing does: its pieces, what can change in the chosen one, and the whole of it in
+ * words or as a function. Everything lies on one long page, measured from its own corner.
+ */
+final class FormulaPanel {
+    private static final String KEY = "screen.mathmod.ritual_scene.";
+    private static final int LINE = 10;
+    private static final int PARAGRAPH = 4;
+    private static final int PIECE = 24;
+    private static final int OPTION = 20;
+    private static final int DOTS = 18;
+    private static final int TAB = 14;
+    private static final int EMPTY_DOT = MathGuiTheme.ACCENT_DISABLED;
+
+    /** A part of the drawing. The reach has no spot. */
+    private record Key(int figure, String name, @Nullable Spot spot) {
+        private boolean same(Key other) {
+            return other != null && (spot == null || other.spot == null ? name.equals(other.name) : spot.same(other.spot));
+        }
+    }
+
+    private interface Painter {
+        void paint(GuiGraphics graphics, int x, int y);
+    }
+
+    /** @param key the part that lights up with it, or {@code null} */
+    private record Box(int x, int y, int width, int height, boolean chosen, boolean golden, @Nullable Key key, Component name, Painter painter, Runnable press) {
+        private boolean contains(double atX, double atY) {
+            return atX >= x && atX < x + width && atY >= y && atY < y + height;
+        }
+    }
+
+    private record Line(int y, FormattedCharSequence text, int color, int figure) {
+    }
+
+    private final Font font;
+    private final int width;
+    private RitualScene scene;
+    private Formula formula;
+    private final List<Box> boxes = new ArrayList<>();
+    private final List<Line> lines = new ArrayList<>();
+    @Nullable
+    private Key chosen;
+    private boolean code;
+    private int height;
+
+    /** @param before the panel that this one takes the place of, which had a choice already */
+    FormulaPanel(Font font, int width, RitualScene scene, @Nullable FormulaPanel before) {
+        this.font = font;
+        this.width = width;
+        if (before != null) {
+            chosen = before.chosen;
+            code = before.code;
+        }
+        show(scene);
+    }
+
+    void show(RitualScene next) {
+        scene = next;
+        formula = next.speaks() ? Formula.of(next.drawing()) : Formula.EMPTY;
+        if (chosen != null && parts().stream().noneMatch(chosen::same)) {
+            chosen = null;
+        }
+        lay();
+    }
+
+    int height() {
+        return height;
+    }
+
+    // ---- the parts
+
+    private List<Key> parts() {
+        List<Key> parts = new ArrayList<>();
+        for (int i = 0; i < formula.clauses().size(); i++) {
+            parts(i, formula.clauses().get(i), parts);
+        }
+        if (!parts.isEmpty()) {
+            formula.middle().ifPresent(mark -> parts.add(new Key(0, PieceLinks.MIDDLE, mark.spot())));
+            FormulaEdits.reach(scene.drawing()).ifPresent(radius -> parts.add(new Key(0, PieceLinks.REACH, null)));
+        }
+        return parts;
+    }
+
+    private static void parts(int figure, Formula.Clause clause, List<Key> parts) {
+        for (Formula.Piece piece : clause.pieces()) {
+            parts.add(new Key(figure, piece.question(), piece.spot()));
+            piece.inner().ifPresent(inner -> parts(figure, inner, parts));
+        }
+    }
+
+    /** The places of the model that can be chosen. */
+    List<Spot> spots() {
+        return parts().stream().map(Key::spot).filter(spot -> spot != null).toList();
+    }
+
+    void choose(Spot spot) {
+        parts().stream().filter(key -> key.spot() != null && key.spot().same(spot)).findFirst().ifPresent(this::choose);
+    }
+
+    void chooseReach() {
+        parts().stream().filter(key -> key.spot() == null).findFirst().ifPresent(this::choose);
+    }
+
+    private void choose(Key key) {
+        chosen = key.same(chosen) ? null : key;
+        lay();
+    }
+
+    void read(boolean asFunction) {
+        code = asFunction;
+        lay();
+    }
+
+    /** What the model lights up, with the pointer at a place of the page or, outside of it, at a spot of the model. */
+    SceneModel.Lit lit(double x, double y, @Nullable Spot onModel) {
+        Key hovered = keyAt(x, y).orElse(null);
+        Spot spot = onModel != null ? onModel : hovered == null ? null : hovered.spot();
+        boolean reach = hovered != null && hovered.spot() == null || chosen != null && chosen.spot() == null;
+        return new SceneModel.Lit(spot, chosen == null ? null : chosen.spot(), reach ? FormulaEdits.reach(scene.drawing()).orElse(0.0D) : 0.0D);
+    }
+
+    private Optional<Key> keyAt(double x, double y) {
+        Optional<Key> onBox = boxes.stream().filter(box -> box.contains(x, y)).findFirst().map(Box::key);
+        return onBox.isPresent() ? onBox : lines.stream().filter(line -> y >= line.y() && y < line.y() + LINE && x >= 0.0D && x < width).findFirst().flatMap(line -> {
+            Style style = font.getSplitter().componentStyleAtWidth(line.text(), (int) x);
+            return style == null ? Optional.empty() : PieceLinks.piece(style.getInsertion()).flatMap(name -> named(line.figure(), name));
+        });
+    }
+
+    private Optional<Key> named(int figure, String name) {
+        return parts().stream().filter(key -> key.name().equals(name) && (key.figure() == figure || figure < 0 || name.equals(PieceLinks.MIDDLE))).findFirst();
+    }
+
+    private Component question(Key key) {
+        if (key.name().equals(PieceLinks.REACH) || key.name().equals(PieceLinks.MIDDLE) || key.name().equals("condition") || key.name().equals("outcome")) {
+            return text("asks." + key.name());
+        }
+        return Component.translatable((formula.clauses().get(key.figure()).kind().startsWith("network.") ? "errand.mathmod.asks." : "block.mathmod.rune_anchor.circle.asks.") + key.name());
+    }
+
+    private Component answer(Key key) {
+        if (key.spot() == null) {
+            return text("blocks", number(FormulaEdits.reach(scene.drawing()).orElse(0.0D)));
+        }
+        return formula.markAt(key.spot()).map(FormulaPanel::name)
+                .orElseGet(() -> formula.at(key.spot()).filter(piece -> piece.inner().isPresent()).isPresent() ? text("inner")
+                        : key.name().equals("condition") ? text("wire") : text("usual"));
+    }
+
+    static Component name(Mark mark) {
+        return mark.dots() == 0 ? NetworkWords.matter(mark) : text("dots", NetworkWords.matter(mark), mark.dots(), Mark.MOST_DOTS);
+    }
+
+    private static String number(double value) {
+        return value == Math.rint(value) ? Integer.toString((int) value) : Double.toString(Math.round(value * 100.0D) / 100.0D);
+    }
+
+    private static Component text(String name, Object... arguments) {
+        return Component.translatable(KEY + name, arguments);
+    }
+
+    // ---- the page
+
+    private void lay() {
+        boxes.clear();
+        lines.clear();
+        int y = 0;
+        if (!formula.clauses().isEmpty()) {
+            y = pieces(y);
+            y = chosen == null ? words(text("choose"), y, MathGuiTheme.MUTED, -1) + PARAGRAPH : tray(chosen, y);
+            int half = (width - 2) / 2;
+            tab(0, y, half, false);
+            tab(half + 2, y, half, true);
+            y += TAB + PARAGRAPH;
+        }
+        List<Component> said = code && !formula.clauses().isEmpty() ? FormulaCode.of(scene, formula) : scene.words();
+        for (Component line : said) {
+            y = words(line, y, MathGuiTheme.IVORY, PieceLinks.figure(line)) + PARAGRAPH;
+        }
+        height = y;
+    }
+
+    private int words(Component component, int y, int color, int figure) {
+        for (FormattedCharSequence line : font.split(component, width)) {
+            lines.add(new Line(y, line, color, figure));
+            y += LINE;
+        }
+        return y;
+    }
+
+    private void tab(int x, int y, int tabWidth, boolean asFunction) {
+        Component name = text(asFunction ? "as_function" : "words");
+        boxes.add(new Box(x, y, tabWidth, TAB, code == asFunction, false, null, Component.empty(),
+                (graphics, left, top) -> graphics.drawCenteredString(font, name, left + tabWidth / 2, top + 3, code == asFunction ? MathGuiTheme.IVORY : MathGuiTheme.MUTED),
+                () -> read(asFunction)));
+    }
+
+    private int pieces(int y) {
+        List<Key> parts = parts();
+        for (int i = 0; i < formula.clauses().size(); i++) {
+            int figure = i;
+            y = words(text("figure." + formula.clauses().get(i).kind()), y, MathGuiTheme.TEAL, i) + 1;
+            y = row(parts.stream().filter(key -> key.figure() == figure && !isShared(key)).toList(), y);
+        }
+        List<Key> shared = parts.stream().filter(FormulaPanel::isShared).toList();
+        return shared.isEmpty() ? y : row(shared, words(text("figure.whole"), y, MathGuiTheme.TEAL, -1) + 1);
+    }
+
+    /** What all of the figures have in common. */
+    private static boolean isShared(Key key) {
+        return key.name().equals(PieceLinks.MIDDLE) || key.name().equals(PieceLinks.REACH);
+    }
+
+    private int row(List<Key> keys, int y) {
+        int across = Math.max(1, width / (PIECE + 1));
+        for (int i = 0; i < keys.size(); i++) {
+            Key key = keys.get(i);
+            Optional<Mark> planned = planned(key);
+            Component tip = text("corner", question(key), answer(key));
+            boxes.add(new Box(i % across * (PIECE + 1), y + i / across * (PIECE + 1), PIECE, PIECE, key.same(chosen),
+                    planned.isPresent() || key.spot() == null && scene.plan().circle().isPresent(), key, tip, (graphics, left, top) -> piece(graphics, key, left, top), () -> choose(key)));
+        }
+        return y + (keys.size() + across - 1) / across * (PIECE + 1) + PARAGRAPH;
+    }
+
+    private Optional<Mark> planned(Key key) {
+        return key.spot() == null ? Optional.empty() : scene.plan().markAt(key.spot(), Spot.SAME);
+    }
+
+    private void piece(GuiGraphics graphics, Key key, int x, int y) {
+        if (key.spot() == null) {
+            String radius = number(FormulaEdits.reach(scene.drawing()).orElse(0.0D));
+            ring(graphics, x + PIECE / 2, y + PIECE / 2);
+            graphics.drawString(font, radius, x + PIECE / 2 - font.width(radius) / 2 + 1, y + PIECE / 2 - 4, MathGuiTheme.IVORY, false);
+            return;
+        }
+        Optional<Mark> mark = formula.markAt(key.spot());
+        if (mark.isPresent()) {
+            symbol(graphics, mark.get(), x + PIECE / 2, y + PIECE / 2, 10);
+        } else {
+            String sign = formula.at(key.spot()).filter(piece -> piece.inner().isPresent()).isPresent() ? "( )" : "_";
+            graphics.drawCenteredString(font, sign, x + PIECE / 2, y + PIECE / 2 - 4, MathGuiTheme.MUTED);
+        }
+    }
+
+    private static void ring(GuiGraphics graphics, int x, int y) {
+        for (int i = 0; i < 24; i++) {
+            Spot at = Spot.CENTER.at(10.0D, Math.PI * i / 12.0D);
+            graphics.fill(x + (int) Math.round(at.x()), y + (int) Math.round(at.z()), x + (int) Math.round(at.x()) + 1, y + (int) Math.round(at.z()) + 1, MathGuiTheme.IVORY);
+        }
+    }
+
+    private static void symbol(GuiGraphics graphics, Mark mark, int x, int y, int dots) {
+        if (!MatterIcons.draw(graphics, mark, x - 8, y - 8) && mark.sign().texture().isPresent()) {
+            SignPaletteScreen.draw(graphics, mark.sign(), x, y);
+        } else if (mark.group()) {
+            graphics.fill(x - 7, y + 8, x + 9, y + 9, MathGuiTheme.TEAL);
+            graphics.fill(x + 8, y - 7, x + 9, y + 8, MathGuiTheme.TEAL);
+        }
+        if (mark.dots() > 0) {
+            dots(graphics, mark.dots(), x, y, dots);
+        }
+    }
+
+    private static void dots(GuiGraphics graphics, int many, int x, int y, int radius) {
+        for (int i = 0; i < Mark.MOST_DOTS; i++) {
+            Spot at = Spot.CENTER.at(radius, Math.PI * 2.0D * (i + 0.5D) / Mark.MOST_DOTS);
+            int left = x + (int) Math.round(at.x()) - 1;
+            int top = y + (int) Math.round(at.z()) - 1;
+            graphics.fill(left, top, left + 2, top + 2, i < many ? MathGuiTheme.TEAL : EMPTY_DOT);
+        }
+    }
+
+    // ---- what can change
+
+    private int tray(Key key, int y) {
+        y = words(text("corner", question(key), answer(key)), y, MathGuiTheme.IVORY, -1);
+        return (key.spot() == null ? reaches(y) : answers(key, y)) + PARAGRAPH;
+    }
+
+    private int reaches(int y) {
+        int planned = scene.plan().circle().map(resize -> (int) Math.round(resize.to())).orElse(0);
+        if (planned > 0) {
+            y = words(text("planned", text("blocks", planned)), y, MathGuiTheme.GOLD, -1);
+        }
+        List<Integer> reaches = scene.sheet() ? List.of() : FormulaEdits.reaches(scene.drawing());
+        double now = FormulaEdits.reach(scene.drawing()).orElse(0.0D);
+        y += 2;
+        for (int i = 0; i < reaches.size(); i++) {
+            int radius = reaches.get(i);
+            // The server asks for the same floor, but its answer would hide behind the screen.
+            boolean stands = Math.abs(now - radius) < Spot.SAME;
+            boolean fits = stands || AnchorDrawing.carriesCircle(Minecraft.getInstance().level, scene.pos(), radius);
+            boxes.add(new Box(i * (DOTS + 1), y, DOTS, DOTS, stands, planned == radius, null, fits ? text("blocks", radius) : text("no_floor"),
+                    (graphics, left, top) -> graphics.drawCenteredString(font, Integer.toString(radius), left + DOTS / 2, top + 5, fits ? MathGuiTheme.IVORY : MathGuiTheme.GRID),
+                    () -> {
+                        if (fits) {
+                            PacketDistributor.sendToServer(new RitualReachPayload(scene.pos(), radius));
+                        }
+                    }));
+        }
+        return words(text("guide_hint"), y + (reaches.isEmpty() ? 0 : DOTS + 3), MathGuiTheme.MUTED, -1);
+    }
+
+    private int answers(Key key, int y) {
+        Optional<Mark> there = formula.markAt(key.spot());
+        Optional<Mark> planned = planned(key);
+        if (planned.isPresent()) {
+            y = words(text("planned", name(planned.get())), y, MathGuiTheme.GOLD, -1);
+        }
+        ChalkDrawing around = scene.plan().without(key.spot()).marked(scene.drawing());
+        Mark now = planned.or(() -> there).orElse(null);
+        List<Integer> dots = now == null ? List.of() : FormulaEdits.dots(planned.isPresent() ? around : scene.drawing(), now);
+        y += 2;
+        for (int i = 0; i < dots.size(); i++) {
+            int many = dots.get(i);
+            boxes.add(new Box(i * (DOTS + 1), y, DOTS, DOTS, now.dots() == many, false, null, many == 0 ? text("no_dots") : text("some_dots", many, Mark.MOST_DOTS),
+                    (graphics, left, top) -> dots(graphics, many, left + DOTS / 2, top + DOTS / 2, 6), () -> send(FormulaEdits.dotted(now, many))));
+        }
+        y += dots.isEmpty() ? 0 : DOTS + 3;
+        List<Mark> symbols = scene.sheet() ? List.of() : symbols(around, key.spot(), now);
+        if (symbols.size() > 1 || symbols.size() == 1 && now == null) {
+            int across = Math.max(1, width / (OPTION + 1));
+            for (int i = 0; i < symbols.size(); i++) {
+                Mark symbol = symbols.get(i);
+                boolean stands = there.filter(mark -> alike(mark, symbol)).isPresent();
+                boxes.add(new Box(i % across * (OPTION + 1), y + i / across * (OPTION + 1), OPTION, OPTION, stands, planned.filter(mark -> alike(mark, symbol)).isPresent(), null,
+                        symbol.sign() == Sign.AMOUNT ? text("only_dots") : NetworkWords.matter(symbol),
+                        (graphics, left, top) -> symbol(graphics, symbol, left + OPTION / 2, top + OPTION / 2, 7),
+                        // The one that stands there keeps its dots, which only takes the plan back.
+                        () -> send(stands ? there.get() : kept(symbol, now))));
+            }
+            y += (symbols.size() + across - 1) / across * (OPTION + 1) + 2;
+        } else {
+            symbols = List.of();
+        }
+        String hint = scene.sheet() ? dots.isEmpty() ? "sheet_hint" : "dots_hint"
+                : dots.isEmpty() ? symbols.isEmpty() ? "fixed_hint" : "guide_hint" : symbols.isEmpty() ? "dots_hint" : "both_hint";
+        return words(text(hint), y, MathGuiTheme.MUTED, -1);
+    }
+
+    private static boolean alike(Mark one, Mark other) {
+        return one.sign() == other.sign() && one.matter().equals(other.matter());
+    }
+
+    /** A new symbol that says how much goes on with the dots of the old one. */
+    private static Mark kept(Mark symbol, @Nullable Mark now) {
+        return now != null && now.dots() > 0 && symbol.sign().group() == Sign.Group.HOW_MUCH ? FormulaEdits.dotted(symbol, now.dots()) : symbol;
+    }
+
+    /** What fits on a corner. For matter, that is what the player has at hand, and the groups of what is chosen now. */
+    private static List<Mark> symbols(ChalkDrawing around, Spot spot, @Nullable Mark now) {
+        List<Mark> symbols = new ArrayList<>();
+        for (Mark symbol : FormulaEdits.symbols(around, spot)) {
+            if (symbol.sign() == Sign.MATTER) {
+                matters(now).stream().map(name -> new Mark(spot, Sign.MATTER, 0, name)).filter(mark -> FormulaEdits.fits(around, mark)).forEach(symbols::add);
+            } else {
+                symbols.add(symbol);
+                if (symbol.sign() == Sign.LIQUID) {
+                    Set<String> liquids = new LinkedHashSet<>();
+                    if (now != null && now.sign() == Sign.LIQUID && !now.matter().isEmpty()) {
+                        liquids.add(now.matter());
+                    }
+                    atHand().forEach(stack -> Matters.liquid(stack).ifPresent(liquids::add));
+                    liquids.forEach(liquid -> symbols.add(new Mark(spot, Sign.LIQUID, 0, liquid)));
+                }
+            }
+        }
+        return symbols;
+    }
+
+    private static Set<String> matters(@Nullable Mark now) {
+        Set<String> names = new LinkedHashSet<>();
+        if (now != null && now.sign() == Sign.MATTER) {
+            names.add(now.matter());
+            List<Item> items = Matters.shown(now);
+            if (!now.group() && !items.isEmpty()) {
+                names.addAll(Matters.of(new ItemStack(items.getFirst())));
+            }
+        }
+        atHand().stream().filter(stack -> !stack.isEmpty()).forEach(stack -> names.add(Matters.of(stack).getFirst()));
+        return names;
+    }
+
+    private static List<ItemStack> atHand() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        List<ItemStack> stacks = new ArrayList<>(player.getInventory().items.subList(0, Inventory.getSelectionSize()));
+        stacks.add(player.getOffhandItem());
+        return stacks;
+    }
+
+    private void send(Mark mark) {
+        PacketDistributor.sendToServer(new RitualMarkPayload(scene.pos(), mark));
+    }
+
+    // ---- input and drawing, from the corner of the page
+
+    boolean press(double x, double y) {
+        Runnable press = boxes.stream().filter(box -> box.contains(x, y)).findFirst().map(Box::press)
+                .or(() -> keyAt(x, y).map(key -> () -> choose(key))).orElse(null);
+        if (press == null) {
+            return false;
+        }
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        press.run();
+        return true;
+    }
+
+    /** The name of what is under a place, if it needs one. */
+    Optional<Component> tooltip(double x, double y) {
+        return boxes.stream().filter(box -> box.contains(x, y)).findFirst().map(Box::name).filter(name -> !name.getString().isEmpty());
+    }
+
+    void render(GuiGraphics graphics, int left, int top, double mouseX, double mouseY, @Nullable Spot onModel) {
+        Key hovered = keyAt(mouseX, mouseY).orElse(null);
+        for (Box box : boxes) {
+            boolean over = box.contains(mouseX, mouseY) || box.key() != null && (box.key().same(hovered) || onModel != null && box.key().spot() != null && box.key().spot().same(onModel));
+            int x = left + box.x();
+            int y = top + box.y();
+            MathGuiTheme.fillChamfered(graphics, x, y, box.width(), box.height(), box.chosen() ? MathGuiTheme.SURFACE_SELECTED : over ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE_DISABLED);
+            MathGuiTheme.outlineChamfered(graphics, x, y, box.width(), box.height(),
+                    box.golden() ? MathGuiTheme.GOLD : box.chosen() ? MathGuiTheme.TEAL : over ? MathGuiTheme.BLUE : MathGuiTheme.GRID);
+            box.painter().paint(graphics, x, y);
+        }
+        Key under = hovered != null ? hovered : chosen;
+        for (Line line : lines) {
+            if (under != null) {
+                underline(graphics, line, under, left, top);
+            }
+            graphics.drawString(font, line.text(), left, top + line.y(), line.color(), false);
+        }
+    }
+
+    /** A line under the words that the lit corner says. */
+    private void underline(GuiGraphics graphics, Line line, Key key, int left, int top) {
+        float[] x = {0.0F};
+        line.text().accept((index, style, codePoint) -> {
+            float wide = font.getSplitter().stringWidth(FormattedCharSequence.codepoint(codePoint, style));
+            boolean says = PieceLinks.piece(style.getInsertion()).flatMap(name -> named(line.figure(), name)).filter(key::same).isPresent();
+            if (says) {
+                graphics.fill(left + (int) x[0], top + line.y() + 8, left + (int) Math.ceil(x[0] + wide), top + line.y() + 9, MathGuiTheme.TEAL);
+            }
+            x[0] += wide;
+            return true;
+        });
+    }
+}

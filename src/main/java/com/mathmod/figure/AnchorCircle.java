@@ -15,6 +15,7 @@ import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.scene.PieceLinks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -50,9 +51,11 @@ public final class AnchorCircle {
         }
         List<Component> lines = new ArrayList<>();
         lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
-                ? words("says_until", blocks(circle.until()))
-                : words("says_between", blocks(circle.from()), blocks(circle.until())));
-        circle.phrases().forEach(phrase -> lines.add(phrase(phrase, circle.frames())));
+                ? words("says_until", reach(circle.until()))
+                : words("says_between", blocks(circle.from()), reach(circle.until())));
+        for (int i = 0; i < circle.phrases().size(); i++) {
+            lines.add(PieceLinks.figure(i, phrase(circle.phrases().get(i), circle.frames())));
+        }
         CirclePrice price = cost.get();
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
@@ -119,14 +122,16 @@ public final class AnchorCircle {
     private static Component phrase(Phrase phrase, List<CircleReading.Frame> frames) {
         return switch (phrase.kind()) {
             case CARRY -> carry(phrase);
-            case PUSH -> words("push", words("who." + phrase.who().id()), way(phrase.where(), frames), strength(phrase));
+            case PUSH -> words("push", who(phrase, "who."), PieceLinks.piece(Question.WHERE, way(phrase.where(), frames)),
+                    PieceLinks.piece(Question.HOW_MUCH, strength(phrase)));
             case KEEP -> state(phrase);
             case MEASURE -> words(phrase.becomes().id(), measure(phrase));
         };
     }
 
     private static Component carry(Phrase phrase) {
-        Component blocks = ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS);
+        Component blocks = PieceLinks.piece(Question.HOW_FAR,
+                ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS));
         if (phrase.answer(Question.HOW_FAR) instanceof Answer.Gathered hours) {
             return words("carry_hours", blocks, words("hour." + hours.from()), words("hour." + hours.to()));
         }
@@ -159,12 +164,13 @@ public final class AnchorCircle {
 
     private static Component state(Phrase phrase) {
         Sign state = phrase.state();
-        Component seconds = ProgramMessageComponents.number(CircleProgram.seconds(phrase));
+        Component seconds = PieceLinks.piece(Question.HOW_LONG, ProgramMessageComponents.number(CircleProgram.seconds(phrase)));
+        Component name = PieceLinks.piece(Question.STATE, name(state));
         return switch (state) {
-            case HEAL -> words("heal", words("who." + phrase.who().id()), phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS));
-            case CLEANSE -> words("cleanse", words("who." + phrase.who().id()));
-            case SOUL_BIND -> words("keep_plain", name(state), words("to." + phrase.who().id()), seconds);
-            default -> words("keep", name(state), words("to." + phrase.who().id()), CircleProgram.level(phrase), seconds);
+            case HEAL -> words("heal", who(phrase, "who."), number(Question.LEVEL, phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS)));
+            case CLEANSE -> words("cleanse", who(phrase, "who."));
+            case SOUL_BIND -> words("keep_plain", name, who(phrase, "to."), seconds);
+            default -> words("keep", name, who(phrase, "to."), number(Question.LEVEL, CircleProgram.level(phrase)), seconds);
         };
     }
 
@@ -174,14 +180,29 @@ public final class AnchorCircle {
             case SPEED -> phrase.together() == Sign.JOIN ? "speeds" : "speed";
             default -> "count";
         };
-        Component measured = words("measure." + measure, words("of." + phrase.who().id()));
+        // A smaller figure is told as a whole, because its corners are not those of the outer one.
+        boolean outer = phrase.becomes() != null;
+        Component of = words("of." + phrase.who().id());
+        Component measured = words("measure." + measure, outer ? PieceLinks.piece(Question.WHAT, of) : of);
         int many = phrase.dots(Question.HOW_MANY, 0);
         if (many > 0) {
             int most = phrase.who() == Sign.ORE ? ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE : ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE;
-            measured = words("measure.at_most", measured, many * most / CircleProgram.DOTS);
+            measured = words("measure.at_most", measured, outer ? number(Question.HOW_MANY, many * most / CircleProgram.DOTS) : many * most / CircleProgram.DOTS);
         }
         int times = phrase.dots(Question.TIMES, 1);
-        return times == 1 ? measured : words("measure.times", measured, times);
+        return times == 1 ? measured : words("measure.times", measured, outer ? number(Question.TIMES, times) : times);
+    }
+
+    private static Component who(Phrase phrase, String form) {
+        return PieceLinks.piece(Question.WHO, words(form + phrase.who().id()));
+    }
+
+    private static Component number(Question question, int number) {
+        return PieceLinks.piece(question, Component.literal(Integer.toString(number)));
+    }
+
+    private static Component reach(double radius) {
+        return PieceLinks.piece(PieceLinks.REACH, blocks(radius));
     }
 
     private static Component name(Sign sign) {

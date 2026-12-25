@@ -168,8 +168,8 @@ public final class InstrumentGameTests {
         RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
         loaded.loadWithComponents(saved, level.registryAccess());
         helper.assertTrue(loaded.drawing().equals(drawing), "the drawing must be saved with the world: " + loaded.drawing());
-        helper.assertTrue(anchor.getUpdateTag(level.registryAccess()).getAllKeys().equals(Set.of("drawing")),
-                "clients must be told only about the drawing");
+        helper.assertTrue(anchor.getUpdateTag(level.registryAccess()).getAllKeys().equals(Set.of("drawing", "plan")),
+                "clients must be told only about the drawing and its guide");
 
         helper.runAfterDelay(1, () -> use(player, center, new Press(ModItems.SET_SQUARE.get(), false, new Spot(0.0D, 2.0D))));
         helper.runAfterDelay(10, () -> {

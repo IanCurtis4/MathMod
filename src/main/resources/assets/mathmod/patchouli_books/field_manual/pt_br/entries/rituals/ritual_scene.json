@@ -12,6 +12,16 @@
       "type": "patchouli:text",
       "title": "Ver como se traça",
       "text": "$(thing)Traçar$() refaz o desenho, uma peça de cada vez, e diz o instrumento e o giz de cada uma. As setas vão de peça em peça, e a barra vai a qualquer ponto.$(li)Bloco fantasma, dourado: falta ali.$(li)Moldura vermelha: algo a trocar ou tirar.$(br2)Ao fechar a tela, a área e as linhas aparecem no ar por um momento."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mudar pela fórmula",
+      "text": "Cada peça da fórmula é um canto do desenho. Clique em uma, ou no símbolo da maquete.$(li)$(thing)Pontos$() mudam de graça e na hora.$(li)Outro $(thing)símbolo$() ou outro $(thing)raio$() vira uma guia dourada no chão.$(br2)Use giz na guia para traçar a peça inteira. Agachado, o giz a apaga. Até lá, vale o desenho antigo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ler como função",
+      "text": "$(thing)Como função$() mostra o mesmo desenho como uma conta, só para ler.$(li)$(thing)cada$(): faz com todos.$(li)$(thing)peneira$(): só os que passam.$(li)$(thing)primeiros$(): até tantos.$(li)$(thing)enrolar$(): junta todos em um valor.$(li)$(thing)_$(): canto vazio, vale o de costume.$(br2)Passe o mouse em uma palavra para ver o canto dela."
     }
   ]
 }

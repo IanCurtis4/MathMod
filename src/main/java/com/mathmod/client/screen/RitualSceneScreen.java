@@ -3,8 +3,8 @@ package com.mathmod.client.screen;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
-import com.mathmod.errand.NetworkWords;
 import com.mathmod.network.RitualSceneRequestPayload;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.Minecraft;
@@ -13,21 +13,17 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
 
 /**
  * A drawing as a model that turns, and beside it what it says. The model can write itself again, one piece at a time, with
- * the tool and the chalk of each. A narrow window shows one side at a time.
+ * the tool and the chalk of each. A click on a symbol of the model chooses its piece of the formula. A narrow window shows one side at a time.
  */
 public final class RitualSceneScreen extends Screen {
     private static final String KEY = "screen.mathmod.ritual_scene.";
@@ -41,7 +37,10 @@ public final class RitualSceneScreen extends Screen {
     private static final int TOOLS = 46;
     private static final int BUTTON_HEIGHT = 16;
     private static final int LINE = 10;
-    private static final int PARAGRAPH = 4;
+    /** From the frame of the formula to its page. */
+    private static final int PAGE = 6;
+    /** Pixels that the pointer can move in a click. */
+    private static final double CLICK = 3.0D;
     private static final int REFRESH_TICKS = 20;
     private static final float LEAST_PITCH = 12.0F;
     private static final float LEAST_ZOOM = 0.6F;
@@ -72,7 +71,9 @@ public final class RitualSceneScreen extends Screen {
     private int modelWidth;
     private int wordsX;
     private int wordsWidth;
-    private List<FormattedCharSequence> lines = List.of();
+    private FormulaPanel formula;
+    /** How far the pointer went since it was pressed. */
+    private double dragged;
     private int scroll;
     private int grabbed;
     private MathButton play;
@@ -118,7 +119,8 @@ public final class RitualSceneScreen extends Screen {
         }
         scene = next;
         model.show(next);
-        split();
+        formula.show(next);
+        scroll = Math.clamp(scroll, 0, mostScroll());
     }
 
     @Override
@@ -134,8 +136,8 @@ public final class RitualSceneScreen extends Screen {
         wordsWidth = narrow ? inside : inside - modelWidth - MARGIN;
         if (narrow) {
             int tabWidth = 80;
-            addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - tabWidth, top + 4, tabWidth, BUTTON_HEIGHT, text(wordsShow ? "model" : "words"),
-                    text(wordsShow ? "model" : "words"), button -> {
+            addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - tabWidth, top + 4, tabWidth, BUTTON_HEIGHT, text(wordsShow ? "model" : "formula"),
+                    text(wordsShow ? "model" : "formula"), button -> {
                         wordsShow = !wordsShow;
                         rebuildWidgets();
                     }, MathButton.Tone.INSPECTION));
@@ -150,7 +152,8 @@ public final class RitualSceneScreen extends Screen {
             tool(x + modelWidth - 18, y, 18, "nearer", "+", () -> zoom(1));
             label();
         }
-        split();
+        formula = new FormulaPanel(font, wordsWidth - 2 * PAGE - 4, scene, formula);
+        scroll = Math.clamp(scroll, 0, mostScroll());
     }
 
     private void tool(int x, int y, int width, String name, String icon, Runnable action) {
@@ -169,18 +172,6 @@ public final class RitualSceneScreen extends Screen {
 
     private boolean wordsShow() {
         return !narrow || wordsShow;
-    }
-
-    private void split() {
-        List<FormattedCharSequence> split = new ArrayList<>();
-        for (Component word : scene.words()) {
-            if (!split.isEmpty()) {
-                split.add(null);
-            }
-            split.addAll(font.split(word, wordsWidth - 2 * MARGIN));
-        }
-        lines = Collections.unmodifiableList(split);
-        scroll = Math.clamp(scroll, 0, mostScroll());
     }
 
     // ---- the writing
@@ -221,8 +212,17 @@ public final class RitualSceneScreen extends Screen {
         label();
     }
 
-    private static Component name(Mark mark) {
-        return mark.dots() == 0 ? NetworkWords.matter(mark) : text("dots", NetworkWords.matter(mark), mark.dots(), Mark.MOST_DOTS);
+    /** Chooses the piece of a corner, for pictures of the screen. */
+    public void choose(Spot spot) {
+        formula.choose(spot);
+    }
+
+    public void chooseReach() {
+        formula.chooseReach();
+    }
+
+    public void read(boolean asFunction) {
+        formula.read(asFunction);
     }
 
     private Component caption() {
@@ -232,7 +232,7 @@ public final class RitualSceneScreen extends Screen {
             return text("done", count, writing.chalk());
         }
         Writing.Piece now = writing.pieces().get(piece);
-        Component what = now.mark() != null ? name(now.mark())
+        Component what = now.mark() != null ? FormulaPanel.name(now.mark())
                 : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
         return text("piece", piece + 1, count, text("tool." + now.tool().name().toLowerCase(Locale.ROOT)), what, now.chalk());
     }
@@ -265,6 +265,22 @@ public final class RitualSceneScreen extends Screen {
         return overModel(x, y) ? model.markAt(x, y) : Optional.empty();
     }
 
+    private Optional<Spot> cornerAt(double x, double y) {
+        return overModel(x, y) ? model.spotAt(x, y, formula.spots()) : Optional.empty();
+    }
+
+    private boolean overWords(double x, double y) {
+        return wordsShow() && x >= wordsX && x < wordsX + wordsWidth && y >= top + TOP + 2 && y < top + TOP + wordsHeight() - 2;
+    }
+
+    private double pageX(double x) {
+        return x - wordsX - PAGE;
+    }
+
+    private double pageY(double y) {
+        return y - top - TOP - PAGE + scroll;
+    }
+
     private int timeY() {
         return top + panelHeight - MARGIN - BUTTON_HEIGHT - 11;
     }
@@ -283,13 +299,9 @@ public final class RitualSceneScreen extends Screen {
         return panelHeight - TOP - MARGIN;
     }
 
-    private int textHeight() {
-        return lines.stream().mapToInt(line -> line == null ? PARAGRAPH : LINE).sum();
-    }
-
-    /** In pixels, because the lines are not all as high. */
+    /** In pixels. */
     private int mostScroll() {
-        return Math.max(0, textHeight() - wordsHeight() + 2 * PARAGRAPH + 2);
+        return Math.max(0, formula.height() - wordsHeight() + 2 * PAGE);
     }
 
     private ScrollbarLayout.Geometry bar() {
@@ -311,10 +323,14 @@ public final class RitualSceneScreen extends Screen {
             moveTime(mouseX);
         } else if (overModel(mouseX, mouseY)) {
             held = Held.MODEL;
+            dragged = 0.0D;
         } else if (wordsShow() && bar.scrollable() && bar.contains(mouseX, mouseY)) {
             held = Held.WORDS;
             grabbed = bar.dragOffset(mouseY);
             scroll = bar.scrollAt(mouseY, grabbed);
+        } else if (overWords(mouseX, mouseY) && formula.press(pageX(mouseX), pageY(mouseY))) {
+            scroll = Math.clamp(scroll, 0, mostScroll());
+            return true;
         }
         return held != Held.NOTHING;
     }
@@ -323,6 +339,7 @@ public final class RitualSceneScreen extends Screen {
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         switch (held) {
             case MODEL -> {
+                dragged += Math.abs(dragX) + Math.abs(dragY);
                 yaw = Mth.wrapDegrees(yaw + (float) dragX * 0.7F);
                 pitch = Mth.clamp(pitch + (float) dragY * 0.7F, LEAST_PITCH, 90.0F);
             }
@@ -337,6 +354,12 @@ public final class RitualSceneScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (held == Held.MODEL && dragged < CLICK) {
+            cornerAt(mouseX, mouseY).ifPresent(spot -> {
+                formula.choose(spot);
+                scroll = 0;
+            });
+        }
         held = Held.NOTHING;
         return super.mouseReleased(mouseX, mouseY, button);
     }
@@ -389,7 +412,7 @@ public final class RitualSceneScreen extends Screen {
             model(graphics, mouseX, mouseY, partialTick);
         }
         if (wordsShow()) {
-            words(graphics);
+            words(graphics, mouseX, mouseY);
         }
     }
 
@@ -399,7 +422,10 @@ public final class RitualSceneScreen extends Screen {
         MathGuiTheme.panel(graphics, x, y, modelWidth, modelHeight());
         Mark lit = held == Held.NOTHING ? symbolAt(mouseX, mouseY).orElse(null) : null;
         double now = plays ? Math.min(writing.ticks(), time + partialTick) : time;
-        model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now), lit, partialTick);
+        Spot corner = held == Held.NOTHING ? cornerAt(mouseX, mouseY).or(() -> Optional.ofNullable(lit).map(Mark::spot)).orElse(null) : null;
+        boolean over = overWords(mouseX, mouseY);
+        model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now),
+                formula.lit(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D, corner), partialTick);
         String caption = caption().getString();
         graphics.drawString(font, font.width(caption) <= modelWidth ? caption : font.plainSubstrByWidth(caption, modelWidth - font.width("...")) + "...",
                 x, timeY() - 14, MathGuiTheme.IVORY, false);
@@ -413,20 +439,18 @@ public final class RitualSceneScreen extends Screen {
         int thumb = Math.clamp(x + reached - 2, x, x + modelWidth - 4);
         graphics.fill(thumb, timeY() - 2, thumb + 4, timeY() + 5, MathGuiTheme.GOLD);
         if (lit != null) {
-            setTooltipForNextRenderPass(name(lit));
+            setTooltipForNextRenderPass(FormulaPanel.name(lit));
         }
     }
 
-    private void words(GuiGraphics graphics) {
+    private void words(GuiGraphics graphics, int mouseX, int mouseY) {
         MathGuiTheme.panel(graphics, wordsX, top + TOP, wordsWidth, wordsHeight());
         graphics.enableScissor(wordsX + 1, top + TOP + 2, wordsX + wordsWidth - 1, top + TOP + wordsHeight() - 2);
-        int y = top + TOP + PARAGRAPH + 2 - scroll;
-        for (FormattedCharSequence line : lines) {
-            if (line != null) {
-                graphics.drawString(font, line, wordsX + 6, y, MathGuiTheme.IVORY, false);
-            }
-            y += line == null ? PARAGRAPH : LINE;
-        }
+        boolean over = overWords(mouseX, mouseY);
+        double x = over ? pageX(mouseX) : -1.0D;
+        double y = over ? pageY(mouseY) : -1.0D;
+        formula.render(graphics, wordsX + PAGE, top + TOP + PAGE - scroll, x, y, held == Held.NOTHING ? cornerAt(mouseX, mouseY).orElse(null) : null);
+        formula.tooltip(x, y).ifPresent(this::setTooltipForNextRenderPass);
         graphics.disableScissor();
         ScrollbarLayout.Geometry bar = bar();
         if (bar.scrollable()) {

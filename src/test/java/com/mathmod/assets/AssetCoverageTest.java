@@ -209,8 +209,22 @@ class AssetCoverageTest {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.tool." + tool.name().toLowerCase(Locale.ROOT));
         }
         for (String part : Set.of("network", "circle", "drawing", "model", "words", "write", "pause", "back", "next", "nearer", "farther",
-                "line", "piece", "done", "dots")) {
+                "line", "piece", "done", "dots", "formula", "as_function", "choose", "corner", "planned", "blocks", "usual", "inner", "wire",
+                "no_dots", "some_dots", "only_dots", "asks.reach", "asks.middle", "asks.condition", "asks.outcome", "dots_hint", "guide_hint",
+                "both_hint", "fixed_hint", "sheet_hint", "no_floor", "figure.whole", "code.becomes", "code.pace", "figure.network.judge",
+                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part);
+        }
+        for (String part : Set.of("figure.", "code.")) {
+            for (Phrase.Kind kind : Phrase.Kind.values()) {
+                assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part + "circle." + kind.name().toLowerCase(Locale.ROOT));
+            }
+            for (Errand.Kind kind : Errand.Kind.values()) {
+                assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part + "network." + kind.name().toLowerCase(Locale.ROOT));
+            }
+        }
+        for (String part : Set.of("traced", "done", "no_floor", "no_chalk")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.chalk.guide_" + part);
         }
         for (Ritual ritual : Ritual.values()) {
             assertBilingualKey(english, portuguese, "ritual.mathmod." + ritual.name().toLowerCase(Locale.ROOT) + ".title");

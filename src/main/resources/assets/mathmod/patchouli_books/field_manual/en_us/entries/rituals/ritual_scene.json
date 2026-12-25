@@ -12,6 +12,16 @@
       "type": "patchouli:text",
       "title": "See how it is drawn",
       "text": "$(thing)Draw$() makes the drawing again, one piece at a time, and names the tool and the chalk of each. The arrows go from piece to piece, and the bar goes to any point.$(li)Golden ghost block: missing there.$(li)Red frame: something to swap or remove.$(br2)When you close the screen, the area and the lines show in the air for a moment."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Change it by the formula",
+      "text": "Each piece of the formula is a corner of the drawing. Click one, or its symbol on the model.$(li)$(thing)Dots$() change for free and at once.$(li)Another $(thing)symbol$() or $(thing)radius$() becomes a golden guide on the floor.$(br2)Use chalk on the guide to trace the whole piece. While sneaking, chalk takes it off. Until then the old drawing holds."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read it as a function",
+      "text": "$(thing)As a function$() shows the same drawing as a sum, only to read.$(li)$(thing)each$(): does it with all.$(li)$(thing)sieve$(): only those that pass.$(li)$(thing)first$(): up to so many.$(li)$(thing)roll$(): joins all into one value.$(li)$(thing)_$(): an empty corner, which means the usual.$(br2)Point at a word to see its corner."
     }
   ]
 }

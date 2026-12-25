@@ -107,6 +107,9 @@ public class ChalkItem extends ItemNameBlockItem {
         }
         boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
         if (context.isSecondaryUseActive()) {
+            if (guided(level, context, true)) {
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             if (!onLine) {
                 return eraseDrawn(level, context) ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.FAIL;
             }
@@ -116,6 +119,9 @@ public class ChalkItem extends ItemNameBlockItem {
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
         boolean held = !level.isClientSide && player != null && HeldButton.repeats(player);
+        if (!held && guided(level, context, false)) {
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (onLine && context.getClickedFace() == Direction.UP) {
             if (held) {
                 return InteractionResult.FAIL;
@@ -144,6 +150,20 @@ public class ChalkItem extends ItemNameBlockItem {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
         }
         return drawn;
+    }
+
+    /** True when the click is on a golden guide, which is then traced, or taken off. */
+    private static boolean guided(Level level, UseOnContext context, boolean forget) {
+        AnchorDrawing.Click click = AnchorDrawing.click(level, hit(context), null)
+                .filter(found -> ChalkGuide.under(found.anchor(), found.pointer())).orElse(null);
+        if (click != null && context.getPlayer() instanceof ServerPlayer player) {
+            if (forget) {
+                ChalkGuide.forget(click.anchor(), click.pointer());
+            } else {
+                ChalkGuide.trace(click.anchor(), click.pointer(), player, context.getItemInHand());
+            }
+        }
+        return click != null;
     }
 
     private static BlockHitResult hit(UseOnContext context) {
@@ -246,7 +266,13 @@ public class ChalkItem extends ItemNameBlockItem {
     /** The Anchor is the middle of its drawing, so chalk there also chooses a symbol. The palette then offers the theorem. */
     public static void useOnAnchor(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
         Mark middle = anchor.drawing().markAt(Spot.CENTER, Spot.SAME).orElse(null);
-        if (player.isSecondaryUseActive() && middle != null) {
+        if (ChalkGuide.under(anchor, Spot.CENTER)) {
+            if (player.isSecondaryUseActive()) {
+                ChalkGuide.forget(anchor, Spot.CENTER);
+            } else {
+                ChalkGuide.trace(anchor, Spot.CENTER, player, stack);
+            }
+        } else if (player.isSecondaryUseActive() && middle != null) {
             erase(anchor, anchor.drawing().without(middle), anchor.getBlockPos());
         } else if (player.isSecondaryUseActive()) {
             tell(player, anchor.clearProgram() ? "anchor_cleared" : "anchor_clear_empty");

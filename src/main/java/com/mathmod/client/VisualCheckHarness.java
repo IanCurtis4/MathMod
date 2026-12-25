@@ -27,6 +27,8 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.network.RitualMarkPayload;
+import com.mathmod.network.RitualReachPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.InscriptionCost;
 import com.mathmod.program.ProgramPresets;
@@ -103,6 +105,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.File;
 import java.io.IOException;
@@ -564,7 +567,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -1702,7 +1705,7 @@ public final class VisualCheckHarness {
             minecraft.screen.mouseReleased(minecraft.screen.width / 3.0D, minecraft.screen.height / 2.0D, 0);
         });
         shot("scenes-altar-turned");
-        run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.words")).onPress());
+        run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.formula")).onPress());
         shot("scenes-altar-words");
         close(minecraft);
         server(minecraft, player -> {
@@ -1726,6 +1729,33 @@ public final class VisualCheckHarness {
             throw new IllegalStateException("no symbol of time on the model");
         });
         shot("scenes-altar-tooltip");
+        run(4, () -> moveCursor(minecraft, 1.0D, 1.0D));
+        Mark[] chosen = new Mark[1];
+        run(4, () -> {
+            RitualSceneScreen screen = (RitualSceneScreen) minecraft.screen;
+            chosen[0] = ((RuneAnchorBlockEntity) minecraft.level.getBlockEntity(anchor)).drawing().marks().stream()
+                    .filter(mark -> mark.sign() == Sign.TIME).findFirst().orElseThrow();
+            screen.choose(chosen[0].spot());
+        });
+        shot("scenes-formula-dots");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-formula-function");
+        run(4, () -> {
+            Mark state = ((RuneAnchorBlockEntity) minecraft.level.getBlockEntity(anchor)).drawing().marks().stream()
+                    .filter(mark -> mark.sign().group() == Sign.Group.STATE).findFirst().orElseThrow();
+            ((RitualSceneScreen) minecraft.screen).choose(state.spot());
+            PacketDistributor.sendToServer(new RitualMarkPayload(anchor, new Mark(state.spot(), Sign.INVISIBILITY, 0)));
+            PacketDistributor.sendToServer(new RitualReachPayload(anchor, 7));
+        });
+        run(30, () -> { });
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        planShows();
+        shot("scenes-formula-planned");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).chooseReach());
+        shot("scenes-formula-reach");
+        close(minecraft);
+        planShows();
+        shot("scenes-guide-on-the-floor");
         close(minecraft);
 
         server(minecraft, player -> {
@@ -1778,6 +1808,8 @@ public final class VisualCheckHarness {
         scene(minecraft, anchor, "network", SIZES[0], 1.0D);
         close(minecraft);
         scene(minecraft, chest.north(), "sheet", SIZES[0], 1.0D);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-sheet-function");
         close(minecraft);
         stand(minecraft, new Vec3(board.getX() + 0.5D, board.getY() - 1.0D, board.getZ() - 1.6D), 0.0F, 4.0F);
         use(minecraft, board);
@@ -2786,6 +2818,12 @@ public final class VisualCheckHarness {
             throw new IllegalStateException("The preset must be valid");
         }
         return stack;
+    }
+
+    /** Waits for the moment when a guide shows its new symbols. */
+    private static void planShows() {
+        STEPS.add(() -> waited > 2 && !ChalkFloor.plansShow());
+        STEPS.add(() -> waited > 2 && ChalkFloor.plansShow());
     }
 
     private static void run(int settle, Runnable action) {

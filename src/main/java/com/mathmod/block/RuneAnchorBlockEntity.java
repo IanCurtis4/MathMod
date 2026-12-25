@@ -1,6 +1,7 @@
 package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -75,6 +76,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String SIGNAL_EXPIRES_AT_TAG = "signal_expires_at";
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
     private static final String DRAWING_TAG = "drawing";
+    private static final String PLAN_TAG = "plan";
     private static final String RITUAL_TAG = "correspondence";
     private static final String CORNER_TAG = "triangulation";
     private static final String SHADOWS_TAG = "gnomon";
@@ -90,6 +92,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private long triggerRestUntil;
     private ProgramExecutionResult refusedTrigger;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+    /** The golden guide on the floor, which says nothing yet. */
+    private ChalkPlan plan = ChalkPlan.NONE;
     /** What the drawing says, read once for each drawing. */
     private CircleReading circle;
     /** What it says to a network, when it is about matter. */
@@ -418,9 +422,21 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return Optional.ofNullable(refusedTrigger);
     }
 
-    /** What was drawn around this Anchor with ruler and compass. The only thing clients are told about the Anchor. */
+    /** What was drawn around this Anchor with ruler and compass. Clients are told this and the guide, and nothing else about the Anchor. */
     public ChalkDrawing drawing() {
         return drawing;
+    }
+
+    public ChalkPlan plan() {
+        return plan;
+    }
+
+    public void setPlan(ChalkPlan next) {
+        plan = next.kept(drawing);
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     public void setDrawing(ChalkDrawing next) {
@@ -441,6 +457,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
+        plan = plan.kept(next);
         circle = null;
         network = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
@@ -508,6 +525,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
+        tag.put(PLAN_TAG, AnchorDrawing.save(plan));
         return tag;
     }
 
@@ -525,6 +543,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         signal = TimedRedstoneSignal.off();
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
+        plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         ritual.load(tag.getCompound(RITUAL_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
         gnomon.load(tag.getCompound(SHADOWS_TAG));
@@ -578,6 +597,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.putBoolean(WORKS_TAG, toldToWork);
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
+            tag.put(PLAN_TAG, AnchorDrawing.save(plan));
             tag.put(RITUAL_TAG, ritual.save());
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());

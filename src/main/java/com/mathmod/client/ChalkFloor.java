@@ -1,14 +1,18 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.Util;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -37,6 +41,8 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     /** Under the symbol in the middle, which would not be told from the face of the Anchor. */
     private static final int PLATE = 0x1C2028;
     private static final int PLATE_SIZE = 14;
+    private static final int FRAME = 13;
+    private static final long GUIDE_MILLIS = 900L;
 
     /**
      * How bright the floor is.
@@ -129,6 +135,36 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         glow(x, z + half * 2 - 1, half * 2, 1, color, 0.02F);
         glow(x, z + 1, 1, half * 2 - 2, color, 0.02F);
         glow(x + half * 2 - 1, z + 1, 1, half * 2 - 2, color, 0.02F);
+    }
+
+    /** A frame as large as a symbol with its rings. Around the middle it is a little wider than the Anchor. */
+    void frame(Spot spot, int color) {
+        int half = spot.same(Spot.CENTER) ? DrawnPixels.BLOCK / 2 + 2 : FRAME;
+        int x = pixel(spot.x()) - half;
+        int z = pixel(spot.z()) - half;
+        glow(x + 2, z, half * 2 - 4, 1, color, 0.02F);
+        glow(x + 2, z + half * 2 - 1, half * 2 - 4, 1, color, 0.02F);
+        glow(x, z + 2, 1, half * 2 - 4, color, 0.02F);
+        glow(x + half * 2 - 1, z + 2, 1, half * 2 - 4, color, 0.02F);
+    }
+
+    /** The golden guide: a frame around each planned symbol, and the planned circle. */
+    void guide(ChalkPlan plan, List<DrawnPixels.Run> circle) {
+        plan.marks().forEach(mark -> frame(mark.spot(), MathSemanticColors.GOLD));
+        circle.forEach(run -> glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+    }
+
+    static List<DrawnPixels.Run> circle(ChalkPlan plan) {
+        return plan.circle().map(resize -> circle(resize.to())).orElse(List.of());
+    }
+
+    static List<DrawnPixels.Run> circle(double radius) {
+        return DrawnPixels.chalk(List.of(new Stroke.Circle(Spot.CENTER, radius, false, ChalkColor.WHITE)));
+    }
+
+    /** What is planned for a corner and what stands there show by turns. */
+    static boolean plansShow() {
+        return Util.getMillis() / GUIDE_MILLIS % 2L == 1L;
     }
 
     /** Seen in the dark too. The middle of the texture has no gaps. */

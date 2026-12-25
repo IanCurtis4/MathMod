@@ -4,6 +4,7 @@ import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.network.RitualScenePayload;
 import com.mathmod.ritual.Ritual;
@@ -58,11 +59,11 @@ public final class RitualScenes {
         return switch (player.serverLevel().getBlockEntity(pos)) {
             case RuneAnchorBlockEntity anchor -> Optional.of(anchor(player, anchor));
             case RitualSheetBlockEntity sheet -> sheet.errand().map(errand -> {
-                List<Component> words = new ArrayList<>(List.of(NetworkWords.errand(errand)));
+                List<Component> words = new ArrayList<>(List.of(PieceLinks.figure(0, NetworkWords.errand(errand))));
                 if (!errand.stores()) {
                     words.add(NetworkWords.report(player.serverLevel(), pos, 0, errand).line());
                 }
-                return new RitualScene(pos, true, sheet.getBlockState().getBlock().getName(), words, sheet.drawing(), 0, 0, List.of());
+                return new RitualScene(pos, true, sheet.getBlockState().getBlock().getName(), words, sheet.drawing(), ChalkPlan.NONE, true, 0, 0, List.of());
             });
             case null, default -> Optional.empty();
         };
@@ -76,7 +77,7 @@ public final class RitualScenes {
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, Component.translatable(title), words, anchor.drawing(),
+        return new RitualScene(pos, false, Component.translatable(title), words, anchor.drawing(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()));
     }

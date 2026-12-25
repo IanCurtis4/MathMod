@@ -19,6 +19,7 @@ import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.scene.PieceLinks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -51,7 +52,7 @@ public final class NetworkWords {
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < reading.errands().size(); i++) {
             Errand errand = reading.errands().get(i);
-            lines.add(errand(errand));
+            lines.add(PieceLinks.figure(i, errand(errand)));
             if (!errand.stores()) {
                 lines.add(report(level, anchor, i, errand).line());
             }
@@ -60,7 +61,7 @@ public final class NetworkWords {
             lines.add(words("sight"));
         }
         reading.judgement().ifPresent(judgement -> {
-            lines.add(judgement(judgement));
+            lines.add(PieceLinks.figure(0, judgement(judgement)));
             LogicPost.Thought thought = NetworkCenters.of(level, anchor).map(center -> center.values().thought(new PostId(anchor, 0))).orElse(null);
             ErrandReport report = NetworkCenters.of(level, anchor).map(center -> center.report(anchor, 0)).orElse(ErrandReport.of(State.ASLEEP));
             if (thought == null || report.state() != State.VALUE) {
@@ -124,20 +125,21 @@ public final class NetworkWords {
         if (errand.stores()) {
             return words("store");
         }
-        Component what = matter(errand.what());
+        Component what = tied(errand, errand.kind().questions().getFirst(), matter(errand.what()));
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words("move" + way, what, amount(errand, Question.HOW_MANY)));
-            case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY), errand.period()));
+            case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY),
+                    tied(errand, Question.HOW_OFTEN, Component.literal(Integer.toString(errand.period())))));
             case COUNT -> count(errand, what, way);
             case MAKE -> make(errand, what);
         };
         return switch (errand.pace()) {
-            case Answer.Named named -> all.append(" ").append(words("pace.named", seal(named.seal())));
-            case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", errand.times()));
+            case Answer.Named named -> all.append(" ").append(words("pace.named", PieceLinks.piece(PieceLinks.MIDDLE, seal(named.seal()))));
+            case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", middle(errand.times())));
             // A square already says how often it looks.
-            case Answer.Symbol ignored when errand.kind() != Kind.STOCK && errand.period() > 1 -> all.append(" ").append(words("pace.period", errand.period()));
+            case Answer.Symbol ignored when errand.kind() != Kind.STOCK && errand.period() > 1 -> all.append(" ").append(words("pace.period", middle(errand.period())));
             default -> all;
         };
     }
@@ -149,15 +151,25 @@ public final class NetworkWords {
         return errand.kind() == Kind.MOVE ? ruled(errand, Question.HOW_MANY, all) : all;
     }
 
+    private static Component middle(int number) {
+        return PieceLinks.piece(PieceLinks.MIDDLE, Component.literal(Integer.toString(number)));
+    }
+
+    /** A smaller figure is told as a whole, because its corners are not those of the outer one. Only an outer count becomes something. */
+    private static Component tied(Errand errand, Question question, Component part) {
+        return errand.kind() == Kind.COUNT && errand.result() == null ? part : PieceLinks.piece(question, part);
+    }
+
     private static Component value(Errand errand) {
-        return errand.kind() == Kind.MOVE && ErrandPost.ruled(errand, Question.HOW_MANY) ? words("amount.ruled", Judgement.YES)
+        Component value = errand.kind() == Kind.MOVE && ErrandPost.ruled(errand, Question.HOW_MANY) ? words("amount.ruled", Judgement.YES)
                 : Component.literal(Integer.toString(errand.kind() == Kind.CARRY ? Judgement.YES : errand.amount(Question.HOW_MANY).dots()));
+        return errand.kind() == Kind.MOVE ? tied(errand, Question.HOW_MANY, value) : value;
     }
 
     private static MutableComponent make(Errand errand, Component what) {
         MutableComponent all = words("make", what, amount(errand, Question.AT_ONCE), amount(errand, Question.UNTIL));
         if (errand.answer(Question.FROM) instanceof Answer.Symbol symbol) {
-            all.append(" ").append(words("make.from", matter(symbol.mark())));
+            all.append(" ").append(words("make.from", tied(errand, Question.FROM, matter(symbol.mark()))));
         }
         return ruled(errand, Question.UNTIL, ruled(errand, Question.AT_ONCE, all));
     }
@@ -166,20 +178,20 @@ public final class NetworkWords {
         MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : switch (count.measure()) {
             case WORKING -> words("count.working");
             case FULL -> words("count.full" + way, what);
-            default -> words("count.count" + way, what, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
-                    ? words("amount.room", count.amount(Question.UNTIL).dots()) : quantity(count.what(), ErrandPost.amount(count, Question.UNTIL, () -> 0)));
+            default -> words("count.count" + way, what, tied(count, Question.UNTIL, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
+                    ? words("amount.room", count.amount(Question.UNTIL).dots()) : quantity(count.what(), ErrandPost.amount(count, Question.UNTIL, () -> 0))));
         };
         if (LogicPost.times(count) > 1) {
-            all.append(" ").append(words("count.times", LogicPost.times(count)));
+            all.append(" ").append(words("count.times", tied(count, Question.TIMES, Component.literal(Integer.toString(LogicPost.times(count))))));
         }
-        return count.result() == null ? all : all.append(" ").append(words("count.becomes", becomes(count.result())));
+        return count.result() == null ? all : all.append(" ").append(words("count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(count.result()))));
     }
 
     /** Says what decides, when it is a value from elsewhere. */
     private static MutableComponent ruled(Errand errand, Question question, MutableComponent words) {
         return switch (errand.answer(question)) {
-            case Answer.Named named -> words.append(" ").append(words("ruled.named", seal(named.seal())));
-            case Answer.Inner inner -> words.append(" ").append(words("ruled.inner", errand(inner.count())));
+            case Answer.Named named -> words.append(" ").append(words("ruled.named", tied(errand, question, seal(named.seal()))));
+            case Answer.Inner inner -> words.append(" ").append(words("ruled.inner", tied(errand, question, errand(inner.count()))));
             default -> words;
         };
     }
@@ -207,6 +219,10 @@ public final class NetworkWords {
 
     /** How many, or from none to how many when a value decides. */
     private static Component amount(Errand errand, Question question) {
+        return tied(errand, question, untiedAmount(errand, question));
+    }
+
+    private static Component untiedAmount(Errand errand, Question question) {
         if (ErrandPost.ruled(errand, question)) {
             return words("amount.ruled", quantity(errand.what(), ErrandPost.stack(errand.what())));
         }

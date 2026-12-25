@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -50,6 +51,7 @@ public final class AnchorDrawing {
     private static final String SPOT_TAG = "spot";
     private static final String DOTS_TAG = "dots";
     private static final String MATTER_TAG = "matter";
+    private static final String MARKS_TAG = "marks";
 
     /** @param pointer the place that was clicked, counted from the Anchor */
     public record Click(RuneAnchorBlockEntity anchor, Spot pointer) {
@@ -111,6 +113,11 @@ public final class AnchorDrawing {
             BlockState below = level.getBlockState(pos.below());
             return below.isFaceSturdy(level, pos.below(), Direction.UP) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
         });
+    }
+
+    /** True when a circle of this size around the Anchor would lie on good floor. */
+    public static boolean carriesCircle(Level level, BlockPos anchor, int radius) {
+        return carries(level, anchor, DrawnPixels.cells(new Stroke.Circle(Spot.CENTER, radius, false, ChalkColor.WHITE)));
     }
 
     /** The circles and figures around the Anchor, from the outside in, which is the order they are read. */
@@ -212,6 +219,21 @@ public final class AnchorDrawing {
             }
         }
         return ChalkDrawing.checked(loaded, marks);
+    }
+
+    public static CompoundTag save(ChalkPlan plan) {
+        CompoundTag tag = new CompoundTag();
+        if (!plan.marks().isEmpty()) {
+            tag.put(MARKS_TAG, save(new ChalkDrawing(List.of(), plan.marks())));
+        }
+        plan.circle().ifPresent(resize -> tag.put(CIRCLE_TAG, numbers(resize.from(), resize.to())));
+        return tag;
+    }
+
+    public static ChalkPlan loadPlan(CompoundTag tag) {
+        ListTag circle = tag.getList(CIRCLE_TAG, Tag.TAG_DOUBLE);
+        return new ChalkPlan(load(tag.getList(MARKS_TAG, Tag.TAG_COMPOUND)).marks(),
+                circle.size() == 2 ? Optional.of(new ChalkPlan.Resize(circle.getDouble(0), circle.getDouble(1))) : Optional.empty());
     }
 
     private static ListTag numbers(double... values) {

@@ -5,6 +5,7 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -44,12 +45,15 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     private Preview preview;
 
-    private record Baked(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> guides, List<Spot> spots,
+    /** @param marked the drawing with the symbols that are only planned */
+    private record Baked(ChalkDrawing drawing, ChalkPlan plan, ChalkDrawing marked, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> markedChalk, List<DrawnPixels.Run> circle, List<DrawnPixels.Run> guides, List<Spot> spots,
                          List<Spot> markSpots) {
-        static Baked of(ChalkDrawing drawing) {
+        static Baked of(ChalkDrawing drawing, ChalkPlan plan) {
             List<Stroke> guides = new ArrayList<>(ChalkDrawing.DIRECTIONS);
             guides.addAll(drawing.strokes());
-            return new Baked(drawing, DrawnPixels.chalk(drawing), DrawnPixels.guides(guides), drawing.spots(), drawing.markSpots());
+            ChalkDrawing marked = plan.marked(drawing);
+            List<DrawnPixels.Run> chalk = DrawnPixels.chalk(drawing);
+            return new Baked(drawing, plan, marked, chalk, marked == drawing ? chalk : DrawnPixels.chalk(marked), ChalkFloor.circle(plan), DrawnPixels.guides(guides), drawing.spots(), drawing.markSpots());
         }
     }
 
@@ -78,16 +82,18 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             return;
         }
         Baked shown = baked.get(anchor);
-        if (shown == null || shown.drawing() != anchor.drawing()) {
-            shown = Baked.of(anchor.drawing());
+        if (shown == null || shown.drawing() != anchor.drawing() || shown.plan() != anchor.plan()) {
+            shown = Baked.of(anchor.drawing(), anchor.plan());
             baked.put(anchor, shown);
         }
         pose.pushPose();
         pose.translate(0.5D, ChalkFloor.HEIGHT, 0.5D);
         ChalkFloor.Light light = ChalkFloor.Light.of(level, anchor.getBlockPos());
-        ChalkFloor.draw(shown.drawing(), shown.chalk(), pose, buffers, light, items, level);
+        boolean plans = ChalkFloor.plansShow();
+        ChalkFloor.draw(plans ? shown.marked() : shown.drawing(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level);
         // Asked for again, because the items may have ended the batch of the chalk.
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), light);
+        floor.guide(shown.plan(), shown.circle());
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
         }

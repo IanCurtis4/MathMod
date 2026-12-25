@@ -2,6 +2,7 @@ package com.mathmod.scene;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,11 +23,13 @@ import java.util.List;
  * @param pos    the Anchor, or the sheet
  * @param sheet  true for the copy on a sheet, which has no floor of its own
  * @param words  what it does, costs and lacks, one line each
+ * @param plan   the golden guide on the floor
+ * @param speaks false when something else than the drawing decides, as an inscribed theorem
  * @param radius how far its structure goes, or 0 without one
  * @param height the layers of the structure, from the one of the Anchor up
  */
 public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
-                          int radius, int height, List<Gap> gaps) {
+                          ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps) {
     /** The most places that are shown as missing or wrong. */
     static final int MOST_GAPS = 64;
     private static final int MOST_WORDS = 64;
@@ -63,6 +66,8 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, title);
         ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).encode(buffer, words);
         DRAWING.encode(buffer, drawing);
+        ByteBufCodecs.COMPOUND_TAG.encode(buffer, AnchorDrawing.save(plan));
+        buffer.writeBoolean(speaks);
         buffer.writeVarInt(radius);
         buffer.writeVarInt(height);
         Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).encode(buffer, gaps);
@@ -71,6 +76,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
     private static RitualScene read(RegistryFriendlyByteBuf buffer) {
         return new RitualScene(buffer.readBlockPos(), buffer.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
                 ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
+                AnchorDrawing.loadPlan(ByteBufCodecs.COMPOUND_TAG.decode(buffer)), buffer.readBoolean(),
                 buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer));
     }
 }

@@ -16,6 +16,7 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.RitualEdits;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.Cell;
@@ -23,6 +24,11 @@ import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.structure.Symmetry;
 import io.netty.buffer.Unpooled;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
@@ -146,6 +152,62 @@ public final class RitualGameTests {
             finish(level, center, player);
         }
         helper.succeed();
+    }
+
+    /** Dots change at once. Another symbol or circle waits as a guide, and the chalk makes it true. */
+    @GameTest(template = "empty")
+    public static void theScreenPlansAndTheChalkTraces(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 150, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ServerPlayer other = player(helper, center);
+        try {
+            anchor.setDrawing(anchor.drawing().mark(new Mark(corner(2), Sign.AMOUNT, 2)).drawing());
+            RitualEdits.mark(player, center, new Mark(corner(2), Sign.AMOUNT, 6));
+            helper.assertTrue(anchor.drawing().markAt(corner(2), Spot.SAME).orElseThrow().dots() == 6 && anchor.plan().isEmpty(), "dots are free");
+
+            ChalkDrawing before = anchor.drawing();
+            Mark resistance = new Mark(corner(1), Sign.RESISTANCE, 0);
+            RitualEdits.mark(player, center, new Mark(corner(1), Sign.UP, 0));
+            helper.assertTrue(anchor.plan().isEmpty(), "a direction is no state");
+            RitualEdits.mark(player, center, resistance);
+            helper.assertTrue(anchor.drawing().equals(before) && anchor.plan().marks().equals(List.of(resistance)), "the old drawing holds: " + anchor.plan());
+            helper.assertTrue(reloaded(level, anchor).plan().equals(anchor.plan()), "the guide is saved: " + reloaded(level, anchor).plan());
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RitualScene.STREAM_CODEC.encode(buffer, RitualScenes.read(player, center).orElseThrow());
+            helper.assertTrue(RitualScene.STREAM_CODEC.decode(buffer).plan().equals(anchor.plan()), "and told to the client");
+            RitualEdits.mark(player, center, new Mark(corner(1), Sign.SWIFTNESS, 0));
+            helper.assertTrue(anchor.plan().isEmpty(), "the symbol that is there takes it back");
+
+            RitualEdits.mark(player, center, resistance);
+            int radius = 2;
+            RitualEdits.reach(player, center, radius);
+            helper.assertTrue(anchor.plan().circle().isPresent() && anchor.drawing().equals(before), "a new circle waits too: " + anchor.plan());
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
+            trace(player, center, corner(1));
+            helper.assertTrue(anchor.circle().phrases().getFirst().state() == Sign.RESISTANCE && player.getMainHandItem().getCount() == 63, "traced for one chalk");
+            // Two uses in the same tick would be one held button, so another player traces the circle.
+            other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
+            trace(other, center, Spot.CENTER.at(radius, 0.7D));
+            helper.assertTrue(Math.abs(anchor.circle().until() - radius) < Spot.SAME && anchor.plan().isEmpty(), "and the circle: " + anchor.circle().until());
+            helper.assertTrue(other.getMainHandItem().getCount() < 63, "which costs what the compass asks");
+
+            player.moveTo(center.getX() + 40.5D, center.getY(), center.getZ() + 0.5D);
+            RitualEdits.mark(player, center, new Mark(corner(2), Sign.AMOUNT, 1));
+            helper.assertTrue(anchor.drawing().markAt(corner(2), Spot.SAME).orElseThrow().dots() == 6, "nobody changes it from far away");
+        } finally {
+            finish(level, center, player, other);
+        }
+        helper.succeed();
+    }
+
+    /** Uses the chalk in the hand on a spot of the floor. */
+    private static void trace(ServerPlayer player, BlockPos anchor, Spot spot) {
+        Vec3 at = new Vec3(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z());
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(at, Direction.UP, BlockPos.containing(at.x, at.y - 0.5D, at.z), false)));
     }
 
     @GameTest(template = "empty")

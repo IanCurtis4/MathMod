@@ -3,7 +3,9 @@ package com.mathmod.drawing;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -82,9 +84,18 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return new Reader(drawing).read();
     }
 
+    /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
+    static List<Formula.Clause> clauses(ChalkDrawing drawing) {
+        Reader reader = new Reader(drawing);
+        return reader.read().found() ? reader.clauses : List.of();
+    }
+
     private static final class Reader {
         private final ChalkDrawing drawing;
         private final List<Mark> unread;
+        /** Where the outer phrases stand, and the smaller ones by the corner that they stand on. */
+        private final List<Formula.Clause> clauses = new ArrayList<>();
+        private final Map<Spot, Formula.Clause> inners = new HashMap<>();
 
         private Reader(ChalkDrawing drawing) {
             this.drawing = drawing;
@@ -209,7 +220,23 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             } else if (kind == Phrase.Kind.MEASURE) {
                 checkMeasure(phrase, corners);
             }
+            Formula.Clause clause = clause(kind, corners);
+            if (outer) {
+                clauses.add(clause);
+            } else {
+                inners.put(figure.center(), clause);
+            }
             return phrase;
+        }
+
+        private Formula.Clause clause(Phrase.Kind kind, List<Spot> corners) {
+            List<Formula.Piece> pieces = new ArrayList<>();
+            for (int i = 0; i < corners.size(); i++) {
+                Spot corner = corners.get(i);
+                pieces.add(Formula.Piece.of(kind.questions().get(i), corner, drawing.markAt(corner, Spot.SAME),
+                        inners.entrySet().stream().filter(entry -> entry.getKey().same(corner)).map(Map.Entry::getValue).findFirst()));
+            }
+            return Formula.Clause.of("circle", kind, pieces);
         }
 
         private static void checkState(Phrase phrase, List<Spot> corners) {
@@ -275,6 +302,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (who.sign() == Sign.SELF && !turns(far).isEmpty()) {
                 reach = between(far, 1, 3, Problem.NO_HOURS);
             }
+            clauses.add(clause(Phrase.Kind.CARRY, List.of(who.spot(), far.spot())));
             return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D), List.of(carried, reach), null,
                     DrawnFigures.color(drawing, line)));
         }

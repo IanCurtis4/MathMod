@@ -33,3 +33,25 @@ A Mesa de Demonstração não guarda desenhos. Ela abre a tela a partir do Acerv
 ### Classes
 
 `RitualScene`, `RitualScenes`, `Writing`, `SceneModel` (a maquete), `ChalkFloor` (o giz, igual no chão do mundo e na maquete) e `RitualSceneScreen`. Testes: `WritingTest` e `RitualGameTests.aSceneShowsWhatIsMissing`.
+
+## Segunda parte: a fórmula ao lado
+
+### Regras
+
+- **As peças** da direita são os cantos do desenho, na ordem em que ele é lido. Um clique em uma peça, em uma palavra ou no símbolo da maquete escolhe o canto, e os três lados o acendem juntos. Um canto vazio é a peça `_`, que vale o de costume.
+- **Pontos** mudam de graça e na hora, também pelo Quadro e em uma Folha. Como em toda mudança do desenho, um ritual aceso se apaga.
+- **Outro símbolo ou outro raio** vira uma guia dourada no chão, que todos veem. A guia não diz nada: até ser traçada, vale o desenho antigo.
+- **Traçar:** um uso do giz em cima da guia desenha a peça inteira. Um símbolo gasta 1 giz, e o círculo gasta o mesmo que com o compasso, na cor do giz da mão. O círculo antigo some. Agachado, o giz tira a guia.
+- **Desistir:** escolher de novo o que já está no chão também tira a guia.
+- **Só aparece o que serve.** Cada opção é testada lendo o desenho com ela (`FormulaEdits.fits`), então a tela não repete nenhuma regra de leitura. Os itens oferecidos são os da barra rápida e da outra mão, e os grupos do item escolhido.
+- **O raio** é o do círculo de fora, de 1 a 8 blocos inteiros, sempre fora do círculo de dentro.
+- **Uma Folha** não tem chão para guia. Nela só os pontos mudam.
+- **Âncora com teorema inscrito** ou desenho que não pode ser lido: sem peças, só as palavras.
+
+### As duas leituras
+
+**Em palavras** é o texto de sempre, com o que custa e o que falta. **Como função** mostra o mesmo desenho como função aplicada, só para ler: `cada`, `peneira`, `primeiros`, `enrolar`, e `_` para um canto vazio. Cada parte dos dois textos está presa ao canto que a diz (`PieceLinks`, pela `insertion` do estilo, que não aparece).
+
+### Classes
+
+`Formula` (as peças e os cantos), `FormulaEdits` (o que pode mudar), `ChalkPlan` (a guia, salva na Âncora), `RitualEdits` (o servidor confere e aplica), `ChalkGuide` (o giz traça), `FormulaPanel` e `FormulaCode` (a tela). Testes: `FormulaTest`, `ChalkPlanTest` e `RitualGameTests.theScreenPlansAndTheChalkTraces`.

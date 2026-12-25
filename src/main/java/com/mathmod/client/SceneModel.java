@@ -2,6 +2,7 @@ package com.mathmod.client;
 
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
@@ -65,6 +66,15 @@ public final class SceneModel {
     /** Blocks from the pointer to the middle of a symbol. */
     private static final double SYMBOL = 0.8D;
 
+    /**
+     * What the screen points at.
+     *
+     * @param reach the radius of the circle to light up, or 0
+     */
+    public record Lit(@Nullable Spot hovered, @Nullable Spot chosen, double reach) {
+        public static final Lit NONE = new Lit(null, null, 0.0D);
+    }
+
     private record Standing(BlockPos pos, BlockState state) {
     }
 
@@ -78,6 +88,13 @@ public final class SceneModel {
     private Writing.Moment shown;
     private List<DrawnPixels.Run> chalk = List.of();
     private List<DrawnPixels.Run> fresh = List.of();
+    /** The drawing with the planned symbols, once it is all written. */
+    @Nullable
+    private ChalkDrawing marked;
+    private List<DrawnPixels.Run> markedChalk = List.of();
+    private List<DrawnPixels.Run> circle = List.of();
+    private double litReach;
+    private List<DrawnPixels.Run> litCircle = List.of();
     /** From blocks, counted from the corner of the Anchor, to the screen, as in the last frame. */
     private Matrix4f view = new Matrix4f();
 
@@ -88,6 +105,8 @@ public final class SceneModel {
 
     public void show(RitualScene next) {
         scene = next;
+        shown = null;
+        circle = ChalkFloor.circle(next.plan());
         place = new Place(level, next);
         look();
     }
@@ -117,11 +136,14 @@ public final class SceneModel {
      * @param yaw   degrees. At 0 north is at the top
      * @param pitch degrees. At 90 the floor is seen from straight above
      */
-    public void render(GuiGraphics graphics, int x, int y, int width, int height, float yaw, float pitch, float zoom, Writing.Moment moment, @Nullable Mark lit, float partialTick) {
+    public void render(GuiGraphics graphics, int x, int y, int width, int height, float yaw, float pitch, float zoom, Writing.Moment moment, Lit lit, float partialTick) {
         if (!moment.equals(shown)) {
             shown = moment;
             chalk = DrawnPixels.chalk(moment.done());
             fresh = moment.fresh().isEmpty() ? List.of() : DrawnPixels.chalk(moment.fresh());
+            boolean whole = moment.fresh().isEmpty() && moment.done().marks().size() == scene.drawing().marks().size();
+            marked = whole && !scene.plan().isEmpty() ? scene.plan().marked(moment.done()) : null;
+            markedChalk = marked == null ? List.of() : DrawnPixels.chalk(marked);
         }
         graphics.flush();
         graphics.enableScissor(x, y, x + width, y + height);
@@ -193,14 +215,26 @@ public final class SceneModel {
         pose.translate(pos.getX() - scene.pos().getX(), pos.getY() - scene.pos().getY(), pos.getZ() - scene.pos().getZ());
     }
 
-    private void chalk(PoseStack pose, MultiBufferSource buffers, Writing.Moment moment, @Nullable Mark lit) {
+    private void chalk(PoseStack pose, MultiBufferSource buffers, Writing.Moment moment, Lit lit) {
         pose.pushPose();
         pose.translate(0.5F, ChalkFloor.HEIGHT, 0.5F);
-        ChalkFloor.draw(moment.done(), chalk, pose, buffers, ChalkFloor.Light.FULL, Minecraft.getInstance().getItemRenderer(), level);
+        boolean plans = marked != null && ChalkFloor.plansShow();
+        ChalkFloor.draw(plans ? marked : moment.done(), plans ? markedChalk : chalk, pose, buffers, ChalkFloor.Light.FULL, Minecraft.getInstance().getItemRenderer(), level);
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
         fresh.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
-        if (lit != null) {
-            floor.ring(lit.spot(), MathSemanticColors.TEAL);
+        if (marked != null) {
+            floor.guide(scene.plan(), circle);
+        }
+        if (lit.reach() != litReach) {
+            litReach = lit.reach();
+            litCircle = litReach == 0.0D ? List.of() : ChalkFloor.circle(litReach);
+        }
+        litCircle.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.TEAL, 0.012F));
+        if (lit.chosen() != null) {
+            floor.frame(lit.chosen(), MathSemanticColors.TEAL);
+        }
+        if (lit.hovered() != null) {
+            floor.frame(lit.hovered(), MathSemanticColors.BLUE);
         }
         pose.popPose();
     }
@@ -249,17 +283,20 @@ public final class SceneModel {
 
     /** The finished symbol under a point of the screen. */
     public Optional<Mark> markAt(double mouseX, double mouseY) {
-        if (shown == null) {
-            return Optional.empty();
-        }
+        return shown == null ? Optional.empty() : spotAt(mouseX, mouseY, shown.done().marks().stream().map(Mark::spot).toList())
+                .flatMap(spot -> shown.done().markAt(spot, Spot.SAME));
+    }
+
+    /** The one of some places that is under a point of the screen. */
+    public Optional<Spot> spotAt(double mouseX, double mouseY, List<Spot> spots) {
         double near = SYMBOL * new Vector3f(view.m00(), view.m01(), view.m02()).length();
-        Mark found = null;
-        for (Mark mark : shown.done().marks()) {
-            Vector3f at = view.transformPosition(new Vector3f((float) mark.spot().x() + 0.5F, ChalkFloor.above(mark), (float) mark.spot().z() + 0.5F));
+        Spot found = null;
+        for (Spot spot : spots) {
+            Vector3f at = view.transformPosition(new Vector3f((float) spot.x() + 0.5F, spot.same(Spot.CENTER) ? 1.0F : 0.0F, (float) spot.z() + 0.5F));
             double distance = Math.hypot(at.x() - mouseX, at.y() - mouseY);
             if (distance < near) {
                 near = distance;
-                found = mark;
+                found = spot;
             }
         }
         return Optional.ofNullable(found);
@@ -278,7 +315,8 @@ public final class SceneModel {
             middle = scene.pos();
             boolean here = !scene.sheet() && level.isLoaded(middle) && level.getBlockState(middle).is(ModBlocks.RUNE_ANCHOR.get());
             carrier = here ? null : scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState();
-            reach = Math.max(scene.radius(), (int) Math.ceil(extent(scene.drawing()))) + MARGIN;
+            double drawn = Math.max(extent(scene.drawing()), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D));
+            reach = Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
             height = scene.radius() == 0 ? PLAIN_HEIGHT : scene.height();
         }
 
