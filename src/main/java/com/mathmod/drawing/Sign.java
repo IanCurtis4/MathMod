@@ -10,6 +10,8 @@ public enum Sign {
     CREATURES(Group.WHO, "formula/icon_group", 16, 16),
     FOES(Group.WHO, "formula/icon_foes", 16, 16),
     ORE(Group.WHO, "formula/icon_ore", 16, 16),
+    /** Those who signed. It stands alone in the middle of a circle, where people sign. */
+    ROLL(Group.WHO, "formula/icon_roll", 16, 16),
 
     UP(Group.WHERE, "formula/icon_push", 16, 16),
     GAZE(Group.WHERE, "formula/icon_gaze", 16, 16),

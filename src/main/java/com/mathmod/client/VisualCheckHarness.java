@@ -130,6 +130,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -305,6 +306,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("great")) {
             great(minecraft);
+        }
+        if (wanted("ward")) {
+            ward(minecraft);
         }
         if (wanted("guide")) {
             guide(minecraft);
@@ -687,7 +691,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
-                Map.entry("rituals/great_figures", new int[]{0, 2, 4})
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2274,6 +2278,120 @@ public final class VisualCheckHarness {
         STEPS.add(() -> waited > 130);
         shot("arc-ground");
         run(1, ShellRehearsal::stop);
+    }
+
+    /** A Roll that somebody signs, and a Ward on the ground of the flat world: ready, forming, in force, at rest, without payment and broken. */
+    private static void ward(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        // The ground of this world, where nothing else was built.
+        int y = -60;
+        BlockPos middle = new BlockPos(0, y, 260);
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3));
+        GreatProfile circle = new GreatProfile(true, 3);
+        BlockPos roll = GreatFigures.place(middle, figure, 0);
+        BlockPos state = GreatFigures.place(middle, figure, 1);
+        BlockPos store = GreatFigures.place(middle, figure, 3);
+        Vec3 near = middle.getCenter().add(0.0D, 7.0D, -26.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, near, 0.0F, 20.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 50)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            drawn(level, roll, ring(3.0D));
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 32));
+        });
+        stand(minecraft, roll.getCenter().add(0.0D, 2.0D, -3.5D), 0.0F, 50.0F);
+        server(minecraft, player -> player.serverLevel().getBlockState(roll).useItemOn(player.getMainHandItem(), player.serverLevel(), player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(roll), Direction.UP, roll, false)));
+        run(12, () -> hoverWidget(minecraft, Sign.ROLL.translationKey()));
+        shot("ward-palette");
+        close(minecraft);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), roll, Lessons.of("roll").steps().getLast().after());
+        });
+        use(minecraft, roll);
+        shot("ward-roll-signed");
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(roll);
+            anchor.setRoll(anchor.roll().signed(new UUID(0L, 7L), "Hipatia").signed(new UUID(0L, 8L), "Ramanujan"));
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, roll, "ward-roll", size);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, state, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.SWIFTNESS, 0), null, null));
+            level.setBlockAndUpdate(store, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(12);
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setGreat(figure);
+            anchor.setProfile(circle);
+            circle.cells().forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, circle, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+        });
+        wardScene(minecraft, middle, "ward-ready", SIZES[0]);
+        stand(minecraft, near, 0.0F, 20.0F);
+        use(minecraft, middle, 2);
+        STEPS.add(() -> waited > 25);
+        shot("ward-turns");
+        STEPS.add(() -> waited > 50);
+        shot("ward-grows");
+        Vec3 above = middle.getCenter().add(0.0D, 28.0D, 0.0D);
+        stand(minecraft, above, 0.0F, 48.0F);
+        STEPS.add(() -> waited > 140);
+        shot("ward-in-force");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "ward-in-force", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 12.0D, -60.0D), 0.0F, 14.0F);
+        STEPS.add(() -> waited > 40);
+        shot("ward-rests");
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(store)).take(11);
+            CompoundTag late = anchor.ward().save();
+            late.putInt("paid", 0);
+            anchor.ward().load(late);
+        });
+        stand(minecraft, above, 0.0F, 48.0F);
+        STEPS.add(() -> waited > 60);
+        shot("ward-unpaid");
+        wardScene(minecraft, middle, "ward-unpaid", SIZES[0]);
+        server(minecraft, player -> {
+            ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(store)).add(5);
+            player.serverLevel().setBlockAndUpdate(roll, Blocks.AIR.defaultBlockState());
+        });
+        STEPS.add(() -> waited > 30);
+        wardScene(minecraft, middle, "ward-broken", SIZES[0]);
+        for (Lesson lesson : List.of(Lessons.of("roll"), Lessons.of("ward"))) {
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+            }
+            run(2, () -> ((GuideScreen) minecraft.screen).list());
+            shot("guide-topics-" + lesson.id());
+            close(minecraft);
+        }
+    }
+
+    private static void wardScene(Minecraft minecraft, BlockPos pos, String name, int[] size) {
+        resize(minecraft, size);
+        stand(minecraft, pos.getCenter().add(0.0D, 1.5D, -5.5D), 0.0F, 30.0F);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(pos).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(2, () -> ((RitualSceneScreen) minecraft.screen).showWriting(1.0D));
+        shot("scenes-" + name + "-" + size[0]);
+        close(minecraft);
     }
 
     /** Every lesson at its end, some of them on their way, and each way into the guide. */

@@ -26,6 +26,7 @@ public enum Gives {
             case STORE -> STORE;
             case TRAVEL -> WAY;
             case GREAT -> GREAT;
+            case ROLL -> PEOPLE;
             case SUN, SOLID, THEOREM, DRAWING -> NOTHING;
         };
     }

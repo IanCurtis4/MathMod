@@ -17,6 +17,8 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_NUMERATOR;
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_DENOMINATOR;
 
+    private static final ModConfigSpec.BooleanValue WARD_PUSHES_OUTSIDERS;
+
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.push("manuscript_acquisition");
@@ -28,10 +30,18 @@ public final class MathModServerConfig {
         VILLAGE_LOOT_CHANCE_NUMERATOR = builder.defineInRange("villageLootChanceNumerator", 1, 0, 1_000);
         VILLAGE_LOOT_CHANCE_DENOMINATOR = builder.defineInRange("villageLootChanceDenominator", 3, 1, 1_000);
         builder.pop();
+        builder.push("great_rituals");
+        WARD_PUSHES_OUTSIDERS = builder.comment("True when the shell of a Ward also pushes players who did not sign its Roll.")
+                .define("wardPushesOutsiders", false);
+        builder.pop();
         SPEC = builder.build();
     }
 
     private MathModServerConfig() {
+    }
+
+    public static boolean wardPushesOutsiders() {
+        return SPEC.isLoaded() && WARD_PUSHES_OUTSIDERS.get();
     }
 
     public static ManuscriptAcquisitionConfig snapshot() {

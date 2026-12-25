@@ -32,6 +32,26 @@
       "type": "patchouli:text",
       "title": "The shell",
       "text": "The arc turns around the axis and closes a shell. $(thing)Radius of the shell$(): radius of the arc times radius of the figure on the floor, up to 128 blocks.$(br2)On the screen, $(thing)Rehearse$() shows the shell in place. Only you see it, and it is free.$(br2)Breaking a part of the arc gives the other blocks back. Sneaking, chalk takes the arc apart and, once more, erases the guide."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Roll",
+      "text": "It says $(thing)who$(). Draw a single circle around an Anchor and put the symbol of the Roll in its middle, with nothing else.$(li)Each person uses the Anchor to sign, by their own hand.$(li)The first one owns it, and only they erase names, on the screen.$(li)It holds 32 people.$(li)If rain washes the drawing off, the names stay. Breaking the Anchor erases them all."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Ward",
+      "text": "With all of it ready, who signed uses the middle Anchor to light it or put it out.$(li)The shell pushes hostile creatures that touch it. What is far from it, inside or outside, is left alone.$(li)Who signed passes, and has Resistance inside.$(li)Other players pass too. The server can change that.$(li)At its edge lies a line of chalk on the ground."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "State and level",
+      "text": "$(thing)State:$() a common circle. A square with Me serves those who signed, with other creatures it serves what touches the shell. A push says who is sent out.$(br2)$(thing)Level:$() a pentagon that becomes a signal, a count of the network, or a Harmonic Choir, which multiplies the push. Level 0 is rest.$(br2)These drawings are common ones: a roof keeps the rain off."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Price and repair",
+      "text": "For an hour: (radius of the shell divided by 25) squared, in $(l:environment/remainder)Remainder$(/l). That is 4 at 50 blocks and 16 at 100.$(li)It only spends with somebody of the Roll inside.$(li)Without a Cistern on the corner it takes 1 amethyst at a time, in the middle.$(li)Without Remainder it goes dark and waits.$(li)If something breaks, the line blinks for 30 seconds. Repair it before it goes out."
     }
   ]
 }

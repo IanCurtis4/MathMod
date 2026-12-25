@@ -32,6 +32,26 @@
       "type": "patchouli:text",
       "title": "A casca",
       "text": "O arco gira em torno do eixo e fecha uma casca. $(thing)Raio da casca$(): raio do arco vezes raio da figura no chão, até 128 blocos.$(br2)Na tela, $(thing)Ensaio$() mostra a casca no lugar. Só você vê, e é de graça.$(br2)Quebrar uma parte do arco devolve os outros blocos. Agachado, o giz desfaz o arco e, de novo, apaga a guia."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O Rol",
+      "text": "Diz $(thing)quem$(). Trace um só círculo em volta de uma Âncora e ponha no meio o símbolo do Rol, sem mais nada.$(li)Cada pessoa usa a Âncora para assinar, com a própria mão.$(li)A primeira é a dona. Só ela apaga nomes, na tela.$(li)Cabem 32 pessoas.$(li)Se a chuva lavar o desenho, os nomes ficam. Quebrar a Âncora apaga todos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Proteção",
+      "text": "Com tudo pronto, quem assinou usa a Âncora do meio para acender ou apagar.$(li)A casca empurra as criaturas hostis que a tocam. O que está longe dela, dentro ou fora, não é tocado.$(li)Quem assinou passa e ganha Resistência lá dentro.$(li)Outros jogadores também passam. O servidor pode mudar isso.$(li)Na borda fica uma linha de giz no chão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Estado e nível",
+      "text": "$(thing)Estado:$() um círculo comum. Quadrado com Eu serve a quem assinou, com outras criaturas serve a quem toca a casca. Um empurrão diz quem sai.$(br2)$(thing)Nível:$() um pentágono que vira sinal, uma contagem da rede ou um Coro Harmônico, que multiplica o empurrão. Nível 0 é repouso.$(br2)Estes desenhos são comuns: um teto os guarda da chuva."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Preço e conserto",
+      "text": "Por hora: (raio da casca dividido por 25) ao quadrado, em $(l:environment/remainder)Resto$(/l). São 4 com 50 blocos e 16 com 100.$(li)Só gasta com alguém do Rol dentro.$(li)Sem Cisterna no canto, paga com 1 ametista por vez, no meio.$(li)Sem Resto, escurece e espera.$(li)Se algo quebrar, a linha pisca por 30 segundos. Conserte antes que ela apague."
     }
   ]
 }

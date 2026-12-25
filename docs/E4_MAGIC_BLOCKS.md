@@ -133,7 +133,8 @@ Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um da
   "gnomon_units_per_hour": { "weakest": 2.5, "strongest": 10.0 },
   "cistern_capacity": 64,
   "anchor_price_per_amethyst": 4,
-  "network_items_per_unit": 512
+  "network_items_per_unit": 512,
+  "ward_radius_for_one_per_hour": 25.0
 }
 ```
 
@@ -144,6 +145,7 @@ Ritmo, capacidade e preço ficam em `data/mathmod/mathmod/remainder.json`. Um da
 | `cistern_capacity` | inteiro de 1 a 1024 |
 | `anchor_price_per_amethyst` | inteiro de 1 até a capacidade da Cisterna, já que uma só paga tudo |
 | `network_items_per_unit` | itens que 1 Resto leva na rede (`docs/E9_NETWORK.md`), inteiro de 1 a 1000000. Uma Folha gasta o dobro. |
+| `ward_radius_for_one_per_hour` | raio da casca, em blocos, que custa 1 Resto por hora na Proteção (`docs/E11_GREAT_RITUALS.md`), de 1 a 1000. O preço cresce com o quadrado do raio. |
 
 - **Campo que falta:** usa o valor do exemplo acima.
 - **Campo desconhecido ou valor inválido:** o arquivo inteiro é recusado, com erro no log que diz o pack e o motivo. Valem os últimos números aceitos desde que o servidor abriu, ou os do exemplo.

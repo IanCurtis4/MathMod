@@ -18,6 +18,8 @@ import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Gauge;
+import com.mathmod.network.RollErasePayload;
+import com.mathmod.great.RollWords;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualLink;
 import com.mathmod.scene.RitualLink.Role;
@@ -40,6 +42,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.Set;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -247,6 +250,11 @@ final class FormulaPanel {
         }
         List<Component> said = code && !formula.clauses().isEmpty() ? FormulaCode.of(scene, formula) : scene.words();
         for (Component line : said) {
+            Optional<UUID> signature = PieceLinks.signature(line);
+            if (signature.isPresent()) {
+                y = signature(line, signature.get(), y);
+                continue;
+            }
             y = words(line, y, MathGuiTheme.IVORY, PieceLinks.figure(line)) + PARAGRAPH;
         }
         Role role = null;
@@ -258,6 +266,16 @@ final class FormulaPanel {
             }
         }
         height = y;
+    }
+
+    /** A name on a Roll that the reader owns. A click takes it away. */
+    private int signature(Component line, UUID person, int y) {
+        String name = fitted(line.getString(), width - LINE - 6);
+        boxes.add(new Box(0, y, width, TAB, false, false, null, line.copy().append("\n").append(Component.translatable(RollWords.KEY + "erase")), (graphics, left, top) -> {
+            graphics.drawString(font, name, left + 4, top + 3, MathGuiTheme.IVORY, false);
+            graphics.drawString(font, "x", left + width - LINE, top + 3, MathGuiTheme.GOLD, false);
+        }, () -> PacketDistributor.sendToServer(new RollErasePayload(scene.pos(), person))));
+        return y + TAB + GAP;
     }
 
     // ---- other drawings

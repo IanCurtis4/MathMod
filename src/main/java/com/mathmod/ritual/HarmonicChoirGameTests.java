@@ -183,7 +183,7 @@ public final class HarmonicChoirGameTests {
     }
 
     /** A triangle whose northern corner gathers half a wave between two small circles. */
-    private static ChalkDrawing wave(Sign who) {
+    static ChalkDrawing wave(Sign who) {
         ChalkDrawing drawing = ChalkDrawing.EMPTY;
         for (int side = 0; side < 3; side++) {
             drawing = drawing.line(corner(side), corner(side + 1), false).drawing();
@@ -201,7 +201,7 @@ public final class HarmonicChoirGameTests {
     }
 
     /** The notes clockwise from the northeast. */
-    private static void tune(ServerLevel level, BlockPos center, int... notes) {
+    static void tune(ServerLevel level, BlockPos center, int... notes) {
         Cell voice = VOICE;
         for (int note : notes) {
             level.setBlockAndUpdate(StructureScan.at(center, voice), Blocks.NOTE_BLOCK.defaultBlockState().setValue(NoteBlock.NOTE, note));
@@ -209,7 +209,7 @@ public final class HarmonicChoirGameTests {
         }
     }
 
-    private static JsonObject manual(String locale) {
+    static JsonObject manual(String locale) {
         return StructureGameTests.sample(PAGE, locale, 0);
     }
 

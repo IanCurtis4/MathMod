@@ -53,8 +53,53 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 - **Fundir:** giz branco em um bloco-guia sobe por todos eles, 1 a cada 8 blocos de traço, e eles viram um arco inteiro no mesmo lugar (`great_arc`). Cada pedaço lembra o bloco que era. Quebrar qualquer parte devolve os outros blocos ao lugar, e a parte quebrada cai como o bloco que era. Agachado, o giz desfaz o arco. Com tudo pronto dos dois lados, funde o círculo inteiro.
 - **A casca** nasce do giro do arco em torno do eixo: meia-volta para o círculo inteiro e a volta toda para a metade. Depois cresce do tamanho do desenho até o do mundo.
 - **Ensaio:** o botão da tela mostra o giro e o crescimento no lugar, só para quem pediu, de graça. Onde a casca corta o terreno aparece uma linha de giz.
-- **Sem o arco**, o toque na Âncora diz quantos blocos faltam ou que falta o giz. Com ele, responde que tudo está pronto. A magia em si vem com a Proteção, na E11.3.
+- **Sem o arco**, o toque na Âncora diz quantos blocos faltam ou que falta o giz. Com ele, a Âncora acende a magia (terceira parte).
 
 ### Classes
 
 `great`: `GreatProfile` (o círculo e os seus blocos) e `GreatShell` (o giro, o crescimento e o que fica dentro), sem Minecraft. `block`: `GreatArcs` (fundir e devolver), `GreatArcBlock` e `GreatArcBlockEntity` (um pedaço, que lembra o bloco que era). `item.GreatAim` (a mira) e `item.GreatDrawing`. `client`: `GreatArcModel` (o arco curvo), `GreatFloor` (a guia) e `ShellRehearsal` (o ensaio). Testes: `GreatProfileTest`, `GreatArcGameTests` e o grupo `great` da verificação visual.
+
+## Terceira parte: o Rol e a Proteção
+
+### O Rol
+
+- **Desenho:** um só círculo em volta da Âncora e o símbolo do Rol no meio. Guias não contam. Com qualquer outra coisa, o símbolo é um símbolo solto, como os outros.
+- **Assinar:** cada pessoa usa a Âncora. Jogadores falsos, redes e gatilhos não assinam. O primeiro é o dono, e só ele apaga nomes, na tela, ao clicar em um. Cabem 32.
+- **Guardar:** os nomes ficam na Âncora. Sem o desenho eles não valem, e voltam a valer quando ele é refeito. Quebrar a Âncora os apaga.
+- **Reutilizável:** `great.Roll` não sabe nada da Proteção. `RuneAnchorBlockEntity.roll()` responde quem assinou em qualquer Âncora. Na biblioteca, um Rol dá "uma lista de pessoas".
+
+### A Proteção
+
+| Canto | O que aceita | Vazio |
+| --- | --- | --- |
+| Quem | Rol com ao menos uma assinatura | não acende |
+| Qual estado | círculo comum: quadrado de um estado que dura, e triângulo de empurrar | Resistência para o Rol, e empurra as hostis |
+| Em que nível | pentágono que vira sinal, contagem ou juízo da rede, ou Coro Harmônico | os pontos do círculo |
+| Por quanto tempo | Cisterna do Resto | ametista ou Resto perto do meio, como em outros rituais |
+
+- **Acender e apagar:** só quem assinou, ou alguém no criativo, que não paga. Uma rede também pode, porque não é uma pessoa. O tempo pago não se perde.
+- **Só a casca trabalha:** a cada 2 tiques, o que está a até 1,5 bloco dela é empurrado para fora, com a força dos pontos (8 pontos = 1 bloco por tique). Os empurrões não se somam: só completam o que falta. Na metade de baixo o empurrão é rente ao chão.
+- **Eu** no estado é quem assinou e está dentro. Os outros símbolos valem para quem toca a casca. "Hostis" são as mesmas de todo o mod (`Monster`): fantasmas, slimes e ghasts não contam.
+- **Recusas do canto do estado:** empurrar Eu, empurrão com direção ou com outro círculo como força, estado instantâneo, e frases da rede.
+- **Nível** de 0 a 8 troca os pontos do círculo. O 0 é repouso. O Coro multiplica o empurrão, até 3,75 blocos por tique.
+- **Jogadores fora do Rol** passam. `great_rituals.wardPushesOutsiders`, na configuração do servidor, muda isso. Espectadores e quem está no criativo nunca são empurrados, nem o que carrega alguém que passa.
+- **Preço por hora:** (raio ÷ 25)². O 25 é `ward_radius_for_one_per_hour`, em `remainder.json`. Só corre com alguém do Rol dentro e nível acima de 0.
+- **Sem Resto:** a Âncora e a linha escurecem, e ela tenta de novo a cada 5 batidas.
+- **Quebrou:** se um canto, um lado ou o arco falha, a linha pisca e a casca continua com o que sabia por 30 segundos. Depois apaga. Os blocos do arco ficam de pé.
+- **O que se vê:** o giro e o crescimento, para todos, e depois só a linha de giz onde a casca corta o chão.
+- **Limites:** a Âncora do meio precisa estar carregada. Nada carrega um pedaço do mundo por conta própria: se um canto não está carregado, vale a última leitura. O giz dos cantos é comum e a chuva o lava.
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** a linha de giz no chão e a casca que cresce, de longe. Ainda não há uma pronta no mundo: isso é da E11½.
+2. **Que tradição, e para quê:** proposta: os Construtores de limites, para guardar um lugar à noite. A decidir com as ruínas.
+3. **Quando quebra:** a linha pisca e a tela diz qual canto. A ruína ensinaria a assinar e a completar o arco.
+4. **O lugar:** o terreno desenha a linha, e a chuva lava os cantos sem teto. A dimensão limita o que o canto do estado já limitava.
+5. **O que a acorda:** a mão de quem assinou ou uma rede. Passo e redstone, não (E11½).
+6. **Quem paga sem ninguém perto:** a Cisterna do canto, que um Gnômon enche. Sem ninguém do Rol dentro, não gasta.
+7. **O que diz para fora:** a luz da Âncora, a linha (cheia, fraca, piscando), a tela e a biblioteca. Sinal no comparador é da E11½.
+8. **O que a limita:** o preço, o repouso sem ninguém dentro, os 30 segundos quebrada e os 128 blocos. Ninguém entra no Rol sem assinar, e jogadores de fora não são empurrados.
+
+### Classes
+
+`drawing.RollDrawing` e `great.Roll` (sem Minecraft), `great.RollWords`, `great.WardView` (o que os clientes sabem). `ritual`: `GreatWard` (o que ela faz e guarda), `WardPlan` (o que os cantos dizem), `KeptStates` (dar um estado de novo, também usado pelo Altar). `network.RollErasePayload`. `client`: `WardShells` e `ShellDrawing`, que o ensaio também usa. Testes: `RollTest`, `RollDrawingTest`, `GreatShellTest`, `GreatWardGameTests`.

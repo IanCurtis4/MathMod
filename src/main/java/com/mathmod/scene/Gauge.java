@@ -47,6 +47,8 @@ public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
         PAID,
         /** Items that are paid for. */
         CREDIT,
+        /** Units in the Cistern that pays. */
+        REMAINDER,
         /** Creatures that it serves now. */
         SERVED,
         /** How many of it the network has. */

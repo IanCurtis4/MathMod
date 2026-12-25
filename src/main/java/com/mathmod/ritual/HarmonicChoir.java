@@ -63,7 +63,7 @@ public final class HarmonicChoir {
     }
 
     /** How many times stronger the choir made its waves when it was last heard. */
-    double gain() {
+    public double gain() {
         return gain;
     }
 

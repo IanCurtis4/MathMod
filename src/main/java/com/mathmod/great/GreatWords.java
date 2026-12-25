@@ -47,8 +47,8 @@ public final class GreatWords {
         return "great." + id(verb);
     }
 
-    /** One line for the figure, one for its sides, one for each corner, one for what stands over it, and what is still wrong. */
-    public static List<Component> describe(GreatFigure figure, GreatReading reading, Upright upright) {
+    /** One line for the figure, one for its sides, one for each corner, and one for what stands over it. How it goes comes before all of them. */
+    public static List<Component> describe(GreatFigure figure, GreatReading reading, Upright upright, List<Component> now) {
         List<Component> lines = new ArrayList<>();
         lines.add(words("figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D)));
         int chalk = IntStream.range(0, figure.corners()).filter(side -> !figure.traced().contains(side)).map(side -> figure.side(side).chalk()).sum();
@@ -60,7 +60,8 @@ public final class GreatWords {
         lines.add(upright.profile().map(profile -> profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
-        lines.add(ProgramMessageComponents.executionResult(touch(reading, figure, upright)));
+        // Above the corners, where nobody has to scroll for it.
+        lines.addAll(0, now);
         return lines;
     }
 
@@ -78,7 +79,7 @@ public final class GreatWords {
         return corner.question() == null ? words("asks.nothing") : words("asks." + id(corner.question()));
     }
 
-    /** What the Anchor in the middle answers to whoever touches it. */
+    /** What is still wrong with the figure, its corners or its arc. Without that, the magic itself answers. */
     public static ProgramExecutionResult touch(GreatReading reading, GreatFigure figure, Upright upright) {
         Trouble found = reading.trouble();
         if (found == null) {

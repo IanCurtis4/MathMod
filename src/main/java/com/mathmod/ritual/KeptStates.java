@@ -1,0 +1,70 @@
+package com.mathmod.ritual;
+
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Sign;
+import com.mathmod.program.CircleProgram;
+import com.mathmod.program.ProgramExecutionPolicy;
+import com.mathmod.program.ProgramExecutor;
+import com.mathmod.registry.ModMobEffects;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Gives creatures the states of a ritual again and again, each time just before the last one ends. */
+final class KeptStates {
+    /** A state is given again when this many ticks of it are left. */
+    private static final int MARGIN = 2 * CorrespondenceRitual.BEAT;
+    /** The screen blinks in the last ten seconds of night vision. */
+    private static final int NIGHT_MARGIN = 11 * CorrespondenceRitual.BEAT;
+
+    /** When each creature got its last absorption, which must not fill up again as soon as it is used up. */
+    private final Map<UUID, Long> absorbed = new HashMap<>();
+
+    /** @param phrase one of the reading, that keeps a state */
+    void give(ServerLevel level, BlockPos anchor, CircleReading reading, Phrase phrase, Collection<? extends LivingEntity> creatures) {
+        long now = level.getGameTime();
+        absorbed.values().removeIf(tick -> now - tick > ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS);
+        creatures.stream().filter(creature -> due(creature, phrase, now)).forEach(creature -> {
+            ProgramExecutor.keep(reading.only(phrase), level, anchor, creature);
+            if (phrase.state() == Sign.ABSORPTION) {
+                absorbed.put(creature.getUUID(), now);
+            }
+        });
+    }
+
+    private boolean due(LivingEntity creature, Phrase phrase, long now) {
+        if (phrase.state() == Sign.ABSORPTION) {
+            Long last = absorbed.get(creature.getUUID());
+            return last == null || now - last >= KeptCircle.ticks(phrase) - MARGIN;
+        }
+        MobEffectInstance has = creature.getEffect(effect(phrase.state()));
+        int margin = phrase.state() == Sign.NIGHT_SIGHT ? NIGHT_MARGIN : MARGIN;
+        return has == null || !has.isInfiniteDuration()
+                && (has.getDuration() <= margin || phrase.state().hasLevel() && has.getAmplifier() < CircleProgram.level(phrase) - 1);
+    }
+
+    private static Holder<MobEffect> effect(Sign state) {
+        return switch (state) {
+            case RESISTANCE -> MobEffects.DAMAGE_RESISTANCE;
+            case SWIFTNESS -> MobEffects.MOVEMENT_SPEED;
+            case INVISIBILITY -> MobEffects.INVISIBILITY;
+            case NIGHT_SIGHT -> MobEffects.NIGHT_VISION;
+            case WITHERING -> MobEffects.WITHER;
+            case SOUL_BIND -> ModMobEffects.SOUL_BOUND;
+            case INFUSION -> ModMobEffects.VITAL_INFUSION;
+            case PARSIMONY -> ModMobEffects.PARSIMONY;
+            case CONSERVATION -> ModMobEffects.CONSERVATION;
+            default -> throw new IllegalArgumentException("Not a state that a ritual gives by its time left: " + state);
+        };
+    }
+}

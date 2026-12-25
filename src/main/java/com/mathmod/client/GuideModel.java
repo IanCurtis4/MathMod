@@ -143,7 +143,11 @@ public final class GuideModel implements SceneModel.Extra {
 
     private LivingEntity body(Show.Actor actor) {
         Minecraft minecraft = Minecraft.getInstance();
-        LivingEntity body = actor.body() == Show.Body.PIG ? EntityType.PIG.create(level) : new RemotePlayer(level, minecraft.player.getGameProfile());
+        LivingEntity body = switch (actor.body()) {
+            case PIG -> EntityType.PIG.create(level);
+            case ZOMBIE -> EntityType.ZOMBIE.create(level);
+            case PLAYER -> new RemotePlayer(level, minecraft.player.getGameProfile());
+        };
         if (body instanceof RemotePlayer player) {
             // The parts of the skin that the player chose to show.
             Optional.ofNullable(minecraft.player.getEntityData().getNonDefaultValues()).ifPresent(player.getEntityData()::assignValues);

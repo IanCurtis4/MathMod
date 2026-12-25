@@ -23,6 +23,7 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
 import com.mathmod.great.GreatWords;
+import com.mathmod.great.RollWords;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
@@ -118,6 +119,11 @@ public final class RitualLibrary {
         if (anchor.great().isPresent()) {
             return great(level, anchor, anchor.great().get());
         }
+        if (anchor.isRoll()) {
+            return new LibraryEntry(pos, false, symbol(Sign.ROLL), Component.translatable(RollWords.TITLE),
+                    anchor.roll().signatures().stream().<Component>map(signature -> Component.literal(signature.name())).toList(),
+                    Does.ROLL, List.of(Target.PLAYERS), anchor.roll().isEmpty() ? Mood.WAITS : Mood.WORKS, RollWords.count(anchor.roll()), List.of());
+        }
         if (network.trouble() != null) {
             return unread(anchor, Mood.STOPPED, NetworkWords.refusal(network.trouble()));
         }
@@ -142,7 +148,8 @@ public final class RitualLibrary {
         boolean wrong = reading.corners().stream().anyMatch(corner -> corner.question() != null && !corner.right());
         return new LibraryEntry(pos, false, symbol(Sign.PLACE), Component.translatable(GreatWords.titleKey(reading)),
                 List.of(Component.translatable("great.mathmod.figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D))),
-                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : Mood.WAITS, ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor))), List.of());
+                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : anchor.ward().mood(level),
+                anchor.ward().line(level).orElseGet(() -> ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor)))), List.of());
     }
 
     // ---- about creatures

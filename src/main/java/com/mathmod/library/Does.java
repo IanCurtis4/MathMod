@@ -9,6 +9,8 @@ public enum Does {
     STORE, CARRY, STOCK, MAKE, COUNT, JUDGE, CHANGE,
     /** A figure between Anchors, with a whole drawing on each corner. */
     GREAT,
+    /** People sign there. */
+    ROLL,
     /** What an inscribed theorem says. */
     THEOREM,
     /** Chalk that says nothing, or nothing that can be read. */

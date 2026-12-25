@@ -212,6 +212,12 @@ public final class NetworkValues {
                 .mapToInt(thought -> thought.getValue().results().getOrDefault(result, 0)).max().orElse(0);
     }
 
+    /** The greatest value that a drawing says, or nothing when it says none. */
+    public OptionalInt greatest(BlockPos pos) {
+        return thoughts.entrySet().stream().filter(thought -> thought.getKey().pos().equals(pos))
+                .flatMap(thought -> thought.getValue().results().values().stream()).mapToInt(Integer::intValue).max();
+    }
+
     /** The value of a name, or nothing when nobody gives it one. */
     public OptionalInt named(Seal seal) {
         Result name = new Result.Named(seal);

@@ -10,6 +10,7 @@ import com.mathmod.great.GreatVerb.Question;
 import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
 import com.mathmod.library.RitualLibrary;
+import com.mathmod.ritual.Ritual;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
@@ -121,6 +122,8 @@ public final class GreatFigures {
         return !level.isLoaded(pos) ? Optional.empty()
                 : level.getBlockState(pos).getBlock() instanceof RemainderCisternBlock ? Optional.of(Gives.REMAINDER)
                 : level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor && !anchor.hasProgram() && anchor.great().isPresent() ? Optional.of(Gives.GREAT)
+                // A choir around the drawing says how strong something is, and not what is done.
+                : level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor && anchor.altar(level).filter(altar -> altar.ritual() == Ritual.CHOIR).isPresent() ? Optional.of(Gives.VALUE)
                 : RitualLibrary.at(level, pos).map(LibraryEntry::gives);
     }
 

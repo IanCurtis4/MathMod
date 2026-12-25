@@ -7,14 +7,11 @@ import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.CirclePayment;
-import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
-import com.mathmod.registry.ModMobEffects;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -23,9 +20,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.AABB;
@@ -39,7 +33,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 /**
  * What an Anchor remembers about the Altar of Correspondence around it. A lit altar keeps the states of its circle on
@@ -50,10 +43,6 @@ public final class CorrespondenceRitual {
     public static final int BEAT = 20;
     /** Beats between two looks at the structure, and between two tries to pay. */
     private static final int LOOK_BEATS = 5;
-    /** A state is given again when this many ticks of it are left. */
-    private static final int MARGIN = 2 * BEAT;
-    /** The screen blinks in the last ten seconds of night vision. */
-    private static final int NIGHT_MARGIN = 11 * BEAT;
     private static final int MINUTE = 60 * 20;
     private static final int RING_POINTS = 72;
     private static final String KEY = Ritual.CORRESPONDENCE.key();
@@ -78,8 +67,7 @@ public final class CorrespondenceRitual {
     private List<BlockPos> witnesses = List.of();
     /** How many creatures each part of the circle found on the last beat. */
     private Map<Phrase, Integer> found = Map.of();
-    /** When each creature got its last absorption, which must not fill up again as soon as it is used up. */
-    private final Map<UUID, Long> absorbed = new HashMap<>();
+    private final KeptStates states = new KeptStates();
 
     public boolean lit() {
         return lit;
@@ -180,14 +168,7 @@ public final class CorrespondenceRitual {
         if (!free && !pays(level, anchor, circle, look)) {
             return false;
         }
-        long now = level.getGameTime();
-        absorbed.values().removeIf(tick -> now - tick > ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS);
-        served.forEach((phrase, creatures) -> creatures.stream().filter(creature -> due(creature, phrase, now)).forEach(creature -> {
-            ProgramExecutor.keep(circle.reading().only(phrase), level, anchor, creature);
-            if (phrase.state() == Sign.ABSORPTION) {
-                absorbed.put(creature.getUUID(), now);
-            }
-        }));
+        served.forEach((phrase, creatures) -> states.give(level, anchor, circle.reading(), phrase, creatures));
         show(level, anchor, drawing);
         return true;
     }
@@ -244,32 +225,6 @@ public final class CorrespondenceRitual {
             case SELF -> creature instanceof ServerPlayer;
             case FOES -> creature instanceof Monster;
             default -> !(creature instanceof ServerPlayer);
-        };
-    }
-
-    private boolean due(LivingEntity creature, Phrase phrase, long now) {
-        if (phrase.state() == Sign.ABSORPTION) {
-            Long last = absorbed.get(creature.getUUID());
-            return last == null || now - last >= KeptCircle.ticks(phrase) - MARGIN;
-        }
-        MobEffectInstance has = creature.getEffect(effect(phrase.state()));
-        int margin = phrase.state() == Sign.NIGHT_SIGHT ? NIGHT_MARGIN : MARGIN;
-        return has == null || !has.isInfiniteDuration()
-                && (has.getDuration() <= margin || phrase.state().hasLevel() && has.getAmplifier() < CircleProgram.level(phrase) - 1);
-    }
-
-    private static Holder<MobEffect> effect(Sign state) {
-        return switch (state) {
-            case RESISTANCE -> MobEffects.DAMAGE_RESISTANCE;
-            case SWIFTNESS -> MobEffects.MOVEMENT_SPEED;
-            case INVISIBILITY -> MobEffects.INVISIBILITY;
-            case NIGHT_SIGHT -> MobEffects.NIGHT_VISION;
-            case WITHERING -> MobEffects.WITHER;
-            case SOUL_BIND -> ModMobEffects.SOUL_BOUND;
-            case INFUSION -> ModMobEffects.VITAL_INFUSION;
-            case PARSIMONY -> ModMobEffects.PARSIMONY;
-            case CONSERVATION -> ModMobEffects.CONSERVATION;
-            default -> throw new IllegalArgumentException("Not a state that an altar gives by its time left: " + state);
         };
     }
 

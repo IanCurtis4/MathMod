@@ -14,7 +14,7 @@ import java.util.List;
 public record Show(double until, List<Actor> actors, List<Trip> trips, List<Dial> dials, List<Label> labels, List<Spot> beams) {
     public static final Show NOTHING = new Show(0.0D, List.of(), List.of(), List.of(), List.of(), List.of());
 
-    public enum Body { PLAYER, PIG }
+    public enum Body { PLAYER, PIG, ZOMBIE }
 
     /**
      * A creature on the floor.

@@ -1,0 +1,350 @@
+package com.mathmod.ritual;
+
+import com.mathmod.MathMod;
+import com.mathmod.acquisition.MathModServerConfig;
+import com.mathmod.block.GreatArcs;
+import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnPixels.Cell;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
+import com.mathmod.great.WardView;
+import com.mathmod.great.WardView.State;
+import com.mathmod.guide.Lessons;
+import com.mathmod.library.Does;
+import com.mathmod.library.Gives;
+import com.mathmod.library.RitualLibrary;
+import com.mathmod.network.RollErasePayload;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.scene.Gauge;
+import com.mathmod.scene.PieceLinks;
+import com.mathmod.scene.RitualScene;
+import com.mathmod.scene.RitualScenes;
+import io.netty.buffer.Unpooled;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
+
+/** The Roll that people sign, and the Ward that asks it who passes. Its shell is so large that each of these tests runs by itself. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class GreatWardGameTests {
+    private static final String BATCH = "great_ward";
+    /** Clockwise from the north, closed. The shell has a radius of 5 x 20 = 100 blocks. */
+    private static final GreatFigure FIGURE = new GreatFigure(new Shape(4, 1), new Cell(0, -20), Set.of(0, 1, 2, 3));
+    private static final GreatProfile CIRCLE = new GreatProfile(true, 5);
+    private static final int HEIGHT = 260;
+    private static final int WHO = 0;
+    private static final int STATE = 1;
+    private static final int LEVEL = 2;
+    private static final int PAYS = 3;
+    /** Half a turn and the growth, and then one beat. */
+    private static final int FORMED = 155;
+    private static final int BEAT = 25;
+
+    private GreatWardGameTests() {
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 1)
+    public static void aRollIsSignedByHand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        RuneAnchorBlockEntity roll = drawn(level, middle, drawing("roll"));
+        ServerPlayer owner = RitualGameTests.player(helper, middle);
+        ServerPlayer friend = RitualGameTests.player(helper, middle);
+        try {
+            helper.assertTrue(roll.isRoll() && roll.speaks() && roll.roll().isEmpty(), "a circle with the symbol is a Roll");
+            said(helper, roll.execute(level, null), "roll.in_person");
+            said(helper, roll.execute(level, FakePlayerFactory.getMinecraft(level)), "roll.in_person");
+            said(helper, roll.execute(level, owner), "roll.signed_first");
+            said(helper, roll.execute(level, owner), "roll.already");
+            said(helper, roll.execute(level, friend), "roll.signed");
+            helper.assertTrue(roll.roll().owns(owner.getUUID()) && roll.roll().has(friend.getUUID()), "both are on it: " + roll.roll());
+            helper.assertTrue(RitualGameTests.reloaded(level, roll).roll().equals(roll.roll()), "it is saved");
+            var entry = RitualLibrary.at(level, middle).orElseThrow();
+            helper.assertTrue(entry.does() == Does.ROLL && entry.gives() == Gives.PEOPLE, "the library knows it: " + entry);
+
+            helper.assertTrue(names(owner, middle) == 2L && names(friend, middle) == 0L, "only the owner is offered to erase names");
+            helper.assertTrue(!RollErasePayload.erase(friend, middle, owner.getUUID()) && !RollErasePayload.erase(friend, middle, friend.getUUID()), "and nobody else can");
+            helper.assertTrue(RollErasePayload.erase(owner, middle, friend.getUUID()) && !roll.roll().has(friend.getUUID()), "the owner can");
+            owner.moveTo(middle.getX() + 60.5D, middle.getY(), middle.getZ() + 0.5D);
+            helper.assertTrue(!RollErasePayload.erase(owner, middle, owner.getUUID()), "but not from far away");
+
+            roll.setDrawing(ChalkDrawing.EMPTY);
+            helper.assertTrue(roll.roll().isEmpty() && !roll.isRoll(), "without chalk it says nobody");
+            roll.setDrawing(drawing("roll"));
+            helper.assertTrue(roll.roll().owns(owner.getUUID()), "and drawn again it still knows them");
+        } finally {
+            RitualGameTests.finish(level, middle, owner, friend);
+        }
+        helper.succeed();
+    }
+
+    /** One signed and is inside, the other did not and stands on the shell. */
+    @GameTest(template = "empty", batch = BATCH + 2, timeoutTicks = 500)
+    public static void aWardOfAHundredBlocksPushesOnItsShell(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        ServerPlayer other = RitualGameTests.player(helper, middle);
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed);
+        RuneAnchorBlockEntity roll = corner(level, middle, WHO, drawing("roll"));
+        BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+        put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(store);
+
+        said(helper, anchor.execute(level, signed), "ward.nobody_signed");
+        roll.execute(level, signed);
+        said(helper, anchor.execute(level, other), "ward.only_signed");
+        said(helper, anchor.execute(level, signed), "ward.cistern_empty");
+        cistern.add(3);
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        helper.assertTrue(cistern.amount() == 2 && anchor.ward().paid() == 60 * 60 * 20 / 16, "sixteen for an hour, one at a time: " + cistern.amount() + ", " + anchor.ward().paid());
+        helper.assertTrue(anchor.wardView().filter(view -> view.state() == State.FORMING && view.shell().reach() == 100.0D).isPresent(), "everybody is told: " + anchor.wardView());
+
+        // Loads the place on the shell, twenty blocks away from the other one there.
+        double side = Math.sqrt(100.0D * 100.0D - 20.0D * 20.0D);
+        BlockPos east = middle.offset(100, 6, 0);
+        hold(other, middle, side, 6.0D, 20.0D);
+        // The players of a test load less of the world around them than those of a game.
+        ticking(level, east, true);
+        Mob[] mobs = new Mob[4];
+        helper.runAfterDelay(FORMED, () -> {
+            mobs[0] = mob(level, EntityType.ZOMBIE, east);
+            mobs[1] = mob(level, EntityType.PIG, east.south(3));
+            mobs[2] = mob(level, EntityType.ZOMBIE, middle.offset(90, 6, 0));
+            mobs[3] = mob(level, EntityType.ZOMBIE, middle.offset(110, 6, 0));
+            hold(other, middle, side, 6.0D, 20.0D);
+        });
+        helper.runAfterDelay(FORMED + BEAT, () -> {
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS && level.getBlockState(middle).getValue(RuneAnchorBlock.LIT), "it is in force: " + anchor.wardView());
+            helper.assertTrue(mobs[0].getX() > east.getX() + 1.0D, "a zombie on the shell is pushed out: " + mobs[0].position() + ", " + mobs[0].getDeltaMovement());
+            helper.assertTrue(still(mobs[1], east.south(3)), "a pig is not hostile: " + mobs[1].position());
+            helper.assertTrue(still(mobs[2], middle.offset(90, 6, 0)) && still(mobs[3], middle.offset(110, 6, 0)), "only the shell works, not what is on either side of it");
+            helper.assertTrue(other.getDeltaMovement().horizontalDistance() < 0.01D, "and nobody pushes a player: " + other.getDeltaMovement());
+            helper.assertTrue(signed.hasEffect(MobEffects.DAMAGE_RESISTANCE) && !other.hasEffect(MobEffects.DAMAGE_RESISTANCE), "who signed gets the usual state");
+
+            ModConfigSpec.BooleanValue option = MathModServerConfig.SPEC.getValues().get("great_rituals.wardPushesOutsiders");
+            option.set(true);
+            for (int tick = 0; tick < GreatWard.PUSH_TICKS; tick++) {
+                level.getServer().getWorldData().overworldData().setGameTime(level.getGameTime() + 1L);
+                anchor.ward().tick(level, middle);
+            }
+            option.set(false);
+            helper.assertTrue(other.getDeltaMovement().horizontalDistance() > 0.4D && signed.getDeltaMovement().horizontalDistance() < 0.01D, "the server can let it push who did not sign: " + other.getDeltaMovement());
+            other.setDeltaMovement(0.0D, 0.0D, 0.0D);
+
+            RitualScene scene = RitualScenes.read(signed, middle).orElseThrow();
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RitualScene.STREAM_CODEC.encode(buffer, scene);
+            RitualScene told = RitualScene.STREAM_CODEC.decode(buffer);
+            helper.assertTrue(told.gauges().equals(scene.gauges()) && told.gauges().stream().map(Gauge::kind).toList().equals(List.of(Gauge.Kind.SERVED, Gauge.Kind.REMAINDER)), "the screen shows how it goes: " + told.gauges());
+            WardView view = anchor.wardView().orElseThrow();
+            helper.assertTrue(WardView.load(view.save()).orElseThrow().equals(view), "the client is told the same");
+
+            RuneAnchorBlockEntity loaded = RitualGameTests.reloaded(level, anchor);
+            helper.assertTrue(loaded.ward().lit() && loaded.ward().paid() == anchor.ward().paid(), "it is lit after the world is loaded again");
+
+            int paid = anchor.ward().paid();
+            signed.moveTo(middle.getX() + 0.5D, middle.getY() - 150.0D, middle.getZ() + 0.5D);
+            anchor.beat(level);
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.RESTS && anchor.ward().paid() == paid, "with nobody inside it rests and costs nothing: " + anchor.wardView());
+            home(signed, middle);
+
+            // As if all that was paid for were over, and nobody filled the Cistern.
+            cistern.take(2);
+            CompoundTag late = anchor.ward().save();
+            late.putInt("paid", 0);
+            anchor.ward().load(late);
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.UNPAID && !level.getBlockState(middle).getValue(RuneAnchorBlock.LIT), "without Remainder it waits in the dark: " + anchor.wardView());
+            cistern.add(1);
+            IntStream.range(0, 5).forEach(beat -> anchor.beat(level));
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS && cistern.amount() == 0, "and comes back by itself: " + anchor.wardView());
+
+            roll.setDrawing(ChalkDrawing.EMPTY);
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.BROKEN, "without the Roll it blinks: " + anchor.wardView());
+            roll.setDrawing(drawing("roll"));
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS, "and somebody repaired it: " + anchor.wardView());
+            roll.setDrawing(ChalkDrawing.EMPTY);
+            IntStream.range(0, GreatWard.PATIENCE / CorrespondenceRitual.BEAT).forEach(beat -> anchor.beat(level));
+            helper.assertTrue(anchor.ward().lit(), "it waits for half a minute");
+            anchor.beat(level);
+            helper.assertTrue(!anchor.ward().lit() && anchor.wardView().isEmpty(), "and then goes out");
+            ticking(level, east, false);
+            clear(level, middle, mobs, signed, other);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 3, timeoutTicks = 500)
+    public static void theCornersOfAWardSayWhatItDoes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed);
+        corner(level, middle, WHO, drawing("roll")).execute(level, signed);
+        RuneAnchorBlockEntity state = corner(level, middle, STATE, drawing("jump"));
+        said(helper, anchor.execute(level, signed), "ward.pushes_self");
+        state.setDrawing(drawing("carry"));
+        said(helper, anchor.execute(level, signed), "ward.no_creatures");
+        state.setDrawing(drawing("state"));
+        said(helper, anchor.execute(level, signed), "ward.no_payment");
+        // It counts what is hostile, and there is nothing yet.
+        RuneAnchorBlockEntity level0 = corner(level, middle, LEVEL, drawing("measure"));
+        // A network has no hand that could sign, but it may light what is ready. It pays as everybody.
+        said(helper, anchor.execute(level, null), "ward.no_payment");
+        signed.getAbilities().instabuild = true;
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        signed.getAbilities().instabuild = false;
+        helper.runAfterDelay(FORMED + BEAT, () -> {
+            helper.assertTrue(anchor.ward().paid() == 0 && anchor.wardView().orElseThrow().state() == State.RESTS, "at level 0 it rests, and in creative mode it is free: " + anchor.wardView());
+            put(level, level0.getBlockPos(), Blocks.AIR);
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS, "an empty corner has the usual level: " + anchor.wardView());
+            BlockPos sung = GreatFigures.place(middle, FIGURE, LEVEL);
+            RuneAnchorBlockEntity choir = RitualGameTests.built(level, sung, HarmonicChoirGameTests.manual("pt_br"), HarmonicChoirGameTests.wave(Sign.CREATURES));
+            HarmonicChoirGameTests.tune(level, sung, 0, 7, 4, 12);
+            choir.beat(level);
+            anchor.beat(level);
+            helper.assertTrue(choir.choir().gain() > 1.0D && anchor.wardView().orElseThrow().state() == State.WORKS && anchor.ward().describe(level, anchor).stream()
+                    .anyMatch(line -> line.getContents() instanceof TranslatableContents said && said.getKey().equals("great.mathmod.ward.gain")), "a choir there makes the push stronger: " + choir.choir().gain());
+            put(level, sung, Blocks.AIR);
+            Sign kept = state.circle().phrases().getFirst().state();
+            helper.assertTrue(!signed.getActiveEffects().isEmpty(), "who signed gets what the corner keeps: " + kept);
+            put(level, GreatArcs.place(middle, CIRCLE, new GreatProfile.Cell(0, 11)), Blocks.AIR);
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.BROKEN, "an arc with a hole is broken: " + anchor.wardView());
+            said(helper, anchor.execute(level, signed), "ward.put_out");
+            helper.assertTrue(!anchor.ward().lit(), "but it can be put out");
+            clear(level, middle, new Mob[0], signed);
+            helper.succeed();
+        });
+    }
+
+    // ---- helpers
+
+    private static void said(GameTestHelper helper, ProgramExecutionResult result, String key) {
+        helper.assertTrue(result.messageKey().equals("great.mathmod." + key), "expected " + key + ", got " + result);
+    }
+
+    private static long names(ServerPlayer reader, BlockPos pos) {
+        return RitualScenes.read(reader, pos).orElseThrow().words().stream().filter(line -> PieceLinks.signature(line).isPresent()).count();
+    }
+
+    private static ChalkDrawing drawing(String lesson) {
+        return Lessons.of(lesson).steps().getLast().after();
+    }
+
+    private static BlockPos middle(GameTestHelper helper) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        return new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+    }
+
+    private static RuneAnchorBlockEntity drawn(ServerLevel level, BlockPos pos, ChalkDrawing drawing) {
+        BlockPos.betweenClosed(pos.offset(-5, -1, -5), pos.offset(5, -1, 5)).forEach(floor -> put(level, floor, Blocks.STONE));
+        put(level, pos, ModBlocks.RUNE_ANCHOR.get());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+        anchor.setDrawing(drawing);
+        return anchor;
+    }
+
+    private static RuneAnchorBlockEntity corner(ServerLevel level, BlockPos middle, int corner, ChalkDrawing drawing) {
+        return drawn(level, GreatFigures.place(middle, FIGURE, corner), drawing);
+    }
+
+    /** The closed square with a whole arc over it, and nothing on its corners. */
+    private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player) {
+        IntStream.range(0, 4).forEach(side -> FIGURE.floor(side).forEach(cell -> put(level, middle.offset(cell.x(), -1, cell.z()), Blocks.STONE)));
+        put(level, middle.below(), Blocks.STONE);
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        anchor.setGreat(FIGURE);
+        anchor.setProfile(CIRCLE);
+        CIRCLE.cells().forEach(cell -> put(level, GreatArcs.place(middle, CIRCLE, cell), Blocks.STONE));
+        GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+        home(player, middle);
+        return anchor;
+    }
+
+    /** On the floor beside the Anchor, where it does not fall. */
+    private static void home(ServerPlayer player, BlockPos middle) {
+        player.setNoGravity(true);
+        player.moveTo(middle.getX() + 0.5D, middle.getY() + 1.0D, middle.getZ() + 2.5D);
+        player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+    }
+
+    private static void hold(ServerPlayer player, BlockPos middle, double x, double y, double z) {
+        player.setNoGravity(true);
+        player.teleportTo(middle.getX() + 0.5D + x, middle.getY() + 0.5D + y, middle.getZ() + 0.5D + z);
+        player.setDeltaMovement(0.0D, 0.0D, 0.0D);
+    }
+
+    private static Mob mob(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos) {
+        Mob mob = type.create(level);
+        mob.getAttribute(Attributes.GRAVITY).setBaseValue(0.0D);
+        mob.setNoGravity(true);
+        mob.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        level.addFreshEntity(mob);
+        mob.removeFreeWill();
+        return mob;
+    }
+
+    private static void ticking(ServerLevel level, BlockPos pos, boolean on) {
+        BlockPos.betweenClosedStream(pos.offset(-16, 0, -16), pos.offset(16, 0, 16)).map(ChunkPos::new).distinct().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, on));
+    }
+
+    private static boolean still(Entity entity, BlockPos pos) {
+        return entity.position().distanceTo(pos.getBottomCenter()) < 0.5D;
+    }
+
+    private static void put(ServerLevel level, BlockPos pos, Block block) {
+        level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    private static void clear(ServerLevel level, BlockPos middle, Mob[] mobs, ServerPlayer... players) {
+        for (Mob mob : mobs) {
+            mob.discard();
+        }
+        put(level, middle, Blocks.AIR);
+        for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-26, -1, -26), middle.offset(26, 12, 26))) {
+            if (!level.getBlockState(pos).isAir()) {
+                put(level, pos, Blocks.AIR);
+            }
+        }
+        for (ServerPlayer player : players) {
+            player.setNoGravity(false);
+            RitualGameTests.finish(level, middle, player);
+        }
+    }
+}

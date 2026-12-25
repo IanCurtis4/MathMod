@@ -289,6 +289,18 @@ public final class ProgramExecutor {
         }
     }
 
+    /** What a circle counts now, without the signal that it would give. @param circle one that measures, and becomes a signal */
+    public static double measured(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
+        try {
+            Runtime runtime = new Runtime(CircleProgram.of(circle), level, null, Vec3.atCenterOf(anchorPos), anchorPos,
+                    DimensionConstantsServices.forLevel(level), true);
+            return runtime.evaluate(runtime.source(runtime.graph.outputNodeId(), "power")) instanceof Number number ? number.doubleValue() : 0.0D;
+        } catch (ProgramExecutionException exception) {
+            // As a mean of nothing.
+            return 0.0D;
+        }
+    }
+
     /** Checked before any payment, so a forbidden proof spends nothing and starts no cooldown. */
     private static Optional<ProgramExecutionResult> forbiddenBy(DimensionConstants constants, ProgramGraph graph) {
         return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked ->

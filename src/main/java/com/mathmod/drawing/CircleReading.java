@@ -108,6 +108,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             double from = circles.size() < 2 ? 0.0D : circles.get(1);
             List<Phrase> phrases = new ArrayList<>();
             List<Frame> frames = new ArrayList<>();
+            if (RollDrawing.is(drawing)) {
+                // People sign there. It asks for nothing to be done.
+                return new CircleReading(List.of(), List.of(), until, from, null);
+            }
             try {
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);

@@ -5,6 +5,7 @@ import net.minecraft.network.chat.MutableComponent;
 
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Ties words to the corners that say them. The tie is the insertion of the style, which draws nothing, so a line can go to
@@ -17,6 +18,7 @@ public final class PieceLinks {
     public static final String MIDDLE = "middle";
     private static final String FIGURE = "figure:";
     private static final String PIECE = "piece:";
+    private static final String SIGNATURE = "signature:";
 
     private PieceLinks() {
     }
@@ -35,6 +37,15 @@ public final class PieceLinks {
 
     private static MutableComponent tied(String tie, Component component) {
         return component.copy().withStyle(style -> style.withInsertion(tie));
+    }
+
+    /** A line that takes a signature off a Roll, for the one who owns it. */
+    public static Component signature(UUID person, Component line) {
+        return tied(SIGNATURE + person, line);
+    }
+
+    public static Optional<UUID> signature(Component line) {
+        return after(SIGNATURE, line.getStyle().getInsertion()).map(UUID::fromString);
     }
 
     /** The figure that a line is about, or -1. */

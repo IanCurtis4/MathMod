@@ -9,6 +9,7 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatWords;
+import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.program.ProgramExecutionResult;
@@ -218,7 +219,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
-            return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor));
+            return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
+                    anchor.ward().describe(player.serverLevel(), anchor));
+        }
+        if (anchor.isRoll()) {
+            return RollWords.describe(anchor.roll(), player);
         }
         if (!anchor.hasProgram() && anchor.network().speaks()) {
             return describeNetwork(player, anchor);

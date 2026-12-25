@@ -13,6 +13,8 @@ public record GreatShell(GreatProfile profile, double reach) {
     /** Ticks for half a turn, which is enough for a whole circle. */
     private static final int HALF_TURN = 50;
     private static final int GROWTH = 80;
+    /** Nearer to the axis than this share of the radius, the lower part of the shell is more of a floor than of a wall. */
+    private static final double STEEP = 0.3D;
 
     /**
      * @param turned how far each arm of the arc is around the axis, from 0 to 1. One arm goes all the way, two go half of it
@@ -70,6 +72,31 @@ public record GreatShell(GreatProfile profile, double reach) {
     public boolean holds(double x, double y, double z) {
         double up = y - profile.height();
         return x * x + up * up + z * z <= reach * reach;
+    }
+
+    /** True for a place that touches the whole shell. @param slack blocks to each side of it */
+    public boolean touches(double x, double y, double z, double slack) {
+        double up = y - profile.height();
+        return Math.abs(Math.sqrt(x * x + up * up + z * z) - reach) <= slack;
+    }
+
+    /**
+     * The way out of the shell at a place, one block long, as x, y and z. Under its middle it goes along the ground, because
+     * the shell leans over whoever stands there.
+     */
+    public double[] outward(double x, double y, double z) {
+        double up = y - profile.height();
+        double away = Math.sqrt(x * x + z * z);
+        if (up < 0.0D && away > STEEP * reach) {
+            return new double[]{x / away, 0.0D, z / away};
+        }
+        double far = Math.sqrt(away * away + up * up);
+        return far == 0.0D ? new double[]{0.0D, 1.0D, 0.0D} : new double[]{x / far, up / far, z / far};
+    }
+
+    /** Remainder for an hour, which grows as the shell does. @param blocks the radius of a shell that costs one */
+    public double perHour(double blocks) {
+        return reach * reach / (blocks * blocks);
     }
 
     /** Blocks from the axis to the shell at a height over the Anchor, or a negative number past its top and bottom. */

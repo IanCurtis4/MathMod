@@ -12,6 +12,7 @@ import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatReading;
 import com.mathmod.great.GreatWords;
+import com.mathmod.great.RollWords;
 import com.mathmod.library.Gives;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.library.RitualTags;
@@ -104,7 +105,7 @@ public final class RitualScenes {
     }
 
     /** From nearby, or through a board that lists it. */
-    static boolean reaches(ServerPlayer player, BlockPos pos) {
+    public static boolean reaches(ServerPlayer player, BlockPos pos) {
         return player.serverLevel().isLoaded(pos) && (player.canInteractWithBlock(pos, REACH)
                 || player.containerMenu instanceof NetworkBoardMenu board && board.stillValid(player) && board.shows(pos));
     }
@@ -135,7 +136,7 @@ public final class RitualScenes {
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, Component.translatable(title), words, anchor.drawing(), anchor.plan(), !anchor.hasProgram(),
+        return new RitualScene(pos, false, Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.drawing(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));
@@ -160,7 +161,7 @@ public final class RitualScenes {
         Stream<Gap> over = profile.filter(guide -> !guide.stands()).stream().flatMap(guide -> guide.missing(GreatArcs.standing(level, pos, guide)).stream()
                 .map(cell -> GreatArcs.place(pos, guide, cell)).map(place -> new Gap(place, Blocks.AIR, !level.getBlockState(place).canBeReplaced())));
         return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
-                (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.height() + circle.radius() + 1).orElse(1), Stream.concat(gaps.stream(), over).toList(), List.of(), Effect.NONE, RitualLinks.of(player, anchor),
+                (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.height() + circle.radius() + 1).orElse(1), Stream.concat(gaps.stream(), over).toList(), RitualGauges.of(level, anchor, true), Effect.NONE, RitualLinks.of(player, anchor),
                 Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile)));
     }
 

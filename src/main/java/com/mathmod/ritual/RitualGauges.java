@@ -16,6 +16,7 @@ import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemStock;
+import com.mathmod.great.GreatFigures;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
 import net.minecraft.core.BlockPos;
@@ -43,6 +44,10 @@ public final class RitualGauges {
     public static List<Gauge> of(ServerLevel level, RuneAnchorBlockEntity anchor, boolean closely) {
         if (anchor.hasProgram()) {
             return List.of();
+        }
+        if (anchor.great().isPresent()) {
+            // Its corners belong to other drawings, so nothing of it lies on the floor.
+            return closely ? anchor.ward().gauges(level, anchor.great().get(), GreatFigures.read(level, anchor.getBlockPos(), anchor.great().get())) : List.of();
         }
         List<Gauge> gauges = new ArrayList<>();
         if (anchor.network().found()) {

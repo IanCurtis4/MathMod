@@ -9,6 +9,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.guide.Lesson.Group;
 import com.mathmod.guide.Show.Body;
 import com.mathmod.guide.Show.Place;
@@ -36,7 +37,7 @@ public final class Lessons {
     /** The rituals by the start of their translation key, and the lesson of each. */
     private static final Map<String, String> RITUALS = Map.of("ritual.mathmod.correspondence.title", "correspondence", "ritual.mathmod.network.title", "center",
             "ritual.mathmod.triangulation.title", "triangulation", "ritual.mathmod.choir.title", "choir", "ritual.mathmod.gnomon.title", "gnomon",
-            "ritual.mathmod.lathe.title", "lathe");
+            "ritual.mathmod.lathe.title", "lathe", "great.mathmod.roll", "roll", "great.mathmod.ward", "ward", "great.mathmod.title", "ward");
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
@@ -46,6 +47,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
+            roll(), ward(),
             center(), carry(), sheet(), keep(), make(), judgement(), union());
 
     private Lessons() {
@@ -346,6 +348,28 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(north(-2.0D), Sign.HERE, 0)
                 .step(Tool.HAND).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D)).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D)).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D))
                 .dial(north(2.0D), 100, "64").dial(north(-2.0D), 100, "")
+                .build();
+    }
+
+    private static Lesson roll() {
+        return new LessonBuilder("roll", Group.GREAT)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.ROLL, 0)
+                .step(Tool.HAND).stands(Body.PLAYER, north(-2.0D), Sign.ROLL)
+                .step(Tool.HAND).stands(Body.PLAYER, north(-2.0D), Sign.ROLL).stands(Body.PLAYER, east(2.0D), Sign.ROLL)
+                .build();
+    }
+
+    /** All of it is smaller than in the world, where the corners are at least twelve blocks away. */
+    private static Lesson ward() {
+        LessonBuilder lesson = new LessonBuilder("ward", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(-5, 0, 0, "mathmod:remainder_cistern")
+                .step(Tool.RULER).lines(around(4, 5.0D, 1))
+                .step(Tool.CHALK).stands(Body.PLAYER, north(4.0D), Sign.ROLL)
+                .step(Tool.BLOCKS);
+        new GreatProfile(true, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.HAND).lit().area(8.0D).stands(Body.PLAYER, new Spot(2.0D, 2.0D), Sign.RESISTANCE).flies(Body.ZOMBIE, new Spot(5.0D, 6.0D), new Spot(6.5D, 8.0D), 0.5D)
                 .build();
     }
 

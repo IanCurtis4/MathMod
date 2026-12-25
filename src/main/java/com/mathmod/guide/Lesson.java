@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 /** How one drawing is made, step by step, and what it does. */
 public record Lesson(String id, Group group, List<Step> steps) {
     /** In the order in which they are learned. */
-    public enum Group { FIGURES, CIRCLES, RITUALS, NETWORK }
+    public enum Group { FIGURES, CIRCLES, RITUALS, GREAT, NETWORK }
 
     public Lesson {
         steps = List.copyOf(steps);

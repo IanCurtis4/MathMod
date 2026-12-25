@@ -6,6 +6,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.RollDrawing;
 import com.mathmod.drawing.Spot;
 import org.junit.jupiter.api.Test;
 
@@ -85,10 +86,13 @@ class LessonsTest {
                     }
                 }
                 case FIGURES -> assertNotNull(Lessons.like("", drawing));
+                // The corners of a great figure do not fit in a lesson, so that one shows only its shape.
+                case GREAT -> assertEquals(lesson.id().equals("roll"), RollDrawing.is(drawing), lesson.id());
             }
         }
         assertEquals(4, NetworkReading.of(Lessons.of("union").steps().getLast().after()).sight());
         assertEquals("choir", Lessons.like("ritual.mathmod.choir.title", ChalkDrawing.EMPTY).id());
+        assertEquals("ward", Lessons.like("great.mathmod.ward", ChalkDrawing.EMPTY).id());
         assertEquals("points", Lessons.like("", ChalkDrawing.EMPTY).id());
     }
 

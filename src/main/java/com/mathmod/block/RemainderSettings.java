@@ -13,12 +13,14 @@ import java.util.Set;
  * @param cisternCapacity  units one Cistern takes
  * @param amethystPrice    units an Anchor takes in place of one amethyst shard
  * @param itemsPerUnit     items that a network carries for one unit, when a drawing on the floor sends them
+ * @param wardRadius       the radius of a shell that costs one unit in an hour. Others cost as much more as they are larger
  */
-public record RemainderSettings(double weakestPerHour, double strongestPerHour, int cisternCapacity, int amethystPrice, int itemsPerUnit) {
+public record RemainderSettings(double weakestPerHour, double strongestPerHour, int cisternCapacity, int amethystPrice, int itemsPerUnit, double wardRadius) {
     public static final double MAX_PER_HOUR = 60.0D;
     public static final int MAX_CAPACITY = 1_024;
     public static final int MAX_ITEMS_PER_UNIT = 1_000_000;
-    public static final RemainderSettings DEFAULT = new RemainderSettings(2.5D, 10.0D, 64, 4, 512);
+    public static final double MAX_WARD_RADIUS = 1_000.0D;
+    public static final RemainderSettings DEFAULT = new RemainderSettings(2.5D, 10.0D, 64, 4, 512, 25.0D);
 
     private static final double POINTS_PER_HOURLY_UNIT = GnomonClock.POINTS_PER_UNIT / 72_000.0D;
     private static volatile RemainderSettings current = DEFAULT;
@@ -36,6 +38,9 @@ public record RemainderSettings(double weakestPerHour, double strongestPerHour, 
         }
         if (itemsPerUnit < 1 || itemsPerUnit > MAX_ITEMS_PER_UNIT) {
             throw new IllegalArgumentException("network_items_per_unit must be between 1 and " + MAX_ITEMS_PER_UNIT + ", got " + itemsPerUnit);
+        }
+        if (!(wardRadius >= 1.0D && wardRadius <= MAX_WARD_RADIUS)) {
+            throw new IllegalArgumentException("ward_radius_for_one_per_hour must be between 1 and " + MAX_WARD_RADIUS + ", got " + wardRadius);
         }
     }
 
@@ -61,7 +66,7 @@ public record RemainderSettings(double weakestPerHour, double strongestPerHour, 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps its default. */
     static RemainderSettings parse(JsonElement element) {
         JsonObject json = object(element, "the file", Set.of(
-                "schema_version", "gnomon_units_per_hour", "cistern_capacity", "anchor_price_per_amethyst", "network_items_per_unit"));
+                "schema_version", "gnomon_units_per_hour", "cistern_capacity", "anchor_price_per_amethyst", "network_items_per_unit", "ward_radius_for_one_per_hour"));
         if (!json.has("schema_version") || number(json, "schema_version", 0.0D) != 1.0D) {
             throw new IllegalArgumentException("schema_version must be 1");
         }
@@ -73,7 +78,8 @@ public record RemainderSettings(double weakestPerHour, double strongestPerHour, 
                 number(rate, "strongest", DEFAULT.strongestPerHour),
                 whole(json, "cistern_capacity", DEFAULT.cisternCapacity),
                 whole(json, "anchor_price_per_amethyst", DEFAULT.amethystPrice),
-                whole(json, "network_items_per_unit", DEFAULT.itemsPerUnit));
+                whole(json, "network_items_per_unit", DEFAULT.itemsPerUnit),
+                number(json, "ward_radius_for_one_per_hour", DEFAULT.wardRadius));
     }
 
     private static JsonObject object(JsonElement element, String name, Set<String> fields) {
