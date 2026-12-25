@@ -66,6 +66,11 @@ public final class RitualLibrary {
         return around(player).stream().findFirst().map(BlockEntity::getBlockPos);
     }
 
+    /** What stands at a place that is loaded. */
+    public static Optional<LibraryEntry> at(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? Optional.ofNullable(level.getBlockEntity(pos)).filter(RitualLibrary::written).map(drawing -> entry(level, drawing)) : Optional.empty();
+    }
+
     private static List<BlockEntity> around(ServerPlayer player) {
         List<BlockEntity> found = new ArrayList<>();
         BlockPos middle = player.blockPosition();

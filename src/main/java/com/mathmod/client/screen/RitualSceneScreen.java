@@ -13,7 +13,10 @@ import com.mathmod.network.RitualSceneRequestPayload;
 import com.mathmod.network.RitualSceneRequestPayload.Ask;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
+import com.mathmod.scene.RitualLink;
+import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScene;
+import com.mathmod.scene.Trail;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -69,9 +72,18 @@ public final class RitualSceneScreen extends Screen {
 
     /** Between the edge of the list and what lies above or under it. */
     private static final int SEARCH = 18;
+    private static final int BACK = 16;
     private static final int TAG_BUTTON = 36;
     private static final int NARROW_TAB = 60;
     private static final int LIBRARY_TICKS = 40;
+
+    /** @param name how the trail calls it */
+    private record Step(BlockPos pos, Component name) {
+    }
+
+    /** A drawing that the server was asked for, with the trail that will lead to it. */
+    private record Turn(Step to, Trail<Step> trail) {
+    }
 
     private enum Held { NOTHING, MODEL, TIME, WORDS }
 
@@ -99,6 +111,13 @@ public final class RitualSceneScreen extends Screen {
     /** True when the last page was the list, and not the formula. */
     private boolean listed;
     private LibraryPanel library = new LibraryPanel(this::turnTo);
+    /** The drawings that lead to this one, and what they call it. */
+    private Trail<Step> trail = Trail.start();
+    private Component name;
+    @Nullable
+    private Turn turn;
+    /** The trail of what the library shows while a corner looks for something that fits. */
+    private Trail<Step> picking = Trail.start();
     private Held held = Held.NOTHING;
     private int age;
     private int left;
@@ -127,6 +146,7 @@ public final class RitualSceneScreen extends Screen {
         super(scene.title());
         this.scene = scene;
         this.before = before;
+        name = scene.title();
         writing = Writing.of(scene.drawing());
         time = writing.ticks();
         model = new SceneModel(minecraft.level, scene);
@@ -149,7 +169,12 @@ public final class RitualSceneScreen extends Screen {
     /** Another ritual of the library takes the place of the one on the screen, and all the rest stays. */
     private void follow(RitualSceneScreen last) {
         before = last.before;
-        library = last.library;
+        library = last.library.movedTo(this::turnTo);
+        picking = last.picking;
+        if (last.turn != null && last.turn.to.pos.equals(scene.pos())) {
+            trail = last.turn.trail;
+            name = last.turn.to.name;
+        }
         side = last.side;
         listed = last.listed;
         scroll = listed ? last.scroll : 0;
@@ -169,8 +194,32 @@ public final class RitualSceneScreen extends Screen {
         }
     }
 
+    /** From the library, which starts anew unless it looks for a corner. */
     private void turnTo(BlockPos pos) {
+        turn = new Turn(new Step(pos, library.nameOf(pos)), library.fitting() ? picking : Trail.start());
         ask(pos);
+    }
+
+    /** Into a drawing that this one names, or to what would fit on its empty corner. */
+    private void enter(RitualLink link) {
+        Step here = new Step(scene.pos(), name);
+        if (link.to().isEmpty()) {
+            picking = trail.into(here, step -> false);
+            library.fitting(link.asks(), scene.pos());
+            turnTo(Side.LIBRARY);
+            scroll = 0;
+            return;
+        }
+        BlockPos pos = link.to().get();
+        turn = new Turn(new Step(pos, link.name()), trail.into(here, step -> step.pos.equals(pos)));
+        ask(pos);
+    }
+
+    private void goBack() {
+        trail.last().ifPresent(step -> {
+            turn = new Turn(step, trail.back());
+            ask(step.pos);
+        });
     }
 
     private void turnTo(Side next) {
@@ -235,6 +284,9 @@ public final class RitualSceneScreen extends Screen {
         if (next.equals(scene)) {
             return;
         }
+        if (name.equals(scene.title())) {
+            name = next.title();
+        }
         if (!next.drawing().equals(scene.drawing())) {
             writing = Writing.of(next.drawing());
             time = writing.ticks();
@@ -270,6 +322,11 @@ public final class RitualSceneScreen extends Screen {
                 tabsX -= 2;
             }
         }
+        trail.last().ifPresent(step -> {
+            MathButton back = addRenderableWidget(MathButton.iconAction(left + MARGIN, top + 4, BACK, BUTTON_HEIGHT, text("back_to", step.name), Component.literal("<"),
+                    button -> goBack(), MathButton.Tone.PRIMARY));
+            back.setTooltip(Tooltip.create(text("back_to", step.name)));
+        });
         if (modelShows()) {
             int y = top + panelHeight - MARGIN - BUTTON_HEIGHT;
             int x = left + MARGIN;
@@ -287,7 +344,7 @@ public final class RitualSceneScreen extends Screen {
             tool(x + modelWidth - 18, y, 18, "nearer", "+", () -> zoom(1));
             label();
         }
-        formula = new FormulaPanel(font, wordsWidth - 2 * PAGE - 4, scene, formula);
+        formula = new FormulaPanel(font, wordsWidth - 2 * PAGE - 4, scene, this::enter, formula);
         library.fit(font, wordsWidth - 2 * PAGE - 4, scene.pos());
         search = null;
         tag = null;
@@ -498,6 +555,17 @@ public final class RitualSceneScreen extends Screen {
     public double[] placeOf(BlockPos pos) {
         int[] at = library.placeOf(pos);
         return new double[]{wordsX + PAGE + at[0], pageTop() + PAGE - scroll + at[1]};
+    }
+
+    /** Presses the first way of a kind into another drawing, for pictures of the screen. */
+    public void enter(Role role) {
+        enter(scene.links().stream().filter(link -> link.role() == role).findFirst().orElseThrow());
+    }
+
+    /** Moves the page to the first way of a kind. @return where it lies on the screen */
+    public double[] toLink(Role role) {
+        scroll = Math.clamp(formula.linkY(role) - LINE * 3L, 0, mostScroll());
+        return new double[]{wordsX + PAGE + 40.0D, pageTop() + PAGE - scroll + formula.linkY(role)};
     }
 
     public boolean shows(BlockPos pos) {
@@ -723,6 +791,10 @@ public final class RitualSceneScreen extends Screen {
         if (super.keyPressed(key, scanCode, modifiers)) {
             return true;
         }
+        if (key == GLFW.GLFW_KEY_BACKSPACE && trail.last().isPresent()) {
+            goBack();
+            return true;
+        }
         if (minecraft.options.keyInventory.matches(key, scanCode)) {
             onClose();
             return true;
@@ -755,10 +827,7 @@ public final class RitualSceneScreen extends Screen {
         super.renderBackground(graphics, mouseX, mouseY, partialTick);
         MathGuiTheme.fillChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.INK);
         MathGuiTheme.outlineChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.TEAL);
-        String title = scene.title().getString();
-        int room = tabsX - left - 2 * MARGIN;
-        graphics.drawString(font, font.width(title) <= room ? title : font.plainSubstrByWidth(title, room - font.width("...")) + "...",
-                left + MARGIN, top + 8, MathGuiTheme.IVORY, false);
+        title(graphics, mouseX, mouseY);
         if (modelShows()) {
             model(graphics, mouseX, mouseY, partialTick);
         }
@@ -766,6 +835,36 @@ public final class RitualSceneScreen extends Screen {
             words(graphics, mouseX, mouseY);
         } else if (libraryShows()) {
             library(graphics, mouseX, mouseY);
+        }
+    }
+
+    /** The name, and before it as much of the trail as there is room for. */
+    private void title(GuiGraphics graphics, int mouseX, int mouseY) {
+        int x = left + MARGIN + (trail.last().isPresent() ? BACK + 4 : 0);
+        int room = tabsX - x - MARGIN;
+        String title = name.getString();
+        boolean cut = font.width(title) > room;
+        String before = "";
+        if (cut) {
+            title = font.plainSubstrByWidth(title, room - font.width("...")).stripTrailing() + "...";
+        } else {
+            for (Step step : trail.steps().reversed()) {
+                String longer = step.name.getString() + " > " + before;
+                if (font.width(longer + title) > room) {
+                    String rest = "... > " + before;
+                    before = font.width(rest + title) <= room ? rest : before;
+                    cut = true;
+                    break;
+                }
+                before = longer;
+            }
+        }
+        graphics.drawString(font, before, x, top + 8, MathGuiTheme.MUTED, false);
+        graphics.drawString(font, title, x + font.width(before), top + 8, MathGuiTheme.IVORY, false);
+        if (cut && mouseX >= x && mouseX < x + room && mouseY >= top + 6 && mouseY < top + 18) {
+            List<Component> all = new ArrayList<>(trail.steps().stream().map(Step::name).toList());
+            all.add(name);
+            setTooltipForNextRenderPass(all.stream().map(Component::getVisualOrderText).toList());
         }
     }
 

@@ -52,6 +52,16 @@
       "type": "patchouli:text",
       "title": "Your tags",
       "text": "Role, target and state are tags that every ritual has by itself. You can make others, such as home or mine.$(br2)Choose a ritual, a color and a name, and click $(thing)Add$(). On the chosen ritual, click a tag to put it on or take it off.$(br2)Only you see yours. Each ritual has room for 8, and a tag that is on no ritual is gone."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Going in and back",
+      "text": "Under the formula are the drawings that belong with this one. Click one to $(thing)go in$(). The arrow at the top goes back, and the way shows beside it.$(li)From a Center, to each drawing of the network.$(li)From a phrase or Judgement, to who gives the value.$(li)From a corner, to the others of the triangle."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The empty corner",
+      "text": "An open triangle has an $(thing)empty corner$(), in gold. The text says what it lacks to close.$(br2)Click it, and the Library only shows the drawings that fit there. Click the teal line at the top to see them all again.$(br2)A drawing without an arrow is too far away to open."
     }
   ]
 }

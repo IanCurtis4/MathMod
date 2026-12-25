@@ -44,6 +44,11 @@ public record LibraryEntry(BlockPos pos, boolean sheet, Mark symbol, Component n
         blocks = List.copyOf(blocks);
     }
 
+    /** What it is as the corner of a larger drawing. */
+    public Gives gives() {
+        return Gives.of(does, sheet);
+    }
+
     private void write(RegistryFriendlyByteBuf buffer) {
         buffer.writeBlockPos(pos);
         buffer.writeBoolean(sheet);

@@ -52,6 +52,16 @@
       "type": "patchouli:text",
       "title": "Suas etiquetas",
       "text": "Função, alvo e estado são etiquetas que todo ritual já tem. Você pode criar outras, como casa ou mina.$(br2)Escolha um ritual, uma cor e um nome, e clique em $(thing)Pôr$(). No ritual escolhido, clique em uma etiqueta para pôr ou tirar.$(br2)Só você vê as suas. Cabem 8 em cada ritual, e uma etiqueta sem nenhum ritual some."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Entrar e voltar",
+      "text": "Embaixo da fórmula ficam os desenhos ligados a este. Clique em um para $(thing)entrar$(). A seta no alto volta, e o caminho aparece ao lado dela.$(li)De um Centro, para cada desenho da rede.$(li)De uma frase ou Juízo, para quem dá o valor.$(li)De um canto, para os outros do triângulo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O canto vazio",
+      "text": "Um triângulo aberto tem um $(thing)canto vazio$(), em dourado. O texto diz o que falta para fechar.$(br2)Clique nele, e o Acervo mostra só os desenhos que cabem ali. Clique na linha verde-água do alto para ver todos de novo.$(br2)Um desenho sem seta está longe demais para abrir."
     }
   ]
 }

@@ -4,6 +4,7 @@ import com.mathmod.client.ChalkGauges;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.library.Does;
+import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.library.RitualTags;
@@ -80,7 +81,7 @@ final class LibraryPanel {
     private record Chip(Component name, int color, boolean on, List<Component> tip, Runnable press) {
     }
 
-    private final Consumer<BlockPos> open;
+    private Consumer<BlockPos> open;
     private final List<Box> boxes = new ArrayList<>();
     private final List<Line> lines = new ArrayList<>();
     /** Where each ritual lies on the page for the first time. */
@@ -99,6 +100,10 @@ final class LibraryPanel {
     private Grouping grouping = Grouping.NONE;
     private Order order = Order.NEAR;
     private boolean filters;
+    /** What an empty corner asks for, while the player looks for something to put there. */
+    private Gives fits = Gives.NOTHING;
+    @Nullable
+    private BlockPos corner;
     private String query = "";
     private ChalkColor color = ChalkColor.DURATION;
     private int height;
@@ -106,6 +111,12 @@ final class LibraryPanel {
     /** @param open shows a ritual of the list */
     LibraryPanel(Consumer<BlockPos> open) {
         this.open = open;
+    }
+
+    /** For the next screen, which it belongs to from then on. */
+    LibraryPanel movedTo(Consumer<BlockPos> next) {
+        open = next;
+        return this;
     }
 
     /** @param shown the ritual on the other side of the screen */
@@ -129,6 +140,17 @@ final class LibraryPanel {
             tags.retainAll(own.colors().keySet());
             lay();
         }
+    }
+
+    /** Only what fits on an empty corner of a drawing, until the player lets it go. */
+    void fitting(Gives asked, BlockPos asker) {
+        fits = asked;
+        corner = asker;
+        lay();
+    }
+
+    boolean fitting() {
+        return fits != Gives.NOTHING;
     }
 
     String query() {
@@ -172,7 +194,7 @@ final class LibraryPanel {
     // ---- which ones, and in which order
 
     private boolean passes(LibraryEntry entry) {
-        return (does.isEmpty() || does.contains(entry.does())) && (targets.isEmpty() || entry.targets().stream().anyMatch(targets::contains))
+        return (!fitting() || entry.gives() == fits && !entry.pos().equals(corner)) && (does.isEmpty() || does.contains(entry.does())) && (targets.isEmpty() || entry.targets().stream().anyMatch(targets::contains))
                 && (moods.isEmpty() || moods.contains(entry.mood())) && (tags.isEmpty() || tagsOf(entry).stream().anyMatch(tags::contains))
                 && (query.isBlank() || PaletteSearch.matches(query, said(entry)));
     }
@@ -210,9 +232,14 @@ final class LibraryPanel {
         lines.clear();
         places.clear();
         int half = (width - GAP) / 2;
-        button(0, 0, half, text("group." + Gauge.id(grouping)), false, () -> grouping = next(grouping, Grouping.values()));
-        button(half + GAP, 0, width - half - GAP, text("order", text("order." + Gauge.id(order))), false, () -> order = next(order, Order.values()));
-        int y = BUTTON + GAP;
+        int y = 0;
+        if (fitting()) {
+            button(0, y, width, text("fits", text("gives." + Gauge.id(fits))), true, () -> fits = Gives.NOTHING);
+            y += BUTTON + GAP;
+        }
+        button(0, y, half, text("group." + Gauge.id(grouping)), false, () -> grouping = next(grouping, Grouping.values()));
+        button(half + GAP, y, width - half - GAP, text("order", text("order." + Gauge.id(order))), false, () -> order = next(order, Order.values()));
+        y += BUTTON + GAP;
         boolean chosenAny = chosenFilters() > 0;
         button(0, y, half, chosenAny ? text("filters_on", chosenFilters()) : text("filters"), filters, () -> filters = !filters);
         if (chosenAny) {
@@ -237,7 +264,7 @@ final class LibraryPanel {
         }
         List<LibraryEntry> found = all.stream().filter(this::passes).sorted(comparator()).toList();
         if (entries != null && found.isEmpty()) {
-            y = words(all.isEmpty() ? text("empty", RitualLibrary.REACH) : text("no_match"), y + GAP, MathGuiTheme.MUTED);
+            y = words(all.isEmpty() ? text("empty", RitualLibrary.REACH) : text(fitting() ? "no_fit" : "no_match"), y + GAP, MathGuiTheme.MUTED);
         }
         height = groups(found, y);
     }
@@ -388,6 +415,9 @@ final class LibraryPanel {
         MutableComponent all = name(entry.does()).copy();
         entry.targets().stream().filter(target -> target != Target.NOTHING).forEach(target -> all.append(", ").append(name(target)));
         tip.add(MathGuiTheme.tooltipSecondary(all));
+        if (entry.gives() != Gives.NOTHING) {
+            tip.add(MathGuiTheme.tooltipSecondary(text("as_corner", text("gives." + Gauge.id(entry.gives()))).copy()));
+        }
         if (!entry.blocks().isEmpty()) {
             tip.add(MathGuiTheme.tooltipSecondary(text("blocks", ComponentUtils.formatList(entry.blocks(), Block::getName)).copy()));
         }
@@ -485,6 +515,10 @@ final class LibraryPanel {
         order = Order.valueOf(orderName);
         filters = showsFilters;
         lay();
+    }
+
+    Component nameOf(BlockPos pos) {
+        return entries.stream().filter(entry -> entry.pos().equals(pos)).findFirst().map(LibraryEntry::name).orElse(Component.empty());
     }
 
     int[] placeOf(BlockPos pos) {

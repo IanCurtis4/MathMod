@@ -29,7 +29,7 @@ public final class NetworkCenters {
     private record Lit(NetworkCenter center, double reach, @Nullable Corner corner, long heard) {
     }
 
-    /** Another center of the same network. */
+    /** One center of a network. */
     record Member(BlockPos anchor, NetworkCenter center) {
     }
 
@@ -47,12 +47,17 @@ public final class NetworkCenters {
 
     /** The network that a place belongs to. */
     public static Optional<NetworkCenter> of(ServerLevel level, BlockPos pos) {
+        return around(level, pos).map(Member::center);
+    }
+
+    /** The same, and where its center stands. */
+    static Optional<Member> around(ServerLevel level, BlockPos pos) {
         Map<BlockPos, Lit> lit = LIT.getOrDefault(level, Map.of());
         long now = level.getGameTime();
         return lit.entrySet().stream()
                 .filter(entry -> now - entry.getValue().heard <= SILENCE && entry.getKey().distSqr(pos) <= entry.getValue().reach * entry.getValue().reach)
                 .min(Comparator.comparingDouble((Map.Entry<BlockPos, Lit> entry) -> entry.getKey().distSqr(pos)).thenComparing(Map.Entry::getKey))
-                .map(entry -> entry.getValue().center);
+                .map(entry -> new Member(entry.getKey(), entry.getValue().center));
     }
 
     /** The corners that share a triangle with this center now, the nearest first. */

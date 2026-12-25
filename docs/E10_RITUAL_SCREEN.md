@@ -140,3 +140,22 @@ A tela pede a lista a cada 2 segundos, e só com o Acervo aberto (`Ask.LIBRARY`,
 ### Classes
 
 `RitualLibrary` (lê os rituais), `LibraryEntry`, `Does` e `Target` (as etiquetas automáticas), `RitualTags` (as do jogador), `LibraryPanel` (a tela), `BlockPlaces` (os blocos com nome). Um ritual novo aparece sozinho na lista, e só precisa dizer o que faz se for de um tipo novo. Testes: `NetworkReadingTest.aBlockWithANameIsHereInManyPlaces`, `NetworkGameTests.aBlockWithANameIsEveryOneOfThem` e `theLibraryListsWhatIsAround`.
+
+## Sexta parte: um desenho dentro de outro
+
+### Regras
+
+- **Ligações.** Embaixo das palavras, a fórmula lista os outros desenhos inteiros que têm a ver com este, separados pelo papel: canto vazio, cantos ligados, a rede, de onde vem o valor, quem usa o valor e os desenhos da rede. São no máximo 64, os mais perto.
+- **Entrar e voltar.** Um clique entra no outro desenho. A trilha aparece no alto da tela, com uma seta para voltar um passo (ou Backspace). Voltar a um desenho da trilha encurta a trilha, e ela guarda até 8 passos. Escolher um ritual no Acervo começa outra trilha.
+- **O canto que recebe um valor.** Uma ligação que responde um canto acende esse canto na maquete. Com o canto escolhido, ela fica logo embaixo dele.
+- **Canto vazio.** Um canto de Triangulação ou um Centro com linha, sem triângulo fechado, mostra um canto vazio em dourado e o que falta. Clicar abre o Acervo só com o que cabe ali. Um clique na linha do alto tira esse filtro.
+- **O que cada desenho entrega** (`Gives`): uma ação (empurrar, manter, levar, fabricar, mudar), um valor (medir, contar, julgar), um depósito (Centro) ou um lugar (Triangulação). Uma Folha não entrega nada como canto, porque não tem Âncora.
+- **Longe demais.** O que está a mais de 64 blocos do jogador, ou fora dos pedaços carregados, aparece com a direção e a distância, mas não abre.
+
+### O que fica para a E11
+
+A figura grande entre Âncoras, em que cada canto é um círculo inteiro, é a E11.1. Ela só precisa criar as suas ligações com `Role.CORNER` e `Role.EMPTY`, e a tela, a trilha e o Acervo já servem.
+
+### Classes
+
+`RitualLinks` (acha as ligações), `RitualLink`, `Trail` (a trilha), `Gives`. Testes: `TrailTest`, `NetworkGameTests.aWireBringsAValue`, `aNameRulesAnErrand`, `aTriangleOfCentersIsOneNetwork` e `TriangulationGameTests.threeCornersCarryTowardTheGaze`.

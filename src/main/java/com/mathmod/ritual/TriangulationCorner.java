@@ -274,7 +274,8 @@ public final class TriangulationCorner {
         return list;
     }
 
-    private static ProgramExecutionResult gap(ServerLevel level, Corner here) {
+    /** What keeps a corner out of a triangle. */
+    static ProgramExecutionResult gap(ServerLevel level, Corner here) {
         Survey.Gap gap = Survey.gap(here, TriangulationNet.of(level).corners());
         return switch (gap.problem()) {
             case ALONE -> failure("alone", gap.value());

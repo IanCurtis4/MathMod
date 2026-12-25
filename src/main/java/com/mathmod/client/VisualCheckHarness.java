@@ -43,6 +43,7 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
+import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -109,6 +110,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.io.IOException;
@@ -285,6 +288,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("library")) {
             library(minecraft);
+        }
+        if (wanted("links")) {
+            links(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -581,7 +587,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -1968,6 +1974,88 @@ public final class VisualCheckHarness {
             shot("scenes-library-chosen-" + size[0]);
             close(minecraft);
         }
+    }
+
+    /** From a Center into one of its phrases and back, and what would fit on the empty corner of its triangle. */
+    private static void links(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos chest = STAGE.offset(6, 1, 4);
+        BlockPos other = STAGE.offset(-21, 0, 10);
+        BlockPos counts = STAGE.offset(-10, 0, 10);
+        BlockPos judges = STAGE.offset(-10, 0, 2);
+        networkStage(minecraft, anchor, chest, STAGE.offset(-6, 2, 3));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            RuneAnchorBlockEntity center = (RuneAnchorBlockEntity) level.getBlockEntity(anchor);
+            Spot from = new Spot(6.0D, -2.0D);
+            Spot to = new Spot(6.0D, 2.0D);
+            center.setDrawing(center.drawing().line(from, to, false).drawing().mark(new Mark(from, Sign.ANYTHING, 0)).drawing().mark(new Mark(to, Sign.GAZE, 4)).drawing());
+            if (!center.center().lit()) {
+                MathMod.LOGGER.info("Center for the links: {}", center.execute(level));
+            }
+            drawn(level, counts, signed(polygon(ChalkDrawing.EMPTY, 5, 2.5D, 0.0D), 2.5D, 0.0D, new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"), null, null,
+                    new Mark(Spot.CENTER, Sign.AMOUNT, 8), null).mark(new Mark(Spot.CENTER, Sign.NOTE, 0)).drawing());
+            drawn(level, judges, ChalkDrawing.EMPTY.circle(new Spot(0.0D, 1.0D), new Spot(2.0D, 1.0D), false).drawing().mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing());
+            for (int z = -1; z > -6; z--) {
+                BlockPos wire = counts.offset(0, 0, z);
+                level.setBlockAndUpdate(wire, Block.updateFromNeighbourShapes(ModBlocks.CHALK_GLYPH.get().defaultBlockState(), level, wire));
+            }
+            BlockPos.betweenClosed(other.offset(-6, -1, -6), other.offset(6, -1, 6)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            correspondence(level, other);
+            drawn(level, other, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            witnesses(level, other, Items.QUARTZ);
+        });
+        run(100, () -> { });
+        for (int[] size : SIZES) {
+            scene(minecraft, anchor, "links-center", size, 1.0D);
+            if (size != SIZES[0]) {
+                run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.formula")).onPress());
+            }
+            run(4, () -> {
+                double[] place = ((RitualSceneScreen) minecraft.screen).toLink(Role.PHRASE);
+                moveCursor(minecraft, place[0], place[1]);
+            });
+            shot("scenes-links-phrases-tooltip-" + size[0]);
+            run(4, () -> {
+                moveCursor(minecraft, 1.0D, 1.0D);
+                ((RitualSceneScreen) minecraft.screen).enter(Role.PHRASE);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && !screen.shows(anchor) && waited > 15);
+            shot("scenes-links-inside-" + size[0]);
+            run(20, () -> minecraft.screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(anchor) && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).toLink(Role.EMPTY));
+            shot("scenes-links-empty-" + size[0]);
+            run(30, () -> ((RitualSceneScreen) minecraft.screen).enter(Role.EMPTY));
+            shot("scenes-links-fits-" + size[0]);
+            run(4, () -> {
+                double[] place = ((RitualSceneScreen) minecraft.screen).placeOf(other);
+                minecraft.screen.mouseClicked(place[0], place[1], 0);
+                minecraft.screen.mouseReleased(place[0], place[1], 0);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(other) && waited > 15);
+            shot("scenes-links-picked-" + size[0]);
+            run(4, () -> minecraft.screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(anchor) && waited > 15);
+            close(minecraft);
+            scene(minecraft, judges, "links-judgement", size, 1.0D);
+            if (size != SIZES[0]) {
+                run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.formula")).onPress());
+            }
+            run(4, () -> {
+                ((RitualSceneScreen) minecraft.screen).choose(new Spot(0.0D, 1.0D));
+                ((RitualSceneScreen) minecraft.screen).enter(Role.NETWORK);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(anchor) && waited > 15);
+            run(4, () -> minecraft.screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(judges) && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).choose(new Spot(0.0D, 1.0D)));
+            shot("scenes-links-source-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
     }
 
     private static void scene(Minecraft minecraft, BlockPos pos, String name, int[] size, double share) {

@@ -23,6 +23,7 @@ import com.mathmod.errand.Pourer;
 import com.mathmod.errand.Vessel;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.library.Does;
+import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.library.RitualTags;
@@ -35,10 +36,13 @@ import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualEdits;
+import com.mathmod.scene.RitualLink;
+import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -47,6 +51,7 @@ import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
@@ -78,6 +83,7 @@ import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /** Networks around a real Anchor: what lights the center, what the drawings and the sheets carry, and what it costs. */
@@ -637,6 +643,20 @@ public final class NetworkGameTests {
             beats(level, anchor, 1);
             helper.assertTrue(to.signalPower() == 8 && from.signalPower() == 0, "half of a stack is 4 of 8: " + to.signalPower());
             helper.assertTrue(anchor.center().values().wire(level, counts.east(2)).orElse(-1) == 4, "the wire tells it too");
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            List<RitualLink> judged = RitualLinks.of(player, to);
+            helper.assertTrue(leads(judged, Role.SOURCE).equals(List.of(counts)) && judged.stream().filter(link -> link.role() == Role.SOURCE)
+                    .allMatch(link -> link.corner().orElseThrow().same(new Spot(-1.0D, 0.0D))), "the circle leads to the count that fills it: " + judged);
+            helper.assertTrue(leads(RitualLinks.of(player, from), Role.READER).equals(List.of(to.getBlockPos())), "and the count to who reads it");
+            helper.assertTrue(leads(judged, Role.NETWORK).equals(List.of(center)) && Set.copyOf(leads(RitualLinks.of(player, anchor), Role.PHRASE)).equals(Set.of(counts, to.getBlockPos())),
+                    "the Center and its drawings lead to each other");
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RitualLink.LIST.encode(buffer, judged);
+            List<RitualLink> told = RitualLink.LIST.decode(buffer);
+            helper.assertTrue(leads(told, Role.SOURCE).equals(List.of(counts)) && told.stream().map(RitualLink::corner).toList().equals(judged.stream().map(RitualLink::corner).toList())
+                    && !buffer.isReadable(), "the ways reach the client: " + told);
+            player.moveTo(center.getX() + 80.5D, center.getY(), center.getZ() + 0.5D);
+            helper.assertTrue(RitualLinks.of(player, to).stream().noneMatch(link -> link.to().isPresent()), "from too far away they are only named");
             chalk(level, counts.east(4));
             beats(level, anchor, 2);
             helper.assertTrue(to.signalPower() == 0, "a line that only crosses the circle brings nothing");
@@ -647,6 +667,10 @@ public final class NetworkGameTests {
             beats(level, anchor, 2);
             helper.assertTrue(to.signalPower() == 0, "a cut wire brings nothing");
         });
+    }
+
+    private static List<BlockPos> leads(List<RitualLink> links, Role role) {
+        return links.stream().filter(link -> link.role() == role).flatMap(link -> link.to().stream()).toList();
     }
 
     /** A name needs no wire. It says how much an errand carries, and with 0 the errand waits. */
@@ -680,6 +704,9 @@ public final class NetworkGameTests {
             helper.assertTrue(sees.errand().isPresent(), "the count must read");
             beats(level, anchor, 1);
             helper.assertTrue(report(level, sees) == State.VALUE && report(level, carries) == State.HELD, "the furnace is cold: " + report(level, carries));
+            helper.assertTrue(leads(RitualLinks.of(player, carries), Role.SOURCE).equals(List.of(sees.getBlockPos())) && RitualLinks.of(player, carries).stream()
+                    .filter(link -> link.role() == Role.SOURCE).allMatch(link -> link.corner().orElseThrow().same(third)), "the corner with the name leads to who says it");
+            helper.assertTrue(leads(RitualLinks.of(player, sees), Role.READER).equals(List.of(carries.getBlockPos())), "and back: " + RitualLinks.of(player, sees));
             level.setBlockAndUpdate(furnace, level.getBlockState(furnace).setValue(BlockStateProperties.LIT, true));
             beats(level, anchor, 1);
             helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 64, "at 8 it carries a stack: " + count(level, chest, Items.COBBLESTONE));
@@ -1027,9 +1054,14 @@ public final class NetworkGameTests {
         round(level, anchors, 2);
         helper.assertTrue(one.center().members().size() == 1 && report(level, wants) == State.NOTHING_THERE, "two are no triangle: " + report(level, wants));
         helper.assertTrue(three.center().values().named(seal).isEmpty(), "and share no name");
+        ServerPlayer player = RitualGameTests.player(helper, centers.get(0));
+        helper.assertTrue(RitualLinks.of(player, one).stream().anyMatch(link -> link.role() == Role.EMPTY && link.asks() == Gives.STORE && link.to().isEmpty()),
+                "an open triangle has an empty corner for a store: " + RitualLinks.of(player, one));
         two.execute(level);
         round(level, anchors, 2);
         helper.assertTrue(anchors.stream().allMatch(anchor -> anchor.center().members().size() == 3), "three are one network: " + one.center().members().size());
+        helper.assertTrue(Set.copyOf(leads(RitualLinks.of(player, one), Role.CORNER)).equals(Set.of(centers.get(1), centers.get(2)))
+                && RitualLinks.of(player, one).stream().noneMatch(link -> link.role() == Role.EMPTY), "a closed one leads to the other two: " + RitualLinks.of(player, one));
         helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 16 && count(level, barrel, Items.COBBLESTONE) == 48,
                 "the store of the first serves the third: " + count(level, chest, Items.COBBLESTONE) + ", " + report(level, wants));
         helper.assertTrue(cistern.amount() == 1 && three.center().credit() == 512 - 32 && one.center().credit() == 0,

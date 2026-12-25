@@ -25,6 +25,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -227,6 +228,17 @@ public final class NetworkValues {
     /** False for a circle without a symbol where no line ends. */
     public boolean wired(PostId id, int condition) {
         return wires.getOrDefault(id, Map.of()).containsKey(condition);
+    }
+
+    /** The drawings whose value a wire brings to a circle of a judgement. */
+    public Set<BlockPos> sources(PostId id, int condition) {
+        return wires.getOrDefault(id, Map.of()).getOrDefault(condition, List.of()).stream().map(Tap::pos).collect(Collectors.toSet());
+    }
+
+    /** The judgements that a wire from a drawing reaches. */
+    public Set<BlockPos> readers(BlockPos pos) {
+        return wires.entrySet().stream().filter(wire -> wire.getValue().values().stream().flatMap(List::stream).anyMatch(tap -> tap.pos.equals(pos)))
+                .map(wire -> wire.getKey().pos()).collect(Collectors.toSet());
     }
 
     /** What it said on the last beat, or {@code null}. */

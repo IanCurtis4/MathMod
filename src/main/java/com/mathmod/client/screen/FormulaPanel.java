@@ -17,6 +17,8 @@ import com.mathmod.network.RitualReachPayload;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.PieceLinks;
+import com.mathmod.scene.RitualLink;
+import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -37,6 +39,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 
 /**
@@ -53,6 +56,10 @@ final class FormulaPanel {
     private static final int OPTION = 20;
     private static final int DOTS = 18;
     private static final int TAB = 14;
+    private static final int GAP = 2;
+    /** One way into another drawing, and where its words start. */
+    private static final int LINK = 24;
+    private static final int LINK_WORDS = 23;
     private static final int EMPTY_DOT = MathGuiTheme.ACCENT_DISABLED;
 
     /** A part of the drawing. The reach has no spot. */
@@ -78,6 +85,7 @@ final class FormulaPanel {
 
     private final Font font;
     private final int width;
+    private final Consumer<RitualLink> enter;
     private RitualScene scene;
     private Formula formula;
     private final List<Box> boxes = new ArrayList<>();
@@ -87,10 +95,14 @@ final class FormulaPanel {
     private boolean code;
     private int height;
 
-    /** @param before the panel that this one takes the place of, which had a choice already */
-    FormulaPanel(Font font, int width, RitualScene scene, @Nullable FormulaPanel before) {
+    /**
+     * @param enter  goes into a drawing that belongs to this one
+     * @param before the panel that this one takes the place of, which had a choice already
+     */
+    FormulaPanel(Font font, int width, RitualScene scene, Consumer<RitualLink> enter, @Nullable FormulaPanel before) {
         this.font = font;
         this.width = width;
+        this.enter = enter;
         if (before != null) {
             chosen = before.chosen;
             code = before.code;
@@ -230,7 +242,56 @@ final class FormulaPanel {
         for (Component line : said) {
             y = words(line, y, MathGuiTheme.IVORY, PieceLinks.figure(line)) + PARAGRAPH;
         }
+        Role role = null;
+        for (RitualLink link : scene.links()) {
+            if (!onChosen(link)) {
+                y = role == link.role() ? y : words(text("link." + Gauge.id(link.role())), y + GAP, MathGuiTheme.TEAL, -1) + GAP;
+                role = link.role();
+                y = link(link, y);
+            }
+        }
         height = y;
+    }
+
+    // ---- other drawings
+
+    /** The way into the drawing that answers the chosen corner stands right under it. */
+    private boolean onChosen(RitualLink link) {
+        return chosen != null && chosen.spot() != null && link.corner().filter(chosen.spot()::same).isPresent();
+    }
+
+    private int link(RitualLink link, int y) {
+        boolean empty = link.role() == Role.EMPTY;
+        boolean leads = empty || link.to().isPresent();
+        String name = fitted(link.name().getString(), width - LINK_WORDS - 12);
+        String note = fitted(link.note().getString(), width - LINK_WORDS - 12);
+        Component tip = link.name().copy().append("\n").append(link.note()).append("\n").append(text(empty ? "link.pick" : leads ? "link.enter" : "link.far"));
+        Key key = link.corner().flatMap(spot -> parts().stream().filter(part -> part.spot() != null && part.spot().same(spot)).findFirst()).orElse(null);
+        boxes.add(new Box(0, y, width, LINK, false, empty, key, tip, (graphics, left, top) -> {
+            graphics.fill(left + 2, top + 3, left + 4, top + LINK - 3, MathSemanticColors.opaque(ChalkGauges.color(link.mood())));
+            symbol(graphics, link.symbol(), left + 13, top + LINK / 2, 0);
+            graphics.drawString(font, name, left + LINK_WORDS, top + 3, MathGuiTheme.IVORY, false);
+            graphics.drawString(font, note, left + LINK_WORDS, top + 13, MathGuiTheme.MUTED, false);
+            if (leads) {
+                graphics.drawString(font, ">", left + width - 9, top + 8, empty ? MathGuiTheme.GOLD : MathGuiTheme.TEAL, false);
+            }
+        }, () -> {
+            if (leads) {
+                enter.accept(link);
+            }
+        }));
+        return y + LINK + GAP;
+    }
+
+    private String fitted(String label, int room) {
+        return font.width(label) <= room ? label : font.plainSubstrByWidth(label, Math.max(0, room - font.width("..."))).stripTrailing() + "...";
+    }
+
+    /** The middle of the first way of a kind, for pictures of the screen. */
+    int linkY(Role role) {
+        int first = scene.links().stream().map(RitualLink::role).toList().indexOf(role);
+        List<Box> ways = boxes.stream().filter(box -> box.height() == LINK && box.width() == width).toList();
+        return ways.get(first).y() + LINK / 2;
     }
 
     private int words(Component component, int y, int color, int figure) {
@@ -365,7 +426,13 @@ final class FormulaPanel {
 
     private int tray(Key key, int y) {
         y = words(text("corner", question(key), answer(key)), y, MathGuiTheme.IVORY, -1);
-        return (key.spot() == null ? reaches(y) : answers(key, y)) + PARAGRAPH;
+        y = key.spot() == null ? reaches(y) : answers(key, y);
+        for (RitualLink link : scene.links()) {
+            if (onChosen(link)) {
+                y = link(link, y + GAP);
+            }
+        }
+        return y + PARAGRAPH;
     }
 
     private int reaches(int y) {

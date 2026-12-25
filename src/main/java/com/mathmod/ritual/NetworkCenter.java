@@ -249,7 +249,7 @@ public final class NetworkCenter {
 
     /** What the line beside its square says, or {@code null} without one. */
     @Nullable
-    private Corner corner(ServerLevel level, BlockPos anchor, NetworkReading reading) {
+    Corner corner(ServerLevel level, BlockPos anchor, NetworkReading reading) {
         return reading.sight() == 0 || witness == null ? null : new Corner(anchor.getX(), anchor.getY(), anchor.getZ(),
                 SightLine.reach(reading.sight(), DimensionConstantsServices.forLevel(level).rangeScale()), witness);
     }
@@ -509,6 +509,11 @@ public final class NetworkCenter {
             return Component.translatable(KEY + "joined", NetworkCenters.joined(level, here).size() + 1,
                     TriangulationCorner.list(here, TriangulationCorner.named(near)));
         }
+        return gap(level, here);
+    }
+
+    /** What keeps a center without others from being in a triangle. */
+    static Component gap(ServerLevel level, Corner here) {
         Survey.Gap gap = Survey.gap(here, NetworkCenters.corners(level).keySet());
         return switch (gap.problem()) {
             case ALONE -> Component.translatable(KEY + "alone", Math.round(here.reach()), gap.value());

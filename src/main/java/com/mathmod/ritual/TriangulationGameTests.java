@@ -9,10 +9,12 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.figure.ChalkTrigger;
+import com.mathmod.library.Gives;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.scene.RitualLink;
 import com.mathmod.structure.StructureGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -75,6 +77,8 @@ public final class TriangulationGameTests {
             helper.assertTrue(alone.messageKey().equals(KEY + "alone") && alone.messageArguments().equals(List.of(2)) && !RitualGameTests.shines(level, center),
                     "one corner is no triangle: " + alone);
 
+            helper.assertTrue(RitualLinks.of(player, net.first).stream().map(RitualLink::asks).toList().equals(List.of(Gives.WAY)), "its empty corner asks for a place");
+
             net.mark(net.second);
             helper.assertTrue(net.first.execute(level, player).messageArguments().equals(List.of(1)), "and neither are two");
             net.mark(net.third);
@@ -82,6 +86,9 @@ public final class TriangulationGameTests {
                 anchor.beat(level);
                 helper.assertTrue(RitualGameTests.shines(level, anchor.getBlockPos()), "every Anchor of the triangle shines");
             }
+
+            helper.assertTrue(RitualLinks.of(player, net.first).stream().map(link -> link.to().orElseThrow()).toList()
+                    .equals(List.of(net.second.getBlockPos(), net.third.getBlockPos())), "it leads to the other two: " + RitualLinks.of(player, net.first));
 
             stand(player, center, new Vec3(-1.25D, 0.0D, 2.75D), WEST);
             helper.assertTrue(net.first.execute(level, player).messageKey().equals(KEY + "look") && shards.getItem().getCount() == 64 - price,

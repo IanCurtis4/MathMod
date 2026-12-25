@@ -29,9 +29,11 @@ import java.util.List;
  * @param height the layers of the structure, from the one of the Anchor up
  * @param gauges how it goes now, corner by corner. News about it come more often than about the rest
  * @param effect what it would do now
+ * @param links  the whole drawings that it has to do with
  */
 public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
-                          ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges, Effect effect) {
+                          ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges, Effect effect,
+                          List<RitualLink> links) {
     /** The most places that are shown as missing or wrong. */
     static final int MOST_GAPS = 64;
     private static final int MOST_WORDS = 64;
@@ -61,14 +63,15 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         words = List.copyOf(words.size() > MOST_WORDS ? words.subList(0, MOST_WORDS) : words);
         gaps = List.copyOf(gaps);
         gauges = List.copyOf(gauges);
+        links = List.copyOf(links);
     }
 
     public RitualScene with(List<Gauge> now) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect, links);
     }
 
     public RitualScene with(Effect next) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links);
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
@@ -84,6 +87,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).encode(buffer, gaps);
         Gauge.LIST.encode(buffer, gauges);
         Effect.STREAM_CODEC.encode(buffer, effect);
+        RitualLink.LIST.encode(buffer, links);
     }
 
     private static RitualScene read(RegistryFriendlyByteBuf buffer) {
@@ -91,6 +95,6 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
                 ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
                 AnchorDrawing.loadPlan(ByteBufCodecs.COMPOUND_TAG.decode(buffer)), buffer.readBoolean(),
                 buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer), Gauge.LIST.decode(buffer),
-                Effect.STREAM_CODEC.decode(buffer));
+                Effect.STREAM_CODEC.decode(buffer), RitualLink.LIST.decode(buffer));
     }
 }
