@@ -1,6 +1,8 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -28,6 +30,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -44,6 +47,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.DoubleStream;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 
@@ -67,10 +71,13 @@ public final class EffectModel implements AutoCloseable {
     private static final int LARGE = 18;
     private static final int PATH_TICKS = 5;
     private static final WorldMesh.Paint OUTSIDE = new WorldMesh.Paint(0.4F, 0.0F);
+    /** What is around a caster when no area has to stand out. */
+    private static final WorldMesh.Paint AROUND = new WorldMesh.Paint(0.75F, 0.0F);
     private static final WorldMesh.Paint INSIDE = new WorldMesh.Paint(0.8F, 0.15F);
     private static final WorldMesh.Paint EDGE = new WorldMesh.Paint(1.0F, 0.8F);
     private static final double EDGE_WIDTH = 0.6D;
     private static final int WALL_POINTS = 72;
+    private static final int BOX_POINTS = 4;
     private static final float WALL_HEIGHT = 2.0F;
     private static final int ARC_POINTS = 24;
     private static final WorldMesh.Paint USED = new WorldMesh.Paint(1.0F, 0.0F);
@@ -79,6 +86,9 @@ public final class EffectModel implements AutoCloseable {
     private static final int DIM = LightTexture.pack(7, 7);
 
     private final ClientLevel level;
+    /** Who casts it, or {@code null} for an Anchor or a sheet. A talisman searches a box around its caster, and no circle. */
+    @Nullable
+    private final Entity caster;
     private RitualScene scene;
     private Effect effect;
     private ScenePlace place;
@@ -94,11 +104,24 @@ public final class EffectModel implements AutoCloseable {
 
     public EffectModel(ClientLevel level, RitualScene scene) {
         this.level = level;
+        caster = null;
         show(scene);
     }
 
+    /** What a talisman would do in this hand. */
+    public EffectModel(ClientLevel level, Entity caster, Effect effect) {
+        this.level = level;
+        this.caster = caster;
+        show(effect);
+    }
+
+    /** For a talisman. The caster may have moved. */
+    public void show(Effect next) {
+        show(new RitualScene(caster.blockPosition(), true, Component.empty(), List.of(), ChalkDrawing.EMPTY, ChalkPlan.NONE, false, 0, 0, List.of(), List.of(), next, List.of()));
+    }
+
     public void show(RitualScene next) {
-        boolean painted = effect == null || effect.until() != next.effect().until() || effect.from() != next.effect().from() || !effect.sites().equals(next.effect().sites());
+        boolean painted = effect == null || !scene.pos().equals(next.pos()) || effect.until() != next.effect().until() || effect.from() != next.effect().from() || !effect.sites().equals(next.effect().sites());
         scene = next;
         effect = next.effect();
         chalk = DrawnPixels.chalk(next.drawing());
@@ -121,7 +144,28 @@ public final class EffectModel implements AutoCloseable {
         int low = (int) Math.floor(ends.stream().mapToDouble(Vec3::y).min().orElse(0.0D)) - 1;
         int high = (int) Math.ceil(ends.stream().mapToDouble(Vec3::y).max().orElse(0.0D)) + 2;
         return ScenePlace.of(level, scene.pos(), Mth.clamp((int) Math.ceil(far) + MARGIN, LEAST_REACH, MOST_REACH),
-                Mth.clamp(low, LOWEST, LOW), Mth.clamp(Math.max(high, scene.height()), HIGH, HIGHEST));
+                Mth.clamp(low, LOWEST, LOW), Mth.clamp(Math.max(high, scene.height()), roof(), HIGHEST));
+    }
+
+    /** The layers that always show, without the roof over the middle, which would hide everything. */
+    private int roof() {
+        for (int y = 2; y < HIGH; y++) {
+            if (level.getBlockState(scene.pos().above(y)).canOcclude()) {
+                return y;
+            }
+        }
+        return HIGH;
+    }
+
+    /** From the corner of the middle block to the middle of the area. */
+    private Vec3 middle() {
+        return caster == null ? new Vec3(0.5D, 0.5D, 0.5D) : caster.position().subtract(Vec3.atLowerCornerOf(scene.pos()));
+    }
+
+    /** From the middle of the area, measured as the magic measures it. */
+    private double away(Vec3 place) {
+        Vec3 away = place.subtract(Vec3.atLowerCornerOf(scene.pos())).subtract(middle());
+        return caster == null ? away.length() : Math.max(Math.abs(away.x), Math.max(Math.abs(away.y), Math.abs(away.z)));
     }
 
     /** True when the area goes on past the edge of the model. */
@@ -164,9 +208,9 @@ public final class EffectModel implements AutoCloseable {
             return USED;
         }
         if (effect.until() <= 0.0D) {
-            return OUTSIDE;
+            return caster == null ? OUTSIDE : AROUND;
         }
-        double away = Math.sqrt(pos.distSqr(scene.pos()));
+        double away = away(Vec3.atCenterOf(pos));
         return Math.abs(away - effect.until()) < EDGE_WIDTH || effect.from() > 0.0D && Math.abs(away - effect.from()) < EDGE_WIDTH ? EDGE
                 : away < effect.until() && away >= effect.from() ? INSIDE : OUTSIDE;
     }
@@ -227,6 +271,7 @@ public final class EffectModel implements AutoCloseable {
         blockEntities(pose, buffers, partialTick);
         bodies(pose, buffers, share, partialTick);
         trips(pose, buffers, share);
+        mark(pose, buffers, share);
         buffers.endBatch();
         mesh.draw(view, true);
         walls(pose, buffers, share);
@@ -271,7 +316,7 @@ public final class EffectModel implements AutoCloseable {
     /** True once the magic came to a creature. */
     private boolean touched(Body body, Entity entity, double share) {
         return body.counts() && effect.note().isEmpty()
-                && (effect.until() <= 0.0D ? share >= effect.act().phases().get(1) : entity.position().distanceTo(Vec3.atCenterOf(scene.pos())) <= wave(share));
+                && (share >= effect.act().phases().get(1) || effect.until() > 0.0D && away(entity.position()) <= wave(share));
     }
 
     /** How far the magic came, from the Anchor on. */
@@ -282,6 +327,9 @@ public final class EffectModel implements AutoCloseable {
     private Vec3 at(Body body, Entity entity, double share, float partialTick) {
         List<Vec3> path = paths.get(body.entity());
         double start = effect.act().phases().get(1);
+        if (effect.act() == Act.BLINK && share >= start && !effect.sites().isEmpty()) {
+            return Vec3.atBottomCenterOf(effect.sites().getFirst().pos());
+        }
         if (path == null || share <= start || effect.act() != Act.PUSH) {
             return entity.getPosition(partialTick);
         }
@@ -338,11 +386,28 @@ public final class EffectModel implements AutoCloseable {
         }
     }
 
-    private static Vec3 arc(Trip trip, double way) {
+    private Vec3 arc(Trip trip, double way) {
         Vec3 from = Vec3.atCenterOf(trip.from());
         Vec3 to = Vec3.atCenterOf(trip.to());
+        if (effect.act() == Act.THROW) {
+            return from.lerp(to, way);
+        }
         double height = 1.0D + from.distanceTo(to) * 0.15D;
         return from.lerp(to, way).add(0.0D, 4.0D * height * way * (1.0D - way) + 0.5D, 0.0D);
+    }
+
+    /** The light of a mark, once it is there. */
+    private void mark(PoseStack pose, MultiBufferSource buffers, double share) {
+        if (effect.act() != Act.MARK || share < effect.act().phases().get(1) || effect.note().isPresent()) {
+            return;
+        }
+        for (Site site : effect.sites()) {
+            pose.pushPose();
+            translate(pose, Vec3.atCenterOf(site.pos()));
+            signs.face(pose);
+            signs.row(pose, buffers, List.of(Sign.FLAG), 0.5F);
+            pose.popPose();
+        }
     }
 
     /** The edge of the area as low walls of light, and the magic on its way there. */
@@ -351,25 +416,40 @@ public final class EffectModel implements AutoCloseable {
             return;
         }
         VertexConsumer buffer = buffers.getBuffer(RenderType.debugQuads());
-        wall(pose, buffer, effect.until(), 110);
-        wall(pose, buffer, effect.from(), 60);
+        Vec3 middle = middle();
+        pose.pushPose();
+        pose.translate(middle.x, caster == null ? 0.0D : middle.y, middle.z);
+        int points = caster == null ? WALL_POINTS : BOX_POINTS;
+        wall(pose, buffer, effect.until(), 110, points);
+        wall(pose, buffer, effect.from(), 60, points);
         if (effect.note().isEmpty() && effect.act().phases().size() > 2 && wave(share) < effect.until()) {
-            wall(pose, buffer, wave(share), 160);
+            wall(pose, buffer, wave(share), 160, points);
         }
+        pose.popPose();
     }
 
+    /** A round wall around the middle of a block. */
     static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha) {
+        pose.pushPose();
+        pose.translate(0.5F, 0.0F, 0.5F);
+        wall(pose, buffer, radius, alpha, WALL_POINTS);
+        pose.popPose();
+    }
+
+    /** @param points where the wall turns. With four of them each side is the radius away. */
+    private static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha, int points) {
         if (radius <= 0.0D || radius > MOST_REACH) {
             return;
         }
         int strong = alpha << 24 | MathSemanticColors.TEAL;
         int none = MathSemanticColors.TEAL;
-        for (int point = 0; point < WALL_POINTS; point++) {
+        float far = (float) (points == BOX_POINTS ? radius * Mth.SQRT_OF_TWO : radius);
+        for (int point = 0; point < points; point++) {
             float[] ends = new float[4];
             for (int end = 0; end < 2; end++) {
-                float turn = Mth.TWO_PI * (point + end) / WALL_POINTS;
-                ends[end * 2] = 0.5F + (float) radius * Mth.sin(turn);
-                ends[end * 2 + 1] = 0.5F + (float) radius * Mth.cos(turn);
+                float turn = Mth.TWO_PI * (point + end + 0.5F) / points;
+                ends[end * 2] = far * Mth.sin(turn);
+                ends[end * 2 + 1] = far * Mth.cos(turn);
             }
             buffer.addVertex(pose.last(), ends[0], 0.02F, ends[1]).setColor(strong);
             buffer.addVertex(pose.last(), ends[2], 0.02F, ends[3]).setColor(strong);
@@ -399,6 +479,13 @@ public final class EffectModel implements AutoCloseable {
                 dashes(pose, buffer, path.stream().map(step -> step.add(0.0D, entity.getBbHeight() / 2.0D, 0.0D)).toList(), MathSemanticColors.GOLD);
                 Vec3 end = path.getLast();
                 box(pose, buffer, end.add(-half, 0.0D, -half), end.add(half, 0.05D, half), MathSemanticColors.GOLD, 1.0F);
+            }
+        }
+        if (effect.act() == Act.BLINK && caster != null) {
+            for (Site site : effect.sites()) {
+                Vec3 from = caster.getEyePosition();
+                Vec3 to = Vec3.atCenterOf(site.pos());
+                dashes(pose, buffer, IntStream.rangeClosed(0, ARC_POINTS).mapToObj(point -> from.lerp(to, point / (double) ARC_POINTS)).toList(), MathSemanticColors.GOLD);
             }
         }
         for (Site site : effect.sites()) {

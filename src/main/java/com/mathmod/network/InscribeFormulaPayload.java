@@ -14,10 +14,12 @@ public record InscribeFormulaPayload(ProofFormula formula) implements CustomPack
     public static final Type<InscribeFormulaPayload> TYPE = new Type<>(
             ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "inscribe_formula")
     );
+    static final StreamCodec<RegistryFriendlyByteBuf, ProofFormula> FORMULA =
+            StreamCodec.of(InscribeFormulaPayload::write, InscribeFormulaPayload::read);
     public static final StreamCodec<RegistryFriendlyByteBuf, InscribeFormulaPayload> STREAM_CODEC =
-            StreamCodec.ofMember(InscribeFormulaPayload::write, InscribeFormulaPayload::read);
+            FORMULA.map(InscribeFormulaPayload::new, InscribeFormulaPayload::formula);
 
-    private void write(RegistryFriendlyByteBuf buffer) {
+    private static void write(RegistryFriendlyByteBuf buffer, ProofFormula formula) {
         buffer.writeEnum(formula.effect());
         buffer.writeEnum(formula.target());
         buffer.writeEnum(formula.argument());
@@ -26,15 +28,15 @@ public record InscribeFormulaPayload(ProofFormula formula) implements CustomPack
         buffer.writeVarInt(formula.radius());
     }
 
-    private static InscribeFormulaPayload read(RegistryFriendlyByteBuf buffer) {
-        return new InscribeFormulaPayload(new ProofFormula(
+    private static ProofFormula read(RegistryFriendlyByteBuf buffer) {
+        return new ProofFormula(
                 buffer.readEnum(ProofFormula.Effect.class),
                 buffer.readEnum(ProofFormula.Target.class),
                 buffer.readEnum(ProofFormula.Argument.class),
                 buffer.readDouble(),
                 buffer.readVarInt(),
                 buffer.readVarInt()
-        ));
+        );
     }
 
     @Override

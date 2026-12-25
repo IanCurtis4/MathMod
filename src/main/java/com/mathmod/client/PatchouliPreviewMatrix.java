@@ -15,7 +15,7 @@ public final class PatchouliPreviewMatrix {
 
     private static List<Target> buildTargets() {
         List<Target> targets = new ArrayList<>();
-        addEntry(targets, "basics/can_i_make_spell", 8);
+        addEntry(targets, "basics/can_i_make_spell", 10);
         addEntry(targets, "basics/current_state", 2);
         addEntry(targets, "basics/documentation_track", 1);
         addEntry(targets, "basics/field_ledger", 4);

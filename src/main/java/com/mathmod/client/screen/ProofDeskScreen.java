@@ -11,6 +11,7 @@ import com.mathmod.knowledge.KnowledgeRequirement;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.network.InscribeFormulaPayload;
 import com.mathmod.network.OpenProgrammerHelpPayload;
+import com.mathmod.network.SpellEffectRequestPayload;
 import com.mathmod.program.CastRemainder;
 import com.mathmod.program.CostLedger;
 import com.mathmod.program.CostLedgerLine;
@@ -34,7 +35,9 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneTier;
+import com.mathmod.scene.Effect;
 import com.mathmod.screen.RuneProgrammerMenu;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Tooltip;
@@ -97,6 +100,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     private boolean dirty;
     private String focusKey;
     private int ticks;
+    private SpellEffectPane pane;
+    private ProgramGraph foreseen;
+    /** True while the model takes the place of the formula, where there is no room for both. */
+    private boolean effectShows;
 
     /** One entry of the strip: the inscribed proof, a new formula, or a theorem. */
     private record Spell(Kind kind, TalismanPreset preset) {
@@ -125,12 +132,16 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         imageWidth = desk.width();
         imageHeight = desk.height();
         super.init();
+        if (pane == null) {
+            pane = new SpellEffectPane(font, this::ask);
+        }
         if (spell == null) {
             openFirstSpell();
         }
         snapshot = snapshot();
         syncInscribedEntry();
         layoutDrawing();
+        placeModel();
         addHeader();
         addStrip();
         addTerms();
@@ -273,6 +284,74 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         dirty = true;
     }
 
+    // ---- what the spell would do now
+
+    private void placeModel() {
+        Rect area = desk.besideModel() ? desk.model() : desk.board();
+        pane.place(leftPos + area.x(), topPos + area.y(), area.width(), area.height());
+        if (modelShows() && (foreseen == null || !foreseen.equals(graph))) {
+            foreseen = graph;
+            pane.change(graph == null);
+        }
+    }
+
+    private boolean modelShows() {
+        return desk.besideModel() || effectShows;
+    }
+
+    private boolean formulaShows() {
+        return desk.besideModel() || !effectShows;
+    }
+
+    private void ask(int number) {
+        int theorem = formula == null && spell.preset() != null ? spell.preset().buttonId() : -1;
+        PacketDistributor.sendToServer(new SpellEffectRequestPayload(number, theorem, Optional.ofNullable(formula)));
+    }
+
+    /** News from the server for the desk that is open. */
+    public static void show(int number, Effect effect) {
+        if (Minecraft.getInstance().screen instanceof ProofDeskScreen screen && screen.pane != null) {
+            screen.pane.show(number, effect);
+        }
+    }
+
+    /** Shows the effect at a share of its time, for pictures of the screen. */
+    public void showEffect(double share) {
+        if (!modelShows()) {
+            turn();
+        }
+        pane.stopAt(share);
+    }
+
+    /** Pixels from the left side to the end of the desk itself, for pictures of the screen. */
+    public int deskWidth() {
+        return desk.strip().right() + desk.strip().x();
+    }
+
+    /** Where the model shows a creature or a place that the spell reaches, for pictures of the screen. */
+    public double[] pointAtTarget() {
+        return pane.pointAtTarget();
+    }
+
+    /** From the formula to the model in its place, or back. */
+    private void turn() {
+        effectShows = !effectShows;
+        if (!modelShows()) {
+            pane.close();
+        }
+        foreseen = null;
+        changed();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        if (pane != null) {
+            pane.close();
+        }
+        foreseen = null;
+    }
+
     // ---- state read from the player
 
     private ItemStack heldStack() {
@@ -356,6 +435,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     @Override
     protected void containerTick() {
         super.containerTick();
+        if (modelShows()) {
+            pane.tick();
+        }
         if (++ticks % REFRESH_TICKS == 0 && !snapshot.equals(snapshot())) {
             changed();
         }
@@ -384,6 +466,16 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         MathButton workshop = MathButton.iconAction(right - laboratoryWidth, topPos + area.y(), laboratoryWidth, 16,
                 laboratory, null, button -> openLaboratory(), MathButton.Tone.PRIMARY);
         workshop.setTooltip(Tooltip.create(Component.translatable(KEY + "laboratory_hint")));
+        if (!desk.besideModel()) {
+            right -= laboratoryWidth + 2;
+            Component name = Component.translatable("screen.mathmod.ritual_scene.effect");
+            Part effectButton = new Part("effect", right - 16, topPos + area.y(), 16, 16, name, this::turn, (graphics, self) -> {
+                paintFrame(graphics, self.getX(), self.getY(), 16, 16, effectShows, self.isHoveredOrFocused(), true);
+                blit(graphics, FormulaComposer.sprite("gaze"), self.getX(), self.getY(), 16, 16);
+            });
+            effectButton.setTooltip(Tooltip.create(Component.translatable(KEY + (effectShows ? "effect_model.back" : "effect_model.hint"))));
+            addRenderableWidget(effectButton);
+        }
         addRenderableWidget(workshop);
         addRenderableWidget(details);
         addRenderableWidget(help);
@@ -476,6 +568,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     }
 
     private void addTerms() {
+        if (!formulaShows()) {
+            return;
+        }
         Rect area = desk.formula();
         List<FormulaLayout.Placed> terms = drawing.terms();
         for (int index = 0; index < terms.size(); index++) {
@@ -793,6 +888,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int direction = (int) Math.signum(scrollY == 0.0D ? scrollX : scrollY);
+        if (modelShows() && pane.contains(mouseX, mouseY)) {
+            pane.zoom(direction);
+            return true;
+        }
         if (over(desk.strip(), mouseX, mouseY)) {
             scrollStrip(-direction * 3);
             return true;
@@ -809,12 +908,19 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        panning = button == 0 && over(desk.board(), mouseX, mouseY) && getChildAt(mouseX, mouseY).isEmpty();
+        if (modelShows() && pane.mouseClicked(mouseX, mouseY, button)) {
+            setFocused(null);
+            return true;
+        }
+        panning = button == 0 && formulaShows() && over(desk.board(), mouseX, mouseY) && getChildAt(mouseX, mouseY).isEmpty();
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (modelShows() && pane.mouseDragged(mouseX, dragX, dragY)) {
+            return true;
+        }
         if (panning) {
             pan((int) Math.round(dragX));
             return true;
@@ -825,6 +931,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         panning = false;
+        pane.mouseReleased();
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -902,7 +1009,15 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         MathGuiTheme.fillChamfered(graphics, leftPos, topPos, imageWidth, imageHeight, MathGuiTheme.INK);
         MathGuiTheme.outlineChamfered(graphics, leftPos, topPos, imageWidth, imageHeight, MathGuiTheme.GOLD);
         renderTitle(graphics);
-        renderBoard(graphics, mouseX, mouseY);
+        if (formulaShows()) {
+            renderBoard(graphics, mouseX, mouseY);
+        }
+        if (modelShows()) {
+            List<FormattedCharSequence> words = pane.render(graphics, mouseX, mouseY, partialTick);
+            if (!words.isEmpty()) {
+                setTooltipForNextRenderPass(words);
+            }
+        }
         renderTray(graphics);
         renderRecipe(graphics);
     }
@@ -1306,6 +1421,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     private void hoverDetails(GuiGraphics graphics, int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>();
+        if (!formulaShows() && over(desk.board(), mouseX, mouseY)) {
+            return;
+        }
         if (over(desk.formula(), mouseX, mouseY)) {
             drawing.at(mouseX - drawingX(), mouseY - drawingY()).ifPresent(piece -> {
                 if (piece.box() instanceof FormulaBox.Glyph glyph) {

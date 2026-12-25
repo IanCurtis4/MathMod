@@ -212,15 +212,36 @@ public final class ProgramExecutor {
     }
 
     /**
-     * What a circle would do if somebody touched its Anchor now. Nothing is paid and nothing happens.
+     * What a circle would do if somebody touched its Anchor now, or a talisman if it was cast. Nothing is paid and nothing
+     * happens.
      *
      * @param pushes  in blocks a tick, for each creature that would get one
      * @param reached every creature that would get something
+     * @param given   the same creatures, by the rune that reaches them
+     * @param goal    where the caster, a mark or what is thrown would go to
+     * @param thrown  the block that what is thrown is made of, or nothing
      * @param refusal why nothing would happen
      */
-    public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Optional<ProgramExecutionResult> refusal) {
+    public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Map<String, Set<Entity>> given, Optional<Vec3> goal,
+                            String thrown, Optional<ProgramExecutionResult> refusal) {
         private static Foresight none(ProgramExecutionResult refusal) {
-            return new Foresight(Map.of(), Set.of(), Optional.of(refusal));
+            return new Foresight(Map.of(), Set.of(), Map.of(), Optional.empty(), "", Optional.of(refusal));
+        }
+    }
+
+    /** What a talisman would do in this hand now. Whether its cost could be paid does not matter here. */
+    public static Foresight foresee(ProgramGraph graph, ServerPlayer caster) {
+        DimensionConstants constants = PlayerCastModifiers.snapshot(caster).constants();
+        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
+        if (forbidden.isPresent()) {
+            return Foresight.none(forbidden.get());
+        }
+        try {
+            Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, constants, true);
+            runtime.gain = Waves.push(graph) ? HarmonicChoir.around(caster).map(Chorus::gain).orElse(1.0D) : 1.0D;
+            return runtime.foresee();
+        } catch (ProgramExecutionException exception) {
+            return Foresight.none(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
         }
     }
 
@@ -1544,13 +1565,33 @@ public final class ProgramExecutor {
             ProgramNode output = nodesById.get(graph.outputNodeId());
             Map<Entity, Vec3> pushes = new java.util.LinkedHashMap<>();
             Set<Entity> reached = new java.util.LinkedHashSet<>();
+            Optional<Vec3> goal = Optional.empty();
+            String thrown = "";
             switch (definitionsByNode.get(output.id()).executorKey()) {
                 case "push_self" -> pushes.put(playerInput(output, "player"), pushed(output, vectorInput(output, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
                 case "execute_effect_plan" -> effectPlanInput(output, "plan").foresee(level, pushes, reached);
+                case "blink_self_to_hit" -> goal = Optional.of(blinkDestination(output, playerInput(output, "player")));
+                case "debug_marker" -> goal = Optional.of(vectorInput(output, "position"));
+                case "launch_construct" -> {
+                    thrown = constructBodyInput(output, "body").materialId();
+                    goal = Optional.of(ConstructFlightManager.end(caster, vectorInput(output, "origin"), vectorInput(output, "velocity")));
+                }
                 default -> { }
             }
             reached.addAll(pushes.keySet());
-            return new Foresight(pushes, reached, Optional.empty());
+            return new Foresight(pushes, reached, given(), goal, thrown, Optional.empty());
+        }
+
+        private Map<String, Set<Entity>> given() {
+            Map<String, Set<Entity>> given = new java.util.LinkedHashMap<>();
+            for (ProgramNode node : graph.nodes()) {
+                if (valuesByNode.get(node.id()) instanceof EffectPlan plan && !(plan instanceof CompositeEffectPlan)) {
+                    Set<Entity> reached = new java.util.LinkedHashSet<>();
+                    plan.foresee(level, new HashMap<>(), reached);
+                    given.computeIfAbsent(node.runeId(), rune -> new java.util.LinkedHashSet<>()).addAll(reached);
+                }
+            }
+            return given;
         }
 
         /** Works out everything the last step needs. Only the last step of a proof changes the world. */

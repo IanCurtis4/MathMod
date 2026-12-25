@@ -24,6 +24,12 @@ record TimeBar(int x, int y, int width) {
         String caption = told.getString();
         boolean cut = font.width(caption) > width;
         graphics.drawString(font, cut ? font.plainSubstrByWidth(caption, width - font.width("...")) + "..." : caption, x, y - CAPTION, MathGuiTheme.IVORY, false);
+        render(graphics, share, parts);
+        return cut && mouseX >= x && mouseX < x + width && mouseY >= y - CAPTION - 1 && mouseY < y - CAPTION + 9;
+    }
+
+    /** The bar alone. */
+    void render(GuiGraphics graphics, double share, List<Double> parts) {
         graphics.fill(x, y, x + width, y + 3, MathGuiTheme.SCROLL_TRACK);
         int reached = (int) Math.round(width * share);
         graphics.fill(x, y, x + reached, y + 3, MathGuiTheme.TEAL);
@@ -33,6 +39,5 @@ record TimeBar(int x, int y, int width) {
         }
         int thumb = Math.clamp(x + reached - 2, x, x + width - 4);
         graphics.fill(thumb, y - 2, thumb + 4, y + 5, MathGuiTheme.GOLD);
-        return cut && mouseX >= x && mouseX < x + width && mouseY >= y - CAPTION - 1 && mouseY < y - CAPTION + 9;
     }
 }

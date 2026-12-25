@@ -15,6 +15,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Ver antes de lançar",
+      "text": "A maquete do talismã mostra o lugar onde você está e o que a magia aberta faria ali agora. Olhar não gasta nada.$(br2)Em uma janela larga ela fica ao lado da fórmula. Em uma estreita, clique no $(thing)olho$() do alto para trocar uma pela outra.$(br2)Mude um número, e a maquete muda junto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ler a maquete",
+      "text": "$(li)Linha dourada: por onde cada um vai, até onde para.$(li)Parede verde-água: até onde a magia procura.$(li)Moldura cinza: não conta. Passe o mouse para ler o motivo.$(br2)Arraste para girar, e use a roda para aproximar. Ela só mostra o que você vê: criaturas atrás de paredes e minérios ficam de fora."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Da prova ao efeito",
       "text": "C.Q.D. marca uma prova confirmada no talismã.$(br2)Uma conjuração bem-sucedida responde com portanto: ∴ a prova produz efeito."
     },

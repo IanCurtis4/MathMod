@@ -45,7 +45,13 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
         /** The center of a network. */
         STORE,
         /** Opens, lights or tunes blocks. */
-        CHANGE;
+        CHANGE,
+        /** The caster is gone from one place and there in another. */
+        BLINK,
+        /** A light at one place. Without a site only the cast tells where. */
+        MARK,
+        /** Something flies in a straight line. */
+        THROW;
 
         /** The shares of its time at which something else starts to happen. */
         public List<Double> phases() {
@@ -55,6 +61,8 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
                 case KEEP, GIVE -> List.of(0.0D, 0.4D, 0.75D);
                 case CARRY, STOCK, MAKE -> List.of(0.0D, 0.3D, 0.7D);
                 case STORE, CHANGE -> List.of(0.0D, 0.5D);
+                case BLINK, MARK -> List.of(0.0D, 0.4D);
+                case THROW -> List.of(0.0D, 0.3D, 0.55D);
             };
         }
 

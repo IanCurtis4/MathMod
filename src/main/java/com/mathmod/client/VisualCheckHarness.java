@@ -141,7 +141,7 @@ import java.util.function.Consumer;
 public final class VisualCheckHarness {
     private static final String LOCALE = env("MATHMOD_VISUAL_CHECK");
     /**
-     * Comma-separated groups: desk, resources, programmer, manual, world, chalk, figures, triggers, circles, learned, signs,
+     * Comma-separated groups: desk, spells, resources, programmer, manual, world, chalk, figures, triggers, circles, learned, signs,
      * readings, colors, altars, rituals, items, villager, datapack. Empty means all.
      */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
@@ -297,6 +297,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("guide")) {
             guide(minecraft);
+        }
+        if (wanted("spells")) {
+            spells(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -489,7 +492,8 @@ public final class VisualCheckHarness {
     private static void hoverDesk(Minecraft minecraft, int x, int y) {
         run(8, () -> {
             AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
-            moveCursor(minecraft, screen.getGuiLeft() + (x < 0 ? screen.getXSize() + x : x),
+            int right = screen instanceof ProofDeskScreen desk ? desk.deskWidth() : screen.getXSize();
+            moveCursor(minecraft, screen.getGuiLeft() + (x < 0 ? right + x : x),
                     screen.getGuiTop() + (y < 0 ? screen.getYSize() + y : y));
         });
     }
@@ -511,6 +515,73 @@ public final class VisualCheckHarness {
             ProgrammedTalismanItem.openProgrammer(player, InteractionHand.MAIN_HAND, atTable ? table : null);
         });
         STEPS.add(() -> minecraft.screen instanceof ProofDeskScreen && waited > 12);
+    }
+
+    /** What the talisman's model shows: each kind of effect at its end, a number that changes it, and a cave. */
+    private static void spells(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            meadow(level);
+            level.getEntities(EntityType.PIG, new AABB(STAGE).inflate(40.0D), pig -> true).forEach(pig -> pig.discard());
+            for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-3, 0, 17), STAGE.offset(3, 3, 17))) {
+                level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState());
+            }
+            pig(level, STAGE.offset(-3, 0, 11));
+            pig(level, STAGE.offset(2, 0, 13));
+            pig(level, STAGE.offset(4, 0, 7));
+        });
+        stand(minecraft, new Vec3(0.5D, 200.0D, 8.5D), 0.0F, 12.0F);
+        for (int[] size : new int[][]{SIZES[0], SIZES[1], {1400, 800}}) {
+            resize(minecraft, size);
+            openDesk(minecraft, false);
+            for (String theorem : List.of("hop", "arc_leap", "blink", "ray_marker", "ore_centroid", "lift", "hostile_lift", "vector_wave", "alchemical_mantle", "cavalieri_projectile")) {
+                run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
+                run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.5D));
+                shot("spells-" + theorem + "-" + size[0]);
+            }
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:lift"));
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.1D));
+            shot("spells-lift-start-" + size[0]);
+            run(10, () -> {
+                double[] pig = ((ProofDeskScreen) minecraft.screen).pointAtTarget();
+                moveCursor(minecraft, pig[0], pig[1]);
+            });
+            shot("spells-lift-tooltip-" + size[0]);
+            run(4, () -> moveCursor(minecraft, 1.0D, 1.0D));
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:hop"));
+            for (int press = 0; press < 6; press++) {
+                pressWidget(minecraft, "screen.mathmod.proof_desk.more");
+            }
+            run(20, () -> { });
+            shot("spells-hop-stronger-" + size[0]);
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showNewFormula());
+            shot("spells-new-" + size[0]);
+            close(minecraft);
+        }
+        // Under a low roof, with ore and a chest in the rock.
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-14, -4, -4), STAGE.offset(14, 6, 24))) {
+                boolean room = pos.getY() >= STAGE.getY() && pos.getY() < STAGE.getY() + 3 && Math.abs(pos.getX()) < 4 && pos.getZ() > 5 && pos.getZ() < 13;
+                boolean gem = (pos.getX() + pos.getZ() * 3 + pos.getY() * 5) % 7 == 0;
+                level.setBlockAndUpdate(pos, room ? Blocks.AIR.defaultBlockState() : gem ? Blocks.DIAMOND_ORE.defaultBlockState() : Blocks.STONE.defaultBlockState());
+            }
+            level.setBlockAndUpdate(STAGE.offset(6, 1, 9), Blocks.CHEST.defaultBlockState());
+        });
+        resize(minecraft, SIZES[0]);
+        openDesk(minecraft, false);
+        run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:lift"));
+        run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(1.0D));
+        shot("spells-cave");
+        close(minecraft);
+        server(minecraft, player -> {
+            for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-14, -4, -4), STAGE.offset(14, 6, 24))) {
+                player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+            meadow(player.serverLevel());
+        });
+        run(20, () -> { });
     }
 
     /** Presses the active widget with that name, as Enter would. */
@@ -572,7 +643,7 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
         // Entries changed since E1, first page of each spread.
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
-                Map.entry("basics/can_i_make_spell", new int[]{4, 6}),
+                Map.entry("basics/can_i_make_spell", new int[]{2, 6, 8}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),

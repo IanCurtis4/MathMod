@@ -15,6 +15,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Look Before You Cast",
+      "text": "The talisman's model shows the place where you stand and what the open spell would do there now. Looking costs nothing.$(br2)In a wide window it stands beside the formula. In a narrow one, click the $(thing)eye$() at the top to swap them.$(br2)Change a number, and the model changes with it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reading The Model",
+      "text": "$(li)Golden line: the way each one goes, to where it stops.$(li)Teal wall: how far the spell searches.$(li)Gray frame: does not count. Hover it to read why.$(br2)Drag to turn it, and use the wheel to come closer. It only shows what you can see: creatures behind walls and ores are left out."
+    },
+    {
+      "type": "patchouli:text",
       "title": "From Proof To Effect",
       "text": "Q.E.D. marks a proof confirmed on the talisman.$(br2)A successful cast answers with therefore: ∴ the proof takes effect."
     },

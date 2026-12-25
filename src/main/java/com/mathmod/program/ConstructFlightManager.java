@@ -23,6 +23,8 @@ import java.util.UUID;
 /** Bounded server-owned projectile trajectory. It creates no entity, chunk ticket, or terrain mutation. */
 public final class ConstructFlightManager {
     private static final List<Flight> FLIGHTS = new ArrayList<>();
+    private static final int MOST_TICKS = 100;
+    private static final double LOOKS_AHEAD = 48.0D;
 
     private ConstructFlightManager() {
     }
@@ -51,6 +53,12 @@ public final class ConstructFlightManager {
         } catch (IllegalArgumentException exception) {
             return false;
         }
+    }
+
+    /** Where a construct would hit the first block, as far as one looks ahead. Creatures on its way do not count. */
+    static Vec3 end(ServerPlayer owner, Vec3 origin, Vec3 velocity) {
+        Vec3 last = origin.add(velocity.normalize().scale(Math.min(LOOKS_AHEAD, velocity.length() * MOST_TICKS)));
+        return owner.serverLevel().clip(new ClipContext(origin, last, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getLocation();
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
@@ -82,7 +90,7 @@ public final class ConstructFlightManager {
     }
 
     private static boolean tick(Flight flight) {
-        if (flight.age() >= 100 || !flight.level().hasChunkAt(net.minecraft.core.BlockPos.containing(flight.position()))) return false;
+        if (flight.age() >= MOST_TICKS || !flight.level().hasChunkAt(net.minecraft.core.BlockPos.containing(flight.position()))) return false;
         Vec3 next = flight.position().add(flight.velocity());
         AABB sweep = new AABB(flight.position(), next).inflate(flight.body().collisionRadius());
         if (!hasLoadedChunks(flight.level(), sweep)) return false;

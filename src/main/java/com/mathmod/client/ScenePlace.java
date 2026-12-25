@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.Map;
@@ -132,9 +133,30 @@ final class ScenePlace implements BlockAndTintGetter {
         if (!holds(pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return stage == null ? level.getBlockState(pos)
+        return stage == null ? round ? seen(pos) : level.getBlockState(pos)
                 : pos.getY() < middle.getY() ? Blocks.DEEPSLATE_TILES.defaultBlockState()
                 : stage.blocks().getOrDefault(pos, Blocks.AIR.defaultBlockState());
+    }
+
+    /** A model that cuts through the ground must not tell where ores and buried chests are. */
+    private BlockState seen(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || !secret(state)) {
+            return state;
+        }
+        BlockState plain = Blocks.STONE.defaultBlockState();
+        for (Direction side : Direction.values()) {
+            BlockState beside = level.getBlockState(pos.relative(side));
+            if (!beside.canOcclude()) {
+                return state;
+            }
+            plain = secret(beside) ? plain : beside;
+        }
+        return plain;
+    }
+
+    private static boolean secret(BlockState state) {
+        return state.is(Tags.Blocks.ORES) || state.hasBlockEntity();
     }
 
     ModelData data(BlockPos pos) {
@@ -144,7 +166,7 @@ final class ScenePlace implements BlockAndTintGetter {
     @Nullable
     @Override
     public BlockEntity getBlockEntity(BlockPos pos) {
-        return !holds(pos) ? null : stage == null ? level.getBlockEntity(pos) : stage.entities().get(pos);
+        return !holds(pos) ? null : stage == null ? seen(pos).hasBlockEntity() ? level.getBlockEntity(pos) : null : stage.entities().get(pos);
     }
 
     @Override

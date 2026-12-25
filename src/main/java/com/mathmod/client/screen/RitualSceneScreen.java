@@ -29,7 +29,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -50,7 +49,6 @@ public final class RitualSceneScreen extends Screen {
     private static final int MOST_WIDTH = 480;
     private static final int MOST_HEIGHT = 300;
     private static final int EDGE = 8;
-    private static final double LEAST_RISE = 0.1D;
     private static final int MARGIN = 8;
     private static final int TOP = 24;
     /** Below this width there is no room for both sides. */
@@ -432,40 +430,6 @@ public final class RitualSceneScreen extends Screen {
     /** The share of the effect that is over. */
     private double share(float partialTick) {
         return Math.min(1.0D, (effectTime + (effectPlays ? partialTick : 0.0F)) / EFFECT_TICKS);
-    }
-
-    private Component effectCaption() {
-        Effect now = scene.effect();
-        int phase = now.act().phase(share(0.0F));
-        return now.note().filter(note -> phase == 0 || now.act() != Effect.Act.STORE).map(note -> text("effect.not_now", note))
-                .orElseGet(() -> phase == 0 && effect.cut() ? text("effect.cut", EffectModel.MOST_REACH, Math.round(now.until()))
-                        : text("effect." + now.act().name().toLowerCase(Locale.ROOT) + "." + (phase + 1)));
-    }
-
-    /** What a creature or a block has to do with the magic. */
-    private List<Component> about(Object lit) {
-        if (lit instanceof Effect.Site site) {
-            return List.of(minecraft.level.getBlockState(site.pos()).getBlock().getName(), text(site.store() ? "effect.site.store" : "effect.site.target"));
-        }
-        Effect.Body body = (Effect.Body) lit;
-        Entity entity = effect.entity(body);
-        List<Component> lines = new ArrayList<>(List.of(entity == null ? Component.empty() : entity.getDisplayName()));
-        if (!body.counts()) {
-            lines.add(text("effect.why." + body.why().name().toLowerCase(Locale.ROOT)));
-        }
-        effect.flight(body).ifPresent(flight -> {
-            lines.add(text("effect.flight", blocks(flight[0])));
-            if (flight[1] >= LEAST_RISE) {
-                lines.add(text("effect.rise", blocks(flight[1])));
-            }
-        });
-        body.states().forEach(state -> lines.add(text("effect.gets", Component.translatable(state.translationKey()))));
-        return lines;
-    }
-
-    /** With the comma or the point of the chosen language. */
-    private static String blocks(double distance) {
-        return String.format(Locale.forLanguageTag(Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-')), "%.1f", distance);
     }
 
     /** Shows the effect at a share of its time, for pictures of the screen. */
@@ -888,9 +852,9 @@ public final class RitualSceneScreen extends Screen {
             double share = share(partialTick);
             Object pointed = held == Held.NOTHING && overModel(mouseX, mouseY) ? effect.at(mouseX, mouseY, share).orElse(null) : null;
             effect.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, share, pointed, partialTick);
-            time(graphics, mouseX, mouseY, effectCaption(), share, scene.effect().act().phases());
+            time(graphics, mouseX, mouseY, EffectWords.caption(scene.effect(), effect, share(0.0F), ""), share, scene.effect().act().phases());
             if (pointed != null) {
-                setTooltipForNextRenderPass(about(pointed).stream().map(Component::getVisualOrderText).toList());
+                setTooltipForNextRenderPass(EffectWords.about(effect, pointed).stream().map(Component::getVisualOrderText).toList());
             }
             return;
         }

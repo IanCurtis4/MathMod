@@ -50,6 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AssetCoverageTest {
+    /** What a talisman does and no drawing. */
+    private static final Set<Effect.Act> ONLY_CAST = Set.of(Effect.Act.BLINK, Effect.Act.MARK, Effect.Act.THROW);
     private static final Path ASSET_ROOT = Path.of("src/main/resources/assets/mathmod");
 
     @Test
@@ -275,7 +277,13 @@ class AssetCoverageTest {
         }
         for (Effect.Act act : EnumSet.complementOf(EnumSet.of(Effect.Act.NONE))) {
             for (int phase = 1; phase <= act.phases().size(); phase++) {
-                assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect." + act.name().toLowerCase(Locale.ROOT) + "." + phase);
+                String name = act.name().toLowerCase(Locale.ROOT) + "." + phase;
+                if (!ONLY_CAST.contains(act)) {
+                    assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect." + name);
+                }
+                if (ONLY_CAST.contains(act) || act == Effect.Act.PUSH || act == Effect.Act.GIVE) {
+                    assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect.cast." + name);
+                }
             }
         }
         for (Effect.Why why : EnumSet.complementOf(EnumSet.of(Effect.Why.COUNTS))) {

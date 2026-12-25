@@ -52,6 +52,8 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
 
     /** How often an open desk looks at the blocks around its table. */
     private static final int ALTAR_READ_TICKS = 20;
+    /** The least time between two looks at what a spell would do. */
+    private static final int FORESEE_TICKS = 2;
 
     private final InteractionHand hand;
     /** The Demonstration Table this menu was opened at, or null when the talisman was used in hand. */
@@ -66,6 +68,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     /** The highest tier that can be inscribed here. At a table the server reads it from the altar and sends it. */
     private RuneTier inscriptionTier;
     private long altarReadAt;
+    private long foreseenAt;
     private final CustomSpellWorkspace customWorkspace = new CustomSpellWorkspace();
     private String customSpellName = "";
 
@@ -120,6 +123,16 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
     /** The highest tier that can be inscribed from where this menu was opened. */
     public RuneTier inscriptionTier() {
         return inscriptionTier;
+    }
+
+    /** False when the screen asks more often than it has to. */
+    public boolean mayForesee() {
+        long now = menuPlayer.level().getGameTime();
+        if (now - foreseenAt < FORESEE_TICKS) {
+            return false;
+        }
+        foreseenAt = now;
+        return true;
     }
 
     private void readAltar() {

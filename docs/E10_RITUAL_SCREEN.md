@@ -184,3 +184,25 @@ Fechar volta à tela de antes.
 ### Classes
 
 `guide` não depende do Minecraft, fora `LessonBlocks`: `Lessons` (as lições), `LessonBuilder`, `Lesson`, `Step`, `Show` (o efeito), `Playback` (o tempo), `ManualStructures`. No cliente, `GuideScreen`, `GuideModel` (por cima da `SceneModel`), `GuideKeys` e `Billboard`. Uma lição nova é um método em `Lessons` e os seus textos. Testes: `LessonsTest`, `GuideGameTests.theRitualsOfTheGuideStand` e o grupo `guide` da verificação visual.
+
+## Depois da E10: a maquete do talismã
+
+A tela do talismã (Proof Desk) mostra a mesma maquete do efeito, para a magia que está aberta nela.
+
+### Regras
+
+- **O lugar é o de agora.** A maquete é um pedaço do mundo em volta de quem segura o talismã, e a previsão usa a mesma prova e os mesmos limites do lançamento. Olhar não gasta nada. Itens que faltam e runas demais não impedem a previsão, porque a tela já diz isso em outro lugar.
+- **Acompanha a fórmula.** Mudar um número, o alvo ou a magia refaz a previsão na hora. Vale para teoremas, fórmulas novas e a prova inscrita.
+- **Onde fica.** Ao lado da fórmula quando a janela tem lugar para as duas. Em uma janela estreita, ou com uma lista de itens dos lados, o olho no alto troca uma pela outra, e os números continuam embaixo.
+- **O que mostra.** Empurrões com o caminho, estados com o símbolo, o lugar do teleporte, a marca e o voo do corpo de Cavalieri. As magias montadas no Laboratório que fazem outra coisa dizem que ainda não mostram o efeito.
+- **A área é uma caixa,** como a busca do talismã, e não um círculo.
+- **Não conta segredos.** Criaturas fora da vista de quem lança não aparecem, e o centro dos minérios ou das criaturas só o lançamento diz, nem mesmo que não há nenhum. Em toda maquete do mundo, minérios e baús enterrados aparecem como a pedra ao lado.
+- **Debaixo de um teto,** a maquete corta o teto para mostrar o chão. Isso vale também para os rituais.
+
+### Quem calcula
+
+A tela pergunta ao servidor quando a magia muda e a cada meio segundo. Como ao inscrever, ela manda só o teorema ou as escolhas da fórmula, nunca um grafo. O servidor responde no máximo uma vez a cada 2 ticks, e só para uma tela de talismã aberta.
+
+### Classes
+
+`SpellEffects` (lê a prova), `ProgramExecutor.foresee` (as regras de verdade), `SpellEffectRequestPayload`, `SpellEffectPayload`, `SpellEffectPane` (tempo, giro e texto), `EffectModel` (o desenho, o mesmo dos rituais) e `EffectWords`. Testes: `ProofDeskGameTests.theDeskForeseesWhatACastWouldDo`, `ProofDeskLayoutTest` e o grupo `spells` da verificação visual.
