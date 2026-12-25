@@ -42,6 +42,11 @@
       "type": "patchouli:text",
       "title": "Abastecer blocos",
       "text": "$(li)A $(l:lore/witnesses)Prensa$(/l) aceita materiais por qualquer lado e prensa um por segundo.$(li)A Âncora guarda 5 pilhas de oferendas e paga com elas.$(li)Só uma Folha alcança um Pedestal, e nenhum funil."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Muitos de uma vez",
+      "text": "$(thing)Bloco$() toma o lugar de Aqui: vale para cada bloco daquele tipo dentro do círculo, até 16. Sem círculo, até 4 blocos.$(br2)Segure o giz em uma mão e o bloco na outra. A paleta mostra o bloco.$(br2)Vale o lado voltado para o desenho: acima da fornalha entra minério, e ao lado, carvão. Um quadrado completa cada um."
     }
   ]
 }

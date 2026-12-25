@@ -61,7 +61,13 @@ final class RitualSheetRenderer implements BlockEntityRenderer<RitualSheetBlockE
         } else {
             icon(what.sign(), 0.0F, 0.0F, 0.5F, pose.last(), buffers, light);
         }
-        icon(errand.place(), 4.0F * PIXEL, -4.0F * PIXEL, 0.35F, pose.last(), buffers, light);
+        Mark block = errand.block().orElse(null);
+        if (block != null && MatterIcons.has(block)) {
+            pose.translate(4.0F * PIXEL, -4.0F * PIXEL, ABOVE);
+            MatterIcons.flat(items, block, 0.2F, pose, buffers, sheet.getLevel(), light);
+        } else {
+            icon(errand.place(), 4.0F * PIXEL, -4.0F * PIXEL, 0.35F, pose.last(), buffers, light);
+        }
         pose.popPose();
     }
 

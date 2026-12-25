@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
+import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.registry.ModBlockEntities;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 /** The drawing on a sheet, which the network around it reads. Clients get it too, to show the figure. */
@@ -34,6 +36,7 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
     private CustomData drawing = CustomData.EMPTY;
     /** What the drawing says, read once. */
     private Optional<Errand> errand = Optional.empty();
+    private double until;
     private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
 
     public RitualSheetBlockEntity(BlockPos pos, BlockState state) {
@@ -52,6 +55,11 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
     public ItemPlace place() {
         Direction out = getBlockState().getValue(RitualSheetBlock.FACING);
         return new ItemPlace(worldPosition.relative(out.getOpposite()), out, true);
+    }
+
+    /** What it means by "here": its block, unless it names others. */
+    public List<ItemPlace> places() {
+        return errand.map(said -> BlockPlaces.of(level, worldPosition, said, List.of(place()), until)).orElse(List.of(place()));
     }
 
     @Override
@@ -100,6 +108,7 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
     private void show(CustomData next) {
         drawing = next;
         errand = SheetDrawing.errand(next);
+        until = SheetDrawing.until(next);
     }
 
     @Override

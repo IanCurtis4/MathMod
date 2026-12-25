@@ -1,9 +1,11 @@
 package com.mathmod.block;
 
 import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.library.RitualLibrary;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.runes.RuneTier;
+import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.StructureReport;
 import com.mathmod.structure.StructureScan;
 import com.mojang.serialization.MapCodec;
@@ -21,7 +23,8 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Opens the Proof Desk for a held talisman. Proofs above tier I can only be inscribed here, and those above tier II only
- * with an altar around the table. An empty hand asks what the altar still needs.
+ * with an altar around the table. An empty hand asks what the altar still needs, and sneaking opens the library of the rituals
+ * around the player.
  */
 public class DemonstrationTableBlock extends Block {
     public static final MapCodec<DemonstrationTableBlock> CODEC = simpleCodec(DemonstrationTableBlock::new);
@@ -40,6 +43,12 @@ public class DemonstrationTableBlock extends Block {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer serverPlayer) {
+            if (player.isSecondaryUseActive()) {
+                if (!RitualScenes.openLibrary(serverPlayer)) {
+                    player.displayClientMessage(Component.translatable("screen.mathmod.library.nothing_near", RitualLibrary.REACH), true);
+                }
+                return InteractionResult.CONSUME;
+            }
             for (InteractionHand hand : InteractionHand.values()) {
                 if (player.getItemInHand(hand).is(ModItems.PROGRAMMED_TALISMAN.get())) {
                     ProgrammedTalismanItem.openProgrammer(serverPlayer, hand, pos);

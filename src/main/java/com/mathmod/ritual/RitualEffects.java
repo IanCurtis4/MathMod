@@ -10,6 +10,7 @@ import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
+import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
@@ -41,6 +42,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Foresees what each ritual would do now. A ritual that the screen cannot show yet has {@link Effect#NONE}. */
 public final class RitualEffects {
@@ -55,7 +57,7 @@ public final class RitualEffects {
         }
         if (anchor.network().found()) {
             return NetworkCenter.says(anchor.network()) ? center(level, anchor) : errands(level, anchor.getBlockPos(), anchor.network().errands(),
-                    ItemPlace.around(anchor.getBlockPos()));
+                    errand -> BlockPlaces.of(level, anchor.getBlockPos(), errand, ItemPlace.around(anchor.getBlockPos()), anchor.network().until()));
         }
         CircleReading circle = anchor.circle();
         if (!circle.found() || circle.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
@@ -67,7 +69,7 @@ public final class RitualEffects {
 
     public static Effect of(ServerLevel level, RitualSheetBlockEntity sheet) {
         return sheet.errand().filter(errand -> !errand.stores())
-                .map(errand -> errands(level, sheet.getBlockPos(), List.of(errand), List.of(sheet.place()))).orElse(Effect.NONE);
+                .map(errand -> errands(level, sheet.getBlockPos(), List.of(errand), any -> sheet.places())).orElse(Effect.NONE);
     }
 
     // ---- about creatures
@@ -151,7 +153,7 @@ public final class RitualEffects {
                 anchor.center().lit() ? Optional.empty() : Optional.of(Component.translatable("screen.mathmod.ritual_scene.effect.unlit")));
     }
 
-    private static Effect errands(ServerLevel level, BlockPos pos, List<Errand> errands, List<ItemPlace> places) {
+    private static Effect errands(ServerLevel level, BlockPos pos, List<Errand> errands, Function<Errand, List<ItemPlace>> places) {
         Optional<NetworkCenter> center = NetworkCenters.of(level, pos);
         ItemStore store = center.map(NetworkCenter::store).orElse(ItemStore.EMPTY);
         Act act = Act.NONE;
@@ -169,7 +171,7 @@ public final class RitualEffects {
                 ErrandReport report = center.isEmpty() ? ErrandReport.of(State.ASLEEP) : center.get().report(pos, i);
                 note = report.state().mood() == Mood.WORKS || report.state() == State.WAITS ? Optional.empty() : Optional.of(report.line());
             }
-            ErrandPost.Route route = new ErrandPost(pos, i, errand, places, 1).route(level, store);
+            ErrandPost.Route route = new ErrandPost(pos, i, errand, places.apply(errand), 1).route(level, store);
             route.here().forEach(here -> sites.add(new Site(here, false)));
             for (BlockPos here : route.here()) {
                 for (Mark what : route.comes()) {

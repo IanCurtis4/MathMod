@@ -1,0 +1,220 @@
+package com.mathmod.library;
+
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.errand.BlockPlaces;
+import com.mathmod.errand.ErrandReport.Mood;
+import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.ErrandReport;
+import com.mathmod.errand.ItemPlace;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.figure.AnchorCircle;
+import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.ritual.NetworkCenter;
+import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.ritual.Ritual;
+import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.RitualGauges;
+import com.mathmod.scene.Gauge;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.TreeSet;
+
+/** Lists the drawings around a player, with the tags that each of them has by itself. Only what is loaded counts, and nothing is kept. */
+public final class RitualLibrary {
+    /** How far a player can look, in blocks. */
+    public static final int REACH = 64;
+    /** The most drawings in one list, the nearest ones. */
+    public static final int MOST = 256;
+    private static final String KEY = "screen.mathmod.library.state.";
+
+    private RitualLibrary() {
+    }
+
+    /** True for a place that a player could find in the list. */
+    public static boolean lists(ServerPlayer player, BlockPos pos) {
+        return near(player, pos) && player.serverLevel().isLoaded(pos) && written(player.serverLevel().getBlockEntity(pos));
+    }
+
+    /** The nearest first. */
+    public static List<LibraryEntry> of(ServerPlayer player) {
+        return around(player).stream().map(drawing -> entry(player.serverLevel(), drawing)).toList();
+    }
+
+    public static Optional<BlockPos> nearest(ServerPlayer player) {
+        return around(player).stream().findFirst().map(BlockEntity::getBlockPos);
+    }
+
+    private static List<BlockEntity> around(ServerPlayer player) {
+        List<BlockEntity> found = new ArrayList<>();
+        BlockPos middle = player.blockPosition();
+        for (int x = SectionPos.blockToSectionCoord(middle.getX() - REACH); x <= SectionPos.blockToSectionCoord(middle.getX() + REACH); x++) {
+            for (int z = SectionPos.blockToSectionCoord(middle.getZ() - REACH); z <= SectionPos.blockToSectionCoord(middle.getZ() + REACH); z++) {
+                LevelChunk chunk = player.serverLevel().getChunkSource().getChunkNow(x, z);
+                if (chunk != null) {
+                    chunk.getBlockEntities().values().stream().filter(entity -> near(player, entity.getBlockPos()) && written(entity)).forEach(found::add);
+                }
+            }
+        }
+        return found.stream().sorted(Comparator.comparingDouble((BlockEntity entity) -> entity.getBlockPos().distSqr(middle)).thenComparing(BlockEntity::getBlockPos))
+                .limit(MOST).toList();
+    }
+
+    private static boolean near(ServerPlayer player, BlockPos pos) {
+        return pos.distSqr(player.blockPosition()) <= REACH * REACH;
+    }
+
+    static boolean written(BlockEntity entity) {
+        return switch (entity) {
+            case RuneAnchorBlockEntity anchor -> anchor.hasProgram() || anchor.drawing().hasChalk();
+            case RitualSheetBlockEntity sheet -> sheet.errand().isPresent();
+            case null, default -> false;
+        };
+    }
+
+    private static LibraryEntry entry(ServerLevel level, BlockEntity drawing) {
+        if (drawing instanceof RitualSheetBlockEntity sheet) {
+            return errands(level, sheet.getBlockPos(), true, List.of(sheet.errand().orElseThrow()), List.of(sheet.places()));
+        }
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) drawing;
+        BlockPos pos = anchor.getBlockPos();
+        NetworkReading network = anchor.network();
+        if (anchor.hasProgram()) {
+            Component name = anchor.programPreset().<Component>map(preset -> Component.translatable(preset.displayNameKey()))
+                    .orElse(Component.translatable("block.mathmod.rune_anchor.preset.unknown"));
+            return new LibraryEntry(pos, false, symbol(Sign.SIGNAL), name, List.of(), Does.THEOREM, List.of(Target.NOTHING),
+                    anchor.signalPower() > 0 ? Mood.WORKS : Mood.WAITS, state(anchor.signalPower() > 0 ? "signal" : "touch"), List.of());
+        }
+        if (network.trouble() != null) {
+            return unread(anchor, Mood.STOPPED, NetworkWords.refusal(network.trouble()));
+        }
+        if (NetworkCenter.says(network)) {
+            Mood mood = !anchor.center().lit() ? Mood.WAITS : worst(level, anchor);
+            return new LibraryEntry(pos, false, symbol(Sign.NETWORK), Component.translatable(Ritual.NETWORK.titleKey()), NetworkWords.describe(level, pos, network),
+                    Does.STORE, List.of(Target.NETWORK), mood, lit(anchor.center().lit(), mood), List.of());
+        }
+        if (network.judgement().isPresent()) {
+            return judgement(level, pos, network.judgement().get());
+        }
+        if (network.found()) {
+            return errands(level, pos, false, network.errands(), network.errands().stream()
+                    .map(errand -> BlockPlaces.of(level, pos, errand, ItemPlace.around(pos), network.until())).toList());
+        }
+        return circle(level, anchor);
+    }
+
+    // ---- about creatures
+
+    private static LibraryEntry circle(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        CircleReading circle = anchor.circle();
+        if (circle.trouble() != null) {
+            return unread(anchor, Mood.STOPPED, ProgramMessageComponents.executionResult(AnchorCircle.refusal(circle.trouble())));
+        }
+        Optional<Ritual> ritual = anchor.altar(level).map(RitualAltar::ritual);
+        boolean lit = anchor.getBlockState().getValue(RuneAnchorBlock.LIT) || anchor.ritual().lit();
+        Mood mood = lit ? worst(level, anchor) : Mood.WAITS;
+        Component state = ritual.isPresent() || lit ? lit(lit, mood) : state("touch");
+        if (circle.found()) {
+            List<Component> words = AnchorCircle.phrases(circle);
+            Phrase first = circle.phrases().getFirst();
+            List<Target> targets = circle.phrases().stream().flatMap(phrase -> Target.of(phrase).stream()).distinct().toList();
+            Sign symbol = first.kind() == Phrase.Kind.KEEP && first.state() != null ? first.state() : first.who();
+            return new LibraryEntry(anchor.getBlockPos(), false, symbol == null ? symbol(anchor) : symbol(symbol),
+                    ritual.<Component>map(altar -> Component.translatable(altar.titleKey())).orElse(words.getFirst()), words,
+                    Does.of(first), targets.isEmpty() ? List.of(Target.NOTHING) : targets, mood, state, List.of());
+        }
+        if (circle.slice().isPresent() && ritual.isPresent()) {
+            return new LibraryEntry(anchor.getBlockPos(), false, symbol(Sign.FULL), Component.translatable(ritual.get().titleKey()), List.of(),
+                    Does.SOLID, List.of(Target.BLOCKS), mood, state, List.of());
+        }
+        return unread(anchor, Mood.WAITS, AnchorDrawing.describe(anchor.drawing()));
+    }
+
+    /** Chalk that no ritual reads. */
+    private static LibraryEntry unread(RuneAnchorBlockEntity anchor, Mood mood, Component why) {
+        return new LibraryEntry(anchor.getBlockPos(), false, symbol(anchor), Component.translatable("screen.mathmod.ritual_scene.drawing"), List.of(),
+                Does.DRAWING, List.of(Target.NOTHING), mood, why, List.of());
+    }
+
+    private static Mark symbol(RuneAnchorBlockEntity anchor) {
+        return anchor.drawing().marks().stream().filter(mark -> mark.sign() != Sign.AMOUNT).findFirst()
+                .map(mark -> new Mark(Spot.CENTER, mark.sign(), 0, mark.matter())).orElse(symbol(Sign.PLACE));
+    }
+
+    private static Mark symbol(Sign sign) {
+        return new Mark(Spot.CENTER, sign, 0);
+    }
+
+    private static Mood worst(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        return RitualGauges.of(level, anchor, false).stream().map(Gauge::mood).max(Comparator.naturalOrder()).orElse(Mood.WORKS);
+    }
+
+    private static Component lit(boolean lit, Mood mood) {
+        return state(!lit ? "unlit" : "lit_" + Gauge.id(mood));
+    }
+
+    private static Component state(String name) {
+        return Component.translatable(KEY + name);
+    }
+
+    // ---- about matter
+
+    private static LibraryEntry judgement(ServerLevel level, BlockPos pos, Judgement judgement) {
+        ErrandReport report = NetworkCenters.of(level, pos).map(center -> center.report(pos, 0)).orElse(ErrandReport.of(State.ASLEEP));
+        return new LibraryEntry(pos, false, symbol(Sign.NOTE), NetworkWords.briefJudgement(judgement), List.of(NetworkWords.judgement(judgement)),
+                Does.JUDGE, List.of(Target.NETWORK), report.state().mood(), report.line(), List.of());
+    }
+
+    /** @param places those of each errand */
+    private static LibraryEntry errands(ServerLevel level, BlockPos pos, boolean sheet, List<Errand> errands, List<List<ItemPlace>> places) {
+        Component name = null;
+        List<Component> words = new ArrayList<>();
+        ErrandReport worst = null;
+        TreeSet<Target> targets = new TreeSet<>();
+        List<Block> blocks = new ArrayList<>();
+        for (int i = 0; i < errands.size(); i++) {
+            Errand errand = errands.get(i);
+            name = name == null ? NetworkWords.brief(errand) : name.copy().append(", ").append(NetworkWords.brief(errand));
+            words.add(NetworkWords.errand(errand));
+            if (errand.stores()) {
+                targets.add(Target.NETWORK);
+                continue;
+            }
+            ErrandReport report = NetworkWords.report(level, pos, i, errand);
+            worst = worst == null || report.state().mood().compareTo(worst.state().mood()) > 0 ? report : worst;
+            // Around a drawing there is always a floor, which only counts when the errand changes or watches blocks.
+            boolean any = errand.block().isPresent() || errand.writes() || errand.kind() == Errand.Kind.COUNT && errand.measure() == Sign.WORKING;
+            for (ItemPlace place : places.get(i)) {
+                if (level.isLoaded(place.pos()) && !level.isEmptyBlock(place.pos()) && (any || place.holds(level))) {
+                    targets.add(Target.of(level, place));
+                    blocks.add(level.getBlockState(place.pos()).getBlock());
+                }
+            }
+        }
+        Errand first = errands.getFirst();
+        return new LibraryEntry(pos, sheet, first.stores() ? symbol(Sign.NETWORK) : new Mark(Spot.CENTER, first.what().sign(), 0, first.what().matter()), name, words, Does.of(first),
+                targets.isEmpty() ? List.of(Target.NOTHING) : List.copyOf(targets), worst == null ? Mood.WORKS : worst.state().mood(),
+                worst == null ? state("store") : worst.line(), blocks.stream().distinct().limit(LibraryEntry.MOST_BLOCKS).toList());
+    }
+}

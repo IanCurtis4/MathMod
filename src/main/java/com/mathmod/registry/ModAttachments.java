@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.GnomonClock;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.PlayerKnowledge;
+import com.mathmod.library.RitualTags;
 import com.mathmod.program.CatalystWear;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
@@ -44,6 +45,17 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(LearnedShapes.CODEC)
+                    )
+                    .build());
+
+    /** Only its owner ever gets it. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<RitualTags>> RITUAL_TAGS =
+            ATTACHMENTS.register("ritual_tags", () -> AttachmentType.builder(() -> RitualTags.NONE)
+                    .serialize(RitualTags.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(RitualTags.CODEC)
                     )
                     .build());
 

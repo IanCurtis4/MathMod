@@ -111,3 +111,32 @@ O efeito vem dentro da cena, uma vez por segundo. O caminho do empurrão é calc
 ### Classes
 
 `Effect` (o que aconteceria), `RitualEffects` (lê cada ritual), `ProgramExecutor.foresee` e `ErrandPost.route` (as regras de verdade, sem agir), `Flight` (o caminho), `EffectModel` e `WorldMesh` (desenho). Testes: `CircleGameTests.theEffectIsForeseen`, `RitualGameTests.aLitAltarSaysHowItGoes` e `NetworkGameTests.aTableMakesWhatIsMissing`.
+
+## Quinta parte: o Acervo
+
+### Regras
+
+- **O que entra.** O lado direito da tela tem duas abas, Fórmula e Acervo. O Acervo lista os desenhos a até 64 blocos do jogador, em pedaços carregados do mundo: Âncoras com giz ou teorema, e Folhas com frase. São no máximo 256, os mais perto.
+- **Um clique mostra o ritual na maquete** e a lista continua aberta. Um clique em um símbolo da maquete volta para a fórmula. De longe só se lê: mudar pontos ou traçar guias ainda pede estar perto, ou o Quadro.
+- **A Mesa de Demonstração** abre o Acervo para quem a usa agachado e de mãos vazias, com o ritual mais perto na maquete.
+- **Etiquetas automáticas.** Todo ritual tem três: o que faz, sobre o quê e como está. O alvo vem dos blocos que a frase toca de verdade, em grupos: fornalhas, baús, bancadas e máquinas (o resto que guarda algo).
+- **Etiquetas do jogador.** Um nome de até 18 letras e uma cor de giz. Só quem criou as vê: elas ficam salvas no jogador e o servidor não as manda a mais ninguém. Cabem 8 por ritual e 256 rituais. Uma etiqueta sem ritual some, e um ritual apagado perde as suas quando o lugar dele está carregado.
+- **Procurar.** A busca olha nome, texto, estado, alvos, blocos e etiquetas, sem se importar com acentos. Filtros do mesmo tipo se somam, e de tipos diferentes se cruzam. A ordem é por distância, por nome ou com os avisos primeiro.
+- **Em repouso não é defeito.** Um altar apagado ou um círculo que espera um toque aparece em dourado. Vermelho é só para o que não se lê ou parou.
+
+### O símbolo Bloco
+
+Toma o lugar de Aqui em uma frase da rede e guarda um bloco ou um grupo de blocos, como a Matéria faz com itens.
+
+- Vale para cada bloco daquele tipo dentro do círculo de fora do desenho, até 16, os mais perto primeiro. Sem círculo, até 4 blocos. Em uma Folha, a conta parte da Folha.
+- Cada bloco é usado pelo lado voltado para o desenho, como um funil faria: de cima de uma fornalha entra minério, do lado entra carvão, de baixo sai o que ficou pronto.
+- Um quadrado mantém a quantidade em cada bloco. As outras figuras tratam todos como um lugar só.
+- Não vale com Sinal, porque uma Âncora só fala com o que encosta nela, nem em um pentágono de dentro.
+
+### Quem avisa quem
+
+A tela pede a lista a cada 2 segundos, e só com o Acervo aberto (`Ask.LIBRARY`, `LibraryPayload`). A procura olha só as entidades de bloco dos pedaços carregados. Os blocos com nome são procurados a cada 5 batidas, por seção, e uma seção que não tem o bloco nem é lida.
+
+### Classes
+
+`RitualLibrary` (lê os rituais), `LibraryEntry`, `Does` e `Target` (as etiquetas automáticas), `RitualTags` (as do jogador), `LibraryPanel` (a tela), `BlockPlaces` (os blocos com nome). Um ritual novo aparece sozinho na lista, e só precisa dizer o que faz se for de um tipo novo. Testes: `NetworkReadingTest.aBlockWithANameIsHereInManyPlaces`, `NetworkGameTests.aBlockWithANameIsEveryOneOfThem` e `theLibraryListsWhatIsAround`.

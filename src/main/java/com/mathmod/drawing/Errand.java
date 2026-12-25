@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * A figure about matter: what a network carries, keeps, counts or makes. The figures and their order are those of a
@@ -119,11 +120,20 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return ((Answer.Symbol) answers.getFirst()).mark();
     }
 
-    /** {@link Sign#HERE} or {@link Sign#NETWORK}. */
+    /** The question about its place. */
+    public Question where() {
+        return kind.questions().contains(Question.WHERE_TO) ? Question.WHERE_TO : Question.WHERE;
+    }
+
+    /** The kind of block that it is about, when it names one. */
+    public Optional<Mark> block() {
+        return answer(where()) instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.BLOCK ? Optional.of(symbol.mark()) : Optional.empty();
+    }
+
+    /** {@link Sign#HERE} or {@link Sign#NETWORK}. Blocks that have a name are here too. */
     public Sign place() {
-        Question question = kind.questions().contains(Question.WHERE_TO) ? Question.WHERE_TO : Question.WHERE;
-        if (answer(question) instanceof Answer.Symbol symbol) {
-            return symbol.mark().sign();
+        if (answer(where()) instanceof Answer.Symbol symbol) {
+            return symbol.mark().sign() == Sign.BLOCK ? Sign.HERE : symbol.mark().sign();
         }
         return switch (kind) {
             case CARRY, MOVE -> Sign.NETWORK;

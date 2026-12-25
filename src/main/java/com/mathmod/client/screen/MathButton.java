@@ -76,6 +76,10 @@ public final class MathButton extends Button {
         return new MathButton(x, y, width, 20, message, null, onPress, Tone.TAB, selected);
     }
 
+    static MathButton tab(int x, int y, int width, int height, Component message, OnPress onPress, BooleanSupplier selected) {
+        return new MathButton(x, y, width, height, message, null, onPress, Tone.TAB, selected);
+    }
+
     void setFixedDisplayMessage(Component message) {
         fixedDisplayLabel = message == null ? null : message.getString();
     }

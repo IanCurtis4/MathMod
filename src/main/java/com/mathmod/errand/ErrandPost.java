@@ -151,6 +151,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.writes()) {
             return write(level, store, values, pace);
         }
+        if (errand.kind() == Kind.STOCK && errand.block().isPresent() && !places.isEmpty()) {
+            return stockEach(level, store, values, pace, purse, lost);
+        }
         ErrandReport all = null;
         for (int time = 0; time < errand.times(); time++) {
             ErrandReport one = once(level, store, values, ordered - (all == null ? 0 : all.number()), pace, purse, lost);
@@ -209,6 +212,25 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             speaker.speak(level, BlockWork.power(value), SIGNAL_TICKS * errand.period());
         }
         return new ErrandReport(State.VALUE, value);
+    }
+
+    /** Blocks that have a name are filled one by one, so that each has its own number, until this beat carried enough. */
+    private ErrandReport stockEach(ServerLevel level, ItemStore store, NetworkValues values, int pace, Purse purse, Consumer<ItemStack> lost) {
+        int left = most(errand.what()) * errand.times();
+        int moved = 0;
+        ErrandReport worst = null;
+        for (ItemPlace place : places) {
+            ErrandReport one = new ErrandPost(pos, index, errand, List.of(place), weight).once(level, store, values, 0, pace, purse, lost);
+            if (one.state() == State.CARRIED) {
+                moved += one.number();
+                if (moved >= left) {
+                    break;
+                }
+            } else if (worst == null || one.state().mood().compareTo(worst.state().mood()) > 0) {
+                worst = one;
+            }
+        }
+        return moved > 0 ? new ErrandReport(State.CARRIED, moved) : worst;
     }
 
     /** @param pace how many eighths of the usual flow, at least 1 */

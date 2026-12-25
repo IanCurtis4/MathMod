@@ -42,6 +42,11 @@
       "type": "patchouli:text",
       "title": "Feeding blocks",
       "text": "$(li)The $(l:lore/witnesses)Press$(/l) takes materials on every side and presses one a second.$(li)The Anchor keeps 5 stacks of offerings and pays with them.$(li)Only a Sheet reaches a Pedestal, and no hopper."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Many at once",
+      "text": "The $(thing)Block$() symbol takes the place of Here. It is each block of that kind inside the circle, up to 16. Without a circle, up to 4 blocks away.$(br2)Hold the chalk in one hand and the block in the other. The palette shows the block.$(br2)The side that looks at the drawing counts: from above a furnace takes ore, from beside it, coal. A square fills each block."
     }
   ]
 }

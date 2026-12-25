@@ -23,7 +23,9 @@ public record RitualSceneRequestPayload(BlockPos pos, Ask ask) implements Custom
         /** The whole scene, for a screen that is open. */
         SCENE,
         /** Only how the ritual goes. */
-        STATE
+        STATE,
+        /** The rituals around the player. The place says nothing. */
+        LIBRARY
     }
 
     public static final Type<RitualSceneRequestPayload> TYPE = new Type<>(MathMod.id("ritual_scene_request"));
@@ -37,10 +39,10 @@ public record RitualSceneRequestPayload(BlockPos pos, Ask ask) implements Custom
 
     public static void handle(RitualSceneRequestPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
-            if (payload.ask() == Ask.STATE) {
-                RitualScenes.sendState(player, payload.pos());
-            } else {
-                RitualScenes.send(player, payload.pos(), payload.ask() == Ask.OPEN);
+            switch (payload.ask()) {
+                case OPEN, SCENE -> RitualScenes.send(player, payload.pos(), payload.ask() == Ask.OPEN);
+                case STATE -> RitualScenes.sendState(player, payload.pos());
+                case LIBRARY -> RitualScenes.sendLibrary(player, false);
             }
         }
     }

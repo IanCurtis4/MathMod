@@ -28,6 +28,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.neoforged.neoforge.common.Tags;
@@ -135,6 +136,7 @@ public final class NetworkWords {
             case COUNT -> count(errand, what, way);
             case MAKE -> make(errand, what);
         };
+        errand.block().ifPresent(block -> all.append(" ").append(words("at_blocks", tied(errand, errand.where(), matter(block)))));
         return switch (errand.pace()) {
             case Answer.Named named -> all.append(" ").append(words("pace.named", PieceLinks.piece(PieceLinks.MIDDLE, seal(named.seal()))));
             case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", middle(errand.times())));
@@ -276,6 +278,10 @@ public final class NetworkWords {
         if (liquid != null) {
             return BuiltInRegistries.FLUID.getOptional(liquid).map(fluid -> fluid.getFluidType().getDescription()).orElseGet(() -> Component.literal(mark.matter()));
         }
+        ResourceLocation block = mark.sign() == Sign.BLOCK && !mark.matter().isEmpty() ? ResourceLocation.tryParse(mark.matter()) : null;
+        if (block != null) {
+            return BuiltInRegistries.BLOCK.getOptional(block).<Component>map(Block::getName).orElseGet(() -> Component.literal(mark.matter()));
+        }
         return mark.sign() == Sign.MATTER && !mark.matter().isBlank() ? ProgramMessageComponents.selector(mark.matter())
                 : Component.translatable(mark.sign().translationKey());
     }
@@ -288,7 +294,7 @@ public final class NetworkWords {
         }
         // Groups that no mod gives a name to still have their path, which is in English.
         String path = group.getPath().substring(group.getPath().lastIndexOf('/') + 1).replace('_', ' ');
-        return Component.translatableWithFallback(Tags.getTagTranslationKey(TagKey.create(Registries.ITEM, group)), path);
+        return Component.translatableWithFallback(Tags.getTagTranslationKey(mark.sign() == Sign.BLOCK ? TagKey.create(Registries.BLOCK, group) : TagKey.create(Registries.ITEM, group)), path);
     }
 
     public static Component refusal(Trouble trouble) {

@@ -9,6 +9,7 @@ import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.BlockWork;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
@@ -381,17 +382,18 @@ public final class NetworkCenter {
                         if (sheet.errand().get().stores()) {
                             places.add(sheet.place());
                         } else if (sheet.errand().get().kind() == Errand.Kind.COUNT) {
-                            logic.add(new LogicPost(new PostId(pos, 0), sheet.errand().get(), null, List.of(sheet.place()), true));
+                            logic.add(new LogicPost(new PostId(pos, 0), sheet.errand().get(), null, sheet.places(), true));
                         } else {
-                            found.add(new ErrandPost(pos, 0, sheet.errand().get(), List.of(sheet.place()), SHEET_WEIGHT));
+                            found.add(new ErrandPost(pos, 0, sheet.errand().get(), sheet.places(), SHEET_WEIGHT));
                         }
                     } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !says(other.network())) {
                         List<Errand> errands = other.network().errands();
                         for (int i = 0; i < errands.size(); i++) {
+                            List<ItemPlace> here = BlockPlaces.of(level, pos, errands.get(i), ItemPlace.around(pos), other.network().until());
                             if (errands.get(i).kind() == Errand.Kind.COUNT) {
-                                logic.add(new LogicPost(new PostId(pos, i), errands.get(i), null, ItemPlace.around(pos), false));
+                                logic.add(new LogicPost(new PostId(pos, i), errands.get(i), null, here, false));
                             } else {
-                                found.add(new ErrandPost(pos, i, errands.get(i), ItemPlace.around(pos), 1));
+                                found.add(new ErrandPost(pos, i, errands.get(i), here, 1));
                             }
                         }
                         other.network().judgement().ifPresent(judgement ->

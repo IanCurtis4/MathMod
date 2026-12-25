@@ -42,6 +42,16 @@
       "type": "patchouli:text",
       "title": "O efeito na rede",
       "text": "Nas frases da rede, o bloco que a magia usa fica em verde-água, e o depósito em azul. As coisas voam pelo arco dourado.$(br2)Se nada aconteceria, o texto embaixo diz por quê.$(br2)As setas vão de um momento a outro. Os rituais de medir, viajar e tornear ainda não mostram o efeito."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O Acervo",
+      "text": "A aba $(thing)Acervo$() lista os desenhos a até 64 blocos. Clique em um para vê-lo na maquete. De longe, só dá para ler.$(br2)Na Mesa de Demonstração, agachado e de mãos vazias, o Acervo abre direto.$(li)$(thing)Sem grupos$(): clique para juntar.$(li)$(thing)Ordem$(): os mais perto, por nome ou os que têm avisos.$(li)$(thing)Filtros$(): só fornalhas, digamos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Suas etiquetas",
+      "text": "Função, alvo e estado são etiquetas que todo ritual já tem. Você pode criar outras, como casa ou mina.$(br2)Escolha um ritual, uma cor e um nome, e clique em $(thing)Pôr$(). No ritual escolhido, clique em uma etiqueta para pôr ou tirar.$(br2)Só você vê as suas. Cabem 8 em cada ritual, e uma etiqueta sem nenhum ritual some."
     }
   ]
 }

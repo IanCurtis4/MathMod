@@ -32,6 +32,8 @@ public enum Sign {
 
     HERE(Group.SITE, "formula/here", 11, 11),
     NETWORK(Group.SITE, "formula/network", 13, 13),
+    /** Every block of one kind, or of a group of kinds, inside of the circle. The {@link Mark} says which. */
+    BLOCK(Group.SITE, "formula/icon_block", 16, 16),
 
     TURN_0(Group.TURN, "formula/turn_0", 13, 13),
     TURN_1(Group.TURN, "formula/turn_1", 13, 13),
@@ -145,6 +147,11 @@ public enum Sign {
     /** False for a state where more dots would change nothing. */
     public boolean hasLevel() {
         return this != CLEANSE && this != SOUL_BIND;
+    }
+
+    /** The symbol names something that the game has, which it shows in its own place. */
+    public boolean names() {
+        return this == MATTER || this == LIQUID || this == BLOCK;
     }
 
     /** False for what happens at once. */

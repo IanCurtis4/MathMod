@@ -62,7 +62,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/circles", 14);
         addEntry(targets, "environment/dyed_chalk", 6);
         addEntry(targets, "environment/altar", 8);
-        addEntry(targets, "rituals/ritual_scene", 8);
+        addEntry(targets, "rituals/ritual_scene", 10);
         addEntry(targets, "rituals/correspondence_altar", 8);
         addEntry(targets, "rituals/triangulation", 8);
         addEntry(targets, "rituals/harmonic_choir", 8);
@@ -71,7 +71,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/network_center", 10);
         addEntry(targets, "rituals/network_logic", 8);
         addEntry(targets, "rituals/network_recipes", 5);
-        addEntry(targets, "rituals/network_blocks", 8);
+        addEntry(targets, "rituals/network_blocks", 9);
         addEntry(targets, "rituals/network_union", 4);
         addEntry(targets, "roadmap/epics", 2);
         return List.copyOf(targets);

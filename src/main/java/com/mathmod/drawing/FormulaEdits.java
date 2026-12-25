@@ -7,8 +7,8 @@ import java.util.Optional;
 
 /** What can change in a drawing while it still says the same kind of thing. Each answer is tried out by reading the result. */
 public final class FormulaEdits {
-    /** Only stands for some item. No rule asks which one it is. */
-    private static final String ANY_ITEM = "minecraft:stone";
+    /** Only stands for some item or block. No rule asks which one it is. */
+    private static final String ANY_THING = "minecraft:stone";
     private static final int USUAL_DOTS = 4;
 
     private FormulaEdits() {
@@ -29,14 +29,14 @@ public final class FormulaEdits {
                 && one.clauses().stream().map(Formula.Clause::kind).toList().equals(other.clauses().stream().map(Formula.Clause::kind).toList());
     }
 
-    /** The symbols that can stand on a corner, each with its usual dots. {@link Sign#MATTER} is there for any item. */
+    /** The symbols that can stand on a corner, each with its usual dots. {@link Sign#MATTER} is there for any item, and {@link Sign#BLOCK} for any block. */
     public static List<Mark> symbols(ChalkDrawing drawing, Spot spot) {
         if (Formula.of(drawing).at(spot).filter(piece -> piece.inner().isPresent()).isPresent()) {
             // A smaller figure stands there.
             return List.of();
         }
         return Arrays.stream(Sign.values())
-                .map(sign -> new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER ? ANY_ITEM : ""))
+                .map(sign -> new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER || sign == Sign.BLOCK ? ANY_THING : ""))
                 .filter(mark -> fits(drawing, mark)).toList();
     }
 

@@ -37,7 +37,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         WRONG_SIGN,
         /** The rest of the figure leaves nothing to say on this corner. */
         NOT_ASKED,
-        /** The symbol of an item without the item. */
+        /** The symbol of an item or a block that does not say which one. */
         NO_ITEM,
         /** A count without a symbol on the Anchor that says what it becomes. */
         NO_RESULT,
@@ -244,6 +244,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             Errand errand = new Errand(kind, figure.center(), answers, kind == Kind.COUNT && outer ? result() : null,
                     new Answer.Usual(), DrawnFigures.color(drawing, figure));
             check(errand, corners);
+            // A smaller count looks where the errand around it does.
+            require(errand, corners, errand.where(), outer || errand.block().isEmpty());
             Formula.Clause clause = clause(kind, corners);
             if (outer) {
                 clauses.add(clause);
@@ -270,8 +272,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             if (other - one != 3) {
                 throw new Unreadable(Problem.TWO_STARTS, starts.get(1), null);
             }
-            boolean placeAfterOne = symbol(corners.get((one + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE).isPresent();
-            boolean placeAfterOther = symbol(corners.get((other + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE).isPresent();
+            boolean placeAfterOne = symbol(corners.get((one + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE || mark.sign() == Sign.BLOCK).isPresent();
+            boolean placeAfterOther = symbol(corners.get((other + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE || mark.sign() == Sign.BLOCK).isPresent();
             if (placeAfterOne == placeAfterOther) {
                 throw new Unreadable(Problem.NO_PLACE, starts.get(1), null);
             }
@@ -368,7 +370,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
 
         private static void checkItem(Mark mark) {
-            if (mark.sign() == Sign.MATTER && mark.matter().isBlank()) {
+            if ((mark.sign() == Sign.MATTER || mark.sign() == Sign.BLOCK) && mark.matter().isBlank()) {
                 throw new Unreadable(Problem.NO_ITEM, mark.spot(), null);
             }
         }
@@ -380,6 +382,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     throw new Unreadable(Problem.NOT_ASKED, symbol.mark().spot(), null);
                 }
             });
+            // An Anchor only speaks to, and hears, what touches it.
+            require(errand, corners, errand.where(), errand.what().sign() != Sign.SIGNAL || errand.block().isEmpty());
             switch (errand.kind()) {
                 case CARRY, MOVE -> {
                     if (errand.writes()) {

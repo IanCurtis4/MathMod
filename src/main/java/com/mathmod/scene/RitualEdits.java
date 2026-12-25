@@ -100,7 +100,12 @@ public final class RitualEdits {
         RitualScenes.send(player, pos, false);
     }
 
+    /** A drawing that is only near enough for the library can be read, but not changed. */
     private static boolean mayChange(ServerPlayer player, BlockPos pos) {
-        return player.getAbilities().mayBuild && RitualScenes.mayLook(player, pos) && player.serverLevel().mayInteract(player, pos);
+        if (!RitualScenes.reaches(player, pos)) {
+            player.displayClientMessage(Component.translatable(KEY + "too_far"), true);
+            return false;
+        }
+        return player.getAbilities().mayBuild && player.serverLevel().mayInteract(player, pos);
     }
 }

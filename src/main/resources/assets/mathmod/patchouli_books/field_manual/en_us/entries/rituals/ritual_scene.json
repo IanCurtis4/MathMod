@@ -42,6 +42,16 @@
       "type": "patchouli:text",
       "title": "The effect in a network",
       "text": "For a phrase of a network, the block that the magic uses is teal, and the store is blue. Things fly along the golden arc.$(br2)If nothing would happen, the text below says why.$(br2)The arrows go from one moment to the next. The rituals that measure, travel and turn do not show their effect yet."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Library",
+      "text": "The $(thing)Library$() tab lists the drawings within 64 blocks. Click one to see it on the model. From afar you can only read it.$(br2)At the Demonstration Table, sneaking and with empty hands, it opens at once.$(li)$(thing)No groups$(): click to gather.$(li)$(thing)Order$(): the nearest, by name, or those with issues.$(li)$(thing)Filters$(): only furnaces, for one."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Your tags",
+      "text": "Role, target and state are tags that every ritual has by itself. You can make others, such as home or mine.$(br2)Choose a ritual, a color and a name, and click $(thing)Add$(). On the chosen ritual, click a tag to put it on or take it off.$(br2)Only you see yours. Each ritual has room for 8, and a tag that is on no ritual is gone."
     }
   ]
 }

@@ -27,6 +27,7 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.library.Does;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import org.junit.jupiter.api.Test;
@@ -217,8 +218,17 @@ class AssetCoverageTest {
                 "both_hint", "fixed_hint", "sheet_hint", "no_floor", "figure.whole", "code.becomes", "code.pace", "figure.network.judge",
                 "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge",
                 "effect", "writing", "watch", "effect_hint", "writing_hint", "effect_none", "effect.not_now", "effect.cut", "effect.unlit",
-                "effect.site.store", "effect.site.target", "effect.flight", "effect.rise", "effect.gets")) {
+                "effect.site.store", "effect.site.target", "effect.flight", "effect.rise", "effect.gets", "library", "too_far")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part);
+        }
+        for (String part : Set.of("search", "group.none", "group.does", "group.target", "group.mood", "group.tag", "order", "order.near", "order.name",
+                "order.problems", "filters", "filters_on", "clear", "asks.does", "asks.target", "asks.mood", "asks.tag", "count", "away", "blocks", "empty",
+                "nothing_near", "no_match", "no_tag", "new_tag", "tag_name", "put", "tag_hint", "put_on", "take_off", "state.signal", "state.touch", "state.unlit",
+                "state.lit_works", "state.lit_waits", "state.lit_stopped", "state.store")) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.library." + part);
+        }
+        for (Does does : Does.values()) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.library.does." + does.name().toLowerCase(Locale.ROOT));
         }
         for (String part : Set.of("figure.", "code.")) {
             for (Phrase.Kind kind : Phrase.Kind.values()) {

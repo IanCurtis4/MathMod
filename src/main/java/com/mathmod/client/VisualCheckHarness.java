@@ -28,8 +28,10 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
+import com.mathmod.network.RitualTagPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.InscriptionCost;
 import com.mathmod.program.ProgramPresets;
@@ -116,6 +118,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -211,6 +214,7 @@ public final class VisualCheckHarness {
     }
 
     private static void buildSteps(Minecraft minecraft) {
+        HarmlessMouse.install(minecraft);
         minecraft.options.pauseOnLostFocus = false;
         minecraft.getTutorial().setStep(TutorialSteps.NONE);
         minecraft.options.languageCode = LOCALE;
@@ -279,6 +283,9 @@ public final class VisualCheckHarness {
         if (wanted("scenes")) {
             scenes(minecraft);
         }
+        if (wanted("library")) {
+            library(minecraft);
+        }
         if (wanted("items")) {
             items(minecraft);
         }
@@ -291,7 +298,13 @@ public final class VisualCheckHarness {
     }
 
     private static boolean wanted(String group) {
-        return GROUPS.isEmpty() || List.of(GROUPS.split(",")).contains(group);
+        return GROUPS.isEmpty() || Arrays.stream(GROUPS.split(",")).anyMatch(part -> part.equals(group) || part.startsWith(group + "/"));
+    }
+
+    /** For {@code manual/network_blocks}, only that entry of the manual. */
+    private static boolean wantedPart(String group, String part) {
+        List<String> groups = List.of(GROUPS.split(","));
+        return GROUPS.isEmpty() || groups.contains(group) || groups.contains(group + "/" + part);
     }
 
     private static void createWorld(Minecraft minecraft) {
@@ -568,7 +581,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -577,9 +590,10 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
-                Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2})
         ));
+        spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
                 server(minecraft, player -> player.getServer().getCommands().performPrefixedCommand(
@@ -1816,26 +1830,7 @@ public final class VisualCheckHarness {
 
         BlockPos chest = STAGE.offset(6, 1, 4);
         BlockPos board = STAGE.offset(-6, 2, 3);
-        Mark here = new Mark(Spot.CENTER, Sign.HERE, 0);
-        server(minecraft, player -> {
-            ServerLevel level = player.serverLevel();
-            tiles(level);
-            correspondence(level, anchor);
-            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D,
-                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
-            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
-            ((Container) level.getBlockEntity(anchor.below())).setItem(0, new ItemStack(Items.COAL, 64));
-            level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
-            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(60);
-            witnesses(level, anchor, Items.QUARTZ);
-            level.setBlockAndUpdate(chest.below(), Blocks.SMOOTH_STONE.defaultBlockState());
-            level.setBlockAndUpdate(chest, Blocks.FURNACE.defaultBlockState());
-            sheet(level, chest, Direction.NORTH, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
-                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"), here, new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
-            level.setBlockAndUpdate(board, ModBlocks.NETWORK_BOARD.get().defaultBlockState().setValue(NetworkBoardBlock.FACING, Direction.NORTH));
-            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
-        });
-        run(100, () -> { });
+        networkStage(minecraft, anchor, chest, board);
         scene(minecraft, anchor, "network", SIZES[0], 1.0D);
         close(minecraft);
         shot("scenes-network-on-the-floor");
@@ -1867,6 +1862,112 @@ public final class VisualCheckHarness {
         run(30, () -> minecraft.screen.onClose());
         shot("scenes-back-to-board");
         close(minecraft);
+    }
+
+    /** A lit network with coal, a furnace that asks for some on a sheet, and a board. */
+    private static void networkStage(Minecraft minecraft, BlockPos anchor, BlockPos chest, BlockPos board) {
+        Mark here = new Mark(Spot.CENTER, Sign.HERE, 0);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, anchor);
+            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            ((Container) level.getBlockEntity(anchor.below())).setItem(0, new ItemStack(Items.COAL, 64));
+            level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(60);
+            witnesses(level, anchor, Items.QUARTZ);
+            level.setBlockAndUpdate(chest.below(), Blocks.SMOOTH_STONE.defaultBlockState());
+            level.setBlockAndUpdate(chest, Blocks.FURNACE.defaultBlockState());
+            sheet(level, chest, Direction.NORTH, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"), here, new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            level.setBlockAndUpdate(board, ModBlocks.NETWORK_BOARD.get().defaultBlockState().setValue(NetworkBoardBlock.FACING, Direction.NORTH));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
+        });
+        run(100, () -> { });
+    }
+
+    /** The rituals around a table, one of them for every furnace in its circle, and the tags of the player. */
+    private static void library(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        networkStage(minecraft, anchor, STAGE.offset(6, 1, 4), STAGE.offset(-6, 2, 3));
+        BlockPos furnaces = STAGE.offset(-12, 0, 10);
+        BlockPos wrong = STAGE.offset(-22, 0, 4);
+        BlockPos push = STAGE.offset(17, 0, 10);
+        BlockPos table = STAGE.offset(-7, 0, 2);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, furnaces, signed(polygon(ring(6.0D), 4, 2.5D, 0.0D), 2.5D, 0.0D, new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"),
+                    new Mark(Spot.CENTER, Sign.BLOCK, 0, "minecraft:furnace"), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            // Not on the chalk, which would break.
+            for (int x : new int[]{-4, 0, 4}) {
+                level.setBlockAndUpdate(furnaces.offset(x, 0, x == 0 ? 4 : 2), Blocks.FURNACE.defaultBlockState());
+            }
+            drawn(level, wrong, signed(polygon(ring(3.0D), 3, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.SELF, 0), new Mark(Spot.CENTER, Sign.UP, 0), new Mark(Spot.CENTER, Sign.TIME, 2)));
+            drawn(level, push, sweepCircle());
+            level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        });
+        Spot free = Spot.CENTER.at(2.5D, 0.0D);
+        BlockPos next = STAGE.offset(-22, 0, 14);
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), next, polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.FURNACE));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, next, free.toward(Spot.CENTER, -0.5D), free, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, next, free);
+            shot("scenes-library-palette-" + size[0]);
+            close(minecraft);
+        }
+        server(minecraft, player -> player.getInventory().clearContent());
+        resize(minecraft, SIZES[0]);
+        run(60, () -> { });
+        effect(minecraft, furnaces, "named-blocks", 0.5D);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(table.getX() + 0.5D, 201.0D, table.getZ() - 1.5D), 0.0F, 30.0F);
+            server(minecraft, player -> {
+                player.setShiftKeyDown(true);
+                player.serverLevel().getBlockState(table).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(table), Direction.NORTH, table, false));
+                player.setShiftKeyDown(false);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.lists() && waited > 15);
+            run(20, () -> {
+                PacketDistributor.sendToServer(new RitualTagPayload(furnaces, "casa", ChalkColor.DURATION, true));
+                PacketDistributor.sendToServer(new RitualTagPayload(anchor, "casa", ChalkColor.DURATION, true));
+                PacketDistributor.sendToServer(new RitualTagPayload(furnaces, "ferraria", ChalkColor.VITALITY, true));
+                PacketDistributor.sendToServer(new RitualTagPayload(push, "defesa", ChalkColor.INFORMATION, true));
+            });
+            shot("scenes-library-" + size[0]);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).list("TARGET", "PROBLEMS", false));
+            shot("scenes-library-by-target-" + size[0]);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).list("NONE", "NEAR", true));
+            shot("scenes-library-filters-" + size[0]);
+            run(4, () -> {
+                ((RitualSceneScreen) minecraft.screen).listOnly(Target.FURNACES);
+                ((RitualSceneScreen) minecraft.screen).list("TAG", "NAME", false);
+            });
+            shot("scenes-library-furnaces-" + size[0]);
+            run(4, () -> {
+                double[] place = ((RitualSceneScreen) minecraft.screen).placeOf(furnaces);
+                moveCursor(minecraft, place[0], place[1]);
+            });
+            shot("scenes-library-tooltip-" + size[0]);
+            run(4, () -> {
+                double[] place = ((RitualSceneScreen) minecraft.screen).placeOf(furnaces);
+                moveCursor(minecraft, 1.0D, 1.0D);
+                minecraft.screen.mouseClicked(place[0], place[1], 0);
+                minecraft.screen.mouseReleased(place[0], place[1], 0);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && screen.shows(furnaces) && waited > 15);
+            run(2, () -> ((RitualSceneScreen) minecraft.screen).typeTag("oficina"));
+            shot("scenes-library-chosen-" + size[0]);
+            close(minecraft);
+        }
     }
 
     private static void scene(Minecraft minecraft, BlockPos pos, String name, int[] size, double share) {

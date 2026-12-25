@@ -22,6 +22,11 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.Pourer;
 import com.mathmod.errand.Vessel;
 import com.mathmod.item.RitualSheetItem;
+import com.mathmod.library.Does;
+import com.mathmod.library.LibraryEntry;
+import com.mathmod.library.RitualLibrary;
+import com.mathmod.library.RitualTags;
+import com.mathmod.library.Target;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
@@ -29,6 +34,8 @@ import com.mathmod.scene.Effect;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.scene.Gauge;
+import com.mathmod.scene.RitualEdits;
+import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
@@ -36,7 +43,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,6 +77,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** Networks around a real Anchor: what lights the center, what the drawings and the sheets carry, and what it costs. */
@@ -224,6 +234,109 @@ public final class NetworkGameTests {
             helper.assertTrue(count(level, chest, Items.TORCH) == 56, "it never takes away what a player puts there");
             helper.assertTrue(anchor.center().credit() == 0, "in creative mode nobody pays");
         });
+    }
+
+    /** One drawing for all the furnaces in its circle. Each one gets its own eight. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBlockWithANameIsEveryOneOfThem(GameTestHelper helper) {
+        far(helper, 31, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos store = center.below();
+            put(level, store, Items.COAL, 64);
+            BlockPos at = center.offset(5, 1, 0);
+            ChalkDrawing drawing = figure(4, matter("minecraft:coal"), block("minecraft:furnace"), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null);
+            RuneAnchorBlockEntity floor = floor(level, at, circle(drawing, Spot.CENTER, 3.0D));
+            List<BlockPos> furnaces = List.of(at.offset(0, 1, 2), at.offset(0, 2, -2));
+            BlockPos outside = at.offset(0, 3, 2);
+            for (BlockPos furnace : furnaces) {
+                level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            }
+            level.setBlockAndUpdate(outside, Blocks.FURNACE.defaultBlockState());
+            level.setBlockAndUpdate(at.above(), Blocks.BLAST_FURNACE.defaultBlockState());
+            anchor.execute(level);
+            beats(level, anchor, LOOK);
+            for (BlockPos furnace : furnaces) {
+                helper.assertTrue(count(level, furnace, Items.COAL) == 8, "eight in each: " + count(level, furnace, Items.COAL));
+            }
+            helper.assertTrue(count(level, outside, Items.COAL) == 0, "the circle is where it ends");
+            helper.assertTrue(count(level, at.above(), Items.COAL) == 0, "another block is not meant, even one that touches the Anchor");
+            helper.assertTrue(count(level, store, Items.COAL) == 48 && state(floor) == State.ENOUGH, "and then it waits: " + state(floor));
+
+            floor.setDrawing(circle(line(matter("minecraft:raw_iron"), block("#c:player_workstations/furnaces")), Spot.CENTER, 3.0D));
+            put(level, store, Items.RAW_IRON, 1);
+            beats(level, anchor, LOOK);
+            helper.assertTrue(state(floor) == State.NO_ROOM && count(level, store, Items.RAW_IRON) == 1, "beside a furnace only fuel goes in: " + state(floor));
+            BlockPos below = at.below(2);
+            level.setBlockAndUpdate(below, Blocks.FURNACE.defaultBlockState());
+            beats(level, anchor, LOOK);
+            helper.assertTrue(count(level, below, Items.RAW_IRON) == 1, "a group names them too, and from above it takes ore: " + state(floor));
+
+            RitualSheetBlockEntity sheet = sheet(level, at.west(), Direction.UP,
+                    figure(4, matter("minecraft:coal"), block("minecraft:blast_furnace"), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            beats(level, anchor, 2 * LOOK);
+            helper.assertTrue(count(level, at.above(), Items.COAL) == 8 && report(level, sheet) == State.ENOUGH, "a sheet looks around itself: " + sheet.places() + " " + report(level, sheet));
+        });
+    }
+
+    /** What is around is listed with its tags. A player's own tags stay with the player, and leave with the ritual. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theLibraryListsWhatIsAround(GameTestHelper helper) {
+        far(helper, 32, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            put(level, center.below(), Items.COAL, 64);
+            BlockPos furnace = center.offset(5, 2, 0);
+            level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+            BlockPos floor = center.offset(5, 1, 2);
+            floor(level, floor, figure(4, matter("minecraft:coal"), block("minecraft:furnace"), new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            BlockPos wrong = center.offset(-5, 1, 0);
+            floor(level, wrong, figure(3, sign(Sign.HERE)));
+            BlockPos empty = center.offset(-5, 1, 3);
+            floor(level, empty, ChalkDrawing.EMPTY);
+            anchor.execute(level);
+            beats(level, anchor, LOOK);
+
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            List<LibraryEntry> entries = RitualLibrary.of(player);
+            LibraryEntry store = entry(entries, center);
+            helper.assertTrue(store.does() == Does.STORE && store.targets().equals(List.of(Target.NETWORK)) && store.mood() == Mood.WORKS, "the Center: " + store);
+            LibraryEntry fed = entry(entries, floor);
+            helper.assertTrue(fed.does() == Does.STOCK && fed.targets().equals(List.of(Target.FURNACES)) && fed.mood() == Mood.WORKS
+                    && fed.blocks().equals(List.of(Blocks.FURNACE)), "a drawing for furnaces: " + fed);
+            LibraryEntry unread = entry(entries, wrong);
+            helper.assertTrue(unread.does() == Does.DRAWING && unread.mood() == Mood.STOPPED, "one that cannot be read: " + unread);
+            helper.assertTrue(entries.stream().noneMatch(entry -> entry.pos().equals(empty)), "an Anchor without chalk is no ritual");
+            helper.assertTrue(entries.getFirst().pos().equals(center), "the nearest is the first");
+
+            ServerPlayer other = RitualGameTests.player(helper, center);
+            RitualTags.change(player, floor, "  casa ", ChalkColor.VITALITY, true);
+            RitualTags.change(player, wrong, "casa", ChalkColor.SPACE, true);
+            RitualTags.change(player, empty, "nada", ChalkColor.SPACE, true);
+            RitualTags tags = RitualTags.of(player);
+            helper.assertTrue(tags.colors().equals(Map.of("casa", ChalkColor.SPACE)) && tags.places().size() == 2, "one tag on two rituals: " + tags);
+            helper.assertTrue(RitualTags.of(other).equals(RitualTags.NONE), "nobody else has it");
+            helper.assertTrue(RitualTags.CODEC.parse(NbtOps.INSTANCE, RitualTags.CODEC.encodeStart(NbtOps.INSTANCE, tags).getOrThrow()).getOrThrow().equals(tags), "it is saved");
+            RitualTags.change(player, wrong, "casa", ChalkColor.WHITE, false);
+            helper.assertTrue(RitualTags.of(player).places().size() == 1, "it comes off one of them");
+            ((RuneAnchorBlockEntity) level.getBlockEntity(floor)).setDrawing(ChalkDrawing.EMPTY);
+            RitualTags.forgetLost(player);
+            helper.assertTrue(RitualTags.of(player).equals(RitualTags.NONE), "and a tag without a ritual is gone");
+
+            helper.assertTrue(RitualScenes.openLibrary(player), "there is something to open");
+            Mark two = new Mark(corner(4, 0), Sign.ANYTHING, 2);
+            player.moveTo(center.getX() + 40.5D, center.getY(), center.getZ() + 0.5D);
+            helper.assertTrue(RitualScenes.mayLook(player, center), "from afar it can be read");
+            ChalkDrawing before = anchor.drawing();
+            RitualEdits.mark(player, center, two);
+            helper.assertTrue(anchor.drawing().equals(before), "but not changed");
+            player.moveTo(center.getX() + 80.5D, center.getY(), center.getZ() + 0.5D);
+            helper.assertTrue(!RitualScenes.mayLook(player, center), "farther away it cannot even be read");
+        });
+    }
+
+    private static LibraryEntry entry(List<LibraryEntry> entries, BlockPos pos) {
+        return entries.stream().filter(entry -> entry.pos().equals(pos)).findFirst().orElseThrow(() -> new GameTestAssertException("not listed: " + pos));
     }
 
     @GameTest(template = "empty", timeoutTicks = 200)
@@ -1010,6 +1123,10 @@ public final class NetworkGameTests {
 
     private static Mark matter(String matter) {
         return new Mark(Spot.CENTER, Sign.MATTER, 0, matter);
+    }
+
+    private static Mark block(String block) {
+        return new Mark(Spot.CENTER, Sign.BLOCK, 0, block);
     }
 
     private static Mark liquid(String fluid) {

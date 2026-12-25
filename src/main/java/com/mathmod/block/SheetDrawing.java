@@ -26,6 +26,11 @@ public final class SheetDrawing {
         return AnchorDrawing.load(copy.copyTag().getList(CHALK_TAG, Tag.TAG_COMPOUND));
     }
 
+    /** The radius of the circle that was copied with it, or 0. */
+    static double until(CustomData copy) {
+        return copy.isEmpty() ? 0.0D : NetworkReading.of(load(copy)).until();
+    }
+
     /** What the copy says. Empty for a blank sheet. */
     public static Optional<Errand> errand(CustomData copy) {
         return copy.isEmpty() ? Optional.empty()

@@ -53,9 +53,7 @@ public final class AnchorCircle {
         lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
                 ? words("says_until", reach(circle.until()))
                 : words("says_between", blocks(circle.from()), reach(circle.until())));
-        for (int i = 0; i < circle.phrases().size(); i++) {
-            lines.add(PieceLinks.figure(i, phrase(circle.phrases().get(i), circle.frames())));
-        }
+        lines.addAll(phrases(circle));
         CirclePrice price = cost.get();
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
@@ -67,6 +65,15 @@ public final class AnchorCircle {
         });
         if (!price.materials().isEmpty()) {
             lines.add(words("materials", ProgramMessageComponents.selectors(price.materials())));
+        }
+        return lines;
+    }
+
+    /** What each figure does. */
+    public static List<Component> phrases(CircleReading circle) {
+        List<Component> lines = new ArrayList<>();
+        for (int i = 0; i < circle.phrases().size(); i++) {
+            lines.add(PieceLinks.figure(i, phrase(circle.phrases().get(i), circle.frames())));
         }
         return lines;
     }

@@ -37,16 +37,18 @@ import java.util.function.BooleanSupplier;
  */
 public final class SignPaletteScreen extends Screen {
     private static final String KEY = "screen.mathmod.sign_palette.";
-    private static final int WIDTH = 264;
+    private static final int WIDTH = 314;
     private static final int HEIGHT = 234;
     private static final int TILE = 20;
     private static final int LEFT = 12;
-    private static final int RIGHT = 146;
+    private static final int RIGHT = 140;
     private static final int TOP = 28;
     private static final int ROW = 34;
     /** From the name of a group to its tiles. */
     private static final int NAME = 11;
     private static final int DOTS_ROW = TOP + 5 * ROW;
+    /** The block itself and its widest groups. More have no room. */
+    private static final int MOST_BLOCKS = 3;
     /** The dots on the tile of the symbol that has nothing else. */
     private static final int SAMPLE_DOTS = 5;
 
@@ -60,7 +62,7 @@ public final class SignPaletteScreen extends Screen {
     private enum Place {
         WHO(LEFT, 0), HOW_MUCH(RIGHT, 0), WHERE(LEFT, 1), TURN(RIGHT, 1), MEASURE(LEFT, 2), BECOMES(RIGHT, 2),
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
-        SITE(RIGHT + 66, 2), MATTER(LEFT, 3), STATE(LEFT, 4);
+        SITE(RIGHT + 62, 2), MATTER(LEFT, 3), STATE(LEFT, 4);
 
         private final int x;
         private final int y;
@@ -108,7 +110,7 @@ public final class SignPaletteScreen extends Screen {
         top = (height - HEIGHT) / 2;
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> sign.group() == place.group() && sign != Sign.MATTER).toList();
+                    .filter(sign -> sign.group() == place.group() && sign != Sign.MATTER && sign != Sign.BLOCK).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i * TILE, top + place.y + NAME, sign, SAMPLE_DOTS,
@@ -153,17 +155,23 @@ public final class SignPaletteScreen extends Screen {
         List<Mark> marks = new ArrayList<>();
         Matters.liquid(other()).ifPresent(liquid -> marks.add(new Mark(spot, Sign.LIQUID, 0, liquid)));
         names.forEach(name -> marks.add(new Mark(spot, Sign.MATTER, 0, name)));
-        if (marks.isEmpty()) {
-            marks.add(new Mark(spot, Sign.MATTER, 0));
-        }
+        addNamed(x, y, marks, Sign.MATTER, "hold_item", "group");
+        // After what touches the drawing and the network.
+        addNamed(left + Place.SITE.x + 2 * TILE, top + Place.SITE.y + NAME,
+                Matters.blocks(other()).stream().limit(MOST_BLOCKS).map(name -> new Mark(spot, Sign.BLOCK, 0, name)).toList(), Sign.BLOCK, "hold_block", "block_group");
+    }
+
+    /** Tiles for what the other hand holds, or one that says to hold something. */
+    private void addNamed(int x, int y, List<Mark> named, Sign sign, String hold, String group) {
+        List<Mark> marks = named.isEmpty() ? List.of(new Mark(spot, sign, 0)) : named;
         for (int i = 0; i < marks.size(); i++) {
             Mark mark = marks.get(i);
             Tile tile = new Tile(x + i * TILE, y, mark, 0, NetworkWords.matter(mark),
                     () -> waiting != null ? isSame(waiting, mark) : drawn().filter(before -> isSame(before, mark)).isPresent(),
-                    names.isEmpty() ? () -> { } : () -> choose(mark));
-            tile.active = !names.isEmpty();
+                    named.isEmpty() ? () -> { } : () -> choose(mark));
+            tile.active = !named.isEmpty();
             tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(
-                    Component.translatable(names.isEmpty() ? KEY + "hold_item" : mark.group() ? KEY + "group" : mark.sign().hintKey())))));
+                    Component.translatable(named.isEmpty() ? KEY + hold : mark.group() ? KEY + group : mark.sign().hintKey())))));
             addRenderableWidget(tile);
         }
     }

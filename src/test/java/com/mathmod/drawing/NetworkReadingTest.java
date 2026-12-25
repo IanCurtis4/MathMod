@@ -24,6 +24,7 @@ class NetworkReadingTest {
     private static final double TURN = Math.PI * 2.0D;
     private static final Mark IRON = item("minecraft:iron_ingot");
     private static final Mark COAL = item("minecraft:coal");
+    private static final Mark FURNACES = new Mark(Spot.CENTER, Sign.BLOCK, 0, "#c:furnaces");
     private static final Spot WEST = new Spot(-3.0D, 0.0D);
     private static final Spot EAST = new Spot(3.0D, 0.0D);
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
@@ -230,6 +231,25 @@ class NetworkReadingTest {
         circle(Spot.CENTER, 6.0D);
         circle(Spot.CENTER, 7.0D);
         assertEquals(Problem.TOO_MANY_CIRCLES, trouble().problem());
+    }
+
+    @Test
+    void aBlockWithANameIsHereInManyPlaces() {
+        line(IRON, FURNACES);
+        assertEquals(Kind.CARRY, only().kind());
+        assertEquals(Sign.HERE, only().place());
+        assertEquals("#c:furnaces", only().block().orElseThrow().matter());
+        polygon(4, COAL, FURNACES, dots(Sign.AMOUNT, 1), null);
+        circle(Spot.CENTER, 6.0D);
+        assertEquals(Kind.STOCK, only().kind());
+        assertEquals(6.0D, NetworkReading.of(drawing).until(), 1.0E-6D);
+        line(IRON, sign(Sign.HERE));
+        assertTrue(only().block().isEmpty());
+
+        assertTrouble(Problem.NO_ITEM, 3, 1, IRON, new Mark(Spot.CENTER, Sign.BLOCK, 0, ""), null);
+        line(sign(Sign.SIGNAL), FURNACES);
+        assertEquals(Problem.WRONG_SIGN, trouble().problem());
+        assertEquals(Question.WHERE_TO, trouble().question());
     }
 
     @Test

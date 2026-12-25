@@ -150,8 +150,8 @@ public final class RitualGameTests {
             helper.assertTrue(RitualScene.STREAM_CODEC.decode(buffer).equals(told) && !buffer.isReadable(), "the same scene twice is the same");
 
             helper.assertTrue(RitualScenes.mayLook(player, center), "from nearby");
-            player.moveTo(center.getX() + 40.5D, center.getY(), center.getZ() + 0.5D);
-            helper.assertTrue(!RitualScenes.mayLook(player, center), "from far away only a board shows it");
+            player.moveTo(center.getX() + 80.5D, center.getY(), center.getZ() + 0.5D);
+            helper.assertTrue(!RitualScenes.mayLook(player, center), "past the reach of the library only a board shows it");
         } finally {
             finish(level, center, player);
         }

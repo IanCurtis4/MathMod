@@ -6,6 +6,9 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.library.RitualLibrary;
+import com.mathmod.library.RitualTags;
+import com.mathmod.network.LibraryPayload;
 import com.mathmod.network.RitualScenePayload;
 import com.mathmod.network.RitualStatePayload;
 import com.mathmod.ritual.Ritual;
@@ -34,7 +37,7 @@ import java.util.stream.Stream;
 /** Reads the drawings of the world into scenes, for the players who look at them. Nothing is kept. */
 public final class RitualScenes {
     private static final String KEY = "screen.mathmod.ritual_scene.";
-    /** Blocks past the arm of a player at which a drawing can still be looked at. */
+    /** Blocks past the arm of a player at which a drawing can still be changed. */
     private static final double REACH = 8.0D;
 
     private RitualScenes() {
@@ -59,6 +62,21 @@ public final class RitualScenes {
         }
     }
 
+    /** Opens the library, with the nearest drawing in front. @return false when there is none */
+    public static boolean openLibrary(ServerPlayer player) {
+        Optional<BlockPos> nearest = RitualLibrary.nearest(player);
+        nearest.ifPresent(pos -> {
+            open(player, pos);
+            sendLibrary(player, true);
+        });
+        return nearest.isPresent();
+    }
+
+    public static void sendLibrary(ServerPlayer player, boolean open) {
+        RitualTags.forgetLost(player);
+        PacketDistributor.sendToPlayer(player, new LibraryPayload(RitualLibrary.of(player), open));
+    }
+
     private static Optional<List<Gauge>> gauges(ServerLevel level, BlockPos pos) {
         return switch (level.getBlockEntity(pos)) {
             case RuneAnchorBlockEntity anchor -> Optional.of(RitualGauges.of(level, anchor, true));
@@ -67,8 +85,13 @@ public final class RitualScenes {
         };
     }
 
-    /** From nearby, or through a board that lists it. */
+    /** What the library lists, or the player can change. */
     public static boolean mayLook(ServerPlayer player, BlockPos pos) {
+        return reaches(player, pos) || RitualLibrary.lists(player, pos);
+    }
+
+    /** From nearby, or through a board that lists it. */
+    static boolean reaches(ServerPlayer player, BlockPos pos) {
         return player.serverLevel().isLoaded(pos) && (player.canInteractWithBlock(pos, REACH)
                 || player.containerMenu instanceof NetworkBoardMenu board && board.stillValid(player) && board.shows(pos));
     }

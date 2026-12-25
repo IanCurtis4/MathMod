@@ -339,7 +339,8 @@ final class FormulaPanel {
         }
     }
 
-    private static void symbol(GuiGraphics graphics, Mark mark, int x, int y, int dots) {
+    /** @param dots how far they stand from the middle */
+    static void symbol(GuiGraphics graphics, Mark mark, int x, int y, int dots) {
         if (!MatterIcons.draw(graphics, mark, x - 8, y - 8) && mark.sign().texture().isPresent()) {
             SignPaletteScreen.draw(graphics, mark.sign(), x, y);
         } else if (mark.group()) {
@@ -443,6 +444,8 @@ final class FormulaPanel {
         for (Mark symbol : FormulaEdits.symbols(around, spot)) {
             if (symbol.sign() == Sign.MATTER) {
                 matters(now).stream().map(name -> new Mark(spot, Sign.MATTER, 0, name)).filter(mark -> FormulaEdits.fits(around, mark)).forEach(symbols::add);
+            } else if (symbol.sign() == Sign.BLOCK) {
+                blocks(now).forEach(name -> symbols.add(new Mark(spot, Sign.BLOCK, 0, name)));
             } else {
                 symbols.add(symbol);
                 if (symbol.sign() == Sign.LIQUID) {
@@ -468,6 +471,19 @@ final class FormulaPanel {
             }
         }
         atHand().stream().filter(stack -> !stack.isEmpty()).forEach(stack -> names.add(Matters.of(stack).getFirst()));
+        return names;
+    }
+
+    private static Set<String> blocks(@Nullable Mark now) {
+        Set<String> names = new LinkedHashSet<>();
+        if (now != null && now.sign() == Sign.BLOCK) {
+            names.add(now.matter());
+            List<Item> items = Matters.shown(now);
+            if (!now.group() && !items.isEmpty()) {
+                names.addAll(Matters.blocks(new ItemStack(items.getFirst())));
+            }
+        }
+        atHand().forEach(stack -> Matters.blocks(stack).stream().findFirst().ifPresent(names::add));
         return names;
     }
 
