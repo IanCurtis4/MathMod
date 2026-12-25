@@ -4,7 +4,9 @@ import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /** A drawing as pixels on the floor, sixteen to a block and on the same grid as the block textures. */
 public final class DrawnPixels {
@@ -59,6 +61,9 @@ public final class DrawnPixels {
 
     /** The strokes, which stop short of every symbol, and the rings around the symbols. */
     public static List<Run> chalk(ChalkDrawing drawing) {
+        if (drawing.extent() > ChalkDrawing.REACH) {
+            return far(drawing.strokes());
+        }
         ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
         drawing.strokes().stream().filter(stroke -> !stroke.guide()).forEach(stroke -> addChalk(pixels, stroke));
         drawing.marks().forEach(mark -> clear(pixels, mark.spot(), room(drawing, mark)));
@@ -177,13 +182,38 @@ public final class DrawnPixels {
     }
 
     private static void addChalk(ChalkColor[] pixels, Stroke stroke) {
+        forChalk(stroke, (x, z) -> add(pixels, x, z, REACH, stroke.color()));
+    }
+
+    /** The sides of a figure between Anchors, which go past the floor of a drawing. Whole drawings stand there, and no symbols. */
+    private static List<Run> far(List<Stroke> strokes) {
+        TreeMap<Integer, TreeMap<Integer, ChalkColor>> rows = new TreeMap<>();
+        strokes.stream().filter(stroke -> !stroke.guide()).forEach(stroke ->
+                forChalk(stroke, (x, z) -> rows.computeIfAbsent(z, any -> new TreeMap<>()).put(x, stroke.color())));
+        List<Run> runs = new ArrayList<>();
+        rows.forEach((z, row) -> {
+            Run last = null;
+            for (Map.Entry<Integer, ChalkColor> pixel : row.entrySet()) {
+                int x = pixel.getKey();
+                boolean longer = last != null && last.x() + last.length() == x && last.color() == pixel.getValue() && blockOf(last.x()) == blockOf(x);
+                if (last != null && !longer) {
+                    runs.add(last);
+                }
+                last = longer ? new Run(last.x(), z, last.length() + 1, last.color()) : new Run(x, z, 1, pixel.getValue());
+            }
+            runs.add(last);
+        });
+        return List.copyOf(runs);
+    }
+
+    private static void forChalk(Stroke stroke, Pixel pixel) {
         for (Spot spot : along(stroke)) {
             int x = pixelOf(spot.x());
             int z = pixelOf(spot.z());
             for (int nearX = x - 1; nearX <= x + 1; nearX++) {
                 for (int nearZ = z - 1; nearZ <= z + 1; nearZ++) {
                     if (stroke.distanceTo(new Spot((nearX + 0.5D) / BLOCK, (nearZ + 0.5D) / BLOCK)) <= HALF_WIDTH) {
-                        add(pixels, nearX, nearZ, REACH, stroke.color());
+                        pixel.at(nearX, nearZ);
                     }
                 }
             }

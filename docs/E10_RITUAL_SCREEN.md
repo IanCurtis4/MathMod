@@ -154,7 +154,7 @@ A tela pede a lista a cada 2 segundos, e só com o Acervo aberto (`Ask.LIBRARY`,
 
 ### O que fica para a E11
 
-A figura grande entre Âncoras, em que cada canto é um círculo inteiro, é a E11.1. Ela só precisa criar as suas ligações com `Role.CORNER` e `Role.EMPTY`, e a tela, a trilha e o Acervo já servem.
+A figura grande entre Âncoras, em que cada canto é um círculo inteiro, é a E11.1 (`docs/E11_GREAT_RITUALS.md`). Ela usa as mesmas ligações, com `Role.CORNER` e `Role.EMPTY`, e a volta com `Role.WHOLE`.
 
 ### Classes
 

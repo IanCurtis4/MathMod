@@ -3,6 +3,15 @@ package com.mathmod.scene;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
+import com.mathmod.drawing.Formula;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Spot;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatWords;
+import com.mathmod.library.Gives;
+import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -13,8 +22,10 @@ import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * All that the screen of a ritual shows. Who reads the ritual fills it in, and the screen only draws it: it knows no ritual
@@ -30,13 +41,15 @@ import java.util.List;
  * @param gauges how it goes now, corner by corner. News about it come more often than about the rest
  * @param effect what it would do now
  * @param links  the whole drawings that it has to do with
+ * @param great  what a figure between Anchors adds. The drawing is then what is in chalk of its sides
  */
 public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
                           ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges, Effect effect,
-                          List<RitualLink> links) {
+                          List<RitualLink> links, Optional<Great> great) {
     /** The most places that are shown as missing or wrong. */
     static final int MOST_GAPS = 64;
     private static final int MOST_WORDS = 64;
+    private static final int MOST_CORNERS = 16;
     private static final String CHALK_TAG = "chalk";
     private static final StreamCodec<RegistryFriendlyByteBuf, ChalkDrawing> DRAWING = StreamCodec.of(
             (buffer, drawing) -> {
@@ -57,7 +70,44 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
                 BlockPos.STREAM_CODEC, Gap::pos, ByteBufCodecs.registry(Registries.BLOCK), Gap::expected, ByteBufCodecs.BOOL, Gap::wrong, Gap::new);
     }
 
+    /**
+     * A figure with a whole drawing on each corner.
+     *
+     * @param rooms blocks around each corner that the sides leave free
+     * @param given what stands on each corner gives, if anything does
+     */
+    public record Great(GreatFigure figure, List<Double> rooms, List<Optional<Gives>> given) {
+        private static final StreamCodec<RegistryFriendlyByteBuf, Great> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.COMPOUND_TAG.map(tag -> GreatFigures.load(tag).orElseThrow(() -> new DecoderException("no figure")), GreatFigures::save), Great::figure,
+                ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list(MOST_CORNERS)), Great::rooms,
+                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Gives.class)).apply(ByteBufCodecs.list(MOST_CORNERS)), Great::given, Great::new);
+
+        public Great {
+            rooms = List.copyOf(rooms);
+            given = List.copyOf(given);
+            if (rooms.size() != figure.corners() || given.size() != figure.corners()) {
+                throw new IllegalArgumentException("corners: " + figure.corners());
+            }
+        }
+
+        /** Its corners as the pieces of a formula. Empty for a figure that means nothing yet. */
+        public Formula formula(List<RitualLink> links) {
+            GreatReading reading = GreatReading.of(figure, given);
+            return reading.verb().map(verb -> new Formula(List.of(new Formula.Clause(GreatWords.kind(verb), reading.corners().stream().map(corner -> {
+                Spot spot = figure.corner(corner.index());
+                Optional<Mark> mark = corner.given().flatMap(any -> links.stream().filter(link -> link.corner().filter(spot::same).isPresent()).findFirst())
+                        .map(link -> new Mark(spot, link.symbol().sign(), 0, link.symbol().matter()));
+                return new Formula.Piece(GreatWords.id(corner.question()), spot, mark, Optional.empty());
+            }).toList())), Optional.empty())).orElse(Formula.EMPTY);
+        }
+    }
+
     public static final StreamCodec<RegistryFriendlyByteBuf, RitualScene> STREAM_CODEC = StreamCodec.ofMember(RitualScene::write, RitualScene::read);
+
+    public RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing, ChalkPlan plan, boolean speaks, int radius, int height,
+                       List<Gap> gaps, List<Gauge> gauges, Effect effect, List<RitualLink> links) {
+        this(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, effect, links, Optional.empty());
+    }
 
     public RitualScene {
         words = List.copyOf(words.size() > MOST_WORDS ? words.subList(0, MOST_WORDS) : words);
@@ -67,11 +117,15 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
     }
 
     public RitualScene with(List<Gauge> now) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect, links);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect, links, great);
     }
 
     public RitualScene with(Effect next) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links, great);
+    }
+
+    private RitualScene with(ChalkDrawing chalk) {
+        return new RitualScene(pos, sheet, title, words, chalk, plan, speaks, radius, height, gaps, gauges, effect, links, great);
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
@@ -79,7 +133,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         buffer.writeBoolean(sheet);
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, title);
         ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).encode(buffer, words);
-        DRAWING.encode(buffer, drawing);
+        DRAWING.encode(buffer, great.isPresent() ? ChalkDrawing.EMPTY : drawing);
         ByteBufCodecs.COMPOUND_TAG.encode(buffer, AnchorDrawing.save(plan));
         buffer.writeBoolean(speaks);
         buffer.writeVarInt(radius);
@@ -88,13 +142,16 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         Gauge.LIST.encode(buffer, gauges);
         Effect.STREAM_CODEC.encode(buffer, effect);
         RitualLink.LIST.encode(buffer, links);
+        ByteBufCodecs.optional(Great.STREAM_CODEC).encode(buffer, great);
     }
 
     private static RitualScene read(RegistryFriendlyByteBuf buffer) {
-        return new RitualScene(buffer.readBlockPos(), buffer.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
+        RitualScene told = new RitualScene(buffer.readBlockPos(), buffer.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
                 ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
                 AnchorDrawing.loadPlan(ByteBufCodecs.COMPOUND_TAG.decode(buffer)), buffer.readBoolean(),
                 buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer), Gauge.LIST.decode(buffer),
-                Effect.STREAM_CODEC.decode(buffer), RitualLink.LIST.decode(buffer));
+                Effect.STREAM_CODEC.decode(buffer), RitualLink.LIST.decode(buffer), ByteBufCodecs.optional(Great.STREAM_CODEC).decode(buffer));
+        // Sides that long are no strokes of a common drawing, which would leave them out.
+        return told.great.map(whole -> told.with(whole.figure().sides(true, whole.rooms()))).orElse(told);
     }
 }

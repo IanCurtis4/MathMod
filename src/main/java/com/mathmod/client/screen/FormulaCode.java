@@ -26,6 +26,10 @@ final class FormulaCode {
     }
 
     static List<Component> of(RitualScene scene, Formula formula) {
+        if (scene.great().isPresent()) {
+            return formula.clauses().stream().map(clause -> PieceLinks.figure(0, text(clause.kind(), clause.pieces().stream()
+                    .map(piece -> PieceLinks.piece(piece.question(), whole(scene, piece))).toArray()))).toList();
+        }
         Optional<Double> reach = FormulaEdits.reach(scene.drawing());
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < formula.clauses().size(); i++) {
@@ -38,6 +42,12 @@ final class FormulaCode {
             lines.add(PieceLinks.figure(i, line));
         }
         return lines;
+    }
+
+    /** The name of the drawing that stands on a corner, without the end of its sentence. Its own pieces are none of this formula. */
+    private static Component whole(RitualScene scene, Formula.Piece piece) {
+        return piece.usual() ? Component.literal(GAP) : scene.links().stream().filter(link -> link.corner().filter(piece.spot()::same).isPresent()).findFirst()
+                .<Component>map(link -> Component.literal("(" + link.name().getString().replaceAll("[.]$", "") + ")")).orElseGet(() -> Component.literal(GAP));
     }
 
     private static Component clause(Formula.Clause clause, Optional<Double> reach, boolean outer) {

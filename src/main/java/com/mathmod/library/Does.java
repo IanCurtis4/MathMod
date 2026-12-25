@@ -7,6 +7,8 @@ import com.mathmod.drawing.Phrase;
 public enum Does {
     PUSH, KEEP, TRAVEL, SUN, MEASURE, SOLID,
     STORE, CARRY, STOCK, MAKE, COUNT, JUDGE, CHANGE,
+    /** A figure between Anchors, with a whole drawing on each corner. */
+    GREAT,
     /** What an inscribed theorem says. */
     THEOREM,
     /** Chalk that says nothing, or nothing that can be read. */

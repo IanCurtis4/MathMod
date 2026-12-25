@@ -6,11 +6,17 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatWords;
+import com.mathmod.library.Gives;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.library.RitualTags;
 import com.mathmod.network.LibraryPayload;
 import com.mathmod.network.RitualScenePayload;
 import com.mathmod.network.RitualStatePayload;
+import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.RitualEffects;
@@ -31,6 +37,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -119,6 +126,9 @@ public final class RitualScenes {
         ServerLevel level = player.serverLevel();
         BlockPos pos = anchor.getBlockPos();
         List<Component> words = new ArrayList<>(RuneAnchorBlock.describe(player, anchor));
+        if (!anchor.hasProgram() && anchor.great().isPresent()) {
+            return great(player, anchor, anchor.great().get(), words);
+        }
         Optional<RitualAltar> altar = anchor.altar(level);
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
@@ -127,6 +137,25 @@ public final class RitualScenes {
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));
+    }
+
+    private static RitualScene great(ServerPlayer player, RuneAnchorBlockEntity anchor, GreatFigure figure, List<Component> words) {
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = anchor.getBlockPos();
+        GreatReading reading = GreatFigures.read(level, pos, figure);
+        List<Double> rooms = GreatFigures.rooms(level, pos, figure);
+        double room = rooms.stream().mapToDouble(Double::doubleValue).max().orElseThrow();
+        List<Gap> gaps = reading.corners().stream().flatMap(corner -> {
+            BlockPos place = GreatFigures.place(pos, figure, corner.index());
+            boolean stands = level.getBlockState(place).is(ModBlocks.RUNE_ANCHOR.get());
+            boolean cistern = corner.question() != null && corner.question().takes() == Gives.REMAINDER;
+            return corner.given().isPresent() ? corner.right() ? Stream.<Gap>empty() : Stream.of(new Gap(place, Blocks.AIR, true))
+                    : stands && !cistern ? Stream.<Gap>empty()
+                    : Stream.of(new Gap(place, cistern ? ModBlocks.REMAINDER_CISTERN.get() : ModBlocks.RUNE_ANCHOR.get(), !level.getBlockState(place).canBeReplaced()));
+        }).toList();
+        return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
+                (int) Math.ceil(figure.radius() + room), 1, gaps, List.of(), Effect.NONE, RitualLinks.of(player, anchor),
+                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList())));
     }
 
     /** What breaks the symmetry, and what answers for the ritual but not as it should. */

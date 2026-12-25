@@ -1,0 +1,106 @@
+package com.mathmod.client;
+
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.DrawnPixels.Cell;
+import com.mathmod.drawing.Spot;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.item.ChalkItem;
+import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.LaidInstrument;
+import com.mathmod.presentation.MathSemanticColors;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+
+/** The sides of the figures between Anchors, the places of the Anchors that they still lack, and the figure that a compass would open. */
+final class GreatFloor {
+    private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
+    @Nullable
+    private Baked preview;
+
+    private record Baked(GreatFigure figure, List<Double> rooms, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> guide) {
+        static Baked of(GreatFigure figure, List<Double> rooms) {
+            return new Baked(figure, rooms, DrawnPixels.chalk(figure.sides(true, rooms)), DrawnPixels.chalk(figure.sides(false, rooms)));
+        }
+
+        boolean holds(GreatFigure now, List<Double> free) {
+            return figure.equals(now) && rooms.equals(free);
+        }
+    }
+
+    /** @param instrument what the player holds, or nothing */
+    void draw(RuneAnchorBlockEntity anchor, Level level, Player player, ItemStack instrument, PoseStack pose, MultiBufferSource buffers) {
+        BlockPos middle = anchor.getBlockPos();
+        LaidInstrument laid = instrument.isEmpty() ? null : instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
+        boolean waits = laid != null && laid.anchor().equals(middle);
+        boolean free = !anchor.drawing().hasChalk() && anchor.great().filter(figure -> !figure.traced().isEmpty()).isEmpty();
+        Optional<GreatFigure> opened = waits && free ? opened(level, player, instrument, laid) : Optional.empty();
+        GreatFigure figure = opened.or(anchor::great).orElse(null);
+        if (figure == null) {
+            baked.remove(anchor);
+            return;
+        }
+        List<Double> rooms = GreatFigures.rooms(level, middle, figure);
+        Baked shown = opened.isPresent() ? preview : baked.get(anchor);
+        if (shown == null || !shown.holds(figure, rooms)) {
+            shown = Baked.of(figure, rooms);
+            if (opened.isPresent()) {
+                preview = shown;
+            } else {
+                baked.put(anchor, shown);
+            }
+        }
+        pose.pushPose();
+        pose.translate(0.5D, ChalkFloor.HEIGHT, 0.5D);
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.of(level, middle));
+        shown.chalk().forEach(run -> floor.run(run, run.color().rgb()));
+        shown.guide().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+        if (waits && !laid.first().same(Spot.CENTER)) {
+            floor.ring(laid.first(), MathSemanticColors.GOLD);
+        }
+        pose.popPose();
+        if (figure.closed() && instrument.isEmpty() && ChalkItem.held(player).isEmpty()) {
+            // The corners that are still empty may stay so.
+            return;
+        }
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        for (int i = 0; i < figure.corners(); i++) {
+            BlockState stands = level.getBlockState(GreatFigures.place(middle, figure, i));
+            if (!stands.is(ModBlocks.RUNE_ANCHOR.get()) && !stands.is(ModBlocks.REMAINDER_CISTERN.get())) {
+                Cell place = figure.place(i);
+                LevelRenderer.renderLineBox(pose, lines, place.x(), 0.0D, place.z(), place.x() + 1.0D, 1.0D, place.z() + 1.0D,
+                        (MathSemanticColors.GOLD >> 16 & 0xFF) / 255.0F, (MathSemanticColors.GOLD >> 8 & 0xFF) / 255.0F, (MathSemanticColors.GOLD & 0xFF) / 255.0F, 1.0F);
+            }
+        }
+    }
+
+    /** The figure from here to the Anchor under the pointer of a player with a compass. */
+    private static Optional<GreatFigure> opened(Level level, Player player, ItemStack instrument, LaidInstrument laid) {
+        if (!(instrument.getItem() instanceof InstrumentItem item) || item.kind() != InstrumentItem.Kind.COMPASS || !laid.first().same(Spot.CENTER)
+                || !(Minecraft.getInstance().hitResult instanceof BlockHitResult hit) || hit.getBlockPos().getY() != laid.anchor().getY()
+                || !level.getBlockState(hit.getBlockPos()).is(ModBlocks.RUNE_ANCHOR.get())) {
+            return Optional.empty();
+        }
+        Cell corner = new Cell(hit.getBlockPos().getX() - laid.anchor().getX(), hit.getBlockPos().getZ() - laid.anchor().getZ());
+        return GreatFigure.fits(corner) ? InstrumentItem.shape(instrument, player).map(shape -> new GreatFigure(shape, corner)) : Optional.empty();
+    }
+}

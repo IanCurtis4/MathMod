@@ -116,6 +116,10 @@ public class InstrumentItem extends Item {
 
     private void lay(Level level, Player player, ItemStack stack, BlockHitResult hit) {
         LaidInstrument laid = stack.get(ModDataComponents.LAID_INSTRUMENT.get());
+        if (kind == Kind.COMPASS && laid != null && GreatDrawing.compass(level, player, stack, laid, hit)
+                || kind == Kind.RULER && GreatDrawing.ruler(level, player, stack, laid, hit)) {
+            return;
+        }
         Optional<AnchorDrawing.Click> click = AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor());
         if (click.isEmpty()) {
             tell(player, "no_anchor");
@@ -150,6 +154,10 @@ public class InstrumentItem extends Item {
 
     private void draw(Level level, Player player, ItemStack stack, RuneAnchorBlockEntity anchor, LaidInstrument laid, Spot spot) {
         ChalkDrawing before = anchor.drawing();
+        if (anchor.great().isPresent()) {
+            tell(player, "great_here");
+            return;
+        }
         ChalkDrawing.Drawn drawn = draw(before, stack, player, laid, spot);
         if (drawn.problem() != null) {
             if (kind == Kind.RULER && drawn.problem() == ChalkDrawing.Problem.ALREADY_THERE) {

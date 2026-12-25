@@ -47,6 +47,25 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return !marks.isEmpty() || strokes.stream().anyMatch(stroke -> !stroke.guide());
     }
 
+    /** Blocks from the Anchor to the farthest chalk, along either axis. */
+    public double extent() {
+        double extent = 0.0D;
+        for (Stroke stroke : strokes) {
+            extent = stroke.guide() ? extent : switch (stroke) {
+                case Stroke.Line line -> Math.max(extent, Math.max(extent(line.from()), extent(line.to())));
+                case Stroke.Circle circle -> Math.max(extent, extent(circle.center()) + circle.radius());
+            };
+        }
+        for (Mark mark : marks) {
+            extent = Math.max(extent, extent(mark.spot()));
+        }
+        return extent;
+    }
+
+    private static double extent(Spot spot) {
+        return Math.max(Math.abs(spot.x()), Math.abs(spot.z()));
+    }
+
     /** A ruler laid on two spots, with white chalk. */
     public Drawn line(Spot from, Spot to, boolean guide) {
         return line(from, to, guide, ChalkColor.WHITE);

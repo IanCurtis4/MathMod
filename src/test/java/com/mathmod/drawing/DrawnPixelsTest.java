@@ -23,6 +23,17 @@ class DrawnPixelsTest {
     }
 
     @Test
+    void aSideBetweenAnchorsLooksLikeAnyOtherLine() {
+        Stroke.Line near = new Stroke.Line(new Spot(-7.0D, 2.0D), new Spot(6.0D, -3.0D), false);
+        int away = 12;
+        Stroke.Line far = new Stroke.Line(new Spot(-7.0D, 2.0D + away), new Spot(6.0D, -3.0D + away), false);
+        Set<DrawnPixels.Run> moved = Set.copyOf(DrawnPixels.chalk(List.of(near)).stream()
+                .map(run -> new DrawnPixels.Run(run.x(), run.z() + away * DrawnPixels.BLOCK, run.length(), run.color())).toList());
+        assertEquals(moved, Set.copyOf(DrawnPixels.chalk(List.of(far))));
+        assertTrue(new ChalkDrawing(List.of(far), List.of()).extent() > ChalkDrawing.REACH);
+    }
+
+    @Test
     void aCircleIsTheSameSeenFromEverySide() {
         Set<List<Integer>> pixels = pixels(DrawnPixels.chalk(List.of(new Stroke.Circle(Spot.CENTER, 4.0D, false))));
         assertTrue(pixels.stream().allMatch(pixel -> pixels.contains(List.of(-1 - pixel.get(0), pixel.get(1)))

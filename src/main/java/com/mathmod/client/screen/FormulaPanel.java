@@ -11,7 +11,9 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.great.GreatWords;
 import com.mathmod.item.Matters;
+import com.mathmod.library.Gives;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
 import com.mathmod.presentation.MathSemanticColors;
@@ -59,7 +61,7 @@ final class FormulaPanel {
     private static final int GAP = 2;
     /** One way into another drawing, and where its words start. */
     private static final int LINK = 24;
-    private static final int LINK_WORDS = 23;
+    private static final int LINK_WORDS = 25;
     private static final int EMPTY_DOT = MathGuiTheme.ACCENT_DISABLED;
 
     /** A part of the drawing. The reach has no spot. */
@@ -112,7 +114,7 @@ final class FormulaPanel {
 
     void show(RitualScene next) {
         scene = next;
-        formula = next.speaks() ? Formula.of(next.drawing()) : Formula.EMPTY;
+        formula = next.great().map(great -> great.formula(next.links())).orElseGet(() -> next.speaks() ? Formula.of(next.drawing()) : Formula.EMPTY);
         if (chosen != null && parts().stream().noneMatch(chosen::same)) {
             chosen = null;
         }
@@ -200,12 +202,17 @@ final class FormulaPanel {
         if (key.name().equals(PieceLinks.REACH) || key.name().equals(PieceLinks.MIDDLE) || key.name().equals("condition") || key.name().equals("outcome")) {
             return text("asks." + key.name());
         }
-        return Component.translatable((formula.clauses().get(key.figure()).kind().startsWith("network.") ? "errand.mathmod.asks." : "block.mathmod.rune_anchor.circle.asks.") + key.name());
+        return Component.translatable((scene.great().isPresent() ? GreatWords.KEY + "asks."
+                : formula.clauses().get(key.figure()).kind().startsWith("network.") ? "errand.mathmod.asks." : "block.mathmod.rune_anchor.circle.asks.") + key.name());
     }
 
     private Component answer(Key key) {
         if (key.spot() == null) {
             return text("blocks", number(FormulaEdits.reach(scene.drawing()).orElse(0.0D)));
+        }
+        if (scene.great().isPresent()) {
+            return scene.links().stream().filter(link -> link.corner().filter(key.spot()::same).isPresent()).findFirst()
+                    .map(RitualLink::note).orElseGet(() -> text("usual"));
         }
         return formula.markAt(key.spot()).map(FormulaPanel::name)
                 .orElseGet(() -> formula.at(key.spot()).filter(piece -> piece.inner().isPresent()).isPresent() ? text("inner")
@@ -262,10 +269,11 @@ final class FormulaPanel {
 
     private int link(RitualLink link, int y) {
         boolean empty = link.role() == Role.EMPTY;
-        boolean leads = empty || link.to().isPresent();
+        // No drawing gives what pays, and a corner that asks for nothing yet has nothing to look for.
+        boolean leads = empty ? link.asks() != Gives.REMAINDER && link.asks() != Gives.NOTHING : link.to().isPresent();
         String name = fitted(link.name().getString(), width - LINK_WORDS - 12);
         String note = fitted(link.note().getString(), width - LINK_WORDS - 12);
-        Component tip = link.name().copy().append("\n").append(link.note()).append("\n").append(text(empty ? "link.pick" : leads ? "link.enter" : "link.far"));
+        Component tip = link.name().copy().append("\n").append(link.note()).append("\n").append(text(leads ? empty ? "link.pick" : "link.enter" : empty ? "link.place" : "link.far"));
         Key key = link.corner().flatMap(spot -> parts().stream().filter(part -> part.spot() != null && part.spot().same(spot)).findFirst()).orElse(null);
         boxes.add(new Box(0, y, width, LINK, false, empty, key, tip, (graphics, left, top) -> {
             graphics.fill(left + 2, top + 3, left + 4, top + LINK - 3, MathSemanticColors.opaque(ChalkGauges.color(link.mood())));
@@ -426,7 +434,7 @@ final class FormulaPanel {
 
     private int tray(Key key, int y) {
         y = words(text("corner", question(key), answer(key)), y, MathGuiTheme.IVORY, -1);
-        y = key.spot() == null ? reaches(y) : answers(key, y);
+        y = scene.great().isPresent() ? words(text("great_hint"), y, MathGuiTheme.MUTED, -1) : key.spot() == null ? reaches(y) : answers(key, y);
         for (RitualLink link : scene.links()) {
             if (onChosen(link)) {
                 y = link(link, y + GAP);

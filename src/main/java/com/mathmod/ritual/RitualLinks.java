@@ -18,6 +18,10 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkValues;
 import com.mathmod.errand.PostId;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatWords;
 import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
 import com.mathmod.library.RitualLibrary;
@@ -57,7 +61,10 @@ public final class RitualLinks {
 
     public static List<RitualLink> of(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         RitualLinks found = new RitualLinks(player, anchor.getBlockPos());
-        if (!anchor.hasProgram()) {
+        found.whole();
+        if (!anchor.hasProgram() && anchor.great().isPresent()) {
+            found.great(anchor.great().get());
+        } else if (!anchor.hasProgram()) {
             NetworkReading network = anchor.network();
             if (NetworkCenter.says(network)) {
                 found.center(anchor, network);
@@ -79,6 +86,31 @@ public final class RitualLinks {
     /** By role, and as they were found in each. */
     private List<RitualLink> sorted() {
         return links.stream().sorted(Comparator.comparing(RitualLink::role)).limit(RitualLink.MOST).toList();
+    }
+
+    // ---- great figures
+
+    /** What stands on each corner of the figure, or could. */
+    private void great(GreatFigure figure) {
+        for (GreatReading.Corner corner : GreatFigures.read(level, pos, figure).corners()) {
+            BlockPos place = GreatFigures.place(pos, figure, corner.index());
+            Optional<Spot> spot = Optional.of(figure.corner(corner.index()));
+            Component answer = GreatWords.answer(corner);
+            LibraryEntry entry = RitualLibrary.at(level, place).orElse(null);
+            if (corner.given().isEmpty()) {
+                links.add(new RitualLink(Role.EMPTY, Optional.empty(), new Mark(Spot.CENTER, Sign.PLACE, 0), GreatWords.asks(corner), answer, Mood.WAITS,
+                        corner.question() == null ? Gives.NOTHING : corner.question().takes(), spot));
+            } else {
+                Mood mood = corner.question() != null && !corner.right() ? Mood.STOPPED : entry == null ? Mood.WORKS : entry.mood();
+                links.add(new RitualLink(Role.CORNER, entry != null && RitualScenes.mayLook(player, place) ? Optional.of(place) : Optional.empty(),
+                        entry == null ? new Mark(Spot.CENTER, Sign.FULL, 0) : entry.symbol(), entry == null ? level.getBlockState(place).getBlock().getName() : entry.name(),
+                        answer, mood, Gives.NOTHING, spot));
+            }
+        }
+    }
+
+    private void whole() {
+        GreatFigures.cornersAt(level, pos).forEach(part -> add(Role.WHOLE, part.middle().getBlockPos(), null));
     }
 
     // ---- triangles

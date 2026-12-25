@@ -10,6 +10,9 @@ import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatWords;
 import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
@@ -56,6 +59,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -79,6 +83,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
     private static final String DRAWING_TAG = "drawing";
     private static final String PLAN_TAG = "plan";
+    private static final String GREAT_TAG = "great";
     private static final String GAUGES_TAG = "state";
     private static final String RITUAL_TAG = "correspondence";
     private static final String CORNER_TAG = "triangulation";
@@ -97,6 +102,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
+    /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
+    @Nullable
+    private GreatFigure great;
+    /** The blocks under each side of it. */
+    private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     /** How the ritual goes, as everybody near sees it on the floor. Not saved. */
     private List<Gauge> gauges = List.of();
     /** What the drawing says, read once for each drawing. */
@@ -269,14 +279,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return network;
     }
 
-    /** True when there is something to enact: an inscribed theorem or a circle with symbols. */
+    /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || circle().speaks();
+        return hasProgram() || great != null || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
     public Optional<RitualAltar> altar(ServerLevel level) {
-        return hasProgram() ? Optional.empty() : network().speaks()
+        return hasProgram() || great != null ? Optional.empty() : network().speaks()
                 ? NetworkCenter.says(network()) ? RitualAltar.network(level, worldPosition) : Optional.empty()
                 : RitualAltar.read(level, worldPosition, circle(), lathe.roof());
     }
@@ -354,6 +364,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher) {
         if (program != null) {
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
+        }
+        if (great != null) {
+            return GreatWords.touch(GreatFigures.read(level, worldPosition, great), great);
         }
         if (network().speaks()) {
             return executeNetwork(level, toucher);
@@ -453,6 +466,34 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
     }
 
+    public Optional<GreatFigure> great() {
+        return Optional.ofNullable(great);
+    }
+
+    /** @param next {@code null} for none */
+    public void setGreat(@Nullable GreatFigure next) {
+        great = next;
+        greatFloor.clear();
+        plan = next == null ? plan : ChalkPlan.NONE;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** Chalk goes with the floor under it, but not with the rain: nobody can build a roof over a figure that large. */
+    private void checkGreatFloor(ServerLevel level) {
+        GreatFigure left = great;
+        for (int side : great.traced()) {
+            if (!AnchorDrawing.carries(level, worldPosition, greatFloor.computeIfAbsent(side, any -> List.copyOf(great.floor(any))))) {
+                left = left.without(side);
+            }
+        }
+        if (left != great) {
+            setGreat(left);
+        }
+    }
+
     public void setPlan(ChalkPlan next) {
         plan = next.kept(drawing);
         setChanged();
@@ -489,7 +530,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
     static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
-        if (anchor.drawing.isEmpty()) {
+        if (anchor.drawing.isEmpty() && anchor.great == null) {
             return;
         }
         int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
@@ -498,6 +539,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (tick != 0) {
             return;
+        }
+        if (anchor.great != null) {
+            anchor.checkGreatFloor(level);
         }
         ChalkDrawing left = anchor.drawing;
         for (Stroke stroke : anchor.drawing.strokes()) {
@@ -550,6 +594,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         CompoundTag tag = new CompoundTag();
         tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
+        if (great != null) {
+            tag.put(GREAT_TAG, GreatFigures.save(great));
+        }
         if (!gauges.isEmpty()) {
             tag.put(GAUGES_TAG, Gauge.save(gauges));
         }
@@ -571,6 +618,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
+        great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
+        greatFloor.clear();
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ritual.load(tag.getCompound(RITUAL_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
@@ -623,6 +672,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         tag.put(OFFERINGS_TAG, offerings.serializeNBT(registries));
         tag.putBoolean(WORKS_TAG, toldToWork);
+        if (great != null) {
+            tag.put(GREAT_TAG, GreatFigures.save(great));
+        }
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             tag.put(PLAN_TAG, AnchorDrawing.save(plan));

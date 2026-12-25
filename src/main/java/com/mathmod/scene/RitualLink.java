@@ -35,6 +35,8 @@ public record RitualLink(Role role, Optional<BlockPos> to, Mark symbol, Componen
         EMPTY,
         /** Another corner of the same triangle. */
         CORNER,
+        /** The great figure that this drawing stands on a corner of. */
+        WHOLE,
         /** The Center that this drawing belongs to. */
         NETWORK,
         /** It gives a value to a corner of this one. */

@@ -557,10 +557,14 @@ public final class RitualSceneScreen extends Screen {
     }
 
     private Component caption() {
+        if (writing.pieces().isEmpty() && scene.great().isPresent()) {
+            return text("great_guide");
+        }
         int piece = writing.at(time).piece();
         int count = writing.pieces().size();
         if (piece >= count) {
-            return text("done", count, writing.chalk());
+            return scene.great().filter(great -> !great.figure().closed()).<Component>map(great -> text("great_part", count, great.figure().corners(), writing.chalk()))
+                    .orElseGet(() -> text("done", count, writing.chalk()));
         }
         Writing.Piece now = writing.pieces().get(piece);
         Component what = now.mark() != null ? FormulaPanel.name(now.mark())
@@ -788,6 +792,7 @@ public final class RitualSceneScreen extends Screen {
         if (effect != null) {
             turn();
         }
+        model.close();
     }
 
     /** The ritual goes on while someone looks at it. */

@@ -1,16 +1,13 @@
 package com.mathmod.client;
 
 import com.mathmod.block.RitualSheetBlock;
-import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
-import com.mathmod.drawing.Mark;
-import com.mathmod.drawing.Spot;
-import com.mathmod.drawing.Stroke;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.LightLayer;
@@ -61,7 +58,7 @@ final class ScenePlace implements BlockAndTintGetter {
         BlockPos middle = scene.pos();
         boolean here = !scene.sheet() && level.isLoaded(middle) && level.getBlockState(middle).is(ModBlocks.RUNE_ANCHOR.get());
         Stage stage = here ? null : new Stage(Map.of(middle, scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState()), Map.of());
-        return new ScenePlace(level, middle, stage, reach(scene), -1, scene.radius() == 0 ? PLAIN_HEIGHT : scene.height(), false);
+        return new ScenePlace(level, middle, stage, reach(scene), -1, scene.radius() == 0 ? PLAIN_HEIGHT : scene.height(), scene.great().isPresent());
     }
 
     /**
@@ -81,12 +78,17 @@ final class ScenePlace implements BlockAndTintGetter {
 
     /** Blocks from the middle to the edge of a model that holds the whole drawing. */
     static int reach(RitualScene scene) {
-        double drawn = Math.max(extent(scene.drawing()), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D));
+        double drawn = Math.max(Math.max(1.0D, scene.drawing().extent()), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D));
         return Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
     }
 
     int reach() {
         return reach;
+    }
+
+    /** Blocks from one edge to the other, whichever way the model is turned. */
+    float across() {
+        return (reach * 2 + 1) * (round ? 1.0F : Mth.SQRT_OF_TWO);
     }
 
     int low() {
@@ -102,24 +104,6 @@ final class ScenePlace implements BlockAndTintGetter {
         BlockState state = level.getBlockState(sheet);
         return state.getBlock() instanceof RitualSheetBlock
                 ? level.getBlockState(sheet.relative(state.getValue(RitualSheetBlock.FACING).getOpposite())) : Blocks.AIR.defaultBlockState();
-    }
-
-    private static double extent(ChalkDrawing drawing) {
-        double extent = 1.0D;
-        for (Stroke stroke : drawing.strokes()) {
-            extent = stroke.guide() ? extent : switch (stroke) {
-                case Stroke.Line line -> Math.max(extent, Math.max(extent(line.from()), extent(line.to())));
-                case Stroke.Circle circle -> Math.max(extent, extent(circle.center()) + circle.radius());
-            };
-        }
-        for (Mark mark : drawing.marks()) {
-            extent = Math.max(extent, extent(mark.spot()));
-        }
-        return extent;
-    }
-
-    private static double extent(Spot spot) {
-        return Math.max(Math.abs(spot.x()), Math.abs(spot.z()));
     }
 
     boolean holds(BlockPos pos) {

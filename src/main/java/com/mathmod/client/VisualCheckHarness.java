@@ -10,9 +10,9 @@ import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
+import com.mathmod.client.screen.GuideScreen;
 import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
-import com.mathmod.client.screen.GuideScreen;
 import com.mathmod.client.screen.RitualSceneScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
@@ -21,16 +21,19 @@ import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
+import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.guide.Lesson;
+import com.mathmod.guide.Lessons;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
-import com.mathmod.guide.Lesson;
-import com.mathmod.guide.Lessons;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
@@ -294,6 +297,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("links")) {
             links(minecraft);
+        }
+        if (wanted("great")) {
+            great(minecraft);
         }
         if (wanted("guide")) {
             guide(minecraft);
@@ -675,7 +681,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/network_union", new int[]{0, 2})
+                Map.entry("rituals/network_union", new int[]{0, 2}),
+                Map.entry("rituals/great_figures", new int[]{0, 2})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2134,6 +2141,75 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** A square between Anchors: what the compass would open, its guide, a wrong corner, and the screen with every corner. */
+    private static void great(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = STAGE.offset(0, 0, 22);
+        GreatFigure guide = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -15));
+        BlockPos north = GreatFigures.place(middle, guide, 0);
+        BlockPos east = GreatFigures.place(middle, guide, 1);
+        BlockPos south = GreatFigures.place(middle, guide, 2);
+        BlockPos west = GreatFigures.place(middle, guide, 3);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            BlockPos.betweenClosed(middle.offset(-22, -1, -22), middle.offset(22, -1, 22)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            BlockPos.betweenClosed(middle.offset(-22, 0, -22), middle.offset(22, 4, 22)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            drawn(level, north, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+            LearnedShapes.learn(player, new Shape(4, 1));
+        });
+        ItemStack compass = laid(ModItems.DRAWING_COMPASS.get(), middle, Spot.CENTER);
+        compass.set(ModDataComponents.COMPASS_SHAPE.get(), new Shape(4, 1).id());
+        resize(minecraft, SIZES[0]);
+        aim(minecraft, north, new Spot(2.5D, 3.5D), Spot.CENTER, compass);
+        shot("great-compass");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).setGreat(guide);
+        });
+        stand(minecraft, new Vec3(0.5D, 214.0D, -4.0D), 0.0F, 32.0F);
+        shot("great-guide");
+        scene(minecraft, middle, "great-guide", SIZES[0], 1.0D);
+        close(minecraft);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, east, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.RESISTANCE, 0), null, null));
+            drawn(level, south, oreCircle());
+            level.setBlockAndUpdate(west, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(guide.with(0).with(1));
+        });
+        stand(minecraft, new Vec3(0.5D, 214.0D, -4.0D), 0.0F, 32.0F);
+        shot("great-half");
+        use(minecraft, middle);
+        shot("great-touch");
+        for (int[] size : SIZES) {
+            scene(minecraft, middle, "great", size, 1.0D);
+            if (size != SIZES[0]) {
+                run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.formula")).onPress());
+            }
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).choose(guide.corner(1)));
+            shot("scenes-great-corner-" + size[0]);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+            shot("scenes-great-function-" + size[0]);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).enter(Role.CORNER));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen screen && !screen.shows(middle) && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).toLink(Role.WHOLE));
+            shot("scenes-great-inside-" + size[0]);
+            close(minecraft);
+        }
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, west, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.RESISTANCE, 0), null, null));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(new GreatFigure(guide.shape(), guide.first(), Set.of(0, 1, 2, 3)));
+        });
+        scene(minecraft, middle, "great-wrong", SIZES[0], 1.0D);
+        close(minecraft);
+        server(minecraft, player -> BlockPos.betweenClosed(middle.offset(-22, 0, -22), middle.offset(22, 1, 22)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
     }
 
     /** Every lesson at its end, some of them on their way, and each way into the guide. */

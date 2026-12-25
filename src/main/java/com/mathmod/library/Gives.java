@@ -10,6 +10,12 @@ public enum Gives {
     STORE,
     /** A place to travel to. */
     WAY,
+    /** Those who signed a roll. */
+    PEOPLE,
+    /** What pays. Only a Cistern gives it. */
+    REMAINDER,
+    /** What a figure between Anchors does, which no corner takes: rituals only go one level deep. */
+    GREAT,
     NOTHING;
 
     /** @param sheet true for a sheet, which has no Anchor and so stands on no corner */
@@ -19,6 +25,7 @@ public enum Gives {
             case MEASURE, COUNT, JUDGE -> VALUE;
             case STORE -> STORE;
             case TRAVEL -> WAY;
+            case GREAT -> GREAT;
             case SUN, SOLID, THEOREM, DRAWING -> NOTHING;
         };
     }

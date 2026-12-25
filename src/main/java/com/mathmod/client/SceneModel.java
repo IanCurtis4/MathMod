@@ -4,9 +4,12 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
+import com.mathmod.great.GreatFigures;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Gauge;
+import com.mathmod.scene.RitualLink;
 import com.mathmod.scene.RitualScene;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -47,12 +50,21 @@ import javax.annotation.Nullable;
  * A scene as a small model in a screen: the blocks that stand around the drawing now, the chalk as far as it is written, and
  * what is missing as a ghost. A drawing that has no place of its own here lies on a plain floor.
  */
-public final class SceneModel {
+public final class SceneModel implements AutoCloseable {
     /** Ticks between two looks at the blocks. */
     private static final int LOOK_TICKS = 10;
     private static final long PULSE_MILLIS = 1_600L;
     /** Blocks from the pointer to the middle of a symbol. */
     private static final double SYMBOL = 0.8D;
+    /** In pixels, for a corner of a figure that is seen from very far. */
+    private static final double FAR_SYMBOL = 9.0D;
+    /** Half the width of a line of such a figure, in pixels, and the most in blocks. */
+    private static final float FAR_LINE = 0.8F;
+    private static final float WIDEST_LINE = 0.4F;
+    /** Blocks from a corner without a drawing to the frame around it. */
+    private static final double FAR_FRAME = 1.5D;
+    /** More blocks than this go to the graphics card at once. */
+    private static final int MANY = 2_000;
 
     /**
      * What the screen points at.
@@ -80,6 +92,8 @@ public final class SceneModel {
         void air(PoseStack pose, MultiBufferSource.BufferSource buffers, float yaw, float pitch, float scale, float partialTick);
     }
 
+    private static final WorldMesh.Paint PLAIN = new WorldMesh.Paint(1.0F, 0.0F);
+
     private record Standing(BlockPos pos, BlockState state) {
     }
 
@@ -91,6 +105,9 @@ public final class SceneModel {
     private List<DrawnPixels.Run> guides = List.of();
     private int age;
     private List<Standing> blocks = List.of();
+    /** All of the blocks, when they are too many to draw one by one. */
+    @Nullable
+    private WorldMesh mesh;
     /** Layers from the floor to the highest block. */
     private int top;
     private Writing.Moment shown;
@@ -152,9 +169,23 @@ public final class SceneModel {
                 found.add(new Standing(pos.immutable(), state));
             }
         }
-        blocks = List.copyOf(found);
+        if (!found.equals(blocks)) {
+            blocks = List.copyOf(found);
+            close();
+        }
+        if (mesh == null && extra == null && blocks.size() > MANY) {
+            mesh = new WorldMesh(place, scene.pos(), blocks.stream().map(Standing::pos).toList(), pos -> PLAIN);
+        }
         // A lesson keeps its size while it builds.
         top = extra != null ? place.high() : blocks.stream().mapToInt(standing -> standing.pos().getY() - scene.pos().getY() + 1).max().orElse(1);
+    }
+
+    @Override
+    public void close() {
+        if (mesh != null) {
+            mesh.close();
+            mesh = null;
+        }
     }
 
     /**
@@ -166,8 +197,8 @@ public final class SceneModel {
     public void render(GuiGraphics graphics, int x, int y, int width, int height, float yaw, float pitch, float zoom, Writing.Moment moment, Lit lit, float partialTick) {
         if (!moment.equals(shown)) {
             shown = moment;
-            chalk = DrawnPixels.chalk(moment.done());
-            fresh = moment.fresh().isEmpty() ? List.of() : DrawnPixels.chalk(moment.fresh());
+            chalk = scene.great().isPresent() ? List.of() : DrawnPixels.chalk(moment.done());
+            fresh = moment.fresh().isEmpty() || scene.great().isPresent() ? List.of() : DrawnPixels.chalk(moment.fresh());
             whole = moment.fresh().isEmpty() && moment.done().marks().size() == scene.drawing().marks().size();
             marked = whole && !scene.plan().isEmpty() ? scene.plan().marked(moment.done()) : null;
             guides = extra == null ? List.of() : DrawnPixels.guides(extra.guides()
@@ -193,11 +224,15 @@ public final class SceneModel {
         MultiBufferSource.BufferSource buffers = graphics.bufferSource();
         blocks(pose, buffers, false);
         buffers.endBatch();
-        chalk(pose, buffers, moment, lit, yaw);
+        scene.great().ifPresent(great -> sides(great, pose, buffers, moment, lit, Math.min(WIDEST_LINE, FAR_LINE / scale)));
+        chalk(pose, buffers, moment, scene.great().isPresent() ? Lit.NONE : lit, yaw);
         blockEntities(pose, buffers, partialTick);
         buffers.endBatch();
         blocks(pose, buffers, true);
         gaps(pose, buffers);
+        if (scene.great().isPresent()) {
+            corners(pose, buffers, Billboard.of(yaw, pitch, scale));
+        }
         buffers.endBatch();
         if (extra != null) {
             extra.air(pose, buffers, yaw, pitch, scale, partialTick);
@@ -211,11 +246,15 @@ public final class SceneModel {
 
     /** Pixels for a block, so that everything fits from every side, seen from above at a slant. */
     private float scale(int width, int height) {
-        float across = (place.reach() * 2 + 1) * Mth.SQRT_OF_TWO;
+        float across = place.across();
         return Math.min(width / across, height / (across * 0.8F + (top + 1) * 0.6F));
     }
 
     private void blocks(PoseStack pose, MultiBufferSource buffers, boolean clear) {
+        if (mesh != null) {
+            mesh.draw(view, clear);
+            return;
+        }
         BlockRenderDispatcher renderer = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
         boolean hides = extra == null || !extra.builds();
@@ -282,6 +321,57 @@ public final class SceneModel {
         pose.popPose();
     }
 
+    /** A figure between Anchors: its lines as wide as the eye needs, and what is still a guide in gold. */
+    private void sides(RitualScene.Great great, PoseStack pose, MultiBufferSource buffers, Writing.Moment moment, Lit lit, float half) {
+        pose.pushPose();
+        pose.translate(0.5F, ChalkFloor.HEIGHT, 0.5F);
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
+        great.figure().sides(false, great.rooms()).strokes().forEach(side -> ribbon(floor, side, half * 0.7F, MathSemanticColors.GOLD, 0.02F));
+        moment.done().strokes().forEach(side -> ribbon(floor, side, half, side.color().rgb(), 0.03F));
+        moment.fresh().forEach(side -> ribbon(floor, side, half, MathSemanticColors.GOLD, 0.04F));
+        for (int i = 0; i < great.figure().corners(); i++) {
+            Spot corner = great.figure().corner(i);
+            boolean chosen = lit.chosen() != null && lit.chosen().same(corner);
+            boolean hovered = lit.hovered() != null && lit.hovered().same(corner);
+            BlockPos middle = GreatFigures.place(scene.pos(), great.figure(), i);
+            Optional<RitualScene.Gap> gap = scene.gaps().stream().filter(one -> one.pos().equals(middle)).findFirst();
+            if (hovered || chosen || gap.isPresent()) {
+                square(floor, corner, Math.max(FAR_FRAME, great.rooms().get(i)), half,
+                        hovered ? MathSemanticColors.BLUE : chosen ? MathSemanticColors.TEAL : gap.get().wrong() ? MathSemanticColors.CORAL : MathSemanticColors.GOLD);
+            }
+        }
+        pose.popPose();
+    }
+
+    private static void ribbon(ChalkFloor floor, Stroke stroke, float half, int color, float above) {
+        if (stroke instanceof Stroke.Line line) {
+            floor.ribbon(line.from(), line.to(), half, color, above);
+        }
+    }
+
+    private static void square(ChalkFloor floor, Spot corner, double reach, float half, int color) {
+        for (int i = 0; i < 4; i++) {
+            double x = i % 2 == 0 ? reach : 0.0D;
+            double z = reach - x;
+            int way = i < 2 ? 1 : -1;
+            floor.ribbon(new Spot(corner.x() + way * x - z - half * z / reach, corner.z() + way * z - x - half * x / reach),
+                    new Spot(corner.x() + way * x + z + half * z / reach, corner.z() + way * z + x + half * x / reach), half, color, 0.05F);
+        }
+    }
+
+    /** What stands on each corner, over it. */
+    private void corners(PoseStack pose, MultiBufferSource buffers, Billboard signs) {
+        for (RitualLink link : scene.links()) {
+            link.corner().ifPresent(corner -> {
+                pose.pushPose();
+                pose.translate(corner.x() + 0.5D, 1.0D + 2.0D * signs.half(), corner.z() + 0.5D);
+                signs.face(pose);
+                signs.thing(pose, buffers, link.symbol(), level);
+                pose.popPose();
+            });
+        }
+    }
+
     /** Chests, pedestals with what they hold. The Anchor itself would draw all of its chalk at once, so it is left out. */
     private void blockEntities(PoseStack pose, MultiBufferSource buffers, float partialTick) {
         for (Standing standing : blocks) {
@@ -334,7 +424,7 @@ public final class SceneModel {
 
     /** The one of some places that is under a point of the screen. */
     public Optional<Spot> spotAt(double mouseX, double mouseY, List<Spot> spots) {
-        double near = SYMBOL * new Vector3f(view.m00(), view.m01(), view.m02()).length();
+        double near = Math.max(SYMBOL * new Vector3f(view.m00(), view.m01(), view.m02()).length(), scene.great().isPresent() ? FAR_SYMBOL : 0.0D);
         Spot found = null;
         for (Spot spot : spots) {
             Vector3f at = view.transformPosition(new Vector3f((float) spot.x() + 0.5F, spot.same(Spot.CENTER) ? 1.0F : 0.0F, (float) spot.z() + 0.5F));

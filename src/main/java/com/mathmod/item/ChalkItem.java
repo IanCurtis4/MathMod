@@ -10,6 +10,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.great.GreatFigures;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
@@ -152,10 +153,18 @@ public class ChalkItem extends ItemNameBlockItem {
         return drawn;
     }
 
-    /** True when the click is on a golden guide, which is then traced, or taken off. */
+    /** True when the click is on a golden guide, which is then traced, or taken off. So is a side of a great figure in chalk. */
     private static boolean guided(Level level, UseOnContext context, boolean forget) {
         AnchorDrawing.Click click = AnchorDrawing.click(level, hit(context), null)
                 .filter(found -> ChalkGuide.under(found.anchor(), found.pointer())).orElse(null);
+        GreatFigures.Part side = click != null ? null : GreatDrawing.side(level, hit(context), forget).orElse(null);
+        if (side != null && context.getPlayer() instanceof ServerPlayer player) {
+            if (forget) {
+                GreatDrawing.erase(player, side.middle(), side.index());
+            } else {
+                GreatDrawing.trace(player, side);
+            }
+        }
         if (click != null && context.getPlayer() instanceof ServerPlayer player) {
             if (forget) {
                 ChalkGuide.forget(click.anchor(), click.pointer());
@@ -163,7 +172,7 @@ public class ChalkItem extends ItemNameBlockItem {
                 ChalkGuide.trace(click.anchor(), click.pointer(), player, context.getItemInHand());
             }
         }
-        return click != null;
+        return click != null || side != null;
     }
 
     private static BlockHitResult hit(UseOnContext context) {
@@ -265,6 +274,14 @@ public class ChalkItem extends ItemNameBlockItem {
 
     /** The Anchor is the middle of its drawing, so chalk there also chooses a symbol. The palette then offers the theorem. */
     public static void useOnAnchor(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
+        if (anchor.great().isPresent()) {
+            if (player.isSecondaryUseActive()) {
+                GreatDrawing.erase(player, anchor, null);
+            } else {
+                tell(player, "great_middle");
+            }
+            return;
+        }
         Mark middle = anchor.drawing().markAt(Spot.CENTER, Spot.SAME).orElse(null);
         if (ChalkGuide.under(anchor, Spot.CENTER)) {
             if (player.isSecondaryUseActive()) {
@@ -286,6 +303,10 @@ public class ChalkItem extends ItemNameBlockItem {
     private static void inscribe(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
         if (!holdsTheorem(stack)) {
             tell(player, "only_white");
+            return;
+        }
+        if (anchor.great().isPresent()) {
+            tell(player, "great_middle");
             return;
         }
         AnchorProgramPreset preset = ChalkPresetStorage.get(stack);

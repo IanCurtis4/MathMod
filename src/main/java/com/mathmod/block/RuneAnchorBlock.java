@@ -5,6 +5,9 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.program.ProgramExecutionResult;
@@ -181,7 +184,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if (anchor.drawing().hasChalk()) {
+                    if (anchor.drawing().hasChalk() || anchor.great().isPresent()) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
                         List<Component> lines = describe(serverPlayer, anchor);
@@ -211,6 +214,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
 
     /** What an Anchor and its drawing do, cost and lack. What has a place in the world is also shown there. */
     public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (!anchor.hasProgram() && anchor.great().isPresent()) {
+            GreatFigure figure = anchor.great().get();
+            return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure));
+        }
         if (!anchor.hasProgram() && anchor.network().speaks()) {
             return describeNetwork(player, anchor);
         }

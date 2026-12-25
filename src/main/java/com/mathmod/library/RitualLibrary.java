@@ -13,12 +13,16 @@ import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.BlockPlaces;
+import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
-import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatWords;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
@@ -92,7 +96,7 @@ public final class RitualLibrary {
 
     static boolean written(BlockEntity entity) {
         return switch (entity) {
-            case RuneAnchorBlockEntity anchor -> anchor.hasProgram() || anchor.drawing().hasChalk();
+            case RuneAnchorBlockEntity anchor -> anchor.hasProgram() || anchor.drawing().hasChalk() || anchor.great().isPresent();
             case RitualSheetBlockEntity sheet -> sheet.errand().isPresent();
             case null, default -> false;
         };
@@ -111,6 +115,9 @@ public final class RitualLibrary {
             return new LibraryEntry(pos, false, symbol(Sign.SIGNAL), name, List.of(), Does.THEOREM, List.of(Target.NOTHING),
                     anchor.signalPower() > 0 ? Mood.WORKS : Mood.WAITS, state(anchor.signalPower() > 0 ? "signal" : "touch"), List.of());
         }
+        if (anchor.great().isPresent()) {
+            return great(level, pos, anchor.great().get());
+        }
         if (network.trouble() != null) {
             return unread(anchor, Mood.STOPPED, NetworkWords.refusal(network.trouble()));
         }
@@ -127,6 +134,14 @@ public final class RitualLibrary {
                     .map(errand -> BlockPlaces.of(level, pos, errand, ItemPlace.around(pos), network.until())).toList());
         }
         return circle(level, anchor);
+    }
+
+    private static LibraryEntry great(ServerLevel level, BlockPos pos, GreatFigure figure) {
+        GreatReading reading = GreatFigures.read(level, pos, figure);
+        boolean wrong = reading.corners().stream().anyMatch(corner -> corner.question() != null && !corner.right());
+        return new LibraryEntry(pos, false, symbol(Sign.PLACE), Component.translatable(GreatWords.titleKey(reading)),
+                List.of(Component.translatable("great.mathmod.figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D))),
+                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : Mood.WAITS, ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure)), List.of());
     }
 
     // ---- about creatures

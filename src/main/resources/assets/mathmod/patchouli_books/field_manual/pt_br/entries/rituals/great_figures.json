@@ -1,0 +1,27 @@
+{
+  "name": "Figuras grandes",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:drawing_compass",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Em uma figura grande, cada canto é um desenho inteiro, com a própria Âncora. É uma frase feita de frases.$(br2)No meio vai uma Âncora rúnica sem giz e sem teorema. A do primeiro canto fica a $(l)12 a 24$() blocos dela, na mesma altura.$(br2)O quadrado grande é a $(thing)Proteção$(). Pergunta quem, qual estado, nível e tempo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Abrir e traçar",
+      "text": "Escolha no compasso uma $(l:environment/constructions)figura aprendida$(/l). Use-o na Âncora do meio e depois na do canto. Nasce uma guia dourada, de graça, e caixas marcam os outros cantos.$(li)Trace cada lado com a régua, de canto a canto, ou com giz na guia.$(li)Só giz branco, 1 a cada 8 blocos.$(li)Agachado, o giz apaga um lado. Sem nenhum lado traçado, apaga a guia."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os cantos",
+      "text": "Cada canto aceita só o que responde à pergunta dele: uma ação, um valor, pessoas.$(li)As perguntas seguem os ponteiros do relógio e giram até combinar com o que já está ali.$(li)Canto vazio: vale o de costume. Só $(thing)quem$() não pode faltar.$(li)Uma $(l:environment/remainder)Cisterna$(/l) no canto do tempo é quem paga.$(li)Uma figura grande não cabe no canto de outra."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Na tela e no chão",
+      "text": "Agachado, use a Âncora do meio. A maquete mostra a figura toda. Clique em um canto para ler o que ele pede, e no desenho para entrar nele.$(li)Dourado: falta algo ali.$(li)Vermelho: o que está ali não serve.$(br2)Cada lado pede chão firme de ponta a ponta. Se o chão cai, só aquele lado some. A chuva não lava este giz."
+    }
+  ]
+}

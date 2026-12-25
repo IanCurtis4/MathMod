@@ -1,0 +1,27 @@
+{
+  "name": "Great Figures",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:drawing_compass",
+  "sortnum": 10,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In a great figure, each corner is a whole drawing with an Anchor of its own. It is a phrase made of phrases.$(br2)In the middle goes a Runic Anchor without chalk or theorem. The one of the first corner stands $(l)12 to 24$() blocks from it, at the same height.$(br2)The great square is the $(thing)Ward$(). It asks who, which state, what level and how long."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Open and trace",
+      "text": "Choose a $(l:environment/constructions)learned figure$(/l) on the compass. Use it on the middle Anchor and then on the one of the corner. A golden guide appears for free, and boxes mark the other corners.$(li)Trace each side with the ruler, from corner to corner, or with chalk on the guide.$(li)Only white chalk, 1 for every 8 blocks.$(li)Sneaking, chalk erases a side. With no side traced, it erases the guide."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The corners",
+      "text": "Each corner only takes what answers its question: an action, a value, people.$(li)The questions go clockwise, and turn until they fit what already stands there.$(li)Empty corner: the usual counts. Only $(thing)who$() can not be missing.$(li)A $(l:environment/remainder)Cistern$(/l) on the corner of time is what pays.$(li)A great figure does not fit on the corner of another."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "On the screen and the floor",
+      "text": "Sneaking, use the middle Anchor. The model shows the whole figure. Click a corner to read what it asks for, and its drawing to go into it.$(li)Gold: something is missing there.$(li)Red: what stands there does not fit.$(br2)Each side needs firm floor from end to end. If the floor falls, only that side goes. Rain does not wash this chalk."
+    }
+  ]
+}

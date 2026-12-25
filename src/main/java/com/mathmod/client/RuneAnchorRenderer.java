@@ -10,6 +10,7 @@ import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.great.GreatFigure;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
@@ -43,6 +44,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private static final double SPOTS_SEEN = 3.0D;
 
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
+    private final GreatFloor great = new GreatFloor();
     private Preview preview;
 
     /** @param marked the drawing with the symbols that are only planned */
@@ -75,8 +77,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             return;
         }
         ItemStack instrument = held(player);
+        great.draw(anchor, level, player, instrument, pose, buffers);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
-        boolean guides = close && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
+        boolean guides = close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
         if (anchor.drawing().isEmpty() && !guides) {
             baked.remove(anchor);
             return;
@@ -98,7 +101,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
         }
-        if (close && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
+        if (close && anchor.great().isEmpty() && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             Baked now = shown;
             if (instrument.getItem() instanceof InstrumentItem) {
                 LaidInstrument laid = instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
@@ -168,6 +171,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
 
     @Override
     public AABB getRenderBoundingBox(RuneAnchorBlockEntity anchor) {
-        return new AABB(anchor.getBlockPos()).inflate(DrawnPixels.CELLS, 0.0D, DrawnPixels.CELLS);
+        // A compass can open a figure from any Anchor, so the wide box can not wait for one.
+        double reach = anchor.great().isPresent() || !anchor.drawing().hasChalk() ? GreatFigure.MAX_RADIUS + 2.0D : DrawnPixels.CELLS;
+        return new AABB(anchor.getBlockPos()).inflate(reach, 1.0D, reach);
     }
 }

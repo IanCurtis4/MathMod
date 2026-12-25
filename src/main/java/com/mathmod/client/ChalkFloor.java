@@ -167,6 +167,17 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         return Util.getMillis() / GUIDE_MILLIS % 2L == 1L;
     }
 
+    /** A line at any angle, for a figure so far away that its pixels would be lost. */
+    void ribbon(Spot from, Spot to, float half, int color, float above) {
+        double length = from.distanceTo(to);
+        float x = (float) ((to.z() - from.z()) / length) * half;
+        float z = (float) ((from.x() - to.x()) / length) * half;
+        vertex((float) from.x() - x, above, (float) from.z() - z, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT);
+        vertex((float) from.x() + x, above, (float) from.z() + z, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT);
+        vertex((float) to.x() + x, above, (float) to.z() + z, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT);
+        vertex((float) to.x() - x, above, (float) to.z() - z, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT);
+    }
+
     /** Seen in the dark too. The middle of the texture has no gaps. */
     void glow(int x, int z, int width, int depth, int color, float above) {
         quad(x, z, width, depth, 0.5F, 0.5F, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT, above);
