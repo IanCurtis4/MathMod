@@ -62,6 +62,16 @@
       "type": "patchouli:text",
       "title": "O canto vazio",
       "text": "Um triângulo aberto tem um $(thing)canto vazio$(), em dourado. O texto diz o que falta para fechar.$(br2)Clique nele, e o Acervo mostra só os desenhos que cabem ali. Clique na linha verde-água do alto para ver todos de novo.$(br2)Um desenho sem seta está longe demais para abrir."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O guia em 3D",
+      "text": "O $(thing)guia$() mostra em uma maquete, passo a passo, como fazer cada figura, círculo, ritual e frase da rede.$(li)Botão $(thing)?$() desta tela: a lição do desenho aberto.$(li)Botão $(thing)?$() ao escolher um símbolo.$(li)$(thing)W$() sobre um item da matemagia no inventário. A tecla muda nos controles.$(li)Mesa de Demonstração, agachado, sem desenhos por perto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Andar pelo guia",
+      "text": "A lição toca sozinha e espera você ler. $(thing)Espaço$() pausa, e as setas do teclado vão de passo em passo.$(li)$(thing)Passos$(): clique em um para ver a partir dele.$(li)$(thing)Assuntos$(): as 24 lições.$(br2)Um anel dourado marca onde clicar com o instrumento. Um anel verde-água marca do que o texto fala. Fechar volta para onde você estava."
     }
   ]
 }

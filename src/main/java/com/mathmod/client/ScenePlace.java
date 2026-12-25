@@ -21,6 +21,7 @@ import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
+import java.util.Map;
 import javax.annotation.Nullable;
 
 /** The blocks of a scene and nothing around them, in full light. */
@@ -32,18 +33,22 @@ final class ScenePlace implements BlockAndTintGetter {
 
     private final ClientLevel level;
     private final BlockPos middle;
-    /** What stands in the middle of a plain floor, or {@code null} for a piece of the world. */
+    /** What stands on a plain floor, or {@code null} for a piece of the world. */
     @Nullable
-    private final BlockState carrier;
+    private final Stage stage;
     private final int reach;
     private final int low;
     private final int high;
     private final boolean round;
 
-    private ScenePlace(ClientLevel level, BlockPos middle, @Nullable BlockState carrier, int reach, int low, int high, boolean round) {
+    /** Blocks that stand nowhere in the world. */
+    record Stage(Map<BlockPos, BlockState> blocks, Map<BlockPos, BlockEntity> entities) {
+    }
+
+    private ScenePlace(ClientLevel level, BlockPos middle, @Nullable Stage stage, int reach, int low, int high, boolean round) {
         this.level = level;
         this.middle = middle;
-        this.carrier = carrier;
+        this.stage = stage;
         this.reach = reach;
         this.low = low;
         this.high = high;
@@ -54,8 +59,8 @@ final class ScenePlace implements BlockAndTintGetter {
     static ScenePlace of(ClientLevel level, RitualScene scene) {
         BlockPos middle = scene.pos();
         boolean here = !scene.sheet() && level.isLoaded(middle) && level.getBlockState(middle).is(ModBlocks.RUNE_ANCHOR.get());
-        BlockState carrier = here ? null : scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState();
-        return new ScenePlace(level, middle, carrier, reach(scene), -1, scene.radius() == 0 ? PLAIN_HEIGHT : scene.height(), false);
+        Stage stage = here ? null : new Stage(Map.of(middle, scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState()), Map.of());
+        return new ScenePlace(level, middle, stage, reach(scene), -1, scene.radius() == 0 ? PLAIN_HEIGHT : scene.height(), false);
     }
 
     /**
@@ -66,6 +71,11 @@ final class ScenePlace implements BlockAndTintGetter {
      */
     static ScenePlace of(ClientLevel level, BlockPos middle, int reach, int low, int high) {
         return new ScenePlace(level, middle, null, reach, low, high, true);
+    }
+
+    /** Blocks that only a lesson has. */
+    static ScenePlace of(ClientLevel level, BlockPos middle, Stage stage, int reach, int high) {
+        return new ScenePlace(level, middle, stage, reach + MARGIN, -1, high, false);
     }
 
     /** Blocks from the middle to the edge of a model that holds the whole drawing. */
@@ -122,19 +132,19 @@ final class ScenePlace implements BlockAndTintGetter {
         if (!holds(pos)) {
             return Blocks.AIR.defaultBlockState();
         }
-        return carrier == null ? level.getBlockState(pos)
+        return stage == null ? level.getBlockState(pos)
                 : pos.getY() < middle.getY() ? Blocks.DEEPSLATE_TILES.defaultBlockState()
-                : pos.equals(middle) ? carrier : Blocks.AIR.defaultBlockState();
+                : stage.blocks().getOrDefault(pos, Blocks.AIR.defaultBlockState());
     }
 
     ModelData data(BlockPos pos) {
-        return carrier == null ? level.getModelData(pos) : ModelData.EMPTY;
+        return stage == null ? level.getModelData(pos) : ModelData.EMPTY;
     }
 
     @Nullable
     @Override
     public BlockEntity getBlockEntity(BlockPos pos) {
-        return carrier == null && holds(pos) ? level.getBlockEntity(pos) : null;
+        return !holds(pos) ? null : stage == null ? level.getBlockEntity(pos) : stage.entities().get(pos);
     }
 
     @Override

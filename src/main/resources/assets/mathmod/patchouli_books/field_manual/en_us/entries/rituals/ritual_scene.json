@@ -62,6 +62,16 @@
       "type": "patchouli:text",
       "title": "The empty corner",
       "text": "An open triangle has an $(thing)empty corner$(), in gold. The text says what it lacks to close.$(br2)Click it, and the Library only shows the drawings that fit there. Click the teal line at the top to see them all again.$(br2)A drawing without an arrow is too far away to open."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The 3D guide",
+      "text": "The $(thing)guide$() shows on a model, step by step, how to make each figure, circle, ritual and phrase of the network.$(li)The $(thing)?$() button of this screen: the lesson of the open drawing.$(li)The $(thing)?$() button when you choose a symbol.$(li)$(thing)W$() over a mathemagic item in an inventory. The key can be changed in the controls.$(li)A Demonstration Table, sneaking, with no drawings around."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Moving through it",
+      "text": "The lesson plays by itself and waits for you to read. $(thing)Space$() pauses, and the arrow keys go from step to step.$(li)$(thing)Steps$(): click one to watch from there.$(li)$(thing)Topics$(): the 24 lessons.$(br2)A golden ring marks where to click with the instrument. A teal ring marks what the text is about. Closing takes you back to where you were."
     }
   ]
 }

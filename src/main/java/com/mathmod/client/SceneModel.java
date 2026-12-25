@@ -40,6 +40,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 
 /**
@@ -62,12 +63,32 @@ public final class SceneModel {
         public static final Lit NONE = new Lit(null, null, 0.0D);
     }
 
+    /** What a lesson adds to a model that stands nowhere in the world. */
+    interface Extra {
+        /** Blocks that a block still has to fall, or not a number for one that is not there yet. */
+        float lift(BlockPos pos);
+
+        /** True while blocks are falling, so that none hides a side of another. */
+        boolean builds();
+
+        /** True to show the directions of the Anchor. */
+        boolean guides();
+
+        void floor(ChalkFloor floor);
+
+        /** @param scale pixels for a block */
+        void air(PoseStack pose, MultiBufferSource.BufferSource buffers, float yaw, float pitch, float scale, float partialTick);
+    }
+
     private record Standing(BlockPos pos, BlockState state) {
     }
 
     private final ClientLevel level;
     private RitualScene scene;
     private ScenePlace place;
+    @Nullable
+    private final Extra extra;
+    private List<DrawnPixels.Run> guides = List.of();
     private int age;
     private List<Standing> blocks = List.of();
     /** Layers from the floor to the highest block. */
@@ -89,14 +110,25 @@ public final class SceneModel {
 
     public SceneModel(ClientLevel level, RitualScene scene) {
         this.level = level;
+        extra = null;
         show(scene);
     }
 
+    SceneModel(ClientLevel level, RitualScene scene, ScenePlace place, Extra extra) {
+        this.level = level;
+        this.extra = extra;
+        show(scene, place);
+    }
+
     public void show(RitualScene next) {
+        show(next, ScenePlace.of(level, next));
+    }
+
+    void show(RitualScene next, ScenePlace where) {
         scene = next;
         shown = null;
         circle = ChalkFloor.circle(next.plan());
-        place = ScenePlace.of(level, next);
+        place = where;
         look();
     }
 
@@ -106,7 +138,7 @@ public final class SceneModel {
     }
 
     public void tick() {
-        if (++age % LOOK_TICKS == 0) {
+        if (extra == null && ++age % LOOK_TICKS == 0) {
             look();
         }
     }
@@ -121,7 +153,8 @@ public final class SceneModel {
             }
         }
         blocks = List.copyOf(found);
-        top = blocks.stream().mapToInt(standing -> standing.pos().getY() - scene.pos().getY() + 1).max().orElse(1);
+        // A lesson keeps its size while it builds.
+        top = extra != null ? place.high() : blocks.stream().mapToInt(standing -> standing.pos().getY() - scene.pos().getY() + 1).max().orElse(1);
     }
 
     /**
@@ -137,6 +170,8 @@ public final class SceneModel {
             fresh = moment.fresh().isEmpty() ? List.of() : DrawnPixels.chalk(moment.fresh());
             whole = moment.fresh().isEmpty() && moment.done().marks().size() == scene.drawing().marks().size();
             marked = whole && !scene.plan().isEmpty() ? scene.plan().marked(moment.done()) : null;
+            guides = extra == null ? List.of() : DrawnPixels.guides(extra.guides()
+                    ? Stream.concat(ChalkDrawing.DIRECTIONS.stream(), moment.done().strokes().stream()).toList() : moment.done().strokes());
             markedChalk = marked == null ? List.of() : DrawnPixels.chalk(marked);
         }
         graphics.flush();
@@ -164,6 +199,10 @@ public final class SceneModel {
         blocks(pose, buffers, true);
         gaps(pose, buffers);
         buffers.endBatch();
+        if (extra != null) {
+            extra.air(pose, buffers, yaw, pitch, scale, partialTick);
+            buffers.endBatch();
+        }
         pose.popPose();
         Lighting.setupFor3DItems();
         RenderSystem.clear(256, Minecraft.ON_OSX);
@@ -179,8 +218,10 @@ public final class SceneModel {
     private void blocks(PoseStack pose, MultiBufferSource buffers, boolean clear) {
         BlockRenderDispatcher renderer = Minecraft.getInstance().getBlockRenderer();
         RandomSource random = RandomSource.create();
+        boolean hides = extra == null || !extra.builds();
         for (Standing standing : blocks) {
-            if (standing.state().getRenderShape() != RenderShape.MODEL) {
+            float lift = extra == null ? 0.0F : extra.lift(standing.pos());
+            if (standing.state().getRenderShape() != RenderShape.MODEL || Float.isNaN(lift)) {
                 continue;
             }
             BakedModel model = renderer.getBlockModel(standing.state());
@@ -192,8 +233,9 @@ public final class SceneModel {
                 if (seeThrough == clear) {
                     pose.pushPose();
                     translate(pose, standing.pos());
+                    pose.translate(0.0F, lift, 0.0F);
                     random.setSeed(seed);
-                    renderer.renderBatched(standing.state(), standing.pos(), place, pose, buffers.getBuffer(seeThrough ? glass() : type), true, random, data, type);
+                    renderer.renderBatched(standing.state(), standing.pos(), place, pose, buffers.getBuffer(seeThrough ? glass() : type), hides, random, data, type);
                     pose.popPose();
                 }
             }
@@ -216,6 +258,10 @@ public final class SceneModel {
         ChalkFloor.draw(plans ? marked : moment.done(), plans ? markedChalk : chalk, pose, buffers, ChalkFloor.Light.FULL, Minecraft.getInstance().getItemRenderer(), level);
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
         fresh.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+        guides.forEach(run -> floor.run(run, MathSemanticColors.BLUE));
+        if (extra != null) {
+            extra.floor(floor);
+        }
         List<Gauge> gauges = whole ? scene.gauges() : List.of();
         ChalkGauges.rings(floor, gauges);
         if (marked != null) {
@@ -241,9 +287,11 @@ public final class SceneModel {
         for (Standing standing : blocks) {
             BlockEntity entity = standing.pos().equals(scene.pos()) ? null : place.getBlockEntity(standing.pos());
             BlockEntityRenderer<BlockEntity> renderer = entity == null ? null : Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(entity);
-            if (renderer != null) {
+            float lift = extra == null ? 0.0F : extra.lift(standing.pos());
+            if (renderer != null && !Float.isNaN(lift)) {
                 pose.pushPose();
                 translate(pose, standing.pos());
+                pose.translate(0.0F, lift, 0.0F);
                 renderer.render(entity, partialTick, pose, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }

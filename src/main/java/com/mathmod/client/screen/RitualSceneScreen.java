@@ -6,6 +6,8 @@ import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
+import com.mathmod.guide.Lesson;
+import com.mathmod.guide.Lessons;
 import com.mathmod.library.LibraryEntry;
 import com.mathmod.library.RitualTags;
 import com.mathmod.library.Target;
@@ -24,6 +26,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -183,7 +186,7 @@ public final class RitualSceneScreen extends Screen {
         pitch = last.pitch;
     }
 
-    /** The rituals around, for a screen that shows them or that a table opened for them. */
+    /** The rituals around, for a screen that shows them or that a table opened for them. Without any, the table shows how to make one. */
     public static void show(List<LibraryEntry> entries, boolean open) {
         if (Minecraft.getInstance().screen instanceof RitualSceneScreen screen) {
             screen.library.show(entries);
@@ -191,6 +194,8 @@ public final class RitualSceneScreen extends Screen {
                 screen.turnTo(Side.LIBRARY);
             }
             screen.scroll = Math.clamp(screen.scroll, 0, screen.mostScroll());
+        } else if (open && entries.isEmpty()) {
+            GuideScreen.open(Lessons.ALL.getFirst());
         }
     }
 
@@ -340,6 +345,9 @@ public final class RitualSceneScreen extends Screen {
                     }, MathButton.Tone.INSPECTION));
             other.active = scene.effect().shows();
             other.setTooltip(Tooltip.create(text(!scene.effect().shows() ? "effect_none" : effect == null ? "effect_hint" : "writing_hint")));
+            MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
+                    Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
+            guide.setTooltip(Tooltip.create(guide.getMessage()));
             tool(x + modelWidth - 38, y, 18, "farther", "-", () -> zoom(-1));
             tool(x + modelWidth - 18, y, 18, "nearer", "+", () -> zoom(1));
             label();
@@ -384,6 +392,10 @@ public final class RitualSceneScreen extends Screen {
         if (tag != null && library.tag(tag.getValue())) {
             tag.setValue("");
         }
+    }
+
+    private Lesson lesson() {
+        return Lessons.like(scene.title().getContents() instanceof TranslatableContents title ? title.getKey() : "", scene.drawing());
     }
 
     private static Component text(String name, Object... arguments) {
@@ -654,16 +666,16 @@ public final class RitualSceneScreen extends Screen {
         return y - pageTop() - PAGE + scroll;
     }
 
-    private int timeY() {
-        return top + panelHeight - MARGIN - BUTTON_HEIGHT - 11;
+    private TimeBar timeBar() {
+        return new TimeBar(left + MARGIN, top + panelHeight - MARGIN - BUTTON_HEIGHT - 11, modelWidth);
     }
 
     private boolean overTime(double x, double y) {
-        return modelShows() && x >= left + MARGIN - 2 && x < left + MARGIN + modelWidth + 2 && y >= timeY() - 4 && y < timeY() + 7;
+        return modelShows() && timeBar().contains(x, y);
     }
 
     private void moveTime(double x) {
-        double share = Mth.clamp((x - left - MARGIN) / modelWidth, 0.0D, 1.0D);
+        double share = timeBar().share(x);
         if (effect != null) {
             effectPlays = false;
             effectTime = EFFECT_TICKS * share;
@@ -895,24 +907,10 @@ public final class RitualSceneScreen extends Screen {
         }
     }
 
-    /** The bar of time under the model, with a gap where each part starts, and what happens now. */
     private void time(GuiGraphics graphics, int mouseX, int mouseY, Component told, double share, List<Double> parts) {
-        int x = left + MARGIN;
-        String caption = told.getString();
-        graphics.drawString(font, font.width(caption) <= modelWidth ? caption : font.plainSubstrByWidth(caption, modelWidth - font.width("...")) + "...",
-                x, timeY() - 14, MathGuiTheme.IVORY, false);
-        if (font.width(caption) > modelWidth && mouseX >= x && mouseX < x + modelWidth && mouseY >= timeY() - 15 && mouseY < timeY() - 5) {
+        if (timeBar().render(graphics, font, mouseX, mouseY, told, share, parts)) {
             setTooltipForNextRenderPass(told);
         }
-        graphics.fill(x, timeY(), x + modelWidth, timeY() + 3, MathGuiTheme.SCROLL_TRACK);
-        int reached = (int) Math.round(modelWidth * share);
-        graphics.fill(x, timeY(), x + reached, timeY() + 3, MathGuiTheme.TEAL);
-        for (double start : parts.subList(Math.min(1, parts.size()), parts.size())) {
-            int at = x + (int) Math.round(modelWidth * start);
-            graphics.fill(at, timeY(), at + 1, timeY() + 3, MathGuiTheme.SURFACE);
-        }
-        int thumb = Math.clamp(x + reached - 2, x, x + modelWidth - 4);
-        graphics.fill(thumb, timeY() - 2, thumb + 4, timeY() + 5, MathGuiTheme.GOLD);
     }
 
     private void words(GuiGraphics graphics, int mouseX, int mouseY) {

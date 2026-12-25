@@ -12,6 +12,7 @@ import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
+import com.mathmod.client.screen.GuideScreen;
 import com.mathmod.client.screen.RitualSceneScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
@@ -28,6 +29,8 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.guide.Lesson;
+import com.mathmod.guide.Lessons;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
@@ -291,6 +294,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("links")) {
             links(minecraft);
+        }
+        if (wanted("guide")) {
+            guide(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -587,7 +593,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -2056,6 +2062,135 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** Every lesson at its end, some of them on their way, and each way into the guide. */
+    private static void guide(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos table = STAGE.offset(-7, 0, 2);
+        resize(minecraft, SIZES[0]);
+        for (Lesson lesson : Lessons.ALL) {
+            run(4, () -> GuideScreen.open(lesson));
+            step(minecraft, lesson.steps().size() - 1, 1.0D, lesson.id() + "-end");
+            close(minecraft);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(Lessons.of("triangle")));
+            step(minecraft, 1, 0.5D, "triangle-ruler-" + size[0]);
+            run(2, () -> ((GuideScreen) minecraft.screen).list());
+            shot("guide-topics-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(Lessons.of("correspondence")));
+            step(minecraft, 2, 0.5D, "correspondence-builds-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(Lessons.of("sheet")));
+            step(minecraft, Lessons.of("sheet").steps().size() - 1, 0.2D, "sheet-carries-" + size[0]);
+            if (size != SIZES[0]) {
+                run(4, () -> ((Button) widget(minecraft, "guide.mathmod.screen.steps")).onPress());
+                shot("guide-steps-" + size[0]);
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        run(4, () -> GuideScreen.open(Lessons.of("jump")));
+        for (double share : new double[]{0.3D, 0.5D}) {
+            step(minecraft, Lessons.of("jump").steps().size() - 1, share, "jump-" + Math.round(share * 100));
+        }
+        close(minecraft);
+        run(4, () -> GuideScreen.open(Lessons.of("lathe")));
+        step(minecraft, Lessons.of("lathe").steps().size() - 1, 0.5D, "lathe-builds");
+        close(minecraft);
+
+        run(4, () -> GuideScreen.open(Lessons.of("choir")));
+        step(minecraft, 5, 1.0D, "choir-tuned");
+        close(minecraft);
+
+        // The table must have no drawing around it, also none of an earlier group around the stage.
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            for (BlockPos pos : BlockPos.betweenClosed(STAGE.offset(-80, -1, -70), STAGE.offset(80, 6, 80))) {
+                if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity || level.getBlockEntity(pos) instanceof RitualSheetBlockEntity) {
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
+            level.setBlockAndUpdate(table, ModBlocks.DEMONSTRATION_TABLE.get().defaultBlockState());
+        });
+        stand(minecraft, new Vec3(table.getX() + 0.5D, 201.0D, table.getZ() - 1.5D), 0.0F, 30.0F);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(table).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(table), Direction.NORTH, table, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof GuideScreen screen && screen.lesson().id().equals("points") && waited > 10);
+        run(1, () -> ((GuideScreen) minecraft.screen).showStep(0, 1.0D));
+        shot("guide-from-table");
+        close(minecraft);
+
+        server(minecraft, player -> {
+            correspondence(player.serverLevel(), anchor);
+            drawn(player.serverLevel(), anchor, sightCircle());
+        });
+        for (int[] size : SIZES) {
+            scene(minecraft, anchor, "guide-button", size, 1.0D);
+            run(4, () -> {
+                AbstractWidget button = widget(minecraft, "guide.mathmod.screen.open");
+                moveCursor(minecraft, button.getX() + 7.0D, button.getY() + 8.0D);
+            });
+            shot("guide-button-tooltip-" + size[0]);
+            run(6, () -> ((Button) widget(minecraft, "guide.mathmod.screen.open")).onPress());
+            run(6, () -> {
+                expect(((GuideScreen) minecraft.screen).lesson().id().equals("correspondence"), "the altar opens its lesson");
+                minecraft.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+            });
+            run(6, () -> expect(minecraft.screen instanceof RitualSceneScreen, "the guide goes back to the ritual"));
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        BlockPos free = STAGE.offset(-12, 0, 10);
+        Spot corner = Spot.CENTER.at(2.5D, 0.0D);
+        server(minecraft, player -> drawn(player.serverLevel(), free, polygon(ChalkDrawing.EMPTY, 3, 2.5D, 0.0D)));
+        aim(minecraft, free, corner.toward(Spot.CENTER, -0.5D), corner, new ItemStack(ModItems.CHALK.get(), 32));
+        useInstrument(minecraft, free, corner);
+        shot("guide-palette");
+        run(6, () -> ((Button) widget(minecraft, "guide.mathmod.screen.open")).onPress());
+        run(6, () -> expect(((GuideScreen) minecraft.screen).lesson().id().equals("symbols"), "the palette opens the lesson of the symbols"));
+        close(minecraft);
+
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.DRAWING_COMPASS.get()));
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("guide-item-tooltip");
+        run(6, () -> minecraft.keyboardHandler.keyPress(minecraft.getWindow().getWindow(), GLFW.GLFW_KEY_W, 0, GLFW.GLFW_PRESS, 0));
+        run(6, () -> {
+            expect(minecraft.screen instanceof GuideScreen screen && screen.lesson().id().equals("triangle"), "the key opens the lesson of the compass");
+            minecraft.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+        });
+        run(6, () -> expect(minecraft.screen instanceof InventoryScreen, "the guide goes back to the inventory"));
+        close(minecraft);
+        server(minecraft, player -> player.getInventory().clearContent());
+    }
+
+    private static void step(Minecraft minecraft, int step, double share, String name) {
+        run(4, () -> {
+            moveCursor(minecraft, 1.0D, 1.0D);
+            ((GuideScreen) minecraft.screen).showStep(step, share);
+        });
+        shot("guide-" + name);
+    }
+
+    private static void expect(boolean holds, String what) {
+        if (!holds) {
+            throw new IllegalStateException("Not so: " + what);
+        }
     }
 
     private static void scene(Minecraft minecraft, BlockPos pos, String name, int[] size, double share) {

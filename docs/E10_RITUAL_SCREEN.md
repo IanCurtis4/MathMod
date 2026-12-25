@@ -159,3 +159,28 @@ A figura grande entre Âncoras, em que cada canto é um círculo inteiro, é a E
 ### Classes
 
 `RitualLinks` (acha as ligações), `RitualLink`, `Trail` (a trilha), `Gives`. Testes: `TrailTest`, `NetworkGameTests.aWireBringsAValue`, `aNameRulesAnErrand`, `aTriangleOfCentersIsOneNetwork` e `TriangulationGameTests.threeCornersCarryTowardTheGaze`.
+
+## Sétima parte: o guia em 3D
+
+O pedido veio do teste humano da rede: a magia geométrica só fica clara vendo alguém fazer. O guia mostra, no estilo do Ponder, uma maquete em que cada desenho é feito um passo de cada vez.
+
+### Regras
+
+- **24 lições**, em quatro grupos na ordem em que se aprende: Figuras (pontos, triângulo, quadrado, hexágono, pentágono, estrela, símbolos), Círculos (empurrar, varrer, manter um estado, levar, medir), Rituais (os cinco) e Rede (Centro, frases, Folha, Juízo, Centros ligados).
+- **Um passo é uma frase e uma cena.** A maquete faz o que a frase diz, com o instrumento sobre a ponta do traço, e depois espera o tempo de ler. O texto tem até 135 letras, para caber em três linhas embaixo da maquete em uma janela estreita.
+- **As cores dizem o papel.** Anel dourado: onde clicar com o instrumento. Anel verde-água: do que o texto fala. Traço azul: guia. Os blocos caem um a um no lugar.
+- **Só ensina o que funciona.** Os cliques caem em pontos que existem, a figura fecha pelas regras do giz, e a leitura do desenho pronto é a do jogo. As estruturas vêm dos modelos do manual, sem cópia. O último passo mostra o efeito com um boneco, um porco ou itens que voam, sem tocar no mundo.
+- **Tocar.** Abre tocando e para no fim. Espaço pausa, as setas vão de passo em passo, e um clique em um passo toca a partir dele. A aba Assuntos lista todas as lições.
+
+### Por onde se abre
+
+- `?` na tela do ritual: a lição mais parecida com o desenho aberto (`Lessons.like`).
+- `?` na paleta de símbolos: a lição do desenho, ou a dos símbolos se ele ainda não tem nenhum.
+- `W` sobre um item da matemagia em um inventário, com uma linha na descrição do item. A tecla muda nos controles e vale só dentro de telas.
+- Mesa de Demonstração, agachado, quando não há desenho por perto para o Acervo listar.
+
+Fechar volta à tela de antes.
+
+### Classes
+
+`guide` não depende do Minecraft, fora `LessonBlocks`: `Lessons` (as lições), `LessonBuilder`, `Lesson`, `Step`, `Show` (o efeito), `Playback` (o tempo), `ManualStructures`. No cliente, `GuideScreen`, `GuideModel` (por cima da `SceneModel`), `GuideKeys` e `Billboard`. Uma lição nova é um método em `Lessons` e os seus textos. Testes: `LessonsTest`, `GuideGameTests.theRitualsOfTheGuideStand` e o grupo `guide` da verificação visual.

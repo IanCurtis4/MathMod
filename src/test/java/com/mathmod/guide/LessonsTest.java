@@ -1,0 +1,142 @@
+package com.mathmod.guide;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Spot;
+import org.junit.jupiter.api.Test;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class LessonsTest {
+    /** Three lines under the model in a small window. */
+    private static final int MOST_LETTERS = 135;
+
+    /** Nobody can lay an instrument beside a spot, so a lesson that does would teach something wrong. */
+    @Test
+    void everyClickIsOnASpotThatIsThere() {
+        for (Lesson lesson : Lessons.ALL) {
+            for (Step step : lesson.steps()) {
+                double time = 0.0D;
+                for (Step.Act act : step.acts()) {
+                    ChalkDrawing drawing = step.at(time).writing().done();
+                    List<Spot> spots = act.piece().mark() == null ? drawing.spots() : drawing.markSpots();
+                    for (Spot click : act.clicks()) {
+                        assertTrue(spots.stream().anyMatch(click::same), () -> lesson.id() + " clicks on nothing at " + click);
+                    }
+                    time += act.piece().ticks();
+                }
+            }
+        }
+    }
+
+    @Test
+    void whatIsDrawnStepByStepIsTheWholeDrawing() {
+        for (Lesson lesson : Lessons.ALL) {
+            ChalkDrawing before = ChalkDrawing.EMPTY;
+            for (Step step : lesson.steps()) {
+                assertEquals(before, step.before(), lesson.id());
+                assertEquals(step.after(), step.at(step.ticks()).writing().done(), lesson.id());
+                before = step.after();
+            }
+        }
+    }
+
+    @Test
+    void theFiguresAreExact() {
+        for (Map.Entry<String, Integer> figure : Map.of("triangle", 3, "square", 4, "hexagon", 6, "pentagon", 5, "star", 5).entrySet()) {
+            Step last = Lessons.of(figure.getKey()).steps().getLast();
+            assertTrue(DrawnFigures.figures(last.after(), Spot.CENTER).stream().anyMatch(found -> found.corners() == figure.getValue()
+                    && found.step() == (figure.getKey().equals("star") ? 2 : 1)), figure.getKey());
+            assertTrue(last.after().strokes().stream().noneMatch(stroke -> stroke.guide()), figure.getKey());
+        }
+    }
+
+    /** What a lesson draws has to be what the Anchor reads, and the screen has to find the lesson by it. */
+    @Test
+    void theDrawingsSayWhatTheLessonsTell() {
+        for (Lesson lesson : Lessons.ALL) {
+            ChalkDrawing drawing = lesson.steps().getLast().after();
+            CircleReading circle = CircleReading.of(drawing);
+            NetworkReading network = NetworkReading.of(drawing);
+            switch (lesson.group()) {
+                case CIRCLES -> {
+                    assertTrue(circle.found(), () -> lesson.id() + ": " + circle.trouble());
+                    assertEquals(lesson, Lessons.like("", drawing));
+                }
+                case RITUALS -> assertTrue(circle.found() || circle.slice().isPresent(), () -> lesson.id() + ": " + circle.trouble());
+                case NETWORK -> {
+                    assertTrue(network.found(), () -> lesson.id() + ": " + network.trouble());
+                    if (!Set.of("sheet", "union").contains(lesson.id())) {
+                        assertEquals(lesson, Lessons.like("", drawing));
+                    }
+                }
+                case FIGURES -> assertNotNull(Lessons.like("", drawing));
+            }
+        }
+        assertEquals(4, NetworkReading.of(Lessons.of("union").steps().getLast().after()).sight());
+        assertEquals("choir", Lessons.like("ritual.mathmod.choir.title", ChalkDrawing.EMPTY).id());
+        assertEquals("points", Lessons.like("", ChalkDrawing.EMPTY).id());
+    }
+
+    @Test
+    void everyStepIsToldInBothLanguagesAndFits() throws IOException {
+        for (String language : List.of("en_us", "pt_br")) {
+            JsonObject texts = JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/mathmod/lang/" + language + ".json"))).getAsJsonObject();
+            Set<String> told = new HashSet<>();
+            for (Lesson lesson : Lessons.ALL) {
+                assertTrue(texts.has(lesson.titleKey()), lesson.titleKey());
+                told.add(lesson.titleKey());
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    String key = lesson.textKey(step);
+                    assertTrue(texts.has(key), key);
+                    told.add(key);
+                    int letters = texts.get(key).getAsString().length();
+                    assertTrue(letters <= MOST_LETTERS, () -> language + " " + key + " has " + letters + " letters");
+                }
+            }
+            texts.keySet().stream().filter(key -> key.startsWith("guide.mathmod.") && !key.startsWith("guide.mathmod.group.") && !key.startsWith("guide.mathmod.screen."))
+                    .forEach(key -> assertTrue(told.contains(key), () -> key + " belongs to no step"));
+        }
+    }
+
+    @Test
+    void theStructuresAreThoseOfTheManual() {
+        assertEquals(4, ManualStructures.read("rituals/correspondence_altar").stream().filter(put -> put.block().equals("mathmod:witness_pedestal")).count());
+        Step solid = Lessons.of("lathe").steps().getLast();
+        assertTrue(solid.puts().size() > 200, () -> "a dome of " + solid.puts().size() + " blocks");
+        for (Lesson lesson : Lessons.ALL) {
+            assertTrue(lesson.reach() <= 10 && lesson.height() <= 12, () -> lesson.id() + " is " + lesson.reach() + " wide and " + lesson.height() + " high");
+        }
+    }
+
+    @Test
+    void aStepIsDoneFirstAndThenRead() {
+        Playback playback = new Playback(List.of(10.0D, 0.0D, 20.0D), List.of(5.0D, 5.0D, 5.0D));
+        assertEquals(45.0D, playback.ticks());
+        assertEquals(new Playback.Moment(0, 10.0D), playback.at(12.0D));
+        assertEquals(new Playback.Moment(1, 0.0D), playback.at(15.0D));
+        assertEquals(new Playback.Moment(2, 1.0D), playback.at(21.0D));
+        assertEquals(new Playback.Moment(2, 20.0D), playback.at(100.0D));
+    }
+
+    @Test
+    void theItemsOpenTheirLessons() {
+        assertEquals("symbols", Lessons.about("blue_chalk").orElseThrow().id());
+        assertEquals("points", Lessons.about("ruler").orElseThrow().id());
+        assertTrue(Lessons.about("field_ledger").isEmpty());
+    }
+}

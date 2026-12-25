@@ -63,13 +63,16 @@ public final class RitualScenes {
         }
     }
 
-    /** Opens the library, with the nearest drawing in front. @return false when there is none */
+    /** Opens the library, with the nearest drawing in front, or the guide when there is none. @return false when there is none */
     public static boolean openLibrary(ServerPlayer player) {
         Optional<BlockPos> nearest = RitualLibrary.nearest(player);
         nearest.ifPresent(pos -> {
             open(player, pos);
             sendLibrary(player, true);
         });
+        if (nearest.isEmpty()) {
+            PacketDistributor.sendToPlayer(player, new LibraryPayload(List.of(), true));
+        }
         return nearest.isPresent();
     }
 

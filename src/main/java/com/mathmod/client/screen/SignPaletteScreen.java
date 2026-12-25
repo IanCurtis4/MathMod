@@ -8,6 +8,8 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.guide.Lesson;
+import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPresetStorage;
 import com.mathmod.item.Matters;
@@ -97,6 +99,12 @@ public final class SignPaletteScreen extends Screen {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    /** An empty corner needs to know what a symbol is, and a drawing that says something what it says. */
+    private Lesson lesson() {
+        return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && !entity.drawing().marks().isEmpty()
+                ? Lessons.like("", entity.drawing()) : Lessons.of("symbols");
+    }
+
     /** The symbol that stands on the spot now. */
     private Optional<Mark> drawn() {
         return Minecraft.getInstance().level != null
@@ -133,11 +141,15 @@ public final class SignPaletteScreen extends Screen {
             dots.add(addRenderableWidget(tile));
         }
         showDots();
+        MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
+                pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);
+        guide.setTooltip(Tooltip.create(guide.getMessage()));
+        addRenderableWidget(guide);
         ItemStack chalk = chalk();
         if (spot.same(Spot.CENTER) && ChalkItem.holdsTheorem(chalk)) {
             Component inscribe = Component.translatable(KEY + "inscribe",
                     Component.translatable(ChalkPresetStorage.get(chalk).displayNameKey()));
-            MathButton button = MathButton.action(left + WIDTH - 158, top + 5, 146, inscribe, pressed -> {
+            MathButton button = MathButton.action(left + WIDTH - 176, top + 5, 146, inscribe, pressed -> {
                 PacketDistributor.sendToServer(new InscribeAnchorPayload(anchor));
                 onClose();
             }, MathButton.Tone.PRIMARY);

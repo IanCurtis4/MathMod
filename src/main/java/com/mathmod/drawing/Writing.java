@@ -38,12 +38,12 @@ public record Writing(List<Piece> pieces) {
             return strokes.stream().mapToDouble(Stroke::length).sum();
         }
 
-        double ticks() {
+        public double ticks() {
             return Math.min(MOST_TICKS, LEAST_TICKS + TICKS_PER_BLOCK * length());
         }
 
         /** The strokes as far as the hand got, from 0 to 1. */
-        List<Stroke> upTo(double share) {
+        public List<Stroke> upTo(double share) {
             double left = share * length();
             List<Stroke> drawn = new ArrayList<>();
             for (Stroke stroke : strokes) {

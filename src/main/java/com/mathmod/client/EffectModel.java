@@ -74,12 +74,6 @@ public final class EffectModel implements AutoCloseable {
     private static final float WALL_HEIGHT = 2.0F;
     private static final int ARC_POINTS = 24;
     private static final WorldMesh.Paint USED = new WorldMesh.Paint(1.0F, 0.0F);
-    /** Half the size of a symbol, in blocks, and the least one on the screen. */
-    private static final float ICON = 0.35F;
-    private static final float LEAST_ICON = 6.0F;
-    /** The plate behind a thing that flies, against the size of the thing. */
-    private static final float PLATE = 1.1F;
-    private static final float PLATE_BEHIND = 0.1F;
     /** Pixels from the pointer to the middle of what it points at. */
     private static final double NEAR = 14.0D;
     private static final int DIM = LightTexture.pack(7, 7);
@@ -96,9 +90,7 @@ public final class EffectModel implements AutoCloseable {
     private final Map<Integer, List<Vec3>> paths = new HashMap<>();
     private int age;
     private Matrix4f view = new Matrix4f();
-    private float icon = ICON;
-    private float yaw;
-    private float pitch;
+    private Billboard signs = Billboard.of(0.0F, 0.0F, 1.0F);
 
     public EffectModel(ClientLevel level, RitualScene scene) {
         this.level = level;
@@ -211,8 +203,6 @@ public final class EffectModel implements AutoCloseable {
      * @param lit   the body or the site under the pointer
      */
     public void render(GuiGraphics graphics, int x, int y, int width, int height, float yaw, float pitch, float zoom, double share, @Nullable Object lit, float partialTick) {
-        this.yaw = yaw;
-        this.pitch = pitch;
         graphics.flush();
         graphics.enableScissor(x, y, x + width, y + height);
         // The model is deeper than the layers of a screen, so it gets the whole depth for itself.
@@ -221,7 +211,7 @@ public final class EffectModel implements AutoCloseable {
         pose.pushPose();
         float across = place.reach() * 2 + 1;
         float scale = Math.min(width / across, height / (across * 0.8F + 2.0F)) * zoom;
-        icon = Math.max(ICON, LEAST_ICON / scale);
+        signs = Billboard.of(yaw, pitch, scale);
         pose.translate(x + width / 2.0F, y + height / 2.0F, 0.0F);
         pose.scale(scale, -scale, scale);
         pose.mulPose(Axis.XP.rotationDegrees(pitch));
@@ -278,12 +268,6 @@ public final class EffectModel implements AutoCloseable {
         pose.translate(at.x - scene.pos().getX(), at.y - scene.pos().getY(), at.z - scene.pos().getZ());
     }
 
-    /** Turns what is drawn to whoever looks. */
-    private void face(PoseStack pose) {
-        pose.mulPose(Axis.YP.rotationDegrees(-yaw));
-        pose.mulPose(Axis.XP.rotationDegrees(-pitch));
-    }
-
     /** True once the magic came to a creature. */
     private boolean touched(Body body, Entity entity, double share) {
         return body.counts() && effect.note().isEmpty()
@@ -310,7 +294,7 @@ public final class EffectModel implements AutoCloseable {
         EntityRenderDispatcher renderer = Minecraft.getInstance().getEntityRenderDispatcher();
         Quaternionf before = renderer.cameraOrientation();
         renderer.setRenderShadow(false);
-        renderer.overrideCameraOrientation(new Quaternionf().rotationY(-yaw * Mth.DEG_TO_RAD).rotateX(-pitch * Mth.DEG_TO_RAD));
+        renderer.overrideCameraOrientation(signs.camera());
         for (Body body : effect.bodies()) {
             Entity entity = level.getEntity(body.entity());
             if (entity == null) {
@@ -322,30 +306,14 @@ public final class EffectModel implements AutoCloseable {
             renderer.render(entity, 0.0D, 0.0D, 0.0D, entity.getViewYRot(partialTick), partialTick, pose, buffers, body.counts() ? LightTexture.FULL_BRIGHT : DIM);
             if (touched(body, entity, share)) {
                 pose.translate(0.0F, entity.getBbHeight(), 0.0F);
-                face(pose);
-                pose.translate(0.0F, entity.getBbWidth() + icon, 0.0F);
-                for (int i = 0; i < body.states().size(); i++) {
-                    icon(pose, buffers, body.states().get(i), (i * 2 - body.states().size() + 1) * icon);
-                }
+                signs.face(pose);
+                signs.row(pose, buffers, body.states(), entity.getBbWidth());
             }
             pose.popPose();
         }
         buffers.endBatch();
         renderer.overrideCameraOrientation(before);
         renderer.setRenderShadow(true);
-    }
-
-    /** A symbol that stands in the pose. */
-    private void icon(PoseStack pose, MultiBufferSource buffers, Sign sign, float x) {
-        sign.texture().ifPresent(texture -> {
-            VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture)));
-            for (int corner = 0; corner < 4; corner++) {
-                boolean right = corner == 2 || corner == 3;
-                boolean low = corner == 1 || corner == 2;
-                buffer.addVertex(pose.last(), x + (right ? icon : -icon), low ? -icon : icon, 0.0F).setColor(-1).setUv(right ? 1.0F : 0.0F, low ? 1.0F : 0.0F)
-                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0.0F, 1.0F, 0.0F);
-            }
-        });
     }
 
     /** What goes flies in an arc, one thing after another. */
@@ -364,25 +332,9 @@ public final class EffectModel implements AutoCloseable {
             }
             pose.pushPose();
             translate(pose, arc(trip, way));
-            face(pose);
-            Mark what = trip.what();
-            if (MatterIcons.has(what)) {
-                plate(pose, buffers);
-                MatterIcons.flat(Minecraft.getInstance().getItemRenderer(), what, 2.0F * icon, pose, buffers, level, LightTexture.FULL_BRIGHT);
-            } else {
-                icon(pose, buffers, what.sign(), 0.0F);
-            }
+            signs.face(pose);
+            signs.thing(pose, buffers, trip.what(), level);
             pose.popPose();
-        }
-    }
-
-    /** Something pale behind a thing, because coal can not be seen on a dark floor. */
-    private void plate(PoseStack pose, MultiBufferSource buffers) {
-        VertexConsumer buffer = buffers.getBuffer(RenderType.debugQuads());
-        float half = icon * PLATE;
-        for (int corner = 0; corner < 4; corner++) {
-            buffer.addVertex(pose.last(), corner == 2 || corner == 3 ? half : -half, corner == 1 || corner == 2 ? -half : half, -PLATE_BEHIND)
-                    .setColor(MathSemanticColors.opaque(MathSemanticColors.IVORY));
         }
     }
 
@@ -406,7 +358,7 @@ public final class EffectModel implements AutoCloseable {
         }
     }
 
-    private static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha) {
+    static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha) {
         if (radius <= 0.0D || radius > MOST_REACH) {
             return;
         }

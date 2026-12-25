@@ -1,0 +1,413 @@
+package com.mathmod.guide;
+
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
+import com.mathmod.guide.Lesson.Group;
+import com.mathmod.guide.Show.Body;
+import com.mathmod.guide.Show.Place;
+import com.mathmod.guide.Step.Put;
+import com.mathmod.guide.Step.Tool;
+import com.mathmod.ritual.Piece;
+import com.mathmod.structure.Cell;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+/** All that the guide teaches. The words are in the language files, one text for each step. */
+public final class Lessons {
+    private static final String COAL = "minecraft:coal";
+    private static final Stroke ACROSS = ChalkDrawing.DIRECTIONS.get(0);
+    private static final Stroke DOWN = ChalkDrawing.DIRECTIONS.get(1);
+    /** The middle of a chest that stands for the store of a network, beside the drawing. */
+    private static final Place STORE = new Place(-4.0D, 0.5D, -3.0D);
+
+    /** The rituals by the start of their translation key, and the lesson of each. */
+    private static final Map<String, String> RITUALS = Map.of("ritual.mathmod.correspondence.title", "correspondence", "ritual.mathmod.network.title", "center",
+            "ritual.mathmod.triangulation.title", "triangulation", "ritual.mathmod.choir.title", "choir", "ritual.mathmod.gnomon.title", "gnomon",
+            "ritual.mathmod.lathe.title", "lathe");
+
+    /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
+    private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
+            "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center");
+
+    public static final List<Lesson> ALL = List.of(
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
+            jump(), sweep(), state(), line(), measure(),
+            correspondence(), choir(), triangulation(), gnomon(), lathe(),
+            center(), carry(), sheet(), keep(), make(), judgement(), union());
+
+    private Lessons() {
+    }
+
+    public static Lesson of(String id) {
+        return ALL.stream().filter(lesson -> lesson.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** @param item the name of an item of the mod */
+    public static Optional<Lesson> about(String item) {
+        return Optional.ofNullable(ITEMS.get(item.endsWith("_chalk") ? "chalk" : item)).map(Lessons::of);
+    }
+
+    /**
+     * The lesson that is the most like a drawing.
+     *
+     * @param title the translation key of what the screen calls it
+     */
+    public static Lesson like(String title, ChalkDrawing drawing) {
+        if (RITUALS.containsKey(title)) {
+            return of(RITUALS.get(title));
+        }
+        NetworkReading network = NetworkReading.of(drawing);
+        if (network.found()) {
+            return of(network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
+                case CARRY, MOVE -> "carry";
+                case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
+                case COUNT -> "judgement";
+                case MAKE -> "make";
+            });
+        }
+        CircleReading circle = CircleReading.of(drawing);
+        if (circle.found()) {
+            return of(switch (circle.phrases().getFirst().kind()) {
+                case CARRY -> "line";
+                case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
+                case KEEP -> "state";
+                case MEASURE -> "measure";
+            });
+        }
+        return of(drawing.marks().isEmpty() ? "points" : "symbols");
+    }
+
+    // ---- spots
+
+    private static Spot north(double blocks) {
+        return new Spot(0.0D, -blocks);
+    }
+
+    private static Spot east(double blocks) {
+        return new Spot(blocks, 0.0D);
+    }
+
+    /** A corner of a figure around the Anchor, clockwise from the north. */
+    private static Spot corner(int corners, double radius, int index) {
+        return Spot.CENTER.at(radius, Math.PI * 2.0D * index / corners);
+    }
+
+    /** All the way around, and back to the first one. */
+    private static Spot[] around(int corners, double radius, int step) {
+        return IntStream.rangeClosed(0, corners).mapToObj(index -> corner(corners, radius, index * step % corners)).toArray(Spot[]::new);
+    }
+
+    // ---- figures
+
+    private static Lesson points() {
+        Spot near = new Spot(2.0D - Math.sqrt(0.5D), -2.0D - Math.sqrt(0.5D));
+        Spot far = new Spot(2.0D + Math.sqrt(0.5D), -2.0D + Math.sqrt(0.5D));
+        List<Spot> units = new ArrayList<>(List.of(Spot.CENTER));
+        for (int unit = 1; unit <= 5; unit++) {
+            units.addAll(List.of(north(unit), east(unit), north(-unit), east(-unit)));
+        }
+        return new LessonBuilder("points", Group.FIGURES)
+                .step(Tool.HAND).points(units)
+                .step(Tool.RULER).lines(north(4.0D), east(4.0D))
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.HAND).points(near, far)
+                .step(Tool.RULER).lines(far, north(-4.0D))
+                .step(Tool.RULER).guideLine(near, Spot.CENTER)
+                .build();
+    }
+
+    private static Lesson triangle() {
+        return new LessonBuilder("triangle", Group.FIGURES)
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, north(4.0D))
+                .step(Tool.COMPASS).guideCircle(north(-4.0D), Spot.CENTER)
+                .step(Tool.HAND).points(corner(3, 4.0D, 0), corner(3, 4.0D, 1), corner(3, 4.0D, 2))
+                .step(Tool.RULER).lines(around(3, 4.0D, 1))
+                .step(Tool.SET_SQUARE).clearGuides()
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(2.0D), false)
+                .build();
+    }
+
+    private static Lesson square() {
+        return new LessonBuilder("square", Group.FIGURES)
+                .step(Tool.RULER).lines(around(4, 4.0D, 1))
+                .step(Tool.SET_SQUARE).square(ACROSS, east(2.0D))
+                .step(Tool.SET_SQUARE).square(ACROSS, east(-2.0D)).square(DOWN, north(2.0D)).square(DOWN, north(-2.0D))
+                .step(Tool.RULER).lines(new Spot(2.0D, -2.0D), new Spot(2.0D, 2.0D), new Spot(-2.0D, 2.0D), new Spot(-2.0D, -2.0D), new Spot(2.0D, -2.0D))
+                .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    private static Lesson hexagon() {
+        return new LessonBuilder("hexagon", Group.FIGURES)
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, north(4.0D))
+                .step(Tool.COMPASS).guideCircle(north(4.0D), Spot.CENTER).guideCircle(north(-4.0D), Spot.CENTER)
+                .step(Tool.RULER).lines(around(6, 4.0D, 1))
+                .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    /** By the way of Ptolemy. */
+    private static Lesson pentagon() {
+        Spot crossing = east(2.0D - Math.sqrt(20.0D));
+        return new LessonBuilder("pentagon", Group.FIGURES)
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, north(4.0D))
+                .step(Tool.COMPASS).guideCircle(east(2.0D), north(4.0D))
+                .step(Tool.COMPASS).guideCircle(north(4.0D), crossing)
+                .step(Tool.COMPASS).guideCircle(corner(5, 4.0D, 1), north(4.0D)).guideCircle(corner(5, 4.0D, 4), north(4.0D))
+                .step(Tool.RULER).lines(around(5, 4.0D, 1))
+                .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    private static Lesson star() {
+        return new LessonBuilder("star", Group.FIGURES)
+                .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(4.0D), true)
+                .step(Tool.RULER).lines(around(5, 4.0D, 2))
+                .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    private static Lesson symbols() {
+        return new LessonBuilder("symbols", Group.FIGURES)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.SELF, 0)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 1), Sign.UP, 0)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.HAND).points(corner(3, 3.0D, 0), corner(3, 3.0D, 1), corner(3, 3.0D, 2))
+                .build();
+    }
+
+    // ---- circles that act once
+
+    private static Lesson jump() {
+        Spot place = new Spot(1.5D, 0.0D);
+        return new LessonBuilder("jump", Group.CIRCLES)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.SELF, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 2)
+                .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D)
+                .build();
+    }
+
+    private static Lesson sweep() {
+        double push = Math.PI / 3.0D;
+        LessonBuilder lesson = new LessonBuilder("sweep", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(6.0D))
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(6.0D), false)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(4.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 4.0D, 0), Sign.CREATURES, 0).mark(corner(3, 4.0D, 1), Sign.STEP, 0).mark(corner(3, 4.0D, 2), Sign.IMPULSE, 7)
+                .step(Tool.HAND).area(6.0D);
+        for (Spot pig : List.of(new Spot(-2.0D, -2.5D), new Spot(1.0D, 3.0D), new Spot(2.5D, -1.0D))) {
+            lesson.flies(Body.PIG, pig, pig.at(5.0D, push), 0.8D);
+        }
+        return lesson.build();
+    }
+
+    private static Lesson state() {
+        return new LessonBuilder("state", Group.CIRCLES)
+                .step(Tool.RULER).lines(around(4, 3.0D, 1))
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.SELF, 0).mark(corner(4, 3.0D, 1), Sign.SWIFTNESS, 0)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4).mark(corner(4, 3.0D, 3), Sign.TIME, 4)
+                .step(Tool.HAND).stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS)
+                .build();
+    }
+
+    private static Lesson line() {
+        return new LessonBuilder("line", Group.CIRCLES)
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(2.0D), Sign.SELF, 0).mark(north(-2.0D), Sign.GAZE, 8)
+                .step(Tool.HAND).jumps(new Spot(-1.5D, 0.0D), new Spot(4.5D, -4.0D))
+                .build();
+    }
+
+    private static Lesson measure() {
+        return new LessonBuilder("measure", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(5, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 3.0D, 0), Sign.CREATURES, 0).mark(corner(5, 3.0D, 1), Sign.COUNT, 0)
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:redstone_lamp")
+                .step(Tool.HAND).area(5.0D).turn(1, 0, 0, "minecraft:redstone_lamp[lit=true]")
+                .stands(Body.PIG, new Spot(-3.0D, 2.0D)).stands(Body.PIG, new Spot(3.0D, 2.5D)).stands(Body.PIG, new Spot(-2.5D, -3.0D))
+                .build();
+    }
+
+    // ---- rituals
+
+    private static Lesson correspondence() {
+        return new LessonBuilder("correspondence", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.SELF, 0).mark(corner(4, 3.0D, 1), Sign.SWIFTNESS, 0)
+                .mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4).mark(corner(4, 3.0D, 3), Sign.TIME, 8)
+                .step(Tool.BLOCKS).structure("rituals/correspondence_altar")
+                .step(Tool.BLOCKS).witnesses("minecraft:quartz")
+                .step(Tool.HAND).lit().stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS).dial(corner(4, 3.0D, 0), 100, "1").dial(corner(4, 3.0D, 3), 100, "20 min")
+                .build();
+    }
+
+    private static Lesson choir() {
+        Spot wave = corner(3, 3.0D, 0);
+        LessonBuilder lesson = new LessonBuilder("choir", Group.RITUALS)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.COMPASS).circle(wave, north(2.0D)).circle(wave, north(1.0D))
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 1), Sign.SELF, 0).mark(corner(3, 3.0D, 2), Sign.UP, 0).mark(wave, Sign.WAVE, 0)
+                .step(Tool.CHALK).mark(north(4.0D), Sign.TURN_0, 0).mark(north(5.0D), Sign.TURN_4, 0)
+                .step(Tool.BLOCKS).structure("rituals/harmonic_choir")
+                .step(Tool.HAND);
+        int[] notes = {0, 12, 19, 24};
+        int[][] places = {{-4, -4}, {4, -4}, {4, 4}, {-4, 4}};
+        for (int i = 0; i < notes.length; i++) {
+            lesson.turn(places[i][0], 2, places[i][1], "minecraft:note_block[note=" + notes[i] + "]").label(new Place(places[i][0], 3.6D, places[i][1]), Integer.toString(notes[i]));
+        }
+        Spot place = new Spot(1.5D, 0.0D);
+        return lesson.step(Tool.HAND).lit().flies(Body.PLAYER, place, place, 7.0D).dial(wave, 100, "4x").build();
+    }
+
+    private static Lesson triangulation() {
+        return new LessonBuilder("triangulation", Group.RITUALS)
+                .step(Tool.RULER).lines(north(3.0D), north(-3.0D))
+                .step(Tool.CHALK).mark(north(3.0D), Sign.SELF, 0).mark(north(-3.0D), Sign.GAZE, 4)
+                .step(Tool.BLOCKS).structure("rituals/triangulation")
+                .step(Tool.BLOCKS).witnesses("minecraft:quartz")
+                .step(Tool.HAND).lit().beam(Spot.CENTER.at(6.0D, Math.toRadians(20.0D))).beam(Spot.CENTER.at(6.0D, Math.toRadians(80.0D)))
+                .step(Tool.HAND).beam(Spot.CENTER.at(6.0D, Math.toRadians(20.0D))).beam(Spot.CENTER.at(6.0D, Math.toRadians(80.0D)))
+                .jumps(new Spot(-1.5D, 0.0D), Spot.CENTER.at(6.0D, Math.toRadians(80.0D)))
+                .build();
+    }
+
+    private static Lesson gnomon() {
+        Spot gaze = north(-2.0D);
+        return new LessonBuilder("gnomon", Group.RITUALS)
+                .step(Tool.RULER).lines(north(2.0D), gaze)
+                .step(Tool.COMPASS).circle(gaze, north(-3.0D)).circle(gaze, Spot.CENTER)
+                .step(Tool.CHALK).mark(north(2.0D), Sign.SELF, 0).mark(gaze, Sign.GAZE, 0)
+                .step(Tool.CHALK).mark(north(-3.0D), Sign.TURN_1, 0).mark(north(-4.0D), Sign.TURN_2, 0)
+                .step(Tool.BLOCKS).structure("rituals/eratosthenes_gnomon")
+                .step(Tool.HAND).lit().dial(gaze, 100, "2/2")
+                .step(Tool.HAND).jumps(new Spot(2.0D, -1.5D), new Spot(7.0D, 0.0D)).beam(new Spot(7.0D, 0.0D))
+                .build();
+    }
+
+    private static Lesson lathe() {
+        LessonBuilder lesson = new LessonBuilder("lathe", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(2.0D))
+                .step(Tool.BLOCKS);
+        List<Put> bench = ManualStructures.read("rituals/cavalieri_lathe");
+        // The mould is what stands over the north side of the Anchor.
+        List<Put> mould = bench.stream().filter(put -> put.cell().x() == 0 && put.cell().z() <= 0 && put.cell().y() > 0).toList();
+        lesson.puts(bench.stream().filter(put -> !mould.contains(put)).toList()).step(Tool.BLOCKS).puts(mould).step(Tool.HAND).lit();
+        Map<Cell, String> outline = mould.stream().collect(Collectors.toMap(put -> new Cell(-put.cell().z(), put.cell().y() - 1, 0), Put::block));
+        Piece solid = new Piece(CircleReading.of(lesson.drawing()).slice().orElseThrow(), outline.keySet());
+        Map<Cell, Put> taken = bench.stream().collect(Collectors.toMap(Put::cell, Function.identity()));
+        List<Put> built = new ArrayList<>();
+        for (int y = 0; y < solid.height(); y++) {
+            int height = y;
+            solid.parts(y).stream().filter(part -> !taken.containsKey(new Cell(part.x(), height, part.z())))
+                    .forEach(part -> built.add(new Put(new Cell(part.x(), height, part.z()), outline.get(part.mould()), "", null, true)));
+        }
+        return lesson.puts(built).build();
+    }
+
+    // ---- the network
+
+    private static LessonBuilder store(LessonBuilder lesson) {
+        return lesson.step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.ANYTHING, 0).mark(corner(4, 3.0D, 1), Sign.NETWORK, 0);
+    }
+
+    private static Lesson center() {
+        return store(new LessonBuilder("center", Group.NETWORK))
+                .step(Tool.BLOCKS).structure("rituals/network_center")
+                .step(Tool.BLOCKS).witnesses("minecraft:quartz")
+                .step(Tool.HAND).lit().dial(corner(4, 3.0D, 0), 10, "3/27").dial(corner(4, 3.0D, 1), 100, "512")
+                .build();
+    }
+
+    /** A furnace that touches the Anchor on the east, and a chest of the store. */
+    private static LessonBuilder furnace(LessonBuilder lesson) {
+        return lesson.step(Tool.BLOCKS).put(1, 0, 0, "minecraft:furnace[facing=south]").put(-4, 0, -3, "minecraft:chest[facing=south]");
+    }
+
+    private static Lesson carry() {
+        return furnace(new LessonBuilder("carry", Group.NETWORK))
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(2.0D), Sign.MATTER, 0, COAL)
+                .step(Tool.CHALK).mark(north(-2.0D), Sign.HERE, 0)
+                .step(Tool.HAND).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D)).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D)).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D))
+                .dial(north(2.0D), 100, "64").dial(north(-2.0D), 100, "")
+                .build();
+    }
+
+    private static Lesson sheet() {
+        ChalkDrawing ore = ChalkDrawing.EMPTY.line(north(2.0D), north(-2.0D), false).drawing()
+                .mark(new Mark(north(2.0D), Sign.MATTER, 0, "minecraft:raw_iron")).drawing().mark(new Mark(north(-2.0D), Sign.HERE, 0)).drawing();
+        Place furnace = new Place(4.0D, 0.5D, 0.0D);
+        return new LessonBuilder("sheet", Group.NETWORK)
+                .step(Tool.BLOCKS).put(4, 0, 0, "minecraft:furnace[facing=south]").put(-4, 0, -3, "minecraft:chest[facing=south]")
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(2.0D), Sign.MATTER, 0, "minecraft:raw_iron").mark(north(-2.0D), Sign.HERE, 0)
+                .step(Tool.SHEET).points(Spot.CENTER)
+                .step(Tool.SHEET).sheet(4, 1, 0, "up", ore)
+                .step(Tool.HAND).trip("minecraft:raw_iron", STORE, new Place(4.0D, 1.0D, 0.0D)).trip("minecraft:raw_iron", STORE, new Place(4.0D, 1.0D, 0.0D))
+                .turn(4, 0, 0, "minecraft:furnace[facing=south,lit=true]").tripBack("minecraft:iron_ingot", furnace, STORE)
+                .build();
+    }
+
+    private static Lesson keep() {
+        return furnace(new LessonBuilder("keep", Group.NETWORK))
+                .step(Tool.RULER).lines(around(4, 3.0D, 1))
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.MATTER, 0, COAL).mark(corner(4, 3.0D, 1), Sign.HERE, 0)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 1)
+                .step(Tool.HAND).trip(COAL, STORE, new Place(1.0D, 0.5D, 0.0D)).dial(corner(4, 3.0D, 0), 100, "56").dial(corner(4, 3.0D, 2), 100, "8")
+                .build();
+    }
+
+    private static Lesson make() {
+        Place table = new Place(1.0D, 0.5D, 0.0D);
+        LessonBuilder lesson = new LessonBuilder("make", Group.NETWORK)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:crafting_table").put(-4, 0, -3, "minecraft:chest[facing=south]")
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(6, 3.0D, 0), Sign.MATTER, 0, "minecraft:piston")
+                .step(Tool.CHALK).mark(corner(6, 3.0D, 5), Sign.AMOUNT, 1)
+                .step(Tool.HAND).dial(corner(6, 3.0D, 0), 100, "8").dial(corner(6, 3.0D, 5), 100, "8").tripBack("minecraft:piston", table, STORE);
+        for (String item : List.of("oak_planks", "cobblestone", "iron_ingot", "redstone")) {
+            lesson.trip("minecraft:" + item, STORE, table);
+        }
+        return lesson.build();
+    }
+
+    private static Lesson judgement() {
+        Spot wheat = north(4.0D);
+        return new LessonBuilder("judgement", Group.NETWORK)
+                .step(Tool.COMPASS).circle(wheat, north(2.0D))
+                .step(Tool.CHALK).mark(wheat, Sign.MATTER, 8, "minecraft:wheat")
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:redstone_lamp")
+                .step(Tool.HAND).turn(1, 0, 0, "minecraft:redstone_lamp[lit=true]").dial(wheat, 25, "2").dial(Spot.CENTER, 75, "6")
+                .build();
+    }
+
+    private static Lesson union() {
+        Spot from = new Spot(6.0D, -2.0D);
+        Spot to = new Spot(6.0D, 2.0D);
+        return store(new LessonBuilder("union", Group.NETWORK))
+                .step(Tool.SET_SQUARE).square(ACROSS, east(6.0D)).square(DOWN, north(2.0D)).square(DOWN, north(-2.0D))
+                .step(Tool.RULER).lines(from, to).clearGuides()
+                .step(Tool.CHALK).mark(from, Sign.ANYTHING, 0).mark(to, Sign.GAZE, 4)
+                .step(Tool.BLOCKS).structure("rituals/network_center").witnesses("minecraft:quartz")
+                .step(Tool.HAND).lit().beam(Spot.CENTER.at(8.0D, Math.toRadians(-20.0D))).beam(Spot.CENTER.at(8.0D, Math.toRadians(-80.0D)))
+                .build();
+    }
+}

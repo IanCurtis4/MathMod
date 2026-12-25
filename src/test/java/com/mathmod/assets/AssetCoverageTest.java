@@ -27,6 +27,8 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.guide.Lesson;
+import com.mathmod.guide.Step;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.scene.Effect;
@@ -204,6 +206,23 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle." + done + payment);
             }
         }
+    }
+
+    @Test
+    void everythingTheGuideSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String part : Set.of("model", "steps", "topics", "play", "pause", "back", "next", "step", "step_chalk", "open", "item")) {
+            assertBilingualKey(english, portuguese, "guide.mathmod.screen." + part);
+        }
+        for (Step.Tool tool : Step.Tool.values()) {
+            assertBilingualKey(english, portuguese, "guide.mathmod.screen.tool." + tool.name().toLowerCase(Locale.ROOT));
+        }
+        for (Lesson.Group group : Lesson.Group.values()) {
+            assertBilingualKey(english, portuguese, "guide.mathmod.group." + group.name().toLowerCase(Locale.ROOT));
+        }
+        assertBilingualKey(english, portuguese, "key.mathmod.guide");
+        assertBilingualKey(english, portuguese, "key.categories.mathmod");
     }
 
     @Test

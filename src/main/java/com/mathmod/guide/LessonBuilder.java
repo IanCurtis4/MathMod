@@ -1,0 +1,245 @@
+package com.mathmod.guide;
+
+import com.mathmod.drawing.ChalkColor;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
+import com.mathmod.drawing.Writing;
+import com.mathmod.guide.Show.Actor;
+import com.mathmod.guide.Show.Dial;
+import com.mathmod.guide.Show.Label;
+import com.mathmod.guide.Show.Place;
+import com.mathmod.guide.Show.Trip;
+import com.mathmod.guide.Step.Act;
+import com.mathmod.guide.Step.Put;
+import com.mathmod.guide.Step.Tool;
+import com.mathmod.structure.Cell;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+/** Writes a lesson with the same instruments as a player, so that a drawing that nobody could make is no lesson. */
+final class LessonBuilder {
+    /** From the floor to the middle of a number, in blocks. */
+    private static final double OVER_FLOOR = 0.6D;
+    private static final double OVER_ANCHOR = 1.6D;
+    private final String id;
+    private final Lesson.Group group;
+    private final List<Step> steps = new ArrayList<>();
+    private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+    private Tool tool;
+    private ChalkDrawing before;
+    private final List<Act> acts = new ArrayList<>();
+    private final List<Spot> points = new ArrayList<>();
+    private final List<Put> puts = new ArrayList<>();
+    private double until;
+    private final List<Actor> actors = new ArrayList<>();
+    private final List<Trip> trips = new ArrayList<>();
+    private final List<Dial> dials = new ArrayList<>();
+    private final List<Label> labels = new ArrayList<>();
+    private final List<Spot> beams = new ArrayList<>();
+
+    LessonBuilder(String id, Lesson.Group group) {
+        this.id = id;
+        this.group = group;
+    }
+
+    LessonBuilder step(Tool next) {
+        finish();
+        tool = next;
+        before = drawing;
+        return this;
+    }
+
+    Lesson build() {
+        finish();
+        return new Lesson(id, group, steps);
+    }
+
+    private void finish() {
+        if (tool == null) {
+            return;
+        }
+        steps.add(new Step(tool, before, drawing, acts, points, puts, new Show(until, actors, trips, dials, labels, beams)));
+        acts.clear();
+        points.clear();
+        puts.clear();
+        until = 0.0D;
+        actors.clear();
+        trips.clear();
+        dials.clear();
+        labels.clear();
+        beams.clear();
+        tool = null;
+    }
+
+    // ---- instruments
+
+    private LessonBuilder draw(ChalkDrawing.Drawn drawn, Shape shape, Spot... clicks) {
+        if (drawn.problem() != null) {
+            throw new IllegalStateException(id + ": " + drawn.problem());
+        }
+        acts.add(new Act(List.of(clicks), new Writing.Piece(tool == Tool.COMPASS ? Writing.Tool.COMPASS : Writing.Tool.RULER, shape,
+                drawing.added(drawn.drawing()), null)));
+        drawing = drawn.drawing();
+        return this;
+    }
+
+    /** One line after another, each from where the last one ends. */
+    LessonBuilder lines(Spot... spots) {
+        for (int i = 0; i + 1 < spots.length; i++) {
+            draw(drawing.line(spots[i], spots[i + 1], false), null, spots[i], spots[i + 1]);
+        }
+        return this;
+    }
+
+    LessonBuilder guideLine(Spot from, Spot to) {
+        return draw(drawing.line(from, to, true), null, from, to);
+    }
+
+    LessonBuilder circle(Spot center, Spot through) {
+        return draw(drawing.circle(center, through, false), null, center, through);
+    }
+
+    LessonBuilder guideCircle(Spot center, Spot through) {
+        return draw(drawing.circle(center, through, true), null, center, through);
+    }
+
+    /** With a figure that the compass has learned. */
+    LessonBuilder figure(Shape shape, Spot center, Spot corner, boolean guide) {
+        return draw(drawing.figure(shape, center, corner, guide, ChalkColor.WHITE), shape, center, corner);
+    }
+
+    /** The set square on a direction of the Anchor, and then on a spot. */
+    LessonBuilder square(Stroke line, Spot through) {
+        return draw(drawing.perpendicular((Stroke.Line) line, through), null, Spot.CENTER, through);
+    }
+
+    LessonBuilder clearGuides() {
+        drawing = drawing.withoutGuides();
+        return this;
+    }
+
+    // ---- symbols
+
+    LessonBuilder mark(Spot spot, Sign sign, int dots) {
+        return mark(spot, sign, dots, "");
+    }
+
+    LessonBuilder mark(Spot spot, Sign sign, int dots, String matter) {
+        Mark mark = new Mark(spot, sign, dots, matter);
+        ChalkDrawing.Drawn drawn = drawing.mark(mark);
+        if (drawn.problem() != null) {
+            throw new IllegalStateException(id + ": " + drawn.problem());
+        }
+        acts.add(new Act(List.of(spot), new Writing.Piece(Writing.Tool.CHALK, null, List.of(), mark)));
+        drawing = drawn.drawing();
+        return this;
+    }
+
+    // ---- places
+
+    LessonBuilder points(Spot... spots) {
+        points.addAll(List.of(spots));
+        return this;
+    }
+
+    LessonBuilder points(List<Spot> spots) {
+        points.addAll(spots);
+        return this;
+    }
+
+    LessonBuilder structure(String entry) {
+        puts.addAll(ManualStructures.read(entry));
+        return this;
+    }
+
+    LessonBuilder put(int x, int y, int z, String block) {
+        puts.add(new Put(new Cell(x, y, z), block, "", null, true));
+        return this;
+    }
+
+    LessonBuilder puts(List<Put> more) {
+        puts.addAll(more);
+        return this;
+    }
+
+    /** A block that is another one from now on. */
+    LessonBuilder turn(int x, int y, int z, String block) {
+        puts.add(new Put(new Cell(x, y, z), block, "", null, false));
+        return this;
+    }
+
+    LessonBuilder sheet(int x, int y, int z, String facing, ChalkDrawing said) {
+        puts.add(new Put(new Cell(x, y, z), "mathmod:ritual_sheet[facing=" + facing + "]", "", said, true));
+        return this;
+    }
+
+    /** The same thing on every pedestal that stands by now. */
+    LessonBuilder witnesses(String item) {
+        puts.addAll(Stream.concat(steps.stream().flatMap(step -> step.puts().stream()), puts.stream())
+                .filter(put -> put.block().equals("mathmod:witness_pedestal") && put.item().isEmpty())
+                .map(put -> new Put(put.cell(), put.block(), item, null, false)).toList());
+        return this;
+    }
+
+    LessonBuilder lit() {
+        return turn(0, 0, 0, "mathmod:rune_anchor[lit=true]");
+    }
+
+    // ---- what it does
+
+    LessonBuilder area(double radius) {
+        until = radius;
+        return this;
+    }
+
+    LessonBuilder flies(Show.Body body, Spot from, Spot to, double rise) {
+        actors.add(new Actor(body, from, to, rise, false, List.of()));
+        return this;
+    }
+
+    LessonBuilder jumps(Spot from, Spot to) {
+        actors.add(new Actor(Show.Body.PLAYER, from, to, 0.0D, true, List.of()));
+        return this;
+    }
+
+    LessonBuilder stands(Show.Body body, Spot at, Sign... gets) {
+        actors.add(new Actor(body, at, at, 0.0D, false, List.of(gets)));
+        return this;
+    }
+
+    LessonBuilder trip(String item, Place from, Place to) {
+        trips.add(new Trip(item, from, to, false));
+        return this;
+    }
+
+    LessonBuilder tripBack(String item, Place from, Place to) {
+        trips.add(new Trip(item, from, to, true));
+        return this;
+    }
+
+    LessonBuilder dial(Spot spot, int part, String value) {
+        dials.add(new Dial(spot, part));
+        return value.isEmpty() ? this : label(new Place(spot.x(), spot.same(Spot.CENTER) ? OVER_ANCHOR : OVER_FLOOR, spot.z()), value);
+    }
+
+    /** @param place the middle of the words, from the floor under the Anchor */
+    LessonBuilder label(Place place, String text) {
+        labels.add(new Label(place, text));
+        return this;
+    }
+
+    LessonBuilder beam(Spot to) {
+        beams.add(to);
+        return this;
+    }
+
+    ChalkDrawing drawing() {
+        return drawing;
+    }
+}
