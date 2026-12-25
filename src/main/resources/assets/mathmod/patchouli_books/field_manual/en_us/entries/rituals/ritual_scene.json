@@ -32,6 +32,16 @@
       "type": "patchouli:text",
       "title": "The numbers",
       "text": "Near the drawing, each symbol shows a number.$(li)Who: how many the altar reaches.$(li)Time: how much is paid for.$(li)What: how many the network has.$(li)How many: how many went last time.$(li)Signal: the value, from 0 to 8.$(br2)On the screen, point at a piece to read what its number counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Seeing the effect",
+      "text": "$(thing)Effect$() darkens the model and shows what the magic would do now, to whoever is there. To look costs and changes nothing.$(li)Teal wall: how far it goes.$(li)Teal frame: it counts.$(li)Grey frame: it does not. Point at it to read why.$(li)Golden line: the way of whoever is pushed, up to where they stop."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The effect in a network",
+      "text": "For a phrase of a network, the block that the magic uses is teal, and the store is blue. Things fly along the golden arc.$(br2)If nothing would happen, the text below says why.$(br2)The arrows go from one moment to the next. The rituals that measure, travel and turn do not show their effect yet."
     }
   ]
 }

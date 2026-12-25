@@ -224,7 +224,7 @@ public final class CorrespondenceRitual {
     }
 
     /** "I" is every player in the area. Of the others, only the nearest ones, as many as one proof can hold. */
-    private static List<LivingEntity> served(ServerLevel level, BlockPos anchor, KeptCircle circle, Phrase phrase) {
+    static List<LivingEntity> served(ServerLevel level, BlockPos anchor, KeptCircle circle, Phrase phrase) {
         double rangeScale = DimensionConstantsServices.forLevel(level).rangeScale();
         double until = circle.until(rangeScale);
         double from = circle.from(rangeScale);
@@ -239,7 +239,7 @@ public final class CorrespondenceRitual {
         return found.subList(0, Math.min(found.size(), ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE));
     }
 
-    private static boolean is(Sign who, LivingEntity creature) {
+    static boolean is(Sign who, LivingEntity creature) {
         return switch (who) {
             case SELF -> creature instanceof ServerPlayer;
             case FOES -> creature instanceof Monster;

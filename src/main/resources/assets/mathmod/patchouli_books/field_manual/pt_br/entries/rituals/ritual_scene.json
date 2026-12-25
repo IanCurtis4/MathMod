@@ -32,6 +32,16 @@
       "type": "patchouli:text",
       "title": "Os números",
       "text": "Perto do desenho, cada símbolo mostra um número.$(li)Quem: quantos o altar alcança.$(li)Tempo: quanto já está pago.$(li)O quê: quantos a rede tem.$(li)Quanto: quantos foram da última vez.$(li)Sinal: o valor, de 0 a 8.$(br2)Na tela, passe o mouse em uma peça para ler o que o número conta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ver o efeito",
+      "text": "$(thing)Efeito$() escurece a maquete e mostra o que a magia faria agora, com quem está lá. Olhar não gasta nem muda nada.$(li)Parede verde-água: até onde vai.$(li)Moldura verde-água: conta.$(li)Moldura cinza: não conta. Passe o mouse para ler o motivo.$(li)Linha dourada: o caminho de quem é empurrado, até onde para."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O efeito na rede",
+      "text": "Nas frases da rede, o bloco que a magia usa fica em verde-água, e o depósito em azul. As coisas voam pelo arco dourado.$(br2)Se nada aconteceria, o texto embaixo diz por quê.$(br2)As setas vão de um momento a outro. Os rituais de medir, viajar e tornear ainda não mostram o efeito."
     }
   ]
 }

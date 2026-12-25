@@ -73,6 +73,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -207,6 +208,38 @@ public final class ProgramExecutor {
             return payment;
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
+        }
+    }
+
+    /**
+     * What a circle would do if somebody touched its Anchor now. Nothing is paid and nothing happens.
+     *
+     * @param pushes  in blocks a tick, for each creature that would get one
+     * @param reached every creature that would get something
+     * @param refusal why nothing would happen
+     */
+    public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Optional<ProgramExecutionResult> refusal) {
+        private static Foresight none(ProgramExecutionResult refusal) {
+            return new Foresight(Map.of(), Set.of(), Optional.of(refusal));
+        }
+    }
+
+    /**
+     * @param circle one of pushes and states
+     * @param gain   how many times stronger a choir makes its waves, or 1
+     */
+    public static Foresight foresee(CircleReading circle, ServerLevel level, BlockPos anchorPos, ServerPlayer caster, double gain) {
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level);
+        if (refusal.isPresent()) {
+            return Foresight.none(refusal.get());
+        }
+        try {
+            Runtime runtime = new Runtime(CircleProgram.of(circle), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
+                    DimensionConstantsServices.forLevel(level), true);
+            runtime.gain = gain;
+            return runtime.foresee();
+        } catch (ProgramExecutionException exception) {
+            return Foresight.none(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
         }
     }
 
@@ -1506,6 +1539,20 @@ public final class ProgramExecutor {
             }
         }
 
+        private Foresight foresee() {
+            checkOutput();
+            ProgramNode output = nodesById.get(graph.outputNodeId());
+            Map<Entity, Vec3> pushes = new java.util.LinkedHashMap<>();
+            Set<Entity> reached = new java.util.LinkedHashSet<>();
+            switch (definitionsByNode.get(output.id()).executorKey()) {
+                case "push_self" -> pushes.put(playerInput(output, "player"), pushed(output, vectorInput(output, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
+                case "execute_effect_plan" -> effectPlanInput(output, "plan").foresee(level, pushes, reached);
+                default -> { }
+            }
+            reached.addAll(pushes.keySet());
+            return new Foresight(pushes, reached, Optional.empty());
+        }
+
         /** Works out everything the last step needs. Only the last step of a proof changes the world. */
         private void checkOutput() {
             ProgramNode output = nodesById.get(graph.outputNodeId());
@@ -1885,10 +1932,18 @@ public final class ProgramExecutor {
             }
 
             void execute(ServerLevel level);
+
+            /** Says who gets something, and who gets which push. */
+            void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached);
         }
 
         /** @param soft true when the players among them land without harm */
         private record EntityPushEffectPlan(List<Entity> targets, Vec3 vector, boolean soft) implements EffectPlan {
+            @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                targets.stream().filter(Entity::isAlive).forEach(target -> pushes.merge(target, vector, Vec3::add));
+            }
+
             @Override
             public void execute(ServerLevel level) {
                 int affected = 0;
@@ -1939,6 +1994,11 @@ public final class ProgramExecutor {
 
         private record EntityHealEffectPlan(List<Entity> targets, float amount) implements EffectPlan {
             @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                reached.addAll(targets);
+            }
+
+            @Override
             public void check(ServerLevel level) {
                 requireAffected((int) targets.stream().filter(entity -> entity instanceof LivingEntity livingEntity
                         && livingEntity.isAlive() && livingEntity.getHealth() < livingEntity.getMaxHealth()).count());
@@ -1981,6 +2041,11 @@ public final class ProgramExecutor {
                 boolean affectPlayers,
                 ParticleOptions particles
         ) implements EffectPlan {
+            @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                targets.stream().filter(target -> affectPlayers || !(target instanceof ServerPlayer)).forEach(reached::add);
+            }
+
             @Override
             public void execute(ServerLevel level) {
                 int affected = 0;
@@ -2030,6 +2095,11 @@ public final class ProgramExecutor {
             private static final List<Holder<MobEffect>> CLEANSED = List.of(MobEffects.POISON, MobEffects.WITHER, MobEffects.WEAKNESS);
 
             @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                reached.add(target.resolve(level));
+            }
+
+            @Override
             public void check(ServerLevel level) {
                 if (CLEANSED.stream().noneMatch(target.resolve(level)::hasEffect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_no_effect");
@@ -2058,6 +2128,11 @@ public final class ProgramExecutor {
                 boolean renews
         ) implements EffectPlan {
             @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                reached.add(target.resolve(level));
+            }
+
+            @Override
             public void check(ServerLevel level) {
                 if (!renews && target.resolve(level).hasEffect(effect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_effect_active");
@@ -2076,6 +2151,11 @@ public final class ProgramExecutor {
         }
 
         private record SoulBindingEffectPlan(List<Entity> targets, Vec3 anchor, int duration) implements EffectPlan {
+            @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                targets.stream().filter(target -> !(target instanceof ServerPlayer)).forEach(reached::add);
+            }
+
             @Override
             public void execute(ServerLevel level) {
                 int affected = 0;
@@ -2112,6 +2192,11 @@ public final class ProgramExecutor {
         }
 
         private record CompositeEffectPlan(List<EffectPlan> plans) implements EffectPlan {
+            @Override
+            public void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                plans.forEach(plan -> plan.foresee(level, pushes, reached));
+            }
+
             @Override
             public void check(ServerLevel level) {
                 plans.forEach(plan -> plan.check(level));

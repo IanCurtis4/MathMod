@@ -10,6 +10,7 @@ import com.mathmod.network.RitualScenePayload;
 import com.mathmod.network.RitualStatePayload;
 import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.RitualEffects;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.scene.RitualScene.Gap;
 import com.mathmod.screen.NetworkBoardMenu;
@@ -80,7 +81,8 @@ public final class RitualScenes {
                 if (!errand.stores()) {
                     words.add(NetworkWords.report(player.serverLevel(), pos, 0, errand).line());
                 }
-                return new RitualScene(pos, true, sheet.getBlockState().getBlock().getName(), words, sheet.drawing(), ChalkPlan.NONE, true, 0, 0, List.of(), RitualGauges.of(player.serverLevel(), sheet));
+                return new RitualScene(pos, true, sheet.getBlockState().getBlock().getName(), words, sheet.drawing(), ChalkPlan.NONE, true, 0, 0, List.of(),
+                        RitualGauges.of(player.serverLevel(), sheet), RitualEffects.of(player.serverLevel(), sheet));
             });
             case null, default -> Optional.empty();
         };
@@ -96,7 +98,7 @@ public final class RitualScenes {
                 + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
         return new RitualScene(pos, false, Component.translatable(title), words, anchor.drawing(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
-                altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true));
+                altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor));
     }
 
     /** What breaks the symmetry, and what answers for the ritual but not as it should. */

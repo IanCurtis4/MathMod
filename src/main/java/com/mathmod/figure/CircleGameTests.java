@@ -18,6 +18,9 @@ import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.ritual.RitualEffects;
+import com.mathmod.scene.Effect;
+import com.mathmod.scene.Flight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -38,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+
+import java.util.List;
 
 /** Circles with symbols around a real Anchor: what they do, who "I" is, what pays them and what keeps them silent. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -73,6 +78,63 @@ public final class CircleGameTests {
         helper.assertTrue(outside.getDeltaMovement().equals(Vec3.ZERO), "a creature outside the circle must stay");
         helper.assertTrue(offering.getItem().getCount() + more.getItem().getCount() == 2, "the circle must take exactly its price");
         finish(helper, center, inside, outside, offering, more);
+    }
+
+    /** The screen says who would go where, and then they go there. To know it costs nothing. */
+    @GameTest(template = "empty")
+    public static void theEffectIsForeseen(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing sideways = signed(polygon(polygon(circle(4.5D), 6, 4.5D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.STEP), sign(Sign.IMPULSE, 8));
+        ChalkDrawing up = signed(polygon(circle(4.5D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.UP), sign(Sign.IMPULSE, 6));
+        RuneAnchorBlockEntity anchor = anchor(helper, 104, sideways);
+        BlockPos center = anchor.getBlockPos();
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        Pig pig = pig(level, center.offset(-2, 0, 1));
+        ServerPlayer player = player(helper, center);
+        pig.setNoAi(false);
+        pig.goalSelector.removeAllGoals(goal -> true);
+        try {
+            for (ChalkDrawing drawing : List.of(sideways, up)) {
+                anchor.setDrawing(drawing);
+                pig.moveTo(center.getX() - 1.5D, center.getY(), center.getZ() + 1.5D);
+                pig.setDeltaMovement(Vec3.ZERO);
+                ticks(pig, 5);
+                Vec3 before = pig.position();
+                Effect effect = RitualEffects.of(player, anchor);
+                helper.assertTrue(effect.act() == Effect.Act.PUSH && effect.until() == 4.5D && effect.note().isEmpty(), "a push as far as its circle: " + effect);
+                helper.assertTrue(offering.getItem().getCount() == 64 && pig.position().equals(before) && pig.getDeltaMovement().horizontalDistance() < 0.001D,
+                        "to look at it does nothing");
+                helper.assertTrue(body(effect, player).why() == Effect.Why.NO_PLAYERS && body(effect, player).push().equals(Vec3.ZERO), "a player is no creature here: " + effect);
+                List<Vec3> path = Flight.path(level, pig, body(effect, pig).push());
+                double highest = path.stream().mapToDouble(Vec3::y).max().orElseThrow();
+                helper.assertTrue(anchor.execute(level, player).success(), "the circle must work");
+                double rose = before.y;
+                for (int tick = 0; tick < 60; tick++) {
+                    pig.tick();
+                    rose = Math.max(rose, pig.getY());
+                }
+                helper.assertTrue(pig.position().distanceTo(path.getLast()) < 0.1D && Math.abs(rose - highest) < 0.1D && path.size() > 5
+                                && (drawing == up ? rose > before.y + 1.0D : pig.position().distanceTo(before) > 1.5D),
+                        "it must end where the screen says: " + before + " to " + pig.position() + ", said " + path.getLast() + ", up to " + rose + ", said " + highest);
+                offering.getItem().setCount(64);
+            }
+            pig.discard();
+            Effect nobody = RitualEffects.of(player, anchor);
+            helper.assertTrue(nobody.note().isPresent() && nobody.bodies().stream().noneMatch(Effect.Body::counts), "without a target it says so: " + nobody);
+        } finally {
+            player.discard();
+        }
+        finish(helper, center, pig, offering);
+    }
+
+    private static void ticks(Entity entity, int count) {
+        for (int i = 0; i < count; i++) {
+            entity.tick();
+        }
+    }
+
+    private static Effect.Body body(Effect effect, Entity entity) {
+        return effect.bodies().stream().filter(body -> body.entity() == entity.getId()).findFirst().orElseThrow();
     }
 
     @GameTest(template = "empty")

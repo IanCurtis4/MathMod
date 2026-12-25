@@ -1,0 +1,202 @@
+package com.mathmod.ritual;
+
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.dimension.RangeEnvelope;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Sign;
+import com.mathmod.errand.ErrandPost;
+import com.mathmod.errand.ErrandReport;
+import com.mathmod.errand.ErrandReport.Mood;
+import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.ItemPlace;
+import com.mathmod.errand.ItemStore;
+import com.mathmod.program.ProgramExecutionPolicy;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramExecutor;
+import com.mathmod.program.ProgramExecutor.Foresight;
+import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.scene.Effect;
+import com.mathmod.scene.Effect.Act;
+import com.mathmod.scene.Effect.Body;
+import com.mathmod.scene.Effect.Site;
+import com.mathmod.scene.Effect.Trip;
+import com.mathmod.scene.Effect.Why;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Foresees what each ritual would do now. A ritual that the screen cannot show yet has {@link Effect#NONE}. */
+public final class RitualEffects {
+    private RitualEffects() {
+    }
+
+    /** @param viewer who looks, and is "I" for a circle that acts when it is touched */
+    public static Effect of(ServerPlayer viewer, RuneAnchorBlockEntity anchor) {
+        ServerLevel level = viewer.serverLevel();
+        if (anchor.hasProgram()) {
+            return Effect.NONE;
+        }
+        if (anchor.network().found()) {
+            return NetworkCenter.says(anchor.network()) ? center(level, anchor) : errands(level, anchor.getBlockPos(), anchor.network().errands(),
+                    ItemPlace.around(anchor.getBlockPos()));
+        }
+        CircleReading circle = anchor.circle();
+        if (!circle.found() || circle.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
+            return Effect.NONE;
+        }
+        Optional<KeptCircle> kept = KeptCircle.of(circle).filter(any -> anchor.altar(level).isPresent());
+        return kept.isPresent() ? kept(viewer, anchor.getBlockPos(), kept.get()) : once(viewer, anchor, circle);
+    }
+
+    public static Effect of(ServerLevel level, RitualSheetBlockEntity sheet) {
+        return sheet.errand().filter(errand -> !errand.stores())
+                .map(errand -> errands(level, sheet.getBlockPos(), List.of(errand), List.of(sheet.place()))).orElse(Effect.NONE);
+    }
+
+    // ---- about creatures
+
+    private static Effect kept(ServerPlayer viewer, BlockPos anchor, KeptCircle circle) {
+        ServerLevel level = viewer.serverLevel();
+        double scale = DimensionConstantsServices.forLevel(level).rangeScale();
+        List<Phrase> phrases = circle.reading().phrases();
+        List<List<LivingEntity>> served = phrases.stream().map(phrase -> CorrespondenceRitual.served(level, anchor, circle, phrase)).toList();
+        List<Body> bodies = around(viewer, anchor, circle.until(scale)).stream().map(creature -> {
+            List<Sign> states = new ArrayList<>();
+            for (int i = 0; i < phrases.size(); i++) {
+                if (served.get(i).contains(creature)) {
+                    states.add(phrases.get(i).state());
+                }
+            }
+            return new Body(creature.getId(), states.isEmpty() ? why(phrases, creature, anchor, circle.from(scale)) : Why.COUNTS, Vec3.ZERO, states);
+        }).toList();
+        return new Effect(Act.KEEP, circle.until(scale), circle.from(scale), bodies, List.of(), List.of(), note(ProgramExecutor.refusal(circle.reading(), level)));
+    }
+
+    private static Effect once(ServerPlayer viewer, RuneAnchorBlockEntity anchor, CircleReading circle) {
+        ServerLevel level = viewer.serverLevel();
+        BlockPos pos = anchor.getBlockPos();
+        Foresight seen = ProgramExecutor.foresee(circle, level, pos, viewer, anchor.choir().shines() ? anchor.choir().gain() : 1.0D);
+        boolean wide = circle.phrases().stream().anyMatch(phrase -> phrase.who() != Sign.SELF);
+        double until = wide ? until(circle, DimensionConstantsServices.forLevel(level)) : 0.0D;
+        List<LivingEntity> near = around(viewer, pos, until);
+        seen.reached().stream().filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).filter(creature -> !near.contains(creature)).forEach(near::add);
+        List<Body> bodies = near.stream().map(creature -> {
+            boolean counts = seen.reached().contains(creature);
+            List<Sign> states = !counts ? List.of() : circle.phrases().stream()
+                    .filter(phrase -> phrase.kind() == Phrase.Kind.KEEP && CorrespondenceRitual.is(phrase.who(), creature)).map(Phrase::state).toList();
+            return new Body(creature.getId(), counts ? Why.COUNTS : why(circle.phrases(), creature, pos, circle.from()),
+                    seen.pushes().containsKey(creature) ? creature.getDeltaMovement().add(seen.pushes().get(creature)) : Vec3.ZERO, states);
+        }).toList();
+        boolean pushes = circle.phrases().stream().anyMatch(phrase -> phrase.kind() == Phrase.Kind.PUSH);
+        return new Effect(pushes ? Act.PUSH : Act.GIVE, until, wide ? circle.from() : 0.0D, bodies, List.of(), List.of(), note(seen.refusal()));
+    }
+
+    /** As far as the senses of a circle reach here, and never past its own line. */
+    private static double until(CircleReading circle, DimensionConstants constants) {
+        double most = ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
+        double written = circle.until() > 0.0D ? Math.min(circle.until(), most) : most;
+        double senses = Math.min(constants.asked(RangeEnvelope.TARGET_QUERY, written), constants.limit(RangeEnvelope.TARGET_QUERY));
+        return circle.until() > 0.0D ? Math.min(senses, Math.min(written, constants.limit(RangeEnvelope.REGION_RADIUS))) : senses;
+    }
+
+    /** Everybody in the area whom the viewer could see, the nearest first. */
+    private static List<LivingEntity> around(ServerPlayer viewer, BlockPos anchor, double until) {
+        Vec3 center = Vec3.atCenterOf(anchor);
+        List<LivingEntity> near = new ArrayList<>(viewer.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
+                creature -> creature.isAlive() && !creature.isSpectator() && !creature.isInvisibleTo(viewer) && creature.distanceToSqr(center) <= until * until));
+        near.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
+        return near;
+    }
+
+    private static Why why(List<Phrase> phrases, LivingEntity creature, BlockPos anchor, double from) {
+        if (phrases.stream().noneMatch(phrase -> CorrespondenceRitual.is(phrase.who(), creature))) {
+            boolean players = phrases.stream().anyMatch(phrase -> phrase.who() == Sign.SELF);
+            boolean creatures = phrases.stream().anyMatch(phrase -> phrase.who() == Sign.CREATURES);
+            return creature instanceof ServerPlayer ? Why.NO_PLAYERS : players && !creatures ? Why.ONLY_PLAYERS : Why.ONLY_FOES;
+        }
+        return creature.distanceToSqr(Vec3.atCenterOf(anchor)) < from * from ? Why.TOO_CLOSE
+                : creature instanceof ServerPlayer ? Why.NOT_NOW : Why.TOO_MANY;
+    }
+
+    private static Optional<Component> note(Optional<ProgramExecutionResult> refusal) {
+        return refusal.map(ProgramMessageComponents::executionResult);
+    }
+
+    // ---- about matter
+
+    private static Effect center(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        List<Site> sites = new ArrayList<>();
+        anchor.center().store().places().stream().map(ItemPlace::pos).distinct().forEach(pos -> sites.add(new Site(pos, true)));
+        anchor.center().posts().stream().map(ErrandPost::pos).distinct().forEach(pos -> sites.add(new Site(pos, false)));
+        BlockPos middle = anchor.getBlockPos();
+        sites.sort(Comparator.comparingDouble(site -> site.pos().distSqr(middle)));
+        return new Effect(Act.STORE, NetworkCenter.reach(level, anchor.network()), 0.0D, List.of(), sites, List.of(),
+                anchor.center().lit() ? Optional.empty() : Optional.of(Component.translatable("screen.mathmod.ritual_scene.effect.unlit")));
+    }
+
+    private static Effect errands(ServerLevel level, BlockPos pos, List<Errand> errands, List<ItemPlace> places) {
+        Optional<NetworkCenter> center = NetworkCenters.of(level, pos);
+        ItemStore store = center.map(NetworkCenter::store).orElse(ItemStore.EMPTY);
+        Act act = Act.NONE;
+        Optional<Component> note = Optional.empty();
+        Set<Site> sites = new HashSet<>();
+        List<Trip> trips = new ArrayList<>();
+        for (int i = 0; i < errands.size(); i++) {
+            Errand errand = errands.get(i);
+            Act does = act(errand);
+            if (does == Act.NONE) {
+                continue;
+            }
+            if (act == Act.NONE) {
+                act = does;
+                ErrandReport report = center.isEmpty() ? ErrandReport.of(State.ASLEEP) : center.get().report(pos, i);
+                note = report.state().mood() == Mood.WORKS || report.state() == State.WAITS ? Optional.empty() : Optional.of(report.line());
+            }
+            ErrandPost.Route route = new ErrandPost(pos, i, errand, places, 1).route(level, store);
+            route.here().forEach(here -> sites.add(new Site(here, false)));
+            for (BlockPos here : route.here()) {
+                for (Mark what : route.comes()) {
+                    store.nearest(level, here, what).ifPresent(there -> trips.add(new Trip(there, here, what, false)));
+                }
+                for (Mark what : route.goes()) {
+                    store.nearest(level, here, what).ifPresent(there -> trips.add(new Trip(here, there, what, does == Act.MAKE)));
+                }
+            }
+        }
+        trips.forEach(trip -> {
+            for (BlockPos end : List.of(trip.from(), trip.to())) {
+                if (!sites.contains(new Site(end, false))) {
+                    sites.add(new Site(end, true));
+                }
+            }
+        });
+        return act == Act.NONE ? Effect.NONE : new Effect(act, 0.0D, 0.0D, List.of(),
+                sites.stream().sorted(Comparator.comparing(Site::pos)).toList(), trips, note);
+    }
+
+    private static Act act(Errand errand) {
+        return errand.writes() ? errand.what().sign() == Sign.WORKING ? Act.CHANGE : Act.NONE : switch (errand.kind()) {
+            case CARRY, MOVE -> Act.CARRY;
+            case STOCK -> errand.stores() ? Act.NONE : Act.STOCK;
+            case MAKE -> Act.MAKE;
+            case COUNT -> Act.NONE;
+        };
+    }
+}

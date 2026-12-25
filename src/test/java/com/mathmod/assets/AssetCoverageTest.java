@@ -27,6 +27,7 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import org.junit.jupiter.api.Test;
 
@@ -214,7 +215,9 @@ class AssetCoverageTest {
                 "line", "piece", "done", "dots", "formula", "as_function", "choose", "corner", "planned", "blocks", "usual", "inner", "wire",
                 "no_dots", "some_dots", "only_dots", "asks.reach", "asks.middle", "asks.condition", "asks.outcome", "dots_hint", "guide_hint",
                 "both_hint", "fixed_hint", "sheet_hint", "no_floor", "figure.whole", "code.becomes", "code.pace", "figure.network.judge",
-                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge")) {
+                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge",
+                "effect", "writing", "watch", "effect_hint", "writing_hint", "effect_none", "effect.not_now", "effect.cut", "effect.unlit",
+                "effect.site.store", "effect.site.target", "effect.flight", "effect.rise", "effect.gets")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part);
         }
         for (String part : Set.of("figure.", "code.")) {
@@ -230,6 +233,14 @@ class AssetCoverageTest {
         }
         for (Gauge.Kind kind : EnumSet.complementOf(EnumSet.of(Gauge.Kind.STATE))) {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.gauge." + kind.name().toLowerCase(Locale.ROOT));
+        }
+        for (Effect.Act act : EnumSet.complementOf(EnumSet.of(Effect.Act.NONE))) {
+            for (int phase = 1; phase <= act.phases().size(); phase++) {
+                assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect." + act.name().toLowerCase(Locale.ROOT) + "." + phase);
+            }
+        }
+        for (Effect.Why why : EnumSet.complementOf(EnumSet.of(Effect.Why.COUNTS))) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect.why." + why.name().toLowerCase(Locale.ROOT));
         }
         for (String part : Set.of("traced", "done", "no_floor", "no_chalk")) {
             assertBilingualKey(english, portuguese, "item.mathmod.chalk.guide_" + part);

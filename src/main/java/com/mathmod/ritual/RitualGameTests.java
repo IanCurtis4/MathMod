@@ -17,6 +17,7 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualEdits;
 import com.mathmod.scene.RitualScene;
@@ -235,6 +236,14 @@ public final class RitualGameTests {
             other.discard();
             helper.assertTrue(Gauge.at(anchor.gauges(), corner(3)).filter(gauge -> gauge.part() == 0 && gauge.mood() == Mood.STOPPED).isPresent(),
                     "with nothing left it stops: " + anchor.gauges());
+            Pig last = pig(level, center.offset(2, 0, 0));
+            ServerPlayer viewer = player(helper, center.offset(-2, 0, 0));
+            Effect effect = RitualEffects.of(viewer, anchor);
+            helper.assertTrue(effect.act() == Effect.Act.KEEP && effect.until() == OUTER * KeptCircle.REACH && effect.bodies().size() == 2
+                    && effect.bodies().stream().anyMatch(body -> body.entity() == last.getId() && body.counts() && body.states().equals(List.of(Sign.SWIFTNESS)))
+                    && effect.bodies().stream().anyMatch(body -> body.entity() == viewer.getId() && body.why() == Effect.Why.NO_PLAYERS), "who would get it: " + effect);
+            last.discard();
+            viewer.discard();
             anchor.execute(level);
             beat(level, anchor);
             helper.assertTrue(anchor.gauges().isEmpty(), "and dark again it says nothing");

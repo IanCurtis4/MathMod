@@ -83,3 +83,31 @@ A tela aberta pergunta pelo estado quatro vezes por segundo (`RitualStatePayload
 ### Classes
 
 `Gauge` (um canto), `RitualGauges` (lê cada ritual no servidor) e `ChalkGauges` (desenha no chão e na maquete). Um ritual novo só precisa dizer seus cantos em `RitualGauges`. Testes: `RitualGameTests.aLitAltarSaysHowItGoes` e `NetworkGameTests.whatIsCarriedIsPaid`.
+
+## Quarta parte: o efeito
+
+### Regras
+
+- **É uma previsão.** O servidor usa os alvos de agora e as mesmas regras de quando a magia age: a mesma prova, os mesmos limites da dimensão, a mesma receita. Nada é gasto e nada muda. Em um círculo que age ao toque, "eu" é quem olha a tela.
+- **A maquete escurece** e mostra um pedaço redondo do mundo, do tamanho da área, com no máximo 32 blocos de raio. Uma área maior continua além da borda, e o texto diz quanto aparece.
+- **Quem está na área** aparece com moldura: verde-água conta, cinza não conta, e o motivo está no nome. Quem está invisível para quem olha não aparece.
+- **A linha dourada** é o caminho de quem leva o empurrão, passo a passo como o jogo faz, até onde para, se a criatura não reagir.
+- **Quando nada aconteceria**, o texto diz por quê, com a mesma frase da recusa.
+- **A linha do tempo** dura 5 segundos e recomeça. As setas vão de um momento a outro.
+
+| Magia | O que mostra |
+| --- | --- |
+| Empurrões, com ou sem Coro | área, alvos e caminhos |
+| Estados, no altar ou de uma vez | área, alvos e o símbolo do que cada um recebe |
+| Levar, manter e fabricar na rede, também nas Folhas | bloco usado em verde-água, depósito em azul, itens pelo arco |
+| Centro da rede | alcance, depósito e frases |
+| Mudar blocos | os blocos que obedecem |
+| Medir, contar, viajar, Gnômon e Torno | ainda nada: o botão fica apagado e diz isso |
+
+### Quem calcula
+
+O efeito vem dentro da cena, uma vez por segundo. O caminho do empurrão é calculado na tela com os blocos que o jogador já tem, a partir da velocidade que o servidor manda.
+
+### Classes
+
+`Effect` (o que aconteceria), `RitualEffects` (lê cada ritual), `ProgramExecutor.foresee` e `ErrandPost.route` (as regras de verdade, sem agir), `Flight` (o caminho), `EffectModel` e `WorldMesh` (desenho). Testes: `CircleGameTests.theEffectIsForeseen`, `RitualGameTests.aLitAltarSaysHowItGoes` e `NetworkGameTests.aTableMakesWhatIsMissing`.

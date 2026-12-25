@@ -568,7 +568,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -1770,6 +1770,21 @@ public final class VisualCheckHarness {
         scene(minecraft, anchor, "state", SIZES[0], 1.0D);
         close(minecraft);
         shot("scenes-state-on-the-floor");
+        server(minecraft, player -> {
+            pig(player.serverLevel(), anchor.offset(6, 0, 1));
+            pig(player.serverLevel(), anchor.offset(-3, 0, 5));
+        });
+        effect(minecraft, anchor, "altar", 0.2D, 0.6D);
+        server(minecraft, player -> {
+            noPigs(player.serverLevel(), anchor);
+            tiles(player.serverLevel());
+            drawn(player.serverLevel(), anchor, sweepCircle());
+            pig(player.serverLevel(), anchor.offset(2, 0, 1));
+            pig(player.serverLevel(), anchor.offset(-3, 0, 3));
+            pig(player.serverLevel(), anchor.offset(-2, 0, -3));
+        });
+        effect(minecraft, anchor, "push", 0.1D, 0.45D, 1.0D);
+        server(minecraft, player -> noPigs(player.serverLevel(), anchor));
 
         server(minecraft, player -> {
             tiles(player.serverLevel());
@@ -1811,7 +1826,7 @@ public final class VisualCheckHarness {
             level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
             ((Container) level.getBlockEntity(anchor.below())).setItem(0, new ItemStack(Items.COAL, 64));
             level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
-            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(3);
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(60);
             witnesses(level, anchor, Items.QUARTZ);
             level.setBlockAndUpdate(chest.below(), Blocks.SMOOTH_STONE.defaultBlockState());
             level.setBlockAndUpdate(chest, Blocks.FURNACE.defaultBlockState());
@@ -1828,6 +1843,17 @@ public final class VisualCheckHarness {
         run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
         shot("scenes-sheet-function");
         close(minecraft);
+        effect(minecraft, chest.north(), "stock", 0.4D);
+        effect(minecraft, anchor, "network", 0.6D);
+        BlockPos table = STAGE.offset(8, 0, 8);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            ((Container) level.getBlockEntity(anchor.below())).setItem(1, new ItemStack(Items.OAK_LOG, 32));
+            level.setBlockAndUpdate(table, Blocks.CRAFTING_TABLE.defaultBlockState());
+            sheet(level, table, Direction.NORTH, hexagon("minecraft:oak_planks", null));
+        });
+        run(60, () -> { });
+        effect(minecraft, table.north(), "make", 0.12D, 0.82D);
         stand(minecraft, new Vec3(board.getX() + 0.5D, board.getY() - 1.0D, board.getZ() - 1.6D), 0.0F, 4.0F);
         use(minecraft, board);
         STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 25);
@@ -1854,6 +1880,37 @@ public final class VisualCheckHarness {
         STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
         run(2, () -> ((RitualSceneScreen) minecraft.screen).showWriting(share));
         shot("scenes-" + name + "-" + size[0]);
+    }
+
+    /** What a magic would do now, at some shares of its time, and with the pointer on the first thing that it names. */
+    private static void effect(Minecraft minecraft, BlockPos pos, String name, double... shares) {
+        scene(minecraft, pos, "effect-" + name + "-writing", SIZES[0], 1.0D);
+        for (double share : shares) {
+            run(12, () -> ((RitualSceneScreen) minecraft.screen).showEffect(share));
+            shot("scenes-effect-" + name + "-" + Math.round(share * 100));
+        }
+        run(4, () -> {
+            RitualSceneScreen screen = (RitualSceneScreen) minecraft.screen;
+            for (int y = 0; y < screen.height; y += 4) {
+                for (int x = 0; x < screen.width; x += 4) {
+                    if (screen.targetAt(x, y).isPresent()) {
+                        moveCursor(minecraft, x + 4.0D, y + 4.0D);
+                        return;
+                    }
+                }
+            }
+            throw new IllegalStateException("the effect names nothing: " + name);
+        });
+        shot("scenes-effect-" + name + "-tooltip");
+        run(4, () -> moveCursor(minecraft, 1.0D, 1.0D));
+        close(minecraft);
+    }
+
+    private static void pig(ServerLevel level, BlockPos pos) {
+        var pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D, 30.0F, 0.0F);
+        level.addFreshEntity(pig);
     }
 
     /** Lava and Remainder in the store, blocks that obey, a sign that counts, a hasty drawing, and the palette with a bucket. */

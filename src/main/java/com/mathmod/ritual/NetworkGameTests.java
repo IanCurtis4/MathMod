@@ -25,6 +25,7 @@ import com.mathmod.item.RitualSheetItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.scene.Effect;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.scene.Gauge;
@@ -610,6 +611,11 @@ public final class NetworkGameTests {
             beats(level, anchor, 4);
             helper.assertTrue(count(level, barrel, Items.OAK_LOG) == 0 && count(level, barrel, Items.OAK_PLANKS) == 8 && count(level, barrel, Items.STICK) == 8,
                     "eight of each: " + count(level, barrel, Items.OAK_PLANKS) + ", " + count(level, barrel, Items.STICK));
+            Effect effect = RitualEffects.of(level, planks);
+            helper.assertTrue(effect.act() == Effect.Act.MAKE && effect.sites().size() == 2 && effect.note().isEmpty()
+                    && effect.trips().stream().anyMatch(trip -> !trip.back() && trip.from().equals(barrel) && trip.to().equals(table) && trip.what().matter().endsWith("_log"))
+                    && effect.trips().stream().anyMatch(trip -> trip.back() && trip.to().equals(barrel) && trip.what().matter().equals("minecraft:oak_planks")), "logs in, planks out: " + effect);
+            helper.assertTrue(RitualEffects.of(level, alone).note().isPresent() && RitualEffects.of(level, alone).sites().isEmpty(), "without a table it says why");
             helper.assertTrue(report(level, planks) == State.ENOUGH && report(level, sticks) == State.ENOUGH, "and then it stops: " + report(level, planks));
             helper.assertTrue(report(level, nuggets) == State.MISSING && count(level, barrel, Items.IRON_INGOT) == 1, "an item with a name is not used up");
             helper.assertTrue(report(level, bedrock) == State.NO_RECIPE && report(level, alone) == State.NO_BENCH, "each one says what is wrong: " + report(level, alone));

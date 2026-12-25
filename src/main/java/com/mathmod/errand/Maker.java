@@ -1,6 +1,8 @@
 package com.mathmod.errand;
 
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.errand.ErrandReport.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,6 +39,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -101,6 +104,56 @@ record Maker(Level level, ItemStore store, Item made, @Nullable Mark from, int a
             }
         }
         return ErrandReport.of(otherwise);
+    }
+
+    /** The block that {@link #make} would use, what goes in and what comes out. */
+    static ErrandPost.Route route(Level level, ItemStore store, Mark what, Item made, @Nullable Mark from, List<ItemPlace> places) {
+        Maker maker = new Maker(level, store, made, from, 1, 1, 1, 0, null, null);
+        for (ItemPlace place : places) {
+            BlockState state = level.getBlockState(place.pos());
+            RecipeType<?> type = state.is(Tags.Blocks.PLAYER_WORKSTATIONS_CRAFTING_TABLES) ? RecipeType.CRAFTING
+                    : state.is(Blocks.STONECUTTER) ? RecipeType.STONECUTTING
+                    : store.has(level, place) ? null
+                    : level.getBlockEntity(place.pos()) instanceof AbstractFurnaceBlockEntity furnace ? heat(furnace) : null;
+            if (type != null) {
+                return new ErrandPost.Route(List.of(place.pos()), maker.ingredients(type), List.of(what));
+            }
+            if (from != null && !store.has(level, place) && !place.open(level).isEmpty()) {
+                return new ErrandPost.Route(List.of(place.pos()), List.of(from), List.of(what));
+            }
+        }
+        return new ErrandPost.Route(List.of(), List.of(), List.of());
+    }
+
+    /** Each thing that a recipe takes, of the kind that the network has the most of. The recipe is one that it can make now, or else the first. */
+    private List<Mark> ingredients(RecipeType<?> type) {
+        ItemStock stock = ItemStock.of(store.open(level));
+        List<Mark> first = null;
+        for (Recipe<?> recipe : recipes(type)) {
+            List<Mark> all = new ArrayList<>();
+            boolean ready = true;
+            for (Ingredient ingredient : recipe.getIngredients()) {
+                if (ingredient.isEmpty() || ingredient.getItems().length == 0) {
+                    continue;
+                }
+                Predicate<ItemStack> fits = narrowed(ingredient);
+                Optional<ItemStack> kind = stock.kinds().keySet().stream().filter(fits).max(Comparator.comparingInt(stock.kinds()::getInt));
+                ready &= kind.isPresent();
+                Mark mark = new Mark(Spot.CENTER, Sign.MATTER, 0, BuiltInRegistries.ITEM.getKey(kind.orElse(ingredient.getItems()[0]).getItem()).toString());
+                if (!all.contains(mark)) {
+                    all.add(mark);
+                }
+            }
+            if (ready) {
+                return all;
+            }
+            first = first == null ? all : first;
+        }
+        return first == null ? List.of() : first;
+    }
+
+    private static RecipeType<?> heat(AbstractFurnaceBlockEntity furnace) {
+        return furnace instanceof BlastFurnaceBlockEntity ? RecipeType.BLASTING : furnace instanceof SmokerBlockEntity ? RecipeType.SMOKING : RecipeType.SMELTING;
     }
 
     private int has() {
@@ -263,8 +316,7 @@ record Maker(Level level, ItemStore store, Item made, @Nullable Mark from, int a
     // ---- in a machine
 
     private ErrandReport inFurnace(BlockPos pos, AbstractFurnaceBlockEntity furnace, BlockState state) {
-        List<Recipe<?>> recipes = recipes(furnace instanceof BlastFurnaceBlockEntity ? RecipeType.BLASTING
-                : furnace instanceof SmokerBlockEntity ? RecipeType.SMOKING : RecipeType.SMELTING);
+        List<Recipe<?>> recipes = recipes(heat(furnace));
         if (recipes.isEmpty()) {
             return ErrandReport.of(State.NO_RECIPE);
         }

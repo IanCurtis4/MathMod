@@ -28,9 +28,10 @@ import java.util.List;
  * @param radius how far its structure goes, or 0 without one
  * @param height the layers of the structure, from the one of the Anchor up
  * @param gauges how it goes now, corner by corner. News about it come more often than about the rest
+ * @param effect what it would do now
  */
 public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
-                          ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges) {
+                          ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges, Effect effect) {
     /** The most places that are shown as missing or wrong. */
     static final int MOST_GAPS = 64;
     private static final int MOST_WORDS = 64;
@@ -63,7 +64,11 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
     }
 
     public RitualScene with(List<Gauge> now) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect);
+    }
+
+    public RitualScene with(Effect next) {
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next);
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
@@ -78,12 +83,14 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         buffer.writeVarInt(height);
         Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).encode(buffer, gaps);
         Gauge.LIST.encode(buffer, gauges);
+        Effect.STREAM_CODEC.encode(buffer, effect);
     }
 
     private static RitualScene read(RegistryFriendlyByteBuf buffer) {
         return new RitualScene(buffer.readBlockPos(), buffer.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
                 ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
                 AnchorDrawing.loadPlan(ByteBufCodecs.COMPOUND_TAG.decode(buffer)), buffer.readBoolean(),
-                buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer), Gauge.LIST.decode(buffer));
+                buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer), Gauge.LIST.decode(buffer),
+                Effect.STREAM_CODEC.decode(buffer));
     }
 }

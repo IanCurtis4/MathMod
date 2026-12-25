@@ -1,12 +1,14 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.client.EffectModel;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
 import com.mathmod.network.RitualSceneRequestPayload;
 import com.mathmod.network.RitualSceneRequestPayload.Ask;
+import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.Minecraft;
@@ -16,23 +18,27 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 
 /**
  * A drawing as a model that turns, and beside it what it says. The model can write itself again, one piece at a time, with
- * the tool and the chalk of each. A click on a symbol of the model chooses its piece of the formula. A narrow window shows one side at a time.
+ * the tool and the chalk of each, or show what the magic would do now to the world around it. A click on a symbol of the model chooses its piece of the formula. A narrow window shows one side at a time.
  */
 public final class RitualSceneScreen extends Screen {
     private static final String KEY = "screen.mathmod.ritual_scene.";
     private static final int MOST_WIDTH = 480;
     private static final int MOST_HEIGHT = 300;
     private static final int EDGE = 8;
+    private static final double LEAST_RISE = 0.1D;
     private static final int MARGIN = 8;
     private static final int TOP = 24;
     /** Below this width there is no room for both sides. */
@@ -47,6 +53,9 @@ public final class RitualSceneScreen extends Screen {
     private static final int REFRESH_TICKS = 20;
     /** The state of a ritual comes four times a second, and only while somebody looks. */
     private static final int STATE_TICKS = 5;
+    /** Ticks that the effect takes from its start to its end, and that its end stays. */
+    private static final int EFFECT_TICKS = 100;
+    private static final int END_TICKS = 20;
     private static final float LEAST_PITCH = 12.0F;
     private static final float LEAST_ZOOM = 0.6F;
     private static final float MOST_ZOOM = 5.0F;
@@ -57,6 +66,11 @@ public final class RitualSceneScreen extends Screen {
     @Nullable
     private final Screen before;
     private final SceneModel model;
+    /** Only there while it shows, because it holds a piece of the world. */
+    @Nullable
+    private EffectModel effect;
+    private double effectTime;
+    private boolean effectPlays;
     private RitualScene scene;
     private Writing writing;
     /** Ticks since the first stroke. */
@@ -130,6 +144,19 @@ public final class RitualSceneScreen extends Screen {
 
     private void news(RitualScene next) {
         state(next.gauges());
+        if (!next.effect().equals(scene.effect())) {
+            boolean shows = next.effect().shows();
+            boolean other = shows != scene.effect().shows();
+            scene = scene.with(next.effect());
+            if (effect != null && shows) {
+                effect.show(scene);
+            } else if (effect != null) {
+                turn();
+            }
+            if (other) {
+                rebuildWidgets();
+            }
+        }
         if (next.equals(scene)) {
             return;
         }
@@ -140,6 +167,9 @@ public final class RitualSceneScreen extends Screen {
         }
         scene = next;
         model.show(next);
+        if (effect != null) {
+            effect.show(next);
+        }
         formula.show(next);
         scroll = Math.clamp(scroll, 0, mostScroll());
     }
@@ -169,6 +199,13 @@ public final class RitualSceneScreen extends Screen {
             tool(x, y, 18, "back", "<", () -> step(-1));
             play = addRenderableWidget(MathButton.iconAction(x + 20, y, 62, BUTTON_HEIGHT, text("write"), text("write"), button -> play(), MathButton.Tone.PRIMARY));
             tool(x + 84, y, 18, "next", ">", () -> step(1));
+            MathButton other = addRenderableWidget(MathButton.iconAction(x + 106, y, 62, BUTTON_HEIGHT, text(effect == null ? "effect" : "writing"),
+                    text(effect == null ? "effect" : "writing"), button -> {
+                        turn();
+                        rebuildWidgets();
+                    }, MathButton.Tone.INSPECTION));
+            other.active = scene.effect().shows();
+            other.setTooltip(Tooltip.create(text(!scene.effect().shows() ? "effect_none" : effect == null ? "effect_hint" : "writing_hint")));
             tool(x + modelWidth - 38, y, 18, "farther", "-", () -> zoom(-1));
             tool(x + modelWidth - 18, y, 18, "nearer", "+", () -> zoom(1));
             label();
@@ -195,9 +232,84 @@ public final class RitualSceneScreen extends Screen {
         return !narrow || wordsShow;
     }
 
+    // ---- the effect
+
+    /** From the writing to the effect, or back. */
+    private void turn() {
+        if (effect != null) {
+            effect.close();
+            effect = null;
+            return;
+        }
+        effect = new EffectModel(minecraft.level, scene);
+        effectTime = 0.0D;
+        effectPlays = true;
+        plays = false;
+    }
+
+    /** The share of the effect that is over. */
+    private double share(float partialTick) {
+        return Math.min(1.0D, (effectTime + (effectPlays ? partialTick : 0.0F)) / EFFECT_TICKS);
+    }
+
+    private Component effectCaption() {
+        Effect now = scene.effect();
+        int phase = now.act().phase(share(0.0F));
+        return now.note().filter(note -> phase == 0 || now.act() != Effect.Act.STORE).map(note -> text("effect.not_now", note))
+                .orElseGet(() -> phase == 0 && effect.cut() ? text("effect.cut", EffectModel.MOST_REACH, Math.round(now.until()))
+                        : text("effect." + now.act().name().toLowerCase(Locale.ROOT) + "." + (phase + 1)));
+    }
+
+    /** What a creature or a block has to do with the magic. */
+    private List<Component> about(Object lit) {
+        if (lit instanceof Effect.Site site) {
+            return List.of(minecraft.level.getBlockState(site.pos()).getBlock().getName(), text(site.store() ? "effect.site.store" : "effect.site.target"));
+        }
+        Effect.Body body = (Effect.Body) lit;
+        Entity entity = effect.entity(body);
+        List<Component> lines = new ArrayList<>(List.of(entity == null ? Component.empty() : entity.getDisplayName()));
+        if (!body.counts()) {
+            lines.add(text("effect.why." + body.why().name().toLowerCase(Locale.ROOT)));
+        }
+        effect.flight(body).ifPresent(flight -> {
+            lines.add(text("effect.flight", blocks(flight[0])));
+            if (flight[1] >= LEAST_RISE) {
+                lines.add(text("effect.rise", blocks(flight[1])));
+            }
+        });
+        body.states().forEach(state -> lines.add(text("effect.gets", Component.translatable(state.translationKey()))));
+        return lines;
+    }
+
+    /** With the comma or the point of the chosen language. */
+    private static String blocks(double distance) {
+        return String.format(Locale.forLanguageTag(Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-')), "%.1f", distance);
+    }
+
+    /** Shows the effect at a share of its time, for pictures of the screen. */
+    public void showEffect(double share) {
+        if (effect == null) {
+            turn();
+            rebuildWidgets();
+        }
+        effectPlays = false;
+        effectTime = EFFECT_TICKS * share;
+        label();
+    }
+
+    /** What the effect shows under a point of the screen. */
+    public Optional<Object> targetAt(double x, double y) {
+        return effect != null && overModel(x, y) ? effect.at(x, y, share(0.0F)) : Optional.empty();
+    }
+
     // ---- the writing
 
     private void play() {
+        if (effect != null) {
+            effectPlays = !effectPlays;
+            label();
+            return;
+        }
         if (!plays && time >= writing.ticks()) {
             time = 0.0D;
         }
@@ -207,6 +319,14 @@ public final class RitualSceneScreen extends Screen {
 
     /** To the end of the next piece, or of the one before. */
     private void step(int way) {
+        if (effect != null) {
+            List<Double> phases = scene.effect().act().phases();
+            int phase = scene.effect().act().phase(share(0.0F));
+            effectPlays = false;
+            effectTime = EFFECT_TICKS * phases.get(Math.floorMod(phase + way, phases.size()));
+            label();
+            return;
+        }
         plays = false;
         int done = writing.at(time).piece();
         boolean inside = time - writing.start(done) > 0.01D;
@@ -220,7 +340,7 @@ public final class RitualSceneScreen extends Screen {
 
     private void label() {
         if (play != null) {
-            Component name = text(plays ? "pause" : "write");
+            Component name = text(effect == null ? plays ? "pause" : "write" : effectPlays ? "pause" : "watch");
             play.setMessage(name);
             play.setFixedDisplayMessage(name);
         }
@@ -228,6 +348,10 @@ public final class RitualSceneScreen extends Screen {
 
     /** The part of the drawing that shows, for pictures of the screen. */
     public void showWriting(double share) {
+        if (effect != null) {
+            turn();
+            rebuildWidgets();
+        }
         plays = false;
         time = writing.ticks() * share;
         label();
@@ -260,7 +384,14 @@ public final class RitualSceneScreen extends Screen {
 
     @Override
     public void tick() {
-        model.tick();
+        if (effect != null) {
+            effect.tick();
+            if (effectPlays && ++effectTime >= EFFECT_TICKS + END_TICKS) {
+                effectTime = 0.0D;
+            }
+        } else {
+            model.tick();
+        }
         if (plays && ++time >= writing.ticks()) {
             time = writing.ticks();
             plays = false;
@@ -283,11 +414,11 @@ public final class RitualSceneScreen extends Screen {
 
     /** The symbol of the model under the pointer. */
     public Optional<Mark> symbolAt(double x, double y) {
-        return overModel(x, y) ? model.markAt(x, y) : Optional.empty();
+        return effect == null && overModel(x, y) ? model.markAt(x, y) : Optional.empty();
     }
 
     private Optional<Spot> cornerAt(double x, double y) {
-        return overModel(x, y) ? model.spotAt(x, y, formula.spots()) : Optional.empty();
+        return effect == null && overModel(x, y) ? model.spotAt(x, y, formula.spots()) : Optional.empty();
     }
 
     private boolean overWords(double x, double y) {
@@ -311,8 +442,15 @@ public final class RitualSceneScreen extends Screen {
     }
 
     private void moveTime(double x) {
+        double share = Mth.clamp((x - left - MARGIN) / modelWidth, 0.0D, 1.0D);
+        if (effect != null) {
+            effectPlays = false;
+            effectTime = EFFECT_TICKS * share;
+            label();
+            return;
+        }
         plays = false;
-        time = writing.ticks() * Mth.clamp((x - left - MARGIN) / modelWidth, 0.0D, 1.0D);
+        time = writing.ticks() * share;
         label();
     }
 
@@ -415,6 +553,13 @@ public final class RitualSceneScreen extends Screen {
         minecraft.setScreen(before);
     }
 
+    @Override
+    public void removed() {
+        if (effect != null) {
+            turn();
+        }
+    }
+
     /** The ritual goes on while someone looks at it. */
     @Override
     public boolean isPauseScreen() {
@@ -441,27 +586,47 @@ public final class RitualSceneScreen extends Screen {
         int x = left + MARGIN;
         int y = top + TOP;
         MathGuiTheme.panel(graphics, x, y, modelWidth, modelHeight());
+        if (effect != null) {
+            double share = share(partialTick);
+            Object pointed = held == Held.NOTHING && overModel(mouseX, mouseY) ? effect.at(mouseX, mouseY, share).orElse(null) : null;
+            effect.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, share, pointed, partialTick);
+            time(graphics, mouseX, mouseY, effectCaption(), share, scene.effect().act().phases());
+            if (pointed != null) {
+                setTooltipForNextRenderPass(about(pointed).stream().map(Component::getVisualOrderText).toList());
+            }
+            return;
+        }
         Mark lit = held == Held.NOTHING ? symbolAt(mouseX, mouseY).orElse(null) : null;
         double now = plays ? Math.min(writing.ticks(), time + partialTick) : time;
         Spot corner = held == Held.NOTHING ? cornerAt(mouseX, mouseY).or(() -> Optional.ofNullable(lit).map(Mark::spot)).orElse(null) : null;
         boolean over = overWords(mouseX, mouseY);
         model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now),
                 formula.lit(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D, corner), partialTick);
-        String caption = caption().getString();
+        time(graphics, mouseX, mouseY, caption(), writing.pieces().isEmpty() ? 1.0D : now / writing.ticks(),
+                IntStream.range(0, writing.pieces().size()).mapToObj(piece -> writing.start(piece) / writing.ticks()).toList());
+        if (lit != null) {
+            setTooltipForNextRenderPass(FormulaPanel.told(FormulaPanel.name(lit), scene.gauges(), lit.spot()));
+        }
+    }
+
+    /** The bar of time under the model, with a gap where each part starts, and what happens now. */
+    private void time(GuiGraphics graphics, int mouseX, int mouseY, Component told, double share, List<Double> parts) {
+        int x = left + MARGIN;
+        String caption = told.getString();
         graphics.drawString(font, font.width(caption) <= modelWidth ? caption : font.plainSubstrByWidth(caption, modelWidth - font.width("...")) + "...",
                 x, timeY() - 14, MathGuiTheme.IVORY, false);
+        if (font.width(caption) > modelWidth && mouseX >= x && mouseX < x + modelWidth && mouseY >= timeY() - 15 && mouseY < timeY() - 5) {
+            setTooltipForNextRenderPass(told);
+        }
         graphics.fill(x, timeY(), x + modelWidth, timeY() + 3, MathGuiTheme.SCROLL_TRACK);
-        int reached = writing.pieces().isEmpty() ? modelWidth : (int) Math.round(modelWidth * now / writing.ticks());
+        int reached = (int) Math.round(modelWidth * share);
         graphics.fill(x, timeY(), x + reached, timeY() + 3, MathGuiTheme.TEAL);
-        for (int piece = 1; piece < writing.pieces().size(); piece++) {
-            int at = x + (int) Math.round(modelWidth * writing.start(piece) / writing.ticks());
+        for (double start : parts.subList(Math.min(1, parts.size()), parts.size())) {
+            int at = x + (int) Math.round(modelWidth * start);
             graphics.fill(at, timeY(), at + 1, timeY() + 3, MathGuiTheme.SURFACE);
         }
         int thumb = Math.clamp(x + reached - 2, x, x + modelWidth - 4);
         graphics.fill(thumb, timeY() - 2, thumb + 4, timeY() + 5, MathGuiTheme.GOLD);
-        if (lit != null) {
-            setTooltipForNextRenderPass(FormulaPanel.told(FormulaPanel.name(lit), scene.gauges(), lit.spot()));
-        }
     }
 
     private void words(GuiGraphics graphics, int mouseX, int mouseY) {

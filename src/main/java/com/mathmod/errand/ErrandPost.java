@@ -162,6 +162,35 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return all;
     }
 
+    /**
+     * Where an errand works.
+     *
+     * @param here  the blocks that it is about, the first that matters first
+     * @param comes what these blocks get from the network
+     * @param goes  what the network gets from them
+     */
+    public record Route(List<BlockPos> here, List<Mark> comes, List<Mark> goes) {
+    }
+
+    /** The blocks that {@link #run} would work with now, and what would go between them and the network. */
+    public Route route(Level level, ItemStore store) {
+        List<ItemPlace> near = places.stream().filter(place -> level.isLoaded(place.pos())).toList();
+        if (errand.writes()) {
+            return new Route(errand.what().sign() == Sign.WORKING ? near.stream().map(ItemPlace::pos).filter(place -> BlockWork.obeys(level, place)).toList()
+                    : List.of(), List.of(), List.of());
+        }
+        if (errand.kind() == Kind.MAKE) {
+            Item made = item(errand.what());
+            Mark from = errand.answer(Question.FROM) instanceof Answer.Symbol symbol ? symbol.mark() : null;
+            return made == null ? new Route(List.of(), List.of(), List.of()) : Maker.route(level, store, errand.what(), made, from, near);
+        }
+        Substance substance = Substance.of(errand.what());
+        List<BlockPos> here = near.stream().filter(place -> !store.has(level, place) && !(substance == null ? place.open(level)
+                : ItemPlace.vessels(level, List.of(place), substance)).isEmpty()).map(ItemPlace::pos).toList();
+        List<Mark> what = List.of(errand.what());
+        return errand.place() == Sign.HERE ? new Route(here, what, List.of()) : new Route(here, List.of(), what);
+    }
+
     /** Redstone, or what a block does. It costs nothing, because nothing is carried. */
     private ErrandReport write(ServerLevel level, ItemStore store, NetworkValues values, int pace) {
         OptionalInt said = errand.kind() == Kind.CARRY ? OptionalInt.of(Judgement.YES)

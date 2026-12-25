@@ -5,15 +5,19 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /** The inventories, tanks and batteries that belong to a network. Errands bring things there and take them from there. */
@@ -33,6 +37,18 @@ public record ItemStore(List<ItemPlace> places) {
     boolean has(Level level, ItemPlace place) {
         BlockPos home = place.home(level);
         return places.stream().anyMatch(kept -> kept.home(level).equals(home));
+    }
+
+    /** The nearest place that has something, or else the nearest one. */
+    public Optional<BlockPos> nearest(Level level, BlockPos to, Mark what) {
+        Substance substance = Substance.of(what);
+        Predicate<ItemStack> right = ErrandPost.matter(what);
+        List<ItemPlace> near = places.stream().filter(place -> level.isLoaded(place.pos())
+                && !(substance == null ? place.open(level) : ItemPlace.vessels(level, List.of(place), substance)).isEmpty())
+                .sorted(Comparator.comparingDouble(place -> place.pos().distSqr(to))).toList();
+        return near.stream().filter(place -> substance == null ? Carrier.count(place.open(level), right) > 0
+                        : Pourer.count(ItemPlace.vessels(level, List.of(place), substance), ErrandPost.fluid(what)) > 0).findFirst()
+                .or(() -> near.stream().findFirst()).map(ItemPlace::pos);
     }
 
     public List<IItemHandler> open(Level level) {

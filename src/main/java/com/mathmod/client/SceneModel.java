@@ -1,15 +1,11 @@
 package com.mathmod.client;
 
-import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.drawing.ChalkDrawing;
-import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
-import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
 import com.mathmod.presentation.MathSemanticColors;
-import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import com.mojang.blaze3d.platform.Lighting;
@@ -30,19 +26,13 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.ColorResolver;
-import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -57,10 +47,6 @@ import javax.annotation.Nullable;
  * what is missing as a ghost. A drawing that has no place of its own here lies on a plain floor.
  */
 public final class SceneModel {
-    /** Layers above the floor when no structure says how many matter. */
-    private static final int PLAIN_HEIGHT = 1;
-    /** Blocks between the outermost chalk and the edge of the floor. */
-    private static final int MARGIN = 1;
     /** Ticks between two looks at the blocks. */
     private static final int LOOK_TICKS = 10;
     private static final long PULSE_MILLIS = 1_600L;
@@ -81,7 +67,7 @@ public final class SceneModel {
 
     private final ClientLevel level;
     private RitualScene scene;
-    private Place place;
+    private ScenePlace place;
     private int age;
     private List<Standing> blocks = List.of();
     /** Layers from the floor to the highest block. */
@@ -96,9 +82,9 @@ public final class SceneModel {
     private List<DrawnPixels.Run> circle = List.of();
     private double litReach;
     private List<DrawnPixels.Run> litCircle = List.of();
-    /** From blocks, counted from the corner of the Anchor, to the screen, as in the last frame. */
     /** True when nothing of the drawing is still to be written. */
     private boolean whole;
+    /** From blocks, counted from the corner of the Anchor, to the screen, as in the last frame. */
     private Matrix4f view = new Matrix4f();
 
     public SceneModel(ClientLevel level, RitualScene scene) {
@@ -110,7 +96,7 @@ public final class SceneModel {
         scene = next;
         shown = null;
         circle = ChalkFloor.circle(next.plan());
-        place = new Place(level, next);
+        place = ScenePlace.of(level, next);
         look();
     }
 
@@ -127,8 +113,8 @@ public final class SceneModel {
 
     private void look() {
         List<Standing> found = new ArrayList<>();
-        int reach = place.reach;
-        for (BlockPos pos : BlockPos.betweenClosed(scene.pos().offset(-reach, -1, -reach), scene.pos().offset(reach, place.height - 1, reach))) {
+        int reach = place.reach();
+        for (BlockPos pos : BlockPos.betweenClosed(scene.pos().offset(-reach, -1, -reach), scene.pos().offset(reach, place.high() - 1, reach))) {
             BlockState state = place.getBlockState(pos);
             if (!state.isAir()) {
                 found.add(new Standing(pos.immutable(), state));
@@ -186,7 +172,7 @@ public final class SceneModel {
 
     /** Pixels for a block, so that everything fits from every side, seen from above at a slant. */
     private float scale(int width, int height) {
-        float across = (place.reach * 2 + 1) * Mth.SQRT_OF_TWO;
+        float across = (place.reach() * 2 + 1) * Mth.SQRT_OF_TWO;
         return Math.min(width / across, height / (across * 0.8F + (top + 1) * 0.6F));
     }
 
@@ -215,7 +201,7 @@ public final class SceneModel {
     }
 
     /** The one for the world would draw into another target than the screen. */
-    private static RenderType glass() {
+    static RenderType glass() {
         return RenderType.entityTranslucentCull(InventoryMenu.BLOCK_ATLAS);
     }
 
@@ -311,115 +297,6 @@ public final class SceneModel {
             }
         }
         return Optional.ofNullable(found);
-    }
-
-    /** The blocks of a scene and nothing around them, in full light. */
-    private static final class Place implements BlockAndTintGetter {
-        private final ClientLevel level;
-        private final BlockPos middle;
-        private final BlockState carrier;
-        private final int reach;
-        private final int height;
-
-        private Place(ClientLevel level, RitualScene scene) {
-            this.level = level;
-            middle = scene.pos();
-            boolean here = !scene.sheet() && level.isLoaded(middle) && level.getBlockState(middle).is(ModBlocks.RUNE_ANCHOR.get());
-            carrier = here ? null : scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState();
-            double drawn = Math.max(extent(scene.drawing()), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D));
-            reach = Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
-            height = scene.radius() == 0 ? PLAIN_HEIGHT : scene.height();
-        }
-
-        /** What a sheet hangs on stands in the middle of its drawing, as an Anchor would. */
-        private static BlockState carrier(ClientLevel level, BlockPos sheet) {
-            BlockState state = level.getBlockState(sheet);
-            return state.getBlock() instanceof RitualSheetBlock
-                    ? level.getBlockState(sheet.relative(state.getValue(RitualSheetBlock.FACING).getOpposite())) : Blocks.AIR.defaultBlockState();
-        }
-
-        private static double extent(ChalkDrawing drawing) {
-            double extent = 1.0D;
-            for (Stroke stroke : drawing.strokes()) {
-                extent = stroke.guide() ? extent : switch (stroke) {
-                    case Stroke.Line line -> Math.max(extent, Math.max(extent(line.from()), extent(line.to())));
-                    case Stroke.Circle circle -> Math.max(extent, extent(circle.center()) + circle.radius());
-                };
-            }
-            for (Mark mark : drawing.marks()) {
-                extent = Math.max(extent, extent(mark.spot()));
-            }
-            return extent;
-        }
-
-        private static double extent(Spot spot) {
-            return Math.max(Math.abs(spot.x()), Math.abs(spot.z()));
-        }
-
-        private boolean holds(BlockPos pos) {
-            int y = pos.getY() - middle.getY();
-            return y >= -1 && y < height && Math.abs(pos.getX() - middle.getX()) <= reach && Math.abs(pos.getZ() - middle.getZ()) <= reach;
-        }
-
-        @Override
-        public BlockState getBlockState(BlockPos pos) {
-            if (!holds(pos)) {
-                return Blocks.AIR.defaultBlockState();
-            }
-            return carrier == null ? level.getBlockState(pos)
-                    : pos.getY() < middle.getY() ? Blocks.DEEPSLATE_TILES.defaultBlockState()
-                    : pos.equals(middle) ? carrier : Blocks.AIR.defaultBlockState();
-        }
-
-        private ModelData data(BlockPos pos) {
-            return carrier == null ? level.getModelData(pos) : ModelData.EMPTY;
-        }
-
-        @Nullable
-        @Override
-        public BlockEntity getBlockEntity(BlockPos pos) {
-            return carrier == null && holds(pos) ? level.getBlockEntity(pos) : null;
-        }
-
-        @Override
-        public FluidState getFluidState(BlockPos pos) {
-            return getBlockState(pos).getFluidState();
-        }
-
-        @Override
-        public float getShade(Direction direction, boolean shade) {
-            return level.getShade(direction, shade);
-        }
-
-        @Override
-        public LevelLightEngine getLightEngine() {
-            return level.getLightEngine();
-        }
-
-        @Override
-        public int getBrightness(LightLayer layer, BlockPos pos) {
-            return level.getMaxLightLevel();
-        }
-
-        @Override
-        public int getRawBrightness(BlockPos pos, int darkening) {
-            return level.getMaxLightLevel();
-        }
-
-        @Override
-        public int getBlockTint(BlockPos pos, ColorResolver resolver) {
-            return level.getBlockTint(pos, resolver);
-        }
-
-        @Override
-        public int getHeight() {
-            return level.getHeight();
-        }
-
-        @Override
-        public int getMinBuildHeight() {
-            return level.getMinBuildHeight();
-        }
     }
 
     /** Passes everything on with less of its colour. */
