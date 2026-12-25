@@ -1,0 +1,27 @@
+{
+  "name": "Large network",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Three $(l:rituals/network_center)Network Centers$(/l) in a triangle become one network.$(br2)In the drawing of each Center, draw one more line, beside the square. Put $(thing)Anything$() on one end and $(thing)Gaze$() on the other.$(br2)It is the line of the $(l:rituals/triangulation)Triangulation$(/l), with Anything instead of Self."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The triangle",
+      "text": "$(li)Each dot of the Gaze is worth $(l)16$() blocks, up to 128. Without dots, it is 64.$(li)No angle may be under 30°.$(li)The three Centers stay lit, with the same catalyst. Another catalyst is another network.$(br2)Sneak and use the Anchor to see the triangle, or what is missing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What all share",
+      "text": "$(li)The store: each area uses what the others keep, up to 512 inventories.$(li)The $(l:rituals/network_logic)Seals$(/l): a name counts in the whole network.$(li)The Board: in any area, it shows everything.$(li)Remainder: without a Cistern nearby, a Center uses that of another."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What each one keeps",
+      "text": "Each Center only does the phrases of its own area, up to 64. A chalk wire does not leave it either.$(br2)Joining is free, and distance does not change the price.$(br2)A fourth Center enters when it closes a triangle with two of them. A Center too far from players sleeps, and its triangle opens."
+    }
+  ]
+}

@@ -568,7 +568,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
-                Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/network_union", new int[]{0, 2})
         ));
         spreads.forEach((entry, pages) -> {
             for (int page : pages) {
@@ -1446,6 +1447,7 @@ public final class VisualCheckHarness {
         board(minecraft, anchor, floor);
         workshop(minecraft, anchor);
         vessels(minecraft, anchor);
+        union(minecraft, anchor, store);
 
         Spot free = Spot.CENTER.at(2.5D, 0.0D);
         server(minecraft, player -> {
@@ -1636,6 +1638,40 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** The line that joins centers, alone and with two more in a triangle. */
+    private static void union(Minecraft minecraft, BlockPos anchor, ChalkDrawing store) {
+        Spot from = new Spot(6.0D, -2.0D);
+        Spot to = new Spot(6.0D, 2.0D);
+        ChalkDrawing joins = store.line(from, to, false).drawing().mark(new Mark(from, Sign.ANYTHING, 0)).drawing().mark(new Mark(to, Sign.GAZE, 4)).drawing();
+        List<BlockPos> others = List.of(anchor.offset(40, 0, 8), anchor.offset(16, 0, 40));
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity center = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor);
+            center.setDrawing(joins);
+            if (!center.center().lit()) {
+                center.execute(player.serverLevel());
+            }
+        });
+        run(60, () -> { });
+        network(minecraft, anchor, "union-alone", SIZES[0], VisualCheckHarness::inspect);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (BlockPos other : others) {
+                // Chalk goes with the floor under it, and the line lies near the edge.
+                BlockPos.betweenClosed(other.offset(-9, -1, -9), other.offset(9, -1, 9)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+                correspondence(level, other);
+                drawn(level, other, joins);
+                witnesses(level, other, Items.QUARTZ);
+                ((RuneAnchorBlockEntity) level.getBlockEntity(other)).execute(level);
+            }
+        });
+        run(120, () -> { });
+        for (int[] size : SIZES) {
+            network(minecraft, anchor, "union-joined", size, VisualCheckHarness::inspect);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> others.forEach(other -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(other)).execute(player.serverLevel())));
     }
 
     /** Lava and Remainder in the store, blocks that obey, a sign that counts, a hasty drawing, and the palette with a bucket. */

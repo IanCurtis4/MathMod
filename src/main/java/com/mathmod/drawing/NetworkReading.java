@@ -16,9 +16,10 @@ import java.util.Optional;
  * say nothing here, because matter has no direction to turn.
  *
  * @param until the radius of the outer circle, or 0 without circles
+ * @param sight the dots of the line that joins this center to others, or 0 without that line
  * @param trouble why it says nothing, or {@code null}
  */
-public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, double until, Trouble trouble) {
+public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, double until, int sight, Trouble trouble) {
     public static final int MAX_ERRANDS = 3;
     /** Nearest a symbol of a judgement can be to the line of a circle, in blocks. Closer, nobody could tell its side. */
     public static final double EDGE = 0.25D;
@@ -73,20 +74,24 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         boolean judges = Judgement.drawn(drawing) && drawing.marks().stream()
                 .anyMatch(mark -> mark.sign().ofNetwork() || mark.sign() == Sign.SIGNAL || Seal.of(drawing, mark).isPresent());
         if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork())) {
-            return new NetworkReading(List.of(), Optional.empty(), until, null);
+            return new NetworkReading(List.of(), Optional.empty(), until, 0, null);
         }
         try {
             Reader reader = new Reader(drawing);
-            return judges ? new NetworkReading(List.of(), Optional.of(reader.judgement(circles)), until, null)
-                    : new NetworkReading(reader.errands(circles.size()), Optional.empty(), until, null);
+            if (judges) {
+                return new NetworkReading(List.of(), Optional.of(reader.judgement(circles)), until, 0, null);
+            }
+            List<Errand> errands = reader.errands(circles.size());
+            return new NetworkReading(errands, Optional.empty(), until, reader.sight, null);
         } catch (Unreadable unreadable) {
-            return new NetworkReading(List.of(), Optional.empty(), until, unreadable.trouble);
+            return new NetworkReading(List.of(), Optional.empty(), until, 0, unreadable.trouble);
         }
     }
 
     private static final class Reader {
         private final ChalkDrawing drawing;
         private final List<Mark> unread;
+        private int sight;
 
         private Reader(ChalkDrawing drawing) {
             this.drawing = drawing;
@@ -103,6 +108,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 }
             }
             for (Stroke.Line line : DrawnFigures.lines(drawing)) {
+                if (errands.stream().anyMatch(Errand::stores) && sees(line)) {
+                    continue;
+                }
                 carried(line).ifPresent(errands::add);
             }
             Answer pace = pace(errands);
@@ -221,6 +229,27 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 throw new Unreadable(Problem.NO_PLACE, starts.get(1), null);
             }
             return placeAfterOne ? starts.get(0) : starts.get(1);
+        }
+
+        /** Beside the square of a center, a line from everything to a gaze says how far another center may be. */
+        private boolean sees(Stroke.Line line) {
+            Mark from = symbol(line.from()).filter(unread::contains).orElse(null);
+            Mark to = symbol(line.to()).filter(unread::contains).orElse(null);
+            if (from == null || to == null || (from.sign() == Sign.GAZE) == (to.sign() == Sign.GAZE)) {
+                return false;
+            }
+            Mark gaze = from.sign() == Sign.GAZE ? from : to;
+            Mark what = gaze == from ? to : from;
+            if (what.sign() != Sign.ANYTHING) {
+                return false;
+            }
+            if (sight > 0 || what.dots() > 0) {
+                throw new Unreadable(Problem.NOT_ASKED, sight > 0 ? gaze.spot() : what.spot(), null);
+            }
+            sight = gaze.dots() > 0 ? gaze.dots() : Errand.USUAL_DOTS;
+            unread.remove(gaze);
+            unread.remove(what);
+            return true;
         }
 
         /** A line that is not the side of a figure, with one end that says what and one that says where. */

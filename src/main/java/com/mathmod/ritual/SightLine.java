@@ -21,7 +21,12 @@ public record SightLine(CircleReading reading) {
 
     /** The longest side of a triangle with this corner. @param rangeScale of the dimension */
     public double reach(double rangeScale) {
-        return Math.min(written(reading) * REACH * rangeScale, MAX_REACH);
+        return reach(phrase(reading).dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS), rangeScale);
+    }
+
+    /** The same for the line of a center of a network. */
+    static double reach(int dots, double rangeScale) {
+        return Math.min(dots * CircleProgram.GAZE_REACH / CircleProgram.DOTS * REACH * rangeScale, MAX_REACH);
     }
 
     static boolean carries(CircleReading reading) {

@@ -56,6 +56,9 @@ public final class NetworkWords {
                 lines.add(report(level, anchor, i, errand).line());
             }
         }
+        if (reading.sight() > 0) {
+            lines.add(words("sight"));
+        }
         reading.judgement().ifPresent(judgement -> {
             lines.add(judgement(judgement));
             LogicPost.Thought thought = NetworkCenters.of(level, anchor).map(center -> center.values().thought(new PostId(anchor, 0))).orElse(null);

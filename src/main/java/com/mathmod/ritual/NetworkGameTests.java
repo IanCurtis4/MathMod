@@ -11,6 +11,7 @@ import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Seal;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -851,6 +852,93 @@ public final class NetworkGameTests {
             ProgramExecutionResult done = fed.execute(level, player);
             helper.assertTrue(done.success() && fed.offerings().getStackInSlot(0).getCount() < 64, "and pays with it: " + done);
         });
+    }
+
+    /** Three centers in a triangle: one store, one set of names, one list of phrases, and any Cistern pays. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTriangleOfCentersIsOneNetwork(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos first = place(helper, 19);
+        List<BlockPos> centers = List.of(first, first.offset(32, 0, 0), first.offset(16, 0, 32));
+        centers.forEach(center -> hold(level, center, true));
+        helper.startSequence()
+                .thenWaitUntil(() -> centers.forEach(center -> helper.assertTrue(level.isPositionEntityTicking(center), "the chunks are still loading")))
+                .thenExecute(() -> {
+                    try {
+                        triangle(helper, level, centers);
+                    } finally {
+                        centers.forEach(center -> clean(level, center));
+                    }
+                })
+                .thenSucceed();
+    }
+
+    private static void triangle(GameTestHelper helper, ServerLevel level, List<BlockPos> centers) {
+        List<RuneAnchorBlockEntity> anchors = centers.stream().map(center -> network(level, center)).toList();
+        ChalkDrawing plain = anchors.getFirst().drawing();
+        anchors.forEach(anchor -> anchor.setDrawing(joining(anchor.drawing(), 0)));
+        RuneAnchorBlockEntity one = anchors.get(0);
+        RuneAnchorBlockEntity two = anchors.get(1);
+        RuneAnchorBlockEntity three = anchors.get(2);
+        BlockPos barrel = centers.get(0).below();
+        level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+        put(level, barrel, Items.COBBLESTONE, 64);
+        level.setBlockAndUpdate(barrel.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(barrel.below());
+        cistern.add(2);
+        BlockPos chest = centers.get(2).offset(5, 0, 0);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        RitualSheetBlockEntity wants = sheet(level, chest, Direction.UP, figure(4, matter("minecraft:cobblestone"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 2), null));
+        // A name that the first center gives, for a phrase of the third.
+        Seal seal = new Seal(new Shape(5, 2), Sign.TIME, "");
+        sheet(level, centers.get(0).offset(5, 0, 0), Direction.UP, put(figure(5, matter("minecraft:cobblestone")), Spot.CENTER, sign(Sign.TIME))
+                .figure(new Shape(5, 2), Spot.CENTER, Spot.CENTER.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing());
+
+        one.execute(level);
+        three.execute(level);
+        round(level, anchors, 2);
+        helper.assertTrue(one.center().members().size() == 1 && report(level, wants) == State.NOTHING_THERE, "two are no triangle: " + report(level, wants));
+        helper.assertTrue(three.center().values().named(seal).isEmpty(), "and share no name");
+        two.execute(level);
+        round(level, anchors, 2);
+        helper.assertTrue(anchors.stream().allMatch(anchor -> anchor.center().members().size() == 3), "three are one network: " + one.center().members().size());
+        helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 16 && count(level, barrel, Items.COBBLESTONE) == 48,
+                "the store of the first serves the third: " + count(level, chest, Items.COBBLESTONE) + ", " + report(level, wants));
+        helper.assertTrue(cistern.amount() == 1 && three.center().credit() == 512 - 32 && one.center().credit() == 0,
+                "the third pays from the only Cistern: " + three.center().credit());
+        helper.assertTrue(three.center().values().named(seal).orElse(0) > 0, "a name is the same in all of them");
+        helper.assertTrue(two.center().members().stream().flatMap(member -> member.posts().stream()).anyMatch(post -> post.pos().equals(wants.getBlockPos())),
+                "a board at any of them lists all phrases");
+        helper.assertTrue(two.center().store().places().size() == 1, "one inventory, counted once: " + two.center().store().places());
+
+        RitualGameTests.hold(level, centers.get(1), Items.LAPIS_LAZULI);
+        round(level, anchors, 2 * LOOK);
+        helper.assertTrue(two.center().lit() && one.center().members().size() == 1 && three.center().store().places().isEmpty(), "another catalyst is another network");
+        RitualGameTests.hold(level, centers.get(1), Items.QUARTZ);
+        round(level, anchors, 2 * LOOK);
+        helper.assertTrue(three.center().members().size() == 3, "the same one joins them again");
+        two.setDrawing(plain);
+        two.execute(level);
+        round(level, anchors, 2);
+        helper.assertTrue(two.center().lit() && three.center().members().size() == 1, "without its line a center stands alone");
+        two.setDrawing(joining(plain, 1));
+        two.execute(level);
+        round(level, anchors, 2);
+        helper.assertTrue(two.center().lit() && three.center().members().size() == 1, "one dot is 16 blocks, and this side has 32");
+    }
+
+    /** All of them beat in turn, as they do in the world. */
+    private static void round(ServerLevel level, List<RuneAnchorBlockEntity> anchors, int count) {
+        for (int i = 0; i < count; i++) {
+            anchors.forEach(anchor -> beats(level, anchor, 1));
+        }
+    }
+
+    /** The drawing of a center with the line that looks for others. */
+    private static ChalkDrawing joining(ChalkDrawing center, int dots) {
+        Spot from = new Spot(3.0D, -2.0D);
+        Spot to = new Spot(3.0D, 2.0D);
+        return put(put(center.line(from, to, false).drawing(), from, sign(Sign.ANYTHING)), to, new Mark(Spot.CENTER, Sign.GAZE, dots));
     }
 
     /** A hexagon at a block: what to make, maybe from what, and how many eighths of a stack to have. */

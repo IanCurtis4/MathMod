@@ -215,11 +215,11 @@ class AssetCoverageTest {
         }
         for (String part : Set.of("asks.other", "store", "carry_here", "carry_there", "move_here", "move_there", "stock", "judgement", "by_itself", "group",
                 "signal", "block", "count.signal", "brief.signal", "brief.block", "brief.count_signal", "pace.named", "pace.times", "pace.period",
-                "amount.liquid", "amount.energy", "of_eight")) {
+                "amount.liquid", "amount.energy", "of_eight", "sight")) {
             assertBilingualKey(english, portuguese, key + part);
         }
         for (String part : Set.of("lit", "put_out", "no_altar", "incomplete", "needs", "needs_there", "witnesses", "ready", "not_ready",
-                "broken", "burns", "holds", "credit", "free")) {
+                "broken", "burns", "holds", "credit", "free", "joined", "alone", "too_far", "too_thin")) {
             assertBilingualKey(english, portuguese, "ritual.mathmod.network." + part);
         }
         for (String part : Set.of("blank", "one_only", "nothing", "copied", "tooltip.stick", "tooltip.blank", "tooltip.copy")) {

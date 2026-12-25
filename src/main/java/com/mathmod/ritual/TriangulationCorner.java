@@ -106,7 +106,7 @@ public final class TriangulationCorner {
         return new Corner(anchor.getX(), anchor.getY(), anchor.getZ(), reach(level, line), witness(altar));
     }
 
-    private static String witness(RitualAltar altar) {
+    static String witness(RitualAltar altar) {
         return altar.testimony() instanceof Witnesses witnesses ? witnesses.item() : "";
     }
 
@@ -209,8 +209,13 @@ public final class TriangulationCorner {
             // Other witnesses move the corner to another net.
             TriangulationNet.of(level).put(anchor, corner(level, anchor, new SightLine(block.circle()), altar.get()));
         }
+        point(level, anchor, neighbors(level, anchor));
+    }
+
+    /** Light that leaves the Anchor for the nearest of these corners. */
+    static void point(ServerLevel level, BlockPos anchor, List<Corner> corners) {
         Vec3 heart = Vec3.atCenterOf(anchor).add(0.0D, 0.75D, 0.0D);
-        for (Corner corner : named(neighbors(level, anchor))) {
+        for (Corner corner : named(corners)) {
             Vec3 way = way(anchor, corner);
             for (int step = 0; step < 4; step++) {
                 Vec3 at = heart.add(way.scale(0.4D * step));
@@ -219,7 +224,7 @@ public final class TriangulationCorner {
         }
     }
 
-    private static List<Corner> named(List<Corner> corners) {
+    static List<Corner> named(List<Corner> corners) {
         return corners.subList(0, Math.min(NAMED, corners.size()));
     }
 
@@ -258,7 +263,7 @@ public final class TriangulationCorner {
     }
 
     /** "96 to the northeast, 110 to the east". */
-    private static Component list(Corner here, List<Corner> corners) {
+    static Component list(Corner here, List<Corner> corners) {
         MutableComponent list = Component.empty();
         for (Corner corner : corners) {
             if (!list.getSiblings().isEmpty()) {
@@ -283,7 +288,7 @@ public final class TriangulationCorner {
     }
 
     /** The triangles around this corner, small, over its Anchor. Their sides point where the real ones do. */
-    private static void map(ServerPlayer player, Corner here, List<Corner> others) {
+    static void map(ServerPlayer player, Corner here, List<Corner> others) {
         Vec3 middle = new Vec3(here.x() + 0.5D, here.y() + MAP_HEIGHT, here.z() + 0.5D);
         double scale = MAP_SIZE / others.stream().mapToDouble(here::distanceTo).max().orElse(1.0D);
         for (int i = 0; i < others.size(); i++) {

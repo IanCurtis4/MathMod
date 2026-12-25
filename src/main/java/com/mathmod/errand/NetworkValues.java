@@ -25,6 +25,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 /**
  * The values of a network, each from 0 to 8. On every beat all counts and judgements read what the beat before wrote, so a
@@ -49,12 +50,19 @@ public final class NetworkValues {
     /** What reaches each circle without a symbol, by the number of the condition. */
     private final Map<PostId, Map<Integer, List<Tap>>> wires = new HashMap<>();
 
+    /** Those of the other centers of the network, which share the names. */
+    private List<NetworkValues> others = List.of();
+
     /** One value that a wire takes. */
     private record Tap(BlockPos pos, Result result) {
     }
 
     public List<LogicPost> posts() {
         return posts;
+    }
+
+    public void join(List<NetworkValues> joined) {
+        others = List.copyOf(joined);
     }
 
     /** What stands in the network now. What is only far away keeps its value. */
@@ -206,7 +214,7 @@ public final class NetworkValues {
     /** The value of a name, or nothing when nobody gives it one. */
     public OptionalInt named(Seal seal) {
         Result name = new Result.Named(seal);
-        return thoughts.values().stream().filter(thought -> thought.results().containsKey(name))
+        return Stream.concat(Stream.of(this), others.stream()).flatMap(values -> values.thoughts.values().stream()).filter(thought -> thought.results().containsKey(name))
                 .mapToInt(thought -> thought.results().get(name)).max();
     }
 
@@ -228,6 +236,7 @@ public final class NetworkValues {
 
     public void forget() {
         posts = List.of();
+        others = List.of();
         thoughts = new HashMap<>();
         saved.clear();
         taps.clear();

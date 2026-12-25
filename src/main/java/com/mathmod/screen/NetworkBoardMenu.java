@@ -142,8 +142,8 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         ServerLevel level = serverPlayer.serverLevel();
         Optional<NetworkCenter> center = center();
         ItemStock stock = center.map(lit -> ItemStock.of(lit.store().open(level))).orElseGet(ItemStock::empty);
-        List<NetworkBoardPayload.Line> lines = center.map(lit -> Stream.concat(
-                        lit.values().posts().stream().map(post -> line(lit, post)), lit.posts().stream().map(post -> line(lit, post)))
+        List<NetworkBoardPayload.Line> lines = center.map(lit -> lit.members().stream().flatMap(member -> Stream.concat(
+                        member.values().posts().stream().map(post -> line(member, post)), member.posts().stream().map(post -> line(member, post))))
                 .limit(NetworkBoardPayload.MOST_LINES).toList()).orElse(List.of());
         NetworkBoardPayload.State state = new NetworkBoardPayload.State(center.isPresent(),
                 center.map(lit -> lit.store().places().size()).orElse(0), stock.slots(), stock.used(), lines,
@@ -203,11 +203,12 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
                 ItemStack left = Carrier.put(store, held.copyWithCount(count));
                 setCarried(held.copyWithCount(held.getCount() - count + left.getCount()));
             }
-            case SWITCH -> center.turn(of, index);
-            case ORDER, ORDER_STACK, CANCEL -> center.posts().stream().filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
-                    .ifPresent(post -> center.order(of, index, request == Request.CANCEL ? -NetworkCenter.MOST_ORDERED
-                            : ErrandPost.stack(post.errand().what()) / (request == Request.ORDER ? Mark.MOST_DOTS : 1)));
-            case MORE, LESS -> center.posts().stream().filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
+            // Those that do not have it do nothing.
+            case SWITCH -> center.members().forEach(member -> member.turn(of, index));
+            case ORDER, ORDER_STACK, CANCEL -> center.members().forEach(member -> member.posts().stream().filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
+                    .ifPresent(post -> member.order(of, index, request == Request.CANCEL ? -NetworkCenter.MOST_ORDERED
+                            : ErrandPost.stack(post.errand().what()) / (request == Request.ORDER ? Mark.MOST_DOTS : 1))));
+            case MORE, LESS -> center.members().stream().flatMap(member -> member.posts().stream()).filter(post -> post.pos().equals(of) && post.index() == index).findFirst()
                     .ifPresent(post -> change(level, post, request == Request.MORE ? 1 : -1));
         }
         broadcastChanges();

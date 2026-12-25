@@ -87,6 +87,29 @@ class NetworkReadingTest {
     }
 
     @Test
+    void aLineBesideTheStoreJoinsCenters() {
+        Spot one = new Spot(7.0D, -2.0D);
+        Spot other = new Spot(7.0D, 2.0D);
+        polygon(4, sign(Sign.ANYTHING), sign(Sign.NETWORK), null, null);
+        assertEquals(0, NetworkReading.of(drawing).sight());
+        accept(drawing.line(one, other, false));
+        assertEquals(0, NetworkReading.of(drawing).sight(), "a line without symbols says nothing");
+        mark(one, sign(Sign.ANYTHING));
+        mark(other, sign(Sign.GAZE));
+        assertTrue(only().stores());
+        assertEquals(4, NetworkReading.of(drawing).sight());
+        mark(other, dots(Sign.GAZE, 7));
+        assertEquals(7, NetworkReading.of(drawing).sight());
+        accept(drawing.line(new Spot(-7.0D, -2.0D), new Spot(-7.0D, 2.0D), false));
+        mark(new Spot(-7.0D, -2.0D), sign(Sign.GAZE));
+        mark(new Spot(-7.0D, 2.0D), sign(Sign.ANYTHING));
+        assertEquals(Problem.NOT_ASKED, trouble().problem(), "one line is enough");
+
+        line(sign(Sign.ANYTHING), sign(Sign.GAZE));
+        assertEquals(Problem.WRONG_SIGN, trouble().problem(), "only a center looks for others");
+    }
+
+    @Test
     void aCountBecomesWhatIsInTheMiddle() {
         polygon(5, IRON, null, null, dots(Sign.COUNT, 8), null);
         assertEquals(Problem.NO_RESULT, trouble().problem());

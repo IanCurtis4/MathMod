@@ -259,3 +259,31 @@ Um símbolo no meio do desenho vale para todas as frases dele.
 ### Classes
 
 `Substance`, `Vessel` e `Pourer` (o que não tem pedaços), `BlockWork` (ler e mudar blocos), `RedstoneSpeaker` e `WitnessPressBlockEntity`. Testes: `NetworkGameTests` e `WitnessPressGameTests.aPressWorksByItself`.
+
+## Sétima parte: a rede grande
+
+Três Centros em triângulo viram uma rede só.
+
+### O triângulo
+
+- **A linha:** ao lado do quadrado do Centro, uma linha com Tudo em uma ponta e Olhar na outra. É a da Triangulação, com Tudo no lugar de Eu.
+- **O alcance:** cada ponto do Olhar vale 16 blocos na Superfície, vezes a escala da dimensão, até 256. Sem pontos são 4. Vale o menor dos dois lados.
+- **A forma:** nenhum ângulo com menos de 30°, visto de cima, como em `Survey`.
+- **O catalisador** dos pedestais separa redes vizinhas.
+- **Crescer:** entra quem fecha um triângulo com dois que já estão na rede. Dois Centros sozinhos não se unem.
+- **Só o que está aceso e carregado conta.** Nada é salvo, e nenhum chunk é mantido. Quando um Centro dorme, os triângulos dele se abrem em até 2 segundos.
+
+### O que é de todos
+
+- **O depósito**, até 512 inventários: primeiro os da própria área, depois os dos Centros mais próximos.
+- **Os Sinetes.** Vale o maior valor entre as áreas. O de outra área pode chegar uma batida depois.
+- **O Quadro:** mostra os itens e as frases de todas as áreas, até 128 frases, primeiro as da área dele.
+- **O Resto:** um Centro usa a própria Cisterna, e depois as dos outros.
+
+### O que é de cada Centro
+
+As frases (64), as contagens (64), o crédito já pago e os fios de giz. Cada lugar pertence ao Centro aceso mais próximo que o alcança. Unir é grátis, e a distância não muda o preço.
+
+### Classes
+
+`NetworkReading.sight` (a linha), `NetworkCenters.joined` (quem está na rede) e `NetworkCenter.join` (o depósito e os nomes). Testes: `NetworkReadingTest.aLineBesideTheStoreJoinsCenters` e `NetworkGameTests.aTriangleOfCentersIsOneNetwork`.

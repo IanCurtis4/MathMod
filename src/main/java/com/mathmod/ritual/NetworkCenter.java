@@ -22,6 +22,7 @@ import com.mathmod.errand.PostId;
 import com.mathmod.errand.Purse;
 import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.ritual.Survey.Corner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -47,6 +48,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /**
  * What an Anchor remembers about the network that it is the center of. The altar is one of Correspondence, and its square
@@ -62,6 +64,8 @@ public final class NetworkCenter {
     public static final int MOST_LOGIC = 64;
     /** The most inventories in one store. */
     public static final int MOST_PLACES = 128;
+    /** The most inventories that centers in triangles share. */
+    public static final int MOST_SHARED = 512;
     /** Beats between two looks at the altar and at what stands in the area. */
     private static final int LOOK_BEATS = 5;
     /** The most that players can ask of one errand. */
@@ -100,7 +104,16 @@ public final class NetworkCenter {
     private boolean changed;
     private boolean look = true;
     private long beats;
+    /** What its own area gives to the store. */
+    private ItemStore own = ItemStore.EMPTY;
+    /** The areas that {@link #store} was put together from. */
+    private List<ItemStore> parts = List.of();
     private ItemStore store = ItemStore.EMPTY;
+    /** The other centers of the network, the nearest first. */
+    private List<NetworkCenters.Member> others = List.of();
+    /** The catalyst of the altar, or {@code null} before the first look. */
+    @Nullable
+    private String witness;
     /** All that were found, the nearest first. Those after the first {@link #MOST_ERRANDS} do nothing. */
     private List<ErrandPost> posts = List.of();
     /** What its counts and judgements say. They are saved, because some of them remember. */
@@ -142,8 +155,9 @@ public final class NetworkCenter {
         free = toucher != null && toucher.getAbilities().instabuild;
         broken = false;
         look = true;
+        witness = TriangulationCorner.witness(altar);
         level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);
-        NetworkCenters.keep(level, anchor, this, reach(level, reading));
+        NetworkCenters.keep(level, anchor, this, reach(level, reading), corner(level, anchor, reading));
         NetworkCenters.lookAgain(level);
         if (toucher != null) {
             CorrespondenceRitual.ring(toucher, anchor, reach(level, reading));
@@ -155,7 +169,10 @@ public final class NetworkCenter {
         lit = false;
         free = false;
         broken = byItself;
+        own = ItemStore.EMPTY;
         store = ItemStore.EMPTY;
+        parts = List.of();
+        others = List.of();
         posts = List.of();
         values.forget();
         reports.clear();
@@ -197,7 +214,7 @@ public final class NetworkCenter {
         }
         if (tick == 0) {
             beats++;
-            NetworkCenters.keep(level, anchor, this, reach(level, reading));
+            NetworkCenters.keep(level, anchor, this, reach(level, reading), corner(level, anchor, reading));
             if (look || beats % LOOK_BEATS == 0) {
                 look = false;
                 if (!stands(level, anchor)) {
@@ -205,7 +222,10 @@ public final class NetworkCenter {
                     return true;
                 }
                 survey(level, anchor, reach(level, reading));
+                // Other witnesses may have moved it to another network.
+                NetworkCenters.keep(level, anchor, this, reach(level, reading), corner(level, anchor, reading));
             }
+            join(level, anchor, corner(level, anchor, reading));
         }
         if (tick == 0 && RitualAltar.loaded(level, anchor)) {
             think(level);
@@ -220,6 +240,36 @@ public final class NetworkCenter {
         boolean save = changed || credit != before;
         changed = false;
         return save;
+    }
+
+    /** What the line beside its square says, or {@code null} without one. */
+    @Nullable
+    private Corner corner(ServerLevel level, BlockPos anchor, NetworkReading reading) {
+        return reading.sight() == 0 || witness == null ? null : new Corner(anchor.getX(), anchor.getY(), anchor.getZ(),
+                SightLine.reach(reading.sight(), DimensionConstantsServices.forLevel(level).rangeScale()), witness);
+    }
+
+    /** Centers in triangles have one store and one set of names. Each one still does the errands of its own area. */
+    private void join(ServerLevel level, BlockPos anchor, @Nullable Corner corner) {
+        others = corner == null ? List.of() : NetworkCenters.joined(level, corner);
+        values.join(others.stream().map(other -> other.center().values).toList());
+        List<ItemStore> areas = new ArrayList<>(List.of(own));
+        others.forEach(other -> areas.add(other.center().own));
+        if (!areas.equals(parts)) {
+            parts = List.copyOf(areas);
+            store = others.isEmpty() ? own
+                    : ItemStore.of(level, areas.stream().flatMap(area -> area.places().stream()).filter(place -> level.isLoaded(place.pos())).limit(MOST_SHARED).toList());
+        }
+        if (!others.isEmpty()) {
+            TriangulationCorner.point(level, anchor, NetworkCenters.neighbors(level, corner));
+        }
+    }
+
+    /** All the centers of the network, this one first. */
+    public List<NetworkCenter> members() {
+        List<NetworkCenter> members = new ArrayList<>(List.of(this));
+        others.forEach(other -> members.add(other.center()));
+        return members;
     }
 
     /** All counts and judgements of a beat go before its errands, which obey them. */
@@ -280,7 +330,7 @@ public final class NetworkCenter {
             return items;
         }
         while (credit < items * weight) {
-            Optional<RemainderCisternBlockEntity> cistern = RemainderCisternBlockEntity.nearest(level, anchor, null, near -> near.amount() > 0);
+            Optional<RemainderCisternBlockEntity> cistern = cistern(level, anchor);
             if (cistern.isEmpty() || !cistern.get().take(1)) {
                 break;
             }
@@ -289,8 +339,19 @@ public final class NetworkCenter {
         return Math.min(items, credit / weight);
     }
 
-    private static boolean stands(ServerLevel level, BlockPos anchor) {
-        return !RitualAltar.loaded(level, anchor) || RitualAltar.network(level, anchor).filter(RitualAltar::complete).isPresent();
+    /** Its own Cistern first, and then those of the other centers. */
+    private Optional<RemainderCisternBlockEntity> cistern(ServerLevel level, BlockPos anchor) {
+        return Stream.concat(Stream.of(anchor), others.stream().map(NetworkCenters.Member::anchor).filter(other -> RitualAltar.loaded(level, other)))
+                .flatMap(from -> RemainderCisternBlockEntity.nearest(level, from, null, near -> near.amount() > 0).stream()).findFirst();
+    }
+
+    private boolean stands(ServerLevel level, BlockPos anchor) {
+        if (!RitualAltar.loaded(level, anchor)) {
+            return true;
+        }
+        Optional<RitualAltar> altar = RitualAltar.network(level, anchor).filter(RitualAltar::complete);
+        altar.ifPresent(standing -> witness = TriangulationCorner.witness(standing));
+        return altar.isPresent();
     }
 
     /** Finds the store and the errands of the area, in loaded chunks only. */
@@ -338,7 +399,7 @@ public final class NetworkCenter {
         // The same ones stay in a network that is too large, whatever order the chunks have.
         found.sort(Comparator.comparingDouble((ErrandPost post) -> post.pos().distSqr(anchor)).thenComparing(ErrandPost::pos).thenComparingInt(ErrandPost::index));
         places.sort(Comparator.comparingDouble((ItemPlace place) -> place.pos().distSqr(anchor)).thenComparing(ItemPlace::pos));
-        store = ItemStore.of(level, places.stream()
+        own = ItemStore.of(level, places.stream()
                 .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(MOST_PLACES).toList());
         posts = List.copyOf(found);
         logic.sort(Comparator.comparingDouble((LogicPost post) -> post.pos().distSqr(anchor)).thenComparing(LogicPost::pos).thenComparingInt(post -> post.id().index()));
@@ -413,6 +474,10 @@ public final class NetworkCenter {
             CorrespondenceRitual.ring(player, anchor, reach);
             lines.add(Component.translatable(KEY + "burns", reach));
             lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS) + values.posts().size()));
+            Corner here = corner(player.serverLevel(), anchor, reading);
+            if (here != null) {
+                lines.add(union(player, here));
+            }
             lines.add(free ? Component.translatable(KEY + "free")
                     : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
             return lines;
@@ -427,6 +492,23 @@ public final class NetworkCenter {
             lines.add(Component.translatable(KEY + (altar.isPresent() ? "not_ready" : "no_altar")));
         }
         return lines;
+    }
+
+    /** Which triangles it is in, or what it needs to be in one. */
+    private Component union(ServerPlayer player, Corner here) {
+        ServerLevel level = player.serverLevel();
+        List<Corner> near = NetworkCenters.neighbors(level, here);
+        if (!near.isEmpty()) {
+            TriangulationCorner.map(player, here, near);
+            return Component.translatable(KEY + "joined", NetworkCenters.joined(level, here).size() + 1,
+                    TriangulationCorner.list(here, TriangulationCorner.named(near)));
+        }
+        Survey.Gap gap = Survey.gap(here, NetworkCenters.corners(level).keySet());
+        return switch (gap.problem()) {
+            case ALONE -> Component.translatable(KEY + "alone", Math.round(here.reach()), gap.value());
+            case TOO_FAR -> Component.translatable(KEY + "too_far", gap.value());
+            case TOO_THIN -> Component.translatable(KEY + "too_thin", gap.value(), Survey.LEAST_ANGLE);
+        };
     }
 
     public CompoundTag save() {
