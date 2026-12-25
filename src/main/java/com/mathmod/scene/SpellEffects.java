@@ -68,7 +68,7 @@ public final class SpellEffects {
         if (act == Act.PUSH || act == Act.GIVE) {
             return new Effect(act, until, 0.0D, bodies(caster, graph, seen, until), List.of(), List.of(), note);
         }
-        BlockPos from = caster.blockPosition();
+        BlockPos from = BlockPos.containing(seen.start().orElse(caster.position()));
         Optional<BlockPos> goal = seen.goal().map(BlockPos::containing);
         List<Trip> trips = act != Act.THROW ? List.of()
                 : goal.map(to -> new Trip(from, to, new Mark(Spot.CENTER, Sign.MATTER, 0, seen.thrown()), false)).stream().toList();

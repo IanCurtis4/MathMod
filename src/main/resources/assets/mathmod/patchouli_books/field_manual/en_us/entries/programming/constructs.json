@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Boundaries",
-      "text": "The preview is an upper bound. A cast may use fewer voxels, but never more than 128. Scale is clamped to 0.25..1, angular speed to pi/4, launch speed to 2, and flight lifetime to 100 ticks.$(br2)The body emits particles as its first visual presentation."
+      "text": "The preview is an upper bound. A cast may use fewer voxels, but never more than 128. Scale is clamped to 0.25..1, angular speed to pi/4, launch speed to 2, and flight lifetime to 100 ticks.$(br2)The body emits particles as its first visual presentation. Launched from where you stand, it leaves from your eyes."
     },
     {
       "type": "patchouli:text",

@@ -218,14 +218,15 @@ public final class ProgramExecutor {
      * @param pushes  in blocks a tick, for each creature that would get one
      * @param reached every creature that would get something
      * @param given   the same creatures, by the rune that reaches them
+     * @param start   where what is thrown leaves from
      * @param goal    where the caster, a mark or what is thrown would go to
      * @param thrown  the block that what is thrown is made of, or nothing
      * @param refusal why nothing would happen
      */
-    public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Map<String, Set<Entity>> given, Optional<Vec3> goal,
+    public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Map<String, Set<Entity>> given, Optional<Vec3> start, Optional<Vec3> goal,
                             String thrown, Optional<ProgramExecutionResult> refusal) {
         private static Foresight none(ProgramExecutionResult refusal) {
-            return new Foresight(Map.of(), Set.of(), Map.of(), Optional.empty(), "", Optional.of(refusal));
+            return new Foresight(Map.of(), Set.of(), Map.of(), Optional.empty(), Optional.empty(), "", Optional.of(refusal));
         }
     }
 
@@ -805,10 +806,16 @@ public final class ProgramExecutor {
 
         private Unit launchConstruct(ProgramNode node) {
             if (caster == null || !ConstructFlightManager.launch(caster, constructBodyInput(node, "body"),
-                    vectorInput(node, "origin"), vectorInput(node, "velocity"))) {
+                    launchPlace(node), vectorInput(node, "velocity"))) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_region_invalid");
             }
             return Unit.INSTANCE;
+        }
+
+        /** What is thrown from the place of its caster leaves from the eyes. From the feet, a look a little down would end in the floor. */
+        private Vec3 launchPlace(ProgramNode node) {
+            Vec3 origin = vectorInput(node, "origin");
+            return caster != null && origin.equals(caster.position()) ? caster.getEyePosition() : origin;
         }
 
         private ConstructBody constructBodyInput(ProgramNode node, String inputName) {
@@ -1565,6 +1572,7 @@ public final class ProgramExecutor {
             ProgramNode output = nodesById.get(graph.outputNodeId());
             Map<Entity, Vec3> pushes = new java.util.LinkedHashMap<>();
             Set<Entity> reached = new java.util.LinkedHashSet<>();
+            Optional<Vec3> start = Optional.empty();
             Optional<Vec3> goal = Optional.empty();
             String thrown = "";
             switch (definitionsByNode.get(output.id()).executorKey()) {
@@ -1574,12 +1582,13 @@ public final class ProgramExecutor {
                 case "debug_marker" -> goal = Optional.of(vectorInput(output, "position"));
                 case "launch_construct" -> {
                     thrown = constructBodyInput(output, "body").materialId();
-                    goal = Optional.of(ConstructFlightManager.end(caster, vectorInput(output, "origin"), vectorInput(output, "velocity")));
+                    start = Optional.of(launchPlace(output));
+                    goal = Optional.of(ConstructFlightManager.end(caster, start.get(), vectorInput(output, "velocity")));
                 }
                 default -> { }
             }
             reached.addAll(pushes.keySet());
-            return new Foresight(pushes, reached, given(), goal, thrown, Optional.empty());
+            return new Foresight(pushes, reached, given(), start, goal, thrown, Optional.empty());
         }
 
         private Map<String, Set<Entity>> given() {

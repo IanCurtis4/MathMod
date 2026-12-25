@@ -359,6 +359,8 @@ mod's explicit conservation rule.
   `spin_construct`, and `launch_construct` runes plus the executable Cavalieri
   Projectile theorem. Its material is exact `minecraft:stone` in this first
   preset; authored material picking remains a Luna UI concern.
+- A body launched from the caster's own `player_position` leaves from the eyes,
+  so a look a little down does not end in the floor. Any other origin is kept.
 
 ### P8-Luna: Teaching, Assets, And Previews
 

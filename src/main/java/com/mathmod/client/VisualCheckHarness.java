@@ -661,6 +661,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
                 Map.entry("programming/budget", new int[]{0}),
+                Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),

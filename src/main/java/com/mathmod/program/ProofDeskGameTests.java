@@ -135,7 +135,12 @@ public final class ProofDeskGameTests {
                     && blink.sites().equals(List.of(new Effect.Site(center.offset(0, 1, 5), false))), "a blink ends before the wall: " + blink);
             Effect construct = SpellEffects.of(player, theorem("cavalieri_projectile"));
             helper.assertTrue(construct.act() == Effect.Act.THROW && construct.trips().size() == 1
-                    && construct.trips().getFirst().what().matter().equals("minecraft:stone"), "the body flies: " + construct);
+                    && construct.trips().getFirst().what().matter().equals("minecraft:stone")
+                    && construct.trips().getFirst().from().equals(center.above()), "the body flies from the eyes: " + construct);
+            player.setXRot(20.0F);
+            Effect lower = SpellEffects.of(player, theorem("cavalieri_projectile"));
+            helper.assertTrue(lower.trips().getFirst().to().getZ() >= center.getZ() + 3, "a look a little down does not end at the feet: " + lower);
+            player.setXRot(0.0F);
 
             level.setBlockAndUpdate(center.offset(1, -1, 0), Blocks.IRON_ORE.defaultBlockState());
             Effect ores = SpellEffects.of(player, theorem("ore_centroid"));

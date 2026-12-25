@@ -194,6 +194,7 @@ A tela do talismã (Proof Desk) mostra a mesma maquete do efeito, para a magia q
 - **O lugar é o de agora.** A maquete é um pedaço do mundo em volta de quem segura o talismã, e a previsão usa a mesma prova e os mesmos limites do lançamento. Olhar não gasta nada. Itens que faltam e runas demais não impedem a previsão, porque a tela já diz isso em outro lugar.
 - **Acompanha a fórmula.** Mudar um número, o alvo ou a magia refaz a previsão na hora. Vale para teoremas, fórmulas novas e a prova inscrita.
 - **Onde fica.** Ao lado da fórmula quando a janela tem lugar para as duas. Em uma janela estreita, ou com uma lista de itens dos lados, o olho no alto troca uma pela outra, e os números continuam embaixo.
+- **O corpo de Cavalieri sai dos olhos.** A maquete mostrou que ele saía dos pés e batia no chão com um olhar um pouco para baixo. Agora, o que é lançado do lugar de quem conjura (`player_position`) sai dos olhos, na previsão e no lançamento. Um outro ponto de origem fica como está.
 - **O que mostra.** Empurrões com o caminho, estados com o símbolo, o lugar do teleporte, a marca e o voo do corpo de Cavalieri. As magias montadas no Laboratório que fazem outra coisa dizem que ainda não mostram o efeito.
 - **A área é uma caixa,** como a busca do talismã, e não um círculo.
 - **Não conta segredos.** Criaturas fora da vista de quem lança não aparecem, e o centro dos minérios ou das criaturas só o lançamento diz, nem mesmo que não há nenhum. Em toda maquete do mundo, minérios e baús enterrados aparecem como a pedra ao lado.
