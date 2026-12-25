@@ -41,3 +41,20 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 ### Classes
 
 `great`: `GreatFigure` (a geometria), `GreatVerb` e `GreatReading` (o que diz), sem Minecraft; `GreatFigures` (o mundo) e `GreatWords` (as frases). `item.GreatDrawing` (compasso, régua e giz), `client.GreatFloor` (o chão), `RitualScene.Great` (a tela). Um verbo novo é um valor de `GreatVerb` e os seus textos `great.mathmod.*`, `figure.great.*` e `code.great.*`. Testes: `GreatFigureTest`, `GreatReadingTest`, `DrawnPixelsTest`, `GreatFigureGameTests` e o grupo `great` da verificação visual.
+
+## Segunda parte: o perfil em pé e a casca
+
+### Regras
+
+- **O perfil** é um círculo de giz em pé sobre a Âncora do meio, em um dos dois planos do eixo (norte e sul, ou leste e oeste). O raio vai de 3 a 8 blocos inteiros, e o bloco mais baixo fica logo acima da Âncora.
+- **Raio no mundo** = raio do perfil × raio da figura no chão, como no Torno, até 128. 5 × 20 = 100.
+- **Mirar:** com o compasso pousado na Âncora do meio de uma figura grande, a mira no ar acima dela mostra o círculo que passa por ali, no plano que fica de frente para quem olha. Usar deixa a guia dourada, de graça. Usar de novo troca a guia.
+- **Blocos-guia:** só os blocos por onde o traço passa, 8 × raio, marcados por caixas douradas. Serve qualquer bloco inteiro e firme, que não cai e não guarda nada. **Metade basta:** 4 × raio + 1 blocos, do mais baixo ao mais alto, de um lado só.
+- **Fundir:** giz branco em um bloco-guia sobe por todos eles, 1 a cada 8 blocos de traço, e eles viram um arco inteiro no mesmo lugar (`great_arc`). Cada pedaço lembra o bloco que era. Quebrar qualquer parte devolve os outros blocos ao lugar, e a parte quebrada cai como o bloco que era. Agachado, o giz desfaz o arco. Com tudo pronto dos dois lados, funde o círculo inteiro.
+- **A casca** nasce do giro do arco em torno do eixo: meia-volta para o círculo inteiro e a volta toda para a metade. Depois cresce do tamanho do desenho até o do mundo.
+- **Ensaio:** o botão da tela mostra o giro e o crescimento no lugar, só para quem pediu, de graça. Onde a casca corta o terreno aparece uma linha de giz.
+- **Sem o arco**, o toque na Âncora diz quantos blocos faltam ou que falta o giz. Com ele, responde que tudo está pronto. A magia em si vem com a Proteção, na E11.3.
+
+### Classes
+
+`great`: `GreatProfile` (o círculo e os seus blocos) e `GreatShell` (o giro, o crescimento e o que fica dentro), sem Minecraft. `block`: `GreatArcs` (fundir e devolver), `GreatArcBlock` e `GreatArcBlockEntity` (um pedaço, que lembra o bloco que era). `item.GreatAim` (a mira) e `item.GreatDrawing`. `client`: `GreatArcModel` (o arco curvo), `GreatFloor` (a guia) e `ShellRehearsal` (o ensaio). Testes: `GreatProfileTest`, `GreatArcGameTests` e o grupo `great` da verificação visual.

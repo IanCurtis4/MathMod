@@ -7,6 +7,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualLink;
@@ -63,6 +64,8 @@ public final class SceneModel implements AutoCloseable {
     private static final float WIDEST_LINE = 0.4F;
     /** Blocks from a corner without a drawing to the frame around it. */
     private static final double FAR_FRAME = 1.5D;
+    /** From the middle of a block to a little over its face. */
+    private static final float FACE = 0.52F;
     /** More blocks than this go to the graphics card at once. */
     private static final int MANY = 2_000;
 
@@ -224,7 +227,10 @@ public final class SceneModel implements AutoCloseable {
         MultiBufferSource.BufferSource buffers = graphics.bufferSource();
         blocks(pose, buffers, false);
         buffers.endBatch();
-        scene.great().ifPresent(great -> sides(great, pose, buffers, moment, lit, Math.min(WIDEST_LINE, FAR_LINE / scale)));
+        scene.great().ifPresent(great -> {
+            sides(great, pose, buffers, moment, lit, Math.min(WIDEST_LINE, FAR_LINE / scale));
+            great.profile().filter(profile -> !profile.stands()).ifPresent(profile -> upright(profile, pose, buffers, FAR_LINE * 0.7F / scale));
+        });
         chalk(pose, buffers, moment, scene.great().isPresent() ? Lit.NONE : lit, yaw);
         blockEntities(pose, buffers, partialTick);
         buffers.endBatch();
@@ -339,6 +345,25 @@ public final class SceneModel implements AutoCloseable {
                 square(floor, corner, Math.max(FAR_FRAME, great.rooms().get(i)), half,
                         hovered ? MathSemanticColors.BLUE : chosen ? MathSemanticColors.TEAL : gap.get().wrong() ? MathSemanticColors.CORAL : MathSemanticColors.GOLD);
             }
+        }
+        pose.popPose();
+    }
+
+    /** The golden guide of the circle over the middle, on both faces of its blocks. */
+    private static void upright(GreatProfile profile, PoseStack pose, MultiBufferSource buffers, float half) {
+        pose.pushPose();
+        pose.translate(0.5F, profile.height() + 0.5F, 0.5F);
+        if (!profile.alongX()) {
+            pose.mulPose(Axis.YP.rotationDegrees(90.0F));
+        }
+        pose.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
+        int pieces = profile.cells().size();
+        for (int i = 0; i < pieces; i++) {
+            Spot from = Spot.CENTER.at(profile.radius(), Math.PI * 2.0D * i / pieces);
+            Spot to = Spot.CENTER.at(profile.radius(), Math.PI * 2.0D * (i + 1) / pieces);
+            floor.ribbon(from, to, half, MathSemanticColors.GOLD, FACE);
+            floor.ribbon(from, to, half, MathSemanticColors.GOLD, -FACE);
         }
         pose.popPose();
     }

@@ -116,7 +116,7 @@ public final class RitualLibrary {
                     anchor.signalPower() > 0 ? Mood.WORKS : Mood.WAITS, state(anchor.signalPower() > 0 ? "signal" : "touch"), List.of());
         }
         if (anchor.great().isPresent()) {
-            return great(level, pos, anchor.great().get());
+            return great(level, anchor, anchor.great().get());
         }
         if (network.trouble() != null) {
             return unread(anchor, Mood.STOPPED, NetworkWords.refusal(network.trouble()));
@@ -136,12 +136,13 @@ public final class RitualLibrary {
         return circle(level, anchor);
     }
 
-    private static LibraryEntry great(ServerLevel level, BlockPos pos, GreatFigure figure) {
+    private static LibraryEntry great(ServerLevel level, RuneAnchorBlockEntity anchor, GreatFigure figure) {
+        BlockPos pos = anchor.getBlockPos();
         GreatReading reading = GreatFigures.read(level, pos, figure);
         boolean wrong = reading.corners().stream().anyMatch(corner -> corner.question() != null && !corner.right());
         return new LibraryEntry(pos, false, symbol(Sign.PLACE), Component.translatable(GreatWords.titleKey(reading)),
                 List.of(Component.translatable("great.mathmod.figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D))),
-                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : Mood.WAITS, ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure)), List.of());
+                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : Mood.WAITS, ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor))), List.of());
     }
 
     // ---- about creatures

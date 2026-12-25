@@ -1,5 +1,6 @@
 package com.mathmod.scene;
 
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -8,6 +9,7 @@ import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatReading;
 import com.mathmod.great.GreatWords;
 import com.mathmod.library.Gives;
@@ -153,9 +155,13 @@ public final class RitualScenes {
                     : stands && !cistern ? Stream.<Gap>empty()
                     : Stream.of(new Gap(place, cistern ? ModBlocks.REMAINDER_CISTERN.get() : ModBlocks.RUNE_ANCHOR.get(), !level.getBlockState(place).canBeReplaced()));
         }).toList();
+        Optional<GreatProfile> profile = anchor.profile();
+        // Any firm block will do for the circle that stands, so its places are only framed.
+        Stream<Gap> over = profile.filter(guide -> !guide.stands()).stream().flatMap(guide -> guide.missing(GreatArcs.standing(level, pos, guide)).stream()
+                .map(cell -> GreatArcs.place(pos, guide, cell)).map(place -> new Gap(place, Blocks.AIR, !level.getBlockState(place).canBeReplaced())));
         return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
-                (int) Math.ceil(figure.radius() + room), 1, gaps, List.of(), Effect.NONE, RitualLinks.of(player, anchor),
-                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList())));
+                (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.height() + circle.radius() + 1).orElse(1), Stream.concat(gaps.stream(), over).toList(), List.of(), Effect.NONE, RitualLinks.of(player, anchor),
+                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile)));
     }
 
     /** What breaks the symmetry, and what answers for the ritual but not as it should. */

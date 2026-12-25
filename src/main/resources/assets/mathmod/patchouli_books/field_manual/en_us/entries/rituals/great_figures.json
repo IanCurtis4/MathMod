@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "On the screen and the floor",
       "text": "Sneaking, use the middle Anchor. The model shows the whole figure. Click a corner to read what it asks for, and its drawing to go into it.$(li)Gold: something is missing there.$(li)Red: what stands there does not fit.$(br2)Each side needs firm floor from end to end. If the floor falls, only that side goes. Rain does not wash this chalk."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The upright arc",
+      "text": "The arc says how far the magic holds. It is a circle over the middle Anchor, with a radius of 3 to 8.$(li)Lay the compass on the middle Anchor and aim at the air above it. Use it to leave the guide.$(li)Put whole, firm blocks in the golden boxes. $(l)Half of the circle is enough.$()$(li)Use white chalk on one of them. All become one arc, 1 chalk for every 8 blocks."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The shell",
+      "text": "The arc turns around the axis and closes a shell. $(thing)Radius of the shell$(): radius of the arc times radius of the figure on the floor, up to 128 blocks.$(br2)On the screen, $(thing)Rehearse$() shows the shell in place. Only you see it, and it is free.$(br2)Breaking a part of the arc gives the other blocks back. Sneaking, chalk takes the arc apart and, once more, erases the guide."
     }
   ]
 }

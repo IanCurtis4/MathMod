@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonBlockEntity;
+import com.mathmod.block.GreatArcBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -60,6 +61,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("witness_press", () -> new BlockEntityType<>(
                     WitnessPressBlockEntity::new,
                     Set.of(ModBlocks.WITNESS_PRESS.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GreatArcBlockEntity>> GREAT_ARC =
+            BLOCK_ENTITIES.register("great_arc", () -> new BlockEntityType<>(
+                    GreatArcBlockEntity::new,
+                    Set.of(ModBlocks.GREAT_ARC.get()),
                     null
             ));
 

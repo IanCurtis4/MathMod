@@ -8,15 +8,18 @@ import com.mathmod.client.screen.FieldLedgerScreen;
 import com.mathmod.client.screen.ManuscriptReaderScreen;
 import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.screen.RuneProgrammerMenu;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = MathMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -38,6 +41,12 @@ public final class MathModClient {
         event.registerBlockEntityRenderer(ModBlockEntities.WITNESS_PEDESTAL.get(), WitnessPedestalRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_SHEET.get(), RitualSheetRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RUNE_ANCHOR.get(), RuneAnchorRenderer::new);
+    }
+
+    /** An arc gets its look from the blocks that it was made of. */
+    @SubscribeEvent
+    public static void bendArcs(ModelEvent.ModifyBakingResult event) {
+        event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(ModBlocks.GREAT_ARC.get().defaultBlockState()), (place, plain) -> new GreatArcModel(plain));
     }
 
     /** The Proof Desk. The previews of the older screen still open it directly. */

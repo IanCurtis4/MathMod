@@ -89,6 +89,9 @@ public class InstrumentItem extends Item {
             return ChalkItem.held(player).isEmpty() ? InteractionResultHolder.pass(stack) : InteractionResultHolder.consume(stack);
         }
         if (!level.isClientSide && !HeldButton.repeats(player)) {
+            if (laid && kind == Kind.COMPASS && GreatDrawing.profile(level, player, stack)) {
+                return InteractionResultHolder.success(stack);
+            }
             if (laid) {
                 lift(stack, player);
             } else {
@@ -116,7 +119,7 @@ public class InstrumentItem extends Item {
 
     private void lay(Level level, Player player, ItemStack stack, BlockHitResult hit) {
         LaidInstrument laid = stack.get(ModDataComponents.LAID_INSTRUMENT.get());
-        if (kind == Kind.COMPASS && laid != null && GreatDrawing.compass(level, player, stack, laid, hit)
+        if (kind == Kind.COMPASS && laid != null && (GreatDrawing.compass(level, player, stack, laid, hit) || GreatDrawing.profile(level, player, stack))
                 || kind == Kind.RULER && GreatDrawing.ruler(level, player, stack, laid, hit)) {
             return;
         }
@@ -222,7 +225,9 @@ public class InstrumentItem extends Item {
     private void layAt(ItemStack stack, Player player, BlockPos anchor, Spot first, Spot second) {
         stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, first, second));
         Shape shape = kind == Kind.COMPASS ? shape(stack, player).orElse(null) : null;
-        if (shape == null) {
+        if (kind == Kind.COMPASS && GreatDrawing.middle(player.level(), stack).isPresent()) {
+            tell(player, "laid_great");
+        } else if (shape == null) {
             tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));
         } else {
             tell(player, "laid_shape", AnchorDrawing.name(shape));

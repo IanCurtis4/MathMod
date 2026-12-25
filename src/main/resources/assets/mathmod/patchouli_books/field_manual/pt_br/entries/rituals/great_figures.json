@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "Na tela e no chão",
       "text": "Agachado, use a Âncora do meio. A maquete mostra a figura toda. Clique em um canto para ler o que ele pede, e no desenho para entrar nele.$(li)Dourado: falta algo ali.$(li)Vermelho: o que está ali não serve.$(br2)Cada lado pede chão firme de ponta a ponta. Se o chão cai, só aquele lado some. A chuva não lava este giz."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O arco em pé",
+      "text": "O arco diz até onde a magia vale. É um círculo sobre a Âncora do meio, de raio 3 a 8.$(li)Pouse o compasso na Âncora do meio e mire no ar acima dela. Use para deixar a guia.$(li)Ponha blocos inteiros e firmes nas caixas douradas. $(l)Metade do círculo basta.$()$(li)Use giz branco em um deles. Todos viram um arco só, 1 giz a cada 8 blocos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A casca",
+      "text": "O arco gira em torno do eixo e fecha uma casca. $(thing)Raio da casca$(): raio do arco vezes raio da figura no chão, até 128 blocos.$(br2)Na tela, $(thing)Ensaio$() mostra a casca no lugar. Só você vê, e é de graça.$(br2)Quebrar uma parte do arco devolve os outros blocos. Agachado, o giz desfaz o arco e, de novo, apaga a guia."
     }
   ]
 }

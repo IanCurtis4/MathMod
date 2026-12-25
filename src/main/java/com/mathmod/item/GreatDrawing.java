@@ -1,6 +1,7 @@
 package com.mathmod.item;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -10,6 +11,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatFigures.Part;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -74,6 +76,93 @@ final class GreatDrawing {
             sound(player, SoundEvents.CALCITE_PLACE, 1.6F);
         }
         return true;
+    }
+
+    // ---- the circle that stands
+
+    /** The Anchor in the middle of a great figure that a compass lies on. */
+    static Optional<RuneAnchorBlockEntity> middle(Level level, ItemStack stack) {
+        LaidInstrument laid = stack.get(ModDataComponents.LAID_INSTRUMENT.get());
+        return laid != null && laid.first().same(Spot.CENTER) && level.isLoaded(laid.anchor())
+                && level.getBlockEntity(laid.anchor()) instanceof RuneAnchorBlockEntity anchor && anchor.great().isPresent() ? Optional.of(anchor) : Optional.empty();
+    }
+
+    /** @return false when the player does not look at the air over the middle of a great figure */
+    static boolean profile(Level level, Player player, ItemStack stack) {
+        RuneAnchorBlockEntity middle = middle(level, stack).orElse(null);
+        GreatProfile aimed = middle == null ? null : GreatAim.at(middle, player.getEyePosition(), player.getLookAngle()).orElse(null);
+        if (aimed == null) {
+            return false;
+        }
+        if (!player.getAbilities().mayBuild || !level.mayInteract(player, middle.getBlockPos())) {
+            return true;
+        }
+        if (middle.profile().filter(GreatProfile::stands).isPresent()) {
+            tell(player, RULER, "great_arc_stands");
+            return true;
+        }
+        middle.setProfile(aimed);
+        stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
+        tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().orElseThrow())),
+                aimed.missing(GreatArcs.standing(level, middle.getBlockPos(), aimed)).size());
+        sound(player, SoundEvents.CALCITE_PLACE, 1.6F);
+        return true;
+    }
+
+    /** Chalk climbs the blocks, and they become one arc. */
+    static void fuse(ServerPlayer player, RuneAnchorBlockEntity middle) {
+        GreatProfile profile = middle.profile().orElseThrow();
+        BlockPos pos = middle.getBlockPos();
+        if (!player.getAbilities().mayBuild || !player.level().mayInteract(player, pos)) {
+            return;
+        }
+        if (profile.stands()) {
+            tell(player, RULER, "already_there");
+            return;
+        }
+        if (ChalkItem.held(player).getItem() instanceof ChalkItem held && held.color() != ChalkColor.WHITE) {
+            tell(player, RULER, "great_white");
+            return;
+        }
+        List<GreatProfile.Cell> standing = GreatArcs.standing(player.level(), pos, profile);
+        GreatProfile.Drawn part = profile.ready(standing);
+        if (part == GreatProfile.Drawn.NOTHING) {
+            List<GreatProfile.Cell> missing = profile.missing(standing);
+            Vec3 gap = GreatArcs.place(pos, profile, missing.getFirst()).getCenter();
+            player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true, gap.x, gap.y, gap.z, 16, 0.2D, 0.2D, 0.2D, 0.0D);
+            tell(player, CHALK, "great_arc_missing", missing.size());
+            return;
+        }
+        ChalkItem chalk = ModItems.CHALK.get();
+        int price = profile.chalk(part);
+        if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
+            tell(player, RULER, "no_chalk", price, chalk.getDescription());
+            return;
+        }
+        if (!GreatArcs.fuse(player.serverLevel(), middle, part, player)) {
+            tell(player, CHALK, "great_arc_guarded");
+            return;
+        }
+        if (!player.hasInfiniteMaterials()) {
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+        }
+        tell(player, CHALK, part == GreatProfile.Drawn.ALL ? "great_arc_whole" : "great_arc_half", price);
+        sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F);
+    }
+
+    /** Chalk takes the arc apart, down to its guide, and then the guide too. */
+    static void eraseProfile(ServerPlayer player, RuneAnchorBlockEntity middle) {
+        if (!player.getAbilities().mayBuild || !player.level().mayInteract(player, middle.getBlockPos())) {
+            return;
+        }
+        if (middle.profile().filter(GreatProfile::stands).isPresent()) {
+            middle.undoArc();
+            tell(player, CHALK, "great_arc_undone");
+        } else {
+            middle.setProfile(null);
+            tell(player, CHALK, "great_profile_forgotten");
+        }
+        sound(player, SoundEvents.CALCITE_BREAK, 1.4F);
     }
 
     // ---- ruler

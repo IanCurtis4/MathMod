@@ -2,6 +2,7 @@ package com.mathmod.client;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlock;
@@ -28,6 +29,8 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
+import com.mathmod.great.GreatShell;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.InstrumentItem;
@@ -104,6 +107,7 @@ import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
@@ -129,6 +133,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -682,7 +687,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
-                Map.entry("rituals/great_figures", new int[]{0, 2})
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2209,7 +2214,66 @@ public final class VisualCheckHarness {
         });
         scene(minecraft, middle, "great-wrong", SIZES[0], 1.0D);
         close(minecraft);
-        server(minecraft, player -> BlockPos.betweenClosed(middle.offset(-22, 0, -22), middle.offset(22, 1, 22)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
+        arc(minecraft, middle);
+        server(minecraft, player -> BlockPos.betweenClosed(middle.offset(-22, 0, -22), middle.offset(22, 12, 22)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState())));
+    }
+
+    /** The circle over the middle: what the compass aims at, its guide with some blocks, half an arc, a whole one, and the shell that it makes. */
+    private static void arc(Minecraft minecraft, BlockPos middle) {
+        GreatProfile circle = new GreatProfile(true, 5);
+        Vec3 before = new Vec3(0.0D, 3.0D, 14.0D);
+        stand(minecraft, middle.getCenter().add(before), 180.0F, -22.0F);
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, laid(ModItems.DRAWING_COMPASS.get(), middle, Spot.CENTER)));
+        run(12, () -> { });
+        shot("arc-aim");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setProfile(circle);
+            circle.cells(GreatProfile.Drawn.FIRST).stream().filter(cell -> cell.up() < 6).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, circle, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+        });
+        stand(minecraft, middle.getCenter().add(before), 180.0F, -6.0F);
+        shot("arc-guide");
+        scene(minecraft, middle, "arc-guide", SIZES[0], 1.0D);
+        close(minecraft);
+        for (GreatProfile.Drawn part : new GreatProfile.Drawn[]{GreatProfile.Drawn.FIRST, GreatProfile.Drawn.ALL}) {
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+                anchor.undoArc();
+                circle.cells(part).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, circle, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+                GreatArcs.fuse(level, anchor, part, player);
+            });
+            shot("arc-" + part.name().toLowerCase(Locale.ROOT));
+        }
+        for (int[] size : SIZES) {
+            scene(minecraft, middle, "arc", size, 1.0D);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(9.0D, 4.0D, 13.0D), 145.0F, -8.0F);
+        shot("arc-side");
+        STEPS.add(() -> {
+            ShellRehearsal.start(minecraft.level, middle, GreatShell.of(circle.with(GreatProfile.Drawn.ALL), new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -15))));
+            return true;
+        });
+        run(20, () -> { });
+        shot("arc-turns");
+        stand(minecraft, middle.getCenter().add(60.0D, 45.0D, 130.0D), 155.0F, 18.0F);
+        STEPS.add(() -> waited > 60);
+        shot("arc-shell");
+        // On the ground of the flat world, near -60, for the line of chalk where the shell cuts it.
+        BlockPos field = new BlockPos(0, 0, 200);
+        stand(minecraft, new Vec3(0.5D, 7.0D, 100.5D), 0.0F, 38.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(field.offset(0, 0, 75)) && waited > 60);
+        STEPS.add(() -> {
+            BlockPos ground = minecraft.level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, field);
+            ShellRehearsal.start(minecraft.level, ground, GreatShell.of(circle.with(GreatProfile.Drawn.ALL), new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12))));
+            return true;
+        });
+        STEPS.add(() -> waited > 130);
+        shot("arc-ground");
+        run(1, ShellRehearsal::stop);
     }
 
     /** Every lesson at its end, some of them on their way, and each way into the guide. */

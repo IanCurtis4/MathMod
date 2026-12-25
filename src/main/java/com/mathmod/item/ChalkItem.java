@@ -2,6 +2,7 @@ package com.mathmod.item;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -157,6 +158,17 @@ public class ChalkItem extends ItemNameBlockItem {
     private static boolean guided(Level level, UseOnContext context, boolean forget) {
         AnchorDrawing.Click click = AnchorDrawing.click(level, hit(context), null)
                 .filter(found -> ChalkGuide.under(found.anchor(), found.pointer())).orElse(null);
+        RuneAnchorBlockEntity arc = click != null ? null : GreatArcs.anchorOf(level, context.getClickedPos()).orElse(null);
+        if (arc != null) {
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                if (forget) {
+                    GreatDrawing.eraseProfile(player, arc);
+                } else {
+                    GreatDrawing.fuse(player, arc);
+                }
+            }
+            return true;
+        }
         GreatFigures.Part side = click != null ? null : GreatDrawing.side(level, hit(context), forget).orElse(null);
         if (side != null && context.getPlayer() instanceof ServerPlayer player) {
             if (forget) {

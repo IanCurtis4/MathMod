@@ -11,6 +11,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
@@ -77,7 +78,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             return;
         }
         ItemStack instrument = held(player);
-        great.draw(anchor, level, player, instrument, pose, buffers);
+        great.draw(anchor, level, player, instrument, pose, buffers, partialTick);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
         boolean guides = close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
         if (anchor.drawing().isEmpty() && !guides) {
@@ -173,6 +174,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     public AABB getRenderBoundingBox(RuneAnchorBlockEntity anchor) {
         // A compass can open a figure from any Anchor, so the wide box can not wait for one.
         double reach = anchor.great().isPresent() || !anchor.drawing().hasChalk() ? GreatFigure.MAX_RADIUS + 2.0D : DrawnPixels.CELLS;
-        return new AABB(anchor.getBlockPos()).inflate(reach, 1.0D, reach);
+        double high = anchor.great().isPresent() ? GreatProfile.MAX_RADIUS * 2.0D + 1.0D : 0.0D;
+        return new AABB(anchor.getBlockPos()).inflate(reach, 1.0D, reach).expandTowards(0.0D, high, 0.0D);
     }
 }

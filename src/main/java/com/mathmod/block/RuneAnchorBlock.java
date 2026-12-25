@@ -7,6 +7,7 @@ import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
@@ -127,6 +128,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
                     popResource(level, pos, anchor.offerings().getStackInSlot(slot));
                 }
+                anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
             }
             TriangulationNet.of(serverLevel).remove(pos);
             NetworkCenters.drop(serverLevel, pos);
@@ -216,7 +218,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
-            return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure));
+            return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor));
         }
         if (!anchor.hasProgram() && anchor.network().speaks()) {
             return describeNetwork(player, anchor);

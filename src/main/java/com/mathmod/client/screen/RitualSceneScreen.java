@@ -2,6 +2,8 @@ package com.mathmod.client.screen;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.client.EffectModel;
+import com.mathmod.client.ShellRehearsal;
+import com.mathmod.great.GreatShell;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
@@ -343,6 +345,13 @@ public final class RitualSceneScreen extends Screen {
                     }, MathButton.Tone.INSPECTION));
             other.active = scene.effect().shows();
             other.setTooltip(Tooltip.create(text(!scene.effect().shows() ? "effect_none" : effect == null ? "effect_hint" : "writing_hint")));
+            scene.great().ifPresent(great -> {
+                removeWidget(other);
+                MathButton rehearse = addRenderableWidget(MathButton.iconAction(x + 106, y, 62, BUTTON_HEIGHT, text("rehearse"), text("rehearse"),
+                        button -> rehearse(), MathButton.Tone.INSPECTION));
+                rehearse.active = great.profile().isPresent();
+                rehearse.setTooltip(Tooltip.create(text(rehearse.active ? "rehearse_hint" : "rehearse_none")));
+            });
             MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
                     Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
             guide.setTooltip(Tooltip.create(guide.getMessage()));
@@ -425,6 +434,14 @@ public final class RitualSceneScreen extends Screen {
         effectTime = 0.0D;
         effectPlays = true;
         plays = false;
+    }
+
+    /** The shell of a great figure is too large for a model, so it is shown in the world. */
+    public void rehearse() {
+        scene.great().ifPresent(great -> great.profile().ifPresent(profile -> {
+            onClose();
+            ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
+        }));
     }
 
     /** The share of the effect that is over. */

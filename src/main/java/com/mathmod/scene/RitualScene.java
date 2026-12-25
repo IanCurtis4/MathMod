@@ -1,6 +1,7 @@
 package com.mathmod.scene;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.GreatArcs;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.Formula;
@@ -8,6 +9,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatReading;
 import com.mathmod.great.GreatWords;
 import com.mathmod.library.Gives;
@@ -75,12 +77,18 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
      *
      * @param rooms blocks around each corner that the sides leave free
      * @param given what stands on each corner gives, if anything does
+     * @param profile the circle that stands over it, or its guide
      */
-    public record Great(GreatFigure figure, List<Double> rooms, List<Optional<Gives>> given) {
+    public record Great(GreatFigure figure, List<Double> rooms, List<Optional<Gives>> given, Optional<GreatProfile> profile) {
         private static final StreamCodec<RegistryFriendlyByteBuf, Great> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.COMPOUND_TAG.map(tag -> GreatFigures.load(tag).orElseThrow(() -> new DecoderException("no figure")), GreatFigures::save), Great::figure,
                 ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list(MOST_CORNERS)), Great::rooms,
-                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Gives.class)).apply(ByteBufCodecs.list(MOST_CORNERS)), Great::given, Great::new);
+                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(Gives.class)).apply(ByteBufCodecs.list(MOST_CORNERS)), Great::given,
+                ByteBufCodecs.optional(ByteBufCodecs.COMPOUND_TAG.map(tag -> GreatArcs.load(tag).orElseThrow(() -> new DecoderException("no circle")), profile -> {
+                    CompoundTag tag = new CompoundTag();
+                    GreatArcs.save(profile, tag);
+                    return tag;
+                })), Great::profile, Great::new);
 
         public Great {
             rooms = List.copyOf(rooms);

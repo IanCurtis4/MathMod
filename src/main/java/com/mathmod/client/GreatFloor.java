@@ -1,12 +1,15 @@
 package com.mathmod.client;
 
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.DrawnPixels.Cell;
 import com.mathmod.drawing.Spot;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.GreatAim;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.presentation.MathSemanticColors;
@@ -14,28 +17,42 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
-/** The sides of the figures between Anchors, the places of the Anchors that they still lack, and the figure that a compass would open. */
+/**
+ * The sides of the figures between Anchors, the places of the Anchors that they still lack, and the circle that is to stand over
+ * the middle. For a player with a compass, also the figure or the circle that it would draw.
+ */
 final class GreatFloor {
+    /** From the middle of a block to a little over its face. */
+    private static final float FACE = 0.51F;
+
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     @Nullable
     private Baked preview;
+    /** The circle that was last told to a player who aims. */
+    @Nullable
+    private GreatProfile told;
+    private final Map<Integer, List<DrawnPixels.Run>> circles = new HashMap<>();
 
     private record Baked(GreatFigure figure, List<Double> rooms, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> guide) {
         static Baked of(GreatFigure figure, List<Double> rooms) {
@@ -48,12 +65,15 @@ final class GreatFloor {
     }
 
     /** @param instrument what the player holds, or nothing */
-    void draw(RuneAnchorBlockEntity anchor, Level level, Player player, ItemStack instrument, PoseStack pose, MultiBufferSource buffers) {
+    void draw(RuneAnchorBlockEntity anchor, Level level, Player player, ItemStack instrument, PoseStack pose, MultiBufferSource buffers, float partialTick) {
         BlockPos middle = anchor.getBlockPos();
         LaidInstrument laid = instrument.isEmpty() ? null : instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
         boolean waits = laid != null && laid.anchor().equals(middle);
         boolean free = !anchor.drawing().hasChalk() && anchor.great().filter(figure -> !figure.traced().isEmpty()).isEmpty();
-        Optional<GreatFigure> opened = waits && free ? opened(level, player, instrument, laid) : Optional.empty();
+        Optional<GreatProfile> aimed = waits && anchor.great().isPresent() && laid.first().same(Spot.CENTER) && instrument.getItem() instanceof InstrumentItem item
+                && item.kind() == InstrumentItem.Kind.COMPASS && anchor.profile().filter(GreatProfile::stands).isEmpty()
+                ? GreatAim.at(anchor, player.getEyePosition(partialTick), player.getViewVector(partialTick)) : Optional.empty();
+        Optional<GreatFigure> opened = waits && free && aimed.isEmpty() ? opened(level, player, instrument, laid) : Optional.empty();
         GreatFigure figure = opened.or(anchor::great).orElse(null);
         if (figure == null) {
             baked.remove(anchor);
@@ -78,6 +98,8 @@ final class GreatFloor {
             floor.ring(laid.first(), MathSemanticColors.GOLD);
         }
         pose.popPose();
+        aimed.or(anchor::profile).filter(profile -> !profile.stands()).ifPresent(profile -> upright(level, middle, profile, pose, buffers));
+        tell(player, waits, aimed.orElse(null), level, middle, figure);
         if (figure.closed() && instrument.isEmpty() && ChalkItem.held(player).isEmpty()) {
             // The corners that are still empty may stay so.
             return;
@@ -86,9 +108,43 @@ final class GreatFloor {
         for (int i = 0; i < figure.corners(); i++) {
             BlockState stands = level.getBlockState(GreatFigures.place(middle, figure, i));
             if (!stands.is(ModBlocks.RUNE_ANCHOR.get()) && !stands.is(ModBlocks.REMAINDER_CISTERN.get())) {
-                Cell place = figure.place(i);
-                LevelRenderer.renderLineBox(pose, lines, place.x(), 0.0D, place.z(), place.x() + 1.0D, 1.0D, place.z() + 1.0D,
-                        (MathSemanticColors.GOLD >> 16 & 0xFF) / 255.0F, (MathSemanticColors.GOLD >> 8 & 0xFF) / 255.0F, (MathSemanticColors.GOLD & 0xFF) / 255.0F, 1.0F);
+                box(pose, lines, GreatFigures.place(middle, figure, i).subtract(middle));
+            }
+        }
+    }
+
+    private static void box(PoseStack pose, VertexConsumer lines, BlockPos place) {
+        LevelRenderer.renderLineBox(pose, lines, place.getX(), place.getY(), place.getZ(), place.getX() + 1.0D, place.getY() + 1.0D, place.getZ() + 1.0D,
+                (MathSemanticColors.GOLD >> 16 & 0xFF) / 255.0F, (MathSemanticColors.GOLD >> 8 & 0xFF) / 255.0F, (MathSemanticColors.GOLD & 0xFF) / 255.0F, 1.0F);
+    }
+
+    /** The guide of a circle that stands, on both faces of its blocks, and a box for each block that it still lacks. */
+    private void upright(Level level, BlockPos middle, GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
+        List<DrawnPixels.Run> runs = circles.computeIfAbsent(profile.radius(), radius -> ChalkFloor.circle(radius));
+        pose.pushPose();
+        pose.translate(0.5D, profile.height() + 0.5D, 0.5D);
+        if (!profile.alongX()) {
+            pose.mulPose(Axis.YP.rotationDegrees(90.0F));
+        }
+        pose.mulPose(Axis.XP.rotationDegrees(90.0F));
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
+        for (float face = -FACE; face <= FACE; face += 2.0F * FACE) {
+            for (DrawnPixels.Run run : runs) {
+                floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, face);
+            }
+        }
+        pose.popPose();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        profile.missing(GreatArcs.standing(level, middle, profile)).forEach(cell -> box(pose, lines, GreatArcs.place(BlockPos.ZERO, profile, cell)));
+    }
+
+    /** How far the shell of the circle under the pointer would go. Said again only for another circle. */
+    private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, GreatFigure figure) {
+        if (waits && !Objects.equals(told, aimed)) {
+            told = aimed;
+            if (aimed != null) {
+                player.displayClientMessage(Component.translatable("item.mathmod.instrument.great_aim", aimed.radius(), Math.round(aimed.reach(figure)),
+                        aimed.missing(GreatArcs.standing(level, middle, aimed)).size()), true);
             }
         }
     }

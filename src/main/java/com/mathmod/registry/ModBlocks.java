@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
+import com.mathmod.block.GreatArcBlock;
 import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RitualSheetBlock;
@@ -81,6 +82,18 @@ public final class ModBlocks {
                     .randomTicks()
                     .sound(SoundType.CALCITE)
                     .pushReaction(PushReaction.DESTROY)
+                    .noLootTable())
+    );
+
+    /** A piece of an arc. Chalk makes it out of blocks that stand, so it has no item. */
+    public static final DeferredBlock<GreatArcBlock> GREAT_ARC = BLOCKS.register(
+            "great_arc",
+            () -> new GreatArcBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(1.5F)
+                    .noOcclusion()
+                    .dynamicShape()
+                    .pushReaction(PushReaction.BLOCK)
                     .noLootTable())
     );
 

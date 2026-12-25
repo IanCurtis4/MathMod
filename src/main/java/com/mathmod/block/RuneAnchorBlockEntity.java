@@ -12,6 +12,7 @@ import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatWords;
 import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
@@ -84,6 +85,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String DRAWING_TAG = "drawing";
     private static final String PLAN_TAG = "plan";
     private static final String GREAT_TAG = "great";
+    private static final String PROFILE_TAG = "profile";
     private static final String GAUGES_TAG = "state";
     private static final String RITUAL_TAG = "correspondence";
     private static final String CORNER_TAG = "triangulation";
@@ -105,6 +107,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
     @Nullable
     private GreatFigure great;
+    /** The circle that stands over it, or its guide. There is none without a figure. */
+    @Nullable
+    private GreatProfile profile;
     /** The blocks under each side of it. */
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     /** How the ritual goes, as everybody near sees it on the floor. Not saved. */
@@ -366,7 +371,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
         }
         if (great != null) {
-            return GreatWords.touch(GreatFigures.read(level, worldPosition, great), great);
+            return GreatWords.touch(GreatFigures.read(level, worldPosition, great), great, GreatWords.Upright.of(this));
         }
         if (network().speaks()) {
             return executeNetwork(level, toucher);
@@ -475,9 +480,34 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         great = next;
         greatFloor.clear();
         plan = next == null ? plan : ChalkPlan.NONE;
+        if (next == null) {
+            undoArc();
+            profile = null;
+        }
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    public Optional<GreatProfile> profile() {
+        return Optional.ofNullable(profile);
+    }
+
+    /** @param next {@code null} for none. The blocks of an arc are not changed */
+    public void setProfile(@Nullable GreatProfile next) {
+        profile = next;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The arc becomes blocks again, and its chalk a guide. */
+    public void undoArc() {
+        if (profile != null && profile.stands() && level instanceof ServerLevel serverLevel) {
+            GreatArcs.restore(serverLevel, worldPosition, profile, null);
+            setProfile(profile.with(GreatProfile.Drawn.NOTHING));
         }
     }
 
@@ -491,6 +521,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (left != great) {
             setGreat(left);
+        }
+        if (profile != null && profile.stands() && !GreatArcs.whole(level, worldPosition, profile)) {
+            // A piece went away while this Anchor was not loaded.
+            undoArc();
         }
     }
 
@@ -596,11 +630,20 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
+            saveProfile(tag);
         }
         if (!gauges.isEmpty()) {
             tag.put(GAUGES_TAG, Gauge.save(gauges));
         }
         return tag;
+    }
+
+    private void saveProfile(CompoundTag tag) {
+        if (profile != null) {
+            CompoundTag saved = new CompoundTag();
+            GreatArcs.save(profile, saved);
+            tag.put(PROFILE_TAG, saved);
+        }
     }
 
     @Nullable
@@ -620,6 +663,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
         greatFloor.clear();
+        profile = great == null ? null : GreatArcs.load(tag.getCompound(PROFILE_TAG)).orElse(null);
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ritual.load(tag.getCompound(RITUAL_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
@@ -674,6 +718,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.putBoolean(WORKS_TAG, toldToWork);
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
+            saveProfile(tag);
         }
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));

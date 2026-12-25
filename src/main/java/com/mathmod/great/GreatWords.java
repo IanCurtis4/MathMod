@@ -1,6 +1,8 @@
 package com.mathmod.great;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.GreatArcs;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.great.GreatReading.Corner;
 import com.mathmod.great.GreatReading.Trouble;
@@ -21,6 +23,18 @@ public final class GreatWords {
     public static final String KEY = "great.mathmod.";
     private static final String GIVES = "screen.mathmod.library.gives.";
 
+    /**
+     * What stands over the middle of a figure.
+     *
+     * @param missing blocks that the circle still needs for one of its halves
+     */
+    public record Upright(Optional<GreatProfile> profile, int missing) {
+        public static Upright of(RuneAnchorBlockEntity anchor) {
+            return new Upright(anchor.profile(), anchor.profile().filter(profile -> !profile.stands())
+                    .map(profile -> profile.missing(GreatArcs.standing(anchor.getLevel(), anchor.getBlockPos(), profile)).size()).orElse(0));
+        }
+    }
+
     private GreatWords() {
     }
 
@@ -33,8 +47,8 @@ public final class GreatWords {
         return "great." + id(verb);
     }
 
-    /** One line for the figure, one for its sides, one for each corner, and what is still wrong. */
-    public static List<Component> describe(GreatFigure figure, GreatReading reading) {
+    /** One line for the figure, one for its sides, one for each corner, one for what stands over it, and what is still wrong. */
+    public static List<Component> describe(GreatFigure figure, GreatReading reading, Upright upright) {
         List<Component> lines = new ArrayList<>();
         lines.add(words("figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D)));
         int chalk = IntStream.range(0, figure.corners()).filter(side -> !figure.traced().contains(side)).map(side -> figure.side(side).chalk()).sum();
@@ -43,7 +57,10 @@ public final class GreatWords {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
                     PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner)))));
         }
-        lines.add(ProgramMessageComponents.executionResult(touch(reading, figure)));
+        lines.add(upright.profile().map(profile -> profile.stands()
+                ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
+                : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
+        lines.add(ProgramMessageComponents.executionResult(touch(reading, figure, upright)));
         return lines;
     }
 
@@ -62,16 +79,23 @@ public final class GreatWords {
     }
 
     /** What the Anchor in the middle answers to whoever touches it. */
-    public static ProgramExecutionResult touch(GreatReading reading, GreatFigure figure) {
-        Optional<Trouble> trouble = Optional.ofNullable(reading.trouble());
-        return ProgramExecutionResult.failure(KEY + "trouble." + trouble.map(Trouble::problem).map(GreatWords::id).orElse("no_profile"),
-                trouble.map(found -> switch (found.problem()) {
-                    case OPEN -> new Object[]{figure.corners() - figure.traced().size()};
-                    case NO_VERB -> new Object[0];
-                    case NESTED -> new Object[]{asks(found.corner())};
-                    case WRONG_CORNER -> new Object[]{asks(found.corner()), gives(found.corner().question().takes()), gives(found.corner().given().orElseThrow())};
-                    case NO_START -> new Object[]{asks(found.corner()), gives(found.corner().question().takes())};
-                }).orElseGet(() -> new Object[0]));
+    public static ProgramExecutionResult touch(GreatReading reading, GreatFigure figure, Upright upright) {
+        Trouble found = reading.trouble();
+        if (found == null) {
+            return upright.profile().isEmpty() ? trouble("no_profile") : upright.profile().get().stands() ? ProgramExecutionResult.success(KEY + "ready")
+                    : upright.missing() > 0 ? trouble("no_arc", upright.missing()) : trouble("arc_chalk");
+        }
+        return trouble(id(found.problem()), switch (found.problem()) {
+            case OPEN -> new Object[]{figure.corners() - figure.traced().size()};
+            case NO_VERB -> new Object[0];
+            case NESTED -> new Object[]{asks(found.corner())};
+            case WRONG_CORNER -> new Object[]{asks(found.corner()), gives(found.corner().question().takes()), gives(found.corner().given().orElseThrow())};
+            case NO_START -> new Object[]{asks(found.corner()), gives(found.corner().question().takes())};
+        });
+    }
+
+    private static ProgramExecutionResult trouble(String key, Object... arguments) {
+        return ProgramExecutionResult.failure(KEY + "trouble." + key, arguments);
     }
 
     private static Component gives(Gives gives) {
