@@ -127,7 +127,7 @@ public final class GreatDrill {
 
     /** True after a first touch. Its warning is in the chat, so the last line has to be there too, and not over it. */
     public static boolean shows(ProgramExecutionResult result) {
-        return result.messageKey().equals(KEY + "look");
+        return result.messageKey().equals(KEY + "look") || result.messageKey().equals(GreatDescent.LOOK);
     }
 
     private static DrillPlan.Found ready(ServerLevel level, RuneAnchorBlockEntity middle) {
@@ -214,8 +214,7 @@ public final class GreatDrill {
         lines.add(Component.translatable(KEY + "way", Math.round(gallery.length()), Math.round(gallery.start()), Math.round(gallery.reach()), Math.round(gallery.step())));
         lines.add(Component.translatable(KEY + (now.sieve().isEmpty() ? "blocks" : "blocks_sieve"), way.size()));
         lines.add(Component.translatable(KEY + "price", DrillPlan.price(way.size()), LongDig.STACK));
-        lines.add(now.chest() == null ? Component.translatable(KEY + "needs_chest")
-                : Component.translatable(KEY + (now.chest().equals(now.corner()) ? "to_chamber" : "to_chest"), now.chest().getX(), now.chest().getY(), now.chest().getZ()));
+        lines.add(now.store());
         lines.add(Component.translatable(KEY + (now.sieve().isEmpty() ? "warning" : "warning_sieve")));
         if (dig.goesOn(way)) {
             lines.add(Component.translatable(KEY + "goes_on", percent(), dig.taken()));

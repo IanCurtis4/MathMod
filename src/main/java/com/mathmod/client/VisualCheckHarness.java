@@ -318,6 +318,9 @@ public final class VisualCheckHarness {
         if (wanted("drill")) {
             drill(minecraft);
         }
+        if (wanted("riemann")) {
+            riemann(minecraft);
+        }
         if (wanted("lists")) {
             lists(minecraft);
         }
@@ -765,7 +768,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_union", new int[]{0, 2}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/drill", new int[]{0, 2, 4})
+                Map.entry("rituals/drill", new int[]{0, 2, 4}),
+                Map.entry("rituals/descent", new int[]{0, 2, 4})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2605,6 +2609,145 @@ public final class VisualCheckHarness {
     }
 
     /** The drill of Archimedes beside a hill with a hut in it: from the first aim to the whole gallery. */
+    /** The other drill of a triangle, on a cliff with ore in it, so that there is something under it. */
+    private static void riemann(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(60, -20, 560);
+        GreatFigure figure = new GreatFigure(new Shape(3, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2));
+        GreatProfile pole = GreatProfile.pole(true);
+        BlockPos store = GreatFigures.place(middle, figure, 0);
+        BlockPos cistern = middle.offset(2, 0, 2);
+        Vec3 before = middle.getCenter().add(0.0D, 3.0D, -11.0D);
+        Vec3 over = middle.getCenter().add(0.0D, 30.0D, -56.0D);
+        Vec3 side = middle.getCenter().add(18.0D, -8.0D, -52.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 50)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-12, -1, -18), middle.offset(12, -1, 12)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            BlockPos.betweenClosed(middle.offset(13, -26, -20), middle.offset(36, -1, 20)).forEach(rock -> level.setBlock(rock, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+            for (int i = 0; i < 60; i++) {
+                // Some of it in the wall of the cliff, where a picture shows it.
+                level.setBlock(middle.offset(17 + i * 7 % 18, -3 - i * 5 % 20, i % 2 == 0 ? -20 : i * 11 % 40 - 19), (i % 3 == 0 ? Blocks.GOLD_ORE : Blocks.IRON_ORE).defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            player.getInventory().clearContent();
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(figure);
+            drawn(level, store, Lessons.of("center").steps().getLast().after());
+            level.setBlockAndUpdate(store.above(), Blocks.BARREL.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, laid(ModItems.DRAWING_COMPASS.get(), middle, Spot.CENTER));
+        });
+        stand(minecraft, before, 0.0F, -10.0F);
+        run(12, () -> { });
+        shot("riemann-aim");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setProfile(pole);
+            pole.cells().stream().filter(cell -> cell.up() < 5).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, pole, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+        });
+        stand(minecraft, before, 0.0F, 0.0F);
+        shot("riemann-guide");
+        wardScene(minecraft, middle, "riemann-guide", SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            pole.cells().forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, pole, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, (RuneAnchorBlockEntity) level.getBlockEntity(middle), GreatProfile.Drawn.ALL, player);
+            level.setBlockAndUpdate(cistern, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(cistern)).add(64);
+        });
+        stand(minecraft, before, 0.0F, 0.0F);
+        shot("riemann-pole");
+        stand(minecraft, middle.getCenter().add(3.0D, 3.0D, -5.0D), 30.0F, -15.0F);
+        shot("riemann-pole-near");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "riemann-ready", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 5.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, middle, 10);
+        shot("riemann-first-touch");
+        stand(minecraft, over, 0.0F, 32.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        STEPS.add(() -> waited > 90);
+        shot("riemann-rehearsal-over");
+        stand(minecraft, side, 0.0F, 0.0F);
+        shot("riemann-rehearsal-side");
+        STEPS.add(() -> waited > 400);
+        shot("riemann-cliff-before");
+        // The rehearsal took longer than an offer stands, so the bet is shown again.
+        stand(minecraft, before, 0.0F, 5.0F);
+        use(minecraft, middle, 40);
+        stand(minecraft, before, 0.0F, 5.0F);
+        use(minecraft, middle, 40);
+        shot("riemann-started");
+        beats(minecraft, middle, 40);
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "riemann-sinks", size);
+        }
+        resize(minecraft, SIZES[0]);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        beats(minecraft, middle, 24);
+        stand(minecraft, before, 0.0F, 5.0F);
+        shot("riemann-offer");
+        wardScene(minecraft, middle, "riemann-offer", SIZES[0]);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(middle).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(middle), Direction.NORTH, middle, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-riemann-function");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        for (int i = 0; i < 8; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("scenes-riemann-words");
+        for (int i = 0; i < 20; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("scenes-riemann-words-end");
+        close(minecraft);
+        stand(minecraft, side, 0.0F, 5.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        beats(minecraft, middle, 40);
+        shot("riemann-back");
+        STEPS.add(() -> waited > 40);
+        shot("riemann-cliff-after");
+        // Another bet, without anything left to pay with.
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            RemainderCisternBlockEntity left = (RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(cistern);
+            left.take(left.amount());
+        });
+        stand(minecraft, before, 0.0F, 5.0F);
+        use(minecraft, middle, 40);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, middle, 10);
+        beats(minecraft, middle, 40);
+        shot("riemann-lost");
+        Lesson lesson = Lessons.of("descent");
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, "descent-" + (step + 1));
+        }
+        close(minecraft);
+    }
+
+    /** Seconds of the magic of an Anchor, all at once. */
+    private static void beats(Minecraft minecraft, BlockPos pos, int beats) {
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(pos);
+            for (int i = 0; i < beats; i++) {
+                anchor.beat(player.serverLevel());
+            }
+        });
+        STEPS.add(() -> waited > 10);
+    }
+
     private static void drill(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         BlockPos middle = new BlockPos(60, -60, 420);

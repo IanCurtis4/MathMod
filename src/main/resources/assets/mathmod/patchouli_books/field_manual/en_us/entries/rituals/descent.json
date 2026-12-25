@@ -1,0 +1,37 @@
+{
+  "name": "Drill of Riemann",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:raw_iron",
+  "sortnum": 13,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "It is the same great triangle as the $(l:rituals/drill)drill of Archimedes$(/l), with another tip: a $(thing)pole$() on the axis.$(br2)It goes down as it turns. After one turn it does not come to the same place, but to the sheet below.$(br2)It opens no gallery and takes only ore. But it is a bet, and you may lose what you paid."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The three corners",
+      "text": "$(li)$(thing)Where to:$() a $(l:rituals/chambers)Chamber$(/l), or the drawing of a $(l:rituals/network_center)Network Center$(/l) with a chest that touches its Anchor. Only this corner has to be there.$(li)$(thing)How many sheets:$() a number, up to 6. It goes down that far and comes back by itself. Empty: you decide after each sheet.$(li)$(thing)What:$() a list of items. Empty: all ore."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The pole",
+      "text": "Lay the compass on the middle Anchor and aim at the air $(l)right above it$(). It makes the guide of a pole with a ring of 8 blocks on top.$(li)Put firm blocks into the 13 boxes and use white chalk on one of them.$(li)A triangle with an arm to the side is still the drill of Archimedes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The way down",
+      "text": "The first touch only shows the first sheet, the price, the chest and the risk. The second one bets.$(li)Each sheet is 8 blocks high and takes about 1 minute.$(li)The first one costs 32 $(l:environment/remainder)Remainder$(/l). Each other one costs twice the one before.$(li)Without a Cistern it takes 1 amethyst for every 4 Remainder."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Back or deeper",
+      "text": "At the end of a sheet the chat says how much ore it found, but not where.$(li)Touch the Anchor to go deeper.$(li)Wait 30 seconds, and it comes back.$(li)On its way back the ore goes to the chest, the deepest first. With a full chest it waits. Nothing can be lost any more."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How it is lost",
+      "text": "Only on the way down, and the world stays as it was:$(li)Remainder is missing for 30 seconds.$(li)The figure, the pole or a corner breaks.$(li)You give up, with two touches.$(br2)When you leave the game or the dimension, it waits. What is protected stays in place. A comparator reads the sheet, and 15 on the way back."
+    }
+  ]
+}

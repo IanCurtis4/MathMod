@@ -82,4 +82,43 @@ class GreatProfileTest {
         List<Cell> cells = new GreatProfile(true, 7).cells();
         assertEquals(cells.size(), Set.copyOf(cells).size());
     }
+
+    @Test
+    void aPoleIsAimedAtOverTheAnchorAndAnArmBesideIt() {
+        // From ten blocks to the north, at eye height.
+        for (double across : new double[]{-2.5D, 0.0D, 2.5D}) {
+            assertEquals(GreatProfile.pole(true), GreatProfile.aimedTip(0.0D, 1.0D, -10.0D, across, 5.0D, 10.0D, 40.0D).orElseThrow(), "at " + across);
+        }
+        for (double across : new double[]{-3.5D, 3.5D, 6.0D}) {
+            assertEquals(GreatProfile.tip(true, 6), GreatProfile.aimedTip(0.0D, 1.0D, -10.0D, across, 5.0D, 10.0D, 40.0D).orElseThrow(), "at " + across);
+        }
+        assertEquals(GreatProfile.tip(true, 9), GreatProfile.aimedTip(0.0D, 1.0D, -10.0D, 9.0D, 5.0D, 10.0D, 40.0D).orElseThrow());
+    }
+
+    @Test
+    void aPoleStandsAsAWhole() {
+        GreatProfile pole = GreatProfile.pole(false);
+        assertEquals(13, pole.cells().size());
+        assertTrue(pole.cells().containsAll(List.of(new Cell(0, 1), new Cell(0, 5), new Cell(0, 6), new Cell(1, 7), new Cell(0, 8))));
+        assertFalse(pole.cells().contains(new Cell(0, 7)), "the ring is open");
+        assertEquals(8, pole.top());
+        for (Drawn part : List.of(Drawn.FIRST, Drawn.SECOND, Drawn.ALL)) {
+            assertEquals(pole.cells(), pole.cells(part));
+        }
+        assertTrue(pole.cells(Drawn.NOTHING).isEmpty());
+        assertEquals(Drawn.ALL, pole.ready(pole.cells()));
+        List<Cell> standing = new ArrayList<>(pole.cells());
+        standing.removeFirst();
+        assertEquals(Drawn.NOTHING, pole.ready(standing));
+        assertEquals(1, pole.missing(standing).size());
+        assertEquals(2, pole.chalk(Drawn.ALL));
+        assertEquals(80.0D, pole.reach(FLOOR));
+        assertTrue(GreatProfile.fits(pole.radius(), pole.tall()));
+        assertFalse(GreatProfile.fits(9, GreatProfile.POLE));
+        for (int cut = 0; cut <= pole.cuts(); cut++) {
+            double[] at = pole.at(cut, 0.0D);
+            assertEquals(0.0D, pole.away(at[0], at[1]), 1.0E-9D, "cut " + cut);
+            assertTrue(cut == pole.cuts() || Math.abs(Math.hypot(pole.at(cut + 1, 0.0D)[0] - at[0], pole.at(cut + 1, 0.0D)[1] - at[1]) - 0.5D) < 0.05D, "cut " + cut);
+        }
+    }
 }

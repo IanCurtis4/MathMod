@@ -100,7 +100,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
 
         /** Its corners as the pieces of a formula. Empty for a figure that means nothing yet. */
         public Formula formula(List<RitualLink> links) {
-            GreatReading reading = GreatReading.of(figure, given);
+            GreatReading reading = GreatReading.of(figure, given, profile.filter(GreatProfile::dives).isPresent());
             return reading.verb().map(verb -> new Formula(List.of(new Formula.Clause(GreatWords.kind(verb), reading.corners().stream().map(corner -> {
                 Spot spot = figure.corner(corner.index());
                 Optional<Mark> mark = corner.given().flatMap(any -> links.stream().filter(link -> link.corner().filter(spot::same).isPresent()).findFirst())

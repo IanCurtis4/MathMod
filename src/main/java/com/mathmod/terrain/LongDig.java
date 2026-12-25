@@ -50,8 +50,10 @@ public final class LongDig {
     private static final String TAKEN_TAG = "taken";
     private static final String LEFT_TAG = "left";
     private static final String PAID_TAG = "paid";
-    /** What a dig that passes leaves alone. */
-    private static final Set<Why> LEFT = EnumSet.of(Why.FLUID, Why.WORKING, Why.UNBREAKABLE, Why.TOO_HARD, Why.ATTACHED, Why.OUTSIDE);
+    /** Leaves alone what may not go: liquids, chests and the like. Only a protected place ends the dig. */
+    public static final Set<Why> AROUND = Set.copyOf(EnumSet.of(Why.FLUID, Why.WORKING, Why.UNBREAKABLE, Why.TOO_HARD, Why.ATTACHED, Why.OUTSIDE));
+    /** The same, and also goes around protected places. For blocks that lie far from each other. */
+    public static final Set<Why> AROUND_ALL = Set.copyOf(EnumSet.of(Why.FLUID, Why.WORKING, Why.UNBREAKABLE, Why.TOO_HARD, Why.ATTACHED, Why.OUTSIDE, Why.PROTECTED));
 
     /**
      * What to dig. It has to be the same after the world is loaded again. When it is another one, the dig starts anew.
@@ -61,9 +63,9 @@ public final class LongDig {
      * @param price  of {@link #STACK} blocks
      * @param takes  the blocks that are meant. All others are passed over
      * @param pace   blocks in one beat, up to {@link #MOST_IN_BEAT}
-     * @param passes true to go around liquids, chests and what else may not go, and to leave them. False to wait there
+     * @param leaves why it leaves a block and goes on. For everything else it waits there
      */
-    public record Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price, Predicate<BlockState> takes, int pace, boolean passes) {
+    public record Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price, Predicate<BlockState> takes, int pace, Set<Why> leaves) {
         public Order {
             places = List.copyOf(places);
             pace = Math.clamp(pace, 0, MOST_IN_BEAT);
@@ -71,7 +73,7 @@ public final class LongDig {
 
         /** Everything, as fast as it goes. It waits before what may not go. */
         public Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price) {
-            this(places, hardest, chest, price, any -> true, MOST_IN_BEAT, false);
+            this(places, hardest, chest, price, any -> true, MOST_IN_BEAT, Set.of());
         }
     }
 
@@ -91,10 +93,12 @@ public final class LongDig {
     /** Beats until it tries again. */
     private int rest;
     private Component waits;
+    private boolean ended;
 
     /** Starts, or goes on where it was stopped. */
     public void start(ServerPlayer player) {
         digger = player.getUUID();
+        ended = false;
         waits = null;
     }
 
@@ -121,6 +125,11 @@ public final class LongDig {
     /** What keeps it from going on. */
     public Optional<Component> waits() {
         return Optional.ofNullable(waits);
+    }
+
+    /** True after it came to the end of its places, and not when something stopped it. */
+    public boolean ended() {
+        return ended;
     }
 
     /** Blocks that it took since it began with these places. */
@@ -176,7 +185,8 @@ public final class LongDig {
     @Nullable
     private Component dig(ServerLevel level, BlockPos anchor, Order order, ServerPlayer player, List<BlockChange> gone) {
         boolean free = player.getAbilities().instabuild;
-        for (int looks = 0; looks < MOST_LOOKS && gone.size() < order.pace() && next < order.places().size(); looks++) {
+        int refused = 0;
+        for (int looks = 0; looks < MOST_LOOKS && gone.size() + refused < order.pace() && next < order.places().size(); looks++) {
             BlockPos pos = order.places().get(next);
             if (level.hasChunkAt(pos) && !order.takes().test(level.getBlockState(pos))) {
                 next++;
@@ -187,7 +197,7 @@ public final class LongDig {
                 next++;
                 continue;
             }
-            if (order.passes() && plan.refusal().filter(refusal -> LEFT.contains(refusal.why())).isPresent()) {
+            if (plan.refusal().filter(refusal -> order.leaves().contains(refusal.why())).isPresent()) {
                 next++;
                 left++;
                 continue;
@@ -211,6 +221,13 @@ public final class LongDig {
                 paid = STACK;
             }
             Receipt receipt = Harvest.take(level, player, plan, List.of(store), order.chest());
+            if (!receipt.done() && receipt.refusal().filter(refusal -> refusal.why() == Why.PROTECTED && order.leaves().contains(Why.PROTECTED)).isPresent()) {
+                // Other mods were asked, so this counts as one block of the beat.
+                next++;
+                left++;
+                refused++;
+                continue;
+            }
             if (!receipt.done()) {
                 return refused(player, receipt.refusal().orElseThrow());
             }
@@ -222,6 +239,7 @@ public final class LongDig {
         if (next == order.places().size()) {
             player.displayClientMessage(left == 0 ? Component.translatable(KEY + "done", taken) : Component.translatable(KEY + "done_left", taken, left), true);
             stop();
+            ended = true;
             next = 0;
             taken = 0;
             left = 0;

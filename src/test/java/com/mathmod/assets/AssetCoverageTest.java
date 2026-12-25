@@ -112,7 +112,11 @@ class AssetCoverageTest {
                 "blocks_sieve", "price", "to_chest", "to_chamber", "warning", "warning_sieve", "goes_on", "hands", "progress", "state.digs", "state.rests", "state.waits", "state.sleeps", "rehearsal")) {
             assertBilingualKey(english, portuguese, "great.mathmod.drill." + part);
         }
-        for (String key : Set.of("great.mathmod.tip.none", "great.mathmod.tip.guide", "great.mathmod.tip.stands", "great.mathmod.trouble.no_tip", "great.mathmod.trouble.tip_blocks",
+        for (String part : Set.of("look", "started", "no_depth", "no_sheets", "needs_number", "not_yours", "deeper", "offer_short", "give_up", "given_up", "paused", "goes_on", "lost", "lost.given_up", "lost.figure", "lost.unpaid", "broken", "unpaid", "offer", "back", "way", "takes", "takes_sieve", "price", "risk", "warning", "hands", "progress", "harvest", "state.sinks", "state.unpaid", "state.unloaded", "state.decide", "state.rises", "state.paused", "rehearsal")) {
+            assertBilingualKey(english, portuguese, "great.mathmod.descent." + part);
+        }
+        for (String key : Set.of("great.mathmod.pole.guide", "great.mathmod.pole.stands", "item.mathmod.instrument.great_pole", "item.mathmod.instrument.great_pole_aim",
+                "screen.mathmod.ritual_scene.rehearse_descent", "great.mathmod.tip.none", "great.mathmod.tip.guide", "great.mathmod.tip.stands", "great.mathmod.trouble.no_tip", "great.mathmod.trouble.tip_blocks",
                 "great.mathmod.trouble.tip_chalk", "item.mathmod.instrument.great_tip", "item.mathmod.instrument.great_tip_aim", "ritual.mathmod.dig.done_left",
                 "screen.mathmod.ritual_scene.rehearse_drill", "screen.mathmod.ritual_scene.rehearse_no_tip")) {
             assertBilingualKey(english, portuguese, key);

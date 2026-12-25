@@ -80,13 +80,13 @@ import java.util.stream.IntStream;
 @PrefixGameTestTemplate(false)
 public final class GreatDrillGameTests {
     private static final String BATCH = "great_drill";
-    private static final GreatFigure FIGURE = new GreatFigure(new Shape(3, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2));
+    static final GreatFigure FIGURE = new GreatFigure(new Shape(3, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2));
     private static final GreatProfile TIP = GreatProfile.tip(true, 8);
     private static final int HEIGHT = 250;
-    private static final int WHERE_TO = 0;
-    private static final int PACE = 1;
-    private static final int WHAT = 2;
-    private static final int FUNDS = 40;
+    static final int WHERE_TO = 0;
+    static final int PACE = 1;
+    static final int WHAT = 2;
+    static final int FUNDS = 40;
 
     private GreatDrillGameTests() {
     }
@@ -405,29 +405,30 @@ public final class GreatDrillGameTests {
                 .filter(line -> line.getKey().equals("great.mathmod.drill." + key)).findFirst().orElse(null);
     }
 
-    private static RitualScene told(ServerLevel level, ServerPlayer player, BlockPos pos) {
+    static RitualScene told(ServerLevel level, ServerPlayer player, BlockPos pos) {
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
         RitualScene.STREAM_CODEC.encode(buffer, RitualScenes.read(player, pos).orElseThrow());
         return RitualScene.STREAM_CODEC.decode(buffer);
     }
 
-    private static ChalkDrawing drawing(String lesson) {
+    static ChalkDrawing drawing(String lesson) {
         return Lessons.of(lesson).steps().getLast().after();
     }
 
-    private static void put(ServerLevel level, BlockPos pos, Block block) {
+    static void put(ServerLevel level, BlockPos pos, Block block) {
         level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
-    /** A whole drill in the air: figure, tip, a Center with a barrel on the first corner, and a Cistern. */
-    private static final class Rig {
-        private final ServerLevel level;
-        private final BlockPos middle;
-        private final BlockPos chest;
+    /** A whole drill in the air: figure, tip, a Center with a barrel on the first corner, and a Cistern. Both great drills are tested with it. */
+    static final class Rig {
+        final ServerLevel level;
+        final BlockPos middle;
+        final BlockPos chest;
         private final BlockPos cistern;
-        private List<BlockPos> places;
-        private ServerPlayer player;
-        private RuneAnchorBlockEntity anchor;
+        private final GreatProfile tip;
+        List<BlockPos> places;
+        ServerPlayer player;
+        RuneAnchorBlockEntity anchor;
 
         private Rig(GameTestHelper helper) {
             this(helper, middle(helper), RitualGameTests.player(helper, middle(helper)));
@@ -437,14 +438,18 @@ public final class GreatDrillGameTests {
             this(helper, middle, player, true);
         }
 
-        /** @param all true to load the whole way */
         private Rig(GameTestHelper helper, BlockPos middle, ServerPlayer player, boolean all) {
+            this(helper, middle, player, all, TIP);
+        }
+
+        /** @param all true to load the whole way */
+        Rig(GameTestHelper helper, BlockPos middle, ServerPlayer player, boolean all, GreatProfile tip) {
+            this.tip = tip;
             level = helper.getLevel();
             this.middle = middle;
             this.player = player;
             home();
-            int reach = all ? 52 : 20;
-            chunks(reach).forEach(pos -> level.getChunk(pos.x, pos.z));
+            load(all ? 52 : 20);
             for (int side = 0; side < 3; side++) {
                 FIGURE.floor(side).forEach(cell -> put(level, middle.offset(cell.x(), -1, cell.z()), Blocks.STONE));
             }
@@ -462,32 +467,37 @@ public final class GreatDrillGameTests {
             measure();
         }
 
+        /** Nothing keeps these chunks, so a test that lets time pass has to ask for them again. */
+        void load(int reach) {
+            chunks(reach).forEach(pos -> level.getChunk(pos.x, pos.z));
+        }
+
         /** Again after a corner was drawn, because a wide one pushes the way out. */
-        private void measure() {
+        void measure() {
             places = gallery().places().stream().map(place -> middle.offset(place.x(), place.y(), place.z())).toList();
         }
 
-        private static BlockPos middle(GameTestHelper helper) {
+        static BlockPos middle(GameTestHelper helper) {
             BlockPos origin = helper.absolutePos(BlockPos.ZERO);
             return new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
         }
 
-        private void home() {
+        void home() {
             player.setNoGravity(true);
             player.moveTo(middle.getX() + 0.5D, middle.getY() + 1.0D, middle.getZ() - 2.5D);
         }
 
-        private List<ChunkPos> chunks(int reach) {
+        List<ChunkPos> chunks(int reach) {
             return ChunkPos.rangeClosed(new ChunkPos(middle.offset(-reach, 0, -reach)), new ChunkPos(middle.offset(reach, 0, reach))).toList();
         }
 
-        private void raise() {
-            anchor.setProfile(TIP);
-            TIP.cells(Drawn.SECOND).forEach(cell -> put(level, GreatArcs.place(middle, TIP, cell), Blocks.STONE_BRICKS));
+        void raise() {
+            anchor.setProfile(tip);
+            tip.cells(Drawn.SECOND).forEach(cell -> put(level, GreatArcs.place(middle, tip, cell), Blocks.STONE_BRICKS));
             GreatArcs.fuse(level, anchor, Drawn.SECOND, player);
         }
 
-        private RuneAnchorBlockEntity corner(int corner, ChalkDrawing drawing) {
+        RuneAnchorBlockEntity corner(int corner, ChalkDrawing drawing) {
             BlockPos pos = GreatFigures.place(middle, FIGURE, corner);
             BlockPos.betweenClosed(pos.offset(-5, -1, -5), pos.offset(5, -1, 5)).forEach(floor -> put(level, floor, Blocks.STONE));
             put(level, pos, ModBlocks.RUNE_ANCHOR.get());
@@ -500,16 +510,16 @@ public final class GreatDrillGameTests {
             return GreatFigures.gallery(level, middle, FIGURE, anchor.profile().orElseThrow());
         }
 
-        private RemainderCisternBlockEntity cistern() {
+        RemainderCisternBlockEntity cistern() {
             return (RemainderCisternBlockEntity) level.getBlockEntity(cistern);
         }
 
-        private Container container() {
+        Container container() {
             return (Container) level.getBlockEntity(chest);
         }
 
         /** @param item {@code null} for all */
-        private int stored(Item item) {
+        int stored(Item item) {
             Container barrel = container();
             return IntStream.range(0, barrel.getContainerSize()).mapToObj(barrel::getItem).filter(stack -> item == null || stack.is(item)).mapToInt(ItemStack::getCount).sum();
         }
@@ -528,11 +538,11 @@ public final class GreatDrillGameTests {
             return gone;
         }
 
-        private int floor() {
+        int floor() {
             return level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(52.0D)).size();
         }
 
-        private ProgramExecutionResult touch() {
+        ProgramExecutionResult touch() {
             return anchor.execute(level, player);
         }
 
@@ -544,7 +554,7 @@ public final class GreatDrillGameTests {
             }
         }
 
-        private void beats(int beats) {
+        void beats(int beats) {
             IntStream.range(0, beats).forEach(beat -> anchor.beat(level));
         }
 
@@ -560,7 +570,7 @@ public final class GreatDrillGameTests {
         }
 
         /** Every chunk of the drill goes through bytes, the world around it is emptied, and comes back out of them. */
-        private void saveAndLoad() {
+        void saveAndLoad() {
             Map<ChunkPos, byte[]> saved = new HashMap<>();
             List<ChunkPos> chunks = chunks(52);
             try {
@@ -573,14 +583,14 @@ public final class GreatDrillGameTests {
                 for (ChunkPos pos : chunks) {
                     CompoundTag tag = NbtIo.read(new DataInputStream(new ByteArrayInputStream(saved.get(pos))));
                     ProtoChunk read = ChunkSerializer.read(level, level.getPoiManager(), new RegionStorageInfo("test", level.dimension(), "chunk"), pos, tag);
-                    for (BlockPos place : BlockPos.betweenClosed(pos.getBlockAt(0, middle.getY() - 1, 0), pos.getBlockAt(15, middle.getY() + 8, 15))) {
+                    for (BlockPos place : BlockPos.betweenClosed(pos.getBlockAt(0, middle.getY() - depth(), 0), pos.getBlockAt(15, middle.getY() + 8, 15))) {
                         if (!read.getBlockState(place).isAir()) {
                             level.setBlock(place, read.getBlockState(place), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                         }
                     }
                     for (Tag entity : tag.getList("block_entities", Tag.TAG_COMPOUND)) {
                         BlockPos place = BlockEntity.getPosFromTag((CompoundTag) entity);
-                        if (place.getY() >= middle.getY() - 1) {
+                        if (place.getY() >= middle.getY() - depth()) {
                             level.setBlockEntity(BlockEntity.loadStatic(place, level.getBlockState(place), (CompoundTag) entity, level.registryAccess()));
                         }
                     }
@@ -591,9 +601,14 @@ public final class GreatDrillGameTests {
             anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
         }
 
+        /** Blocks under the Anchor that belong to the test. */
+        private int depth() {
+            return tip.dives() ? 40 : 1;
+        }
+
         private void empty() {
             List<BlockPos> full = new ArrayList<>();
-            for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-52, -1, -52), middle.offset(52, 8, 52))) {
+            for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-52, -depth(), -52), middle.offset(52, 8, 52))) {
                 if (level.hasChunkAt(pos) && !level.getBlockState(pos).isAir()) {
                     full.add(pos.immutable());
                 }
@@ -606,7 +621,7 @@ public final class GreatDrillGameTests {
             });
         }
 
-        private void close() {
+        void close() {
             empty();
             level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(52.0D)).forEach(ItemEntity::discard);
             RitualGameTests.finish(level, middle, player);

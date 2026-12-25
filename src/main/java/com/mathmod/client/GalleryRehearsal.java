@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.great.Descent;
 import com.mathmod.great.Gallery;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -25,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shows a player the gallery that a drill would dig, also through the rock. Only this player sees it, and it costs nothing. */
+/** Shows a player the way of a drill, also through the rock: a gallery, or the first sheet of a descent. Only this player sees it, and it costs nothing. */
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
 public final class GalleryRehearsal {
     /** Ticks in which the tip goes the whole way, those that the gallery stays, and those in which it fades out at the end. */
@@ -36,14 +37,25 @@ public final class GalleryRehearsal {
     private static final double PIECE = 1.5D;
     private static final int RINGS = 6;
     private static final int SIDES = 12;
+    /** Pieces of a sheet around the axis, every how many of them a line goes outward, and rings between its two edges. */
+    private static final int SPOKES = 120;
+    private static final int SPOKE_EVERY = 5;
+    private static final int RIMS = 4;
     private static final int ALPHA = 200;
     private static final int RING_ALPHA = 110;
 
     @Nullable
     private static Show show;
 
-    /** @param cuts rings around the way, each with its middle and the way out from the axis */
-    private record Show(ClientLevel level, BlockPos middle, List<Vec3[]> cuts, long start) {
+    /** @param alpha before it fades out */
+    private record Line(Vec3 from, Vec3 to, int color, int alpha) {
+    }
+
+    /** What appears together. @param head seen only while it is the last piece */
+    private record Piece(List<Line> lines, List<Line> head) {
+    }
+
+    private record Show(ClientLevel level, BlockPos middle, List<Piece> pieces, long start) {
     }
 
     /** Lines that no block hides. */
@@ -66,16 +78,61 @@ public final class GalleryRehearsal {
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
-        List<Vec3[]> cuts = new ArrayList<>();
+        List<Piece> pieces = new ArrayList<>();
+        Vec3[] before = null;
         for (double turned = 0.0D; turned <= gallery.turning(); turned += gallery.turn(turned, PIECE)) {
             double[] at = gallery.at(turned);
             double away = gallery.away(turned);
-            cuts.add(new Vec3[]{new Vec3(at[0], Gallery.MIDDLE, at[1]), new Vec3(at[0] / away, 0.0D, at[1] / away)});
+            Vec3[] cut = {new Vec3(at[0], Gallery.MIDDLE, at[1]), new Vec3(at[0] / away, 0.0D, at[1] / away)};
+            List<Line> lines = new ArrayList<>();
+            if (before != null) {
+                for (double side : new double[]{0.0D, 0.5D, 1.0D}) {
+                    lines.add(new Line(on(before, side), on(cut, side), MathSemanticColors.TEAL, ALPHA));
+                }
+                if (pieces.size() % RINGS == 0) {
+                    lines.addAll(ring(cut, MathSemanticColors.IVORY, RING_ALPHA));
+                }
+            }
+            pieces.add(new Piece(lines, ring(cut, MathSemanticColors.GOLD, 0xFF)));
+            before = cut;
         }
-        show = new Show(minecraft.level, middle, cuts, minecraft.level.getGameTime());
+        show = new Show(minecraft.level, middle, pieces, minecraft.level.getGameTime());
         if (tell) {
             minecraft.player.displayClientMessage(Component.translatable("great.mathmod.drill.rehearsal", Math.round(gallery.length())), true);
         }
+    }
+
+    /** The first sheet: a line from the axis outward that turns once and goes down by the height of a sheet. */
+    public static void start(BlockPos middle, Descent descent, boolean tell) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null || minecraft.player == null) {
+            return;
+        }
+        List<Piece> pieces = new ArrayList<>();
+        for (int i = 0; i <= SPOKES; i++) {
+            List<Line> lines = new ArrayList<>();
+            Vec3 near = spoke(descent.start(), i);
+            Vec3 far = spoke(descent.reach(), i);
+            if (i > 0) {
+                for (int rim = 0; rim <= RIMS; rim++) {
+                    double away = descent.start() + (descent.reach() - descent.start()) * rim / RIMS;
+                    lines.add(new Line(spoke(away, i - 1), spoke(away, i), MathSemanticColors.TEAL, rim % RIMS == 0 ? ALPHA : RING_ALPHA));
+                }
+            }
+            if (i % SPOKE_EVERY == 0) {
+                lines.add(new Line(near, far, MathSemanticColors.IVORY, RING_ALPHA));
+            }
+            pieces.add(new Piece(lines, List.of(new Line(near, far, MathSemanticColors.GOLD, 0xFF))));
+        }
+        show = new Show(minecraft.level, middle, pieces, minecraft.level.getGameTime());
+        if (tell) {
+            minecraft.player.displayClientMessage(Component.translatable("great.mathmod.descent.rehearsal"), true);
+        }
+    }
+
+    private static Vec3 spoke(double away, int spoke) {
+        double angle = Math.PI * 2.0D * spoke / SPOKES;
+        return new Vec3(Math.cos(angle) * away, -Descent.depth((double) spoke / SPOKES), Math.sin(angle) * away);
     }
 
     public static void stop() {
@@ -95,22 +152,15 @@ public final class GalleryRehearsal {
             return;
         }
         float strength = (float) Math.min(1.0D, left / FADES);
-        int dug = (int) Math.clamp(ticks / GOES * show.cuts().size(), 1.0D, show.cuts().size());
+        int dug = (int) Math.clamp(ticks / GOES * show.pieces().size(), 1.0D, show.pieces().size());
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         Vec3 camera = event.getCamera().getPosition();
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(show.middle().getX() + 0.5D - camera.x, show.middle().getY() + 0.5D - camera.y, show.middle().getZ() + 0.5D - camera.z);
         VertexConsumer lines = buffers.getBuffer(Lines.TYPE);
-        for (int i = 1; i < dug; i++) {
-            for (double side : new double[]{0.0D, 0.5D, 1.0D}) {
-                ShellDrawing.line(pose, lines, on(show.cuts().get(i - 1), side), on(show.cuts().get(i), side), MathSemanticColors.TEAL, (int) (ALPHA * strength));
-            }
-            if (i % RINGS == 0) {
-                ring(show.cuts().get(i), pose, lines, MathSemanticColors.IVORY, (int) (RING_ALPHA * strength));
-            }
-        }
-        ring(show.cuts().get(dug - 1), pose, lines, MathSemanticColors.GOLD, (int) (0xFF * strength));
+        show.pieces().subList(0, dug).forEach(piece -> piece.lines().forEach(line -> draw(pose, lines, line, strength)));
+        show.pieces().get(dug - 1).head().forEach(line -> draw(pose, lines, line, strength));
         // The state of the lines only leaves the depth test as it is, and here it is on.
         RenderSystem.disableDepthTest();
         buffers.endBatch(Lines.TYPE);
@@ -118,10 +168,16 @@ public final class GalleryRehearsal {
         pose.popPose();
     }
 
-    private static void ring(Vec3[] cut, PoseStack pose, VertexConsumer lines, int color, int alpha) {
+    private static void draw(PoseStack pose, VertexConsumer lines, Line line, float strength) {
+        ShellDrawing.line(pose, lines, line.from(), line.to(), line.color(), (int) (line.alpha() * strength));
+    }
+
+    private static List<Line> ring(Vec3[] cut, int color, int alpha) {
+        List<Line> ring = new ArrayList<>();
         for (int i = 0; i < SIDES; i++) {
-            ShellDrawing.line(pose, lines, on(cut, 2.0D * i / SIDES), on(cut, 2.0D * (i + 1) / SIDES), color, alpha);
+            ring.add(new Line(on(cut, 2.0D * i / SIDES), on(cut, 2.0D * (i + 1) / SIDES), color, alpha));
         }
+        return ring;
     }
 
     /** A place on a ring. @param half turns around the way: 0 is far from the axis, 0.5 the top and 1 near the axis */

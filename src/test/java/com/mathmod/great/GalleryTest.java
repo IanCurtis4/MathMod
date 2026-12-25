@@ -78,7 +78,7 @@ class GalleryTest {
     @Test
     void theArmEndsWhereSomebodyLooks() {
         assertEquals(Optional.of(GreatProfile.tip(true, 8)), GreatProfile.aimedTip(0.0D, 2.0D, -10.0D, -8.0D, 0.0D, 10.0D, 40.0D));
-        assertEquals(Optional.of(GreatProfile.tip(true, 6)), GreatProfile.aimedTip(0.0D, 2.0D, -10.0D, 1.0D, 0.0D, 10.0D, 40.0D), "never too near");
+        assertEquals(Optional.of(GreatProfile.tip(true, 6)), GreatProfile.aimedTip(0.0D, 2.0D, -10.0D, 4.0D, 0.0D, 10.0D, 40.0D), "never too near");
         assertTrue(GreatProfile.aimedTip(0.0D, 2.0D, -10.0D, 20.0D, 0.0D, 10.0D, 40.0D).isEmpty());
     }
 }

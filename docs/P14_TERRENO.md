@@ -96,7 +96,7 @@ Testes no jogo em `terrain.TerrainGameTests`; preços em `MagnitudeCostsTest`; c
 
 # Segunda parte: P14-B, colheita e trabalhos longos
 
-Feita em 25/12/2026. Quem a usa é a broca de Arquimedes (E11.6, na sexta parte de `E11_GREAT_RITUALS.md`): ela diz onde cavar, chama cada passo e guarda o progresso na Âncora.
+Feita em 25/12/2026. Quem a usa são as duas brocas grandes (E11.6 e E11.7, na sexta e na sétima parte de `E11_GREAT_RITUALS.md`): cada uma diz onde cavar, chama cada passo e guarda o progresso na Âncora.
 
 ## O que ela garante
 
@@ -114,7 +114,7 @@ Feita em 25/12/2026. Quem a usa é a broca de Arquimedes (E11.6, na sexta parte 
 | Falta Resto ou ametista | espera e segue sozinha |
 | Um lugar não está carregado | espera, sem carregar nada |
 | Líquido, baú, tocha, bloco duro demais | espera, diz qual e onde, e segue quando alguém o tira. Se a magia pede para passar em volta, como a broca, deixa o bloco lá e conta |
-| Lugar protegido | termina. Começar de novo segue dali |
+| Lugar protegido | termina. Começar de novo segue dali. Se a magia pede, como a broca de Riemann, deixa o bloco lá, conta e segue |
 | Um bloco não pôde voltar | termina, e o registro do servidor diz qual |
 | Quem começou saiu do jogo ou da dimensão | espera em silêncio |
 

@@ -52,12 +52,22 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         return trouble == null;
     }
 
-    /** @param given what each corner gives, by its number in the figure */
     public static GreatReading of(GreatFigure figure, List<Optional<Gives>> given) {
+        return of(figure, given, false);
+    }
+
+    /**
+     * @param given what each corner gives, by its number in the figure
+     * @param dives true when a pole stands over the middle, or its guide. It makes another drill of a triangle
+     */
+    public static GreatReading of(GreatFigure figure, List<Optional<Gives>> given, boolean dives) {
         GreatReading best = null;
         int most = -1;
         // The figure starts where most of its corners answer. Between equals, the corner that was drawn first starts.
         for (GreatVerb verb : GreatVerb.values()) {
+            if (verb == (dives ? GreatVerb.DRILL : GreatVerb.DESCENT)) {
+                continue;
+            }
             for (int start = 0; start < figure.corners() && verb.shape().equals(figure.shape()); start++) {
                 List<Corner> corners = corners(verb, start, given);
                 // The one that has to be answered counts more than all the others.

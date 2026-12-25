@@ -113,7 +113,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
-                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.isDrill() ? anchor.drill().signal() : anchor.signalPower()
+                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.isDescent() ? anchor.descent().signal() : anchor.isDrill() ? anchor.drill().signal() : anchor.signalPower()
                 : 0;
     }
 
@@ -230,7 +230,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
+                    anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);

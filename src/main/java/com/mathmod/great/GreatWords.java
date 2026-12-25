@@ -57,7 +57,7 @@ public final class GreatWords {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
                     PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner)))));
         }
-        lines.add(drills(reading) ? tip(figure, upright) : upright.profile().map(profile -> profile.stands()
+        lines.add(is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
         // Above the corners, where nobody has to scroll for it.
@@ -65,8 +65,13 @@ public final class GreatWords {
         return lines;
     }
 
-    private static boolean drills(GreatReading reading) {
-        return reading.verb().filter(GreatVerb.DRILL::equals).isPresent();
+    private static boolean is(GreatReading reading, GreatVerb verb) {
+        return reading.verb().filter(verb::equals).isPresent();
+    }
+
+    private static Component pole(GreatFigure figure, Upright upright) {
+        return upright.profile().map(profile -> profile.stands() ? words("pole.stands", Math.round(profile.reach(figure)))
+                : words("pole.guide", Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("tip.none"));
     }
 
     private static Component tip(GreatFigure figure, Upright upright) {
@@ -92,9 +97,10 @@ public final class GreatWords {
     public static ProgramExecutionResult touch(GreatReading reading, GreatFigure figure, Upright upright) {
         Trouble found = reading.trouble();
         if (found == null) {
-            boolean drills = drills(reading);
+            boolean dives = is(reading, GreatVerb.DESCENT);
+            boolean drills = dives || is(reading, GreatVerb.DRILL);
             // Another outline may be left from the figure that was here before.
-            if (upright.profile().filter(profile -> profile.drills() == drills).isEmpty()) {
+            if (upright.profile().filter(profile -> profile.dives() == dives && (profile.drills() || profile.dives()) == drills).isEmpty()) {
                 return trouble(drills ? "no_tip" : "no_profile");
             }
             return upright.profile().get().stands() ? ProgramExecutionResult.success(KEY + "ready")

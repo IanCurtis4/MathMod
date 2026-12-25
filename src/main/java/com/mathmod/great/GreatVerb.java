@@ -15,7 +15,9 @@ public enum GreatVerb {
     /** The center of a network on a larger scale: what, where, how many and how often. */
     NEXUS(new Shape(4, 1), Question.WHERE, Question.HOW_MANY, Question.HOW_OFTEN, Question.WHAT),
     /** Takes something away: where to, how many at once and what. The outline over it says which way it goes. */
-    DRILL(new Shape(3, 1), Question.WHERE_TO, Question.PACE, Question.WHAT);
+    DRILL(new Shape(3, 1), Question.WHERE_TO, Question.PACE, Question.WHAT),
+    /** The same with a pole over it: a drill that goes down, sheet by sheet, and may lose all. Without the pole nobody means it. */
+    DESCENT(new Shape(3, 1), Question.WHERE_TO, Question.SHEETS, Question.WHAT);
 
     /** What a corner asks, and what it takes for an answer. */
     public enum Question {
@@ -31,6 +33,8 @@ public enum GreatVerb {
         WHERE_TO(Gives.STORE, true),
         /** How many blocks at once. */
         PACE(Gives.VALUE, false),
+        /** How many sheets it goes down before it comes back. */
+        SHEETS(Gives.VALUE, false),
         /** A list of what may go into the Chambers, or of the blocks that a drill takes. */
         WHAT(Gives.VALUE, false);
 

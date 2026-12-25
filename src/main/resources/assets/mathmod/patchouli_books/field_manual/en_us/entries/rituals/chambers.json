@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Open and use",
-      "text": "Use the Anchor to open or close it. The nearest Cistern pays or, without one, 1 amethyst at a time.$(li)Hoppers and pipes put items in and take them out at the Anchor.$(li)In a $(l:rituals/network_center)network$(/l), a Chamber joins the store by itself.$(li)A comparator beside it measures how full it is.$(br2)Without Remainder, arc or drawing it locks. $(l)Nothing is lost.$() When all is back, it opens by itself."
+      "text": "Use the Anchor to open or close it. The nearest Cistern pays or, without one, 1 amethyst at a time.$(li)Hoppers and pipes work at the Anchor.$(li)In a $(l:rituals/network_center)network$(/l), a Chamber joins the store by itself.$(li)A comparator reads how full it is.$(br2)Without Remainder, arc or drawing it locks. $(l)Nothing is lost.$() It opens again by itself."
     },
     {
       "type": "patchouli:text",

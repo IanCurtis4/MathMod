@@ -41,7 +41,8 @@ public final class Lessons {
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.lathe.title", "lathe"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
-            Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"));
+            Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
+            Map.entry("great.mathmod.descent", "descent"));
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
@@ -51,7 +52,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
-            roll(), ward(), chamber(), nexus(), drill(),
+            roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), list(), union());
 
     private Lessons() {
@@ -417,6 +418,21 @@ public final class Lessons {
                 .step(Tool.HAND).area(8.0D)
                 .step(Tool.HAND).lit().area(8.0D).trip("minecraft:cobblestone", new Place(8.0D, 1.0D, 0.0D), new Place(0.0D, 1.5D, -5.0D))
                 .trip("minecraft:raw_iron", new Place(8.0D, 1.0D, 3.0D), new Place(0.0D, 1.5D, -5.0D)).dial(Spot.CENTER, 25, "25%")
+                .build();
+    }
+
+    /** The same triangle with a pole in its middle. What comes back comes from under the floor. */
+    private static Lesson descent() {
+        LessonBuilder lesson = new LessonBuilder("descent", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(0, 1, -5, "minecraft:chest[facing=south]")
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(5.0D), false)
+                .step(Tool.BLOCKS);
+        GreatProfile.pole(true).cells().forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        Place chest = new Place(0.0D, 1.5D, -5.0D);
+        return lesson
+                .step(Tool.HAND).area(8.0D)
+                .step(Tool.HAND).lit().area(8.0D).trip("minecraft:raw_iron", new Place(6.0D, 0.0D, 3.0D), chest)
+                .trip("minecraft:raw_gold", new Place(-6.0D, 0.0D, 3.0D), chest).trip("minecraft:diamond", new Place(3.0D, 0.0D, 6.0D), chest).dial(Spot.CENTER, 50, "2/6")
                 .build();
     }
 

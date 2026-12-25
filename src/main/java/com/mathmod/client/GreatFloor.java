@@ -109,7 +109,7 @@ final class GreatFloor {
         }
         pose.popPose();
         aimed.or(anchor::profile).filter(profile -> !profile.stands()).ifPresent(profile -> upright(level, middle, profile, pose, buffers));
-        aimed.or(anchor::profile).filter(GreatProfile::drills).ifPresent(profile -> stride(profile, pose, buffers));
+        aimed.or(anchor::profile).filter(profile -> profile.drills() || profile.dives()).ifPresent(profile -> stride(profile, pose, buffers));
         tell(player, waits, aimed.orElse(null), level, middle, figure);
         if (figure.closed() && instrument.isEmpty() && ChalkItem.held(player).isEmpty()) {
             // The corners that are still empty may stay so.
@@ -149,20 +149,20 @@ final class GreatFloor {
         profile.missing(GreatArcs.standing(level, middle, profile)).forEach(cell -> box(pose, lines, GreatArcs.place(BlockPos.ZERO, profile, cell)));
     }
 
-    /** The symbol of the Step over the arm of a tip, which says how far it goes in a turn. Seen from both sides. */
+    /** The symbol of the Step over the arm of a tip, or over a pole. Its place says which way the drill goes in a turn. Seen from both sides. */
     private static void stride(GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
         VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(STRIDE));
         double middle = (profile.radius() - 1.0D) / 2.0D;
         for (int side = -1; side <= 1; side += 2) {
-            if (profile.drawn() == (side < 0 ? GreatProfile.Drawn.SECOND : GreatProfile.Drawn.FIRST)) {
+            if (profile.dives() && side > 0 || !profile.dives() && profile.drawn() == (side < 0 ? GreatProfile.Drawn.SECOND : GreatProfile.Drawn.FIRST)) {
                 continue;
             }
             pose.pushPose();
-            pose.translate(0.5D, profile.height() + 1.6D, 0.5D);
+            pose.translate(0.5D, profile.height() + (profile.dives() ? 2.4D : 1.6D), 0.5D);
             if (!profile.alongX()) {
                 pose.mulPose(Axis.YP.rotationDegrees(-90.0F));
             }
-            pose.translate(side * middle, 0.0D, 0.0D);
+            pose.translate(profile.dives() ? 0.0D : side * middle, 0.0D, 0.0D);
             for (int[] corner : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
                 buffer.addVertex(pose.last(), corner[0] * STRIDE_HALF, corner[1] * STRIDE_HALF, 0.0F).setColor(0xFFFFFFFF).setUv((1 + corner[0]) / 2.0F, (1 - corner[1]) / 2.0F)
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
@@ -178,6 +178,7 @@ final class GreatFloor {
             if (aimed != null) {
                 int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
                 player.displayClientMessage(figure == null ? ChamberWords.size("aim", aimed, missing)
+                        : aimed.dives() ? Component.translatable("item.mathmod.instrument.great_pole_aim", Math.round(aimed.reach(figure)), missing)
                         : Component.translatable("item.mathmod.instrument." + (aimed.drills() ? "great_tip_aim" : "great_aim"), aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
             }
         }

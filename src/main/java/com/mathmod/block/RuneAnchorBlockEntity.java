@@ -34,6 +34,7 @@ import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.EratosthenesGnomon;
 import com.mathmod.ritual.GreatChamber;
+import com.mathmod.ritual.GreatDescent;
 import com.mathmod.ritual.GreatDrill;
 import com.mathmod.ritual.GreatWard;
 import com.mathmod.ritual.HarmonicChoir;
@@ -111,6 +112,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String WARD_TAG = "ward";
     private static final String CHAMBER_TAG = "chamber";
     private static final String DRILL_TAG = "drill";
+    private static final String DESCENT_TAG = "descent";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
     private static final String PERSON_TAG = "person";
@@ -136,6 +138,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     private final GreatWard ward = new GreatWard();
     private final GreatDrill drill = new GreatDrill();
+    private final GreatDescent descent = new GreatDescent();
     private final GreatChamber chamber = new GreatChamber();
     private final IItemHandler chamberItems = chamber.handler(this);
     /** What the server told about the Ward, or on the server what it told last. Not saved. */
@@ -293,7 +296,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         toldToWork = works;
         setChanged();
         if (works) {
-            if (!lathe.turns() && !drill.digs()) {
+            if (!lathe.turns() && !drill.digs() && !descent.active()) {
                 trigger(level, null);
             }
         } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit() || chamber.lit() || drill.digs())) {
@@ -340,6 +343,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** True for a great triangle, which is always a drill. */
     public boolean isDrill() {
         return great != null && great.shape().equals(GreatVerb.DRILL.shape());
+    }
+
+    public GreatDescent descent() {
+        return descent;
+    }
+
+    /** True for a great triangle with a pole over it, or the guide of one. Without that it is the drill that stays on one floor. */
+    public boolean isDescent() {
+        return isDrill() && profile != null && profile.dives();
     }
 
     /** True for the drawing of a Chamber, also before anything stands over it. */
@@ -456,7 +468,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.lit() || ward.shines() || drill.shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.lit() || ward.shines() || drill.shines() || descent.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -477,7 +489,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
         }
         if (great != null) {
-            ProgramExecutionResult result = isDrill() ? drill.touch(level, this, toucher) : isNexus(level) ? center.touchNexus(level, this, toucher) : ward.touch(level, this, toucher);
+            ProgramExecutionResult result = isDescent() ? descent.touch(level, this, toucher) : isDrill() ? drill.touch(level, this, toucher) : isNexus(level) ? center.touchNexus(level, this, toucher) : ward.touch(level, this, toucher);
             if (result.success()) {
                 shine(level);
                 show(level);
@@ -552,7 +564,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * step. A lit altar stays lit.
      */
     public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
-        if (ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs()) {
+        if (ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active()) {
             return true;
         }
         if (isRoll() || isDrill()) {
@@ -614,6 +626,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (level instanceof ServerLevel serverLevel && great != null && (next == null || !next.shape().equals(great.shape()) || !next.first().equals(great.first()))) {
             drill.forget(serverLevel, worldPosition);
+            descent.forget(serverLevel, worldPosition);
         }
         great = next;
         greatFloor.clear();
@@ -763,6 +776,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (drill.beat(level, this)) {
             setChanged();
         }
+        if (descent.beat(level, this)) {
+            setChanged();
+        }
         if (chamber.beat(level, this)) {
             setChanged();
         }
@@ -837,6 +853,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ward.load(tag.getCompound(WARD_TAG));
         drill.load(tag.getCompound(DRILL_TAG));
+        descent.load(tag.getCompound(DESCENT_TAG));
         chamber.load(tag.getCompound(CHAMBER_TAG));
         wardView = tag.contains(VIEW_TAG) ? WardView.load(tag.getCompound(VIEW_TAG)).orElse(null) : null;
         if (wardView != null) {
@@ -900,6 +917,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.put(GREAT_TAG, GreatFigures.save(great));
             tag.put(WARD_TAG, ward.save());
             tag.put(DRILL_TAG, drill.save());
+            tag.put(DESCENT_TAG, descent.save());
         }
         if (great != null || !drawing.isEmpty()) {
             tag.put(CENTER_TAG, center.save());

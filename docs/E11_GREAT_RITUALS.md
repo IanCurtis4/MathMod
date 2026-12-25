@@ -27,7 +27,7 @@ Adotada em 24/12/2026, com a Proteção primeiro. Regras de origem: a E11 do `PL
 - **Canto errado** entrega outra coisa, ou tem giz que não diz nada. A Âncora do meio diz o que pediu e o que recebeu.
 - **O Resto** vem de uma Cisterna no próprio canto, sem Âncora.
 - **Um nível só.** Uma figura grande no canto de outra é recusada, e nem chega a ser lida.
-- As outras figuras ainda não têm verbo. O triângulo é a broca de Arquimedes (sexta parte). A de Riemann (E11.7) também será um triângulo, e terá que se distinguir dela.
+- As outras figuras ainda não têm verbo. O triângulo é a broca de Arquimedes (sexta parte), ou a de Riemann quando um mastro está de pé no meio (sétima parte).
 
 Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas é o Rol, da E11.3.
 
@@ -316,3 +316,98 @@ O chão debaixo da galeria fica. Um líquido vizinho pode escorrer para dentro d
 ### Classes
 
 Sem Minecraft: `great.Gallery` (a curva e os lugares dela), e em `great.GreatProfile` a ponta. `ritual.GreatDrill` (os toques, o segundo a segundo, o que é salvo) e `ritual.DrillPlan` (o que os cantos dizem). `client.GalleryRehearsal` e `network.GalleryPayload` (as linhas do ensaio). Testes: `GalleryTest`, `GreatReadingTest`, `GreatDrillGameTests` e o grupo `drill` da verificação visual.
+
+## Sétima parte: a broca de Riemann
+
+O mesmo triângulo grande, com um **mastro** no eixo, vira uma **aposta**. A broca desce girando, uma folha a cada volta, e só procura minérios. Cada folha custa o dobro da anterior. O que ela achou só é seu quando ela volta. Não abre galeria. Usa a base de colheita e trabalho longo, e é experimental como ela.
+
+### Como se distingue da outra broca
+
+**Quem decide é a forma em pé, e não o chão.** O chão diz *o quê*: um triângulo é uma broca. A ponta diz *para onde ela vai*:
+
+| Em pé, sobre a Âncora do meio | Broca |
+| --- | --- |
+| Nada, ou outro contorno que sobrou | de Arquimedes, à espera da ponta, como antes |
+| Braço para o lado, com um anel (guia ou construído) | de Arquimedes, como antes |
+| Mastro no eixo, com um anel no alto (guia ou construído) | de Riemann |
+
+Nenhum triângulo já desenhado muda de sentido, porque o mastro não existia. Só a mira do compasso mudou: a menos de 3 blocos do eixo ela dava um braço de 6, e agora dá o mastro.
+
+### O mastro
+
+- Com o compasso pousado na Âncora do meio, mira-se no ar, bem acima dela. São 13 blocos: 5 em pé e um anel de 8 no alto.
+- Tem um tamanho só, porque a altura da folha é sempre 8. Não tem metade: fica de pé inteiro. Custa 2 de giz.
+- O símbolo do Passo flutua sobre o anel. Sobre um braço ele fala de afastar, e sobre o eixo, de descer.
+
+### Os três cantos
+
+| Canto | O que aceita | Vazio |
+| --- | --- | --- |
+| Para onde | uma Câmara, ou o desenho do Centro da rede com um baú encostado na Âncora dele | não começa |
+| Quantas folhas | um desenho que dá um número. Mais de 6 vale 6. Zero: não começa | a pessoa decide depois de cada folha |
+| O quê | uma lista de itens, que serve de peneira | todos os minérios |
+
+Mesmo com uma lista, **só saem minérios** (a etiqueta `c:ores`, que outros mods também usam).
+
+### A descida
+
+| Medida | Valor |
+| --- | --- |
+| Alcance | 4 vezes o raio da figura: de 48 a 96 blocos, sem o miolo debaixo da figura |
+| Uma folha | uma volta inteira, 8 blocos para baixo, em 64 segundos |
+| Folhas | até 6, ou até o fundo do mundo |
+| Preço | 32 de Resto na primeira, depois 64, 128, 256, 512 e 1024 |
+| Quando se paga | em 8 partes por folha, uma a cada 8 segundos |
+| O que cabe | 4096 minérios. Com isso ela volta |
+
+- Uma Cisterna guarda 64. Da terceira folha em diante é preciso ter várias, ou enchê-las durante a volta. Sem Cisterna, sai 1 ametista a cada 4 de Resto.
+- **Nada no mundo muda na descida.** Ela só olha.
+
+### Dois toques, e uma decisão por folha
+
+1. **O primeiro toque só mostra:** a primeira folha em linhas, também através da pedra, e no chat o alcance, o preço, o baú, o risco e o aviso. As outras folhas não aparecem, porque ninguém apostou nelas ainda.
+2. **O segundo aposta,** com os mesmos tempos da outra broca. Só uma pessoa, com a própria mão, que possa construir ali.
+3. **No fim da folha,** o chat diz quantos minérios ela achou e quanto custa a próxima. Um toque desce mais. Sem resposta em 30 segundos, ela volta sozinha.
+4. **Na volta,** os minérios vão para o baú, dos mais fundos para os mais altos, até 16 por segundo e sem preço. Nada mais se perde.
+
+O número de minérios é a única coisa que ela conta sobre a rocha: nem quais, nem onde.
+
+### Como se perde, e o que não se perde
+
+| O que acontece | Na descida | Na volta |
+| --- | --- | --- |
+| Falta Resto por 30 segundos | **perde a aposta** | não custa nada |
+| Figura, canto ou mastro quebrados | **perde a aposta** | para. Consertar e tocar segue dali |
+| Dois toques no meio de uma folha | **desiste.** O primeiro só avisa | um toque para, outro segue |
+| A Âncora do meio quebrada | **perde a aposta** | **perde o que faltava trazer** |
+| Quem apostou sai do jogo ou da dimensão | espera, sem gastar | espera |
+| Chunk não carregado | espera, sem gastar | espera |
+| Baú cheio, quebrado ou longe | não olha para ele | espera. Um baú novo serve |
+| Minério em lugar protegido | conta como achado | fica no lugar, e ela segue |
+
+*Perder a aposta* é perder o Resto já pago. Os minérios ficam onde estavam, e o mundo não muda.
+
+### Escolhas desta parte
+
+- **O preço sai em partes,** e não de uma vez no começo da folha: uma Cisterna só guarda 64, e assim o "se faltar Resto no meio", da proposta, pode mesmo acontecer. Há 30 segundos de aviso antes de perder.
+- **Voltar é o que acontece sem resposta.** Quem se distrai fica com o que tem.
+- **Só quem apostou decide** e desiste. Na volta, qualquer pessoa pode parar ou seguir. Quem segue passa a colher em seu nome.
+- **Só sai minério,** para que ela nunca leve uma parede. Um minério usado em uma construção sai, e o aviso diz isso.
+- **O que é duro demais nem é contado,** como os detritos ancestrais do Nether: a base não os colhe.
+- **Lugar protegido não termina a volta,** ao contrário da outra broca: os minérios estão espalhados, e um vizinho protegido não deve segurar os outros.
+- **Diferenças da proposta e do protótipo:** a rede não recebe tudo de uma vez, e sim até 16 por segundo, que é o limite da base. "Parar quando já há o bastante" depende do número no canto, lido no fim de cada folha. Desenhar o mastro usa o compasso, como toda ponta, e não um *Passo* de giz sobre o eixo.
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** o mastro com o anel no alto, a lição do guia e o manual. Um pronto no mundo é da E11½.
+2. **Que tradição, e para quê:** proposta: os que desciam a escada em caracol e juravam que cada volta era outro lugar. A decidir com as ruínas.
+3. **Quando quebra:** na descida a aposta se perde; na volta ela espera o conserto. Uma ruína pode mostrar um mastro tombado e Cisternas vazias em volta, com o minério ainda na rocha.
+4. **O lugar:** a altura decide quantas folhas cabem, e a rocha, o que há nelas. A marca são buracos de um bloco, onde havia minério.
+5. **O que a acorda:** só a mão. Um número no canto decide as folhas no lugar da pessoa. Redstone e o "não" de uma rede não a param, para que ninguém perca uma aposta por um fio.
+6. **Quem paga sem ninguém perto:** as Cisternas. Mas quem apostou precisa estar no jogo, e os chunks carregados.
+7. **O que diz para fora:** a luz da Âncora, a tela com a folha e o que foi apostado, o chat no fim de cada folha, e um comparador: o número da folha na descida, 15 na volta.
+8. **O que a limita:** 6 folhas, o fundo do mundo, o preço que dobra, 4096 minérios, o baú, a proteção e a dureza 5.
+
+### Classes
+
+Sem Minecraft: `great.Descent` (a volta e as folhas) e, em `great.GreatProfile`, o mastro. `ritual.GreatDescent` (a aposta, o segundo a segundo, o que é salvo). Os cantos são lidos por `ritual.DrillPlan`, como na outra broca. `network.DescentPayload` e `client.GalleryRehearsal` (o ensaio). Testes: `DescentTest`, `GreatProfileTest`, `GreatReadingTest`, `GreatDescentGameTests` e o grupo `riemann` da verificação visual.

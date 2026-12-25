@@ -8,12 +8,14 @@ import com.mathmod.great.Gallery;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.great.GreatWords;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.terrain.LongDig;
 import com.mathmod.terrain.TerrainWork;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,7 +34,7 @@ import java.util.stream.IntStream;
  *
  * @param corner the Anchor whose Chamber or chest gets the blocks
  * @param chest  the place of that store, or {@code null} while no chest touches the Anchor
- * @param level  from 0 to 8, how fast it goes. Without it, as fast as it can
+ * @param level  from 0 to 8, how fast it goes, or how many sheets it goes down. Without it, as fast as it can, or as deep as somebody dares
  * @param sieve  which blocks it takes, or all
  */
 record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, OptionalInt level, Optional<Listing> sieve) {
@@ -70,10 +72,10 @@ record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, Opt
                     corner = pos;
                     chest = drawn.isChamber() ? pos : chest(level, pos).orElse(null);
                 }
-                case PACE -> {
+                case PACE, SHEETS -> {
                     pace = drawn == null ? OptionalInt.empty() : WardPlan.choir(level, drawn) ? null : WardPlan.dots(level, drawn);
                     if (drawn != null && (pace == null || pace.isEmpty())) {
-                        return Found.refused("needs_number");
+                        return asked.question() == GreatVerb.Question.SHEETS ? new Found(null, ProgramExecutionResult.failure(GreatWords.KEY + "descent.needs_number")) : Found.refused("needs_number");
                     }
                 }
                 case WHAT -> {
@@ -107,6 +109,12 @@ record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, Opt
         return IntStream.range(0, chest.getSlots()).anyMatch(slot -> chest.getStackInSlot(slot).isEmpty());
     }
 
+    /** Where the harvest goes, in words. */
+    Component store() {
+        return chest == null ? Component.translatable(KEY + "needs_chest")
+                : Component.translatable(KEY + (chest.equals(corner) ? "to_chamber" : "to_chest"), chest.getX(), chest.getY(), chest.getZ());
+    }
+
     /** Without how fast it goes, which may change at any time. */
     DrillPlan still() {
         return new DrillPlan(gallery, corner, chest, OptionalInt.empty(), sieve);
@@ -117,13 +125,13 @@ record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, Opt
         return level.isPresent() ? level.getAsInt() * LongDig.MOST_IN_BEAT / Mark.MOST_DOTS : LongDig.MOST_IN_BEAT;
     }
 
-    private boolean takes(BlockState state) {
+    boolean takes(BlockState state) {
         return sieve.isEmpty() || state.getBlock().asItem() != Items.AIR && NexusPlan.takes(sieve, new ItemStack(state.getBlock()));
     }
 
     /** @param where the last chest that was there, for the time when it is gone */
     LongDig.Order order(List<BlockPos> places, BlockPos where) {
-        return new LongDig.Order(places, TerrainWork.MOST_HARDNESS, chest == null ? where : chest, PRICE, this::takes, pace(), true);
+        return new LongDig.Order(places, TerrainWork.MOST_HARDNESS, chest == null ? where : chest, PRICE, this::takes, pace(), LongDig.AROUND);
     }
 
     /** The most Remainder that so many blocks cost. */

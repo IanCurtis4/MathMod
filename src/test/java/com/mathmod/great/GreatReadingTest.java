@@ -56,6 +56,20 @@ class GreatReadingTest {
         assertEquals(Problem.NO_START, read(triangle, null, Gives.VALUE, null).trouble().problem());
     }
 
+    /** Without a pole a triangle means what it always did. */
+    @Test
+    void onlyAPoleMakesAnotherDrillOfATriangle() {
+        GreatFigure triangle = new GreatFigure(new Shape(3, 1), new Cell(0, -12), Set.of(0, 1, 2));
+        List<Optional<Gives>> given = List.of(Optional.of(Gives.STORE), Optional.of(Gives.VALUE), Optional.empty());
+        assertEquals(GreatReading.of(triangle, given), GreatReading.of(triangle, given, false));
+        assertEquals(Optional.of(GreatVerb.DRILL), GreatReading.of(triangle, given).verb());
+        GreatReading deep = GreatReading.of(triangle, given, true);
+        assertEquals(Optional.of(GreatVerb.DESCENT), deep.verb());
+        assertEquals(List.of(Question.WHERE_TO, Question.SHEETS, Question.WHAT), asked(deep));
+        assertNull(deep.trouble());
+        assertEquals(Optional.of(GreatVerb.WARD), GreatReading.of(CLOSED, List.of(Optional.of(Gives.PEOPLE), Optional.empty(), Optional.empty(), Optional.empty()), true).verb());
+    }
+
     @Test
     void emptyCornersCountAsUsual() {
         assertNull(read(CLOSED, Gives.PEOPLE, null, null, null).trouble());
