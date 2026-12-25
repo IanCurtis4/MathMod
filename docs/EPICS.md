@@ -602,6 +602,10 @@ Do not combine N2-N6 into one implementation change. Each slice has a separate r
 
 ## 25. P14 Transactional Block Mutation And Destruction
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text below is kept as it was written in August.
+
 - Generalize world mutation through a new plan/receipt boundary rather than
   widening P8 EMPTY_ONLY fill semantics in place.
 - Begin with bounded simple-block disintegration; add harvested drops only

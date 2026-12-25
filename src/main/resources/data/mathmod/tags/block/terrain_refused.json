@@ -1,0 +1,27 @@
+{
+  "values": [
+    "#minecraft:rails",
+    "#minecraft:cauldrons",
+    "#minecraft:doors",
+    "#minecraft:beds",
+    "#minecraft:anvil",
+    "#minecraft:portals",
+    "minecraft:piston",
+    "minecraft:sticky_piston",
+    "minecraft:piston_head",
+    "minecraft:moving_piston",
+    "minecraft:tnt",
+    "minecraft:respawn_anchor",
+    "minecraft:lodestone",
+    "minecraft:composter",
+    "minecraft:note_block",
+    "minecraft:redstone_lamp",
+    "minecraft:crafting_table",
+    "minecraft:cartography_table",
+    "minecraft:fletching_table",
+    "minecraft:smithing_table",
+    "minecraft:loom",
+    "minecraft:grindstone",
+    "minecraft:stonecutter"
+  ]
+}

@@ -56,18 +56,21 @@ O `range_scale` também multiplica o alcance escrito na prova, uma vez por runa:
 
 O Livro-Razão mostra, sem custo, o alcance escrito e o local. Um alcance calculado a partir do mundo só é conhecido ao conjurar e não aparece.
 
-## Efeito nos 34 teoremas
+## Efeito nos 35 teoremas
 
-Nenhum é proibido e nenhum muda de custo. No Overworld nada muda. Estes 10 mudam de alcance, em blocos:
+Nenhum é proibido e nenhum muda de custo. No Overworld nada muda. Estes 11 mudam de alcance, em blocos:
 
 | Teorema | Overworld | Nether | End |
 | --- | --- | --- | --- |
 | `blink` | 12 | 24 | 6 |
 | `ray_marker` | 16 | 32 | 8 |
+| `euclidean_bore` (alcance do olhar) | 8 | 16 | 4 |
 | `ore_centroid` | 5 | 8 (teto; o dobro seria 10) | 2,5 |
 | `lift` | 5 | 10 | 2,5 |
 | `hostile_lift`, `vector_wave` | 6 | 12 | 3 |
 | `horizon_ward`, `life_centroid`, `withering_corollary`, `soul_constraint` | 8 | 16 | 4 |
+
+No End a Broca de Euclides é recusada: o túnel de 6 blocos passa do raio de região de lá, que é 4. Nada é gasto.
 
 ## Riscos conhecidos
 

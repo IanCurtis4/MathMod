@@ -46,6 +46,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -94,6 +96,9 @@ public final class EffectModel implements AutoCloseable {
     private ScenePlace place;
     @Nullable
     private WorldMesh mesh;
+    /** The same place once the blocks are gone, or {@code null} for a magic that takes none. */
+    @Nullable
+    private WorldMesh after;
     private List<BlockPos> blocks = List.of();
     private List<BlockState> states = List.of();
     private List<DrawnPixels.Run> chalk;
@@ -143,6 +148,12 @@ public final class EffectModel implements AutoCloseable {
                 ends.stream().mapToDouble(Vec3::horizontalDistance)).max().orElse(0.0D);
         int low = (int) Math.floor(ends.stream().mapToDouble(Vec3::y).min().orElse(0.0D)) - 1;
         int high = (int) Math.ceil(ends.stream().mapToDouble(Vec3::y).max().orElse(0.0D)) + 2;
+        if (effect.act() == Act.UNDO && !effect.sites().isEmpty()) {
+            // Cut open at the highest block that goes, so that one sees into the hole.
+            high = effect.sites().stream().mapToInt(site -> site.pos().getY()).max().orElseThrow() - scene.pos().getY() + 1;
+            return ScenePlace.of(level, scene.pos(), Mth.clamp((int) Math.ceil(far) + MARGIN, LEAST_REACH, MOST_REACH),
+                    Mth.clamp(low, LOWEST, LOW), Mth.clamp(high, 2, HIGHEST));
+        }
         return ScenePlace.of(level, scene.pos(), Mth.clamp((int) Math.ceil(far) + MARGIN, LEAST_REACH, MOST_REACH),
                 Mth.clamp(low, LOWEST, LOW), Mth.clamp(Math.max(high, scene.height()), roof(), HIGHEST));
     }
@@ -201,6 +212,10 @@ public final class EffectModel implements AutoCloseable {
         states = seen;
         close();
         mesh = new WorldMesh(place, scene.pos(), blocks, this::paint);
+        if (effect.act() == Act.UNDO && !effect.sites().isEmpty()) {
+            Set<BlockPos> gone = effect.sites().stream().map(Site::pos).collect(Collectors.toSet());
+            after = new WorldMesh(place.without(gone), scene.pos(), blocks.stream().filter(pos -> !gone.contains(pos)).toList(), pos -> AROUND);
+        }
     }
 
     private WorldMesh.Paint paint(BlockPos pos) {
@@ -238,6 +253,10 @@ public final class EffectModel implements AutoCloseable {
             mesh.close();
             mesh = null;
         }
+        if (after != null) {
+            after.close();
+            after = null;
+        }
     }
 
     // ---- drawing
@@ -266,14 +285,15 @@ public final class EffectModel implements AutoCloseable {
         view = new Matrix4f(pose.last().pose());
         Lighting.setupLevel();
         MultiBufferSource.BufferSource buffers = graphics.bufferSource();
-        mesh.draw(view, false);
+        WorldMesh shown = gone(share) ? after : mesh;
+        shown.draw(view, false);
         chalk(pose, buffers);
         blockEntities(pose, buffers, partialTick);
         bodies(pose, buffers, share, partialTick);
         trips(pose, buffers, share);
         mark(pose, buffers, share);
         buffers.endBatch();
-        mesh.draw(view, true);
+        shown.draw(view, true);
         walls(pose, buffers, share);
         buffers.endBatch();
         lines(pose, buffers, share, lit, partialTick);
@@ -311,6 +331,11 @@ public final class EffectModel implements AutoCloseable {
 
     private void translate(PoseStack pose, Vec3 at) {
         pose.translate(at.x - scene.pos().getX(), at.y - scene.pos().getY(), at.z - scene.pos().getZ());
+    }
+
+    /** True once the blocks that the magic takes are gone. */
+    private boolean gone(double share) {
+        return after != null && share >= effect.act().phases().get(1);
     }
 
     /** True once the magic came to a creature. */
@@ -489,6 +514,10 @@ public final class EffectModel implements AutoCloseable {
             }
         }
         for (Site site : effect.sites()) {
+            if (gone(share) && !site.equals(lit)) {
+                // So many outlines would hide the hole.
+                continue;
+            }
             int color = site.equals(lit) ? MathSemanticColors.IVORY : site.store() ? MathSemanticColors.BLUE : MathSemanticColors.TEAL;
             Vec3 corner = Vec3.atLowerCornerOf(site.pos());
             box(pose, buffer, corner.add(-0.03D, -0.03D, -0.03D), corner.add(1.03D, 1.03D, 1.03D), color, 1.0F);

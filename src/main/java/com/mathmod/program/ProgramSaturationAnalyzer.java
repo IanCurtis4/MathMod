@@ -7,6 +7,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.terrain.TerrainWork;
 import com.mathmod.runes.ValidationIssue;
 
 import java.util.ArrayList;
@@ -61,6 +62,8 @@ public final class ProgramSaturationAnalyzer {
                     Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_REGION_SAMPLE_POINTS))),
             Map.entry("sphere_region", List.of(
                     Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
+            Map.entry("disintegrate_region", List.of(
+                    Envelope.constant("hardest", 0.0D, TerrainWork.MOST_HARDNESS))),
             Map.entry("raycast_block", List.of(
                     Envelope.range("range", Source.NUMBER, 0.0D, RangeEnvelope.RAYCAST))),
             Map.entry("emit_anchor_redstone", List.of(

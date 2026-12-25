@@ -481,6 +481,10 @@ P12-M
 P14/P15 terrain or dynamics expansion
 ```
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text above is kept as it was written in August.
+
 ---
 
 ## 4. Thread Map

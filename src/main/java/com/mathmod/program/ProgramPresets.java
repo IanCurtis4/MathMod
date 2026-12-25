@@ -48,6 +48,7 @@ public final class ProgramPresets {
     public static final int RESISTANCE_LEMMA_PRESET_ID = 35;
     public static final int ABSORPTION_MANTLE_PRESET_ID = 36;
     static final int FACTORED_LEAP_PRESET_ID = 37;
+    public static final int EUCLIDEAN_BORE_PRESET_ID = 38;
     public static final String AMETHYST_SACRIFICE_SELECTOR =
             AnchorPresetConfig.DEFAULT_SACRIFICE_SELECTOR;
     static final String LEGACY_AMETHYST_SACRIFICE_SELECTOR = "minecraft:amethyst_shard";
@@ -86,7 +87,8 @@ public final class ProgramPresets {
             preset(ALCHEMICAL_MANTLE_PRESET_ID, "alchemical_mantle", TalismanPreset.Category.ALCHEMY, "alchemical_mantle", "exec(speed(self)+night(self))", "exec(S+N)", "mathmod:combine_effect_plans", TalismanPreset.Provenance.COMPOUNDERS_OF_CORRESPONDENCE, ProgramPresets::alchemicalMantle),
             preset(AXIOM_OF_PARSIMONY_PRESET_ID, "axiom_of_parsimony", TalismanPreset.Category.METAMAGIC, "axiom_of_parsimony", "apply(parsimony,self,120,1)", "pars(self,I)", "mathmod:parsimony_plan", TalismanPreset.Provenance.KEEPERS_OF_THE_REMAINDER, ProgramPresets::axiomOfParsimony),
             preset(CONSERVATION_LEMMA_PRESET_ID, "conservation_lemma", TalismanPreset.Category.METAMAGIC, "conservation_lemma", "apply(conservation,self,120,1)", "cons(self,I)", "mathmod:conservation_plan", TalismanPreset.Provenance.KEEPERS_OF_THE_REMAINDER, ProgramPresets::conservationLemma),
-            preset(CAVALIERI_PROJECTILE_PRESET_ID, "cavalieri_projectile", TalismanPreset.Category.CONTROL, "cavalieri_projectile", "launch(revolve(stone)*.5,look)", "launch(Cav)", "mathmod:launch_construct", TalismanPreset.Provenance.HORIZON_MEANS_SYNTHESIS, ProgramPresets::cavalieriProjectile)
+            preset(CAVALIERI_PROJECTILE_PRESET_ID, "cavalieri_projectile", TalismanPreset.Category.CONTROL, "cavalieri_projectile", "launch(revolve(stone)*.5,look)", "launch(Cav)", "mathmod:launch_construct", TalismanPreset.Provenance.HORIZON_MEANS_SYNTHESIS, ProgramPresets::cavalieriProjectile),
+            preset(EUCLIDEAN_BORE_PRESET_ID, "euclidean_bore", TalismanPreset.Category.CONTROL, "euclidean_bore", "undo(revolve(disk(1.5),look,6))", "undo(cyl(look,6))", "mathmod:disintegrate_region", TalismanPreset.Provenance.HORIZON_BOUNDARY_SYNTHESIS, ProgramPresets::euclideanBore)
     );
     private static final Map<String, TalismanPreset> TALISMAN_PRESETS_BY_ID = TALISMAN_PRESETS.stream()
             .collect(Collectors.toUnmodifiableMap(TalismanPreset::id, Function.identity()));
@@ -1163,6 +1165,33 @@ public final class ProgramPresets {
                 ),
                 "launch",
                 40
+        );
+    }
+
+    /** A round tunnel, 3 blocks wide and 6 deep, from where the caster looks. What was there is gone and drops nothing. */
+    public static ProgramGraph euclideanBore() {
+        return new ProgramGraph(
+                List.of(
+                        new ProgramNode("self", "mathmod:self_player"),
+                        new ProgramNode("look", "mathmod:look_vector"),
+                        new ProgramNode("range", "mathmod:constant_number", Map.of("value", "8")),
+                        new ProgramNode("ray", "mathmod:raycast_block"),
+                        new ProgramNode("mouth", "mathmod:ray_hit_position"),
+                        new ProgramNode("solid", "mathmod:solid_of_revolution", Map.of(
+                                "inner", "0", "outer", "1.5", "lower", "0", "upper", "6")),
+                        new ProgramNode("undo", "mathmod:disintegrate_region", Map.of("hardest", "3"))
+                ),
+                List.of(
+                        new ProgramEdge("self", "look", "player"),
+                        new ProgramEdge("self", "ray", "player"),
+                        new ProgramEdge("range", "ray", "range"),
+                        new ProgramEdge("ray", "mouth", "hit"),
+                        new ProgramEdge("mouth", "solid", "origin"),
+                        new ProgramEdge("look", "solid", "axis"),
+                        new ProgramEdge("solid", "undo", "region")
+                ),
+                "undo",
+                32
         );
     }
 }

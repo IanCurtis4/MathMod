@@ -52,7 +52,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AssetCoverageTest {
     /** What a talisman does and no drawing. */
-    private static final Set<Effect.Act> ONLY_CAST = Set.of(Effect.Act.BLINK, Effect.Act.MARK, Effect.Act.THROW);
+    private static final Set<Effect.Act> ONLY_CAST = Set.of(Effect.Act.BLINK, Effect.Act.MARK, Effect.Act.THROW, Effect.Act.UNDO);
     private static final Path ASSET_ROOT = Path.of("src/main/resources/assets/mathmod");
 
     @Test

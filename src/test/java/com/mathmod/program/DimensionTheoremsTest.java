@@ -15,7 +15,7 @@ import java.util.TreeMap;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** What the shipped constants do to the 34 theorems. Same table as docs/E3_DIMENSION_CONSTANTS.md. */
+/** What the shipped constants do to the 35 theorems. Same table as docs/E3_DIMENSION_CONSTANTS.md. */
 class DimensionTheoremsTest {
     private static final DimensionConstants OVERWORLD = DimensionConstants.neutral(DimensionConstants.OVERWORLD);
     private static final DimensionConstants NETHER =
@@ -30,7 +30,7 @@ class DimensionTheoremsTest {
 
     @Test
     void costIsTheSameInEveryDimension() {
-        assertEquals(34, ProgramPresets.talismanPresets().size());
+        assertEquals(35, ProgramPresets.talismanPresets().size());
         for (TalismanPreset preset : ProgramPresets.talismanPresets()) {
             CostLedger here = ledger(preset, OVERWORLD);
             for (DimensionConstants constants : List.of(NETHER, END)) {
@@ -40,7 +40,7 @@ class DimensionTheoremsTest {
         }
     }
 
-    /** theorem | written, then Nether and End, for the 10 theorems that have a reach. */
+    /** theorem | written, then Nether and End, for the 11 theorems that have a reach. */
     @Test
     void theoremsReachFurtherInTheNetherAndLessInTheEnd() {
         Map<String, String> table = new TreeMap<>();
@@ -57,6 +57,7 @@ class DimensionTheoremsTest {
         }
         assertEquals(Map.ofEntries(
                 Map.entry("blink", "RAYCAST 12.0 24.0 6.0"),
+                Map.entry("euclidean_bore", "RAYCAST 8.0 16.0 4.0"),
                 Map.entry("ray_marker", "RAYCAST 16.0 32.0 8.0"),
                 Map.entry("ore_centroid", "BLOCK_QUERY 5.0 8.0 2.5"),
                 Map.entry("lift", "TARGET_QUERY 5.0 10.0 2.5"),

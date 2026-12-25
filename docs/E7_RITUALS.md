@@ -287,6 +287,7 @@ Cavalieri via um sólido como uma pilha de fatias. O Torno constrói assim: o gi
 - Classes: `Slice` (a fatia que o desenho diz), `Piece` (a geometria da peça, sem o jogo), `Mould` (o molde de blocos), `Blade` (o Cortador da estrutura), `CavalieriLathe` (o que a Âncora faz e diz) e `GrownMatter` (as regiões dos talismãs).
 - A Âncora salva só se gira, por quem, e quantos blocos já estão pagos. O que falta é achado de novo olhando o mundo.
 - Escavar (*Euclidean Bore*) fica para depois do P14, a base segura para mudar o terreno.
+  Em 25/12/2026 ela virou o primeiro talismã do P14-A, ainda fora do Torno: `docs/P14_TERRENO.md`.
 
 ### Onde se aprende
 

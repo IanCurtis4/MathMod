@@ -489,6 +489,16 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
+        registry.register(builtIn("mathmod:disintegrate_region")
+                .tier(RuneTier.ARCANE)
+                .input("region", RuneType.REGION)
+                .output(RuneType.UNIT)
+                .budgetCost(8)
+                .attribute("stability", 2)
+                .executorKey("disintegrate_region")
+                .purity(RunePurity.EFFECT)
+                .build());
+
         registry.register(builtIn("mathmod:materialize_construct")
                 .tier(RuneTier.REFINED)
                 .input("region", RuneType.REGION).output(RuneType.CONSTRUCT_BODY).budgetCost(5)

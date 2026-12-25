@@ -1,0 +1,32 @@
+{
+  "name": "Undoing Blocks",
+  "category": "mathmod:programming",
+  "icon": "minecraft:iron_pickaxe",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Some spells truly change the world. $(item)Euclid's Bore$() is the first: it undoes a round tunnel, up to 3 blocks wide and 6 deep, where you look.$(br2)$(l)Nothing drops.$() The blocks are gone, and ore goes with them. To keep what is there, use a pickaxe."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "All or Nothing",
+      "text": "The spell looks at every place before it asks for its price. If a single one cannot change, nothing changes, nothing is spent, and it tells you why.$(br2)If something fails halfway, everything goes back, and so does the price."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What It Refuses",
+      "text": "$(li)liquids$(li)chests and all that holds something$(li)machines, rails and redstone$(li)portals and bedrock$(li)doors, torches and signs: take them by hand$(li)places that are protected or too far away$(li)blocks harder than the constant $(thing)hardest$() says$(li)more than 128 blocks"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Price",
+      "text": "The price comes from the solid that is written, not from what stands there. So you know it before you cast.$(br2)Every 16 blocks of volume ask for 1 space. Inertia grows with volume and hardness. Stone has a hardness of 1.5, deepslate 3."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What Is Around It",
+      "text": "Neighbours react as if a player had dug. Sand without support falls. A torch that hung there drops as an item.$(br2)Look at the model on the Proof Desk before you cast: it shows the finished tunnel and how many blocks go."
+    }
+  ]
+}

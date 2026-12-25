@@ -207,6 +207,10 @@ for validating data, sampling, cost, and UI semantics before force effects.
 
 ## P14. Transactional Block Mutation And Destruction
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text below is kept as it was written in August.
+
 ### Boundary
 
 P14 generalizes P8 placement into an explicit server-owned mutation plan. It

@@ -26,7 +26,8 @@ import java.util.Optional;
  * @param note   why nothing would happen now
  */
 public record Effect(Act act, double until, double from, List<Body> bodies, List<Site> sites, List<Trip> trips, Optional<Component> note) {
-    private static final int MOST = 64;
+    /** As many as the blocks that one work may change. */
+    private static final int MOST = 128;
     private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VECTOR = StreamCodec.of(
             (buffer, vector) -> buffer.writeVec3(vector), RegistryFriendlyByteBuf::readVec3);
 
@@ -51,7 +52,9 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
         /** A light at one place. Without a site only the cast tells where. */
         MARK,
         /** Something flies in a straight line. */
-        THROW;
+        THROW,
+        /** Blocks that are gone afterwards. */
+        UNDO;
 
         /** The shares of its time at which something else starts to happen. */
         public List<Double> phases() {
@@ -61,7 +64,7 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
                 case KEEP, GIVE -> List.of(0.0D, 0.4D, 0.75D);
                 case CARRY, STOCK, MAKE -> List.of(0.0D, 0.3D, 0.7D);
                 case STORE, CHANGE -> List.of(0.0D, 0.5D);
-                case BLINK, MARK -> List.of(0.0D, 0.4D);
+                case BLINK, MARK, UNDO -> List.of(0.0D, 0.4D);
                 case THROW -> List.of(0.0D, 0.3D, 0.55D);
             };
         }

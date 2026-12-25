@@ -69,6 +69,10 @@ The focused classes were:
 - `P12-DS`, `P12-M`, P14/P15 expansion and external authoring loaders remain
   blocked.
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text above is kept as it was written in August.
+
 ## Frozen readiness for P12-TM-02
 
 **Owner:** Terra Medium  

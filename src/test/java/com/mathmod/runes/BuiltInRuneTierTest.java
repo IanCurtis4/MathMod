@@ -15,7 +15,7 @@ class BuiltInRuneTierTest {
     @Test
     void higherTiersHoldExactlyTheDeclaredRunes() {
         assertEquals(new TreeSet<>(Set.of(
-                "fill_region", "field_gradient", "soul_bind_entities_plan", "vital_infusion_plan", "resistance_entities_plan",
+                "fill_region", "disintegrate_region", "field_gradient", "soul_bind_entities_plan", "vital_infusion_plan", "resistance_entities_plan",
                 "absorption_entities_plan", "combine_effect_plans", "wither_entities_plan"
         )), paths(RuneTier.ARCANE));
         assertEquals(new TreeSet<>(Set.of("parsimony_plan", "conservation_plan", "dimensional_survey")), paths(RuneTier.METAMAGICAL));

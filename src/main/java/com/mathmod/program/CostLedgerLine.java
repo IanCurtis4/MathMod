@@ -9,7 +9,8 @@ package com.mathmod.program;
  * @param source  what is demanded: {@code budget}, an attribute id, or {@code item:<selector>}
  * @param amount  how much (always positive)
  * @param origin  why: {@code rune_budget}, {@code rune_attribute}, {@code fixed_witness}, {@code precision_surcharge} or a magnitude:
- *                {@code impulse}, {@code duration}, {@code healing}, {@code damage}, {@code query}, {@code distance}, {@code targets}
+ *                {@code impulse}, {@code duration}, {@code healing}, {@code damage}, {@code query}, {@code distance}, {@code targets}, {@code volume},
+ *                {@code hardness}
  * @param targets most targets the amount was charged for, or 0 when it does not depend on targets
  */
 public record CostLedgerLine(
@@ -32,6 +33,8 @@ public record CostLedgerLine(
     public static final String QUERY = "query";
     public static final String DISTANCE = "distance";
     public static final String TARGETS = "targets";
+    public static final String VOLUME = "volume";
+    public static final String HARDNESS = "hardness";
 
     public CostLedgerLine(CostAxis axis, String nodeId, String runeId, String source, int amount, String origin) {
         this(axis, nodeId, runeId, source, amount, origin, 0);

@@ -20,6 +20,7 @@ import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 
 /** The blocks of a scene and nothing around them, in full light. */
@@ -38,6 +39,8 @@ final class ScenePlace implements BlockAndTintGetter {
     private final int low;
     private final int high;
     private final boolean round;
+    /** Blocks of the world that this place shows as if they were gone. */
+    private Set<BlockPos> gone = Set.of();
 
     /** Blocks that stand nowhere in the world. */
     record Stage(Map<BlockPos, BlockState> blocks, Map<BlockPos, BlockEntity> entities) {
@@ -82,6 +85,13 @@ final class ScenePlace implements BlockAndTintGetter {
         return Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
     }
 
+    /** The same place without some of its blocks. */
+    ScenePlace without(Set<BlockPos> blocks) {
+        ScenePlace place = new ScenePlace(level, middle, stage, reach, low, high, round);
+        place.gone = Set.copyOf(blocks);
+        return place;
+    }
+
     int reach() {
         return reach;
     }
@@ -114,7 +124,7 @@ final class ScenePlace implements BlockAndTintGetter {
 
     @Override
     public BlockState getBlockState(BlockPos pos) {
-        if (!holds(pos)) {
+        if (!holds(pos) || gone.contains(pos)) {
             return Blocks.AIR.defaultBlockState();
         }
         return stage == null ? round ? seen(pos) : level.getBlockState(pos)

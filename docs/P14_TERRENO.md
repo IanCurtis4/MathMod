@@ -1,0 +1,95 @@
+# P14: a base segura do terreno
+
+**Estado: experimental.** Fica assim até os testes em servidor dedicado e com pessoas, no convite do fim da E11.
+
+Decisão de João Pedro em 25/12/2026: o P14 tem duas partes. A **P14-A**, este documento, tira, troca e desfaz blocos, sem entregar itens. A **P14-B**, depois, traz a colheita e os trabalhos longos. A broca de Arquimedes (E11.6) só vem depois da P14-B.
+
+## Uma contradição registrada
+
+Documentos de agosto de 2026 bloqueiam o P14 até o fim do P12 (testes em servidor dedicado e testes manuais): `DELIVERY_BOARD.md`, `P12_FOUNDATION_BETA_COMPLETION_CONTRACT.md`, `P12_TM_01_FINAL_GATE_ACCEPTANCE.md`, `PRIORITY_ASSESSMENT.md` e `P12_MULTIPLAYER_EVIDENCE_DEFERRAL.md`. O plano do mundo mágico põe o P14 antes da E11.6. Vale a decisão acima. O texto antigo ficou como estava, e os testes que ele pede continuam devidos. A porta automática que ele exigia, de GT-01 a GT-04, foi aceita em 30/07/2026.
+
+## O que muda para quem joga
+
+A **Broca de Euclides** é um talismã de Tier III. Ela desfaz um túnel redondo, de até 3 blocos de largura e 6 de fundo, a partir do bloco que você olha, a até 8 blocos.
+
+- **Nada cai.** Os blocos somem, e o minério some com eles. Isso está na descrição da magia, na maquete, na mensagem do lançamento e no manual.
+- **Tudo ou nada.** Se um só bloco não puder sair, nenhum sai, nada é gasto, e a mensagem diz qual e onde.
+- **A Mesa de Prova mostra antes:** quantos blocos somem, o túnel aberto, ou o motivo da recusa. O preço também aparece antes.
+
+### O que ela recusa
+
+| Motivo | Exemplos |
+| --- | --- |
+| líquidos | água, lava, blocos cheios de água |
+| guarda algo, ou é máquina | baús, fornalhas, funis, pistões, trilhos, redstone, bancadas, e todo bloco do MathMod |
+| não se quebra | rocha-mãe, portais |
+| preso a um vizinho, ou feito de mais de um bloco | tochas, portas, escadas de mão, capim alto |
+| duro demais | acima da constante `hardest`: 3 na Broca, nunca mais de 5 |
+| lugar | protegido, não carregado, fora do mundo |
+| tamanho | mais de 128 blocos |
+
+Um pacote de mods acrescenta blocos à lista pela etiqueta `mathmod:terrain_refused`. A etiqueta comum `c:relocation_not_supported` também vale.
+
+### O que fica em volta
+
+Os vizinhos só são avisados depois do último bloco, quando o trabalho deu certo. Aí reagem como no jogo comum: a areia sem apoio desce, e a tocha ou a porta que estava presa ali cai como item, uma vez só.
+
+## O preço
+
+Sai do sólido escrito, não do que há no lugar. Por isso é sabido antes.
+
+- **Espaço:** 1 a cada 16 blocos de volume, até 8.
+- **Inércia:** o mesmo número vezes a faixa de dureza. Cada faixa tem 1,5: pedra 1, ardósia abissal e minérios 2, até 4.
+- **Estabilidade:** 2.
+- Um sólido cujo tamanho só se sabe no mundo paga como 128 blocos.
+
+A Broca pede inércia 6, espaço 5, precisão 2 e estabilidade 2. A sugestão é 6 ferros, 1 diamante, 1 resina vinculante e 2 cristais de prismarinho, que não se gastam. É caro para 42 blocos sem itens. É um palpite, como os outros preços.
+
+## Como um trabalho acontece
+
+1. **Plano:** olha cada lugar, em ordem fixa. Nunca carrega um chunk; os quatro vizinhos de lado também têm que estar carregados.
+2. **Pergunta:** confere tudo de novo e avisa os mods de proteção de cada bloco (`BreakEvent`), antes de mudar o primeiro. Uma recusa basta. Para blocos novos, pergunta também com `EntityMultiPlaceEvent`, logo depois de pôr.
+3. **Muda:** confere cada bloco uma última vez, logo antes. Em silêncio para os vizinhos.
+4. **Falhou no meio:** volta tudo, do último ao primeiro, e o preço é devolvido.
+5. **Não deu para voltar:** o registro do servidor diz qual bloco e onde, e o preço não é devolvido. Só acontece se outro mod impedir a volta.
+6. **Deu certo:** avisa os vizinhos.
+
+**Trocar e pôr** já existem na base e têm testes. Nenhuma magia os usa ainda.
+
+**Desfazer** também existe só na base. Repõe os lugares que ninguém mexeu desde então e deixa os outros como estão. Não constrói sobre uma pessoa, nem põe uma planta onde ela não se sustenta. O recibo vive só na memória.
+
+## Escolhas
+
+- Um bloco recusado cancela tudo, em vez de ficar uma ilha no túnel. É o que o plano de agosto pede.
+- "Simples" quer dizer o que um pistão empurra, mais folhas e plantas baixas.
+- Um bloco fechado por todos os lados não é contado: a mensagem só diz que há algo lá dentro. Senão a Broca acharia baús enterrados de graça.
+- O número de blocos conta vãos escondidos, porque o ar não entra na conta. É um vazamento pequeno, em 6 blocos.
+- O minério que some não é avisado antes, porque isso diria onde ele está.
+- Só um jogador lança. Uma Âncora recusa: ninguém responderia pela proteção.
+- O túnel nasce no ponto exato do olhar. Por isso sua fatia muda um pouco, e o chão pode ficar com um rego de um bloco.
+- "Desfazer" não é oferecido a quem joga, porque faria da Broca uma porta que abre e fecha pelo preço de uma vez.
+- A runa se chama `mathmod:disintegrate_region`: recebe uma região e serve também no laboratório.
+
+## As oito perguntas
+
+1. **Onde se vê primeiro:** na lista de teoremas da Mesa de Prova, com maquete. No mundo, ainda em lugar nenhum.
+2. **Que tradição, e para quê:** proposta: os medidores do horizonte e os construtores de fronteiras, para abrir passagem sem desabar o resto. A decidir com as ruínas.
+3. **Quando quebra:** nada fica pela metade. Uma ruína pode mostrar um túnel redondo que para em um baú.
+4. **O lugar:** a dimensão muda o alcance do olhar. No End o túnel de 6 blocos é grande demais, e a Broca é recusada sem gastar nada. A marca que ela deixa é o próprio túnel.
+5. **O que a acorda:** só a mão.
+6. **Quem paga sem ninguém perto:** ninguém. Ela não funciona sozinha até a P14-B.
+7. **O que diz para fora:** a mensagem com o número de blocos, a poeira de cada um e um som.
+8. **O que a limita:** 128 blocos por vez, a dureza, o preço, o descanso do talismã e os mods de proteção.
+
+## O que não cobre
+
+- Colheita, itens, experiência e trabalhos de mais de um tick: P14-B.
+- Queda do servidor no meio do tick. O trabalho cabe em um tick, mas não há diário em disco.
+- Um mod de proteção de verdade: os testes usam um que cancela os mesmos avisos.
+- Servidor dedicado e duas pessoas: no fim da E11.
+
+## Classes e testes
+
+`terrain`: `TerrainWork` (plano, trabalho, desfazer), `TerrainRules` (o que pode mudar), `TerrainRefusal` (por que não), `BlockChange`. O preço está em `program.MagnitudeCosts` e `program.ValueBounds.volume`. A maquete usa `Effect.Act.UNDO`.
+
+Testes no jogo em `terrain.TerrainGameTests`; preços em `MagnitudeCostsTest`; capturas no grupo `terrain`.

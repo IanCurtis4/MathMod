@@ -55,6 +55,7 @@ class MagnitudeCostsTest {
             axiom_of_parsimony | duration=4 stability=8 | copper=2 recursive_seal=1 | 2
             conservation_lemma | duration=4 stability=8 | copper=2 recursive_seal=1 | 2
             cavalieri_projectile | energy=6 precision=3 space=8 | amethyst=1 diamond=1 mercurial_draught=1 prismarine=3 | 3
+            euclidean_bore | inertia=6 precision=2 space=5 stability=2 | binding_resin=1 diamond=1 iron=6 prismarine=2 | 8
             """;
 
     private final RuneRegistry runes = runes();
@@ -274,6 +275,47 @@ class MagnitudeCostsTest {
         assertEquals("energy", impulse.source());
         assertEquals(4, impulse.targets());
         assertTrue(ledger.lines().stream().anyMatch(line -> line.origin().equals(CostLedgerLine.QUERY)));
+    }
+
+    @Test
+    void takingBlocksAwayCostsMoreForMoreVolumeAndHarderBlocksUpToTheLimit() {
+        int space = 0;
+        for (double radius = 0.5D; radius <= 8.0D; radius += 0.25D) {
+            int now = cost(undoing(radius, "1.5")).get("space");
+            assertTrue(now >= space && now <= 8, radius + ": " + now);
+            space = now;
+        }
+        assertEquals(8, space);
+        int inertia = 0;
+        for (double hardest = 0.0D; hardest <= 9.0D; hardest += 0.5D) {
+            int now = cost(undoing(8.0D, Double.toString(hardest))).get("inertia");
+            assertTrue(now >= inertia, hardest + ": " + now);
+            inertia = now;
+        }
+        assertEquals(8 * 4, inertia);
+        // What is not known before the cast is paid as the most that one work can change, and so is what cannot be read.
+        assertEquals(8, cost(graph(part("out", "disintegrate_region", Map.of("region", part("u", "not_a_region", Map.of()))))).get("space"));
+        assertEquals(8 * 4, cost(undoing(8.0D, "hard")).get("inertia"));
+    }
+
+    @Test
+    void joinedSolidsPayForBothAndCutSolidsForTheSmaller() {
+        Part small = part("s", "sphere_region", Map.of("center", position(), "radius", number("r1", 2.0D)));
+        Part large = part("l", "sphere_region", Map.of("center", position(), "radius", number("r2", 2.5D)));
+        assertEquals(3, cost(undoing(small)).get("space"));
+        assertEquals(5, cost(undoing(large)).get("space"));
+        assertEquals(7, cost(undoing(part("u", "region_union", Map.of("first", small, "second", large)))).get("space"));
+        assertEquals(3, cost(undoing(part("u", "region_intersection", Map.of("first", large, "second", small)))).get("space"));
+        assertEquals(5, cost(undoing(part("u", "region_difference", Map.of("first", large, "second", small)))).get("space"));
+    }
+
+    private static ProgramGraph undoing(Part region) {
+        return graph(part("out", "disintegrate_region", Map.of("region", region)));
+    }
+
+    private static ProgramGraph undoing(double radius, String hardest) {
+        return graph(new Part("out", "disintegrate_region", Map.of("hardest", hardest), Map.of(
+                "region", part("s", "sphere_region", Map.of("center", position(), "radius", number("r", radius))))));
     }
 
     private Map<String, Integer> cost(ProgramGraph graph) {

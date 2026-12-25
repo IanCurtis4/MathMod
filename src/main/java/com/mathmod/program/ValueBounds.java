@@ -60,6 +60,37 @@ final class ValueBounds {
         return listLimit(source(nodeId, input), 0);
     }
 
+    /** Most blocks that the input solid can hold, by its written measures. Infinite when they are only known in the world. */
+    double volume(String nodeId, String input) {
+        return volume(source(nodeId, input), 0);
+    }
+
+    private double volume(String region, int depth) {
+        ProgramNode node = nodes.get(region);
+        if (node == null || depth > nodes.size()) {
+            return Double.POSITIVE_INFINITY;
+        }
+        return switch (executorKey(region)) {
+            case "sphere_region" -> {
+                double radius = upper(region, "radius", 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+                yield 4.0D / 3.0D * Math.PI * radius * radius * radius;
+            }
+            case "solid_of_revolution" -> {
+                double inner = measure(node, "inner", 0.0D);
+                double outer = measure(node, "outer", 1.0D);
+                yield Math.PI * Math.max(0.0D, outer * outer - inner * inner) * Math.max(0.0D, measure(node, "upper", 1.0D) - measure(node, "lower", -1.0D));
+            }
+            case "region_union" -> volume(source(region, "first"), depth + 1) + volume(source(region, "second"), depth + 1);
+            case "region_intersection" -> Math.min(volume(source(region, "first"), depth + 1), volume(source(region, "second"), depth + 1));
+            case "region_difference" -> volume(source(region, "first"), depth + 1);
+            default -> Double.POSITIVE_INFINITY;
+        };
+    }
+
+    private static double measure(ProgramNode node, String name, double fallback) {
+        return constant(node, name, fallback, -ProgramExecutionPolicy.MAX_REGION_RADIUS, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+    }
+
     double rayRange(String nodeId, String input) {
         String ray = source(nodeId, input);
         return executorKey(ray).equals("raycast_block")

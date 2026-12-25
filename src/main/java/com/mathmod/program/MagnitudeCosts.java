@@ -6,6 +6,7 @@ import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.terrain.TerrainWork;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -39,6 +40,10 @@ final class MagnitudeCosts {
     static final double CONSTRUCT_MASS = 2.0D;
     /** Poison, Wither and Weakness removal has no strength to measure: this is its cost for one target. */
     static final int CLEANSING_COST = 2;
+    /** Blocks of the written solid that one unit of space pays for. */
+    static final double BLOCKS_PER_SPACE = 16.0D;
+    /** Stone has 1.5, deepslate and ores have 3. */
+    static final double HARDNESS_BAND = 1.5D;
     private static final double PULSE_LIFT = 0.25D;
     private static final int MAX_LINE = 1_000_000;
 
@@ -121,6 +126,13 @@ final class MagnitudeCosts {
             case "blink_self_to_hit" -> List.of(new Demand(ProgramQuantities.SPACE,
                     Math.min(BLINK_CAP, ceil(Math.min(ProgramExecutionPolicy.MAX_BLINK_RANGE, bounds.rayRange(id, "hit")) / 4.0D)),
                     CostLedgerLine.DISTANCE));
+            case "disintegrate_region" -> {
+                // The written solid says the price, not what happens to stand there, so it is known before the cast.
+                double sixteenths = Math.max(1.0D, ceil(Math.min(TerrainWork.MOST, bounds.volume(id, "region")) / BLOCKS_PER_SPACE));
+                double band = Math.max(1.0D, ceil(ValueBounds.constant(node, "hardest", TerrainWork.STONE_HARDNESS, 0.0D, TerrainWork.MOST_HARDNESS) / HARDNESS_BAND));
+                yield List.of(new Demand(ProgramQuantities.SPACE, sixteenths, CostLedgerLine.VOLUME),
+                        new Demand(ProgramQuantities.INERTIA, sixteenths * band, CostLedgerLine.HARDNESS));
+            }
             case "heal_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
                     times * targetFactor(targets) * Math.min(HEALING_CAP, ceil(bounds.upper(id, "amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT) / 2.0D)),
                     CostLedgerLine.HEALING, targets));

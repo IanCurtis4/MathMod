@@ -29,6 +29,9 @@ import com.mathmod.registry.ModMobEffects;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.HarmonicChoir.Chorus;
+import com.mathmod.terrain.BlockChange;
+import com.mathmod.terrain.TerrainRefusal;
+import com.mathmod.terrain.TerrainWork;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
@@ -131,8 +134,12 @@ public final class ProgramExecutor {
             runtime.enact(chorus);
             int stored = RemainderCisternBlockEntity.store(level, place, escrow.settle(caster.getRandom()));
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
-            return ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations())
-                    .withRemainderStored(stored);
+            return (runtime.undone == 0 ? ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations())
+                    : ProgramExecutionResult.undone(runtime.undone, runtime.saturations())).withRemainderStored(stored);
+        } catch (WorldNotRestoredException exception) {
+            // The world kept a part of the effect, so it is paid for.
+            escrow.settle(caster.getRandom());
+            return ProgramExecutionResult.failure(exception.refusal.messageKey(), exception.refusal.messageArguments());
         } catch (ProgramExecutionException exception) {
             escrow.restore();
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
@@ -221,12 +228,13 @@ public final class ProgramExecutor {
      * @param start   where what is thrown leaves from
      * @param goal    where the caster, a mark or what is thrown would go to
      * @param thrown  the block that what is thrown is made of, or nothing
+     * @param undone  the blocks that would be gone
      * @param refusal why nothing would happen
      */
     public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Map<String, Set<Entity>> given, Optional<Vec3> start, Optional<Vec3> goal,
-                            String thrown, Optional<ProgramExecutionResult> refusal) {
+                            String thrown, List<BlockPos> undone, Optional<ProgramExecutionResult> refusal) {
         private static Foresight none(ProgramExecutionResult refusal) {
-            return new Foresight(Map.of(), Set.of(), Map.of(), Optional.empty(), Optional.empty(), "", Optional.of(refusal));
+            return new Foresight(Map.of(), Set.of(), Map.of(), Optional.empty(), Optional.empty(), "", List.of(), Optional.of(refusal));
         }
     }
 
@@ -346,6 +354,8 @@ public final class ProgramExecutor {
         private double gain = 1.0D;
         /** How many times larger what is shaped out of blocks may get, because it is cast inside of a Lathe. */
         private double growth = 1.0D;
+        /** Blocks that this cast took away. */
+        private int undone;
         private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
@@ -512,6 +522,7 @@ public final class ProgramExecutor {
                 );
                 case "solid_of_revolution" -> solidOfRevolution(node);
                 case "fill_region" -> fillRegion(node);
+                case "disintegrate_region" -> disintegrateRegion(node);
                 case "materialize_construct" -> materializeConstruct(node);
                 case "compress_construct" -> constructBodyInput(node, "body").compress(numberInput(node, "scale"));
                 case "spin_construct" -> spinConstruct(node);
@@ -780,6 +791,37 @@ public final class ProgramExecutor {
                 }
             }
             throw new ProgramExecutionException(outcome.messageKey());
+        }
+
+        private Unit disintegrateRegion(ProgramNode node) {
+            TerrainWork.Receipt receipt = TerrainWork.commit(level, caster, disintegration(node));
+            if (receipt.broken()) {
+                throw new WorldNotRestoredException(receipt.refusal().orElseThrow());
+            }
+            receipt.refusal().ifPresent(Runtime::refuse);
+            undone = receipt.changes().size();
+            TerrainWork.show(level, receipt);
+            return Unit.INSTANCE;
+        }
+
+        /** What would go, looked at before any payment and once more right before it goes. */
+        private TerrainWork.Plan disintegration(ProgramNode node) {
+            if (caster == null) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_missing_player");
+            }
+            double hardest = limitedFinite(node, "hardest", doubleConstant(node, "hardest", TerrainWork.STONE_HARDNESS), 0.0D, TerrainWork.MOST_HARDNESS);
+            RegionCandidatePlan solid = RegionCandidatePlanner.plan(regionInput(node, "region")).plan().orElse(null);
+            if (solid == null) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_terrain_too_many", TerrainWork.MOST);
+            }
+            TerrainWork.Plan plan = TerrainWork.planRemoval(level, caster,
+                    solid.positions().stream().map(cell -> new BlockPos(cell.x(), cell.y(), cell.z())).toList(), hardest);
+            plan.refusal().ifPresent(Runtime::refuse);
+            return plan;
+        }
+
+        private static void refuse(TerrainRefusal refusal) {
+            throw new ProgramExecutionException(refusal.messageKey(), refusal.messageArguments());
         }
 
         private ConstructBody materializeConstruct(ProgramNode node) {
@@ -1587,11 +1629,13 @@ public final class ProgramExecutor {
             Optional<Vec3> start = Optional.empty();
             Optional<Vec3> goal = Optional.empty();
             String thrown = "";
+            List<BlockPos> gone = List.of();
             switch (definitionsByNode.get(output.id()).executorKey()) {
                 case "push_self" -> pushes.put(playerInput(output, "player"), pushed(output, vectorInput(output, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
                 case "execute_effect_plan" -> effectPlanInput(output, "plan").foresee(level, pushes, reached);
                 case "blink_self_to_hit" -> goal = Optional.of(blinkDestination(output, playerInput(output, "player")));
                 case "debug_marker" -> goal = Optional.of(vectorInput(output, "position"));
+                case "disintegrate_region" -> gone = disintegration(output).changes().stream().map(BlockChange::pos).toList();
                 case "launch_construct" -> {
                     thrown = constructBodyInput(output, "body").materialId();
                     start = Optional.of(launchPlace(output));
@@ -1600,7 +1644,7 @@ public final class ProgramExecutor {
                 default -> { }
             }
             reached.addAll(pushes.keySet());
-            return new Foresight(pushes, reached, given(), start, goal, thrown, Optional.empty());
+            return new Foresight(pushes, reached, given(), start, goal, thrown, gone, Optional.empty());
         }
 
         private Map<String, Set<Entity>> given() {
@@ -2287,6 +2331,15 @@ public final class ProgramExecutor {
 
     private enum Unit {
         INSTANCE
+    }
+
+    /** A work on the world that failed and could not be taken back whole. Whoever reads the log can mend it. */
+    private static final class WorldNotRestoredException extends RuntimeException {
+        private final transient TerrainRefusal refusal;
+
+        private WorldNotRestoredException(TerrainRefusal refusal) {
+            this.refusal = refusal;
+        }
     }
 
     private static final class ProgramExecutionException extends RuntimeException {

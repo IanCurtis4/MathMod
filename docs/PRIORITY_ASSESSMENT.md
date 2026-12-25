@@ -532,6 +532,10 @@ costs, and can drive one non-mutating theorem.
 
 ### P14. Transactional block mutation and destruction
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text below and in the overview is kept as it was written in August.
+
 **Steps:** define mutation candidates/plans/receipts, permission snapshots,
 revalidation, escrow, rollback, disintegration, and later explicit harvest
 semantics. Reuse P8 regions and P11 capped bands without widening either

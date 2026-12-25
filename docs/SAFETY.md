@@ -133,6 +133,10 @@ boundaries until their own contracts are completed:
   silently regenerating and moving every noisy correspondence;
 - vector-field evaluation inherits P5 sample plans, loaded-chunk checks, and
   per-cast caches;
+- P14-A (experimental, `docs/P14_TERRENO.md`) may take away at most 128 simple, loaded,
+  permitted blocks in one tick, all or none, with no drops; block entities, fluids,
+  portals, machines and attached or multi-part blocks are refused, protection mods are
+  asked about every block first, and a failure halfway restores the world and the price;
 - P8 fill authority does not authorize breaking, drops, replacement, or
   explosion;
 - P11 mass and resistance metadata do not directly grant damage, explosion

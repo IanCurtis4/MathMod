@@ -14,6 +14,8 @@ public record ProgramExecutionResult(
         List<ProgramSaturation> saturations,
         int remainderStored
 ) {
+    public static final String UNDONE = "item.mathmod.programmed_talisman.executed_undone";
+
     public ProgramExecutionResult(
             boolean success,
             String messageKey,
@@ -53,6 +55,11 @@ public record ProgramExecutionResult(
 
     public static ProgramExecutionResult success(String messageKey, List<ProgramSaturation> saturations) {
         return new ProgramExecutionResult(true, messageKey, List.of(), Map.of(), Map.of(), saturations);
+    }
+
+    /** A cast that took blocks away, which drop nothing. */
+    static ProgramExecutionResult undone(int blocks, List<ProgramSaturation> saturations) {
+        return new ProgramExecutionResult(true, UNDONE, List.of(blocks), Map.of(), Map.of(), saturations);
     }
 
     /** The same result, with the Remainder that a Cistern took in from this cast (E4.3). */

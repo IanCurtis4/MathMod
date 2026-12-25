@@ -1,0 +1,32 @@
+{
+  "name": "Desfazer blocos",
+  "category": "mathmod:programming",
+  "icon": "minecraft:iron_pickaxe",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Algumas magias mudam o mundo de verdade. A $(item)Broca de Euclides$() é a primeira: ela desfaz um túnel redondo, de até 3 blocos de largura e 6 de fundo, para onde você olha.$(br2)$(l)Nada cai.$() Os blocos somem, e o minério some com eles. Para guardar o que está ali, use a picareta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tudo ou nada",
+      "text": "A magia olha cada lugar antes de cobrar. Se um só não puder mudar, nada muda, nada é gasto, e ela diz por quê.$(br2)Se algo falha no meio, tudo volta ao lugar, e você recebe o preço de volta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ela recusa",
+      "text": "$(li)líquidos$(li)baús e tudo que guarda algo$(li)máquinas, trilhos e redstone$(li)portais e rocha-mãe$(li)portas, tochas e placas: tire à mão$(li)lugares protegidos ou longe demais$(li)blocos mais duros do que a constante $(thing)hardest$() diz$(li)mais de 128 blocos"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "O preço vem do sólido que está escrito, e não do que há no lugar. Por isso você o sabe antes de lançar.$(br2)Cada 16 blocos de volume pedem 1 de espaço. A inércia cresce com o volume e com a dureza. A pedra tem dureza 1,5; a ardósia abissal, 3."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que fica em volta",
+      "text": "Os vizinhos reagem como se um jogador tivesse cavado. A areia sem apoio desce. A tocha que estava presa cai como item.$(br2)Olhe a maquete na Mesa de Prova antes de lançar: ela mostra o túnel pronto e quantos blocos somem."
+    }
+  ]
+}

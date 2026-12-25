@@ -324,6 +324,9 @@ public final class VisualCheckHarness {
         if (wanted("spells")) {
             spells(minecraft);
         }
+        if (wanted("terrain")) {
+            terrain(minecraft);
+        }
         if (wanted("items")) {
             items(minecraft);
         }
@@ -408,7 +411,7 @@ public final class VisualCheckHarness {
             resize(minecraft, size);
             openDesk(minecraft);
             for (String theorem : List.of("hop", "blink", "quadrature_leap", "ore_centroid", "lift", "arc_leap",
-                    "harmonic_step", "resistance_lemma", "alchemical_mantle", "cavalieri_projectile")) {
+                    "harmonic_step", "resistance_lemma", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore")) {
                 run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
                 shot("desk-" + theorem + "-" + size[0]);
             }
@@ -558,7 +561,7 @@ public final class VisualCheckHarness {
         for (int[] size : new int[][]{SIZES[0], SIZES[1], {1400, 800}}) {
             resize(minecraft, size);
             openDesk(minecraft, false);
-            for (String theorem : List.of("hop", "arc_leap", "blink", "ray_marker", "ore_centroid", "lift", "hostile_lift", "vector_wave", "alchemical_mantle", "cavalieri_projectile")) {
+            for (String theorem : List.of("hop", "arc_leap", "blink", "ray_marker", "ore_centroid", "lift", "hostile_lift", "vector_wave", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore")) {
                 run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
                 run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.5D));
                 shot("spells-" + theorem + "-" + size[0]);
@@ -605,6 +608,63 @@ public final class VisualCheckHarness {
             meadow(player.serverLevel());
         });
         run(20, () -> { });
+    }
+
+    /** The Euclidean Bore: its price, its model, the tunnel that it digs, and why it digs none. */
+    private static void terrain(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            meadow(level);
+            hill(level, true);
+        });
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.5D), 0.0F, 0.0F);
+        for (int[] size : new int[][]{SIZES[0], SIZES[1]}) {
+            resize(minecraft, size);
+            openDesk(minecraft, false);
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:euclidean_bore"));
+            shot("terrain-formula-" + size[0]);
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.1D));
+            shot("terrain-before-" + size[0]);
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.8D));
+            shot("terrain-after-" + size[0]);
+            server(minecraft, player -> player.serverLevel().setBlockAndUpdate(new BlockPos(0, 201, 6), Blocks.TORCH.defaultBlockState()));
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:euclidean_bore"));
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.1D));
+            shot("terrain-refused-" + size[0]);
+            server(minecraft, player -> hill(player.serverLevel(), true));
+            close(minecraft);
+        }
+        resourcesScene(minecraft, "bore", Level.OVERWORLD, () -> talisman(ProgramPresets.euclideanBore()));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.5D), 0.0F, 0.0F);
+        shot("terrain-hill");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            ItemStack talisman = talisman(ProgramPresets.euclideanBore());
+            player.setGameMode(GameType.CREATIVE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, talisman);
+            ProgrammedTalismanItem.castAndReport(talisman, player);
+            player.setGameMode(GameType.SURVIVAL);
+        });
+        STEPS.add(() -> waited > 10);
+        shot("terrain-tunnel");
+        server(minecraft, player -> {
+            hill(player.serverLevel(), false);
+            player.getInventory().clearContent();
+            meadow(player.serverLevel());
+        });
+        run(20, () -> { });
+    }
+
+    /** Earth over stone, with ore in it, right before the caster. */
+    private static void hill(ServerLevel level, boolean there) {
+        for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-6, 200, 6), new BlockPos(6, 206, 15))) {
+            int over = pos.getY() - 200;
+            boolean ore = (pos.getX() * 3 + pos.getZ() * 5 + over * 7 & 15) == 0;
+            level.setBlockAndUpdate(pos, (!there ? Blocks.AIR : over == 6 ? Blocks.GRASS_BLOCK : over == 5 ? Blocks.DIRT
+                    : ore ? Blocks.COAL_ORE : over < 2 ? Blocks.ANDESITE : Blocks.STONE).defaultBlockState());
+        }
     }
 
     /** Presses the active widget with that name, as Enter would. */
@@ -685,6 +745,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
+                Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),

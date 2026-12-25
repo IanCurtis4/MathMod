@@ -68,6 +68,9 @@ public final class SpellEffects {
         if (act == Act.PUSH || act == Act.GIVE) {
             return new Effect(act, until, 0.0D, bodies(caster, graph, seen, until), List.of(), List.of(), note);
         }
+        if (act == Act.UNDO) {
+            return new Effect(act, 0.0D, 0.0D, List.of(self), seen.undone().stream().map(pos -> new Site(pos, false)).toList(), List.of(), note);
+        }
         BlockPos from = BlockPos.containing(seen.start().orElse(caster.position()));
         Optional<BlockPos> goal = seen.goal().map(BlockPos::containing);
         List<Trip> trips = act != Act.THROW ? List.of()
@@ -82,6 +85,7 @@ public final class SpellEffects {
             case "blink_self_to_hit" -> Act.BLINK;
             case "debug_marker" -> Act.MARK;
             case "launch_construct" -> Act.THROW;
+            case "disintegrate_region" -> Act.UNDO;
             default -> Act.NONE;
         }).orElse(Act.NONE);
     }

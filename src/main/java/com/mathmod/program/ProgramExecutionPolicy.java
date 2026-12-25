@@ -100,6 +100,7 @@ public final class ProgramExecutionPolicy {
             "region_difference",
             "solid_of_revolution",
             "fill_region",
+            "disintegrate_region",
             "materialize_construct",
             "compress_construct",
             "spin_construct",

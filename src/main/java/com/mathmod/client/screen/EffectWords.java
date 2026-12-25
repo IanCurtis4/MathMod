@@ -23,7 +23,7 @@ final class EffectWords {
         int phase = now.act().phase(share);
         return now.note().filter(note -> phase == 0 || now.act() != Effect.Act.STORE).map(note -> text("not_now", note))
                 .orElseGet(() -> phase == 0 && model.cut() ? text("cut", EffectModel.MOST_REACH, Math.round(now.until()))
-                        : text(kind + now.act().name().toLowerCase(Locale.ROOT) + "." + (phase + 1)));
+                        : text(kind + now.act().name().toLowerCase(Locale.ROOT) + "." + (phase + 1), now.sites().size()));
     }
 
     /** What a creature or a block has to do with the magic. */

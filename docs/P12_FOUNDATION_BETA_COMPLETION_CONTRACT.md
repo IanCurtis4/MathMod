@@ -257,6 +257,10 @@ If a concrete defect exists:
 - no failed row may be reclassified as optional or not applicable without a
   repository-backed Sol decision.
 
+> **Note of 2026-12-25.** The project owner chose to build P14 now, in two parts, and to run the dedicated-server and
+> multiplayer checks at the end of E11. P14-A exists and stays `experimental` until then: see `docs/P14_TERRENO.md`.
+> The text about P14 in this contract is kept as it was written in August.
+
 ## 6. Ordered completion program
 
 ### Now — P12-TM-01
