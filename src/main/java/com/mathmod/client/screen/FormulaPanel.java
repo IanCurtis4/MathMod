@@ -1,6 +1,7 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.client.ChalkGauges;
 import com.mathmod.client.MatterIcons;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.ChalkDrawing;
@@ -13,6 +14,8 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.item.Matters;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
+import com.mathmod.presentation.MathSemanticColors;
+import com.mathmod.scene.Gauge;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.Minecraft;
@@ -45,6 +48,8 @@ final class FormulaPanel {
     private static final int LINE = 10;
     private static final int PARAGRAPH = 4;
     private static final int PIECE = 24;
+    /** Under the symbols, while a ritual says how it goes. */
+    private static final int VALUE = 9;
     private static final int OPTION = 20;
     private static final int DOTS = 18;
     private static final int TAB = 14;
@@ -100,6 +105,15 @@ final class FormulaPanel {
             chosen = null;
         }
         lay();
+    }
+
+    /** The page only moves when a ritual starts or ends. */
+    void show(List<Gauge> gauges) {
+        boolean moves = gauges.isEmpty() != scene.gauges().isEmpty();
+        scene = scene.with(gauges);
+        if (moves) {
+            lay();
+        }
     }
 
     int height() {
@@ -252,14 +266,15 @@ final class FormulaPanel {
 
     private int row(List<Key> keys, int y) {
         int across = Math.max(1, width / (PIECE + 1));
+        int high = keys.stream().anyMatch(key -> key.spot() != null) && !scene.gauges().isEmpty() ? PIECE + VALUE : PIECE;
         for (int i = 0; i < keys.size(); i++) {
             Key key = keys.get(i);
             Optional<Mark> planned = planned(key);
             Component tip = text("corner", question(key), answer(key));
-            boxes.add(new Box(i % across * (PIECE + 1), y + i / across * (PIECE + 1), PIECE, PIECE, key.same(chosen),
+            boxes.add(new Box(i % across * (PIECE + 1), y + i / across * (high + 1), PIECE, high, key.same(chosen),
                     planned.isPresent() || key.spot() == null && scene.plan().circle().isPresent(), key, tip, (graphics, left, top) -> piece(graphics, key, left, top), () -> choose(key)));
         }
-        return y + (keys.size() + across - 1) / across * (PIECE + 1) + PARAGRAPH;
+        return y + (keys.size() + across - 1) / across * (high + 1) + PARAGRAPH;
     }
 
     private Optional<Mark> planned(Key key) {
@@ -273,6 +288,8 @@ final class FormulaPanel {
             graphics.drawString(font, radius, x + PIECE / 2 - font.width(radius) / 2 + 1, y + PIECE / 2 - 4, MathGuiTheme.IVORY, false);
             return;
         }
+        Optional<Gauge> gauge = Gauge.at(scene.gauges(), key.spot());
+        gauge.ifPresent(now -> bar(graphics, now, x + 2, y + PIECE + VALUE - 3));
         Optional<Mark> mark = formula.markAt(key.spot());
         if (mark.isPresent()) {
             symbol(graphics, mark.get(), x + PIECE / 2, y + PIECE / 2, 10);
@@ -280,6 +297,39 @@ final class FormulaPanel {
             String sign = formula.at(key.spot()).filter(piece -> piece.inner().isPresent()).isPresent() ? "( )" : "_";
             graphics.drawCenteredString(font, sign, x + PIECE / 2, y + PIECE / 2 - 4, MathGuiTheme.MUTED);
         }
+        gauge.ifPresent(now -> value(graphics, now, x + PIECE / 2, y + PIECE - 4));
+    }
+
+    /** What a ring shows on the floor is a bar here, as under a worn tool. */
+    private static void bar(GuiGraphics graphics, Gauge gauge, int x, int y) {
+        int wide = PIECE - 4;
+        graphics.fill(x, y, x + wide, y + 2, MathGuiTheme.SCROLL_TRACK);
+        int full = gauge.part() == Gauge.WHOLE ? wide : Math.ceilDiv(wide * gauge.part(), 100);
+        graphics.fill(x, y, x + full, y + 2, MathSemanticColors.opaque(ChalkGauges.color(gauge.mood())));
+    }
+
+    /** Smaller letters when it is long. */
+    private void value(GuiGraphics graphics, Gauge gauge, int middle, int y) {
+        if (gauge.value().isEmpty()) {
+            return;
+        }
+        float scale = Math.min(1.0F, (PIECE - 2) / (float) font.width(gauge.value()));
+        graphics.pose().pushPose();
+        graphics.pose().translate(middle - font.width(gauge.value()) * scale / 2.0F, y + 4 * (1.0F - scale), 0.0F);
+        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.drawString(font, gauge.value(), 0, 0, MathGuiTheme.IVORY, false);
+        graphics.pose().popPose();
+    }
+
+    /** A name and, on another line, how it goes there. */
+    static Component told(Component name, List<Gauge> gauges, Spot spot) {
+        return Gauge.at(gauges, spot).<Component>map(gauge -> name.copy().append("\n").append(words(gauge))).orElse(name);
+    }
+
+    /** "Works. Paid: 3 min", or only how it goes. */
+    private static Component words(Gauge gauge) {
+        Component mood = text("mood." + Gauge.id(gauge.mood()));
+        return gauge.value().isEmpty() ? mood : text("gauge", mood, text("gauge." + Gauge.id(gauge.kind()), gauge.value()));
     }
 
     private static void ring(GuiGraphics graphics, int x, int y) {
@@ -447,7 +497,9 @@ final class FormulaPanel {
 
     /** The name of what is under a place, if it needs one. */
     Optional<Component> tooltip(double x, double y) {
-        return boxes.stream().filter(box -> box.contains(x, y)).findFirst().map(Box::name).filter(name -> !name.getString().isEmpty());
+        return boxes.stream().filter(box -> box.contains(x, y)).findFirst()
+                .map(box -> box.key() == null || box.key().spot() == null ? box.name() : told(box.name(), scene.gauges(), box.key().spot()))
+                .filter(name -> !name.getString().isEmpty());
     }
 
     void render(GuiGraphics graphics, int left, int top, double mouseX, double mouseY, @Nullable Spot onModel) {

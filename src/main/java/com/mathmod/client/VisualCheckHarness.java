@@ -19,6 +19,7 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
@@ -567,7 +568,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
-                Map.entry("rituals/ritual_scene", new int[]{0, 2}),
+                Map.entry("rituals/ritual_scene", new int[]{0, 2, 4}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -1757,6 +1758,18 @@ public final class VisualCheckHarness {
         planShows();
         shot("scenes-guide-on-the-floor");
         close(minecraft);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            RuneAnchorBlockEntity altar = (RuneAnchorBlockEntity) level.getBlockEntity(anchor);
+            altar.setPlan(ChalkPlan.NONE);
+            level.setBlockAndUpdate(anchor.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below())).add(200);
+            MathMod.LOGGER.info("Altar for the state: {}", altar.execute(level));
+        });
+        run(100, () -> { });
+        scene(minecraft, anchor, "state", SIZES[0], 1.0D);
+        close(minecraft);
+        shot("scenes-state-on-the-floor");
 
         server(minecraft, player -> {
             tiles(player.serverLevel());
@@ -1796,6 +1809,9 @@ public final class VisualCheckHarness {
             drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D,
                     new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
             level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            ((Container) level.getBlockEntity(anchor.below())).setItem(0, new ItemStack(Items.COAL, 64));
+            level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(3);
             witnesses(level, anchor, Items.QUARTZ);
             level.setBlockAndUpdate(chest.below(), Blocks.SMOOTH_STONE.defaultBlockState());
             level.setBlockAndUpdate(chest, Blocks.FURNACE.defaultBlockState());
@@ -1807,6 +1823,7 @@ public final class VisualCheckHarness {
         run(100, () -> { });
         scene(minecraft, anchor, "network", SIZES[0], 1.0D);
         close(minecraft);
+        shot("scenes-network-on-the-floor");
         scene(minecraft, chest.north(), "sheet", SIZES[0], 1.0D);
         run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
         shot("scenes-sheet-function");

@@ -91,7 +91,12 @@ public final class EratosthenesGnomon {
         return (hours & 1 << hour) != 0;
     }
 
-    private boolean measured(SunLine line) {
+    /** Those of its hours that were measured here. */
+    List<Integer> measured(SunLine line) {
+        return line.hours().stream().filter(this::measured).toList();
+    }
+
+    private boolean knows(SunLine line) {
         return line.hours().stream().allMatch(this::measured);
     }
 
@@ -107,7 +112,7 @@ public final class EratosthenesGnomon {
         if (!sunMoves(level)) {
             return failure("no_sun");
         }
-        if (!measured(line)) {
+        if (!knows(line)) {
             if (toucher != null) {
                 dial(toucher, anchor, line);
             }
@@ -206,7 +211,7 @@ public final class EratosthenesGnomon {
         }
         boolean news = altar != null && !level.isRaining() && measure(level, anchor, line, now);
         sun = now;
-        ready = altar != null && measured(line);
+        ready = altar != null && knows(line);
         if (altar != null) {
             shade(level, anchor, line, altar.rule().radius());
         }
@@ -222,7 +227,7 @@ public final class EratosthenesGnomon {
             if (!measured(hour) && Sunlight.reaches(sun, now, hour)) {
                 hours |= 1 << hour;
                 news = true;
-                boolean both = measured(line);
+                boolean both = knows(line);
                 level.playSound(null, anchor, both ? SoundEvents.BEACON_ACTIVATE : SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.0F, 1.0F);
                 Component notice = Component.translatable(KEY + (both ? "measured_both" : "measured"), hour(hour));
                 level.players().stream().filter(player -> player.position().closerThan(Vec3.atCenterOf(anchor), NOTICE_DISTANCE))
@@ -327,7 +332,7 @@ public final class EratosthenesGnomon {
         }
         dial(player, anchor.getBlockPos(), line);
         return List.of(Component.translatable(KEY + "reach", line.parts(), Math.round(reach(level, line))),
-                measured(line) ? Component.translatable(KEY + "ready") : Component.translatable(KEY + "measures", missing(line)));
+                knows(line) ? Component.translatable(KEY + "ready") : Component.translatable(KEY + "measures", missing(line)));
     }
 
     private Component missing(SunLine line) {

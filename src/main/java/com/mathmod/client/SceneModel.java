@@ -10,6 +10,7 @@ import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -96,6 +97,8 @@ public final class SceneModel {
     private double litReach;
     private List<DrawnPixels.Run> litCircle = List.of();
     /** From blocks, counted from the corner of the Anchor, to the screen, as in the last frame. */
+    /** True when nothing of the drawing is still to be written. */
+    private boolean whole;
     private Matrix4f view = new Matrix4f();
 
     public SceneModel(ClientLevel level, RitualScene scene) {
@@ -109,6 +112,11 @@ public final class SceneModel {
         circle = ChalkFloor.circle(next.plan());
         place = new Place(level, next);
         look();
+    }
+
+    /** How the ritual goes now, in the same place. */
+    public void show(List<Gauge> gauges) {
+        scene = scene.with(gauges);
     }
 
     public void tick() {
@@ -141,7 +149,7 @@ public final class SceneModel {
             shown = moment;
             chalk = DrawnPixels.chalk(moment.done());
             fresh = moment.fresh().isEmpty() ? List.of() : DrawnPixels.chalk(moment.fresh());
-            boolean whole = moment.fresh().isEmpty() && moment.done().marks().size() == scene.drawing().marks().size();
+            whole = moment.fresh().isEmpty() && moment.done().marks().size() == scene.drawing().marks().size();
             marked = whole && !scene.plan().isEmpty() ? scene.plan().marked(moment.done()) : null;
             markedChalk = marked == null ? List.of() : DrawnPixels.chalk(marked);
         }
@@ -164,7 +172,7 @@ public final class SceneModel {
         MultiBufferSource.BufferSource buffers = graphics.bufferSource();
         blocks(pose, buffers, false);
         buffers.endBatch();
-        chalk(pose, buffers, moment, lit);
+        chalk(pose, buffers, moment, lit, yaw);
         blockEntities(pose, buffers, partialTick);
         buffers.endBatch();
         blocks(pose, buffers, true);
@@ -215,13 +223,15 @@ public final class SceneModel {
         pose.translate(pos.getX() - scene.pos().getX(), pos.getY() - scene.pos().getY(), pos.getZ() - scene.pos().getZ());
     }
 
-    private void chalk(PoseStack pose, MultiBufferSource buffers, Writing.Moment moment, Lit lit) {
+    private void chalk(PoseStack pose, MultiBufferSource buffers, Writing.Moment moment, Lit lit, float yaw) {
         pose.pushPose();
         pose.translate(0.5F, ChalkFloor.HEIGHT, 0.5F);
         boolean plans = marked != null && ChalkFloor.plansShow();
         ChalkFloor.draw(plans ? marked : moment.done(), plans ? markedChalk : chalk, pose, buffers, ChalkFloor.Light.FULL, Minecraft.getInstance().getItemRenderer(), level);
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
         fresh.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
+        List<Gauge> gauges = whole ? scene.gauges() : List.of();
+        ChalkGauges.rings(floor, gauges);
         if (marked != null) {
             floor.guide(scene.plan(), circle);
         }
@@ -236,6 +246,7 @@ public final class SceneModel {
         if (lit.hovered() != null) {
             floor.frame(lit.hovered(), MathSemanticColors.BLUE);
         }
+        ChalkGauges.values(pose, buffers, Minecraft.getInstance().font, gauges, -yaw);
         pose.popPose();
     }
 

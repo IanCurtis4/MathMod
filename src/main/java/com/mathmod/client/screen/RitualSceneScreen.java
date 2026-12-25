@@ -6,6 +6,8 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
 import com.mathmod.network.RitualSceneRequestPayload;
+import com.mathmod.network.RitualSceneRequestPayload.Ask;
+import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -17,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -42,6 +45,8 @@ public final class RitualSceneScreen extends Screen {
     /** Pixels that the pointer can move in a click. */
     private static final double CLICK = 3.0D;
     private static final int REFRESH_TICKS = 20;
+    /** The state of a ritual comes four times a second, and only while somebody looks. */
+    private static final int STATE_TICKS = 5;
     private static final float LEAST_PITCH = 12.0F;
     private static final float LEAST_ZOOM = 0.6F;
     private static final float MOST_ZOOM = 5.0F;
@@ -97,9 +102,24 @@ public final class RitualSceneScreen extends Screen {
         }
     }
 
+    /** How the ritual on the screen goes now. */
+    public static void show(BlockPos pos, List<Gauge> gauges) {
+        if (Minecraft.getInstance().screen instanceof RitualSceneScreen screen && screen.scene.pos().equals(pos)) {
+            screen.state(gauges);
+        }
+    }
+
+    private void state(List<Gauge> gauges) {
+        if (!gauges.equals(scene.gauges())) {
+            scene = scene.with(gauges);
+            model.show(gauges);
+            formula.show(gauges);
+        }
+    }
+
     /** Asks for the drawing of a place, as for a line of a board. */
     static void ask(BlockPos pos) {
-        PacketDistributor.sendToServer(new RitualSceneRequestPayload(pos, true));
+        PacketDistributor.sendToServer(new RitualSceneRequestPayload(pos, Ask.OPEN));
     }
 
     /** The board that this screen goes back to, which still hears news. */
@@ -109,6 +129,7 @@ public final class RitualSceneScreen extends Screen {
     }
 
     private void news(RitualScene next) {
+        state(next.gauges());
         if (next.equals(scene)) {
             return;
         }
@@ -245,8 +266,8 @@ public final class RitualSceneScreen extends Screen {
             plays = false;
             label();
         }
-        if (++age % REFRESH_TICKS == 0) {
-            PacketDistributor.sendToServer(new RitualSceneRequestPayload(scene.pos(), false));
+        if (++age % STATE_TICKS == 0) {
+            PacketDistributor.sendToServer(new RitualSceneRequestPayload(scene.pos(), age % REFRESH_TICKS == 0 ? Ask.SCENE : Ask.STATE));
         }
     }
 
@@ -439,7 +460,7 @@ public final class RitualSceneScreen extends Screen {
         int thumb = Math.clamp(x + reached - 2, x, x + modelWidth - 4);
         graphics.fill(thumb, timeY() - 2, thumb + 4, timeY() + 5, MathGuiTheme.GOLD);
         if (lit != null) {
-            setTooltipForNextRenderPass(FormulaPanel.name(lit));
+            setTooltipForNextRenderPass(FormulaPanel.told(FormulaPanel.name(lit), scene.gauges(), lit.spot()));
         }
     }
 

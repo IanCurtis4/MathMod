@@ -124,6 +124,10 @@ public final class NetworkCenter {
         return lit;
     }
 
+    public boolean free() {
+        return free;
+    }
+
     /** Items that are paid for and not carried yet. */
     public int credit() {
         return credit;

@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "Ler como função",
       "text": "$(thing)Como função$() mostra o mesmo desenho como uma conta, só para ler.$(li)$(thing)cada$(): faz com todos.$(li)$(thing)peneira$(): só os que passam.$(li)$(thing)primeiros$(): até tantos.$(li)$(thing)enrolar$(): junta todos em um valor.$(li)$(thing)_$(): canto vazio, vale o de costume.$(br2)Passe o mouse em uma palavra para ver o canto dela."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como vai",
+      "text": "Em um ritual aceso, um $(thing)anel$() em volta de cada símbolo diz como vai aquele canto. Aparece no chão, na maquete e nas peças.$(li)$(thing)Verde$(): funciona.$(li)$(thing)Dourado$(): espera.$(li)$(thing)Vermelho$(): parou, e o texto diz por quê.$(br2)Se o anel esvazia, algo acaba: o tempo ou os itens já pagos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os números",
+      "text": "Perto do desenho, cada símbolo mostra um número.$(li)Quem: quantos o altar alcança.$(li)Tempo: quanto já está pago.$(li)O quê: quantos a rede tem.$(li)Quanto: quantos foram da última vez.$(li)Sinal: o valor, de 0 a 8.$(br2)Na tela, passe o mouse em uma peça para ler o que o número conta."
     }
   ]
 }

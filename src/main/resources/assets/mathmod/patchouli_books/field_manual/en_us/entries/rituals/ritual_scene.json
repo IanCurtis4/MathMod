@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "Read it as a function",
       "text": "$(thing)As a function$() shows the same drawing as a sum, only to read.$(li)$(thing)each$(): does it with all.$(li)$(thing)sieve$(): only those that pass.$(li)$(thing)first$(): up to so many.$(li)$(thing)roll$(): joins all into one value.$(li)$(thing)_$(): an empty corner, which means the usual.$(br2)Point at a word to see its corner."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How it goes",
+      "text": "In a lit ritual, a $(thing)ring$() around each symbol says how that corner goes. It is on the floor, on the model and on the pieces.$(li)$(thing)Green$(): it works.$(li)$(thing)Gold$(): it waits.$(li)$(thing)Red$(): it stopped, and the text says why.$(br2)A ring that empties is something that runs out: time, or items paid for."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The numbers",
+      "text": "Near the drawing, each symbol shows a number.$(li)Who: how many the altar reaches.$(li)Time: how much is paid for.$(li)What: how many the network has.$(li)How many: how many went last time.$(li)Signal: the value, from 0 to 8.$(br2)On the screen, point at a piece to read what its number counts."
     }
   ]
 }

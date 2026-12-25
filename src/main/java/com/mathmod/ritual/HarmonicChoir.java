@@ -34,6 +34,7 @@ public final class HarmonicChoir {
     // Not saved, because the first beat looks at the choir again.
     private int beats;
     private boolean tuned;
+    private double gain = 1.0D;
 
     /** Note blocks in tune, in a structure where nothing is missing. */
     public record Chorus(BlockPos anchor, Voices voices) {
@@ -59,6 +60,11 @@ public final class HarmonicChoir {
     /** True while the choir around the Anchor is ready to sing. */
     public boolean shines() {
         return tuned;
+    }
+
+    /** How many times stronger the choir made its waves when it was last heard. */
+    double gain() {
+        return gain;
     }
 
     /** Enacts the circle with the strength of the choir. A refusal costs nothing. */
@@ -91,6 +97,7 @@ public final class HarmonicChoir {
         }
         Optional<Chorus> chorus = block.altar(level).flatMap(altar -> Chorus.of(anchor, altar));
         tuned = chorus.isPresent();
+        gain = chorus.map(Chorus::gain).orElse(1.0D);
         chorus.ifPresent(ready -> ready.voices().voices().forEach(voice -> hum(level, anchor, voice)));
     }
 

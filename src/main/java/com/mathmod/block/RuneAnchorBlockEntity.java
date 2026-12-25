@@ -29,10 +29,12 @@ import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
+import com.mathmod.scene.Gauge;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -77,6 +79,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
     private static final String DRAWING_TAG = "drawing";
     private static final String PLAN_TAG = "plan";
+    private static final String GAUGES_TAG = "state";
     private static final String RITUAL_TAG = "correspondence";
     private static final String CORNER_TAG = "triangulation";
     private static final String SHADOWS_TAG = "gnomon";
@@ -94,6 +97,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
+    /** How the ritual goes, as everybody near sees it on the floor. Not saved. */
+    private List<Gauge> gauges = List.of();
     /** What the drawing says, read once for each drawing. */
     private CircleReading circle;
     /** What it says to a network, when it is about matter. */
@@ -284,6 +289,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return corner;
     }
 
+    public HarmonicChoir choir() {
+        return choir;
+    }
+
     public EratosthenesGnomon gnomon() {
         return gnomon;
     }
@@ -431,6 +440,19 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return plan;
     }
 
+    public List<Gauge> gauges() {
+        return gauges;
+    }
+
+    /** Tells the players around only when they would see a difference. */
+    private void show(ServerLevel level) {
+        List<Gauge> now = RitualGauges.of(level, this, false).stream().map(Gauge::coarse).toList();
+        if (!now.equals(gauges)) {
+            gauges = now;
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
     public void setPlan(ChalkPlan next) {
         plan = next.kept(drawing);
         setChanged();
@@ -458,6 +480,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
         plan = plan.kept(next);
+        gauges = List.of();
         circle = null;
         network = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
@@ -507,6 +530,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             setChanged();
         }
         shine(level);
+        show(level);
     }
 
     private boolean washedOff(ServerLevel level, Object chalk, Supplier<Set<DrawnPixels.Cell>> under) {
@@ -526,6 +550,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         CompoundTag tag = new CompoundTag();
         tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
+        if (!gauges.isEmpty()) {
+            tag.put(GAUGES_TAG, Gauge.save(gauges));
+        }
         return tag;
     }
 
@@ -544,6 +571,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
+        gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ritual.load(tag.getCompound(RITUAL_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
         gnomon.load(tag.getCompound(SHADOWS_TAG));

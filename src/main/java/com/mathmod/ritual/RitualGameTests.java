@@ -11,11 +11,13 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualEdits;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
@@ -33,6 +35,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -199,6 +202,44 @@ public final class RitualGameTests {
             helper.assertTrue(anchor.drawing().markAt(corner(2), Spot.SAME).orElseThrow().dots() == 6, "nobody changes it from far away");
         } finally {
             finish(level, center, player, other);
+        }
+        helper.succeed();
+    }
+
+    /** The corners say who is served and how much is paid for, and the players around are told about it. */
+    @GameTest(template = "empty")
+    public static void aLitAltarSaysHowItGoes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 151, square(Sign.CREATURES, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        hold(level, center, Items.QUARTZ);
+        level.setBlockAndUpdate(center.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        Pig pig = pig(level, center.offset(2, 0, 0));
+        try {
+            helper.assertTrue(RitualGauges.of(level, anchor, true).isEmpty(), "a dark altar says nothing");
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below())).add(CirclePayment.price(anchor.circle()).points());
+            helper.assertTrue(anchor.trigger(level, null), "it must light");
+            int full = anchor.ritual().paid();
+            beat(level, anchor);
+            helper.assertTrue(Gauge.at(anchor.gauges(), corner(0)).filter(gauge -> gauge.kind() == Gauge.Kind.SERVED && gauge.value().equals("1")
+                    && gauge.mood() == Mood.WORKS).isPresent(), "one pig is served: " + anchor.gauges());
+            helper.assertTrue(Gauge.load(anchor.getUpdateTag(level.registryAccess()).getList("state", Tag.TAG_COMPOUND)).equals(anchor.gauges()), "the players around are told");
+            pig.discard();
+            beat(level, anchor);
+            helper.assertTrue(Gauge.at(anchor.gauges(), corner(0)).filter(gauge -> gauge.value().equals("0") && gauge.mood() == Mood.WAITS).isPresent(),
+                    "without anybody it waits: " + anchor.gauges());
+            Pig other = pig(level, center.offset(2, 0, 0));
+            for (int left = full; left > 0; left -= CorrespondenceRitual.BEAT) {
+                beat(level, anchor);
+            }
+            other.discard();
+            helper.assertTrue(Gauge.at(anchor.gauges(), corner(3)).filter(gauge -> gauge.part() == 0 && gauge.mood() == Mood.STOPPED).isPresent(),
+                    "with nothing left it stops: " + anchor.gauges());
+            anchor.execute(level);
+            beat(level, anchor);
+            helper.assertTrue(anchor.gauges().isEmpty(), "and dark again it says nothing");
+        } finally {
+            finish(level, center, pig);
         }
         helper.succeed();
     }

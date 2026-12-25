@@ -76,6 +76,8 @@ public final class CorrespondenceRitual {
     // Not saved.
     private int beats;
     private List<BlockPos> witnesses = List.of();
+    /** How many creatures each part of the circle found on the last beat. */
+    private Map<Phrase, Integer> found = Map.of();
     /** When each creature got its last absorption, which must not fill up again as soon as it is used up. */
     private final Map<UUID, Long> absorbed = new HashMap<>();
 
@@ -86,6 +88,15 @@ public final class CorrespondenceRitual {
     /** True while the altar is at work, or would be if somebody came. */
     public boolean shines() {
         return lit && !unpaid;
+    }
+
+    public boolean free() {
+        return free;
+    }
+
+    /** How many creatures this part of the circle found on the last beat. */
+    int served(Phrase phrase) {
+        return found.getOrDefault(phrase, 0);
     }
 
     /** Ticks that are paid for and not used. */
@@ -134,6 +145,7 @@ public final class CorrespondenceRitual {
     private void goOut(ServerLevel level, BlockPos anchor, boolean byItself) {
         lit = false;
         free = false;
+        found = Map.of();
         broken = byItself;
         sound(level, anchor, false);
     }
@@ -159,6 +171,9 @@ public final class CorrespondenceRitual {
         }
         Map<Phrase, List<LivingEntity>> served = new LinkedHashMap<>();
         circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase)));
+        Map<Phrase, Integer> counts = new HashMap<>();
+        served.forEach((phrase, creatures) -> counts.put(phrase, creatures.size()));
+        found = Map.copyOf(counts);
         if (served.values().stream().allMatch(List::isEmpty)) {
             return false;
         }

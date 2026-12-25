@@ -27,12 +27,14 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.scene.Gauge;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -212,7 +214,7 @@ class AssetCoverageTest {
                 "line", "piece", "done", "dots", "formula", "as_function", "choose", "corner", "planned", "blocks", "usual", "inner", "wire",
                 "no_dots", "some_dots", "only_dots", "asks.reach", "asks.middle", "asks.condition", "asks.outcome", "dots_hint", "guide_hint",
                 "both_hint", "fixed_hint", "sheet_hint", "no_floor", "figure.whole", "code.becomes", "code.pace", "figure.network.judge",
-                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within")) {
+                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part);
         }
         for (String part : Set.of("figure.", "code.")) {
@@ -222,6 +224,12 @@ class AssetCoverageTest {
             for (Errand.Kind kind : Errand.Kind.values()) {
                 assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part + "network." + kind.name().toLowerCase(Locale.ROOT));
             }
+        }
+        for (ErrandReport.Mood mood : ErrandReport.Mood.values()) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.mood." + mood.name().toLowerCase(Locale.ROOT));
+        }
+        for (Gauge.Kind kind : EnumSet.complementOf(EnumSet.of(Gauge.Kind.STATE))) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.gauge." + kind.name().toLowerCase(Locale.ROOT));
         }
         for (String part : Set.of("traced", "done", "no_floor", "no_chalk")) {
             assertBilingualKey(english, portuguese, "item.mathmod.chalk.guide_" + part);

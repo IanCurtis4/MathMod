@@ -93,6 +93,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         ChalkFloor.draw(plans ? shown.marked() : shown.drawing(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level);
         // Asked for again, because the items may have ended the batch of the chalk.
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), light);
+        ChalkGauges.rings(floor, anchor.gauges());
         floor.guide(shown.plan(), shown.circle());
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
@@ -110,6 +111,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
                         .flatMap(click -> ChalkDrawing.nearest(now.markSpots(), click.pointer(), AnchorDrawing.SNAP))
                         .ifPresent(spot -> floor.ring(spot, MathSemanticColors.GOLD));
             }
+        }
+        if (close) {
+            ChalkGauges.values(pose, buffers, Minecraft.getInstance().font, anchor.gauges(), 180.0F - player.getViewYRot(partialTick));
         }
         pose.popPose();
     }

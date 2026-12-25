@@ -150,6 +150,11 @@ public final class CavalieriLathe {
         return turner != null;
     }
 
+    /** How many percent of the layers stand, from the lowest one that is not whole. Empty while it stands still. */
+    Optional<Integer> built() {
+        return turner == null || work == null || work.piece() == null ? Optional.empty() : Optional.of(height * 100 / Math.max(1, work.piece().height()));
+    }
+
     /** True while it puts up blocks. */
     public boolean shines() {
         return shines;

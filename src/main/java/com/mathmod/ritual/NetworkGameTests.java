@@ -16,6 +16,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Carrier;
+import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.Pourer;
@@ -26,6 +27,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.Gauge;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
@@ -166,6 +168,7 @@ public final class NetworkGameTests {
             }
             RuneAnchorBlockEntity floor = floor(level, chest.below(), figure(3, sign(Sign.ANYTHING), sign(Sign.NETWORK), new Mark(Spot.CENTER, Sign.AMOUNT, 4)));
             helper.assertTrue(state(floor) == State.ASLEEP, "no center, no work: " + state(floor));
+            helper.assertTrue(RitualGauges.of(level, floor, true).stream().allMatch(gauge -> gauge.mood() == Mood.STOPPED), "and the drawing says so");
             anchor.execute(level);
             beats(level, anchor, 1);
             helper.assertTrue(state(floor) == State.UNPAID && count(level, store, Items.COBBLESTONE) == 0, "nothing moves without Remainder: " + state(floor));
@@ -173,6 +176,12 @@ public final class NetworkGameTests {
             beats(level, anchor, 1);
             helper.assertTrue(count(level, store, Items.COBBLESTONE) == 32 && cistern.amount() == 1 && anchor.center().credit() == 480,
                     "32 a beat, one each: " + anchor.center().credit());
+            List<Gauge> gauges = RitualGauges.of(level, floor, true);
+            helper.assertTrue(gauges.stream().allMatch(gauge -> gauge.mood() == Mood.WORKS) && gauges.stream().anyMatch(gauge ->
+                    gauge.kind() == Gauge.Kind.MOVED && gauge.value().equals("+32")), "the corner that says how many has the number: " + gauges);
+            List<Gauge> middle = RitualGauges.of(level, anchor, true);
+            helper.assertTrue(middle.stream().anyMatch(gauge -> gauge.kind() == Gauge.Kind.CREDIT && gauge.value().equals("480") && gauge.part() == 93)
+                    && middle.stream().anyMatch(gauge -> gauge.kind() == Gauge.Kind.STORE && gauge.value().equals("1/27")), "and the center has its own: " + middle);
             anchor.execute(level);
             helper.assertTrue(state(floor) == State.ASLEEP && anchor.center().credit() == 480, "what is paid for stays when it goes out");
 

@@ -2,24 +2,33 @@ package com.mathmod.network;
 
 import com.mathmod.MathMod;
 import com.mathmod.scene.RitualScenes;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * Client to server: asks for the scene of a drawing. An open screen asks again now and then, so the server has nothing to
  * remember about it.
  *
- * @param open true to open the screen, as for a line of a board
+ * @param ask what the screen needs
  */
-public record RitualSceneRequestPayload(BlockPos pos, boolean open) implements CustomPacketPayload {
+public record RitualSceneRequestPayload(BlockPos pos, Ask ask) implements CustomPacketPayload {
+    public enum Ask {
+        /** The whole scene, and a screen for it, as for a line of a board. */
+        OPEN,
+        /** The whole scene, for a screen that is open. */
+        SCENE,
+        /** Only how the ritual goes. */
+        STATE
+    }
+
     public static final Type<RitualSceneRequestPayload> TYPE = new Type<>(MathMod.id("ritual_scene_request"));
-    public static final StreamCodec<ByteBuf, RitualSceneRequestPayload> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, RitualSceneRequestPayload::pos, ByteBufCodecs.BOOL, RitualSceneRequestPayload::open, RitualSceneRequestPayload::new);
+    public static final StreamCodec<FriendlyByteBuf, RitualSceneRequestPayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, RitualSceneRequestPayload::pos, NeoForgeStreamCodecs.enumCodec(Ask.class), RitualSceneRequestPayload::ask, RitualSceneRequestPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -28,7 +37,11 @@ public record RitualSceneRequestPayload(BlockPos pos, boolean open) implements C
 
     public static void handle(RitualSceneRequestPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
-            RitualScenes.send(player, payload.pos(), payload.open());
+            if (payload.ask() == Ask.STATE) {
+                RitualScenes.sendState(player, payload.pos());
+            } else {
+                RitualScenes.send(player, payload.pos(), payload.ask() == Ask.OPEN);
+            }
         }
     }
 }

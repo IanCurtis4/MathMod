@@ -55,3 +55,31 @@ A Mesa de Demonstração não guarda desenhos. Ela abre a tela a partir do Acerv
 ### Classes
 
 `Formula` (as peças e os cantos), `FormulaEdits` (o que pode mudar), `ChalkPlan` (a guia, salva na Âncora), `RitualEdits` (o servidor confere e aplica), `ChalkGuide` (o giz traça), `FormulaPanel` e `FormulaCode` (a tela). Testes: `FormulaTest`, `ChalkPlanTest` e `RitualGameTests.theScreenPlansAndTheChalkTraces`.
+
+## Terceira parte: o estado no próprio símbolo
+
+### Regras
+
+- **Um anel** em volta de cada símbolo diz como vai aquele canto, igual no chão do mundo e na maquete. Nas peças da fórmula ele é uma barra embaixo do símbolo. Verde funciona, dourado espera, vermelho parou.
+- **O anel enche** no sentido do relógio, a partir do norte, quando há algo que acaba ou se completa: tempo pago, itens pagos, espaço da rede, horas medidas, sólido do Torno. Sem isso, o anel fica inteiro.
+- **O número** fica na borda do símbolo mais perto de quem lê, virado para essa pessoa, e só aparece no chão para quem está a menos de 16 blocos. Na tela, o nome da peça diz o que ele conta.
+- **Um ritual apagado não diz nada**, para o chão ficar limpo. Uma frase de rede fora de uma rede acesa mostra vermelho, porque ela devia trabalhar.
+
+| Ritual | Cantos |
+| --- | --- |
+| Altar de Correspondência | quem: quantos alcança agora; por quanto tempo: quanto já está pago |
+| Centro da rede | o quê: espaços ocupados; onde: itens já pagos |
+| Frases da rede e Folhas | o quê: quantos a rede tem; quantos: o que foi na última vez, ou o que já está lá |
+| Contas e julgamentos | cada resultado, de 0 a 8 |
+| Triangulação | até onde: cantos ao alcance |
+| Gnômon | até onde: horas já medidas |
+| Coro | com que força: quantas vezes mais forte |
+| Torno | em volta da Âncora: quanto do sólido está de pé |
+
+### Quem avisa quem
+
+A tela aberta pergunta pelo estado quatro vezes por segundo (`RitualStatePayload`, só os anéis) e pela cena inteira uma vez por segundo. O servidor não guarda quem olha. No chão, a Âncora avisa quem está por perto uma vez por segundo, e só quando algo muda: o anel anda em 16 passos. O que a rede tem no depósito só é contado para a tela, porque abrir todos os inventários é caro. As Folhas mostram o estado só na tela.
+
+### Classes
+
+`Gauge` (um canto), `RitualGauges` (lê cada ritual no servidor) e `ChalkGauges` (desenha no chão e na maquete). Um ritual novo só precisa dizer seus cantos em `RitualGauges`. Testes: `RitualGameTests.aLitAltarSaysHowItGoes` e `NetworkGameTests.whatIsCarriedIsPaid`.
