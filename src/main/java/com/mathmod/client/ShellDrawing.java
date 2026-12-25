@@ -1,5 +1,6 @@
 package com.mathmod.client;
 
+import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatShell;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -62,6 +63,13 @@ final class ShellDrawing {
 
     /** A place on the shell. The angles go from its lowest place up, and around the axis. */
     private static Vec3 on(GreatShell shell, double radius, double up, double around) {
+        GreatProfile profile = shell.profile();
+        if (!profile.round()) {
+            // A third of the way each: along the bottom, up the side and along the top.
+            double way = up / Math.PI * 3.0D;
+            double from = Math.min(1.0D, Math.min(way, 3.0D - way)) * profile.radius();
+            return new Vec3(Math.cos(around) * from, 1.0D + Math.clamp(way - 1.0D, 0.0D, 1.0D) * profile.tall(), Math.sin(around) * from);
+        }
         double away = Math.sin(up) * radius;
         return new Vec3(Math.cos(around) * away, shell.profile().height() - Math.cos(up) * radius, Math.sin(around) * away);
     }
@@ -99,12 +107,28 @@ final class ShellDrawing {
                 meridian(shell, moment.radius(), start + sweep, up, pose, buffer, MathSemanticColors.GOLD, 0xFF);
             }
             int around = Math.max(1, (int) Math.ceil(sweep / step * FINE));
-            for (int j = 1; j < PARALLELS; j++) {
+            if (shell.solid()) {
+                slices(shell, start, sweep, around, pose, buffer, alpha);
+            }
+            for (int j = 1; j < PARALLELS && !shell.solid(); j++) {
                 double height = Math.PI * j / PARALLELS;
                 for (int i = 0; i < around; i++) {
                     line(pose, buffer, on(shell, moment.radius(), height, start + sweep * i / around), on(shell, moment.radius(), height, start + sweep * (i + 1) / around),
                             MathSemanticColors.IVORY, alpha);
                 }
+            }
+        }
+    }
+
+    /** The layers of a solid, one block thick each. */
+    private static void slices(GreatShell shell, double start, double sweep, int around, PoseStack pose, VertexConsumer buffer, int alpha) {
+        for (int slice = 0; slice <= shell.profile().slices(); slice++) {
+            double up = 1.0D + slice;
+            double from = shell.profile().width(up);
+            for (int i = 0; i < around && from > 0.0D; i++) {
+                double left = start + sweep * i / around;
+                double right = start + sweep * (i + 1) / around;
+                line(pose, buffer, new Vec3(Math.cos(left) * from, up, Math.sin(left) * from), new Vec3(Math.cos(right) * from, up, Math.sin(right) * from), MathSemanticColors.TEAL, alpha);
             }
         }
     }

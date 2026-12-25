@@ -20,9 +20,10 @@ Adotada em 24/12/2026, com a Proteção primeiro. Regras de origem: a E11 do `PL
 | Figura | Verbo | Perguntas, no sentido do relógio |
 |---|---|---|
 | Quadrado | Proteção | quem (pessoas), qual estado (uma ação), em que nível (um valor), por quanto tempo (Resto) |
+| Quadrado | Nexus | onde (uma Câmara), quantos (uma ação), de quanto em quanto tempo (Resto), o quê (um valor) |
 
-- As perguntas giram até combinar com o que já está nos cantos. Quem pesa mais que as outras juntas. Sem nada nos cantos, a primeira pergunta fica no canto do compasso.
-- **Canto vazio** é um lugar sem Âncora ou uma Âncora sem giz. Vale o de costume, e só *quem* não pode faltar.
+- As perguntas giram até combinar com o que já está nos cantos. A que não pode faltar pesa mais que as outras juntas. Sem nada nos cantos, a primeira pergunta fica no canto do compasso.
+- **Canto vazio** é um lugar sem Âncora ou uma Âncora sem giz. Vale o de costume, e só a primeira pergunta (*quem*, ou *onde* no Nexus) não pode faltar.
 - **Canto errado** entrega outra coisa, ou tem giz que não diz nada. A Âncora do meio diz o que pediu e o que recebeu.
 - **O Resto** vem de uma Cisterna no próprio canto, sem Âncora.
 - **Um nível só.** Uma figura grande no canto de outra é recusada, e nem chega a ser lida.
@@ -155,3 +156,77 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 ### Classes
 
 `drawing`: `Listing` (o que a lista faz) e `ListingReader` (a leitura do giz), sem Minecraft. `errand`: `Beads` (o que há na lista, no mundo) e `LogicPost`. Uma função nova é um valor de `Listing.Function`, um símbolo e os seus textos `errand.mathmod.list.*`. Testes: `ListingTest`, `NetworkGameTests.aListKnowsWhatIsMissingMost` e `aListKnowsWhoIsHurt`, e o grupo `lists` da verificação visual.
+
+## Quinta parte: Nexus e Câmaras
+
+Volume é capacidade, fatias são tipos, casca é preço.
+
+### A Câmara
+
+- **Desenho:** um só círculo em volta de uma Âncora e o símbolo da Câmara no meio, sem mais nada.
+- **O sólido** é o que o arco em pé faria ao girar em volta da Âncora, no tamanho em que ele está: 1 bloco do arco é 1 bloco do sólido. Nada fica lá dentro, e o espaço continua livre.
+- **O arco:** com o compasso pousado na Âncora, um círculo de raio 3 a 8, que dá uma esfera. Com a régua, um retângulo com o canto de cima na mira, que dá uma coluna ou um disco: raio de 2 a 8 e altura de 2 a 16. A régua só faz isso sobre uma Câmara. Guia, blocos, metade que basta, giz e devolução dos blocos são os da segunda parte.
+
+| Medida | O que dá | Número (`remainder.json`) |
+| --- | --- | --- |
+| Volume | itens | 1728 por bloco |
+| Altura | tipos de item | 8 por bloco |
+| Superfície | Resto por hora | 1 a cada 50 blocos |
+
+| Sólido | Itens | Tipos | Resto por hora |
+| --- | --- | --- | --- |
+| Esfera de raio 4 | 463 mil | 64 | 4 |
+| Esfera de raio 8 | 3,7 milhões | 128 | 16 |
+| Coluna de raio 2 e altura 16 | 347 mil | 128 | 4,5 |
+| Disco de raio 8 e altura 2 | 695 mil | 16 | 10 |
+
+- **Abrir e fechar:** um toque na Âncora. Fechada, não gasta, e o tempo pago fica. No modo criativo é grátis.
+- **Quem paga:** a Cisterna do canto do Nexus, depois a Cisterna mais perto (até 4 blocos), depois 1 ametista por vez.
+- **Quem alcança:** funis e canos, pela Âncora, e qualquer rede. Aberta na área de um Centro ou de um Nexus, entra sozinha no depósito.
+- **Trancada:** sem Resto, sem o arco, sem o desenho, ou com um sólido pequeno para o que guarda. Nada se perde, e abre sozinha quando tudo volta.
+- **Um tipo** é o item com os seus dados. Uma espada com nome é outro tipo.
+- **Onde ficam os itens:** em um arquivo do mundo (`mathmod_chambers`), cada Câmara com um número. Tipos de um mod que saiu esperam por ele.
+- **Quebrar a Âncora** de uma Câmara com itens deixa cair uma Câmara selada. O item só leva o número. Usado em outra Câmara pronta e vazia, passa tudo para ela, se couber. Não some no chão, não queima e não entra em outro recipiente.
+- **Comparador:** 0 vazia ou trancada, e de 1 a 15 conforme enche.
+
+### O Nexus
+
+- **O que é:** o centro de uma rede, sem altar e sem testemunhas. A área é a casca do arco do meio, até 128 blocos.
+
+| Canto | O que aceita | Vazio |
+| --- | --- | --- |
+| Onde | uma Câmara, mesmo ainda fechada | não acende |
+| Quantos | um desenho que fabrica, ou que mantém uma quantidade em algum lugar | nenhuma frase tem preferência |
+| De quanto em quanto tempo | Cisterna do Resto | paga a Cisterna perto do meio |
+| O quê | uma lista de itens | entra de tudo |
+
+- **Quantos:** as frases desse canto são feitas antes das outras.
+- **O quê:** só entra nas Câmaras o que a lista lista e o que as peneiras de item dela deixam passar. Pontos, funções e cortes são sobre valores e não contam aqui. Baús da rede não obedecem à lista.
+- **Até 8 Câmaras,** a do canto sempre, e depois as mais perto do meio.
+- **Preço:** só o que ele carrega, como um Centro. Acender é grátis.
+- **Quebrou:** se um canto, um lado ou o arco falha, ele se apaga e pede outro toque, como um Centro. As Câmaras não dependem dele.
+- **Limites da E9 continuam:** 64 frases, 128 inventários, e só o que está carregado trabalha. Quem está mais perto de outro Centro aceso é dele.
+
+### Escolhas desta parte
+
+- A Câmara funciona sozinha e em qualquer rede, não só em um Nexus.
+- Não há perfil livre: círculo e retângulo dão as três formas da proposta. Outros sólidos são da E14.
+- A "ordem de preferência" da proposta para o canto *o quê* ficou de fora: só a peneira foi feita.
+- Um Nexus não se junta a outros Centros em triângulo.
+- O símbolo da Câmara fica em *Para onde* na paleta, porque a linha *Onde* está cheia.
+- A Câmara selada só vem de uma Câmara com itens, e não aparece no inventário criativo.
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** o arco em pé e a luz da Âncora, e as lições do guia. Uma pronta no mundo é da E11½.
+2. **Que tradição, e para quê:** proposta: os contadores de armazém, para guardar a colheita de uma aldeia inteira. A decidir com as ruínas.
+3. **Quando quebra:** ela se tranca, e a tela diz o que falta. Uma ruína poderia ter o arco sem alguns blocos e os itens ainda lá dentro.
+4. **O lugar:** a chuva lava o giz sem teto, e a Câmara se tranca. A dimensão muda o alcance da Cisterna, mas não a capacidade.
+5. **O que a acorda:** a mão, ou o Juízo de uma rede ao lado da Âncora. Passo e redstone, não (E11½).
+6. **Quem paga sem ninguém perto:** a Cisterna, que um Gnômon enche. Sem ela, a Câmara se tranca e guarda tudo.
+7. **O que diz para fora:** a luz, o comparador, a tela, a biblioteca, e contagens e listas da rede.
+8. **O que a limita:** o preço da casca, os tipos por altura e as 8 Câmaras por rede. Não mexe com pessoas. Qualquer um pode abrir, como um baú.
+
+### Classes
+
+Sem Minecraft: `great.GreatProfile` (agora também retângulo, com volume, superfície e fatias), `great.ChamberSize` e `drawing.ChamberDrawing`. `great.ChamberWords` (as frases). `ritual`: `GreatChamber` (uma Câmara), `ChamberVault` (o que todas guardam), `NexusPlan` (o que os cantos dizem) e `NetworkCenter` (a rede, com altar ou com figura grande). `item.SealedChamberItem`. Testes: `ChamberSizeTest`, `ChamberDrawingTest`, `GreatChamberGameTests`, `NetworkGameTests.aChamberIsAPartOfTheStore` e o grupo `chamber` da verificação visual.

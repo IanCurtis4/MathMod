@@ -30,14 +30,14 @@ class RemainderSettingsTest {
     @Test
     void missingFieldsKeepTheirDefaults() {
         assertEquals(RemainderSettings.DEFAULT, parse("{\"schema_version\": 1}"));
-        assertEquals(new RemainderSettings(0.0D, 10.0D, 64, 8, 512, 25.0D), parse("""
+        assertEquals(new RemainderSettings(0.0D, 10.0D, 64, 8, 512, 25.0D, 1_728, 8, 50.0D), parse("""
                 {"schema_version": 1, "gnomon_units_per_hour": {"weakest": 0}, "anchor_price_per_amethyst": 8}"""));
     }
 
     @Test
     void theStrongestAcceptedRateStillGivesLessThanOneUnitAStep() {
         RemainderSettings strongest = new RemainderSettings(
-                RemainderSettings.MAX_PER_HOUR, RemainderSettings.MAX_PER_HOUR, RemainderSettings.MAX_CAPACITY, 1, 1, 25.0D);
+                RemainderSettings.MAX_PER_HOUR, RemainderSettings.MAX_PER_HOUR, RemainderSettings.MAX_CAPACITY, 1, 1, 25.0D, 1_728, 8, 50.0D);
         assertEquals(12_000, GnomonClock.empty().work(0L, strongest.pointsPerTick(15))
                 .work(1_000_000L, strongest.pointsPerTick(15)).progress());
     }
@@ -62,7 +62,11 @@ class RemainderSettingsTest {
             "{\"schema_version\": 1, \"network_items_per_unit\": 0}",
             "{\"schema_version\": 1, \"network_items_per_unit\": 1000001}",
             "{\"schema_version\": 1, \"ward_radius_for_one_per_hour\": 0}",
-            "{\"schema_version\": 1, \"ward_radius_for_one_per_hour\": 1001}"
+            "{\"schema_version\": 1, \"ward_radius_for_one_per_hour\": 1001}",
+            "{\"schema_version\": 1, \"chamber_items_per_block\": 0}",
+            "{\"schema_version\": 1, \"chamber_items_per_block\": 10001}",
+            "{\"schema_version\": 1, \"chamber_kinds_per_slice\": 65}",
+            "{\"schema_version\": 1, \"chamber_surface_for_one_per_hour\": 0.5}"
     })
     void badFilesAreRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(json));

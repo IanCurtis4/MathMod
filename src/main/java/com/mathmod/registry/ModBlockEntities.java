@@ -74,10 +74,10 @@ public final class ModBlockEntities {
     private ModBlockEntities() {
     }
 
-    /** What hoppers, pipes and networks reach. The Cistern stays closed, because Remainder is not an item. */
+    /** What hoppers, pipes and networks reach. An Anchor has its offerings or, as a Chamber, what it keeps. The Cistern stays closed, because Remainder is not an item. */
     private static void open(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, WITNESS_PRESS.get(), (press, side) -> press.handler());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RUNE_ANCHOR.get(), (anchor, side) -> anchor.offerings());
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RUNE_ANCHOR.get(), (anchor, side) -> anchor.items());
     }
 
     public static void register(IEventBus modEventBus) {

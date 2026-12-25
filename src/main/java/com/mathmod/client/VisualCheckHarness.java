@@ -37,6 +37,7 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
+import com.mathmod.item.SealedChamberItem;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
@@ -119,6 +120,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.lwjgl.glfw.GLFW;
@@ -309,6 +311,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("ward")) {
             ward(minecraft);
+        }
+        if (wanted("chamber")) {
+            chamber(minecraft);
         }
         if (wanted("lists")) {
             lists(minecraft);
@@ -694,7 +699,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
-                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8})
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("rituals/chambers", new int[]{0, 2, 4, 6})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2383,6 +2389,156 @@ public final class VisualCheckHarness {
         }
     }
 
+    /** A Chamber on its way from the ruler to a full one, sealed and locked, and then the Nexus with that Chamber on a corner. */
+    private static void chamber(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        // Beside the place of the Ward, on the same ground.
+        BlockPos middle = new BlockPos(60, -60, 260);
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3));
+        GreatProfile circle = new GreatProfile(true, 3);
+        GreatProfile box = GreatProfile.box(true, 3, 6);
+        BlockPos pos = GreatFigures.place(middle, figure, 0);
+        BlockPos store = GreatFigures.place(middle, figure, 2);
+        Vec3 before = pos.getCenter().add(0.0D, 3.0D, -11.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 50)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -22), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            drawn(level, pos, ring(3.0D));
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 32));
+        });
+        stand(minecraft, pos.getCenter().add(0.0D, 2.0D, -3.5D), 0.0F, 50.0F);
+        server(minecraft, player -> player.serverLevel().getBlockState(pos).useItemOn(player.getMainHandItem(), player.serverLevel(), player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false)));
+        run(12, () -> hoverWidget(minecraft, Sign.CHAMBER.translationKey()));
+        run(8, () -> hoverWidget(minecraft, Sign.CHAMBER.translationKey()));
+        shot("chamber-palette");
+        close(minecraft);
+        // The upper corner of a rectangle three blocks to the side and six over the lowest place.
+        Vec3 aim = new Vec3(-3.0D, 4.0D - 1.62D, 11.0D);
+        stand(minecraft, before, (float) -Math.toDegrees(Math.atan2(aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, Math.hypot(aim.x, aim.z))));
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), pos, Lessons.of("chamber").steps().getLast().after());
+            player.setItemInHand(InteractionHand.MAIN_HAND, laid(ModItems.RULER.get(), pos, Spot.CENTER));
+        });
+        run(12, () -> { });
+        shot("chamber-aim");
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, laid(ModItems.DRAWING_COMPASS.get(), pos, Spot.CENTER)));
+        run(12, () -> { });
+        shot("chamber-aim-compass");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(pos)).setProfile(box);
+            box.cells(GreatProfile.Drawn.FIRST).stream().filter(cell -> cell.up() < 5).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(pos, box, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+        });
+        stand(minecraft, before, 0.0F, 0.0F);
+        shot("chamber-guide");
+        wardScene(minecraft, pos, "chamber-guide", SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+            box.cells(GreatProfile.Drawn.FIRST).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(pos, box, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.FIRST, player);
+            level.setBlockAndUpdate(store, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            level.setBlockAndUpdate(pos.offset(3, 0, -3), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(pos.offset(3, 0, -3))).add(12);
+        });
+        stand(minecraft, before, 0.0F, 0.0F);
+        use(minecraft, pos, 2);
+        shot("chamber-opens");
+        stand(minecraft, pos.getCenter().add(-8.0D, 3.0D, -8.0D), -45.0F, 2.0F);
+        shot("chamber-side");
+        server(minecraft, player -> {
+            IItemHandler items = ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(pos)).items();
+            for (int i = 0; i < 900; i++) {
+                items.insertItem(i % 3, new ItemStack(List.of(Items.COBBLESTONE, Items.RAW_IRON, Items.COAL).get(i % 3), 64), false);
+            }
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, pos, "chamber-open", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, pos.getCenter().add(-8.0D, 3.0D, -8.0D), -45.0F, 2.0F);
+        STEPS.add(() -> {
+            ShellRehearsal.start(minecraft.level, pos, GreatShell.solid(box.with(GreatProfile.Drawn.FIRST)));
+            return true;
+        });
+        STEPS.add(() -> waited > 20);
+        shot("chamber-turns");
+        STEPS.add(() -> waited > 60);
+        shot("chamber-solid");
+        run(1, ShellRehearsal::stop);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.destroyBlock(GreatArcs.place(pos, box, new GreatProfile.Cell(-3, 4)), false);
+        });
+        wardScene(minecraft, pos, "chamber-locked", SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setBlockAndUpdate(GreatArcs.place(pos, box, new GreatProfile.Cell(-3, 4)), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
+            GreatArcs.fuse(level, (RuneAnchorBlockEntity) level.getBlockEntity(pos), GreatProfile.Drawn.FIRST, player);
+            ItemStack sealed = SealedChamberItem.of(7);
+            player.getInventory().setItem(0, sealed);
+            player.inventoryMenu.broadcastChanges();
+        });
+        stand(minecraft, pos.getCenter().add(0.0D, 2.0D, -6.0D), 0.0F, 25.0F);
+        shot("chamber-sealed-hand");
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("chamber-sealed-tooltip");
+        close(minecraft);
+        nexus(minecraft, middle, figure, circle, store);
+        for (Lesson lesson : List.of(Lessons.of("chamber"), Lessons.of("nexus"))) {
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+    }
+
+    private static void nexus(Minecraft minecraft, BlockPos middle, GreatFigure figure, GreatProfile circle, BlockPos store) {
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(12);
+            drawn(level, GreatFigures.place(middle, figure, 3), Lessons.of("list").steps().getLast().after());
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setGreat(figure);
+            anchor.setProfile(circle);
+            circle.cells(GreatProfile.Drawn.FIRST).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, circle, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.FIRST, player);
+        });
+        wardScene(minecraft, middle, "nexus-ready", SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 9.0D, -28.0D), 0.0F, 22.0F);
+        use(minecraft, middle, 2);
+        shot("nexus-lit");
+        STEPS.add(() -> waited > 120);
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "nexus-lit", size);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(middle).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(middle), Direction.NORTH, middle, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-nexus-function");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        close(minecraft);
+    }
+
     /** A lit network with two lists: the one of the lesson, and one with a sieve and both cuts, which then has nothing to roll it up. */
     private static void lists(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
@@ -3702,7 +3858,7 @@ public final class VisualCheckHarness {
             if (position.y > 200.0D) {
                 player.serverLevel().setBlockAndUpdate(support, Blocks.BARRIER.defaultBlockState());
             } else if (player.serverLevel().getBlockState(support).isAir()) {
-                player.serverLevel().setBlockAndUpdate(support, Blocks.SMOOTH_STONE.defaultBlockState());
+                player.serverLevel().setBlockAndUpdate(support, Blocks.BARRIER.defaultBlockState());
             }
             player.connection.teleport(position.x, position.y, position.z, yaw, pitch);
         });

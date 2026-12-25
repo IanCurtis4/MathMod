@@ -23,7 +23,7 @@ public enum Gives {
         return sheet ? NOTHING : switch (does) {
             case PUSH, KEEP, CARRY, STOCK, MAKE, CHANGE -> ACTION;
             case MEASURE, COUNT, JUDGE, LIST -> VALUE;
-            case STORE -> STORE;
+            case STORE, CHAMBER -> STORE;
             case TRAVEL -> WAY;
             case GREAT -> GREAT;
             case ROLL -> PEOPLE;

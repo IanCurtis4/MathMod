@@ -30,6 +30,15 @@ public record GreatShell(GreatProfile profile, double reach) {
         return new GreatShell(profile, profile.reach(figure));
     }
 
+    /** The solid of an arc in its own size, as a Chamber has it. */
+    public static GreatShell solid(GreatProfile profile) {
+        return new GreatShell(profile, profile.radius());
+    }
+
+    public boolean solid() {
+        return reach == profile.radius();
+    }
+
     /** Arms of the arc: a whole circle has two, and a guide is shown as one. */
     public int arms() {
         return starts().size();
@@ -51,7 +60,7 @@ public record GreatShell(GreatProfile profile, double reach) {
     }
 
     public int forming() {
-        return turning() + GROWTH;
+        return turning() + (solid() ? 0 : GROWTH);
     }
 
     public Moment at(double ticks) {

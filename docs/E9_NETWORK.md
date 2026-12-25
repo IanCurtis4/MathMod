@@ -77,7 +77,7 @@ Até três círculos fora do meio, sem nenhuma linha reta além das estrelas dos
 
 ### O depósito
 
-Os inventários que encostam na Âncora do Centro, e os que têm uma Folha com a cópia do quadrado dele. São no máximo 128, os mais próximos primeiro. As duas metades de um baú grande são um só.
+Os inventários que encostam na Âncora do Centro, e os que têm uma Folha com a cópia do quadrado dele. São no máximo 128, os mais próximos primeiro. As duas metades de um baú grande são um só. As Câmaras abertas na área também entram, até 8, e recebem antes dos baús. Um Nexus é um Centro maior, sem altar (as duas coisas na quinta parte de `E11_GREAT_RITUALS.md`).
 
 ### As frases
 

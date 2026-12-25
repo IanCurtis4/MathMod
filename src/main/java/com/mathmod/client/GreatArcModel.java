@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The part of the beam that goes through one block of an arc: a square bar bent along the circle, with the face of the blocks
+ * The part of the beam that goes through one block of an arc: a square bar bent along the outline, with the face of the blocks
  * that it is made of, and a line of chalk on both sides.
  */
 final class GreatArcModel extends BakedModelWrapper<BakedModel> {
@@ -41,30 +41,21 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
     private static final int WHITE = 0xFFFFFF;
     private static final ChunkRenderTypeSet CUTOUT = ChunkRenderTypeSet.of(RenderType.cutout());
 
-    /** Which slices of the circle go through each block. Resources that are loaded again make a new model. */
+    /** Which slices of the outline go through each block. Resources that are loaded again make a new model. */
     private final Map<GreatProfile, Map<Cell, List<Integer>>> slices = new HashMap<>();
 
     GreatArcModel(BakedModel plain) {
         super(plain);
     }
 
-    /** Slices of about half a block, so that a cut falls on the lowest and the highest place. */
-    private static int count(GreatProfile profile) {
-        return 4 * (int) Math.ceil(Math.PI * profile.radius());
-    }
-
-    /** Where a cut is, in radians from the lowest place of the circle, toward the east or the south. */
-    private static double angle(GreatProfile profile, int cut) {
-        return Math.PI * 2.0D * cut / count(profile);
-    }
-
     private static Map<Cell, List<Integer>> slices(GreatProfile profile) {
         List<Cell> cells = profile.cells(profile.drawn());
         Map<Cell, List<Integer>> found = new HashMap<>();
-        for (int i = 0; i < count(profile); i++) {
-            double middle = (angle(profile, i) + angle(profile, i + 1)) / 2.0D;
-            double across = Math.sin(middle) * profile.radius();
-            double up = profile.height() - Math.cos(middle) * profile.radius();
+        for (int i = 0; i < profile.cuts(); i++) {
+            double[] from = profile.at(i, 0.0D);
+            double[] to = profile.at(i + 1, 0.0D);
+            double across = (from[0] + to[0]) / 2.0D;
+            double up = (from[1] + to[1]) / 2.0D;
             if (profile.drawn() == Drawn.FIRST && across > 0.0D || profile.drawn() == Drawn.SECOND && across < 0.0D) {
                 continue;
             }
@@ -117,16 +108,16 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
 
     private static void beam(List<BakedQuad> quads, TextureAtlasSprite sprite, Piece piece, int slice) {
         GreatProfile profile = piece.profile();
-        double from = angle(profile, slice);
-        double to = angle(profile, slice + 1);
-        float near = profile.radius() - HALF;
-        float far = profile.radius() + HALF;
+        int from = slice;
+        int to = slice + 1;
+        float near = -HALF;
+        float far = HALF;
         float left = slice % 2 * 0.5F;
         float right = left + 0.5F;
         float low = 0.5F - HALF;
         float high = 0.5F + HALF;
-        double middle = (from + to) / 2.0D;
-        Vector3f out = turned(profile, (float) Math.sin(middle), (float) -Math.cos(middle), 0.0F);
+        double[] outward = profile.outward(slice);
+        Vector3f out = turned(profile, (float) outward[0], (float) outward[1], 0.0F);
         quad(quads, sprite, WHITE, out, new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
                 at(piece, from, far, -HALF), at(piece, to, far, -HALF), at(piece, to, far, HALF), at(piece, from, far, HALF));
         quad(quads, sprite, WHITE, out.negate(new Vector3f()), new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
@@ -135,9 +126,9 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
             quad(quads, sprite, WHITE, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, high}, {right, high}, {right, low}, {left, low}},
                     at(piece, from, near, way * HALF), at(piece, to, near, way * HALF), at(piece, to, far, way * HALF), at(piece, from, far, way * HALF));
         }
-        // Half of a circle ends at its lowest and its highest place, where the cuts are upright.
+        // Half of an outline ends at its lowest and its highest place, where the cuts are upright.
         if (profile.drawn() != Drawn.ALL) {
-            int half = count(profile) / 2;
+            int half = profile.cuts() / 2;
             boolean second = profile.drawn() == Drawn.SECOND;
             if (slice % half == 0) {
                 end(quads, sprite, piece, from, second ? -1.0F : 1.0F);
@@ -148,31 +139,29 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
         }
     }
 
-    private static void end(List<BakedQuad> quads, TextureAtlasSprite sprite, Piece piece, double angle, float across) {
-        float near = piece.profile().radius() - HALF;
-        float far = piece.profile().radius() + HALF;
+    private static void end(List<BakedQuad> quads, TextureAtlasSprite sprite, Piece piece, int cut, float across) {
+        float near = -HALF;
+        float far = HALF;
         quad(quads, sprite, WHITE, turned(piece.profile(), across, 0.0F, 0.0F), new float[][]{{0.5F - HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F + HALF}, {0.5F - HALF, 0.5F + HALF}},
-                at(piece, angle, near, -HALF), at(piece, angle, near, HALF), at(piece, angle, far, HALF), at(piece, angle, far, -HALF));
+                at(piece, cut, near, -HALF), at(piece, cut, near, HALF), at(piece, cut, far, HALF), at(piece, cut, far, -HALF));
     }
 
     private static void chalk(List<BakedQuad> quads, TextureAtlasSprite sprite, Piece piece, int slice, int way) {
         GreatProfile profile = piece.profile();
-        double from = angle(profile, slice);
-        double to = angle(profile, slice + 1);
+        int from = slice;
+        int to = slice + 1;
         float depth = way * (HALF + OVER);
         // Another row of the texture for each slice, so that the gaps in the chalk are not all alike.
         float row = Math.floorMod(slice * 5, 14) / 16.0F;
         float left = slice % 2 * 0.5F;
         quad(quads, sprite, MathSemanticColors.IVORY, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, row}, {left + 0.5F, row}, {left + 0.5F, row + 2.0F * CHALK}, {left, row + 2.0F * CHALK}},
-                at(piece, from, profile.radius() - CHALK, depth), at(piece, to, profile.radius() - CHALK, depth), at(piece, to, profile.radius() + CHALK, depth), at(piece, from, profile.radius() + CHALK, depth));
+                at(piece, from, -CHALK, depth), at(piece, to, -CHALK, depth), at(piece, to, CHALK, depth), at(piece, from, CHALK, depth));
     }
 
-    /** A place of the beam, counted from the corner of its block. */
-    private static Vector3f at(Piece piece, double angle, float radius, float depth) {
-        GreatProfile profile = piece.profile();
-        float across = (float) (Math.sin(angle) * radius) - piece.cell().across();
-        float up = (float) (profile.height() - Math.cos(angle) * radius) - piece.cell().up();
-        return turned(profile, across, up, depth).add(0.5F, 0.5F, 0.5F);
+    /** A place of the beam, counted from the corner of its block. @param out blocks from the outline */
+    private static Vector3f at(Piece piece, int cut, float out, float depth) {
+        double[] place = piece.profile().at(cut, out);
+        return turned(piece.profile(), (float) (place[0] - piece.cell().across()), (float) (place[1] - piece.cell().up()), depth).add(0.5F, 0.5F, 0.5F);
     }
 
     private static Vector3f turned(GreatProfile profile, float across, float up, float depth) {

@@ -128,7 +128,7 @@ public final class SignPaletteScreen extends Screen {
         top = (height - HEIGHT) / 2;
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> sign.group() == place.group() && sign != Sign.MATTER && sign != Sign.BLOCK).toList();
+                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,

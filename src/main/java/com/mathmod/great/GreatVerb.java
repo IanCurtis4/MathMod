@@ -11,14 +11,22 @@ import java.util.List;
  */
 public enum GreatVerb {
     /** Keeps a state on people, or on what comes near them. */
-    WARD(new Shape(4, 1), Question.WHO, Question.STATE, Question.LEVEL, Question.HOW_LONG);
+    WARD(new Shape(4, 1), Question.WHO, Question.STATE, Question.LEVEL, Question.HOW_LONG),
+    /** The center of a network on a larger scale: what, where, how many and how often. */
+    NEXUS(new Shape(4, 1), Question.WHERE, Question.HOW_MANY, Question.HOW_OFTEN, Question.WHAT);
 
     /** What a corner asks, and what it takes for an answer. */
     public enum Question {
         WHO(Gives.PEOPLE, true),
         STATE(Gives.ACTION, false),
         LEVEL(Gives.VALUE, false),
-        HOW_LONG(Gives.REMAINDER, false);
+        HOW_LONG(Gives.REMAINDER, false),
+        WHERE(Gives.STORE, true),
+        /** What the network is to make, or to keep somewhere. */
+        HOW_MANY(Gives.ACTION, false),
+        HOW_OFTEN(Gives.REMAINDER, false),
+        /** A list of what may go into the Chambers. */
+        WHAT(Gives.VALUE, false);
 
         private final Gives takes;
         private final boolean starts;

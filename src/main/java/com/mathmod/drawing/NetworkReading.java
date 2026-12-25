@@ -407,7 +407,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             return switch (question) {
                 case WHAT -> starts(kind, sign) && sign.group() != Sign.Group.WHO;
                 case MADE, FROM -> sign == Sign.MATTER;
-                case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE;
+                case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
                 case HOW_OFTEN -> sign == Sign.TIME || sign == Sign.AMOUNT;
                 case MEASURE -> sign == Sign.COUNT || sign == Sign.FULL || sign == Sign.WORKING;

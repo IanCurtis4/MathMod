@@ -3,6 +3,7 @@ package com.mathmod.guide;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.NetworkReading;
@@ -87,12 +88,16 @@ class LessonsTest {
                 }
                 case FIGURES -> assertNotNull(Lessons.like("", drawing));
                 // The corners of a great figure do not fit in a lesson, so that one shows only its shape.
-                case GREAT -> assertEquals(lesson.id().equals("roll"), RollDrawing.is(drawing), lesson.id());
+                case GREAT -> {
+                    assertEquals(lesson.id().equals("roll"), RollDrawing.is(drawing), lesson.id());
+                    assertEquals(lesson.id().equals("chamber"), ChamberDrawing.is(drawing), lesson.id());
+                }
             }
         }
         assertEquals(4, NetworkReading.of(Lessons.of("union").steps().getLast().after()).sight());
         assertEquals("choir", Lessons.like("ritual.mathmod.choir.title", ChalkDrawing.EMPTY).id());
         assertEquals("ward", Lessons.like("great.mathmod.ward", ChalkDrawing.EMPTY).id());
+        assertEquals("nexus", Lessons.like("great.mathmod.nexus", ChalkDrawing.EMPTY).id());
         assertEquals("points", Lessons.like("", ChalkDrawing.EMPTY).id());
     }
 

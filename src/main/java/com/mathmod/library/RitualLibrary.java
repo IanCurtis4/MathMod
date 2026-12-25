@@ -20,6 +20,7 @@ import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
@@ -125,6 +126,10 @@ public final class RitualLibrary {
                     anchor.roll().signatures().stream().<Component>map(signature -> Component.literal(signature.name())).toList(),
                     Does.ROLL, List.of(Target.PLAYERS), anchor.roll().isEmpty() ? Mood.WAITS : Mood.WORKS, RollWords.count(anchor.roll()), List.of());
         }
+        if (anchor.isChamber()) {
+            return new LibraryEntry(pos, false, symbol(Sign.CHAMBER), Component.translatable(ChamberWords.TITLE), anchor.chamber().describe(level, anchor),
+                    Does.CHAMBER, List.of(Target.NETWORK), anchor.chamber().mood(level, anchor), anchor.chamber().line(level, anchor), List.of());
+        }
         if (network.trouble() != null) {
             return unread(anchor, Mood.STOPPED, NetworkWords.refusal(network.trouble()));
         }
@@ -152,8 +157,8 @@ public final class RitualLibrary {
         boolean wrong = reading.corners().stream().anyMatch(corner -> corner.question() != null && !corner.right());
         return new LibraryEntry(pos, false, symbol(Sign.PLACE), Component.translatable(GreatWords.titleKey(reading)),
                 List.of(Component.translatable("great.mathmod.figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D))),
-                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : anchor.ward().mood(level),
-                anchor.ward().line(level).orElseGet(() -> ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor)))), List.of());
+                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : anchor.center().lit() ? Mood.WORKS : anchor.ward().mood(level),
+                anchor.center().nexusLine().or(() -> anchor.ward().line(level)).orElseGet(() -> ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor)))), List.of());
     }
 
     // ---- about creatures

@@ -9,11 +9,13 @@ import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Beads;
 import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.BlockWork;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
+import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
@@ -23,10 +25,15 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Purse;
 import com.mathmod.errand.RedstoneSpeaker;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatReading;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.Survey.Corner;
+import com.mathmod.scene.Gauge;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -37,6 +44,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -68,6 +76,8 @@ public final class NetworkCenter {
     public static final int MOST_PLACES = 128;
     /** The most inventories that centers in triangles share. */
     public static final int MOST_SHARED = 512;
+    /** The most Chambers in one area, with the one on the corner of a Nexus. */
+    public static final int MOST_CHAMBERS = 8;
     /** Beats between two looks at the altar and at what stands in the area. */
     private static final int LOOK_BEATS = 5;
     /** The most that players can ask of one errand. */
@@ -102,6 +112,9 @@ public final class NetworkCenter {
     private final Map<PostId, Integer> orders = new HashMap<>();
 
     // Not saved.
+    /** What the corners say when a great figure makes this center, or {@code null} for an altar. */
+    @Nullable
+    private NexusPlan nexus;
     /** True when a player changed something that has to be saved. */
     private boolean changed;
     private boolean look = true;
@@ -118,6 +131,8 @@ public final class NetworkCenter {
     private String witness;
     /** All that were found, the nearest first. Those after the first {@link #MOST_ERRANDS} do nothing. */
     private List<ErrandPost> posts = List.of();
+    /** Open Chambers in its area, also those past the first {@link #MOST_CHAMBERS}. */
+    private int open;
     /** What its counts and judgements say. They are saved, because some of them remember. */
     private final NetworkValues values = new NetworkValues();
     private final Map<PostId, ErrandReport> reports = new HashMap<>();
@@ -171,6 +186,45 @@ public final class NetworkCenter {
         return ProgramExecutionResult.success(KEY + "lit");
     }
 
+    /** The same for a Nexus, which has a great figure in place of an altar. */
+    public ProgramExecutionResult touchNexus(ServerLevel level, RuneAnchorBlockEntity middle, @Nullable ServerPlayer toucher) {
+        BlockPos anchor = middle.getBlockPos();
+        if (lit) {
+            goOut(level, anchor, false);
+            return ProgramExecutionResult.success(NexusPlan.KEY + "put_out");
+        }
+        NexusPlan.Found found = NexusPlan.read(level, middle);
+        if (found.refusal() != null) {
+            return found.refusal();
+        }
+        nexus = found.plan();
+        lit = true;
+        free = toucher != null && toucher.getAbilities().instabuild;
+        broken = false;
+        look = true;
+        level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        NetworkCenters.keep(level, anchor, this, nexus.reach(), null);
+        NetworkCenters.lookAgain(level);
+        if (toucher != null) {
+            CorrespondenceRitual.ring(toucher, anchor, nexus.reach());
+        }
+        return new ProgramExecutionResult(true, NexusPlan.KEY + "lit", List.of(Math.round(nexus.reach())), Map.of(), Map.of());
+    }
+
+    /** False for what the sieve of a Nexus keeps out of its Chambers. */
+    boolean takes(ItemStack stack) {
+        return nexus == null || nexus.takes(stack);
+    }
+
+    /** The Cistern on the corner of a Nexus, which also pays for its Chambers. */
+    Optional<RemainderCisternBlockEntity> payer(ServerLevel level) {
+        return Optional.ofNullable(nexus).flatMap(plan -> plan.payer(level));
+    }
+
+    private double area(ServerLevel level, NetworkReading reading) {
+        return nexus != null ? nexus.reach() : reach(level, reading);
+    }
+
     private void goOut(ServerLevel level, BlockPos anchor, boolean byItself) {
         lit = false;
         free = false;
@@ -220,16 +274,16 @@ public final class NetworkCenter {
         }
         if (tick == 0) {
             beats++;
-            NetworkCenters.keep(level, anchor, this, reach(level, reading), corner(level, anchor, reading));
-            if (look || beats % LOOK_BEATS == 0) {
-                look = false;
-                if (!stands(level, anchor)) {
-                    goOut(level, anchor, true);
-                    return true;
-                }
-                survey(level, anchor, reach(level, reading));
-                // Other witnesses may have moved it to another network.
-                NetworkCenters.keep(level, anchor, this, reach(level, reading), corner(level, anchor, reading));
+            boolean looks = look || beats % LOOK_BEATS == 0;
+            look = false;
+            if (looks && !stands(level, anchor)) {
+                goOut(level, anchor, true);
+                return true;
+            }
+            // Other witnesses may have moved it to another network, and another arc has another area.
+            NetworkCenters.keep(level, anchor, this, area(level, reading), corner(level, anchor, reading));
+            if (looks) {
+                survey(level, anchor, area(level, reading));
             }
             join(level, anchor, corner(level, anchor, reading));
         }
@@ -345,13 +399,20 @@ public final class NetworkCenter {
         return Math.min(items, credit / weight);
     }
 
-    /** Its own Cistern first, and then those of the other centers. */
+    /** The one on its corner first, then the nearest one, and then those of the other centers. */
     private Optional<RemainderCisternBlockEntity> cistern(ServerLevel level, BlockPos anchor) {
-        return Stream.concat(Stream.of(anchor), others.stream().map(NetworkCenters.Member::anchor).filter(other -> RitualAltar.loaded(level, other)))
-                .flatMap(from -> RemainderCisternBlockEntity.nearest(level, from, null, near -> near.amount() > 0).stream()).findFirst();
+        return payer(level).or(() -> Stream.concat(Stream.of(anchor), others.stream().map(NetworkCenters.Member::anchor).filter(other -> RitualAltar.loaded(level, other)))
+                .flatMap(from -> RemainderCisternBlockEntity.nearest(level, from, null, near -> near.amount() > 0).stream()).findFirst());
     }
 
     private boolean stands(ServerLevel level, BlockPos anchor) {
+        if (level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity middle && middle.great().isPresent()) {
+            if (nexus == null || WardPlan.loaded(level, anchor, middle.great().get())) {
+                nexus = NexusPlan.read(level, middle).plan();
+            }
+            return nexus != null;
+        }
+        nexus = null;
         if (!RitualAltar.loaded(level, anchor)) {
             return true;
         }
@@ -367,6 +428,7 @@ public final class NetworkCenter {
                 || !(level.getBlockState(place.pos()).getBlock() instanceof WitnessPressBlock) && !(level.getBlockState(place.pos()).getBlock() instanceof RuneAnchorBlock)).toList());
         List<ErrandPost> found = new ArrayList<>();
         List<LogicPost> logic = new ArrayList<>();
+        List<RuneAnchorBlockEntity> chambers = new ArrayList<>();
         // The lists share it, and it is filled while they are found.
         List<BlockPos> rolls = new ArrayList<>();
         Beads.Area area = new Beads.Area(anchor, reach, rolls);
@@ -406,13 +468,21 @@ public final class NetworkCenter {
                         if (other.isRoll()) {
                             rolls.add(pos);
                         }
+                        if (other.isChamber() && other.chamber().open(level, other)) {
+                            chambers.add(other);
+                        }
                     }
                 }
             }
         }
         // The same ones stay in a network that is too large, whatever order the chunks have.
-        found.sort(Comparator.comparingDouble((ErrandPost post) -> post.pos().distSqr(anchor)).thenComparing(ErrandPost::pos).thenComparingInt(ErrandPost::index));
+        found.sort(Comparator.comparing((ErrandPost post) -> nexus == null || !nexus.goals().equals(Optional.of(post.pos()))).thenComparingDouble((ErrandPost post) -> post.pos().distSqr(anchor)).thenComparing(ErrandPost::pos).thenComparingInt(ErrandPost::index));
         places.sort(Comparator.comparingDouble((ItemPlace place) -> place.pos().distSqr(anchor)).thenComparing(ItemPlace::pos));
+        // The one on the corner is always among them, and what comes in goes to them before it goes to a chest.
+        chambers.sort(Comparator.comparing((RuneAnchorBlockEntity chamber) -> nexus == null || !nexus.chamber().equals(chamber.getBlockPos()))
+                .thenComparingDouble(chamber -> chamber.getBlockPos().distSqr(anchor)).thenComparing(RuneAnchorBlockEntity::getBlockPos));
+        places.addAll(0, chambers.stream().limit(MOST_CHAMBERS).map(chamber -> new ItemPlace(chamber.getBlockPos(), Direction.UP)).toList());
+        open = chambers.size();
         own = ItemStore.of(level, places.stream()
                 .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(MOST_PLACES).toList());
         posts = List.copyOf(found);
@@ -506,6 +576,57 @@ public final class NetworkCenter {
             lines.add(Component.translatable(KEY + (altar.isPresent() ? "not_ready" : "no_altar")));
         }
         return lines;
+    }
+
+    /** What a Nexus is doing, or what it lacks. */
+    public List<Component> describeNexus(ServerPlayer player, RuneAnchorBlockEntity middle) {
+        List<Component> lines = new ArrayList<>();
+        if (!lit) {
+            NexusPlan.Found found = NexusPlan.read(player.serverLevel(), middle);
+            if (broken) {
+                lines.add(Component.translatable(NexusPlan.KEY + "broken"));
+            }
+            lines.add(found.refusal() != null ? ProgramMessageComponents.executionResult(found.refusal())
+                    : Component.translatable(NexusPlan.KEY + "ready", Math.round(found.plan().reach())));
+            return lines;
+        }
+        double reach = nexus == null ? middle.profile().map(profile -> profile.reach(middle.great().orElseThrow())).orElse(0.0D) : nexus.reach();
+        CorrespondenceRitual.ring(player, middle.getBlockPos(), reach);
+        lines.add(Component.translatable(NexusPlan.KEY + "burns", Math.round(reach)));
+        lines.add(Component.translatable(NexusPlan.KEY + (open > MOST_CHAMBERS ? "chambers_crowded" : "chambers"), Math.min(open, MOST_CHAMBERS), MOST_CHAMBERS));
+        lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS) + values.posts().size()));
+        lines.add(free ? Component.translatable(KEY + "free")
+                : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
+        return lines;
+    }
+
+    /** One line about a Nexus for the library. Empty while it is out. */
+    public Optional<Component> nexusLine() {
+        return lit ? Optional.of(Component.translatable(NexusPlan.KEY + "burns", Math.round(nexus == null ? 0.0D : nexus.reach()))) : Optional.empty();
+    }
+
+    /** How each corner of a Nexus goes. */
+    List<Gauge> nexusGauges(ServerLevel level, GreatFigure figure, GreatReading reading) {
+        List<Gauge> gauges = new ArrayList<>();
+        for (GreatReading.Corner corner : reading.corners()) {
+            if (!lit || nexus == null || corner.question() == null || corner.given().isEmpty()) {
+                continue;
+            }
+            Spot spot = figure.corner(corner.index());
+            Mood mood = corner.right() ? Mood.WORKS : Mood.STOPPED;
+            switch (corner.question()) {
+                case WHERE -> gauges.add((level.getBlockEntity(nexus.chamber()) instanceof RuneAnchorBlockEntity chamber ? chamber.chamber().gauge(level, chamber, spot) : Optional.<Gauge>empty())
+                        .orElseGet(() -> Gauge.state(spot, Mood.WAITS)));
+                case HOW_MANY -> gauges.add(Gauge.state(spot, nexus.goals().map(pos -> report(pos, 0).state().mood()).orElse(mood)));
+                case HOW_OFTEN -> {
+                    int left = payer(level).map(RemainderCisternBlockEntity::amount).orElse(0);
+                    gauges.add(free ? Gauge.state(spot, mood) : Gauge.of(spot, left > 0 || credit > 0 ? mood : Mood.WAITS, Gauge.Kind.REMAINDER,
+                            left, RemainderSettings.current().cisternCapacity(), Gauge.number(left)));
+                }
+                default -> gauges.add(Gauge.state(spot, mood));
+            }
+        }
+        return gauges;
     }
 
     /** Which triangles it is in, or what it needs to be in one. */

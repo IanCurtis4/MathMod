@@ -174,7 +174,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     public AABB getRenderBoundingBox(RuneAnchorBlockEntity anchor) {
         // A compass can open a figure from any Anchor, so the wide box can not wait for one.
         double reach = anchor.great().isPresent() || !anchor.drawing().hasChalk() ? GreatFigure.MAX_RADIUS + 2.0D : DrawnPixels.CELLS;
-        double high = anchor.great().isPresent() ? GreatProfile.MAX_RADIUS * 2.0D + 1.0D : 0.0D;
+        double high = anchor.great().isPresent() || anchor.profile().isPresent() ? GreatProfile.MAX_RADIUS * 2.0D + 1.0D : 0.0D;
         return new AABB(anchor.getBlockPos()).inflate(reach, 1.0D, reach).expandTowards(0.0D, high, 0.0D);
     }
 }

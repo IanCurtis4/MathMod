@@ -7,6 +7,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -132,6 +133,9 @@ public final class RitualScenes {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             return great(player, anchor, anchor.great().get(), words);
         }
+        if (anchor.isChamber()) {
+            return chamber(player, anchor, words);
+        }
         Optional<RitualAltar> altar = anchor.altar(level);
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
@@ -140,6 +144,20 @@ public final class RitualScenes {
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));
+    }
+
+    private static RitualScene chamber(ServerPlayer player, RuneAnchorBlockEntity anchor, List<Component> words) {
+        Optional<GreatProfile> profile = anchor.profile();
+        return new RitualScene(anchor.getBlockPos(), false, Component.translatable(ChamberWords.TITLE), words, anchor.drawing(), anchor.plan(), true,
+                profile.map(GreatProfile::radius).orElse(0), profile.map(guide -> guide.top() + 1).orElse(0), over(player.serverLevel(), anchor).toList(),
+                RitualGauges.of(player.serverLevel(), anchor, true), Effect.NONE, RitualLinks.of(player, anchor));
+    }
+
+    /** Any firm block will do for the outline that stands, so its places are only framed. */
+    private static Stream<Gap> over(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        BlockPos pos = anchor.getBlockPos();
+        return anchor.profile().filter(guide -> !guide.stands()).stream().flatMap(guide -> guide.missing(GreatArcs.standing(level, pos, guide)).stream()
+                .map(cell -> GreatArcs.place(pos, guide, cell)).map(place -> new Gap(place, Blocks.AIR, !level.getBlockState(place).canBeReplaced())));
     }
 
     private static RitualScene great(ServerPlayer player, RuneAnchorBlockEntity anchor, GreatFigure figure, List<Component> words) {
@@ -157,11 +175,8 @@ public final class RitualScenes {
                     : Stream.of(new Gap(place, cistern ? ModBlocks.REMAINDER_CISTERN.get() : ModBlocks.RUNE_ANCHOR.get(), !level.getBlockState(place).canBeReplaced()));
         }).toList();
         Optional<GreatProfile> profile = anchor.profile();
-        // Any firm block will do for the circle that stands, so its places are only framed.
-        Stream<Gap> over = profile.filter(guide -> !guide.stands()).stream().flatMap(guide -> guide.missing(GreatArcs.standing(level, pos, guide)).stream()
-                .map(cell -> GreatArcs.place(pos, guide, cell)).map(place -> new Gap(place, Blocks.AIR, !level.getBlockState(place).canBeReplaced())));
         return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
-                (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.height() + circle.radius() + 1).orElse(1), Stream.concat(gaps.stream(), over).toList(), RitualGauges.of(level, anchor, true), Effect.NONE, RitualLinks.of(player, anchor),
+                (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.top() + 1).orElse(1), Stream.concat(gaps.stream(), over(level, anchor)).toList(), RitualGauges.of(level, anchor, true), Effect.NONE, RitualLinks.of(player, anchor),
                 Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile)));
     }
 

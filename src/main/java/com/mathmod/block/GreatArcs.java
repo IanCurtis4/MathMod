@@ -25,10 +25,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
-/** Turns the blocks under a circle that stands into one arc, and back. */
+/** Turns the blocks under an outline that stands into one arc, and back. */
 public final class GreatArcs {
     private static final String ALONG_X_TAG = "along_x";
     private static final String RADIUS_TAG = "radius";
+    private static final String TALL_TAG = "tall";
     private static final String DRAWN_TAG = "drawn";
 
     private GreatArcs() {
@@ -147,13 +148,14 @@ public final class GreatArcs {
     public static void save(GreatProfile profile, CompoundTag tag) {
         tag.putBoolean(ALONG_X_TAG, profile.alongX());
         tag.putInt(RADIUS_TAG, profile.radius());
+        tag.putInt(TALL_TAG, profile.tall());
         tag.putInt(DRAWN_TAG, profile.drawn().ordinal());
     }
 
     /** Empty for a tag that holds no circle, or one that could not be drawn. */
     public static Optional<GreatProfile> load(CompoundTag tag) {
         int drawn = tag.getInt(DRAWN_TAG);
-        return !GreatProfile.fits(tag.getInt(RADIUS_TAG)) || drawn < 0 || drawn >= Drawn.values().length ? Optional.empty()
-                : Optional.of(new GreatProfile(tag.getBoolean(ALONG_X_TAG), tag.getInt(RADIUS_TAG), Drawn.values()[drawn]));
+        return !GreatProfile.fits(tag.getInt(RADIUS_TAG), tag.getInt(TALL_TAG)) || drawn < 0 || drawn >= Drawn.values().length ? Optional.empty()
+                : Optional.of(new GreatProfile(tag.getBoolean(ALONG_X_TAG), tag.getInt(RADIUS_TAG), tag.getInt(TALL_TAG), Drawn.values()[drawn]));
     }
 }

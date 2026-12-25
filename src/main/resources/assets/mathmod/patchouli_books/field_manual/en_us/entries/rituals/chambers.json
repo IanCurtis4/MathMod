@@ -1,0 +1,47 @@
+{
+  "name": "Chambers and Nexus",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:sealed_chamber",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Chamber$() keeps items inside a solid that you draw. Nothing is really in there: the shell is only a limit.$(br2)Draw a single circle around an Anchor and put the symbol of the Chamber in its middle, with nothing else. Then raise an upright arc over it. The solid is that arc turning around the Anchor, in the size that it has."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The arc of a Chamber",
+      "text": "Lay the instrument on the Anchor and aim at the air above it.$(li)$(thing)Compass:$() a circle of radius 3 to 8, which becomes a ball.$(li)$(thing)Ruler:$() a rectangle, and you aim at its upper corner. It becomes a column or a disc, with a radius of 2 to 8 and a height of 2 to 16.$(li)Half of the blocks are enough. White chalk on one of them joins all, as in $(l:rituals/great_figures)great figures$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Volume, slices and shell",
+      "text": "$(li)$(thing)Volume$() is how much fits: 1728 items a block.$(li)$(thing)Height$() is the kinds: 8 a block. An item with a name or an enchantment counts as another kind.$(li)The $(thing)shell$() is the price: 1 $(l:environment/remainder)Remainder$(/l) an hour for every 50 blocks of surface.$(br2)Ball of radius 4: 463 thousand items, 64 kinds, 4 an hour. A thin column keeps many kinds. A disc keeps much of a few."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Open and use",
+      "text": "Use the Anchor to open or close it. The nearest Cistern pays or, without one, 1 amethyst at a time.$(li)Hoppers and pipes put items in and take them out at the Anchor.$(li)In a $(l:rituals/network_center)network$(/l), a Chamber joins the store by itself.$(li)A comparator beside it measures how full it is.$(br2)Without Remainder, arc or drawing it locks. $(l)Nothing is lost.$() When all is back, it opens by itself."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Move it",
+      "text": "Breaking the Anchor of a Chamber with items drops a $(item)Sealed Chamber$(). It only carries a number: the items stay with the world.$(li)Use it on another Chamber that is empty and has its arc. All of it goes there.$(li)If the new solid is too small, it refuses, and nothing changes.$(br2)To change the size in place, take the arc apart with chalk, sneaking, and make another."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Nexus",
+      "text": "It is a larger network. In the great square, a corner with a Chamber says $(thing)where$(). The arc in the middle says how far the network goes, as in the Ward.$(br2)Use the middle Anchor to light it. The phrases, Sheets and lists of the area work as around a Center, without altar or witnesses. Up to 8 open Chambers join the store, the one on the corner first."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The corners of a Nexus",
+      "text": "From the Chamber, clockwise:$(li)$(thing)How many:$() a drawing that makes something or keeps an amount. It is done before the others.$(li)$(thing)How often:$() a Cistern, which pays for the network and its Chambers.$(li)$(thing)What:$() a list of items. Only what passes it and its sieves for items goes into the Chambers.$(br)All three can stay empty."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "If something is missing",
+      "text": "The Nexus pays for what it carries, like a Center. Without Remainder it waits.$(li)If a corner, a side or the arc fails, it goes out. Repair it and use the Anchor again.$(li)The Chambers go on by themselves, each with its own price.$(li)Only what stands in loaded places works.$(li)What is nearer to a common Center belongs to the network of that one."
+    }
+  ]
+}

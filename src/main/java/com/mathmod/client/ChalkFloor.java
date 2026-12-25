@@ -8,6 +8,7 @@ import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -28,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 /** Draws the pixels of a drawing on the floor, each block in its own light. The middle of the pose is the middle of the Anchor. */
 record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
@@ -160,6 +162,18 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 
     static List<DrawnPixels.Run> circle(double radius) {
         return DrawnPixels.chalk(List.of(new Stroke.Circle(Spot.CENTER, radius, false, ChalkColor.WHITE)));
+    }
+
+    /** What stands over an Anchor, around its own middle. */
+    static List<DrawnPixels.Run> outline(GreatProfile profile) {
+        return profile.round() ? circle(profile.radius()) : DrawnPixels.chalk(sides(profile));
+    }
+
+    static List<Stroke> sides(GreatProfile box) {
+        double side = box.radius();
+        double half = box.tall() / 2.0D;
+        List<Spot> edges = List.of(new Spot(-side, -half), new Spot(side, -half), new Spot(side, half), new Spot(-side, half));
+        return IntStream.range(0, 4).<Stroke>mapToObj(edge -> new Stroke.Line(edges.get(edge), edges.get((edge + 1) % 4), false)).toList();
     }
 
     /** What is planned for a corner and what stands there show by turns. */

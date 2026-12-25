@@ -1,13 +1,16 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.EffectModel;
 import com.mathmod.client.ShellRehearsal;
 import com.mathmod.great.GreatShell;
 import com.mathmod.client.SceneModel;
+import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.library.LibraryEntry;
@@ -345,13 +348,13 @@ public final class RitualSceneScreen extends Screen {
                     }, MathButton.Tone.INSPECTION));
             other.active = scene.effect().shows();
             other.setTooltip(Tooltip.create(text(!scene.effect().shows() ? "effect_none" : effect == null ? "effect_hint" : "writing_hint")));
-            scene.great().ifPresent(great -> {
+            if (scene.great().isPresent() || ChamberDrawing.is(scene.drawing())) {
                 removeWidget(other);
                 MathButton rehearse = addRenderableWidget(MathButton.iconAction(x + 106, y, 62, BUTTON_HEIGHT, text("rehearse"), text("rehearse"),
                         button -> rehearse(), MathButton.Tone.INSPECTION));
-                rehearse.active = great.profile().isPresent();
+                rehearse.active = scene.great().flatMap(RitualScene.Great::profile).or(this::chamber).isPresent();
                 rehearse.setTooltip(Tooltip.create(text(rehearse.active ? "rehearse_hint" : "rehearse_none")));
-            });
+            }
             MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
                     Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
             guide.setTooltip(Tooltip.create(guide.getMessage()));
@@ -442,6 +445,15 @@ public final class RitualSceneScreen extends Screen {
             onClose();
             ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
         }));
+        chamber().ifPresent(profile -> {
+            onClose();
+            ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.solid(profile));
+        });
+    }
+
+    /** What stands over the Anchor of a Chamber, as the client sees it. */
+    private Optional<GreatProfile> chamber() {
+        return minecraft.level.getBlockEntity(scene.pos()) instanceof RuneAnchorBlockEntity anchor && anchor.isChamber() ? anchor.profile() : Optional.empty();
     }
 
     /** The share of the effect that is over. */

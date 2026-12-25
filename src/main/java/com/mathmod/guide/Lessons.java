@@ -35,9 +35,13 @@ public final class Lessons {
     private static final Place STORE = new Place(-4.0D, 0.5D, -3.0D);
 
     /** The rituals by the start of their translation key, and the lesson of each. */
-    private static final Map<String, String> RITUALS = Map.of("ritual.mathmod.correspondence.title", "correspondence", "ritual.mathmod.network.title", "center",
-            "ritual.mathmod.triangulation.title", "triangulation", "ritual.mathmod.choir.title", "choir", "ritual.mathmod.gnomon.title", "gnomon",
-            "ritual.mathmod.lathe.title", "lathe", "great.mathmod.roll", "roll", "great.mathmod.ward", "ward", "great.mathmod.title", "ward");
+    private static final Map<String, String> RITUALS = Map.ofEntries(
+            Map.entry("ritual.mathmod.correspondence.title", "correspondence"), Map.entry("ritual.mathmod.network.title", "center"),
+            Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
+            Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.lathe.title", "lathe"),
+            Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
+            Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
+            Map.entry("great.mathmod.nexus", "nexus"));
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
@@ -47,7 +51,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
-            roll(), ward(),
+            roll(), ward(), chamber(), nexus(),
             center(), carry(), sheet(), keep(), make(), judgement(), list(), union());
 
     private Lessons() {
@@ -370,6 +374,35 @@ public final class Lessons {
         new GreatProfile(true, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
         return lesson
                 .step(Tool.HAND).lit().area(8.0D).stands(Body.PLAYER, new Spot(2.0D, 2.0D), Sign.RESISTANCE).flies(Body.ZOMBIE, new Spot(5.0D, 6.0D), new Spot(6.5D, 8.0D), 0.5D)
+                .build();
+    }
+
+    /** A column, because a ruler makes it and only a Chamber takes one. */
+    private static Lesson chamber() {
+        LessonBuilder lesson = new LessonBuilder("chamber", Group.GREAT)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.CHAMBER, 0)
+                .step(Tool.BLOCKS);
+        GreatProfile.box(true, 2, 6).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.HAND).put(3, 0, 3, "mathmod:remainder_cistern").lit().dial(Spot.CENTER, 0, "0")
+                .step(Tool.HAND).put(0, -1, 0, "minecraft:hopper").trip(COAL, STORE, new Place(0.0D, 3.5D, 0.0D)).trip(COAL, STORE, new Place(0.0D, 3.5D, 0.0D))
+                .dial(Spot.CENTER, 40, "139k")
+                .build();
+    }
+
+    /** All of it is smaller than in the world, as in the lesson of the Ward. */
+    private static Lesson nexus() {
+        LessonBuilder lesson = new LessonBuilder("nexus", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(0, 0, 5, "mathmod:remainder_cistern")
+                .step(Tool.RULER).lines(around(4, 5.0D, 1))
+                .step(Tool.BLOCKS);
+        GreatProfile.box(false, 2, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(0, cell.up(), cell.across() - 5, "minecraft:deepslate_bricks"));
+        lesson.step(Tool.BLOCKS);
+        new GreatProfile(true, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        Place kept = new Place(0.0D, 3.0D, -5.0D);
+        return lesson
+                .step(Tool.HAND).lit().area(8.0D).trip(COAL, new Place(-5.0D, 0.5D, 3.0D), kept).trip("minecraft:raw_iron", new Place(5.0D, 0.5D, 3.0D), kept)
                 .build();
     }
 

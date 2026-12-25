@@ -60,6 +60,17 @@ class GreatReadingTest {
         assertEquals(Problem.NESTED, read(CLOSED, Gives.PEOPLE, null, Gives.GREAT, null).trouble().problem());
     }
 
+    /** Clockwise from the Chamber: how many, how often and what. */
+    @Test
+    void aChamberStartsTheNexusWhereverItStands() {
+        GreatReading reading = read(CLOSED, Gives.REMAINDER, Gives.VALUE, Gives.STORE, Gives.ACTION);
+        assertEquals(Optional.of(GreatVerb.NEXUS), reading.verb());
+        assertEquals(List.of(Question.HOW_OFTEN, Question.WHAT, Question.WHERE, Question.HOW_MANY), asked(reading));
+        assertNull(reading.trouble());
+        assertNull(read(CLOSED, null, Gives.STORE, null, null).trouble(), "the other three can stay empty");
+        assertEquals(Problem.WRONG_CORNER, read(CLOSED, Gives.STORE, Gives.PEOPLE, null, null).trouble().problem());
+    }
+
     @Test
     void aFigureWithoutAVerbStillShowsItsCorners() {
         GreatFigure triangle = new GreatFigure(new Shape(3, 1), new Cell(0, -20), Set.of(0, 1, 2));

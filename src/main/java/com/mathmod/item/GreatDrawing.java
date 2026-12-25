@@ -8,6 +8,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels.Cell;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
+import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatFigures.Part;
@@ -18,6 +19,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -78,19 +80,19 @@ final class GreatDrawing {
         return true;
     }
 
-    // ---- the circle that stands
+    // ---- the outline that stands
 
-    /** The Anchor in the middle of a great figure that a compass lies on. */
+    /** The Anchor in the middle of a great figure or of a Chamber that an instrument lies on. */
     static Optional<RuneAnchorBlockEntity> middle(Level level, ItemStack stack) {
         LaidInstrument laid = stack.get(ModDataComponents.LAID_INSTRUMENT.get());
         return laid != null && laid.first().same(Spot.CENTER) && level.isLoaded(laid.anchor())
-                && level.getBlockEntity(laid.anchor()) instanceof RuneAnchorBlockEntity anchor && anchor.great().isPresent() ? Optional.of(anchor) : Optional.empty();
+                && level.getBlockEntity(laid.anchor()) instanceof RuneAnchorBlockEntity anchor && (anchor.great().isPresent() || anchor.isChamber()) ? Optional.of(anchor) : Optional.empty();
     }
 
-    /** @return false when the player does not look at the air over the middle of a great figure */
+    /** @return false when the player does not look at the air over such an Anchor */
     static boolean profile(Level level, Player player, ItemStack stack) {
         RuneAnchorBlockEntity middle = middle(level, stack).orElse(null);
-        GreatProfile aimed = middle == null ? null : GreatAim.at(middle, player.getEyePosition(), player.getLookAngle()).orElse(null);
+        GreatProfile aimed = middle == null ? null : GreatAim.at(middle, stack, player.getEyePosition(), player.getLookAngle()).orElse(null);
         if (aimed == null) {
             return false;
         }
@@ -101,10 +103,18 @@ final class GreatDrawing {
             tell(player, RULER, "great_arc_stands");
             return true;
         }
+        if (middle.isChamber() && level instanceof ServerLevel serverLevel && !middle.chamber().fits(serverLevel, middle.getBlockPos(), aimed)) {
+            player.displayClientMessage(middle.chamber().tooSmall(serverLevel, middle.getBlockPos(), aimed), true);
+            return true;
+        }
         middle.setProfile(aimed);
         stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
-        tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().orElseThrow())),
-                aimed.missing(GreatArcs.standing(level, middle.getBlockPos(), aimed)).size());
+        int missing = aimed.missing(GreatArcs.standing(level, middle.getBlockPos(), aimed)).size();
+        if (middle.great().isPresent()) {
+            tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
+        } else {
+            player.displayClientMessage(ChamberWords.size("guide", aimed, missing), true);
+        }
         sound(player, SoundEvents.CALCITE_PLACE, 1.6F);
         return true;
     }

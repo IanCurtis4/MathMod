@@ -11,6 +11,8 @@ public enum Does {
     GREAT,
     /** People sign there. */
     ROLL,
+    /** A solid that keeps items. */
+    CHAMBER,
     /** What an inscribed theorem says. */
     THEOREM,
     /** Chalk that says nothing, or nothing that can be read. */

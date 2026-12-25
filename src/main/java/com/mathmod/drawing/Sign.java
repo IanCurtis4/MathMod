@@ -36,6 +36,8 @@ public enum Sign {
     NETWORK(Group.SITE, "formula/network", 13, 13),
     /** Every block of one kind, or of a group of kinds, inside of the circle. The {@link Mark} says which. */
     BLOCK(Group.SITE, "formula/icon_block", 16, 16),
+    /** A solid that keeps items. It stands alone in the middle of a circle. */
+    CHAMBER(Group.SITE, "formula/chamber", 13, 13),
 
     TURN_0(Group.TURN, "formula/turn_0", 13, 13),
     TURN_1(Group.TURN, "formula/turn_1", 13, 13),
@@ -137,7 +139,7 @@ public enum Sign {
 
     /** Only the drawings of a network use these. {@link NetworkReading} reads them, and {@link CircleReading} does not. */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SITE || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
+        return group == Group.MATTER || group == Group.SITE && this != CHAMBER || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
     }
 
     /** States that only work on others. */

@@ -11,6 +11,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.component.CustomData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -91,6 +92,12 @@ public final class ModDataComponents {
                     .persistent(Codec.STRING)
                     .networkSynchronized(ByteBufCodecs.STRING_UTF8)
                     .cacheEncoding());
+
+    /** Which Chamber a sealed one was. The world has its items under this number. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHAMBER_NUMBER =
+            DATA_COMPONENTS.registerComponentType("chamber_number", builder -> builder
+                    .persistent(ExtraCodecs.POSITIVE_INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
 
     /** The copy of a drawing on a ritual sheet. Without it the sheet is blank. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SHEET_DRAWING =

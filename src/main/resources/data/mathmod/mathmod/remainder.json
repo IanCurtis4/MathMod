@@ -4,5 +4,8 @@
   "cistern_capacity": 64,
   "anchor_price_per_amethyst": 4,
   "network_items_per_unit": 512,
-  "ward_radius_for_one_per_hour": 25.0
+  "ward_radius_for_one_per_hour": 25.0,
+  "chamber_items_per_block": 1728,
+  "chamber_kinds_per_slice": 8,
+  "chamber_surface_for_one_per_hour": 50.0
 }

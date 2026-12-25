@@ -1,6 +1,7 @@
 package com.mathmod.block;
 
 import com.mathmod.block.GreatArcBlockEntity.Piece;
+import com.mathmod.great.GreatProfile;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -46,7 +47,7 @@ public class GreatArcBlock extends BaseEntityBlock {
     private static final Map<Bend, VoxelShape> SHAPES = new ConcurrentHashMap<>();
 
     /** What the shape of a piece depends on. */
-    private record Bend(boolean alongX, int radius, int across, int up) {
+    private record Bend(GreatProfile profile, GreatProfile.Cell cell) {
     }
 
     public GreatArcBlock(BlockBehaviour.Properties properties) {
@@ -75,7 +76,7 @@ public class GreatArcBlock extends BaseEntityBlock {
             return Shapes.block();
         }
         Piece piece = arc.piece();
-        return SHAPES.computeIfAbsent(new Bend(piece.profile().alongX(), piece.profile().radius(), piece.cell().across(), piece.cell().up()), GreatArcBlock::shape);
+        return SHAPES.computeIfAbsent(new Bend(piece.profile().with(GreatProfile.Drawn.NOTHING), piece.cell()), GreatArcBlock::shape);
     }
 
     /** The boxes of the block that the beam goes through. */
@@ -86,12 +87,12 @@ public class GreatArcBlock extends BaseEntityBlock {
         double far = 0.5D + HALF;
         for (int up = 0; up < BOXES; up++) {
             for (int across = 0; across < BOXES; across++) {
-                double x = bend.across() - 0.5D + (across + 0.5D) * size;
-                double y = bend.up() - bend.radius() - 1.5D + (up + 0.5D) * size;
-                if (Math.abs(Math.hypot(x, y) - bend.radius()) <= HALF) {
+                double x = bend.cell().across() - 0.5D + (across + 0.5D) * size;
+                double y = bend.cell().up() - 0.5D + (up + 0.5D) * size;
+                if (Math.abs(bend.profile().away(x, y)) <= HALF) {
                     double from = across * size;
                     double bottom = up * size;
-                    shape = Shapes.joinUnoptimized(shape, bend.alongX() ? Shapes.box(from, bottom, near, from + size, bottom + size, far)
+                    shape = Shapes.joinUnoptimized(shape, bend.profile().alongX() ? Shapes.box(from, bottom, near, from + size, bottom + size, far)
                             : Shapes.box(near, bottom, from, far, bottom + size, from + size), BooleanOp.OR);
                 }
             }

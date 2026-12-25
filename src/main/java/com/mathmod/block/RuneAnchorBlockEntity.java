@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
+import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -27,10 +28,12 @@ import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.EratosthenesGnomon;
+import com.mathmod.ritual.GreatChamber;
 import com.mathmod.ritual.GreatWard;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
@@ -63,6 +66,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -104,6 +108,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String CENTER_TAG = "network";
     private static final String OFFERINGS_TAG = "offerings";
     private static final String WARD_TAG = "ward";
+    private static final String CHAMBER_TAG = "chamber";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
     private static final String PERSON_TAG = "person";
@@ -122,12 +127,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
     @Nullable
     private GreatFigure great;
-    /** The circle that stands over it, or its guide. There is none without a figure. */
+    /** What stands over a great figure or over a Chamber, or its guide. */
     @Nullable
     private GreatProfile profile;
     /** The blocks under each side of it. */
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     private final GreatWard ward = new GreatWard();
+    private final GreatChamber chamber = new GreatChamber();
+    private final IItemHandler chamberItems = chamber.handler(this);
     /** What the server told about the Ward, or on the server what it told last. Not saved. */
     @Nullable
     private WardView wardView;
@@ -286,7 +293,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             if (!lathe.turns()) {
                 trigger(level, null);
             }
-        } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit())) {
+        } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit() || chamber.lit())) {
             execute(level);
         }
     }
@@ -309,7 +316,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || great != null || isRoll() || circle().speaks();
+        return hasProgram() || great != null || isRoll() || isChamber() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -321,6 +328,25 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     public GreatWard ward() {
         return ward;
+    }
+
+    /** True for the drawing of a Chamber, also before anything stands over it. */
+    public boolean isChamber() {
+        return !hasProgram() && great == null && ChamberDrawing.is(drawing);
+    }
+
+    public GreatChamber chamber() {
+        return chamber;
+    }
+
+    /** True when the great figure around this Anchor is the center of a network, and not a Ward. */
+    public boolean isNexus(ServerLevel level) {
+        return great != null && (center.lit() || !ward.lit() && GreatFigures.read(level, worldPosition, great).verb().filter(GreatVerb.NEXUS::equals).isPresent());
+    }
+
+    /** What hoppers, pipes and networks reach: the items of a Chamber, or else the offerings. */
+    public IItemHandler items() {
+        return isChamber() ? chamberItems : offerings;
     }
 
     /** True for the drawing that people sign. */
@@ -418,7 +444,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.lit() || ward.shines();
+                || gnomon.shines() || lathe.shines() || center.lit() || ward.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -439,7 +465,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
         }
         if (great != null) {
-            ProgramExecutionResult result = ward.touch(level, this, toucher);
+            ProgramExecutionResult result = isNexus(level) ? center.touchNexus(level, this, toucher) : ward.touch(level, this, toucher);
             if (result.success()) {
                 shine(level);
                 show(level);
@@ -449,6 +475,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (isRoll()) {
             return sign(level, toucher);
+        }
+        if (isChamber()) {
+            ProgramExecutionResult result = chamber.touch(level, this, toucher);
+            if (result.success()) {
+                AnchorCircle.glow(level, worldPosition, drawing);
+                shine(level);
+                show(level);
+            }
+            return result;
         }
         if (network().speaks()) {
             return executeNetwork(level, toucher);
@@ -505,7 +540,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * step. A lit altar stays lit.
      */
     public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
-        if (ritual.lit() || center.lit() || ward.lit()) {
+        if (ritual.lit() || center.lit() || ward.lit() || chamber.lit()) {
             return true;
         }
         if (isRoll()) {
@@ -560,6 +595,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** @param next {@code null} for none */
     public void setGreat(@Nullable GreatFigure next) {
+        if (great == null && next != null && profile != null) {
+            // It was left over from a Chamber that is not drawn here any more.
+            undoArc();
+            profile = null;
+        }
         great = next;
         greatFloor.clear();
         plan = next == null ? plan : ChalkPlan.NONE;
@@ -568,6 +608,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             profile = null;
             if (level instanceof ServerLevel serverLevel) {
                 ward.forget(serverLevel, worldPosition);
+                center.forget(serverLevel, worldPosition);
                 wardView = null;
                 shine(serverLevel);
             }
@@ -610,8 +651,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (left != great) {
             setGreat(left);
         }
+    }
+
+    /** A piece may have gone away while this Anchor was not loaded. */
+    private void checkArc(ServerLevel level) {
         if (profile != null && profile.stands() && !GreatArcs.whole(level, worldPosition, profile)) {
-            // A piece went away while this Anchor was not loaded.
             undoArc();
         }
     }
@@ -627,7 +671,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public void setDrawing(ChalkDrawing next) {
         CircleReading before = circle();
         NetworkReading said = network();
+        boolean kept = isChamber();
         showDrawing(next);
+        if (level instanceof ServerLevel serverLevel && kept != isChamber()) {
+            // Another inventory opens here now.
+            serverLevel.invalidateCapabilities(worldPosition);
+            NetworkCenters.changed(serverLevel, worldPosition);
+            shine(serverLevel);
+        }
         if (!circle().equals(before) || !network().equals(said)) {
             forgetRitual();
             if (level instanceof ServerLevel serverLevel) {
@@ -668,6 +719,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (anchor.great != null) {
             anchor.checkGreatFloor(level);
         }
+        anchor.checkArc(level);
         ChalkDrawing left = anchor.drawing;
         for (Stroke stroke : anchor.drawing.strokes()) {
             if (!stroke.guide() && anchor.washedOff(level, stroke, () -> DrawnPixels.cells(stroke))) {
@@ -691,6 +743,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             setChanged();
         }
         if (ward.beat(level, this)) {
+            setChanged();
+        }
+        if (chamber.beat(level, this)) {
             setChanged();
         }
         corner.beat(level, worldPosition, this);
@@ -724,11 +779,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
-            saveProfile(tag);
             if (wardView != null) {
                 tag.put(VIEW_TAG, wardView.save());
             }
         }
+        saveProfile(tag);
         if (!gauges.isEmpty()) {
             tag.put(GAUGES_TAG, Gauge.save(gauges));
         }
@@ -760,9 +815,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
         greatFloor.clear();
-        profile = great == null ? null : GreatArcs.load(tag.getCompound(PROFILE_TAG)).orElse(null);
+        profile = GreatArcs.load(tag.getCompound(PROFILE_TAG)).orElse(null);
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ward.load(tag.getCompound(WARD_TAG));
+        chamber.load(tag.getCompound(CHAMBER_TAG));
         wardView = tag.contains(VIEW_TAG) ? WardView.load(tag.getCompound(VIEW_TAG)).orElse(null) : null;
         if (wardView != null) {
             // Only clients are told a view.
@@ -823,9 +879,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.putBoolean(WORKS_TAG, toldToWork);
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
-            saveProfile(tag);
             tag.put(WARD_TAG, ward.save());
         }
+        if (great != null || !drawing.isEmpty()) {
+            tag.put(CENTER_TAG, center.save());
+        }
+        saveProfile(tag);
+        tag.put(CHAMBER_TAG, chamber.save());
         if (!roll.isEmpty()) {
             ListTag signed = new ListTag();
             for (Roll.Signature signature : roll.signatures()) {
@@ -843,7 +903,6 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());
             tag.put(LATHE_TAG, lathe.save());
-            tag.put(CENTER_TAG, center.save());
         }
     }
 

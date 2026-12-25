@@ -29,6 +29,7 @@ import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Step;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.scene.Effect;
@@ -58,6 +59,7 @@ class AssetCoverageTest {
     void itemAndBlockTexturesAreCustomMathModAssets() {
         assertTexture16("textures/item/programmed_talisman.png");
         assertTexture16("textures/item/chalk.png");
+        assertTexture16("textures/item/sealed_chamber.png");
         assertTexture16("textures/block/chalk_stroke.png");
         assertTexture16("textures/block/rune_anchor.png");
         assertTexture16("textures/block/rune_anchor_lit.png");
@@ -84,6 +86,31 @@ class AssetCoverageTest {
         for (String quantity : ProgramQuantities.canonicalIds()) {
             assertTexture16("textures/item/" + PreparedWitnesses.id(quantity) + ".png");
             assertModelDoesNotUseMinecraftTexture("models/item/" + PreparedWitnesses.id(quantity) + ".json");
+        }
+    }
+
+    @Test
+    void everythingAGreatFigureSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (GreatVerb verb : GreatVerb.values()) {
+            String id = "great." + verb.name().toLowerCase(Locale.ROOT);
+            assertBilingualKey(english, portuguese, "great.mathmod." + verb.name().toLowerCase(Locale.ROOT));
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.figure." + id);
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.code." + id);
+            verb.questions().forEach(question -> assertBilingualKey(english, portuguese, "great.mathmod.asks." + question.name().toLowerCase(Locale.ROOT)));
+        }
+        for (String part : Set.of("sphere", "column", "disc", "thousands", "millions", "aim", "guide", "opened", "closed", "no_profile", "no_arc", "arc_chalk", "no_payment",
+                "holds_more", "too_small", "needs_chamber", "needs_arc", "nothing_sealed", "not_empty", "unsealed", "shape", "items", "kinds", "price", "free", "paid", "number",
+                "state.closed", "state.open", "state.unpaid", "state.broken", "state.small")) {
+            assertBilingualKey(english, portuguese, "great.mathmod.chamber." + part);
+        }
+        for (String part : Set.of("lit", "put_out", "ready", "broken", "burns", "chambers", "chambers_crowded", "needs_chamber", "needs_goals", "needs_sieve")) {
+            assertBilingualKey(english, portuguese, "great.mathmod.nexus." + part);
+        }
+        for (String key : Set.of("item.mathmod.sealed_chamber", "item.mathmod.sealed_chamber.tooltip", "item.mathmod.sealed_chamber.tooltip.use",
+                "item.mathmod.instrument.laid_chamber", "item.mathmod.instrument.laid_chamber_ruler", "item.mathmod.chalk.chamber_reads")) {
+            assertBilingualKey(english, portuguese, key);
         }
     }
 

@@ -63,6 +63,9 @@ public final class Carrier {
                     if (!homeless.isEmpty()) {
                         lost.accept(homeless);
                     }
+                } else if (taken.getCount() == offered.getCount() && !source.getStackInSlot(slot).isEmpty()) {
+                    // A Chamber has more of it than one stack, and gives one at a time.
+                    slot--;
                 }
             }
         }
@@ -115,7 +118,12 @@ public final class Carrier {
         for (IItemHandler place : from) {
             for (int slot = 0; slot < place.getSlots() && taken < most; slot++) {
                 if (ItemStack.isSameItemSameComponents(place.getStackInSlot(slot), kind)) {
-                    taken += place.extractItem(slot, most - taken, false).getCount();
+                    int before;
+                    do {
+                        before = taken;
+                        // A Chamber gives no more than one stack at a time.
+                        taken += place.extractItem(slot, most - taken, false).getCount();
+                    } while (taken > before && taken < most && !place.getStackInSlot(slot).isEmpty());
                 }
             }
         }

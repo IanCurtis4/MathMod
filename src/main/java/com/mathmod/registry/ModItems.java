@@ -11,6 +11,7 @@ import com.mathmod.item.PreparedWitnessItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.item.RuneAnchorItem;
+import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.runes.ProgramQuantities;
 import net.minecraft.world.item.Item;
@@ -51,6 +52,12 @@ public final class ModItems {
     public static final DeferredItem<RitualSheetItem> RITUAL_SHEET = ITEMS.register(
             "ritual_sheet",
             () -> new RitualSheetItem(ModBlocks.RITUAL_SHEET.get(), new Item.Properties())
+    );
+
+    /** Only a Chamber with something in it leaves one. There is no recipe. */
+    public static final DeferredItem<SealedChamberItem> SEALED_CHAMBER = ITEMS.register(
+            "sealed_chamber",
+            () -> new SealedChamberItem(new Item.Properties().stacksTo(1).fireResistant())
     );
 
     public static final DeferredItem<DescribedBlockItem> NETWORK_BOARD = ITEMS.register(

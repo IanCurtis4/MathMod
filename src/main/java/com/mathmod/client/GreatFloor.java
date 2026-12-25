@@ -5,6 +5,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.DrawnPixels.Cell;
 import com.mathmod.drawing.Spot;
+import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -52,7 +53,7 @@ final class GreatFloor {
     /** The circle that was last told to a player who aims. */
     @Nullable
     private GreatProfile told;
-    private final Map<Integer, List<DrawnPixels.Run>> circles = new HashMap<>();
+    private final Map<GreatProfile, List<DrawnPixels.Run>> outlines = new HashMap<>();
 
     private record Baked(GreatFigure figure, List<Double> rooms, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> guide) {
         static Baked of(GreatFigure figure, List<Double> rooms) {
@@ -70,13 +71,16 @@ final class GreatFloor {
         LaidInstrument laid = instrument.isEmpty() ? null : instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
         boolean waits = laid != null && laid.anchor().equals(middle);
         boolean free = !anchor.drawing().hasChalk() && anchor.great().filter(figure -> !figure.traced().isEmpty()).isEmpty();
-        Optional<GreatProfile> aimed = waits && anchor.great().isPresent() && laid.first().same(Spot.CENTER) && instrument.getItem() instanceof InstrumentItem item
-                && item.kind() == InstrumentItem.Kind.COMPASS && anchor.profile().filter(GreatProfile::stands).isEmpty()
-                ? GreatAim.at(anchor, player.getEyePosition(partialTick), player.getViewVector(partialTick)) : Optional.empty();
+        Optional<GreatProfile> aimed = waits && laid.first().same(Spot.CENTER) && anchor.profile().filter(GreatProfile::stands).isEmpty()
+                ? GreatAim.at(anchor, instrument, player.getEyePosition(partialTick), player.getViewVector(partialTick)) : Optional.empty();
         Optional<GreatFigure> opened = waits && free && aimed.isEmpty() ? opened(level, player, instrument, laid) : Optional.empty();
         GreatFigure figure = opened.or(anchor::great).orElse(null);
         if (figure == null) {
             baked.remove(anchor);
+            if (anchor.isChamber()) {
+                aimed.or(anchor::profile).filter(profile -> !profile.stands()).ifPresent(profile -> upright(level, middle, profile, pose, buffers));
+                tell(player, waits, aimed.orElse(null), level, middle, null);
+            }
             return;
         }
         List<Double> rooms = GreatFigures.rooms(level, middle, figure);
@@ -120,7 +124,7 @@ final class GreatFloor {
 
     /** The guide of a circle that stands, on both faces of its blocks, and a box for each block that it still lacks. */
     private void upright(Level level, BlockPos middle, GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
-        List<DrawnPixels.Run> runs = circles.computeIfAbsent(profile.radius(), radius -> ChalkFloor.circle(radius));
+        List<DrawnPixels.Run> runs = outlines.computeIfAbsent(GreatProfile.box(true, profile.radius(), profile.tall()), ChalkFloor::outline);
         pose.pushPose();
         pose.translate(0.5D, profile.height() + 0.5D, 0.5D);
         if (!profile.alongX()) {
@@ -139,12 +143,13 @@ final class GreatFloor {
     }
 
     /** How far the shell of the circle under the pointer would go. Said again only for another circle. */
-    private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, GreatFigure figure) {
+    private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, @Nullable GreatFigure figure) {
         if (waits && !Objects.equals(told, aimed)) {
             told = aimed;
             if (aimed != null) {
-                player.displayClientMessage(Component.translatable("item.mathmod.instrument.great_aim", aimed.radius(), Math.round(aimed.reach(figure)),
-                        aimed.missing(GreatArcs.standing(level, middle, aimed)).size()), true);
+                int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
+                player.displayClientMessage(figure == null ? ChamberWords.size("aim", aimed, missing)
+                        : Component.translatable("item.mathmod.instrument.great_aim", aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
             }
         }
     }

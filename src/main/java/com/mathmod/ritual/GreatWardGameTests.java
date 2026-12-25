@@ -26,20 +26,26 @@ import com.mathmod.scene.Gauge;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.structure.StructureGameTests;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -242,6 +248,30 @@ public final class GreatWardGameTests {
             put(level, sung, Blocks.AIR);
             Sign kept = state.circle().phrases().getFirst().state();
             helper.assertTrue(!signed.getActiveEffects().isEmpty(), "who signed gets what the corner keeps: " + kept);
+
+            // A network beside the corner counts for the list on it: what is missing most is the level.
+            BlockPos center = sung.east(11);
+            RuneAnchorBlockEntity network = RitualGameTests.built(level, center, StructureGameTests.sample("rituals/network_center", "en_us", 0), drawing("center"));
+            RitualGameTests.hold(level, center, Items.QUARTZ);
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            Container barrel = (Container) level.getBlockEntity(center.below());
+            barrel.setItem(0, new ItemStack(Items.RAW_IRON, 64));
+            barrel.setItem(1, new ItemStack(Items.RAW_COPPER, 64));
+            barrel.setItem(2, new ItemStack(Items.RAW_GOLD, 24));
+            corner(level, middle, LEVEL, drawing("list"));
+            helper.assertTrue(network.execute(level).success(), "the network is lit");
+            network.center().beat(level, center, network.network());
+            anchor.beat(level);
+            helper.assertTrue(level(anchor) == 5 && anchor.wardView().orElseThrow().state() == State.WORKS, "three of eight parts of gold are there, so the level is 5: " + level(anchor));
+            barrel.setItem(2, new ItemStack(Items.RAW_GOLD, 64));
+            network.center().beat(level, center, network.network());
+            anchor.beat(level);
+            helper.assertTrue(level(anchor) == 0 && anchor.wardView().orElseThrow().state() == State.RESTS, "with nothing missing it rests: " + level(anchor));
+            Clearable.tryClear(barrel);
+            put(level, sung, Blocks.AIR);
+            put(level, center, Blocks.AIR);
+            anchor.beat(level);
+
             put(level, GreatArcs.place(middle, CIRCLE, new GreatProfile.Cell(0, 11)), Blocks.AIR);
             anchor.beat(level);
             helper.assertTrue(anchor.wardView().orElseThrow().state() == State.BROKEN, "an arc with a hole is broken: " + anchor.wardView());
@@ -256,6 +286,12 @@ public final class GreatWardGameTests {
 
     private static void said(GameTestHelper helper, ProgramExecutionResult result, String key) {
         helper.assertTrue(result.messageKey().equals("great.mathmod." + key), "expected " + key + ", got " + result);
+    }
+
+    /** The level that it says it has, or -1. */
+    private static int level(RuneAnchorBlockEntity anchor) {
+        return anchor.ward().describe((ServerLevel) anchor.getLevel(), anchor).stream().map(Component::getContents).filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
+                .filter(line -> line.getKey().equals("great.mathmod.ward.level")).map(line -> (Integer) line.getArgs()[0]).findFirst().orElse(-1);
     }
 
     private static long names(ServerPlayer reader, BlockPos pos) {

@@ -1,0 +1,47 @@
+{
+  "name": "Câmaras e Nexus",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:sealed_chamber",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma $(thing)Câmara$() guarda itens dentro de um sólido que você desenha. Nada fica dentro dele de verdade: a casca é só um limite.$(br2)Trace um só círculo em volta de uma Âncora e ponha no meio o símbolo da Câmara, sem mais nada. Depois erga um arco em pé sobre ela. O sólido é o arco girando em volta da Âncora, no tamanho em que ele está."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O arco da Câmara",
+      "text": "Pouse o instrumento na Âncora e mire no ar acima dela.$(li)$(thing)Compasso:$() um círculo de raio 3 a 8, que vira uma esfera.$(li)$(thing)Régua:$() um retângulo, e a mira é o canto de cima. Vira uma coluna ou um disco, com raio de 2 a 8 e altura de 2 a 16.$(li)Metade dos blocos basta. Giz branco em um deles funde todos, como nas $(l:rituals/great_figures)figuras grandes$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Volume, fatias e casca",
+      "text": "$(li)$(thing)Volume$() é quanto cabe: 1728 itens por bloco.$(li)$(thing)Altura$() são os tipos: 8 por bloco. Um item com nome ou encanto conta como outro tipo.$(li)$(thing)Casca$() é o preço: 1 de $(l:environment/remainder)Resto$(/l) por hora a cada 50 blocos de superfície.$(br2)Esfera de raio 4: 463 mil itens, 64 tipos, 4 por hora. Uma coluna fina guarda muitos tipos. Um disco guarda muito de poucos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Abrir e usar",
+      "text": "Use a Âncora para abrir ou fechar. Paga a Cisterna mais perto ou, sem ela, 1 ametista por vez.$(li)Funis e canos põem e tiram itens pela Âncora.$(li)Em uma $(l:rituals/network_center)rede$(/l), a Câmara entra sozinha no depósito.$(li)Um comparador ao lado dela mede quanto está cheia.$(br2)Sem Resto, sem o arco ou sem o desenho, ela se tranca. $(l)Nada se perde.$() Quando tudo volta, abre sozinha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mudar de lugar",
+      "text": "Quebrar a Âncora de uma Câmara com itens deixa cair uma $(item)Câmara selada$(). Ela só leva um número: os itens ficam com o mundo.$(li)Use-a em outra Câmara vazia, com o arco pronto. Tudo passa para lá.$(li)Se o novo sólido for pequeno, ele recusa, e nada muda.$(br2)Para mudar o tamanho no lugar, desfaça o arco com giz, agachado, e faça outro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O Nexus",
+      "text": "É uma rede maior. No quadrado grande, um canto com uma Câmara diz $(thing)onde$(). O arco do meio diz até onde a rede vai, como na Proteção.$(br2)Use a Âncora do meio para acender. As frases, Folhas e listas da área trabalham como em um Centro, sem altar e sem testemunhas. Até 8 Câmaras abertas entram no depósito, a do canto primeiro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os cantos do Nexus",
+      "text": "A partir da Câmara, no sentido do relógio:$(li)$(thing)Quantos:$() um desenho que fabrica ou mantém uma quantidade. É feito antes dos outros.$(li)$(thing)De quanto em quanto tempo:$() uma Cisterna, que paga a rede e as Câmaras.$(li)$(thing)O quê:$() uma lista de itens. Só o que passa por ela e pelas peneiras de item entra nas Câmaras.$(br)Os três podem ficar vazios."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Se algo faltar",
+      "text": "O Nexus paga pelo que carrega, como um Centro. Sem Resto, espera.$(li)Se um canto, um lado ou o arco falha, ele se apaga. Conserte e use a Âncora de novo.$(li)As Câmaras seguem por conta própria, cada uma com o seu preço.$(li)Só trabalha o que está em lugares carregados.$(li)Quem está mais perto de um Centro comum fica na rede dele."
+    }
+  ]
+}

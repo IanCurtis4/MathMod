@@ -247,7 +247,9 @@ public class ChalkItem extends ItemNameBlockItem {
             held(player).consume(1, player);
         }
         anchor.setDrawing(drawn.drawing());
-        if (anchor.isRoll()) {
+        if (anchor.isChamber()) {
+            tell(player, "chamber_reads");
+        } else if (anchor.isRoll()) {
             tell(player, "roll_reads");
         } else if ((anchor.circle().found() || anchor.network().found()) && !anchor.hasProgram()) {
             tell(player, "circle_reads");

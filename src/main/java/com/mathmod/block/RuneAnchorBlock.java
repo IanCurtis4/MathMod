@@ -12,6 +12,7 @@ import com.mathmod.great.GreatWords;
 import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
@@ -111,7 +112,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
-                ? anchor.signalPower()
+                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.signalPower()
                 : 0;
     }
 
@@ -129,6 +130,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
                     popResource(level, pos, anchor.offerings().getStackInSlot(slot));
                 }
+                popResource(level, pos, anchor.chamber().seal(serverLevel, pos));
                 anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
             }
             TriangulationNet.of(serverLevel).remove(pos);
@@ -164,6 +166,13 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (stack.getItem() instanceof InstrumentItem) {
             // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (stack.getItem() instanceof SealedChamberItem) {
+            if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
+                    && anchor.chamber().unseal(serverPlayer.serverLevel(), anchor, serverPlayer, stack)) {
+                stack.shrink(1);
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         if (!(stack.getItem() instanceof ChalkItem)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -220,7 +229,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.ward().describe(player.serverLevel(), anchor));
+                    anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
+        }
+        if (anchor.isChamber()) {
+            return anchor.chamber().describe(player.serverLevel(), anchor);
         }
         if (anchor.isRoll()) {
             return RollWords.describe(anchor.roll(), player);

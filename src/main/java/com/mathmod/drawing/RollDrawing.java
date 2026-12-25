@@ -5,9 +5,13 @@ public final class RollDrawing {
     private RollDrawing() {
     }
 
-    /** True when there is that and nothing else but guides. */
     public static boolean is(ChalkDrawing drawing) {
-        return drawing.marks().size() == 1 && drawing.marks().getFirst().sign() == Sign.ROLL && drawing.marks().getFirst().spot().same(Spot.CENTER)
+        return holds(drawing, Sign.ROLL);
+    }
+
+    /** True when there is a circle with that symbol in its middle, and nothing else but guides. */
+    static boolean holds(ChalkDrawing drawing, Sign sign) {
+        return drawing.marks().size() == 1 && drawing.marks().getFirst().sign() == sign && drawing.marks().getFirst().spot().same(Spot.CENTER)
                 && drawing.strokes().stream().filter(stroke -> !stroke.guide()).count() == 1L && DrawnFigures.circles(drawing, Spot.CENTER).size() == 1;
     }
 }

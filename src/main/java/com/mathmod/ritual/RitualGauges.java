@@ -19,6 +19,7 @@ import com.mathmod.errand.ItemStock;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.PostId;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.great.GreatReading;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
 import net.minecraft.core.BlockPos;
@@ -49,7 +50,14 @@ public final class RitualGauges {
         }
         if (anchor.great().isPresent()) {
             // Its corners belong to other drawings, so nothing of it lies on the floor.
-            return closely ? anchor.ward().gauges(level, anchor.great().get(), GreatFigures.read(level, anchor.getBlockPos(), anchor.great().get())) : List.of();
+            if (!closely) {
+                return List.of();
+            }
+            GreatReading reading = GreatFigures.read(level, anchor.getBlockPos(), anchor.great().get());
+            return anchor.isNexus(level) ? anchor.center().nexusGauges(level, anchor.great().get(), reading) : anchor.ward().gauges(level, anchor.great().get(), reading);
+        }
+        if (anchor.isChamber()) {
+            return anchor.chamber().gauge(level, anchor, Spot.CENTER).stream().toList();
         }
         List<Gauge> gauges = new ArrayList<>();
         if (anchor.network().found()) {

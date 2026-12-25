@@ -2,6 +2,7 @@ package com.mathmod.ritual;
 
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
+import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
@@ -22,6 +23,7 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Pourer;
 import com.mathmod.errand.Vessel;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.library.Does;
@@ -747,6 +749,39 @@ public final class NetworkGameTests {
                 level.removePlayerImmediately(signed, Entity.RemovalReason.DISCARDED);
                 level.removePlayerImmediately(other, Entity.RemovalReason.DISCARDED);
             }
+        });
+    }
+
+    /** It needs no Nexus. What comes in goes to it before it goes to a barrel, and more than a stack of one kind comes out again. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void aChamberIsAPartOfTheStore(GameTestHelper helper) {
+        far(helper, 37, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            RuneAnchorBlockEntity chamber = floor(level, center.offset(3, -5, 0), Lessons.of("chamber").steps().getLast().after());
+            GreatProfile box = GreatProfile.box(true, 2, 2);
+            chamber.setProfile(box);
+            box.cells(GreatProfile.Drawn.FIRST).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(chamber.getBlockPos(), box, cell), Blocks.STONE.defaultBlockState()));
+            helper.assertTrue(GreatArcs.fuse(level, chamber, GreatProfile.Drawn.FIRST, player), "the arc stands");
+            BlockPos chest = center.offset(5, 1, 0);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            for (int i = 0; i < 3; i++) {
+                put(level, chest, Items.COAL, 64);
+            }
+            RitualSheetBlockEntity sheet = sheet(level, chest, Direction.UP, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            anchor.execute(level, player);
+            ProgramExecutionResult opened = chamber.execute(level, player);
+            helper.assertTrue(opened.success() && chamber.items().getSlots() == 16, "it is open: " + opened);
+            beats(level, anchor, 4);
+            helper.assertTrue(chamber.items().getStackInSlot(0).getCount() == 192 && count(level, center.below(), Items.COAL) == 0,
+                    "all of it is in the Chamber: " + chamber.items().getStackInSlot(0) + ", " + report(level, sheet) + ", " + anchor.center().store());
+            level.setBlockAndUpdate(sheet.getBlockPos(), Blocks.AIR.defaultBlockState());
+            sheet(level, chest, Direction.SOUTH, figure(3, matter("minecraft:coal"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 8)));
+            beats(level, anchor, 3);
+            helper.assertTrue(count(level, chest, Items.COAL) == 192 && chamber.items().getStackInSlot(0).isEmpty(), "and it comes back, a stack each second: " + count(level, chest, Items.COAL));
         });
     }
 

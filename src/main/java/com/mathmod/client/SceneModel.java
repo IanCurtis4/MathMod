@@ -352,7 +352,7 @@ public final class SceneModel implements AutoCloseable {
     /** The golden guide of the circle over the middle, on both faces of its blocks. */
     private static void upright(GreatProfile profile, PoseStack pose, MultiBufferSource buffers, float half) {
         pose.pushPose();
-        pose.translate(0.5F, profile.height() + 0.5F, 0.5F);
+        pose.translate(0.5D, profile.height() + 0.5D, 0.5D);
         if (!profile.alongX()) {
             pose.mulPose(Axis.YP.rotationDegrees(90.0F));
         }

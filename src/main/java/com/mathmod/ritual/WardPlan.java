@@ -108,6 +108,9 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
                     }
                 }
                 case HOW_LONG -> cistern = corner.given().map(any -> pos);
+                default -> {
+                    // Only a Nexus asks the others.
+                }
             }
         }
         if (people.isEmpty()) {

@@ -55,6 +55,8 @@ public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
         IN_NETWORK,
         /** How much of the store is taken. */
         STORE,
+        /** Items that a Chamber keeps. */
+        KEPT,
         /** How many went in or out on the last beat. */
         MOVED,
         /** How many are there already. */
