@@ -109,7 +109,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
                 }
                 case HOW_LONG -> cistern = corner.given().map(any -> pos);
                 default -> {
-                    // Only a Nexus asks the others.
+                    // Other figures ask the others.
                 }
             }
         }
@@ -157,13 +157,18 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
     }
 
     private static int value(ServerLevel level, RuneAnchorBlockEntity drawn) throws Refused {
+        return dots(level, drawn).orElseThrow(() -> new Refused("no_number"));
+    }
+
+    /** The value of a drawing from 0 to 8, or nothing when it does not say one. */
+    static OptionalInt dots(ServerLevel level, RuneAnchorBlockEntity drawn) {
         if (drawn.network().found()) {
-            return NetworkCenters.of(level, drawn.getBlockPos()).map(center -> center.values().greatest(drawn.getBlockPos()).orElse(0)).orElse(0);
+            return OptionalInt.of(NetworkCenters.of(level, drawn.getBlockPos()).map(center -> center.values().greatest(drawn.getBlockPos()).orElse(0)).orElse(0));
         }
         if (drawn.circle().phrases().getFirst().becomes() != Sign.SIGNAL) {
-            throw new Refused("no_number");
+            return OptionalInt.empty();
         }
-        return (int) Math.clamp(Math.floor(ProgramExecutor.measured(drawn.circle(), level, drawn.getBlockPos())), 0.0D, CircleProgram.DOTS);
+        return OptionalInt.of((int) Math.clamp(Math.floor(ProgramExecutor.measured(drawn.circle(), level, drawn.getBlockPos())), 0.0D, CircleProgram.DOTS));
     }
 
     /** False at level 0, when the shell does nothing. */

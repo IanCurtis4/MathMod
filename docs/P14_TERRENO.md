@@ -96,7 +96,7 @@ Testes no jogo em `terrain.TerrainGameTests`; preços em `MagnitudeCostsTest`; c
 
 # Segunda parte: P14-B, colheita e trabalhos longos
 
-Feita em 25/12/2026. **Ainda não aparece no jogo:** nenhuma magia a usa. Ela é a base da broca de Arquimedes (E11.6), que vai dizer onde cavar, chamar cada passo e guardar o progresso na Âncora.
+Feita em 25/12/2026. Quem a usa é a broca de Arquimedes (E11.6, na sexta parte de `E11_GREAT_RITUALS.md`): ela diz onde cavar, chama cada passo e guarda o progresso na Âncora.
 
 ## O que ela garante
 
@@ -113,7 +113,7 @@ Feita em 25/12/2026. **Ainda não aparece no jogo:** nenhuma magia a usa. Ela é
 | Baú cheio, quebrado ou longe | espera, diz onde ele fica, e segue sozinha |
 | Falta Resto ou ametista | espera e segue sozinha |
 | Um lugar não está carregado | espera, sem carregar nada |
-| Líquido, baú, tocha, bloco duro demais | espera, diz qual e onde, e segue quando alguém o tira |
+| Líquido, baú, tocha, bloco duro demais | espera, diz qual e onde, e segue quando alguém o tira. Se a magia pede para passar em volta, como a broca, deixa o bloco lá e conta |
 | Lugar protegido | termina. Começar de novo segue dali |
 | Um bloco não pôde voltar | termina, e o registro do servidor diz qual |
 | Quem começou saiu do jogo ou da dimensão | espera em silêncio |
@@ -155,21 +155,20 @@ O que reduz o problema: passos de um bloco, poucos por segundo, e a memória de 
 
 ## As oito perguntas (P14-B)
 
-1. **Onde se vê primeiro:** em lugar nenhum ainda. Será na broca.
+1. **Onde se vê primeiro:** na broca.
 2. **Que tradição:** a da broca, a decidir com as ruínas.
 3. **Quando quebra:** para no bloco seguinte, com tudo o que tirou no baú.
 4. **O lugar:** a marca é o túnel. O que há no caminho decide onde ela para.
-5. **O que a acorda:** a base não decide. A broca dirá.
+5. **O que a acorda:** a base não decide. Na broca, só a mão.
 6. **Quem paga sem ninguém perto:** a Cisterna. Mas quem começou precisa estar no jogo.
 7. **O que diz para fora:** uma mensagem ao parar e ao acabar. `waits`, `taken` e `passed` servem à tela e ao comparador da broca.
 8. **O que a limita:** 16 blocos e 256 lugares olhados por segundo, o preço, o baú e a proteção.
 
 ## O que a P14-B não cobre
 
-- Uma Âncora de verdade que a guarde: hoje só os testes a chamam, salvam e carregam.
 - Queda do servidor, medida de verdade. A tabela acima vem da leitura do código do jogo.
 - Servidor dedicado, duas pessoas, mods de proteção e blocos de outros mods.
-- Colher só um grupo de minério, e líquido que entra no túnel: ficam para a broca.
+- Líquido que entra no túnel: ela o deixa lá.
 
 ## Classes e testes da P14-B
 

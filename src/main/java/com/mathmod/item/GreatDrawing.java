@@ -110,7 +110,9 @@ final class GreatDrawing {
         middle.setProfile(aimed);
         stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
         int missing = aimed.missing(GreatArcs.standing(level, middle.getBlockPos(), aimed)).size();
-        if (middle.great().isPresent()) {
+        if (middle.isDrill()) {
+            tell(player, RULER, "great_tip", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
+        } else if (middle.great().isPresent()) {
             tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
         } else {
             player.displayClientMessage(ChamberWords.size("guide", aimed, missing), true);

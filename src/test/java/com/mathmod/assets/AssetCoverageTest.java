@@ -108,6 +108,15 @@ class AssetCoverageTest {
         for (String part : Set.of("lit", "put_out", "ready", "broken", "burns", "chambers", "chambers_crowded", "needs_chamber", "needs_goals", "needs_sieve")) {
             assertBilingualKey(english, portuguese, "great.mathmod.nexus." + part);
         }
+        for (String part : Set.of("look", "started", "stopped", "broken", "in_person", "may_not_build", "needs_store", "needs_chest", "needs_number", "needs_sieve", "way", "blocks",
+                "blocks_sieve", "price", "to_chest", "to_chamber", "warning", "warning_sieve", "goes_on", "hands", "progress", "state.digs", "state.rests", "state.waits", "state.sleeps", "rehearsal")) {
+            assertBilingualKey(english, portuguese, "great.mathmod.drill." + part);
+        }
+        for (String key : Set.of("great.mathmod.tip.none", "great.mathmod.tip.guide", "great.mathmod.tip.stands", "great.mathmod.trouble.no_tip", "great.mathmod.trouble.tip_blocks",
+                "great.mathmod.trouble.tip_chalk", "item.mathmod.instrument.great_tip", "item.mathmod.instrument.great_tip_aim", "ritual.mathmod.dig.done_left",
+                "screen.mathmod.ritual_scene.rehearse_drill", "screen.mathmod.ritual_scene.rehearse_no_tip")) {
+            assertBilingualKey(english, portuguese, key);
+        }
         for (String key : Set.of("item.mathmod.sealed_chamber", "item.mathmod.sealed_chamber.tooltip", "item.mathmod.sealed_chamber.tooltip.use",
                 "item.mathmod.instrument.laid_chamber", "item.mathmod.instrument.laid_chamber_ruler", "item.mathmod.chalk.chamber_reads")) {
             assertBilingualKey(english, portuguese, key);

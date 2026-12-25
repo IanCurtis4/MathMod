@@ -47,6 +47,16 @@ class GreatReadingTest {
     }
 
     @Test
+    void aTriangleIsADrillThatStartsAtItsChest() {
+        GreatFigure triangle = new GreatFigure(new Shape(3, 1), new Cell(0, -12), Set.of(0, 1, 2));
+        GreatReading reading = read(triangle, Gives.VALUE, Gives.STORE, null);
+        assertEquals(Optional.of(GreatVerb.DRILL), reading.verb());
+        assertEquals(List.of(Question.WHAT, Question.WHERE_TO, Question.PACE), asked(reading));
+        assertNull(reading.trouble());
+        assertEquals(Problem.NO_START, read(triangle, null, Gives.VALUE, null).trouble().problem());
+    }
+
+    @Test
     void emptyCornersCountAsUsual() {
         assertNull(read(CLOSED, Gives.PEOPLE, null, null, null).trouble());
     }
@@ -73,9 +83,9 @@ class GreatReadingTest {
 
     @Test
     void aFigureWithoutAVerbStillShowsItsCorners() {
-        GreatFigure triangle = new GreatFigure(new Shape(3, 1), new Cell(0, -20), Set.of(0, 1, 2));
-        GreatReading reading = read(triangle, null, Gives.VALUE, null);
-        assertTrue(reading.verb().isEmpty() && reading.corners().size() == 3 && reading.corners().stream().allMatch(corner -> corner.question() == null));
+        GreatFigure pentagon = new GreatFigure(new Shape(5, 1), new Cell(0, -20), Set.of(0, 1, 2, 3, 4));
+        GreatReading reading = read(pentagon, null, Gives.VALUE, null, null, null);
+        assertTrue(reading.verb().isEmpty() && reading.corners().size() == 5 && reading.corners().stream().allMatch(corner -> corner.question() == null));
         assertEquals(Problem.NO_VERB, reading.trouble().problem());
     }
 

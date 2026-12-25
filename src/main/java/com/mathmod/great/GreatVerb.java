@@ -13,7 +13,9 @@ public enum GreatVerb {
     /** Keeps a state on people, or on what comes near them. */
     WARD(new Shape(4, 1), Question.WHO, Question.STATE, Question.LEVEL, Question.HOW_LONG),
     /** The center of a network on a larger scale: what, where, how many and how often. */
-    NEXUS(new Shape(4, 1), Question.WHERE, Question.HOW_MANY, Question.HOW_OFTEN, Question.WHAT);
+    NEXUS(new Shape(4, 1), Question.WHERE, Question.HOW_MANY, Question.HOW_OFTEN, Question.WHAT),
+    /** Takes something away: where to, how many at once and what. The outline over it says which way it goes. */
+    DRILL(new Shape(3, 1), Question.WHERE_TO, Question.PACE, Question.WHAT);
 
     /** What a corner asks, and what it takes for an answer. */
     public enum Question {
@@ -25,7 +27,11 @@ public enum GreatVerb {
         /** What the network is to make, or to keep somewhere. */
         HOW_MANY(Gives.ACTION, false),
         HOW_OFTEN(Gives.REMAINDER, false),
-        /** A list of what may go into the Chambers. */
+        /** The chest or the Chamber of what a drill takes. */
+        WHERE_TO(Gives.STORE, true),
+        /** How many blocks at once. */
+        PACE(Gives.VALUE, false),
+        /** A list of what may go into the Chambers, or of the blocks that a drill takes. */
         WHAT(Gives.VALUE, false);
 
         private final Gives takes;

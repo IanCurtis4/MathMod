@@ -171,6 +171,10 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 
     static List<Stroke> sides(GreatProfile box) {
         double side = box.radius();
+        if (box.drills()) {
+            return List.of(new Stroke.Line(Spot.CENTER, new Spot(side - 1.0D, 0.0D), false), new Stroke.Circle(new Spot(side, 0.0D), 1.0D, false, ChalkColor.WHITE),
+                    new Stroke.Line(Spot.CENTER, new Spot(1.0D - side, 0.0D), false), new Stroke.Circle(new Spot(-side, 0.0D), 1.0D, false, ChalkColor.WHITE));
+        }
         double half = box.tall() / 2.0D;
         List<Spot> edges = List.of(new Spot(-side, -half), new Spot(side, -half), new Spot(side, half), new Spot(-side, half));
         return IntStream.range(0, 4).<Stroke>mapToObj(edge -> new Stroke.Line(edges.get(edge), edges.get((edge + 1) % 4), false)).toList();

@@ -57,12 +57,21 @@ public final class GreatWords {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
                     PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner)))));
         }
-        lines.add(upright.profile().map(profile -> profile.stands()
+        lines.add(drills(reading) ? tip(figure, upright) : upright.profile().map(profile -> profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
         // Above the corners, where nobody has to scroll for it.
         lines.addAll(0, now);
         return lines;
+    }
+
+    private static boolean drills(GreatReading reading) {
+        return reading.verb().filter(GreatVerb.DRILL::equals).isPresent();
+    }
+
+    private static Component tip(GreatFigure figure, Upright upright) {
+        return upright.profile().filter(GreatProfile::drills).map(profile -> profile.stands() ? words("tip.stands", profile.radius(), Math.round(profile.reach(figure)))
+                : words("tip.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("tip.none"));
     }
 
     /** What stands on a corner, against what it asks for. */
@@ -83,8 +92,13 @@ public final class GreatWords {
     public static ProgramExecutionResult touch(GreatReading reading, GreatFigure figure, Upright upright) {
         Trouble found = reading.trouble();
         if (found == null) {
-            return upright.profile().isEmpty() ? trouble("no_profile") : upright.profile().get().stands() ? ProgramExecutionResult.success(KEY + "ready")
-                    : upright.missing() > 0 ? trouble("no_arc", upright.missing()) : trouble("arc_chalk");
+            boolean drills = drills(reading);
+            // Another outline may be left from the figure that was here before.
+            if (upright.profile().filter(profile -> profile.drills() == drills).isEmpty()) {
+                return trouble(drills ? "no_tip" : "no_profile");
+            }
+            return upright.profile().get().stands() ? ProgramExecutionResult.success(KEY + "ready")
+                    : upright.missing() > 0 ? trouble(drills ? "tip_blocks" : "no_arc", upright.missing()) : trouble(drills ? "tip_chalk" : "arc_chalk");
         }
         return trouble(id(found.problem()), switch (found.problem()) {
             case OPEN -> new Object[]{figure.corners() - figure.traced().size()};

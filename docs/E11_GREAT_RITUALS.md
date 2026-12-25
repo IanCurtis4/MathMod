@@ -27,7 +27,7 @@ Adotada em 24/12/2026, com a Proteção primeiro. Regras de origem: a E11 do `PL
 - **Canto errado** entrega outra coisa, ou tem giz que não diz nada. A Âncora do meio diz o que pediu e o que recebeu.
 - **O Resto** vem de uma Cisterna no próprio canto, sem Âncora.
 - **Um nível só.** Uma figura grande no canto de outra é recusada, e nem chega a ser lida.
-- As outras figuras ainda não têm verbo. O triângulo é das brocas (E11.6 e E11.7).
+- As outras figuras ainda não têm verbo. O triângulo é a broca de Arquimedes (sexta parte). A de Riemann (E11.7) também será um triângulo, e terá que se distinguir dela.
 
 Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas é o Rol, da E11.3.
 
@@ -230,3 +230,89 @@ Volume é capacidade, fatias são tipos, casca é preço.
 ### Classes
 
 Sem Minecraft: `great.GreatProfile` (agora também retângulo, com volume, superfície e fatias), `great.ChamberSize` e `drawing.ChamberDrawing`. `great.ChamberWords` (as frases). `ritual`: `GreatChamber` (uma Câmara), `ChamberVault` (o que todas guardam), `NexusPlan` (o que os cantos dizem) e `NetworkCenter` (a rede, com altar ou com figura grande). `item.SealedChamberItem`. Testes: `ChamberSizeTest`, `ChamberDrawingTest`, `GreatChamberGameTests`, `NetworkGameTests.aChamberIsAPartOfTheStore` e o grupo `chamber` da verificação visual.
+
+## Sexta parte: a broca de Arquimedes
+
+Um triângulo grande cava **uma galeria só**, em espiral, no nível da própria Âncora. O que ela tira vai para um baú ou para uma Câmara. É a primeira magia que usa a base de colheita e trabalho longo (`docs/P14_TERRENO.md`), e é experimental como ela.
+
+### Os três cantos
+
+No sentido dos ponteiros do relógio, a partir do primeiro:
+
+| Canto | O que aceita | Vazio |
+| --- | --- | --- |
+| Para onde | uma Câmara, ou o desenho do Centro da rede com um baú encostado na Âncora dele | não cava |
+| Quantos por segundo | um desenho que dá um número de 0 a 8 | 16 blocos por segundo |
+| O quê | uma lista de itens, que serve de peneira | tudo |
+
+- **Quantos por segundo:** cada ponto vale 2 blocos. Zero é repouso, e ela segue sozinha quando o número sobe.
+- **O quê:** só sai o bloco que a lista lista e que as peneiras dela deixam passar. Vale o bloco como item, e não o que ele dá: `#c:ores` tira minérios. O resto fica, e a galeria não se abre.
+- O baú é o primeiro com um lugar vazio, entre os que tocam a Âncora do canto.
+
+### A ponta
+
+- Com o compasso pousado na Âncora do meio, mira-se no ar, ao lado dela. A guia é um braço deitado, 2 blocos acima da Âncora, com um anel de 8 blocos na ponta.
+- **O tamanho do braço é o Passo:** de 6 a 12 blocos, a distância de uma volta à outra. A guia aparece dos dois lados, e **um lado basta**. A galeria começa do lado construído.
+- Blocos, giz branco, fusão e devolução são os do arco (segunda parte).
+- O símbolo do Passo é uma escada com dois pontos, e flutua sobre o braço. É próprio do mod. Não é o *Passo* da paleta, que é de gatilhos.
+
+### A galeria
+
+| Medida | Valor |
+| --- | --- |
+| Alcance | 4 vezes o raio da figura: de 48 a 96 blocos |
+| Começo | fora da figura e dos desenhos dos cantos: pelo menos 4 blocos além do raio |
+| Largura e altura | 3 por 3, redonda, do nível da Âncora para cima |
+| Comprimento | π × (alcance² − começo²) ÷ Passo |
+| Preço | 1 de Resto, ou 1 ametista, a cada 64 blocos tirados |
+
+Com raio 12, Passo 8 e o Centro da rede em um canto, são 748 blocos de comprimento e até 5673 blocos tirados, por até 89 de Resto. A 16 por segundo, uns 6 minutos.
+
+O número de blocos e o preço são o máximo que a forma permite. O número exato diria quantos vãos há na pedra.
+
+### Dois toques
+
+1. **O primeiro só mostra.** No mundo, linhas por todo o caminho, também através da pedra, por uns 25 segundos. No chat: comprimento, blocos, preço, para onde vai a colheita e o aviso. Nada é gasto.
+2. **O segundo cava,** se vier depois de 1 segundo e meio e antes de 1 minuto, com tudo igual ao que foi mostrado.
+
+- **Quem acende:** só uma pessoa, com a própria mão, que possa construir ali. Rede, passo e redstone não acendem. Ela cava em seu nome, e precisa ficar no jogo e na mesma dimensão.
+- **Quem para:** qualquer pessoa, com um toque, ou um "não" de uma rede. Recomeçar segue dali, sem pagar de novo.
+- O botão *Ensaio* da tela mostra as mesmas linhas a qualquer hora.
+
+### O que ela encontra
+
+| No caminho | O que acontece |
+| --- | --- |
+| **Paredes, pisos e tetos de blocos simples** | **saem, como a pedra.** Ela não distingue uma casa de um morro |
+| Baús, máquinas, portas, tochas, líquidos, rocha-mãe, obsidiana | ficam no lugar. Ela passa em volta, conta e diz quantos deixou |
+| Lugar protegido | termina. Outro começo tenta dali |
+| Chunk não carregado | espera, sem carregar nada |
+| Baú cheio, quebrado ou longe; falta de Resto | espera e segue sozinha. Um baú novo, em outro lado da Âncora ou de outro tipo, serve |
+| Figura, canto ou ponta quebrados | para na hora e avisa quem a acendeu |
+| Outra broca | cada bloco sai uma vez só, para uma das duas |
+
+O chão debaixo da galeria fica. Um líquido vizinho pode escorrer para dentro dela.
+
+### Escolhas desta parte
+
+- **Diferenças da proposta:** no máximo 16 blocos por segundo, e não 64, porque é o limite da base. O Passo vai até 12, e não 14, para o braço caber dentro da figura. A ponta é um braço com anel, porque um círculo solto ao lado do eixo não ficaria de pé.
+- **Dois toques** em vez de uma tela com botão, para que ninguém comece sem ver o aviso.
+- **Líquidos ficam.** A proposta não diz o que fazer com eles.
+- **Peneirar só minério é barato:** paga pelo que sai, e não pelo que olha. É um palpite, até alguém jogar.
+- **Mudar um canto pode empurrar o começo da galeria.** Aí o caminho é outro: ela para, ou recomeça do início, e passa de graça pelo que já é ar.
+- **Sem camadas.** Uma galeria, um andar. Várias alturas não estão no plano desta parte.
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** a ponta em pé ao lado da Âncora, a lição do guia e o manual. Uma pronta no mundo é da E11½.
+2. **Que tradição, e para quê:** proposta: os mineiros que seguiam a espiral para voltar sempre pelo mesmo caminho. A decidir com as ruínas.
+3. **Quando quebra:** para, e a galeria fica aberta até ali. Uma ruína pode mostrar a ponta sem o anel e uma espiral que acaba em um rio.
+4. **O lugar:** o que há na pedra decide o que ela deixa. A marca é a galeria, para sempre.
+5. **O que a acorda:** só a mão. Uma rede pode parar, mudar a velocidade e pôr em repouso, mas não acender.
+6. **Quem paga sem ninguém perto:** a Cisterna. Mas quem a acendeu precisa estar no jogo, e os chunks carregados.
+7. **O que diz para fora:** a luz da Âncora enquanto cava, a tela com o quanto já andou, e um comparador, de 1 a 15 do caminho.
+8. **O que a limita:** o alcance, 16 blocos por segundo, o preço, o baú, a proteção e a dureza 5.
+
+### Classes
+
+Sem Minecraft: `great.Gallery` (a curva e os lugares dela), e em `great.GreatProfile` a ponta. `ritual.GreatDrill` (os toques, o segundo a segundo, o que é salvo) e `ritual.DrillPlan` (o que os cantos dizem). `client.GalleryRehearsal` e `network.GalleryPayload` (as linhas do ensaio). Testes: `GalleryTest`, `GreatReadingTest`, `GreatDrillGameTests` e o grupo `drill` da verificação visual.

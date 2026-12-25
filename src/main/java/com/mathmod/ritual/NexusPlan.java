@@ -71,7 +71,7 @@ record NexusPlan(double reach, BlockPos chamber, Optional<BlockPos> goals, Optio
                         return Found.refused("needs_sieve");
                     }
                 }
-                // Only a Ward asks the others.
+                // Other figures ask the others.
                 default -> {
                     return Found.refused("needs_chamber");
                 }
@@ -87,6 +87,10 @@ record NexusPlan(double reach, BlockPos chamber, Optional<BlockPos> goals, Optio
 
     /** What is listed goes in when every sieve for items lets it through. Numbers, functions and cuts are about values, so they do not matter here. */
     boolean takes(ItemStack stack) {
+        return takes(sieve, stack);
+    }
+
+    static boolean takes(Optional<Listing> sieve, ItemStack stack) {
         return sieve.isEmpty() || ErrandPost.matter(sieve.get().source()).test(stack) && sieve.get().stages().stream()
                 .allMatch(stage -> !(stage instanceof Listing.Stage.Sieve only) || only.keeps().sign() == Sign.AMOUNT || ErrandPost.matter(only.keeps()).test(stack));
     }

@@ -106,6 +106,13 @@ public final class GreatFigures {
         return IntStream.range(0, figure.corners()).mapToObj(corner -> room(level, middle, figure, corner)).toList();
     }
 
+    /** The way of a drill. The game and the server find the same one, from what lies around the corners. */
+    public static Gallery gallery(Level level, BlockPos middle, GreatFigure figure, GreatProfile tip) {
+        double widest = IntStream.range(0, figure.corners()).mapToDouble(corner -> Math.max(room(level, middle, figure, corner),
+                level.getBlockEntity(place(middle, figure, corner)) instanceof RuneAnchorBlockEntity anchor ? anchor.profile().map(GreatProfile::radius).orElse(0) : 0)).max().orElseThrow();
+        return Gallery.of(figure, tip, widest);
+    }
+
     /** The block of a corner in the world. */
     public static BlockPos place(BlockPos middle, GreatFigure figure, int corner) {
         Cell cell = figure.place(corner);

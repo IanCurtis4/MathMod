@@ -98,6 +98,7 @@ class LessonsTest {
         assertEquals("choir", Lessons.like("ritual.mathmod.choir.title", ChalkDrawing.EMPTY).id());
         assertEquals("ward", Lessons.like("great.mathmod.ward", ChalkDrawing.EMPTY).id());
         assertEquals("nexus", Lessons.like("great.mathmod.nexus", ChalkDrawing.EMPTY).id());
+        assertEquals("drill", Lessons.like("great.mathmod.drill", ChalkDrawing.EMPTY).id());
         assertEquals("points", Lessons.like("", ChalkDrawing.EMPTY).id());
     }
 

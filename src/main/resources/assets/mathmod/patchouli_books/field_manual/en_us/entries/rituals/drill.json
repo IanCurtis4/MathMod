@@ -1,0 +1,37 @@
+{
+  "name": "Drill of Archimedes",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:pointed_dripstone",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The great triangle digs a spiral gallery, level with its own Anchor, and keeps what it takes.$(br2)Build it like every $(l:rituals/great_figures)great figure$(/l): three corner Anchors, 12 to 24 blocks from the middle, and the three sides traced.$(br2)The floor says $(thing)what$(). The upright tip says how dense."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The three corners",
+      "text": "$(li)$(thing)Where to:$() a $(l:rituals/chambers)Chamber$(/l), or the drawing of a $(l:rituals/network_center)Network Center$(/l) with a chest that touches its Anchor. Only this corner has to be there.$(li)$(thing)How many a second:$() a number. Each dot is 2 blocks. Empty: 16. Zero: rest.$(li)$(thing)What:$() a list of items. Empty: everything."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The tip",
+      "text": "Lay the compass on the middle Anchor and aim at the air beside it. It makes the guide of an arm with a ring of 8 blocks at its end.$(li)The length of the arm, 6 to 12, is the $(thing)Step$(): the distance from one turn to the next.$(li)Put firm blocks into the boxes and use white chalk on one of them.$(li)The gallery starts on the side of the arm. One side is enough."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two touches",
+      "text": "The first touch only shows: lines in the world, also through the stone, and in the chat the length, the blocks, the price, the chest and the warning.$(li)Read it, and touch again to dig.$(li)Only a person starts it, with their own hand. Networks and redstone cannot.$(li)Anybody stops it with one touch. Starting again goes on from there."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Take care",
+      "text": "$(l)It cannot tell a house from a hill.$() Walls and floors of simple blocks go too.$(li)Chests, machines, doors, torches, liquids and what is as hard as obsidian stay. The gallery goes around them.$(li)In a protected place it stops.$(li)The floor under the gallery stays."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Price and waiting",
+      "text": "1 $(l:environment/remainder)Remainder$(/l), or 1 amethyst, for every 64 blocks taken.$(li)Without a chest, room or Remainder it waits.$(li)Who started it has to stay in the game, in the same dimension.$(li)Too far away, it waits for somebody to come near.$(li)When the figure or the tip breaks, it stops at once.$(li)A comparator reads 1 to 15 of its way."
+    }
+  ]
+}

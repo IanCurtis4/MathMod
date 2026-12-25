@@ -315,6 +315,9 @@ public final class VisualCheckHarness {
         if (wanted("chamber")) {
             chamber(minecraft);
         }
+        if (wanted("drill")) {
+            drill(minecraft);
+        }
         if (wanted("lists")) {
             lists(minecraft);
         }
@@ -761,7 +764,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/chambers", new int[]{0, 2, 4, 6})
+                Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/drill", new int[]{0, 2, 4})
         ));
         spreads.entrySet().removeIf(spread -> !wantedPart("manual", spread.getKey().substring(spread.getKey().indexOf('/') + 1)));
         spreads.forEach((entry, pages) -> {
@@ -2597,6 +2601,127 @@ public final class VisualCheckHarness {
         run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
         shot("scenes-nexus-function");
         run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        close(minecraft);
+    }
+
+    /** The drill of Archimedes beside a hill with a hut in it: from the first aim to the whole gallery. */
+    private static void drill(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(60, -60, 420);
+        GreatFigure figure = new GreatFigure(new Shape(3, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2));
+        GreatProfile tip = GreatProfile.tip(true, 8);
+        BlockPos store = GreatFigures.place(middle, figure, 0);
+        Vec3 before = middle.getCenter().add(0.0D, 3.0D, -11.0D);
+        Vec3 over = middle.getCenter().add(0.0D, 34.0D, -46.0D);
+        Vec3 inside = middle.getCenter().add(20.0D, -0.5D, 0.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 50)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-12, -1, -18), middle.offset(12, -1, 12)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            BlockPos.betweenClosed(middle.offset(15, 0, -20), middle.offset(40, 5, 20)).forEach(rock -> level.setBlock(rock, Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS));
+            BlockPos.betweenClosed(middle.offset(17, 0, 6), middle.offset(23, 3, 11)).forEach(rock -> level.setBlock(rock, Blocks.OAK_PLANKS.defaultBlockState(), Block.UPDATE_CLIENTS));
+            for (int i = 0; i < 40; i++) {
+                level.setBlock(middle.offset(16 + i * 7 % 24, i % 3, i * 11 % 40 - 20), Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            player.getInventory().clearContent();
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(figure);
+            drawn(level, store, Lessons.of("center").steps().getLast().after());
+            level.setBlockAndUpdate(store.above(), Blocks.BARREL.defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, laid(ModItems.DRAWING_COMPASS.get(), middle, Spot.CENTER));
+        });
+        Vec3 aim = new Vec3(-8.0D, 2.0D - 4.62D, 11.0D);
+        stand(minecraft, before, (float) -Math.toDegrees(Math.atan2(aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, Math.hypot(aim.x, aim.z))));
+        run(12, () -> { });
+        shot("drill-aim");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setProfile(tip);
+            tip.cells(GreatProfile.Drawn.SECOND).stream().filter(cell -> cell.across() < 5).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, tip, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+        });
+        stand(minecraft, before, 0.0F, 5.0F);
+        shot("drill-guide");
+        wardScene(minecraft, middle, "drill-guide", SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tip.cells(GreatProfile.Drawn.SECOND).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, tip, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, (RuneAnchorBlockEntity) level.getBlockEntity(middle), GreatProfile.Drawn.SECOND, player);
+            level.setBlockAndUpdate(middle.offset(2, 0, 2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(middle.offset(2, 0, 2))).add(60);
+        });
+        stand(minecraft, before, 0.0F, 5.0F);
+        shot("drill-tip");
+        stand(minecraft, middle.getCenter().add(4.0D, 2.0D, -6.0D), -20.0F, 5.0F);
+        shot("drill-tip-near");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "drill-ready", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 5.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        use(minecraft, middle, 10);
+        shot("drill-first-touch");
+        stand(minecraft, over, 0.0F, 40.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        STEPS.add(() -> waited > 90);
+        shot("drill-rehearsal-over");
+        stand(minecraft, before, -60.0F, 10.0F);
+        shot("drill-rehearsal-ground");
+        use(minecraft, middle, 40);
+        shot("drill-started");
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            for (int i = 0; i < 60; i++) {
+                anchor.beat(player.serverLevel());
+            }
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "drill-digs", size);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(middle).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(middle), Direction.NORTH, middle, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-drill-function");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        for (int i = 0; i < 8; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("scenes-drill-words");
+        for (int i = 0; i < 20; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("scenes-drill-words-end");
+        close(minecraft);
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            for (int i = 0; i < 400 && anchor.drill().digs(); i++) {
+                anchor.beat(player.serverLevel());
+            }
+        });
+        server(minecraft, player -> player.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, 400, 0, true, false)));
+        stand(minecraft, inside, 0.0F, 0.0F);
+        STEPS.add(() -> waited > 40);
+        shot("drill-gallery");
+        // Without its roof the hill shows the turns.
+        server(minecraft, player -> BlockPos.betweenClosed(middle.offset(15, 3, -20), middle.offset(40, 5, 20))
+                .forEach(rock -> player.serverLevel().setBlock(rock, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS)));
+        stand(minecraft, over, -30.0F, 38.0F);
+        STEPS.add(() -> waited > 40);
+        shot("drill-turns");
+        server(minecraft, player -> player.removeAllEffects());
+        Lesson lesson = Lessons.of("drill");
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, "drill-" + (step + 1));
+        }
         close(minecraft);
     }
 

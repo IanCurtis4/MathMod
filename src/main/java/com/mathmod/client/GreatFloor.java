@@ -1,5 +1,6 @@
 package com.mathmod.client;
 
+import com.mathmod.MathMod;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.DrawnPixels;
@@ -20,6 +21,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -46,6 +50,8 @@ import javax.annotation.Nullable;
 final class GreatFloor {
     /** From the middle of a block to a little over its face. */
     private static final float FACE = 0.51F;
+    private static final ResourceLocation STRIDE = MathMod.id("textures/gui/formula/stride.png");
+    private static final float STRIDE_HALF = 0.5F;
 
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     @Nullable
@@ -103,6 +109,7 @@ final class GreatFloor {
         }
         pose.popPose();
         aimed.or(anchor::profile).filter(profile -> !profile.stands()).ifPresent(profile -> upright(level, middle, profile, pose, buffers));
+        aimed.or(anchor::profile).filter(GreatProfile::drills).ifPresent(profile -> stride(profile, pose, buffers));
         tell(player, waits, aimed.orElse(null), level, middle, figure);
         if (figure.closed() && instrument.isEmpty() && ChalkItem.held(player).isEmpty()) {
             // The corners that are still empty may stay so.
@@ -142,6 +149,28 @@ final class GreatFloor {
         profile.missing(GreatArcs.standing(level, middle, profile)).forEach(cell -> box(pose, lines, GreatArcs.place(BlockPos.ZERO, profile, cell)));
     }
 
+    /** The symbol of the Step over the arm of a tip, which says how far it goes in a turn. Seen from both sides. */
+    private static void stride(GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
+        VertexConsumer buffer = buffers.getBuffer(RenderType.entityCutoutNoCull(STRIDE));
+        double middle = (profile.radius() - 1.0D) / 2.0D;
+        for (int side = -1; side <= 1; side += 2) {
+            if (profile.drawn() == (side < 0 ? GreatProfile.Drawn.SECOND : GreatProfile.Drawn.FIRST)) {
+                continue;
+            }
+            pose.pushPose();
+            pose.translate(0.5D, profile.height() + 1.6D, 0.5D);
+            if (!profile.alongX()) {
+                pose.mulPose(Axis.YP.rotationDegrees(-90.0F));
+            }
+            pose.translate(side * middle, 0.0D, 0.0D);
+            for (int[] corner : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
+                buffer.addVertex(pose.last(), corner[0] * STRIDE_HALF, corner[1] * STRIDE_HALF, 0.0F).setColor(0xFFFFFFFF).setUv((1 + corner[0]) / 2.0F, (1 - corner[1]) / 2.0F)
+                        .setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose.last(), 0.0F, 1.0F, 0.0F);
+            }
+            pose.popPose();
+        }
+    }
+
     /** How far the shell of the circle under the pointer would go. Said again only for another circle. */
     private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, @Nullable GreatFigure figure) {
         if (waits && !Objects.equals(told, aimed)) {
@@ -149,7 +178,7 @@ final class GreatFloor {
             if (aimed != null) {
                 int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
                 player.displayClientMessage(figure == null ? ChamberWords.size("aim", aimed, missing)
-                        : Component.translatable("item.mathmod.instrument.great_aim", aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
+                        : Component.translatable("item.mathmod.instrument." + (aimed.drills() ? "great_tip_aim" : "great_aim"), aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
             }
         }
     }

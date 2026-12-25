@@ -379,7 +379,7 @@ public final class GreatWard {
                         : new Gauge(spot, mood, Kind.GAIN, Gauge.WHOLE, "x" + String.format(Locale.ROOT, "%.1f", plan.gain()).replace(".0", ""));
                 case HOW_LONG -> free ? Gauge.state(spot, mood)
                         : Gauge.of(spot, mood, Kind.REMAINDER, plan.stored(level).orElse(0), RemainderSettings.current().cisternCapacity(), Gauge.number(plan.stored(level).orElse(0)));
-                // Only a Nexus asks the others.
+                // Other figures ask the others.
                 default -> Gauge.state(spot, mood);
             });
         }

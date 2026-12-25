@@ -62,7 +62,7 @@ public final class GreatArcs {
             return level.getBlockEntity(arc.piece().middle(pos)) instanceof RuneAnchorBlockEntity anchor ? Optional.of(anchor) : Optional.empty();
         }
         List<RuneAnchorBlockEntity> found = new ArrayList<>();
-        int reach = GreatProfile.MAX_RADIUS;
+        int reach = GreatProfile.MOST_ACROSS;
         for (int x = SectionPos.blockToSectionCoord(pos.getX() - reach); x <= SectionPos.blockToSectionCoord(pos.getX() + reach); x++) {
             for (int z = SectionPos.blockToSectionCoord(pos.getZ() - reach); z <= SectionPos.blockToSectionCoord(pos.getZ() + reach); z++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);

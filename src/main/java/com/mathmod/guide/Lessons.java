@@ -41,7 +41,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.lathe.title", "lathe"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
-            Map.entry("great.mathmod.nexus", "nexus"));
+            Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"));
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
@@ -51,7 +51,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
-            roll(), ward(), chamber(), nexus(),
+            roll(), ward(), chamber(), nexus(), drill(),
             center(), carry(), sheet(), keep(), make(), judgement(), list(), union());
 
     private Lessons() {
@@ -403,6 +403,20 @@ public final class Lessons {
         Place kept = new Place(0.0D, 3.0D, -5.0D);
         return lesson
                 .step(Tool.HAND).lit().area(8.0D).trip(COAL, new Place(-5.0D, 0.5D, 3.0D), kept).trip("minecraft:raw_iron", new Place(5.0D, 0.5D, 3.0D), kept)
+                .build();
+    }
+
+    /** All of it is smaller than in the world, and so is the Step. The gallery is a tunnel in one side of a rock. */
+    private static Lesson drill() {
+        LessonBuilder lesson = new LessonBuilder("drill", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(0, 1, -5, "minecraft:chest[facing=south]")
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(5.0D), false)
+                .step(Tool.BLOCKS);
+        GreatProfile.tip(true, GreatProfile.MIN_STEP).cells(GreatProfile.Drawn.SECOND).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.HAND).area(8.0D)
+                .step(Tool.HAND).lit().area(8.0D).trip("minecraft:cobblestone", new Place(8.0D, 1.0D, 0.0D), new Place(0.0D, 1.5D, -5.0D))
+                .trip("minecraft:raw_iron", new Place(8.0D, 1.0D, 3.0D), new Place(0.0D, 1.5D, -5.0D)).dial(Spot.CENTER, 25, "25%")
                 .build();
     }
 

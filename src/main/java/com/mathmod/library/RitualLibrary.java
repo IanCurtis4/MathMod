@@ -157,8 +157,8 @@ public final class RitualLibrary {
         boolean wrong = reading.corners().stream().anyMatch(corner -> corner.question() != null && !corner.right());
         return new LibraryEntry(pos, false, symbol(Sign.PLACE), Component.translatable(GreatWords.titleKey(reading)),
                 List.of(Component.translatable("great.mathmod.figure", AnchorDrawing.name(figure.shape()), ProgramMessageComponents.number(Math.round(figure.radius() * 100.0D) / 100.0D))),
-                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : anchor.center().lit() ? Mood.WORKS : anchor.ward().mood(level),
-                anchor.center().nexusLine().or(() -> anchor.ward().line(level)).orElseGet(() -> ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor)))), List.of());
+                Does.GREAT, List.of(Target.NOTHING), wrong ? Mood.STOPPED : anchor.isDrill() ? anchor.drill().mood() : anchor.center().lit() ? Mood.WORKS : anchor.ward().mood(level),
+                anchor.drill().line().or(() -> anchor.center().nexusLine()).or(() -> anchor.ward().line(level)).orElseGet(() -> ProgramMessageComponents.executionResult(GreatWords.touch(reading, figure, GreatWords.Upright.of(anchor)))), List.of());
     }
 
     // ---- about creatures

@@ -1,0 +1,37 @@
+{
+  "name": "Broca de Arquimedes",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:pointed_dripstone",
+  "sortnum": 12,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O triângulo grande cava uma galeria em espiral, no nível da própria Âncora, e guarda o que tira.$(br2)Monte-o como toda $(l:rituals/great_figures)figura grande$(/l): três Âncoras de canto, de 12 a 24 blocos do meio, e os três lados traçados.$(br2)O chão diz $(thing)o quê$(). A ponta, em pé, diz de quanto em quanto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os três cantos",
+      "text": "$(li)$(thing)Para onde:$() uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado na Âncora. Só este canto não pode faltar.$(li)$(thing)Quantos por segundo:$() um número. Cada ponto vale 2 blocos. Vazio: 16. Zero: repouso.$(li)$(thing)O quê:$() uma lista de itens. Vazio: tudo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A ponta",
+      "text": "Pouse o compasso na Âncora do meio e mire no ar, para o lado. Nasce a guia de um braço com um anel de 8 blocos na ponta.$(li)O tamanho do braço, de 6 a 12, é o $(thing)Passo$(): a distância de uma volta à outra.$(li)Ponha blocos firmes nas caixas e use giz branco em um deles.$(li)A galeria começa do lado do braço. Um lado basta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dois toques",
+      "text": "O primeiro toque só mostra: linhas no mundo, também através da pedra, e no chat o comprimento, os blocos, o preço, o baú e o aviso.$(li)Leia e toque de novo para cavar.$(li)Só uma pessoa começa, com a própria mão. Rede e redstone não.$(li)Qualquer um para, com um toque. Recomeçar segue dali."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cuidado",
+      "text": "$(l)Ela não distingue uma casa de um morro.$() Paredes e pisos de blocos simples também saem.$(li)Baús, máquinas, portas, tochas, líquidos e o que é duro como obsidiana ficam no lugar. A galeria passa em volta.$(li)Em lugar protegido, ela para.$(li)O chão debaixo da galeria fica."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Preço e esperas",
+      "text": "1 de $(l:environment/remainder)Resto$(/l), ou 1 ametista, a cada 64 blocos tirados.$(li)Sem baú, sem espaço ou sem Resto, espera.$(li)Quem a acendeu precisa ficar no jogo, na mesma dimensão.$(li)Longe demais, espera alguém chegar perto.$(li)Se a figura ou a ponta quebra, para na hora.$(li)Um comparador lê de 1 a 15 do caminho."
+    }
+  ]
+}

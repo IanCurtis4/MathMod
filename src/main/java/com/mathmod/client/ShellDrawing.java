@@ -186,7 +186,7 @@ final class ShellDrawing {
         return new Vec3(Math.cos(around) * away, height + ABOVE, Math.sin(around) * away);
     }
 
-    private static void line(PoseStack pose, VertexConsumer buffer, Vec3 from, Vec3 to, int color, int alpha) {
+    static void line(PoseStack pose, VertexConsumer buffer, Vec3 from, Vec3 to, int color, int alpha) {
         Vec3 way = to.subtract(from).normalize();
         for (Vec3 end : new Vec3[]{from, to}) {
             buffer.addVertex(pose.last(), (float) end.x, (float) end.y, (float) end.z).setColor(alpha << 24 | color)

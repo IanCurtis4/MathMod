@@ -16,6 +16,7 @@ import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.GreatDrill;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.NetworkCenter;
@@ -112,7 +113,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
-                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.signalPower()
+                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.isDrill() ? anchor.drill().signal() : anchor.signalPower()
                 : 0;
     }
 
@@ -209,7 +210,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
-                            true
+                            !GreatDrill.shows(result)
                     ));
                     if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
                         AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
@@ -229,7 +230,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
+                    anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);

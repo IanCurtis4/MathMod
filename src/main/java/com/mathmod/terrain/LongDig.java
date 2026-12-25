@@ -12,19 +12,24 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * P14-B, experimental: a dig that is too long for one tick. It goes from place to place in a fixed order, a few blocks in each
  * beat, and each block is whole by itself: paid, taken and in the chest. An Anchor keeps it, calls {@link #beat} once a second,
- * and saves it. No magic uses it yet: the drill of Archimedes will.
+ * and saves it. The drill of Archimedes is made of it.
  *
  * <p>It remembers how many places it has passed, and never goes back to them. So what falls into the dug part, or what somebody
  * builds there, stays.
@@ -43,7 +48,10 @@ public final class LongDig {
     private static final String SHAPE_TAG = "shape";
     private static final String NEXT_TAG = "next";
     private static final String TAKEN_TAG = "taken";
+    private static final String LEFT_TAG = "left";
     private static final String PAID_TAG = "paid";
+    /** What a dig that passes leaves alone. */
+    private static final Set<Why> LEFT = EnumSet.of(Why.FLUID, Why.WORKING, Why.UNBREAKABLE, Why.TOO_HARD, Why.ATTACHED, Why.OUTSIDE);
 
     /**
      * What to dig. It has to be the same after the world is loaded again. When it is another one, the dig starts anew.
@@ -51,10 +59,19 @@ public final class LongDig {
      * @param places in the order in which they go
      * @param chest  where the items go: a chest, or a Chamber. Anything that opens to a hopper
      * @param price  of {@link #STACK} blocks
+     * @param takes  the blocks that are meant. All others are passed over
+     * @param pace   blocks in one beat, up to {@link #MOST_IN_BEAT}
+     * @param passes true to go around liquids, chests and what else may not go, and to leave them. False to wait there
      */
-    public record Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price) {
+    public record Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price, Predicate<BlockState> takes, int pace, boolean passes) {
         public Order {
             places = List.copyOf(places);
+            pace = Math.clamp(pace, 0, MOST_IN_BEAT);
+        }
+
+        /** Everything, as fast as it goes. It waits before what may not go. */
+        public Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price) {
+            this(places, hardest, chest, price, any -> true, MOST_IN_BEAT, false);
         }
     }
 
@@ -67,6 +84,8 @@ public final class LongDig {
     private int taken;
     /** Blocks that are already paid for. */
     private int paid;
+    /** Blocks that it was to take, and could not. */
+    private int left;
 
     // Not saved, because it is found again.
     /** Beats until it tries again. */
@@ -90,6 +109,15 @@ public final class LongDig {
         return digger != null;
     }
 
+    public boolean isDigger(Player player) {
+        return player.getUUID().equals(digger);
+    }
+
+    /** True when it is somewhere on this way, and would not begin anew. */
+    public boolean goesOn(List<BlockPos> places) {
+        return next > 0 && shape == places.hashCode();
+    }
+
     /** What keeps it from going on. */
     public Optional<Component> waits() {
         return Optional.ofNullable(waits);
@@ -98,6 +126,11 @@ public final class LongDig {
     /** Blocks that it took since it began with these places. */
     public int taken() {
         return taken;
+    }
+
+    /** Blocks that it was to take, and left where they are. */
+    public int left() {
+        return left;
     }
 
     /** Places that it passed. */
@@ -124,6 +157,7 @@ public final class LongDig {
             shape = order.places().hashCode();
             next = 0;
             taken = 0;
+            left = 0;
         }
         List<BlockChange> gone = new ArrayList<>();
         Component before = waits;
@@ -142,10 +176,20 @@ public final class LongDig {
     @Nullable
     private Component dig(ServerLevel level, BlockPos anchor, Order order, ServerPlayer player, List<BlockChange> gone) {
         boolean free = player.getAbilities().instabuild;
-        for (int looks = 0; looks < MOST_LOOKS && gone.size() < MOST_IN_BEAT && next < order.places().size(); looks++) {
-            Plan plan = Harvest.plan(level, player, order.places().get(next), order.hardest());
+        for (int looks = 0; looks < MOST_LOOKS && gone.size() < order.pace() && next < order.places().size(); looks++) {
+            BlockPos pos = order.places().get(next);
+            if (level.hasChunkAt(pos) && !order.takes().test(level.getBlockState(pos))) {
+                next++;
+                continue;
+            }
+            Plan plan = Harvest.plan(level, player, pos, order.hardest());
             if (plan.refusal().filter(refusal -> refusal.why() == Why.NOTHING).isPresent()) {
                 next++;
+                continue;
+            }
+            if (order.passes() && plan.refusal().filter(refusal -> LEFT.contains(refusal.why())).isPresent()) {
+                next++;
+                left++;
                 continue;
             }
             if (plan.refusal().isPresent()) {
@@ -176,10 +220,11 @@ public final class LongDig {
             paid -= free ? 0 : 1;
         }
         if (next == order.places().size()) {
-            player.displayClientMessage(Component.translatable(KEY + "done", taken), true);
+            player.displayClientMessage(left == 0 ? Component.translatable(KEY + "done", taken) : Component.translatable(KEY + "done_left", taken, left), true);
             stop();
             next = 0;
             taken = 0;
+            left = 0;
         }
         return null;
     }
@@ -208,6 +253,7 @@ public final class LongDig {
         tag.putInt(SHAPE_TAG, shape);
         tag.putInt(NEXT_TAG, next);
         tag.putInt(TAKEN_TAG, taken);
+        tag.putInt(LEFT_TAG, left);
         tag.putInt(PAID_TAG, paid);
         return tag;
     }
@@ -217,6 +263,7 @@ public final class LongDig {
         shape = tag.getInt(SHAPE_TAG);
         next = Math.max(0, tag.getInt(NEXT_TAG));
         taken = Math.max(0, tag.getInt(TAKEN_TAG));
+        left = Math.max(0, tag.getInt(LEFT_TAG));
         paid = Math.clamp(tag.getInt(PAID_TAG), 0, STACK);
         waits = null;
     }

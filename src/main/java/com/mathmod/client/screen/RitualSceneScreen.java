@@ -3,8 +3,11 @@ package com.mathmod.client.screen;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.EffectModel;
+import com.mathmod.client.GalleryRehearsal;
 import com.mathmod.client.ShellRehearsal;
+import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatShell;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.Mark;
@@ -353,7 +356,7 @@ public final class RitualSceneScreen extends Screen {
                 MathButton rehearse = addRenderableWidget(MathButton.iconAction(x + 106, y, 62, BUTTON_HEIGHT, text("rehearse"), text("rehearse"),
                         button -> rehearse(), MathButton.Tone.INSPECTION));
                 rehearse.active = scene.great().flatMap(RitualScene.Great::profile).or(this::chamber).isPresent();
-                rehearse.setTooltip(Tooltip.create(text(rehearse.active ? "rehearse_hint" : "rehearse_none")));
+                rehearse.setTooltip(Tooltip.create(text(drills() ? rehearse.active ? "rehearse_drill" : "rehearse_no_tip" : rehearse.active ? "rehearse_hint" : "rehearse_none")));
             }
             MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
                     Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
@@ -443,12 +446,20 @@ public final class RitualSceneScreen extends Screen {
     public void rehearse() {
         scene.great().ifPresent(great -> great.profile().ifPresent(profile -> {
             onClose();
+            if (profile.drills()) {
+                GalleryRehearsal.start(scene.pos(), GreatFigures.gallery(minecraft.level, scene.pos(), great.figure(), profile), true);
+                return;
+            }
             ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
         }));
         chamber().ifPresent(profile -> {
             onClose();
             ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.solid(profile));
         });
+    }
+
+    private boolean drills() {
+        return scene.great().filter(great -> great.figure().shape().equals(GreatVerb.DRILL.shape())).isPresent();
     }
 
     /** What stands over the Anchor of a Chamber, as the client sees it. */
