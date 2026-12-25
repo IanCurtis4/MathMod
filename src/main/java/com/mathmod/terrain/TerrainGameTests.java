@@ -379,32 +379,56 @@ public final class TerrainGameTests {
         helper.succeed();
     }
 
+    /** In the End, the tunnel is longer than any solid may be. */
+    @GameTest(template = "empty")
+    public static void euclideanBoreIsTooLongForTheEnd(GameTestHelper helper) {
+        ServerLevel end = helper.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END);
+        try (Site site = new Site(helper, end)) {
+            Iterable<BlockPos> wall = BlockPos.betweenClosed(site.middle.offset(-3, -2, 1), site.middle.offset(3, 4, 9));
+            wall.forEach(pos -> site.put(pos.immutable(), Blocks.STONE));
+            ItemStack talisman = site.funded(ProgramPresets.euclideanBore());
+            List<ItemStack> before = site.inventory();
+            ProgramExecutionResult result = ProgrammedTalismanItem.cast(talisman, site.player);
+            helper.assertTrue(!result.success() && result.messageKey().endsWith("execute_solid_too_large"), "it says why: " + result);
+            helper.assertTrue(site.count(wall, Blocks.STONE) == 7 * 7 * 9 && same(before, site.inventory()), "nothing goes, and nothing is paid");
+        }
+        helper.succeed();
+    }
+
     private static boolean same(List<ItemStack> a, List<ItemStack> b) {
         return ItemStack.listMatches(a, b);
     }
 
     /** A free place high over the test, with a player, that is empty again at the end. */
-    private static final class Site implements AutoCloseable {
-        private final ServerLevel level;
-        private final ServerPlayer player;
-        private final BlockPos middle;
+    static final class Site implements AutoCloseable {
+        final ServerLevel level;
+        final ServerPlayer player;
+        final BlockPos middle;
 
-        private Site(GameTestHelper helper) {
-            level = helper.getLevel();
+        Site(GameTestHelper helper) {
+            this(helper, helper.getLevel());
+        }
+
+        Site(GameTestHelper helper, ServerLevel level) {
+            this.level = level;
             BlockPos origin = helper.absolutePos(BlockPos.ZERO);
             middle = new BlockPos((origin.getX() & ~15) + 8, 220, (origin.getZ() & ~15) + 4);
             player = helper.makeMockServerPlayerInLevel();
             NetworkRegistry.configureMockConnection(player.connection.getConnection());
             player.setGameMode(GameType.SURVIVAL);
+            if (player.level() != level) {
+                level.getChunkAt(middle);
+                player.setServerLevel(level);
+            }
             player.moveTo(middle.getX() + 0.5D, middle.getY(), middle.getZ() - 1.5D, 0.0F, 0.0F);
             clear();
         }
 
-        private void put(BlockPos pos, Block block) {
+        void put(BlockPos pos, Block block) {
             level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
 
-        private List<BlockPos> row(int length, Block block) {
+        List<BlockPos> row(int length, Block block) {
             List<BlockPos> places = new ArrayList<>();
             for (int x = 0; x < length; x++) {
                 BlockPos pos = middle.offset(x - 2, 0, 1);
@@ -414,15 +438,15 @@ public final class TerrainGameTests {
             return List.copyOf(places);
         }
 
-        private Plan plan(List<BlockPos> places) {
+        Plan plan(List<BlockPos> places) {
             return TerrainWork.planRemoval(level, player, places, STONE);
         }
 
-        private boolean all(List<BlockPos> places, Block block) {
+        boolean all(List<BlockPos> places, Block block) {
             return places.stream().map(level::getBlockState).allMatch(state -> state.is(block));
         }
 
-        private int count(Iterable<BlockPos> places, Block block) {
+        int count(Iterable<BlockPos> places, Block block) {
             int found = 0;
             for (BlockPos pos : places) {
                 BlockState state = level.getBlockState(pos);
@@ -431,20 +455,20 @@ public final class TerrainGameTests {
             return found;
         }
 
-        private AABB box() {
+        AABB box() {
             return new AABB(middle).inflate(12.0D);
         }
 
-        private List<ItemStack> items() {
+        List<ItemStack> items() {
             return level.getEntitiesOfClass(ItemEntity.class, box()).stream().map(ItemEntity::getItem).toList();
         }
 
-        private List<ItemStack> inventory() {
+        List<ItemStack> inventory() {
             return player.getInventory().items.stream().map(ItemStack::copy).toList();
         }
 
         /** A talisman with the proof, and exactly its recommended price in the hands of the player. */
-        private ItemStack funded(ProgramGraph graph) {
+        ItemStack funded(ProgramGraph graph) {
             ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
             ProgramStorage.saveValidated(talisman, graph);
             ProgramResources.set(talisman, ProgramResources.recommendedFor(graph));
@@ -456,7 +480,7 @@ public final class TerrainGameTests {
             return talisman;
         }
 
-        private void clear() {
+        void clear() {
             for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-7, -3, -4), middle.offset(7, 6, 11))) {
                 if (!level.isEmptyBlock(pos)) {
                     if (level.getBlockEntity(pos) instanceof Container container) {

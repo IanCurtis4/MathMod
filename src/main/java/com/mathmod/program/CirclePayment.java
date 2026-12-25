@@ -87,6 +87,11 @@ public final class CirclePayment {
         return take(level, anchor, price);
     }
 
+    /** Pays for one stack of the blocks that a long dig takes. */
+    public static ProgramExecutionResult dig(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price);
+    }
+
     /** Why this could not be paid now. Takes nothing. */
     public static Optional<ProgramExecutionResult> refusal(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return Optional.of(take(level, anchor, price, "executed", false)).filter(result -> !result.success());

@@ -137,6 +137,9 @@ boundaries until their own contracts are completed:
   permitted blocks in one tick, all or none, with no drops; block entities, fluids,
   portals, machines and attached or multi-part blocks are refused, protection mods are
   asked about every block first, and a failure halfway restores the world and the price;
+- P14-B (experimental, same document) harvests one block at a time into a store, whole or not
+  at all, at most 16 blocks a second and never onto the floor. It has no write-ahead journal: a
+  crash can lose or repeat the last seconds of work, because the game saves chunks separately;
 - P8 fill authority does not authorize breaking, drops, replacement, or
   explosion;
 - P11 mass and resistance metadata do not directly grant damage, explosion

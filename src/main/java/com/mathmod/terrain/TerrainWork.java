@@ -25,13 +25,14 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * P14-A, experimental: takes away, puts and swaps blocks for a magic, all of them or none, in one tick.
  *
  * <p>{@link #plan} only looks. {@link #commit} asks the mods that protect places, looks at each block once more right before it
  * changes, and puts everything back when one of them fails. Neighbours are told only after the last block, so torches fall
- * and sand slides as if a player had done it, and only when the work is sure. Nothing here ever drops an item.
+ * and sand slides as if a player had done it, and only when the work is sure. Nothing here ever drops an item: {@link Harvest} gives them to a chest.
  */
 public final class TerrainWork {
     /** Blocks that one work may change. */
@@ -59,7 +60,7 @@ public final class TerrainWork {
             changes = List.copyOf(changes);
         }
 
-        private static Plan refused(TerrainRefusal refusal) {
+        static Plan refused(TerrainRefusal refusal) {
             return new Plan(List.of(), 0.0D, Optional.of(refusal));
         }
     }
@@ -70,7 +71,7 @@ public final class TerrainWork {
             changes = List.copyOf(changes);
         }
 
-        private static Receipt refused(TerrainRefusal refusal) {
+        static Receipt refused(TerrainRefusal refusal) {
             return new Receipt(List.of(), Optional.of(refusal));
         }
 
@@ -150,6 +151,11 @@ public final class TerrainWork {
     }
 
     static Receipt commit(ServerLevel level, ServerPlayer player, Plan plan, Writer writer) {
+        return commit(level, player, plan, writer, Optional::empty);
+    }
+
+    /** @param last asked when every block has changed, and before anybody is told. Its refusal puts everything back */
+    static Receipt commit(ServerLevel level, ServerPlayer player, Plan plan, Writer writer, Supplier<Optional<TerrainRefusal>> last) {
         if (plan.refusal().isPresent()) {
             return Receipt.refused(plan.refusal().get());
         }
@@ -182,6 +188,10 @@ public final class TerrainWork {
         }
         if (!snapshots.isEmpty() && EventHooks.onMultiBlockPlace(player, snapshots, Direction.UP)) {
             return giveUp(level, done, TerrainRefusal.at(Why.PROTECTED, snapshots.getFirst().getPos()), writer);
+        }
+        Optional<TerrainRefusal> no = last.get();
+        if (no.isPresent()) {
+            return giveUp(level, done, no.get(), writer);
         }
         tellNeighbours(level, player, done);
         return new Receipt(done, Optional.empty());

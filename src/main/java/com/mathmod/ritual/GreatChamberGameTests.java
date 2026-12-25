@@ -21,6 +21,7 @@ import com.mathmod.guide.Lessons;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.library.RitualLibrary;
+import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -28,6 +29,7 @@ import com.mathmod.ritual.GreatChamber.State;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.terrain.LongDig;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -56,6 +58,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
@@ -173,6 +176,13 @@ public final class GreatChamberGameTests {
             helper.assertTrue(next.chamber().state(level, next) == State.BROKEN, "without chalk it is locked");
             next.setDrawing(drawing("chamber"));
             helper.assertTrue(next.chamber().state(level, next) == State.OPEN, "and drawn again it opens");
+
+            BlockPos rock = other.offset(0, 0, 7);
+            put(level, rock, Blocks.STONE);
+            LongDig dig = new LongDig();
+            dig.start(player);
+            dig.beat(level, other, new LongDig.Order(List.of(rock), 3.0D, other, new CirclePrice(0, Map.of(), Map.of(), Map.of())));
+            helper.assertTrue(level.isEmptyBlock(rock) && moved.getStackInSlot(2).is(Items.COBBLESTONE), "a dig may fill it: " + dig.waits());
             player.getAbilities().instabuild = false;
             clear(level, pos, player);
             helper.succeed();

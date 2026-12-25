@@ -31,6 +31,8 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
         ATTACHED("item.mathmod.programmed_talisman.execute_terrain_attached"),
         NO_ROOM("item.mathmod.programmed_talisman.execute_terrain_no_room"),
         CHANGED("item.mathmod.programmed_talisman.execute_terrain_changed"),
+        /** The chest of a harvest, whose place this names. */
+        FULL("ritual.mathmod.dig.waits_full"),
         /** Something could not be put back. It is the only one after which the world is not as before. */
         BROKEN("item.mathmod.programmed_talisman.execute_terrain_broken");
 

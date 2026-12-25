@@ -43,7 +43,11 @@ final class TerrainRules {
 
     /** About what stands there. */
     static Optional<TerrainRefusal> block(ServerLevel level, BlockPos pos, BlockState state, double hardest) {
-        return kind(level, pos, state, hardest).map(why -> new TerrainRefusal(why, pos.immutable(), state.getBlock().getName(), seen(level, pos)));
+        return kind(level, pos, state, hardest).map(why -> about(why, level, pos, state));
+    }
+
+    static TerrainRefusal about(Why why, ServerLevel level, BlockPos pos, BlockState state) {
+        return new TerrainRefusal(why, pos.immutable(), state.getBlock().getName(), seen(level, pos));
     }
 
     private static Optional<Why> kind(ServerLevel level, BlockPos pos, BlockState state, double hardest) {
