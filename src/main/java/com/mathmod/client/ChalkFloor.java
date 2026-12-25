@@ -1,0 +1,158 @@
+package com.mathmod.client;
+
+import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Spot;
+import com.mathmod.presentation.MathSemanticColors;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.Level;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+
+/** Draws the pixels of a drawing on the floor, each block in its own light. The middle of the pose is the middle of the Anchor. */
+record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
+    static final ResourceLocation TEXTURE = MathMod.id("textures/block/chalk_stroke.png");
+    /** Above chalk blocks, which are flat on the floor. */
+    static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
+    /** Above the chalk around it, and above the Anchor. */
+    static final float SIGN_HEIGHT = 0.004F;
+    private static final int AS_IT_IS = 0xFFFFFF;
+    private static final int EMPTY_DOT = 0x55525A;
+    /** Under the symbol in the middle, which would not be told from the face of the Anchor. */
+    private static final int PLATE = 0x1C2028;
+    private static final int PLATE_SIZE = 14;
+
+    /**
+     * How bright the floor is.
+     *
+     * @param middle on top of the Anchor
+     */
+    record Light(Function<DrawnPixels.Cell, Integer> cells, int middle) {
+        static final Light FULL = new Light(cell -> LightTexture.FULL_BRIGHT, LightTexture.FULL_BRIGHT);
+
+        /** The light of each block is found when it is first asked for. */
+        static Light of(BlockAndTintGetter level, BlockPos anchor) {
+            Map<DrawnPixels.Cell, Integer> found = new HashMap<>();
+            return new Light(cell -> found.computeIfAbsent(cell, at -> LevelRenderer.getLightColor(level, anchor.offset(at.x(), 0, at.z()))),
+                    LevelRenderer.getLightColor(level, anchor.above()));
+        }
+
+        int at(DrawnPixels.Cell cell) {
+            return cells.apply(cell);
+        }
+    }
+
+    /** A whole drawing. */
+    static void draw(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, PoseStack pose, MultiBufferSource buffers, Light light, ItemRenderer items, Level level) {
+        // Each symbol has a texture of its own, so they all go before the chalk.
+        for (Mark mark : drawing.marks()) {
+            if (!MatterIcons.has(mark)) {
+                mark.sign().texture().ifPresent(texture -> new ChalkFloor(pose.last(),
+                        buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture))), light).sign(mark));
+            }
+        }
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
+        chalk.forEach(run -> floor.run(run, run.color().rgb()));
+        drawing.marks().forEach(floor::dots);
+        for (Mark mark : drawing.marks()) {
+            if (MatterIcons.has(mark)) {
+                // An item flat on the floor, with its top to the north.
+                pose.pushPose();
+                pose.translate(mark.spot().x(), above(mark) + SIGN_HEIGHT, mark.spot().z());
+                pose.mulPose(Axis.XP.rotationDegrees(-90.0F));
+                MatterIcons.flat(items, mark, 0.75F, pose, buffers, level, floor.light(mark));
+                pose.popPose();
+            }
+        }
+    }
+
+    void run(DrawnPixels.Run run, int color) {
+        float left = run.column() / (float) DrawnPixels.BLOCK;
+        float top = run.row() / (float) DrawnPixels.BLOCK;
+        quad(run.x(), run.z(), run.length(), 1, left, top, left + run.length() / (float) DrawnPixels.BLOCK,
+                top + 1.0F / DrawnPixels.BLOCK, color, light.at(run.cell()), 0.0F);
+    }
+
+    /** The one in the middle is on top of the Anchor, on a dark plate. */
+    void sign(Mark mark) {
+        int width = mark.sign().width() * mark.sign().floorScale();
+        int height = mark.sign().height() * mark.sign().floorScale();
+        quad(DrawnPixels.center(mark.spot().x()) - width / 2, DrawnPixels.center(mark.spot().z()) - height / 2,
+                width, height, 0.0F, 0.0F, 1.0F, 1.0F, AS_IT_IS, light(mark), above(mark) + SIGN_HEIGHT);
+    }
+
+    void dots(Mark mark) {
+        if (mark.spot().same(Spot.CENTER)) {
+            quad(-PLATE_SIZE / 2, -PLATE_SIZE / 2, PLATE_SIZE, PLATE_SIZE, 0.5F, 0.5F, 0.5F, 0.5F, PLATE, light(mark), above(mark));
+        }
+        // Those of the middle fall on the floor around the Anchor.
+        DrawnPixels.dots(mark).forEach(dot -> quad(dot.x(), dot.z(), 2, 2, 0.5F, 0.5F, 0.5F, 0.5F,
+                dot.filled() ? MathSemanticColors.TEAL : EMPTY_DOT, light(mark), SIGN_HEIGHT));
+    }
+
+    static float above(Mark mark) {
+        return mark.spot().same(Spot.CENTER) ? 1.0F : 0.0F;
+    }
+
+    int light(Mark mark) {
+        return mark.spot().same(Spot.CENTER) ? light.middle()
+                : light.at(new DrawnPixels.Cell((int) Math.round(mark.spot().x()), (int) Math.round(mark.spot().z())));
+    }
+
+    /** A full square of pixels around a spot. */
+    void mark(Spot spot, int half, int color) {
+        glow(pixel(spot.x()) - half, pixel(spot.z()) - half, half * 2, half * 2, color, 0.02F);
+    }
+
+    /** Around the middle it is as wide as the Anchor, which covers that spot. */
+    void ring(Spot spot, int color) {
+        int half = spot.same(Spot.CENTER) ? DrawnPixels.BLOCK / 2 + 2 : 3;
+        int x = pixel(spot.x()) - half;
+        int z = pixel(spot.z()) - half;
+        glow(x, z, half * 2, 1, color, 0.02F);
+        glow(x, z + half * 2 - 1, half * 2, 1, color, 0.02F);
+        glow(x, z + 1, 1, half * 2 - 2, color, 0.02F);
+        glow(x + half * 2 - 1, z + 1, 1, half * 2 - 2, color, 0.02F);
+    }
+
+    /** Seen in the dark too. The middle of the texture has no gaps. */
+    void glow(int x, int z, int width, int depth, int color, float above) {
+        quad(x, z, width, depth, 0.5F, 0.5F, 0.5F, 0.5F, color, LightTexture.FULL_BRIGHT, above);
+    }
+
+    private static int pixel(double blocks) {
+        return (int) Math.round(blocks * DrawnPixels.BLOCK);
+    }
+
+    private void quad(int x, int z, int width, int depth, float u0, float v0, float u1, float v1, int color, int light, float above) {
+        float left = x / (float) DrawnPixels.BLOCK;
+        float top = z / (float) DrawnPixels.BLOCK;
+        float right = (x + width) / (float) DrawnPixels.BLOCK;
+        float bottom = (z + depth) / (float) DrawnPixels.BLOCK;
+        vertex(left, above, top, u0, v0, color, light);
+        vertex(left, above, bottom, u0, v1, color, light);
+        vertex(right, above, bottom, u1, v1, color, light);
+        vertex(right, above, top, u1, v0, color, light);
+    }
+
+    private void vertex(float x, float y, float z, float u, float v, int color, int light) {
+        buffer.addVertex(pose, x, y, z).setColor(0xFF000000 | color).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
+}

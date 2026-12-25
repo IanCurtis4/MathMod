@@ -163,7 +163,7 @@ public final class AnchorDrawing {
         return Component.translatable(KEY + ".marks", list);
     }
 
-    static ListTag save(ChalkDrawing drawing) {
+    public static ListTag save(ChalkDrawing drawing) {
         ListTag chalk = new ListTag();
         for (Stroke stroke : drawing.strokes()) {
             CompoundTag tag = new CompoundTag();
@@ -192,7 +192,7 @@ public final class AnchorDrawing {
         return chalk;
     }
 
-    static ChalkDrawing load(ListTag chalk) {
+    public static ChalkDrawing load(ListTag chalk) {
         List<Stroke> loaded = new ArrayList<>();
         List<Mark> marks = new ArrayList<>();
         for (int i = 0; i < Math.min(chalk.size(), ChalkDrawing.MAX_STROKES + ChalkDrawing.MAX_MARKS); i++) {

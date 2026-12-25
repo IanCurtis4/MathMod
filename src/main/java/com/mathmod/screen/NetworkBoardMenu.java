@@ -1,5 +1,7 @@
 package com.mathmod.screen;
 
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Judgement;
@@ -12,8 +14,6 @@ import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ItemStock;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkWords;
-import com.mathmod.block.RitualSheetBlockEntity;
-import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.network.NetworkBoardPayload;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModMenus;
@@ -134,6 +134,11 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         if (player instanceof ServerPlayer && ticks++ % LOOK_TICKS == 0) {
             tell();
         }
+    }
+
+    /** True when one of the lines that the player was last told about is written there. */
+    public boolean shows(BlockPos written) {
+        return toldState != null && toldState.lines().stream().anyMatch(line -> line.pos().equals(written));
     }
 
     /** Sends what changed since the last time. */

@@ -2,10 +2,12 @@ package com.mathmod.block;
 
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.scene.RitualScenes;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -99,10 +101,12 @@ public class RitualSheetBlock extends BaseEntityBlock {
         return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
-    /** Says the errand in words, and how it goes. */
+    /** Says the errand in words, and how it goes. Sneaking, shows the drawing that was copied. */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof RitualSheetBlockEntity sheet) {
+        if (player instanceof ServerPlayer serverPlayer && player.isSecondaryUseActive()) {
+            RitualScenes.open(serverPlayer, pos);
+        } else if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof RitualSheetBlockEntity sheet) {
             sheet.errand().ifPresent(errand -> {
                 player.sendSystemMessage(NetworkWords.errand(errand));
                 if (!errand.stores()) {

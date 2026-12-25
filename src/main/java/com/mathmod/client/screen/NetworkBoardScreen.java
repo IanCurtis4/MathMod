@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -89,9 +90,10 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
         titleLabelY = 7;
     }
 
-    /** News from the server, for the board that is open. */
+    /** News from the server, for the board that is open, or that waits behind the drawing of one of its lines. */
     public static void update(NetworkBoardPayload payload) {
-        if (Minecraft.getInstance().screen instanceof NetworkBoardScreen screen && screen.menu.containerId == payload.containerId()) {
+        Screen shown = Minecraft.getInstance().screen instanceof RitualSceneScreen scene ? scene.before() : Minecraft.getInstance().screen;
+        if (shown instanceof NetworkBoardScreen screen && screen.menu.containerId == payload.containerId()) {
             screen.state = payload.state();
             screen.stock.apply(payload.changes());
             screen.find();
@@ -265,6 +267,15 @@ public final class NetworkBoardScreen extends AbstractContainerScreen<NetworkBoa
                 ask(hasShiftDown() ? Request.TAKE_AWAY : left ? Request.TAKE : Request.TAKE_HALF, kind.item(), BlockPos.ZERO, 0);
             }
             return true;
+        }
+        // The buttons of a line lie on top of it.
+        if (left && view == View.ERRANDS && getChildAt(mouseX, mouseY).isEmpty()
+                && isHovering(MARGIN, LIST_Y, LIST_RIGHT - MARGIN, LINES * LINE, mouseX, mouseY)) {
+            int row = scroll + (int) (mouseY - topPos - LIST_Y) / LINE;
+            if (row < lines.size()) {
+                RitualSceneScreen.ask(lines.get(row).pos());
+                return true;
+            }
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && search.isMouseOver(mouseX, mouseY)) {
             search.setValue("");

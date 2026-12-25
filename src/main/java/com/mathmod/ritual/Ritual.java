@@ -46,6 +46,11 @@ public enum Ritual {
                 : circle.found() && circle.phrases().stream().allMatch(Phrase::waves) ? Optional.of(CHOIR) : Optional.empty();
     }
 
+    /** The translation key of its name. */
+    public String titleKey() {
+        return key() + "title";
+    }
+
     /** The structure that the ritual needs around its Anchor. */
     public String rule() {
         return "mathmod:" + id();

@@ -1,0 +1,17 @@
+{
+  "name": "Tela do ritual",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Agachado, use uma Âncora com giz em volta, de mão vazia. Abre uma maquete do lugar, e ao lado o que o desenho faz, custa e pede.$(br2)Arraste para girar. A roda do mouse aproxima. Passe o mouse em um símbolo para ler o nome.$(br2)Uma $(l:rituals/network_center)Folha$(/l) abre do mesmo jeito. No Quadro, clique em uma frase."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ver como se traça",
+      "text": "$(thing)Traçar$() refaz o desenho, uma peça de cada vez, e diz o instrumento e o giz de cada uma. As setas vão de peça em peça, e a barra vai a qualquer ponto.$(li)Bloco fantasma, dourado: falta ali.$(li)Moldura vermelha: algo a trocar ou tirar.$(br2)Ao fechar a tela, a área e as linhas aparecem no ar por um momento."
+    }
+  ]
+}

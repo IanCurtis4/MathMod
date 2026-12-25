@@ -1,0 +1,437 @@
+package com.mathmod.client.screen;
+
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.client.SceneModel;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Writing;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.network.RitualSceneRequestPayload;
+import com.mathmod.scene.RitualScene;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import javax.annotation.Nullable;
+
+/**
+ * A drawing as a model that turns, and beside it what it says. The model can write itself again, one piece at a time, with
+ * the tool and the chalk of each. A narrow window shows one side at a time.
+ */
+public final class RitualSceneScreen extends Screen {
+    private static final String KEY = "screen.mathmod.ritual_scene.";
+    private static final int MOST_WIDTH = 480;
+    private static final int MOST_HEIGHT = 300;
+    private static final int EDGE = 8;
+    private static final int MARGIN = 8;
+    private static final int TOP = 24;
+    /** Below this width there is no room for both sides. */
+    private static final int BOTH_SIDES = 400;
+    private static final int TOOLS = 46;
+    private static final int BUTTON_HEIGHT = 16;
+    private static final int LINE = 10;
+    private static final int PARAGRAPH = 4;
+    private static final int REFRESH_TICKS = 20;
+    private static final float LEAST_PITCH = 12.0F;
+    private static final float LEAST_ZOOM = 0.6F;
+    private static final float MOST_ZOOM = 5.0F;
+    private static final float ZOOM_STEP = 1.25F;
+
+    private enum Held { NOTHING, MODEL, TIME, WORDS }
+
+    @Nullable
+    private final Screen before;
+    private final SceneModel model;
+    private RitualScene scene;
+    private Writing writing;
+    /** Ticks since the first stroke. */
+    private double time;
+    private boolean plays;
+    private float yaw = 24.0F;
+    private float pitch = 52.0F;
+    private float zoom = 1.0F;
+    private boolean narrow;
+    private boolean wordsShow;
+    private Held held = Held.NOTHING;
+    private int age;
+    private int left;
+    private int top;
+    private int panelWidth;
+    private int panelHeight;
+    private int modelWidth;
+    private int wordsX;
+    private int wordsWidth;
+    private List<FormattedCharSequence> lines = List.of();
+    private int scroll;
+    private int grabbed;
+    private MathButton play;
+
+    private RitualSceneScreen(Minecraft minecraft, RitualScene scene, @Nullable Screen before) {
+        super(scene.title());
+        this.scene = scene;
+        this.before = before;
+        writing = Writing.of(scene.drawing());
+        time = writing.ticks();
+        model = new SceneModel(minecraft.level, scene);
+    }
+
+    /** A scene that the server sent. News about a screen that is closed by now do not open it again. */
+    public static void show(RitualScene scene, boolean open) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof RitualSceneScreen screen && screen.scene.pos().equals(scene.pos())) {
+            screen.news(scene);
+        } else if (open && minecraft.level != null) {
+            minecraft.setScreen(new RitualSceneScreen(minecraft, scene, minecraft.screen instanceof NetworkBoardScreen board ? board : null));
+        }
+    }
+
+    /** Asks for the drawing of a place, as for a line of a board. */
+    static void ask(BlockPos pos) {
+        PacketDistributor.sendToServer(new RitualSceneRequestPayload(pos, true));
+    }
+
+    /** The board that this screen goes back to, which still hears news. */
+    @Nullable
+    Screen before() {
+        return before;
+    }
+
+    private void news(RitualScene next) {
+        if (next.equals(scene)) {
+            return;
+        }
+        if (!next.drawing().equals(scene.drawing())) {
+            writing = Writing.of(next.drawing());
+            time = writing.ticks();
+            plays = false;
+        }
+        scene = next;
+        model.show(next);
+        split();
+    }
+
+    @Override
+    protected void init() {
+        panelWidth = Math.min(MOST_WIDTH, width - 2 * EDGE);
+        panelHeight = Math.min(MOST_HEIGHT, height - 2 * EDGE);
+        left = (width - panelWidth) / 2;
+        top = (height - panelHeight) / 2;
+        narrow = panelWidth < BOTH_SIDES;
+        int inside = panelWidth - 2 * MARGIN;
+        modelWidth = narrow ? inside : inside * 58 / 100;
+        wordsX = narrow ? left + MARGIN : left + MARGIN + modelWidth + MARGIN;
+        wordsWidth = narrow ? inside : inside - modelWidth - MARGIN;
+        if (narrow) {
+            int tabWidth = 80;
+            addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - tabWidth, top + 4, tabWidth, BUTTON_HEIGHT, text(wordsShow ? "model" : "words"),
+                    text(wordsShow ? "model" : "words"), button -> {
+                        wordsShow = !wordsShow;
+                        rebuildWidgets();
+                    }, MathButton.Tone.INSPECTION));
+        }
+        if (modelShows()) {
+            int y = top + panelHeight - MARGIN - BUTTON_HEIGHT;
+            int x = left + MARGIN;
+            tool(x, y, 18, "back", "<", () -> step(-1));
+            play = addRenderableWidget(MathButton.iconAction(x + 20, y, 62, BUTTON_HEIGHT, text("write"), text("write"), button -> play(), MathButton.Tone.PRIMARY));
+            tool(x + 84, y, 18, "next", ">", () -> step(1));
+            tool(x + modelWidth - 38, y, 18, "farther", "-", () -> zoom(-1));
+            tool(x + modelWidth - 18, y, 18, "nearer", "+", () -> zoom(1));
+            label();
+        }
+        split();
+    }
+
+    private void tool(int x, int y, int width, String name, String icon, Runnable action) {
+        MathButton button = MathButton.iconAction(x, y, width, BUTTON_HEIGHT, text(name), Component.literal(icon), pressed -> action.run(), MathButton.Tone.NEUTRAL);
+        button.setTooltip(Tooltip.create(text(name)));
+        addRenderableWidget(button);
+    }
+
+    private static Component text(String name, Object... arguments) {
+        return Component.translatable(KEY + name, arguments);
+    }
+
+    private boolean modelShows() {
+        return !narrow || !wordsShow;
+    }
+
+    private boolean wordsShow() {
+        return !narrow || wordsShow;
+    }
+
+    private void split() {
+        List<FormattedCharSequence> split = new ArrayList<>();
+        for (Component word : scene.words()) {
+            if (!split.isEmpty()) {
+                split.add(null);
+            }
+            split.addAll(font.split(word, wordsWidth - 2 * MARGIN));
+        }
+        lines = Collections.unmodifiableList(split);
+        scroll = Math.clamp(scroll, 0, mostScroll());
+    }
+
+    // ---- the writing
+
+    private void play() {
+        if (!plays && time >= writing.ticks()) {
+            time = 0.0D;
+        }
+        plays = !plays && !writing.pieces().isEmpty();
+        label();
+    }
+
+    /** To the end of the next piece, or of the one before. */
+    private void step(int way) {
+        plays = false;
+        int done = writing.at(time).piece();
+        boolean inside = time - writing.start(done) > 0.01D;
+        time = writing.start(Math.clamp(way > 0 ? done + 1 : inside ? done : done - 1, 0, writing.pieces().size()));
+        label();
+    }
+
+    private void zoom(int way) {
+        zoom = Mth.clamp(way > 0 ? zoom * ZOOM_STEP : zoom / ZOOM_STEP, LEAST_ZOOM, MOST_ZOOM);
+    }
+
+    private void label() {
+        if (play != null) {
+            Component name = text(plays ? "pause" : "write");
+            play.setMessage(name);
+            play.setFixedDisplayMessage(name);
+        }
+    }
+
+    /** The part of the drawing that shows, for pictures of the screen. */
+    public void showWriting(double share) {
+        plays = false;
+        time = writing.ticks() * share;
+        label();
+    }
+
+    private static Component name(Mark mark) {
+        return mark.dots() == 0 ? NetworkWords.matter(mark) : text("dots", NetworkWords.matter(mark), mark.dots(), Mark.MOST_DOTS);
+    }
+
+    private Component caption() {
+        int piece = writing.at(time).piece();
+        int count = writing.pieces().size();
+        if (piece >= count) {
+            return text("done", count, writing.chalk());
+        }
+        Writing.Piece now = writing.pieces().get(piece);
+        Component what = now.mark() != null ? name(now.mark())
+                : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
+        return text("piece", piece + 1, count, text("tool." + now.tool().name().toLowerCase(Locale.ROOT)), what, now.chalk());
+    }
+
+    @Override
+    public void tick() {
+        model.tick();
+        if (plays && ++time >= writing.ticks()) {
+            time = writing.ticks();
+            plays = false;
+            label();
+        }
+        if (++age % REFRESH_TICKS == 0) {
+            PacketDistributor.sendToServer(new RitualSceneRequestPayload(scene.pos(), false));
+        }
+    }
+
+    // ---- input
+
+    private int modelHeight() {
+        return panelHeight - TOP - MARGIN - TOOLS;
+    }
+
+    private boolean overModel(double x, double y) {
+        return modelShows() && x >= left + MARGIN && x < left + MARGIN + modelWidth && y >= top + TOP && y < top + TOP + modelHeight();
+    }
+
+    /** The symbol of the model under the pointer. */
+    public Optional<Mark> symbolAt(double x, double y) {
+        return overModel(x, y) ? model.markAt(x, y) : Optional.empty();
+    }
+
+    private int timeY() {
+        return top + panelHeight - MARGIN - BUTTON_HEIGHT - 11;
+    }
+
+    private boolean overTime(double x, double y) {
+        return modelShows() && x >= left + MARGIN - 2 && x < left + MARGIN + modelWidth + 2 && y >= timeY() - 4 && y < timeY() + 7;
+    }
+
+    private void moveTime(double x) {
+        plays = false;
+        time = writing.ticks() * Mth.clamp((x - left - MARGIN) / modelWidth, 0.0D, 1.0D);
+        label();
+    }
+
+    private int wordsHeight() {
+        return panelHeight - TOP - MARGIN;
+    }
+
+    private int textHeight() {
+        return lines.stream().mapToInt(line -> line == null ? PARAGRAPH : LINE).sum();
+    }
+
+    /** In pixels, because the lines are not all as high. */
+    private int mostScroll() {
+        return Math.max(0, textHeight() - wordsHeight() + 2 * PARAGRAPH + 2);
+    }
+
+    private ScrollbarLayout.Geometry bar() {
+        int height = wordsHeight() - 8;
+        return ScrollbarLayout.geometry(wordsX + wordsWidth - 6, top + TOP + 4, height, height, height + mostScroll(), scroll, mostScroll());
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (super.mouseClicked(mouseX, mouseY, button)) {
+            return true;
+        }
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            return false;
+        }
+        ScrollbarLayout.Geometry bar = bar();
+        if (overTime(mouseX, mouseY)) {
+            held = Held.TIME;
+            moveTime(mouseX);
+        } else if (overModel(mouseX, mouseY)) {
+            held = Held.MODEL;
+        } else if (wordsShow() && bar.scrollable() && bar.contains(mouseX, mouseY)) {
+            held = Held.WORDS;
+            grabbed = bar.dragOffset(mouseY);
+            scroll = bar.scrollAt(mouseY, grabbed);
+        }
+        return held != Held.NOTHING;
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        switch (held) {
+            case MODEL -> {
+                yaw = Mth.wrapDegrees(yaw + (float) dragX * 0.7F);
+                pitch = Mth.clamp(pitch + (float) dragY * 0.7F, LEAST_PITCH, 90.0F);
+            }
+            case TIME -> moveTime(mouseX);
+            case WORDS -> scroll = bar().scrollAt(mouseY, grabbed);
+            case NOTHING -> {
+                return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        held = Held.NOTHING;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        if (overModel(mouseX, mouseY)) {
+            zoom((int) Math.signum(scrollY));
+            return true;
+        }
+        if (wordsShow() && mouseX >= wordsX) {
+            scroll = Math.clamp(scroll - (int) Math.signum(scrollY) * 2L * LINE, 0, mostScroll());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (super.keyPressed(key, scanCode, modifiers)) {
+            return true;
+        }
+        if (minecraft.options.keyInventory.matches(key, scanCode)) {
+            onClose();
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(before);
+    }
+
+    /** The ritual goes on while someone looks at it. */
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    // ---- drawing
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(graphics, mouseX, mouseY, partialTick);
+        MathGuiTheme.fillChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.INK);
+        MathGuiTheme.outlineChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.TEAL);
+        graphics.drawString(font, scene.title(), left + MARGIN, top + 8, MathGuiTheme.IVORY, false);
+        if (modelShows()) {
+            model(graphics, mouseX, mouseY, partialTick);
+        }
+        if (wordsShow()) {
+            words(graphics);
+        }
+    }
+
+    private void model(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        int x = left + MARGIN;
+        int y = top + TOP;
+        MathGuiTheme.panel(graphics, x, y, modelWidth, modelHeight());
+        Mark lit = held == Held.NOTHING ? symbolAt(mouseX, mouseY).orElse(null) : null;
+        double now = plays ? Math.min(writing.ticks(), time + partialTick) : time;
+        model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now), lit, partialTick);
+        String caption = caption().getString();
+        graphics.drawString(font, font.width(caption) <= modelWidth ? caption : font.plainSubstrByWidth(caption, modelWidth - font.width("...")) + "...",
+                x, timeY() - 14, MathGuiTheme.IVORY, false);
+        graphics.fill(x, timeY(), x + modelWidth, timeY() + 3, MathGuiTheme.SCROLL_TRACK);
+        int reached = writing.pieces().isEmpty() ? modelWidth : (int) Math.round(modelWidth * now / writing.ticks());
+        graphics.fill(x, timeY(), x + reached, timeY() + 3, MathGuiTheme.TEAL);
+        for (int piece = 1; piece < writing.pieces().size(); piece++) {
+            int at = x + (int) Math.round(modelWidth * writing.start(piece) / writing.ticks());
+            graphics.fill(at, timeY(), at + 1, timeY() + 3, MathGuiTheme.SURFACE);
+        }
+        int thumb = Math.clamp(x + reached - 2, x, x + modelWidth - 4);
+        graphics.fill(thumb, timeY() - 2, thumb + 4, timeY() + 5, MathGuiTheme.GOLD);
+        if (lit != null) {
+            setTooltipForNextRenderPass(name(lit));
+        }
+    }
+
+    private void words(GuiGraphics graphics) {
+        MathGuiTheme.panel(graphics, wordsX, top + TOP, wordsWidth, wordsHeight());
+        graphics.enableScissor(wordsX + 1, top + TOP + 2, wordsX + wordsWidth - 1, top + TOP + wordsHeight() - 2);
+        int y = top + TOP + PARAGRAPH + 2 - scroll;
+        for (FormattedCharSequence line : lines) {
+            if (line != null) {
+                graphics.drawString(font, line, wordsX + 6, y, MathGuiTheme.IVORY, false);
+            }
+            y += line == null ? PARAGRAPH : LINE;
+        }
+        graphics.disableScissor();
+        ScrollbarLayout.Geometry bar = bar();
+        if (bar.scrollable()) {
+            graphics.fill(bar.trackX(), bar.trackY(), bar.trackX() + ScrollbarLayout.VISUAL_WIDTH, bar.trackY() + bar.trackHeight(), MathGuiTheme.SCROLL_TRACK);
+            graphics.fill(bar.trackX(), bar.thumbY(), bar.trackX() + ScrollbarLayout.VISUAL_WIDTH, bar.thumbY() + bar.thumbHeight(), MathGuiTheme.TEAL);
+        }
+    }
+}

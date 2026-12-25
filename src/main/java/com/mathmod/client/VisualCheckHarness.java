@@ -2,8 +2,8 @@ package com.mathmod.client;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
-import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.NetworkBoardBlock;
+import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
@@ -12,6 +12,7 @@ import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
+import com.mathmod.client.screen.RitualSceneScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
@@ -44,6 +45,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
@@ -58,7 +60,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -90,10 +91,10 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -270,6 +271,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("network")) {
             network(minecraft);
+        }
+        if (wanted("scenes")) {
+            scenes(minecraft);
         }
         if (wanted("items")) {
             items(minecraft);
@@ -560,6 +564,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/kubejs", new int[]{0}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
+                Map.entry("rituals/ritual_scene", new int[]{0}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
@@ -1674,6 +1679,134 @@ public final class VisualCheckHarness {
         server(minecraft, player -> others.forEach(other -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(other)).execute(player.serverLevel())));
     }
 
+    /** The screen of a drawing: every ritual, a network, a sheet and a line of the board, all without code of their own in it. */
+    private static void scenes(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, anchor);
+            drawn(level, anchor, sightCircle());
+            witnesses(level, anchor, ModItems.HOMUNCULAR_MATRIX.get());
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(anchor.offset(3, 0, 3))).setItem(new ItemStack(Items.QUARTZ));
+            level.setBlockAndUpdate(anchor.offset(-4, 3, 4), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(anchor.offset(4, 3, 4), Blocks.GLASS.defaultBlockState());
+        });
+        for (int[] size : SIZES) {
+            scene(minecraft, anchor, "altar-odd", size, 1.0D);
+        }
+        run(4, () -> {
+            minecraft.screen.mouseClicked(minecraft.screen.width / 3.0D, minecraft.screen.height / 2.0D, 0);
+            minecraft.screen.mouseDragged(minecraft.screen.width / 3.0D, minecraft.screen.height / 2.0D, 0, 90.0D, 60.0D);
+            minecraft.screen.mouseReleased(minecraft.screen.width / 3.0D, minecraft.screen.height / 2.0D, 0);
+        });
+        shot("scenes-altar-turned");
+        run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.words")).onPress());
+        shot("scenes-altar-words");
+        close(minecraft);
+        server(minecraft, player -> {
+            correspondence(player.serverLevel(), anchor);
+            drawn(player.serverLevel(), anchor, sightCircle());
+            witnesses(player.serverLevel(), anchor, ModItems.HOMUNCULAR_MATRIX.get());
+        });
+        for (double share : new double[]{0.1D, 0.45D, 0.8D, 1.0D}) {
+            scene(minecraft, anchor, "altar-writes-" + Math.round(share * 100), SIZES[0], share);
+        }
+        run(4, () -> {
+            RitualSceneScreen screen = (RitualSceneScreen) minecraft.screen;
+            for (int y = 0; y < screen.height; y += 4) {
+                for (int x = 0; x < screen.width; x += 4) {
+                    if (screen.symbolAt(x, y).filter(mark -> mark.sign() == Sign.TIME).isPresent()) {
+                        moveCursor(minecraft, x + 4.0D, y + 4.0D);
+                        return;
+                    }
+                }
+            }
+            throw new IllegalStateException("no symbol of time on the model");
+        });
+        shot("scenes-altar-tooltip");
+        close(minecraft);
+
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            station(player.serverLevel(), anchor, Items.QUARTZ);
+        });
+        scene(minecraft, anchor, "station", SIZES[0], 1.0D);
+        close(minecraft);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            noteBlocks(player.serverLevel(), anchor, 0, 12, 18, 24);
+            drawn(player.serverLevel(), anchor, waveCircle(Sign.CREATURES));
+        });
+        scene(minecraft, anchor, "choir", SIZES[0], 1.0D);
+        close(minecraft);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            needle(player.serverLevel(), anchor);
+        });
+        scene(minecraft, anchor, "gnomon", SIZES[0], 1.0D);
+        close(minecraft);
+        server(minecraft, player -> {
+            clearing(player.serverLevel(), anchor);
+            bench(player.serverLevel(), anchor);
+            domeMould(player.serverLevel(), anchor);
+            drawn(player.serverLevel(), anchor, ring(2.0D));
+        });
+        scene(minecraft, anchor, "lathe", SIZES[0], 1.0D);
+        close(minecraft);
+
+        BlockPos chest = STAGE.offset(6, 1, 4);
+        BlockPos board = STAGE.offset(-6, 2, 3);
+        Mark here = new Mark(Spot.CENTER, Sign.HERE, 0);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, anchor);
+            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            witnesses(level, anchor, Items.QUARTZ);
+            level.setBlockAndUpdate(chest.below(), Blocks.SMOOTH_STONE.defaultBlockState());
+            level.setBlockAndUpdate(chest, Blocks.FURNACE.defaultBlockState());
+            sheet(level, chest, Direction.NORTH, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.MATTER, 0, "minecraft:coal"), here, new Mark(Spot.CENTER, Sign.AMOUNT, 1), null));
+            level.setBlockAndUpdate(board, ModBlocks.NETWORK_BOARD.get().defaultBlockState().setValue(NetworkBoardBlock.FACING, Direction.NORTH));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
+        });
+        run(100, () -> { });
+        scene(minecraft, anchor, "network", SIZES[0], 1.0D);
+        close(minecraft);
+        scene(minecraft, chest.north(), "sheet", SIZES[0], 1.0D);
+        close(minecraft);
+        stand(minecraft, new Vec3(board.getX() + 0.5D, board.getY() - 1.0D, board.getZ() - 1.6D), 0.0F, 4.0F);
+        use(minecraft, board);
+        STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 25);
+        run(4, () -> ((NetworkBoardScreen) minecraft.screen).showErrands());
+        run(4, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            screen.mouseClicked(screen.getGuiLeft() + 60.0D, screen.getGuiTop() + 60.0D, 0);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 25);
+        shot("scenes-from-board");
+        run(30, () -> minecraft.screen.onClose());
+        shot("scenes-back-to-board");
+        close(minecraft);
+    }
+
+    private static void scene(Minecraft minecraft, BlockPos pos, String name, int[] size, double share) {
+        resize(minecraft, size);
+        stand(minecraft, new Vec3(pos.getX() + 0.5D, 202.0D, pos.getZ() - 5.5D), 0.0F, 30.0F);
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(pos).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(2, () -> ((RitualSceneScreen) minecraft.screen).showWriting(share));
+        shot("scenes-" + name + "-" + size[0]);
+    }
+
     /** Lava and Remainder in the store, blocks that obey, a sign that counts, a hasty drawing, and the palette with a bucket. */
     private static void vessels(Minecraft minecraft, BlockPos anchor) {
         BlockPos row = STAGE.offset(8, 0, 14);
@@ -2432,10 +2565,8 @@ public final class VisualCheckHarness {
     private static void inspect(Minecraft minecraft, BlockPos anchor) {
         run(2, () -> minecraft.gui.getChat().clearMessages(false));
         server(minecraft, player -> {
-            player.setShiftKeyDown(true);
-            player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player,
-                    new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
-            player.setShiftKeyDown(false);
+            // The same words as in the screen of the drawing, over the world.
+            RuneAnchorBlock.describe(player, (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).forEach(player::sendSystemMessage);
         });
     }
 

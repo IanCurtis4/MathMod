@@ -1,0 +1,17 @@
+{
+  "name": "Ritual screen",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:rune_anchor",
+  "sortnum": -1,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Sneak and use an Anchor that has chalk around it, with an empty hand. A model of the place opens, and beside it what the drawing does, costs and asks for.$(br2)Drag to turn it. The mouse wheel zooms. Point at a symbol to read its name.$(br2)A $(l:rituals/network_center)Sheet$(/l) opens the same way. On the Board, click an errand."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "See how it is drawn",
+      "text": "$(thing)Draw$() makes the drawing again, one piece at a time, and names the tool and the chalk of each. The arrows go from piece to piece, and the bar goes to any point.$(li)Golden ghost block: missing there.$(li)Red frame: something to swap or remove.$(br2)When you close the screen, the area and the lines show in the air for a moment."
+    }
+  ]
+}

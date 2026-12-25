@@ -1,0 +1,97 @@
+package com.mathmod.scene;
+
+import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.network.RitualScenePayload;
+import com.mathmod.ritual.Ritual;
+import com.mathmod.ritual.RitualAltar;
+import com.mathmod.scene.RitualScene.Gap;
+import com.mathmod.screen.NetworkBoardMenu;
+import com.mathmod.structure.Built;
+import com.mathmod.structure.StructureScan;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+
+/** Reads the drawings of the world into scenes, for the players who look at them. Nothing is kept. */
+public final class RitualScenes {
+    private static final String KEY = "screen.mathmod.ritual_scene.";
+    /** Blocks past the arm of a player at which a drawing can still be looked at. */
+    private static final double REACH = 8.0D;
+
+    private RitualScenes() {
+    }
+
+    /** Opens the screen of the drawing that a player touched. */
+    public static void open(ServerPlayer player, BlockPos pos) {
+        send(player, pos, true);
+    }
+
+    /** @param open false for a screen that is already there, and only asks for news */
+    public static void send(ServerPlayer player, BlockPos pos, boolean open) {
+        if (mayLook(player, pos)) {
+            read(player, pos).ifPresent(scene -> PacketDistributor.sendToPlayer(player, new RitualScenePayload(scene, open)));
+        }
+    }
+
+    /** From nearby, or through a board that lists it. */
+    public static boolean mayLook(ServerPlayer player, BlockPos pos) {
+        return player.serverLevel().isLoaded(pos) && (player.canInteractWithBlock(pos, REACH)
+                || player.containerMenu instanceof NetworkBoardMenu board && board.stillValid(player) && board.shows(pos));
+    }
+
+    public static Optional<RitualScene> read(ServerPlayer player, BlockPos pos) {
+        return switch (player.serverLevel().getBlockEntity(pos)) {
+            case RuneAnchorBlockEntity anchor -> Optional.of(anchor(player, anchor));
+            case RitualSheetBlockEntity sheet -> sheet.errand().map(errand -> {
+                List<Component> words = new ArrayList<>(List.of(NetworkWords.errand(errand)));
+                if (!errand.stores()) {
+                    words.add(NetworkWords.report(player.serverLevel(), pos, 0, errand).line());
+                }
+                return new RitualScene(pos, true, sheet.getBlockState().getBlock().getName(), words, sheet.drawing(), 0, 0, List.of());
+            });
+            case null, default -> Optional.empty();
+        };
+    }
+
+    private static RitualScene anchor(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = anchor.getBlockPos();
+        List<Component> words = new ArrayList<>(RuneAnchorBlock.describe(player, anchor));
+        Optional<RitualAltar> altar = anchor.altar(level);
+        altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
+        String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
+                + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
+        return new RitualScene(pos, false, Component.translatable(title), words, anchor.drawing(),
+                altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
+                altar.map(standing -> gaps(pos, standing)).orElse(List.of()));
+    }
+
+    /** What breaks the symmetry, and what answers for the ritual but not as it should. */
+    private static List<Gap> gaps(BlockPos anchor, RitualAltar altar) {
+        return Stream.concat(
+                altar.lacks().stream().flatMap(lack -> lack.cells().stream()).map(mismatch -> gap(anchor, mismatch)),
+                altar.testimony().agree() ? Stream.<Gap>empty()
+                        : altar.testimony().wrong().stream().map(cell -> new Gap(StructureScan.at(anchor, cell), Blocks.AIR, true)))
+                .limit(RitualScene.MOST_GAPS).toList();
+    }
+
+    private static Gap gap(BlockPos anchor, Built.Mismatch mismatch) {
+        Block expected = mismatch.expected() == null ? Blocks.AIR : BuiltInRegistries.BLOCK.get(ResourceLocation.parse(mismatch.expected()));
+        return new Gap(StructureScan.at(anchor, mismatch.cell()), expected, mismatch.found() != null);
+    }
+}

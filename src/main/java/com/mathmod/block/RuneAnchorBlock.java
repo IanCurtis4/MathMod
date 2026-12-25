@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
@@ -8,8 +9,6 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
-import com.mathmod.environment.EnvironmentalSampleReport;
-import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
@@ -19,21 +18,23 @@ import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationNet;
+import com.mathmod.scene.RitualScenes;
+import com.mathmod.util.NamespacedId;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.util.RandomSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -180,7 +181,12 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    displayAnchorStatus(serverPlayer, anchor);
+                    if (anchor.drawing().hasChalk()) {
+                        RitualScenes.open(serverPlayer, pos);
+                    } else {
+                        List<Component> lines = describe(serverPlayer, anchor);
+                        lines.forEach(line -> serverPlayer.displayClientMessage(line, lines.size() == 1));
+                    }
                 } else {
                     ProgramExecutionResult result = anchor.execute(serverLevel, serverPlayer);
                     Optional<RitualAltar> incomplete = result.success() ? Optional.empty()
@@ -203,11 +209,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    /** One line goes above the hotbar. More than one goes to the chat, which would cover that place. */
-    private static void displayAnchorStatus(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+    /** What an Anchor and its drawing do, cost and lack. What has a place in the world is also shown there. */
+    public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (!anchor.hasProgram() && anchor.network().speaks()) {
-            displayNetwork(player, anchor);
-            return;
+            return describeNetwork(player, anchor);
         }
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
         List<Component> turned = anchor.lathe().describe(player, anchor);
@@ -241,10 +246,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             anchor.environmentalReport().ifPresent(report -> addEnvironmentalReport(lines, report));
         }
         offerings(anchor).ifPresent(lines::add);
-        lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
+        return lines;
     }
 
-    private static void displayNetwork(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+    private static List<Component> describeNetwork(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         BlockPos pos = anchor.getBlockPos();
         List<Component> lines = new ArrayList<>(NetworkWords.describe(player.serverLevel(), pos, anchor.network()));
         AnchorCircle.pointAt(player, pos, NetworkWords.trouble(anchor.network()));
@@ -252,7 +257,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             lines.addAll(anchor.center().describe(player, pos, anchor.network(), anchor.altar(player.serverLevel())));
         }
         offerings(anchor).ifPresent(lines::add);
-        lines.forEach(line -> player.displayClientMessage(line, lines.size() == 1));
+        return lines;
     }
 
     private static Optional<Component> offerings(RuneAnchorBlockEntity anchor) {

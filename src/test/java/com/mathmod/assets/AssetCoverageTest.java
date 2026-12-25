@@ -5,20 +5,22 @@ import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
-import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Writing;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.figure.ChalkFigure;
+import com.mathmod.kubejs.KubeJsRuneRegistrationApi;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CustomInputSlot;
 import com.mathmod.program.CustomSpellAction;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.program.ProgramAttributes;
 import com.mathmod.program.ProgramPresets;
-import com.mathmod.kubejs.KubeJsRuneRegistrationApi;
+import com.mathmod.ritual.Ritual;
 import com.mathmod.runes.BuiltInRunes;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
@@ -27,7 +29,6 @@ import com.mathmod.runes.RuneType;
 import com.mathmod.structure.Symmetry;
 import org.junit.jupiter.api.Test;
 
-import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -35,6 +36,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Set;
+import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -196,6 +198,22 @@ class AssetCoverageTest {
             for (String done : Set.of("lit_", "marked_", "traveled_", "sung_", "departed_")) {
                 assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.circle." + done + payment);
             }
+        }
+    }
+
+    @Test
+    void everythingTheScreenOfADrawingSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (Writing.Tool tool : Writing.Tool.values()) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.tool." + tool.name().toLowerCase(Locale.ROOT));
+        }
+        for (String part : Set.of("network", "circle", "drawing", "model", "words", "write", "pause", "back", "next", "nearer", "farther",
+                "line", "piece", "done", "dots")) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene." + part);
+        }
+        for (Ritual ritual : Ritual.values()) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod." + ritual.name().toLowerCase(Locale.ROOT) + ".title");
         }
     }
 

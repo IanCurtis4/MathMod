@@ -1,0 +1,76 @@
+package com.mathmod.scene;
+
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.drawing.ChalkDrawing;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.level.block.Block;
+
+import java.util.List;
+
+/**
+ * All that the screen of a ritual shows. Who reads the ritual fills it in, and the screen only draws it: it knows no ritual
+ * by its name, so a new one needs nothing there.
+ *
+ * @param pos    the Anchor, or the sheet
+ * @param sheet  true for the copy on a sheet, which has no floor of its own
+ * @param words  what it does, costs and lacks, one line each
+ * @param radius how far its structure goes, or 0 without one
+ * @param height the layers of the structure, from the one of the Anchor up
+ */
+public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
+                          int radius, int height, List<Gap> gaps) {
+    /** The most places that are shown as missing or wrong. */
+    static final int MOST_GAPS = 64;
+    private static final int MOST_WORDS = 64;
+    private static final String CHALK_TAG = "chalk";
+    private static final StreamCodec<RegistryFriendlyByteBuf, ChalkDrawing> DRAWING = StreamCodec.of(
+            (buffer, drawing) -> {
+                CompoundTag tag = new CompoundTag();
+                tag.put(CHALK_TAG, AnchorDrawing.save(drawing));
+                ByteBufCodecs.COMPOUND_TAG.encode(buffer, tag);
+            },
+            buffer -> AnchorDrawing.load(ByteBufCodecs.COMPOUND_TAG.decode(buffer).getList(CHALK_TAG, Tag.TAG_COMPOUND)));
+
+    /**
+     * A place that has to change.
+     *
+     * @param expected the block that belongs there, or air when there is only something in the way
+     * @param wrong    true when what is there now has to go, or to be another
+     */
+    public record Gap(BlockPos pos, Block expected, boolean wrong) {
+        private static final StreamCodec<RegistryFriendlyByteBuf, Gap> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Gap::pos, ByteBufCodecs.registry(Registries.BLOCK), Gap::expected, ByteBufCodecs.BOOL, Gap::wrong, Gap::new);
+    }
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, RitualScene> STREAM_CODEC = StreamCodec.ofMember(RitualScene::write, RitualScene::read);
+
+    public RitualScene {
+        words = List.copyOf(words.size() > MOST_WORDS ? words.subList(0, MOST_WORDS) : words);
+        gaps = List.copyOf(gaps);
+    }
+
+    private void write(RegistryFriendlyByteBuf buffer) {
+        buffer.writeBlockPos(pos);
+        buffer.writeBoolean(sheet);
+        ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, title);
+        ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).encode(buffer, words);
+        DRAWING.encode(buffer, drawing);
+        buffer.writeVarInt(radius);
+        buffer.writeVarInt(height);
+        Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).encode(buffer, gaps);
+    }
+
+    private static RitualScene read(RegistryFriendlyByteBuf buffer) {
+        return new RitualScene(buffer.readBlockPos(), buffer.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buffer),
+                ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
+                buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer));
+    }
+}

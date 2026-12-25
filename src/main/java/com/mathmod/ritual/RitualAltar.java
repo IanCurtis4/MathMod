@@ -174,7 +174,8 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
         testimony.wrong().forEach(cell -> StructureReport.markWrong(player, Vec3.atCenterOf(StructureScan.at(anchor, cell).above())));
     }
 
-    List<Component> lines(DimensionConstants here) {
+    /** What it asks for and does not have yet. */
+    public List<Component> lines(DimensionConstants here) {
         List<Component> lines = new ArrayList<>();
         lines.add(here.rangeScale() == 1.0D
                 ? Component.translatable(ritual.key() + "needs", rule.radius())

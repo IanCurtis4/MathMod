@@ -36,8 +36,6 @@ import java.util.Optional;
  * on spots that the drawing already has. The compass also draws at once the figures that its player has built before.
  */
 public class InstrumentItem extends Item {
-    /** Blocks of stroke that one piece of chalk draws. */
-    public static final double BLOCKS_PER_CHALK = 8.0D;
     private static final String KEY = "item.mathmod.instrument.";
 
     public enum Kind { RULER, COMPASS, SET_SQUARE }
@@ -79,10 +77,6 @@ public class InstrumentItem extends Item {
     /** The chalk in the other hand, or else white chalk from anywhere in the inventory. */
     private static ChalkItem chalk(Player player) {
         return ChalkItem.held(player).getItem() instanceof ChalkItem held ? held : ModItems.CHALK.get();
-    }
-
-    public static int price(Stroke stroke) {
-        return stroke.guide() ? 0 : (int) Math.ceil(stroke.length() / BLOCKS_PER_CHALK - Spot.SAME);
     }
 
     /** Lifts the instrument, so that it can be laid elsewhere. A compass that is not laid changes to its next figure. */
@@ -166,7 +160,7 @@ public class InstrumentItem extends Item {
         }
         List<Stroke> strokes = before.added(drawn.drawing());
         boolean guide = drawsGuide(player);
-        int price = strokes.stream().mapToInt(InstrumentItem::price).sum();
+        int price = strokes.stream().mapToInt(Stroke::chalk).sum();
         if (!guide && !strokes.stream().allMatch(stroke -> AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
             tell(player, "no_floor");
             return;

@@ -16,14 +16,19 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.RitualScene;
+import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.structure.Symmetry;
+import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,6 +100,50 @@ public final class RitualGameTests {
             helper.assertTrue(reloaded(level, loaded).ritual().lit(), "it is still lit after the world is loaded again");
         } finally {
             finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
+    /** The screen is told what is there and what is missing, and only players who are near are told. */
+    @GameTest(template = "empty")
+    public static void aSceneShowsWhatIsMissing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 146, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        try {
+            hold(level, center, Items.QUARTZ);
+            RitualScene whole = RitualScenes.read(player, center).orElseThrow();
+            helper.assertTrue(whole.gaps().isEmpty() && whole.radius() > 0 && whole.drawing().equals(anchor.drawing()), "nothing is missing: " + whole.gaps());
+
+            BlockPos gone = center.offset(4, 3, 4);
+            BlockPos empty = center.offset(3, 0, 3);
+            Block crystal = level.getBlockState(gone).getBlock();
+            level.setBlock(gone, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(empty)).setItem(ItemStack.EMPTY);
+            RitualScene broken = RitualScenes.read(player, center).orElseThrow();
+            helper.assertTrue(crystal == Blocks.AMETHYST_BLOCK && broken.gaps().contains(new RitualScene.Gap(gone, crystal, false)), "the missing block has its place: " + broken.gaps());
+            helper.assertTrue(broken.gaps().contains(new RitualScene.Gap(empty, Blocks.AIR, true)), "and so has the empty pedestal: " + broken.gaps());
+            helper.assertTrue(broken.words().size() > whole.words().size(), "and the words name it");
+
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RitualScene.STREAM_CODEC.encode(buffer, broken);
+            RitualScene.STREAM_CODEC.encode(buffer, broken);
+            RitualScene told = RitualScene.STREAM_CODEC.decode(buffer);
+            helper.assertTrue(told.gaps().equals(broken.gaps()) && told.pos().equals(center) && told.radius() == broken.radius() && told.height() == broken.height(),
+                    "the places reach the client: " + told);
+            helper.assertTrue(told.words().stream().map(Component::getString).toList().equals(broken.words().stream().map(Component::getString).toList()),
+                    "the words reach the client: " + told.words());
+            helper.assertTrue(told.drawing().strokes().size() == anchor.drawing().strokes().size() && told.drawing().marks().size() == anchor.drawing().marks().size(),
+                    "the drawing reaches the client: " + told.drawing());
+            // The screen starts the writing again when the drawing is another one, so the same news must be equal.
+            helper.assertTrue(RitualScene.STREAM_CODEC.decode(buffer).equals(told) && !buffer.isReadable(), "the same scene twice is the same");
+
+            helper.assertTrue(RitualScenes.mayLook(player, center), "from nearby");
+            player.moveTo(center.getX() + 40.5D, center.getY(), center.getZ() + 0.5D);
+            helper.assertTrue(!RitualScenes.mayLook(player, center), "from far away only a board shows it");
+        } finally {
+            finish(level, center, player);
         }
         helper.succeed();
     }
