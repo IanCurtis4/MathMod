@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Making a figure",
-      "text": "Draw a figure around an Anchor, at the same height. Then use the chalk again on the lines at its corners: each one gets a dot. This spends no chalk.$(br2)A figure has 3 to 8 evenly spaced corners, but not 7, up to 8 blocks from the Anchor. One block of error is accepted. Sides can be straight or curved."
+      "text": "Draw a figure around an Anchor, at the same height. Then use the chalk again on the line at each corner and choose $(l)Corner$(): it gets a dot. This spends no chalk.$(br2)A figure has 3 to 8 evenly spaced corners, but not 7, up to 8 blocks from the Anchor. One block of error is accepted. Sides can be straight or curved."
     },
     {
       "type": "patchouli:text",

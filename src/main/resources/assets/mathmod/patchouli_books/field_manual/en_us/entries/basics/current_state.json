@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Items",
-      "text": "$(li)The $(thing)Programmed Talisman$() opens the Rune Programmer.$(li)The $(thing)Rune Chalk$() selects anchor theorems and inscribes their proofs.$(li)The $(thing)Rune Anchor$() holds an inscription centered in the world.$(li)The $(thing)Field Ledger$() shows private progress and routes.$(li)A $(thing)Field Manuscript$() records a discovery without being consumed."
+      "text": "$(li)The $(thing)Programmed Talisman$() opens the Rune Programmer.$(li)The $(thing)Rune Chalk$() draws on the floor and inscribes theorems on anchors.$(li)The $(thing)Rune Anchor$() holds an inscription centered in the world.$(li)The $(thing)Field Ledger$() shows private progress and routes.$(li)A $(thing)Field Manuscript$() records a discovery without being consumed."
     }
   ]
 }

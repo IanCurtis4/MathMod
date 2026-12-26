@@ -12,18 +12,19 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.network.OpenLinePayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemNameBlockItem;
@@ -43,8 +44,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Draws lines on the floor, marks their corners, puts symbols on the drawing around an Anchor, and inscribes the chosen
- * theorem on one. Sneaking erases. Dyed chalk only gives its colour to what the instruments draw, and puts symbols there.
+ * Draws lines on the floor and erases them while sneaking. On what is already there it asks what goes in that place: a
+ * corner on a line, a symbol on the drawing around an Anchor, and a symbol or a ready theorem on the Anchor itself. In the
+ * air it does nothing. Dyed chalk only gives its colour to what the instruments draw, and never inscribes a theorem.
  */
 public class ChalkItem extends ItemNameBlockItem {
     /** Blocks past the usual reach at which a symbol can still be chosen. */
@@ -68,7 +70,7 @@ public class ChalkItem extends ItemNameBlockItem {
     }
 
     /** Only white chalk inscribes theorems. */
-    public static boolean holdsTheorem(ItemStack stack) {
+    public static boolean inscribes(ItemStack stack) {
         return stack.getItem() instanceof ChalkItem chalk && chalk.color == ChalkColor.WHITE;
     }
 
@@ -80,23 +82,17 @@ public class ChalkItem extends ItemNameBlockItem {
         }
     }
 
+    /**
+     * The game calls this for every stack that it loads, receives or copies, so the theorem of old chalk goes away before
+     * anybody can see it.
+     */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand) {
-        ItemStack stack = player.getItemInHand(usedHand);
-        if (!holdsTheorem(stack)) {
-            return InteractionResultHolder.pass(stack);
-        }
-        if (!level.isClientSide) {
-            AnchorProgramPreset nextPreset = ChalkPresetStorage.cycle(stack);
-            player.displayClientMessage(Component.translatable(
-                    "item.mathmod.chalk.mode_changed",
-                    Component.translatable(nextPreset.displayNameKey())
-            ), true);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    public void verifyComponentsAfterLoad(ItemStack stack) {
+        super.verifyComponentsAfterLoad(stack);
+        ChalkPresetStorage.forget(stack);
     }
 
-    /** A refused use returns FAIL, because PASS would go on to change the theorem in the air. */
+    /** A refused use returns FAIL, so that the other hand does not act in its place. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -128,8 +124,8 @@ public class ChalkItem extends ItemNameBlockItem {
             if (held) {
                 return InteractionResult.FAIL;
             }
-            if (!level.isClientSide) {
-                markCorner(level, context.getClickedPos(), player);
+            if (player instanceof ServerPlayer serverPlayer) {
+                PacketDistributor.sendToPlayer(serverPlayer, new OpenLinePayload(context.getClickedPos()));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -137,7 +133,7 @@ public class ChalkItem extends ItemNameBlockItem {
         Optional<AnchorDrawing.Click> spot = held ? Optional.empty() : AnchorDrawing.markSpot(level, hit(context));
         if (spot.isPresent()) {
             if (player instanceof ServerPlayer serverPlayer) {
-                PacketDistributor.sendToPlayer(serverPlayer, new OpenSignsPayload(spot.get().anchor().getBlockPos(), spot.get().pointer()));
+                PacketDistributor.sendToPlayer(serverPlayer, new OpenSignsPayload(spot.get().anchor().getBlockPos(), spot.get().pointer(), ""));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -262,37 +258,58 @@ public class ChalkItem extends ItemNameBlockItem {
                 SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
     }
 
-    /** Inscribes the theorem of the chalk on an Anchor that has a drawing around it. */
-    public static void inscribe(ServerPlayer player, BlockPos pos) {
-        RuneAnchorBlockEntity anchor = reached(player, pos, Spot.CENTER);
-        if (anchor != null) {
-            inscribe(anchor, player, held(player));
+    /** Inscribes the theorem that a player chose from the list of an Anchor. An unknown one does nothing. */
+    public static void inscribe(ServerPlayer player, BlockPos pos, String theorem) {
+        AnchorProgramPreset preset = AnchorProgramPreset.fromId(theorem).orElse(null);
+        RuneAnchorBlockEntity anchor = preset == null ? null : reached(player, pos, Spot.CENTER);
+        if (anchor == null) {
+            return;
         }
+        if (!inscribes(held(player))) {
+            tell(player, "only_white");
+        } else if (anchor.great().isPresent()) {
+            tell(player, "great_middle");
+        } else {
+            player.displayClientMessage(Component.translatable(
+                    anchor.setProgram(preset) ? preset.saveMessageKey() : "item.mathmod.chalk.anchor_invalid"), true);
+        }
+    }
+
+    /** Makes a line drawn block by block a corner, or a plain line again, for a player who chose it with chalk in the hand. */
+    public static void markLine(ServerPlayer player, BlockPos pos, boolean corner) {
+        if (!mayChalk(player, pos)) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockState line = level.getBlockState(pos);
+        if (!line.is(ModBlocks.CHALK_GLYPH.get()) || line.getValue(ChalkGlyphBlock.CORNER) == corner) {
+            return;
+        }
+        level.setBlockAndUpdate(pos, line.setValue(ChalkGlyphBlock.CORNER, corner));
+        level.playSound(null, pos, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 1.0F, 1.2F);
+        tell(player, corner ? "corner_marked" : "corner_cleared");
     }
 
     /** The Anchor of a request, or {@code null} when the player can no longer use chalk there. */
     private static RuneAnchorBlockEntity reached(ServerPlayer player, BlockPos pos, Spot spot) {
         BlockPos under = pos.offset((int) Math.round(spot.x()), 0, (int) Math.round(spot.z()));
-        return !held(player).isEmpty() && player.getAbilities().mayBuild && player.canInteractWithBlock(under, SIGN_REACH)
-                && player.level().isLoaded(pos) && player.level().mayInteract(player, under)
-                && player.level().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor ? anchor : null;
+        return mayChalk(player, under) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor ? anchor : null;
+    }
+
+    /** True for a player with chalk in the hand who can still reach a place and change it. */
+    private static boolean mayChalk(ServerPlayer player, BlockPos place) {
+        return !held(player).isEmpty() && player.getAbilities().mayBuild && player.canInteractWithBlock(place, SIGN_REACH)
+                && player.level().isLoaded(place) && player.level().mayInteract(player, place);
     }
 
     private static void tell(Player player, String message) {
         player.displayClientMessage(Component.translatable("item.mathmod.chalk." + message), true);
     }
 
-    private static void markCorner(Level level, BlockPos pos, Player player) {
-        BlockState marked = level.getBlockState(pos).cycle(ChalkGlyphBlock.CORNER);
-        level.setBlockAndUpdate(pos, marked);
-        level.playSound(null, pos, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 1.0F, 1.2F);
-        if (player != null) {
-            player.displayClientMessage(Component.translatable(marked.getValue(ChalkGlyphBlock.CORNER)
-                    ? "item.mathmod.chalk.corner_marked" : "item.mathmod.chalk.corner_cleared"), true);
-        }
-    }
-
-    /** The Anchor is the middle of its drawing, so chalk there also chooses a symbol. The palette then offers the theorem. */
+    /**
+     * The Anchor is the middle of its drawing, so chalk there opens the palette, with the symbols and the ready theorems.
+     * Without a drawing only the theorems are left. A held button is a line that reaches the Anchor, and opens nothing.
+     */
     public static void useOnAnchor(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
         if (anchor.great().isPresent()) {
             if (player.isSecondaryUseActive()) {
@@ -313,25 +330,14 @@ public class ChalkItem extends ItemNameBlockItem {
             erase(anchor, anchor.drawing().without(middle), anchor.getBlockPos());
         } else if (player.isSecondaryUseActive()) {
             tell(player, anchor.clearProgram() ? "anchor_cleared" : "anchor_clear_empty");
-        } else if (anchor.drawing().hasChalk()) {
-            PacketDistributor.sendToPlayer(player, new OpenSignsPayload(anchor.getBlockPos(), Spot.CENTER));
-        } else {
-            inscribe(anchor, player, stack);
-        }
-    }
-
-    private static void inscribe(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
-        if (!holdsTheorem(stack)) {
+        } else if (HeldButton.repeats(player)) {
+            return;
+        } else if (!anchor.drawing().hasChalk() && !inscribes(stack)) {
             tell(player, "only_white");
-            return;
+        } else {
+            PacketDistributor.sendToPlayer(player, new OpenSignsPayload(anchor.getBlockPos(), Spot.CENTER,
+                    anchor.programPreset().map(AnchorProgramPreset::id).orElse("")));
         }
-        if (anchor.great().isPresent()) {
-            tell(player, "great_middle");
-            return;
-        }
-        AnchorProgramPreset preset = ChalkPresetStorage.get(stack);
-        player.displayClientMessage(Component.translatable(
-                anchor.setProgram(preset) ? preset.saveMessageKey() : "item.mathmod.chalk.anchor_invalid"), true);
     }
 
     @Override
@@ -345,11 +351,6 @@ public class ChalkItem extends ItemNameBlockItem {
             addDyedText(tooltipComponents);
             return;
         }
-        AnchorProgramPreset preset = ChalkPresetStorage.get(stack);
-        tooltipComponents.add(ItemTooltipStyles.identity(Component.translatable(
-                "item.mathmod.chalk.tooltip.mode",
-                Component.translatable(preset.displayNameKey())
-        )));
         tooltipComponents.add(ItemTooltipStyles.primaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.draw")
         ));
@@ -358,9 +359,6 @@ public class ChalkItem extends ItemNameBlockItem {
         ));
         tooltipComponents.add(ItemTooltipStyles.primaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.sign")
-        ));
-        tooltipComponents.add(ItemTooltipStyles.secondaryAction(
-                Component.translatable("item.mathmod.chalk.tooltip.action.cycle")
         ));
         tooltipComponents.add(ItemTooltipStyles.primaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.inscribe")

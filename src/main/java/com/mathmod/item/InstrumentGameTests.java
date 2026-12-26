@@ -257,13 +257,10 @@ public final class InstrumentGameTests {
 
         ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0, "");
         helper.assertTrue(anchor.drawing().isEmpty(), "a symbol in the middle needs a drawing around it");
-        use(player, center, touch);
-        helper.assertTrue(anchor.hasProgram(), "without a drawing, chalk must inscribe the Anchor at once");
-        anchor.clearProgram();
         anchor.setDrawing(ChalkDrawing.EMPTY.circle(Spot.CENTER, NORTH, false).drawing());
         use(player, center, touch);
-        helper.assertTrue(!anchor.hasProgram(), "with a drawing, chalk on the Anchor must ask first");
-        ChalkItem.inscribe(player, center);
+        helper.assertTrue(!anchor.hasProgram() && ChalkGestureGameTests.asked(player).size() == 1, "chalk on the Anchor must ask first");
+        ChalkItem.inscribe(player, center, AnchorProgramPreset.ANCHOR_PULSE.id());
         ChalkItem.drawSign(player, center, Spot.CENTER, Sign.FLAG, 0, "");
         helper.assertTrue(anchor.hasProgram() && anchor.drawing().marks().size() == 1, "the Anchor must take both the theorem and the symbol");
 

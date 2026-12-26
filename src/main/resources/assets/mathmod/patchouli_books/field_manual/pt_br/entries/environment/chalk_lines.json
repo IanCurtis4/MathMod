@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Formar uma figura",
-      "text": "Risque uma figura em volta de uma Âncora, na mesma altura. Depois, use o giz outra vez nos traços dos cantos: cada um ganha um ponto. Isso não gasta giz.$(br2)A figura tem de 3 a 8 cantos bem repartidos, menos 7, até 8 blocos da Âncora. Um bloco de erro é aceito. Os lados podem ser retos ou curvos."
+      "text": "Risque uma figura em volta de uma Âncora, na mesma altura. Depois, use o giz outra vez no traço de cada canto e escolha $(l)Canto$(): ele ganha um ponto. Isso não gasta giz.$(br2)A figura tem de 3 a 8 cantos bem repartidos, menos 7, até 8 blocos da Âncora. Um bloco de erro é aceito. Os lados podem ser retos ou curvos."
     },
     {
       "type": "patchouli:text",

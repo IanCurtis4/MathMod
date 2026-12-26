@@ -3,21 +3,24 @@ package com.mathmod.program;
 import com.mathmod.runes.ProgramEdge;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AnchorProgramPresetTest {
+    /** The order of the list on an Anchor, and the names that saved worlds use. */
     @Test
-    void presetsCycleInGameplayOrder() {
-        assertEquals(AnchorProgramPreset.SACRIFICE_PULSE, AnchorProgramPreset.ANCHOR_PULSE.next());
-        assertEquals(AnchorProgramPreset.OFFERING_SPARK, AnchorProgramPreset.SACRIFICE_PULSE.next());
-        assertEquals(AnchorProgramPreset.WARDING_PULSE, AnchorProgramPreset.OFFERING_SPARK.next());
-        assertEquals(AnchorProgramPreset.KINETIC_TRANSDUCER, AnchorProgramPreset.WARDING_PULSE.next());
-        assertEquals(AnchorProgramPreset.THRESHOLD_BEACON, AnchorProgramPreset.KINETIC_TRANSDUCER.next());
-        assertEquals(AnchorProgramPreset.GRADIENT_LANTERN, AnchorProgramPreset.THRESHOLD_BEACON.next());
-        assertEquals(AnchorProgramPreset.DIMENSIONAL_SURVEY, AnchorProgramPreset.GRADIENT_LANTERN.next());
-        assertEquals(AnchorProgramPreset.FIGURE_SWEEP, AnchorProgramPreset.DIMENSIONAL_SURVEY.next());
-        assertEquals(AnchorProgramPreset.ANCHOR_PULSE, AnchorProgramPreset.FIGURE_SWEEP.next());
+    void theListKeepsItsNineTheoremsInOrder() {
+        assertEquals(
+                List.of("anchor_pulse", "sacrifice_pulse", "offering_spark", "warding_pulse", "kinetic_transducer", "threshold_beacon",
+                        "gradient_lantern", "dimensional_survey", "figure_sweep"),
+                Arrays.stream(AnchorProgramPreset.values()).map(AnchorProgramPreset::id).toList()
+        );
+        for (AnchorProgramPreset preset : AnchorProgramPreset.values()) {
+            assertEquals(preset, AnchorProgramPreset.fromId(preset.id()).orElseThrow());
+        }
     }
 
     @Test

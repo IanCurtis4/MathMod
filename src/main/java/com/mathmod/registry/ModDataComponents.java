@@ -27,6 +27,7 @@ public final class ModDataComponents {
                     .networkSynchronized(ProgramGraphStreamCodecs.NETWORK)
                     .cacheEncoding());
 
+    /** The theorem that chalk held before the Anchor had a list. Only here so that old chalk loads; {@code ChalkPresetStorage} takes it off. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> CHALK_PRESET =
             DATA_COMPONENTS.registerComponentType("chalk_preset", builder -> builder
                     .persistent(Codec.STRING)

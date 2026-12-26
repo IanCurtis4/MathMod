@@ -1133,7 +1133,8 @@ public final class VisualCheckHarness {
         // Entries changed since E1, first page of each spread.
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{2, 6, 8}),
-                Map.entry("basics/world_anchors", new int[]{6}),
+                Map.entry("basics/current_state", new int[]{0}),
+                Map.entry("basics/world_anchors", new int[]{0, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
@@ -1335,6 +1336,19 @@ public final class VisualCheckHarness {
             shot("chalk-refused-" + size[0]);
             server(minecraft, player -> player.serverLevel().setBlockAndUpdate(leaves, Blocks.AIR.defaultBlockState()));
         }
+        BlockPos anchor = corner.offset(-4, 0, 4);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(2.5D, 200.0D, 2.5D), 0.0F, 35.0F);
+            useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 32));
+            shot("chalk-theorems-" + size[0]);
+            pressWidget(minecraft, AnchorProgramPreset.OFFERING_SPARK.displayNameKey());
+            shot("chalk-theorem-inscribed-" + size[0]);
+            useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 32));
+            shot("chalk-theorems-again-" + size[0]);
+            close(minecraft);
+            server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).clearProgram());
+        }
         resize(minecraft, SIZES[0]);
         stand(minecraft, new Vec3(-3.5D, 201.0D, 1.5D), 0.0F, 55.0F);
         shot("chalk-close");
@@ -1411,12 +1425,18 @@ public final class VisualCheckHarness {
             run(2, () -> minecraft.gui.getChat().clearMessages(false));
             use(minecraft, six);
             shot("figures-refused-" + size[0]);
-            // The first use draws the missing line, and a new press marks and unmarks it.
+            // The first use draws the missing line, and a new press asks whether it is a corner.
             server(minecraft, player -> useChalk(player, gap.below()));
             run(10, () -> { });
             server(minecraft, player -> useChalk(player, gap));
+            shot("figures-line-palette-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.chalk_line.corner");
             shot("figures-marked-" + size[0]);
             server(minecraft, player -> useChalk(player, gap));
+            shot("figures-line-palette-marked-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.chalk_line.plain");
+            run(10, () -> expect(!minecraft.level.getBlockState(gap).getValue(ChalkGlyphBlock.CORNER), "the palette takes the corner away"));
+            shot("figures-unmarked-" + size[0]);
         }
         resize(minecraft, SIZES[0]);
         stand(minecraft, new Vec3(5.5D, 203.0D, -0.5D), 0.0F, 35.0F);
@@ -1907,7 +1927,14 @@ public final class VisualCheckHarness {
             level.getBlockState(ore).useItemOn(player.getMainHandItem(), level, player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(ore), Direction.UP, ore, false));
         });
-        shot("signs-palette-middle");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            shot("signs-palette-middle-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.theorems");
+            shot("signs-palette-theorems-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.signs");
+        }
+        resize(minecraft, SIZES[0]);
         close(minecraft);
         run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
         run(6, () -> {

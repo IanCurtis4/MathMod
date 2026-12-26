@@ -6,7 +6,6 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
-import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
@@ -24,7 +23,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -136,34 +134,6 @@ public final class ChalkFigureGameTests {
                 "nothing to throw must be a refusal: " + result);
         helper.assertTrue(offering.getItem().getCount() == 2, "a sweep without targets must not take the offering");
         finish(helper, anchor.getBlockPos(), offering);
-    }
-
-    @GameTest(template = "empty")
-    public static void aNewPressMarksACornerAndHoldingDoesNot(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockPos center = floor(helper, 280);
-        ServerPlayer player = helper.makeMockServerPlayerInLevel();
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
-        player.setGameMode(GameType.SURVIVAL);
-        player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 8));
-        use(player, center.below());
-        use(player, center);
-        helper.assertTrue(level.getBlockState(center).is(ModBlocks.CHALK_GLYPH.get()) && !isCorner(level, center),
-                "holding the button must only draw");
-        helper.runAfterDelay(10, () -> {
-            use(player, center);
-            helper.assertTrue(isCorner(level, center), "a new press must mark the corner");
-            use(player, center.east().below());
-            helper.assertTrue(isCorner(level, center), "a new neighbour must not take the mark away");
-            helper.assertTrue(player.getMainHandItem().getCount() == 6, "a mark must not spend chalk");
-        });
-        helper.runAfterDelay(20, () -> {
-            use(player, center);
-            helper.assertTrue(level.getBlockState(center).is(ModBlocks.CHALK_GLYPH.get()) && !isCorner(level, center),
-                    "one more press must take the mark away and keep the line");
-            finish(helper, center);
-        });
     }
 
     @GameTest(template = "empty")
@@ -308,11 +278,6 @@ public final class ChalkFigureGameTests {
 
     private static void chalk(ServerLevel level, BlockPos pos, boolean corner) {
         level.setBlockAndUpdate(pos, ModBlocks.CHALK_GLYPH.get().defaultBlockState().setValue(ChalkGlyphBlock.CORNER, corner));
-    }
-
-    private static boolean isCorner(ServerLevel level, BlockPos pos) {
-        BlockState state = level.getBlockState(pos);
-        return state.is(ModBlocks.CHALK_GLYPH.get()) && state.getValue(ChalkGlyphBlock.CORNER);
     }
 
     private static Pig pig(ServerLevel level, BlockPos pos) {

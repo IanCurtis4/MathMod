@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.knowledge.KnowledgePolicy;
 import com.mathmod.knowledge.KnowledgeService;
@@ -27,7 +28,6 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -149,8 +149,10 @@ public final class SurvivalStartGameTests {
 
     private static RuneAnchorBlockEntity placeInscribed(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
         helper.getLevel().setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
-        helper.getLevel().getBlockState(pos).useItemOn(new ItemStack(ModItems.CHALK.get()), helper.getLevel(), player,
-                InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        ItemStack held = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+        ChalkItem.inscribe(player, pos, AnchorProgramPreset.ANCHOR_PULSE.id());
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) helper.getLevel().getBlockEntity(pos);
         helper.assertTrue(anchor != null && anchor.hasProgram(), "chalk must inscribe the anchor");
         return anchor;

@@ -11,7 +11,28 @@ O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próp
 - **Usar o giz em cima de um bloco** risca aquele bloco. O topo precisa ser firme e inteiro, sem líquido nem fogo ao lado.
 - **Custo:** um giz por bloco riscado. O plano falava em durabilidade, mas um giz com desgaste não empilharia, e ele é ingrediente de oito receitas, sai de 4 em 4 e é vendido em pares.
 - **Recusa:** o giz não é gasto, e um aviso curto diz onde dá para riscar.
-- **Teorema de âncora:** continua no giz. Usar no ar troca o teorema, e usar na Âncora inscreve. Uma recusa no chão não troca o teorema.
+- **No ar, o giz não faz nada.** Ele não guarda teorema: a escolha é feita na Âncora (abaixo).
+- **Giz de mundos antigos** podia ter um teorema guardado. Ao carregar, o jogo tira esse dado e mantém o resto, como um nome dado na bigorna. Assim ele volta a empilhar com o giz novo.
+
+### O que o giz pergunta (26/12/2026)
+
+O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da proposta das Cifras.
+
+| Giz em | Usar | Agachar e usar |
+|---|---|---|
+| Chão livre | Risca | Nada |
+| Traço de bloco a bloco | Pergunta: *Canto* ou *Só linha* | Apaga |
+| Ponto de um desenho | Abre a paleta de símbolos | Apaga |
+| Âncora com desenho | Abre a paleta de símbolos, com o botão *Teoremas prontos* | Apaga o símbolo do meio, e depois o teorema |
+| Âncora sem desenho | Abre a lista de teoremas prontos | Apaga o teorema |
+| Ar | Nada | Nada |
+
+- **Os nove teoremas prontos** (`AnchorProgramPreset`) aparecem com nome e uma linha do que cada um faz. Clicar inscreve no lugar do anterior, sem gastar giz. O que já está inscrito fica marcado.
+- **Segurar o botão só risca.** Não abre nenhuma tela, nem quando a linha chega à Âncora.
+- **Giz colorido** não inscreve teoremas. Em uma Âncora com desenho, ele só mostra os símbolos.
+- **O servidor confere cada resposta:** o teorema existe, há giz na mão, o lugar está ao alcance e a pessoa pode construir ali.
+- **Guias douradas, figuras grandes e arcos** continuam com o gesto de antes: riscar por cima traça.
+- **Um teorema inscrito ainda cala o desenho em volta.** A tela avisa.
 
 ### Ligar
 
@@ -41,8 +62,8 @@ Agachado, o giz nunca risca. Isso evita um traço novo quando se erra o clique a
 ### Desenhar
 
 - Riscar uma linha fechada em volta da Âncora, na mesma altura que ela.
-- **Marcar os cantos:** usar o giz outra vez no traço. O traço ganha um ponto, e nenhum giz é gasto. Usar de novo tira a marca.
-- Segurar o botão não marca: só conta um novo aperto, depois de 5 tiques sem uso. Sem isso, riscar com o botão preso encheria a linha de marcas.
+- **Marcar os cantos:** usar o giz outra vez no traço e escolher *Canto*. O traço ganha um ponto, e nenhum giz é gasto. *Só linha* tira a marca.
+- Segurar o botão não pergunta nada: só conta um novo aperto, depois de 5 tiques sem uso. Sem isso, riscar com o botão preso abriria a tela a cada bloco.
 
 Os cantos são marcados à mão porque o chão é uma grade. Um hexágono e um círculo pequenos ocupam quase os mesmos blocos, e só quem desenhou sabe quantos cantos quis fazer.
 
@@ -285,7 +306,7 @@ Segunda das quatro partes da linguagem geométrica. Quem lê os símbolos é a �
 ### Pôr
 
 - Usar o giz em um **ponto que tem giz** abre a paleta: um vértice, um cruzamento, o centro de um círculo. Um quadro dourado mostra o ponto antes do clique.
-- Usar o giz na **Âncora** escolhe o símbolo do meio, que aparece em cima dela. A paleta tem também o botão que inscreve o teorema do giz. Sem desenho em volta, o giz inscreve direto, como antes.
+- Usar o giz na **Âncora** escolhe o símbolo do meio, que aparece em cima dela. A paleta tem também a lista dos teoremas prontos, só para o giz branco. Sem desenho em volta, só a lista aparece (primeira parte).
 - Longe desses pontos, ou com o botão preso, o giz continua traçando de bloco em bloco.
 - Cada símbolo gasta um giz. Trocar por outro gasta de novo. Mudar só os pontos é de graça.
 - Os símbolos ficam a pelo menos um bloco um do outro, e são 32 no máximo.
@@ -434,5 +455,5 @@ Com quatro Pedestais de testemunho em volta, um círculo de estados que duram ac
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
+- GameTests: `ChalkGestureGameTests` (o que o giz pergunta, as respostas e as recusas), `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
 - Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

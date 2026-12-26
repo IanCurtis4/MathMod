@@ -12,10 +12,10 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
-import com.mathmod.item.ChalkPresetStorage;
 import com.mathmod.item.Matters;
 import com.mathmod.network.DrawSignPayload;
 import com.mathmod.network.InscribeAnchorPayload;
+import com.mathmod.program.AnchorProgramPreset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -36,7 +36,8 @@ import java.util.function.BooleanSupplier;
 
 /**
  * The symbols that chalk can put on a spot of a drawing, sorted by the question they answer. A symbol that says how much
- * asks for its dots before it is drawn.
+ * asks for its dots before it is drawn. On the Anchor itself, white chalk may choose a ready theorem instead. Without a
+ * drawing around the Anchor, those are all there is.
  */
 public final class SignPaletteScreen extends Screen {
     private static final String KEY = "screen.mathmod.sign_palette.";
@@ -47,9 +48,13 @@ public final class SignPaletteScreen extends Screen {
     private static final int RIGHT = 140;
     private static final int TOP = 28;
     private static final int ROW = 34;
+    /** The rows of the ready theorems share their edges. */
+    private static final int THEOREM_ROW = ChoiceRow.HEIGHT - 1;
     /** From the name of a group to its tiles. */
     private static final int NAME = 11;
     private static final int DOTS_ROW = TOP + 5 * ROW;
+    /** Between the ready theorems and the line under them. */
+    private static final int UNDER_THEOREMS = TOP + AnchorProgramPreset.values().length * THEOREM_ROW + 3;
     /** The block itself and its widest groups. More have no room. */
     private static final int MOST_BLOCKS = 3;
     /** The dots on the tile of the symbol that has nothing else. */
@@ -91,20 +96,26 @@ public final class SignPaletteScreen extends Screen {
 
     private final BlockPos anchor;
     private final Spot spot;
+    /** The ready theorem that the Anchor has, or nothing. */
+    private final String inscribed;
     private final List<Tile> dots = new ArrayList<>();
     private int left;
     private int top;
     /** The symbol that waits for its dots. */
     private Mark waiting;
+    /** The list of ready theorems is open instead of the symbols. */
+    private boolean theorems;
 
-    private SignPaletteScreen(BlockPos anchor, Spot spot) {
+    private SignPaletteScreen(BlockPos anchor, Spot spot, String inscribed) {
         super(Component.translatable(KEY + (spot.same(Spot.CENTER) ? "title_middle" : "title")));
         this.anchor = anchor;
         this.spot = spot;
+        this.inscribed = inscribed;
     }
 
-    public static void open(BlockPos anchor, Spot spot) {
-        SignPaletteScreen screen = new SignPaletteScreen(anchor, spot);
+    public static void open(BlockPos anchor, Spot spot, String inscribed) {
+        SignPaletteScreen screen = new SignPaletteScreen(anchor, spot, inscribed);
+        screen.theorems = !screen.takesSigns();
         screen.waiting = screen.drawn().filter(screen::asksForDots).orElse(null);
         Minecraft.getInstance().setScreen(screen);
     }
@@ -113,6 +124,17 @@ public final class SignPaletteScreen extends Screen {
     private Lesson lesson() {
         return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && !entity.drawing().marks().isEmpty()
                 ? Lessons.like("", entity.drawing()) : Lessons.of("symbols");
+    }
+
+    /** Symbols need a drawing. Without one, chalk only opens this screen on an Anchor, for its theorems. */
+    private boolean takesSigns() {
+        return !spot.same(Spot.CENTER) || Minecraft.getInstance().level != null
+                && Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && entity.drawing().hasChalk();
+    }
+
+    @Override
+    public Component getTitle() {
+        return theorems ? Component.translatable(KEY + "theorems") : super.getTitle();
     }
 
     /** The symbol that stands on the spot now. */
@@ -126,6 +148,38 @@ public final class SignPaletteScreen extends Screen {
     protected void init() {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT) / 2;
+        dots.clear();
+        if (theorems) {
+            addTheorems();
+        } else {
+            addSigns();
+        }
+        if (spot.same(Spot.CENTER) && ChalkItem.inscribes(chalk()) && takesSigns()) {
+            addRenderableWidget(MathButton.action(left + WIDTH - 136, top + 5, 106, Component.translatable(KEY + (theorems ? "signs" : "theorems")), pressed -> {
+                theorems = !theorems;
+                rebuildWidgets();
+            }, MathButton.Tone.PRIMARY));
+        }
+        MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
+                pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);
+        guide.setTooltip(Tooltip.create(guide.getMessage()));
+        addRenderableWidget(guide);
+    }
+
+    private void addTheorems() {
+        AnchorProgramPreset[] presets = AnchorProgramPreset.values();
+        for (int i = 0; i < presets.length; i++) {
+            AnchorProgramPreset preset = presets[i];
+            addRenderableWidget(new ChoiceRow(left + LEFT - 4, top + TOP + i * THEOREM_ROW, WIDTH - 2 * (LEFT - 4),
+                    Component.translatable(preset.displayNameKey()), Component.translatable(preset.summaryKey()),
+                    () -> preset.id().equals(inscribed), () -> {
+                        PacketDistributor.sendToServer(new InscribeAnchorPayload(anchor, preset.id()));
+                        onClose();
+                    }));
+        }
+    }
+
+    private void addSigns() {
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
                     .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK).toList();
@@ -140,7 +194,6 @@ public final class SignPaletteScreen extends Screen {
             }
         }
         addMatter();
-        dots.clear();
         for (int i = 0; i <= Mark.MOST_DOTS; i++) {
             int many = i;
             Tile tile = new Tile(left + LEFT + i * TILE, top + DOTS_ROW + NAME, Sign.AMOUNT, i,
@@ -151,21 +204,6 @@ public final class SignPaletteScreen extends Screen {
             dots.add(addRenderableWidget(tile));
         }
         showDots();
-        MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
-                pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);
-        guide.setTooltip(Tooltip.create(guide.getMessage()));
-        addRenderableWidget(guide);
-        ItemStack chalk = chalk();
-        if (spot.same(Spot.CENTER) && ChalkItem.holdsTheorem(chalk)) {
-            Component inscribe = Component.translatable(KEY + "inscribe",
-                    Component.translatable(ChalkPresetStorage.get(chalk).displayNameKey()));
-            MathButton button = MathButton.action(left + WIDTH - 176, top + 5, 146, inscribe, pressed -> {
-                PacketDistributor.sendToServer(new InscribeAnchorPayload(anchor));
-                onClose();
-            }, MathButton.Tone.PRIMARY);
-            button.setTooltip(Tooltip.create(inscribe));
-            addRenderableWidget(button);
-        }
     }
 
     /** The item in the other hand, and its groups. Without one, a hint in their place. */
@@ -258,7 +296,7 @@ public final class SignPaletteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int many = key - GLFW.GLFW_KEY_0;
-        if (waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
+        if (!theorems && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
             draw(new Mark(spot, waiting.sign(), many, waiting.matter()));
             return true;
         }
@@ -279,7 +317,11 @@ public final class SignPaletteScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         MathGuiTheme.fillChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.INK);
         MathGuiTheme.outlineChamfered(graphics, left, top, WIDTH, HEIGHT, MathGuiTheme.GOLD);
-        graphics.drawString(font, title, left + LEFT, top + 11, MathGuiTheme.IVORY, false);
+        graphics.drawString(font, getTitle(), left + LEFT, top + 11, MathGuiTheme.IVORY, false);
+        if (theorems) {
+            graphics.drawString(font, Component.translatable(KEY + (takesSigns() ? "theorem_silences" : "theorem_alone")), left + LEFT, top + UNDER_THEOREMS, MathGuiTheme.MUTED, false);
+            return;
+        }
         // One panel for the functions, whose second row would seem to go on from the turns.
         MathGuiTheme.fillChamfered(graphics, left + Place.FUNCTION.x - 3, top + Place.FUNCTION.y - 3, Place.FUNCTION.across * TILE + 4, 2 * ROW, MathGuiTheme.SURFACE_RAISED);
         for (Place place : Place.values()) {

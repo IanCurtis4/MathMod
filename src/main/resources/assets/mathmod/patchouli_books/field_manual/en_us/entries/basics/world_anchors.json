@@ -10,12 +10,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Rune Anchors are the first world spell carrier.$(br2)Rune Chalk carries a chosen anchor theorem. Use the chalk in the air to change the theorem, then use it on an anchor to inscribe that construction."
+      "text": "Rune Anchors are the first world spell carrier.$(br2)Use Rune Chalk on an anchor and choose one of the nine ready theorems. Each says in one line what it does.$(br2)With a $(l:environment/circles)drawing$(/l) around it, the same screen also has the symbols."
     },
     {
       "type": "patchouli:text",
       "title": "Controls",
-      "text": "$(li)Chalk in air: change theorem.$(li)Chalk tooltip: shows the chosen theorem.$(li)Chalk on anchor: inscribe.$(li)Sneak-use chalk on anchor: erase inscription.$(li)Empty hand: enact the proof.$(li)Sneak-use empty hand: inspect the theorem."
+      "text": "$(li)Chalk on anchor: open the list of theorems.$(li)Click a theorem: inscribe it, in place of the last one.$(li)Sneak-use chalk on anchor: erase inscription.$(li)Empty hand: enact the proof.$(li)Sneak-use empty hand: inspect the theorem."
     },
     {
       "type": "patchouli:text",

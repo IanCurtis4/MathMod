@@ -119,12 +119,12 @@ public enum AnchorProgramPreset {
         return displayNameKey;
     }
 
-    public abstract ProgramGraph graph();
-
-    public AnchorProgramPreset next() {
-        AnchorProgramPreset[] presets = values();
-        return presets[(ordinal() + 1) % presets.length];
+    /** One line that says what the theorem does. */
+    public String summaryKey() {
+        return displayNameKey + ".does";
     }
+
+    public abstract ProgramGraph graph();
 
     public static Optional<AnchorProgramPreset> fromId(String id) {
         if (id == null || id.isBlank()) {

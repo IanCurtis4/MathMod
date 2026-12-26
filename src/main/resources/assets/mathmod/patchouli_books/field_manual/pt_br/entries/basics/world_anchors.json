@@ -10,12 +10,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Âncoras rúnicas são o primeiro portador de magia no mundo.$(br2)O Giz rúnico carrega um teorema de âncora escolhido. Use o giz no ar para trocar o teorema, depois use-o na âncora para inscrever essa construção."
+      "text": "Âncoras rúnicas são o primeiro portador de magia no mundo.$(br2)Use o Giz rúnico em uma âncora e escolha um dos nove teoremas prontos. Cada um diz em uma linha o que faz.$(br2)Se há um $(l:environment/circles)desenho$(/l) em volta, a mesma tela mostra também os símbolos."
     },
     {
       "type": "patchouli:text",
       "title": "Controles",
-      "text": "$(li)Giz no ar: troca o teorema.$(li)Descrição do giz: mostra o teorema escolhido.$(li)Giz na âncora: inscreve.$(li)Agache e use o giz na âncora: apaga a inscrição.$(li)Mão vazia: realiza a prova.$(li)Agache e use com a mão vazia: inspeciona o teorema."
+      "text": "$(li)Giz na âncora: abre a lista de teoremas.$(li)Clique em um teorema: inscreve, no lugar do anterior.$(li)Agache e use o giz na âncora: apaga a inscrição.$(li)Mão vazia: realiza a prova.$(li)Agache e use com a mão vazia: inspeciona o teorema."
     },
     {
       "type": "patchouli:text",

@@ -85,8 +85,7 @@ public class InstrumentItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         boolean laid = stack.has(ModDataComponents.LAID_INSTRUMENT.get());
         if (!laid && kind != Kind.COMPASS) {
-            // The chalk that goes with the instrument must not take this as a change of theorem.
-            return ChalkItem.held(player).isEmpty() ? InteractionResultHolder.pass(stack) : InteractionResultHolder.consume(stack);
+            return InteractionResultHolder.pass(stack);
         }
         if (!level.isClientSide && !HeldButton.repeats(player)) {
             if (laid && GreatDrawing.profile(level, player, stack)) {

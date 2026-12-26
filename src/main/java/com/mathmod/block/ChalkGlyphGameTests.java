@@ -1,7 +1,7 @@
 package com.mathmod.block;
 
 import com.mathmod.MathMod;
-import com.mathmod.item.ChalkPresetStorage;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -126,7 +126,7 @@ public final class ChalkGlyphGameTests {
         level.setBlockAndUpdate(anchorPos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(anchorPos);
         player.setShiftKeyDown(false);
-        use(player, anchorPos, Direction.UP);
+        ChalkItem.inscribe(player, anchorPos, AnchorProgramPreset.ANCHOR_PULSE.id());
         helper.assertTrue(anchor.hasProgram(), "chalk must still inscribe an anchor");
         player.setShiftKeyDown(true);
         use(player, anchorPos, Direction.UP);
@@ -224,9 +224,7 @@ public final class ChalkGlyphGameTests {
         NetworkRegistry.configureMockConnection(player.connection.getConnection());
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(near.getX() + 0.5D, near.getY() + 1.0D, near.getZ() + 0.5D);
-        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 8);
-        ChalkPresetStorage.set(chalk, AnchorProgramPreset.ANCHOR_PULSE);
-        player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 8));
         return player;
     }
 

@@ -19,6 +19,7 @@ public final class ModNetworking {
         registrar.playToServer(OpenManuscriptManualPayload.TYPE, OpenManuscriptManualPayload.STREAM_CODEC, OpenManuscriptManualPayload::handle);
         registrar.playToServer(DrawSignPayload.TYPE, DrawSignPayload.STREAM_CODEC, DrawSignPayload::handle);
         registrar.playToServer(InscribeAnchorPayload.TYPE, InscribeAnchorPayload.STREAM_CODEC, InscribeAnchorPayload::handle);
+        registrar.playToServer(MarkLinePayload.TYPE, MarkLinePayload.STREAM_CODEC, MarkLinePayload::handle);
         registrar.playToServer(NetworkBoardRequestPayload.TYPE, NetworkBoardRequestPayload.STREAM_CODEC, NetworkBoardRequestPayload::handle);
         registrar.playToClient(NetworkBoardPayload.TYPE, NetworkBoardPayload.STREAM_CODEC, NetworkBoardPayload::handle);
         registrar.playToServer(RitualSceneRequestPayload.TYPE, RitualSceneRequestPayload.STREAM_CODEC, RitualSceneRequestPayload::handle);
@@ -30,6 +31,7 @@ public final class ModNetworking {
         registrar.playToServer(RitualTagPayload.TYPE, RitualTagPayload.STREAM_CODEC, RitualTagPayload::handle);
         registrar.playToClient(LibraryPayload.TYPE, LibraryPayload.STREAM_CODEC, LibraryPayload::handle);
         registrar.playToClient(OpenSignsPayload.TYPE, OpenSignsPayload.STREAM_CODEC, OpenSignsPayload::handle);
+        registrar.playToClient(OpenLinePayload.TYPE, OpenLinePayload.STREAM_CODEC, OpenLinePayload::handle);
         registrar.playToClient(DescentPayload.TYPE, DescentPayload.STREAM_CODEC, DescentPayload::handle);
         registrar.playToClient(GalleryPayload.TYPE, GalleryPayload.STREAM_CODEC, GalleryPayload::handle);
         registrar.playToClient(DimensionConstantsPayload.TYPE, DimensionConstantsPayload.STREAM_CODEC, DimensionConstantsPayload::handle);

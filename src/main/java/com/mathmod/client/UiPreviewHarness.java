@@ -11,7 +11,7 @@ import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.client.screen.MathButton;
 import com.mathmod.client.screen.FieldLedgerScreen;
 import com.mathmod.client.screen.TheoremStatementPresentation;
-import com.mathmod.item.ChalkPresetStorage;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.knowledge.FieldLedgerView;
 import com.mathmod.knowledge.KnowledgeDefinitions;
@@ -2513,7 +2513,7 @@ public final class UiPreviewHarness {
     private static Component expectedAnchorJourneyMessage(int step) {
         Component sacrificePulse = Component.translatable(AnchorProgramPreset.SACRIFICE_PULSE.displayNameKey());
         return switch (step) {
-            case 0 -> Component.translatable("item.mathmod.chalk.mode_changed", sacrificePulse);
+            case 0 -> Component.translatable("item.mathmod.chalk.anchor_clear_empty");
             case 1 -> Component.translatable(AnchorProgramPreset.SACRIFICE_PULSE.saveMessageKey());
             case 2 -> Component.translatable("block.mathmod.rune_anchor.status", sacrificePulse);
             case 3 -> Component.translatable("block.mathmod.rune_anchor.missing_sacrifice");
@@ -2559,7 +2559,7 @@ public final class UiPreviewHarness {
             case 4 -> enactAnchorJourney(serverPlayer);
             case 5 -> eraseAnchorJourney(serverPlayer);
             case 6 -> {
-                useAnchor(serverPlayer, chalkFor(AnchorProgramPreset.SACRIFICE_PULSE), true);
+                useAnchor(serverPlayer, new ItemStack(ModItems.CHALK.get()), true);
                 RuneAnchorBlockEntity anchor = requireAnchor(serverPlayer);
                 if (anchor.hasProgram()) {
                     throw new IllegalStateException("No-op erasure restored an anchor inscription");
@@ -2573,7 +2573,7 @@ public final class UiPreviewHarness {
                 }
                 serverPlayer.setItemInHand(
                         InteractionHand.MAIN_HAND,
-                        chalkFor(AnchorProgramPreset.SACRIFICE_PULSE)
+                        new ItemStack(ModItems.CHALK.get())
                 );
                 serverPlayer.inventoryMenu.broadcastChanges();
             }
@@ -2607,28 +2607,12 @@ public final class UiPreviewHarness {
             throw new IllegalStateException("Fresh preview anchor already had an inscription");
         }
 
-        ItemStack chalk = chalkFor(AnchorProgramPreset.ANCHOR_PULSE);
-        serverPlayer.setItemInHand(InteractionHand.MAIN_HAND, chalk);
-        serverPlayer.setShiftKeyDown(false);
-        serverPlayer.gameMode.useItem(
-                serverPlayer,
-                serverPlayer.level(),
-                chalk,
-                InteractionHand.MAIN_HAND
-        );
-        if (ChalkPresetStorage.get(chalk) != AnchorProgramPreset.SACRIFICE_PULSE) {
-            throw new IllegalStateException("Normal chalk use did not cycle to Sacrifice Pulse");
-        }
-        serverPlayer.inventoryMenu.broadcastChanges();
+        useAnchor(serverPlayer, new ItemStack(ModItems.CHALK.get()), true);
     }
 
     private static void inscribeAnchorJourney(ServerPlayer serverPlayer) {
-        ItemStack chalk = serverPlayer.getItemInHand(InteractionHand.MAIN_HAND);
-        if (!chalk.is(ModItems.CHALK.get())
-                || ChalkPresetStorage.get(chalk) != AnchorProgramPreset.SACRIFICE_PULSE) {
-            throw new IllegalStateException("Sacrifice Pulse chalk did not survive theorem cycling");
-        }
-        useAnchor(serverPlayer, chalk, false);
+        // The answer that a click in the list of the Anchor sends.
+        ChalkItem.inscribe(serverPlayer, anchorJourneyPos, AnchorProgramPreset.SACRIFICE_PULSE.id());
 
         RuneAnchorBlockEntity anchor = requireAnchor(serverPlayer);
         if (!anchor.hasProgram()
@@ -2689,7 +2673,7 @@ public final class UiPreviewHarness {
     }
 
     private static void eraseAnchorJourney(ServerPlayer serverPlayer) {
-        useAnchor(serverPlayer, chalkFor(AnchorProgramPreset.SACRIFICE_PULSE), true);
+        useAnchor(serverPlayer, new ItemStack(ModItems.CHALK.get()), true);
         RuneAnchorBlockEntity anchor = requireAnchor(serverPlayer);
         if (anchor.hasProgram()
                 || anchor.saveWithoutMetadata(serverPlayer.serverLevel().registryAccess())
@@ -2723,12 +2707,6 @@ public final class UiPreviewHarness {
             serverPlayer.setShiftKeyDown(false);
         }
         serverPlayer.inventoryMenu.broadcastChanges();
-    }
-
-    private static ItemStack chalkFor(AnchorProgramPreset preset) {
-        ItemStack chalk = new ItemStack(ModItems.CHALK.get());
-        ChalkPresetStorage.set(chalk, preset);
-        return chalk;
     }
 
     private static RuneAnchorBlockEntity requireAnchor(ServerPlayer serverPlayer) {

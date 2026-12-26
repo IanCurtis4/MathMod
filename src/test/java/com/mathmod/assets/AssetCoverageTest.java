@@ -187,8 +187,16 @@ class AssetCoverageTest {
         for (String part : Set.of("marks", "dots", "in_the_middle")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing." + part);
         }
-        for (String text : Set.of("title", "title_middle", "inscribe", "choose", "how_many", "no_dots", "dots")) {
+        for (String text : Set.of("title", "title_middle", "theorems", "signs", "theorem_alone", "theorem_silences", "choose", "how_many", "no_dots", "dots")) {
             assertBilingualKey(english, portuguese, "screen.mathmod.sign_palette." + text);
+        }
+        for (String text : Set.of("title", "corner", "corner.does", "plain", "plain.does")) {
+            assertBilingualKey(english, portuguese, "screen.mathmod.chalk_line." + text);
+        }
+        for (AnchorProgramPreset theorem : AnchorProgramPreset.values()) {
+            assertBilingualKey(english, portuguese, theorem.displayNameKey());
+            assertBilingualKey(english, portuguese, theorem.summaryKey());
+            assertBilingualKey(english, portuguese, theorem.saveMessageKey());
         }
     }
 

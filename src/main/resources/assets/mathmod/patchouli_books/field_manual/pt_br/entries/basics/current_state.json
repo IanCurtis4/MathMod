@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Itens",
-      "text": "$(li)O $(thing)Talismã programável$() abre o Programador rúnico.$(li)O $(thing)Giz rúnico$() seleciona teoremas de âncora e inscreve suas provas.$(li)A $(thing)Âncora rúnica$() guarda uma inscrição centrada no mundo.$(li)O $(thing)Caderno de campo$() mostra progresso e rotas privados.$(li)Um $(thing)Manuscrito de campo$() registra uma descoberta sem ser consumido."
+      "text": "$(li)O $(thing)Talismã programável$() abre o Programador rúnico.$(li)O $(thing)Giz rúnico$() risca o chão e inscreve teoremas nas âncoras.$(li)A $(thing)Âncora rúnica$() guarda uma inscrição centrada no mundo.$(li)O $(thing)Caderno de campo$() mostra progresso e rotas privados.$(li)Um $(thing)Manuscrito de campo$() registra uma descoberta sem ser consumido."
     }
   ]
 }
