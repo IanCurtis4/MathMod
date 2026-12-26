@@ -165,6 +165,13 @@ public final class CavalieriLathe {
         return roof;
     }
 
+    /** One whose solid already stands over its mould, from this layer on. */
+    public static CompoundTag covered(int layer) {
+        CavalieriLathe lathe = new CavalieriLathe();
+        lathe.roof = layer;
+        return lathe.save();
+    }
+
     /** Starts to turn, or goes on where it was stopped. A refusal costs nothing. */
     public ProgramExecutionResult touch(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, RitualAltar altar,
                                         @Nullable ServerPlayer toucher) {
@@ -182,7 +189,7 @@ public final class CavalieriLathe {
         if (open.blocks() == 0) {
             if (made > 0) {
                 // It is whole, and somebody else may have been the one who started it.
-                RitualEpiphany.reach(toucher, Ritual.LATHE);
+                RitualEpiphany.reach(toucher, anchor, Ritual.LATHE);
             }
             return failure(next.nothing());
         }
@@ -346,7 +353,7 @@ public final class CavalieriLathe {
         }
         if (missing == null) {
             tell(player, Component.translatable(KEY + "done", made));
-            RitualEpiphany.reach(player, Ritual.LATHE);
+            RitualEpiphany.reach(player, anchor, Ritual.LATHE);
             level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.2F);
             halt();
         }

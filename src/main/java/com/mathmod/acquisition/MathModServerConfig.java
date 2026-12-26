@@ -14,6 +14,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.BooleanValue MATHEMAGICIAN_PROFESSION_ENABLED;
     private static final ModConfigSpec.BooleanValue MATHEMAGICIAN_TRADES_ENABLED;
     private static final ModConfigSpec.BooleanValue MATHEMAGICIAN_HOUSE_ENABLED;
+    private static final ModConfigSpec.BooleanValue MATHEMAGICIAN_IN_VILLAGES;
     private static final ModConfigSpec.EnumValue<SurplusPolicy> SURPLUS_POLICY;
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_NUMERATOR;
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_DENOMINATOR;
@@ -28,6 +29,9 @@ public final class MathModServerConfig {
         MATHEMAGICIAN_PROFESSION_ENABLED = builder.define("mathemagicianProfessionEnabled", true);
         MATHEMAGICIAN_TRADES_ENABLED = builder.define("mathemagicianTradesEnabled", true);
         MATHEMAGICIAN_HOUSE_ENABLED = builder.define("mathemagicianHouseEnabled", false);
+        MATHEMAGICIAN_IN_VILLAGES = builder.comment("True to build a Mathemagician's house, with a sanctuary behind it, as one of the houses of new villages.",
+                        "How often is up to the weights in data/mathmod/worldgen/template_pool/village. It takes effect when the world is opened again.")
+                .define("mathemagicianInVillages", true);
         SURPLUS_POLICY = builder.defineEnum("surplusPolicy", SurplusPolicy.KEEP);
         VILLAGE_LOOT_CHANCE_NUMERATOR = builder.defineInRange("villageLootChanceNumerator", 1, 0, 1_000);
         VILLAGE_LOOT_CHANCE_DENOMINATOR = builder.defineInRange("villageLootChanceDenominator", 3, 1, 1_000);
@@ -56,6 +60,11 @@ public final class MathModServerConfig {
 
     public static boolean wardPushesOutsiders() {
         return SPEC.isLoaded() && WARD_PUSHES_OUTSIDERS.get();
+    }
+
+    /** Without the profession, nobody would live in the house. */
+    public static boolean mathemagicianInVillages() {
+        return !SPEC.isLoaded() || MATHEMAGICIAN_IN_VILLAGES.get() && MATHEMAGICIAN_PROFESSION_ENABLED.get();
     }
 
     public static PeopleRule automaticMagicOnPeople() {

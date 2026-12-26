@@ -278,6 +278,13 @@ Implement the profession and structure as separate slices:
 - The profession must be testable with vanilla village behavior before any custom house is introduced.
 - The house requires a structure template, jigsaw pool integration, loot markers, biome compatibility, rarity controls, and a dedicated-server generation test.
 
+Since E11½, part 5, new villages can have the house of a Mathemagician with a
+resident and a working sanctuary of the tradition of that land: Composers on
+plains, Measurers in the desert, Gatherers in the savanna, Builders in the
+taiga, Keepers in the snow. The resident shows, sells records, and points the
+way to a ruin with a map. They cast no magic and give no epiphany. See
+`docs/E11M_VILLAGES.md`.
+
 ### GUI And Discovery Boundaries
 
 The programming GUI may use a tradition name in a one-line tooltip, manuscript provenance, or theorem subtitle. It must not contain paragraphs of history. Patchouli remains the place for context; the graph, types, costs, and failure diagnostics remain the place for instruction.

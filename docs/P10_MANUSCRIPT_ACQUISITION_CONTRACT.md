@@ -121,6 +121,7 @@ P10 uses server-owned feature configuration with independent controls:
 | `mathemagicianProfessionEnabled` | `true` | permits occupation and career progression |
 | `mathemagicianTradesEnabled` | `true` | permits MathMod offer creation/restock |
 | `mathemagicianHouseEnabled` | `false` | permits the optional standalone field house structure set |
+| `mathemagicianInVillages` | `true` | adds the house with its resident and sanctuary to new vanilla villages; needs the profession |
 | `surplusPolicy` | `KEEP` | behavior for spare manuscript items |
 | `villageLootChanceNumerator` | `1` | numerator, bounded `0..1000` |
 | `villageLootChanceDenominator` | `3` | denominator, bounded `1..1000` |
@@ -246,6 +247,28 @@ Worldgen rules:
 Biome/modded-village support is data-pack extension work, not inferred from
 tags or namespace matching. A pack may replace or extend the explicit pool
 allowlist through documented data after the vanilla implementation is stable.
+
+### Amendment of E11½, part 5: the house inside of villages
+
+Decided by the project owner on 2026-12-25 and implemented on 2026-12-26. It
+replaces, for the attached house only, the rule that no vanilla template pool
+is mutated. The standalone house above stays as it was.
+
+- When the server is about to start, `VillageHouses` appends the elements of
+  `mathmod:village/<land>/houses` to `minecraft:village/<land>/houses`. It only
+  appends. No file of a vanilla pool is replaced, so additions of other mods
+  and packs stay.
+- It opens two private fields of `StructureTemplatePool`. If that fails, the
+  villages have no such house, one error is logged, and the world still opens.
+- The attached house claims a road connection and has a resident
+  Mathemagician. Existing villages never change.
+- From career level 3 on, a Mathemagician may offer one map to a small ruin.
+  The offer is marked `mathmod:ruin_map` and is not a manuscript offer, so the
+  bounds of manuscript trades do not apply to it. Its numbers are in
+  `data/mathmod/mathmod/ruin_map.json`.
+- The search for that ruin is spread over ticks and never blocks the server.
+
+Rules and measured numbers: `docs/E11M_VILLAGES.md`.
 
 ## Reload, Persistence, And Migration
 

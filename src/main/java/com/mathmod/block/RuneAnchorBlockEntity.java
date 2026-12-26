@@ -109,14 +109,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String PLAN_TAG = "plan";
     /** The old chalk of a ruin. {@link com.mathmod.ruin.RuinPlan} writes it. */
     public static final String ANCIENT_TAG = "ancient";
+    /** A village shows this ritual as an example. */
+    public static final String SHOWN_TAG = "shown";
     private static final String GREAT_TAG = "great";
     private static final String PROFILE_TAG = "profile";
     private static final String GAUGES_TAG = "state";
-    private static final String RITUAL_TAG = "correspondence";
+    public static final String RITUAL_TAG = "correspondence";
     public static final String CORNER_TAG = "triangulation";
-    private static final String SHADOWS_TAG = "gnomon";
-    private static final String LATHE_TAG = "lathe";
-    private static final String CENTER_TAG = "network";
+    public static final String SHADOWS_TAG = "gnomon";
+    public static final String LATHE_TAG = "lathe";
+    public static final String CENTER_TAG = "network";
     private static final String OFFERINGS_TAG = "offerings";
     private static final String WARD_TAG = "ward";
     private static final String CHAMBER_TAG = "chamber";
@@ -144,6 +146,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     /** The part of the drawing that turned to stone long ago: rain and chalk leave it as it is, and it is read like any other. */
     private ChalkDrawing ancient = ChalkDrawing.EMPTY;
+    private boolean shown;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
@@ -584,13 +587,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return;
         }
         if (corner.shines(level, worldPosition)) {
-            RitualEpiphany.reach(toucher, Ritual.TRIANGULATION);
+            RitualEpiphany.reach(toucher, worldPosition, Ritual.TRIANGULATION);
         } else if (ritual.lit()) {
-            RitualEpiphany.reach(toucher, Ritual.CORRESPONDENCE);
+            RitualEpiphany.reach(toucher, worldPosition, Ritual.CORRESPONDENCE);
         } else if (center.lit()) {
-            RitualEpiphany.reach(toucher, Ritual.NETWORK);
+            RitualEpiphany.reach(toucher, worldPosition, Ritual.NETWORK);
         } else if (result.success() && choir.shines()) {
-            RitualEpiphany.reach(toucher, Ritual.CHOIR);
+            RitualEpiphany.reach(toucher, worldPosition, Ritual.CHOIR);
         }
     }
 
@@ -758,6 +761,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What was drawn around this Anchor with ruler and compass. Clients are told this and the guide, and nothing else about the Anchor. */
     public ChalkDrawing drawing() {
         return drawing;
+    }
+
+    /** True where a village shows a ritual that somebody else made. It serves everyone, and teaches nobody by itself. */
+    public boolean isShown() {
+        return shown && isAncient();
     }
 
     /** True for a stroke or a symbol of the old chalk of a ruin. */
@@ -1045,6 +1053,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
         greatFloor.clear();
         profile = GreatArcs.load(tag.getCompound(PROFILE_TAG)).orElse(null);
+        shown = tag.getBoolean(SHOWN_TAG);
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ward.load(tag.getCompound(WARD_TAG));
         drill.load(tag.getCompound(DRILL_TAG));
@@ -1108,6 +1117,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         tag.put(OFFERINGS_TAG, offerings.serializeNBT(registries));
         tag.putBoolean(WORKS_TAG, toldToWork);
+        if (shown) {
+            tag.putBoolean(SHOWN_TAG, true);
+        }
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
             tag.put(WARD_TAG, ward.save());

@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "What They Trade",
       "text": "$(li)$(thing)Level 1$(): buy paper and sell runic chalk.$(li)$(thing)Level 2$(): buy amethyst shards.$(li)$(thing)Level 3$(): sell prepared witnesses of one quantity.$(li)$(thing)Level 4$(): sell one Tier II material.$(li)$(thing)Level 5$(): sell the noctilucent lens.$(br2)They never sell Remainder or materials above Tier II."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "In a Village",
+      "text": "Some new villages have the $(thing)house of a mathemagician$(). Beside it stands a whole ritual: Altar on plains, Gnomon in the desert, Choir in the savanna, Lathe in the taiga, Network Center in the snow.$(br2)Use it, look, copy. The epiphany comes when $(l)you$() make your own.$(br2)Old villages stay as they are: put a $(thing)Demonstration Table$() near somebody without a job."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Map to a Ruin",
+      "text": "From $(thing)level 3$() on, they look for the nearest $(l:lore/small_ruins)ruin$(/l) of the tradition of their land, and sell the map: 12 emeralds and a compass.$(br2)Each map leads to a ruin that no other map shows. The red X marks the place.$(br2)With no ruin within 3,072 blocks, they say so and sell no map."
     }
   ]
 }

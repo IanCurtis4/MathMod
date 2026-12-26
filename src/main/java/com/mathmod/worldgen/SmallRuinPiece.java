@@ -64,7 +64,7 @@ public final class SmallRuinPiece extends StructurePiece {
     }
 
     /** True when a part of another structure is here. Each chunk of the ruin finds the same, so it is never cut in half. */
-    private boolean taken(WorldGenLevel level) {
+    boolean taken(WorldGenLevel level) {
         BoundingBox place = boundingBox.inflatedBy(APART);
         ChunkPos middle = new ChunkPos(origin);
         for (int x = middle.x - NEIGHBORS; x <= middle.x + NEIGHBORS; x++) {

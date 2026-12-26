@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.errand.Senses;
@@ -117,7 +118,7 @@ public final class EratosthenesGnomon {
         if (toucher == null) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
         }
-        RitualEpiphany.reach(toucher, Ritual.GNOMON);
+        RitualEpiphany.reach(toucher, anchor, Ritual.GNOMON);
         double reach = reach(level, line);
         double yaw = Math.toRadians(toucher.getYRot());
         BlockPos goal = BlockPos.containing(Vec3.atCenterOf(anchor).add(-Math.sin(yaw) * reach, 0.0D, Math.cos(yaw) * reach));
@@ -247,6 +248,13 @@ public final class EratosthenesGnomon {
         go(level, anchor, line, player).ifPresentOrElse(
                 result -> player.displayClientMessage(ProgramMessageComponents.executionResult(result), true),
                 () -> level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0D, player.getZ(), 0, way.x, 0.0D, way.z, 0.4D));
+    }
+
+    /** One that measured both hours of this circle long ago. */
+    public static CompoundTag alreadyMeasured(CircleReading circle) {
+        EratosthenesGnomon gnomon = new EratosthenesGnomon();
+        SunLine.of(circle).orElseThrow().hours().forEach(hour -> gnomon.hours |= 1 << hour);
+        return gnomon.save();
     }
 
     /** The Anchor says something else now. What was measured stays. */

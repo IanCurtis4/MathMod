@@ -1,5 +1,18 @@
 package com.mathmod.client;
 
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.core.component.DataComponents;
+import com.mathmod.worldgen.VillageHouses;
+import com.mathmod.worldgen.MathemagicianVillageElement;
+import com.mathmod.ruin.SanctuaryPlan;
+import com.mathmod.ritual.RitualAltar;
 import com.mathmod.MathMod;
 import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.ChalkGlyphBlock;
@@ -144,6 +157,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.stream.IntStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -268,7 +282,12 @@ public final class VisualCheckHarness {
             player.getServer().getGameRules().getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, player.getServer());
         });
         if (!SEED.isEmpty()) {
-            land(minecraft);
+            if (wanted("land")) {
+                land(minecraft);
+            }
+            if (wanted("village")) {
+                villages(minecraft);
+            }
             return;
         }
         if (wanted("desk")) {
@@ -428,6 +447,172 @@ public final class VisualCheckHarness {
             run(60, () -> { });
             ruinView(minecraft, ruin, "land-" + ruin.getSerializedName() + "-mended", 100);
         }
+    }
+
+    /** Where the house of the moment is, and how it stands. */
+    private static volatile PoolElementStructurePiece houseAt;
+    /** Where the cross of the bought map is. */
+    private static volatile BlockPos crossAt;
+
+    /**
+     * The nearest village of each land where a Mathemagician lives: from above, the house from its street, the sanctuary, and the
+     * resident. Then somebody buys the map to a ruin and goes where it says.
+     */
+    private static void villages(Minecraft minecraft) {
+        resize(minecraft, SIZES[0]);
+        for (String village : VillageHouses.VILLAGES) {
+            if (!wantedPart("village", village)) {
+                continue;
+            }
+            server(minecraft, player -> {
+                player.setGameMode(GameType.SPECTATOR);
+                player.serverLevel().setDayTime(3_000L);
+                houseAt = house(player.serverLevel(), village);
+                MathMod.LOGGER.info("Visual check: the house in the {} is {}", village, houseAt);
+            });
+            BlockPos anchor = SanctuaryPlan.ANCHOR;
+            houseView(minecraft, "village-" + village + "-above", 260, new Vec3(7.5D, 30.0D, -20.0D), new Vec3(7.5D, 0.0D, 6.0D));
+            houseView(minecraft, "village-" + village + "-street", 60, new Vec3(6.5D, 5.0D, -8.5D), new Vec3(7.5D, 2.0D, 4.0D));
+            houseView(minecraft, "village-" + village + "-yard", 60, new Vec3(17.5D, 6.5D, -3.5D), new Vec3(8.0D, 2.0D, 4.5D));
+            // The mould of the Lathe stands around its Anchor.
+            houseView(minecraft, "village-" + village + "-anchor", 60, village.equals("taiga") ? new Vec3(7.6D, 3.4D, 0.8D) : new Vec3(10.5D, 4.2D, 0.2D), new Vec3(10.5D, village.equals("taiga") ? 2.8D : 1.0D, 4.8D));
+            houseView(minecraft, "village-" + village + "-signs", 40, new Vec3(4.0D, 2.6D, -2.2D), new Vec3(4.0D, 2.4D, 1.0D));
+            server(minecraft, player -> {
+                if (houseAt == null) {
+                    return;
+                }
+                ServerLevel level = player.serverLevel();
+                RuneAnchorBlockEntity stands = (RuneAnchorBlockEntity) level.getBlockEntity(SanctuaryPlan.at(anchor, houseAt.getPosition(), houseAt.getRotation()));
+                MathMod.LOGGER.info("Visual check: sanctuary of the {}: whole {}, shines {}, residents {}", village, stands != null && stands.altar(level).filter(RitualAltar::complete).isPresent(),
+                        stands != null && stands.getBlockState().getValue(RuneAnchorBlock.LIT),
+                        level.getEntitiesOfClass(Villager.class, new AABB(houseAt.getPosition()).inflate(80.0D)).stream().map(villager -> villager.getVillagerData().getProfession().name()).toList());
+            });
+            houseView(minecraft, "village-" + village + "-inside", 40, new Vec3(3.4D, 3.3D, 6.4D), new Vec3(2.6D, 1.2D, 2.0D));
+            map(minecraft, village);
+        }
+    }
+
+    /** The nearest village of this land with the house, among those that the world will make. */
+    @Nullable
+    private static PoolElementStructurePiece house(ServerLevel level, String village) {
+        var access = level.registryAccess();
+        Structure structure = access.registryOrThrow(Registries.STRUCTURE).get(ResourceLocation.withDefaultNamespace("village_" + village));
+        var generator = level.getChunkSource().getGenerator();
+        var placement = (RandomSpreadStructurePlacement) access.registryOrThrow(Registries.STRUCTURE_SET).get(ResourceLocation.withDefaultNamespace("villages")).placement();
+        long seed = level.getSeed();
+        for (int ring = 0; ring < 40; ring++) {
+            for (int x = -ring; x <= ring; x++) {
+                for (int z = -ring; z <= ring; z++) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) != ring) {
+                        continue;
+                    }
+                    ChunkPos chunk = placement.getPotentialStructureChunk(seed, x * placement.spacing(), z * placement.spacing());
+                    var start = structure.generate(access, generator, generator.getBiomeSource(), level.getChunkSource().randomState(), level.getStructureManager(), seed, chunk, 0, level,
+                            structure.biomes()::contains);
+                    for (StructurePiece piece : start.getPieces()) {
+                        if (piece instanceof PoolElementStructurePiece house && house.getElement() instanceof MathemagicianVillageElement
+                                && !MathemagicianVillageElement.givesWay(start.getPieces(), house.getPosition())) {
+                            return house;
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Looks from one place of the house to another, both as the plan counts them, however the house is turned. */
+    private static void houseView(Minecraft minecraft, String name, int settle, Vec3 from, Vec3 to) {
+        server(minecraft, player -> {
+            if (houseAt != null) {
+                Vec3 eye = turned(from);
+                Vec3 way = turned(to).subtract(eye);
+                player.connection.teleport(eye.x, eye.y - player.getEyeHeight(), eye.z, (float) Math.toDegrees(Math.atan2(-way.x, way.z)),
+                        (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+            }
+        });
+        run(settle, () -> { });
+        shot(name);
+    }
+
+    private static Vec3 turned(Vec3 place) {
+        return StructureTemplate.transform(place, Mirror.NONE, houseAt.getRotation(), BlockPos.ZERO).add(Vec3.atLowerCornerOf(houseAt.getPosition()));
+    }
+
+    /** A resident who learned enough offers the map. Somebody buys it, goes to the cross, and finds a ruin. */
+    private static void map(Minecraft minecraft, String village) {
+        Villager[] merchant = new Villager[1];
+        server(minecraft, player -> {
+            crossAt = null;
+            merchant[0] = houseAt == null ? null : player.serverLevel().getEntitiesOfClass(Villager.class, new AABB(houseAt.getPosition()).inflate(80.0D),
+                    villager -> villager.getVillagerData().getProfession() == ModVillagers.MATHEMAGICIAN.get()).stream().findFirst().orElse(null);
+            if (merchant[0] != null) {
+                merchant[0].setNoAi(true);
+                merchant[0].setVillagerData(merchant[0].getVillagerData().setLevel(3));
+                merchant[0].setVillagerXp(70);
+                player.setGameMode(GameType.SURVIVAL);
+                player.setInvulnerable(true);
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(Items.EMERALD, 12));
+                player.getInventory().add(new ItemStack(Items.COMPASS));
+                player.connection.teleport(merchant[0].getX(), merchant[0].getY(), merchant[0].getZ(), 0.0F, 0.0F);
+            }
+        });
+        run(130, () -> { });
+        server(minecraft, player -> {
+            if (merchant[0] != null) {
+                player.interactOn(merchant[0], InteractionHand.MAIN_HAND);
+            }
+        });
+        run(20, () -> { });
+        shot("village-" + village + "-map-offer");
+        server(minecraft, player -> {
+            if (!(player.containerMenu instanceof MerchantMenu menu)) {
+                MathMod.LOGGER.error("Visual check: nobody sells in the {}", village);
+                return;
+            }
+            int offer = IntStream.range(0, menu.getOffers().size()).filter(i -> menu.getOffers().get(i).getResult().is(Items.FILLED_MAP)).findFirst().orElse(-1);
+            if (offer < 0) {
+                MathMod.LOGGER.info("Visual check: no map in the {}: {}", village, merchant[0].getPersistentData());
+                return;
+            }
+            menu.setSelectionHint(offer);
+            menu.tryMoveItems(offer);
+            menu.quickMoveStack(player, 2);
+            player.closeContainer();
+            int slot = player.getInventory().findSlotMatchingItem(player.getInventory().items.stream().filter(stack -> stack.is(Items.FILLED_MAP)).findFirst().orElse(ItemStack.EMPTY));
+            ItemStack map = player.getInventory().removeItemNoUpdate(slot);
+            player.getInventory().selected = 0;
+            player.setItemInHand(InteractionHand.MAIN_HAND, map);
+            var cross = map.get(DataComponents.MAP_DECORATIONS).decorations().values().iterator().next();
+            crossAt = BlockPos.containing(cross.x(), 0.0D, cross.z());
+            MathMod.LOGGER.info("Visual check: bought {} for the {}, {} emeralds and {} compasses left, {} blocks away", map.getHoverName().getString(), village,
+                    player.getInventory().countItem(Items.EMERALD), player.getInventory().countItem(Items.COMPASS), Math.round(Math.sqrt(crossAt.atY(player.getBlockY()).distSqr(player.blockPosition()))));
+        });
+        close(minecraft);
+        server(minecraft, player -> player.setXRot(60.0F));
+        run(30, () -> { });
+        server(minecraft, player -> {
+            if (crossAt != null) {
+                ServerLevel level = player.serverLevel();
+                level.getChunk(crossAt);
+                BlockPos ground = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, crossAt);
+                BlockPos ruin = BlockPos.betweenClosedStream(ground.offset(-12, -12, -12), ground.offset(12, 6, 12)).filter(pos -> level.getBlockState(pos).is(ModBlocks.RUNE_ANCHOR.get()))
+                        .findFirst().map(BlockPos::immutable).orElse(null);
+                MathMod.LOGGER.info("Visual check: the map of the {} leads to {}, and an Anchor stands at {}", village, crossAt, ruin);
+                BlockPos at = ruin == null ? ground : ruin;
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.connection.teleport(at.getX() + 0.5D, at.getY() + 8.0D, at.getZ() + 14.5D, 180.0F, 34.0F);
+            }
+        });
+        run(700, () -> { });
+        shot("village-" + village + "-map-followed");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.setGameMode(GameType.SPECTATOR);
+        });
     }
 
     /** Where the ruin of the moment stands. */
@@ -962,7 +1147,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/well_at_noon", new int[]{0}),
                 Map.entry("lore/slice_by_slice", new int[]{0}),
                 Map.entry("lore/small_ruins", new int[]{0, 2}),
-                Map.entry("lore/mathemagician", new int[]{0, 2}),
+                Map.entry("lore/mathemagician", new int[]{0, 2, 4}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),
                 Map.entry("programming/budget", new int[]{0}),

@@ -92,7 +92,7 @@ public final class RuinPlan {
      * @param drawing the old chalk around an Anchor, or {@code null}
      * @param says    the end of the key of what a sign says, or nothing
      */
-    private record Put(BlockState state, String item, ChalkDrawing drawing, String says) {
+    record Put(BlockState state, String item, ChalkDrawing drawing, String says) {
     }
 
     private static final Map<Ruin, RuinPlan> PLANS = new EnumMap<>(Ruin.class);
@@ -183,7 +183,7 @@ public final class RuinPlan {
         puts.put(at, new Put(state(block), item, null, ""));
     }
 
-    private static BlockState state(String block) {
+    static BlockState state(String block) {
         try {
             return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), block, false).blockState();
         } catch (CommandSyntaxException exception) {
@@ -197,16 +197,20 @@ public final class RuinPlan {
 
     /** The structure and the drawing of a lesson, as they are when it ends. */
     private void altar(String id, BlockPos at) {
+        standing(ruin, id).forEach((cell, put) -> puts.put(at.offset(cell), put));
+    }
+
+    /** What stands around the Anchor of a lesson when it ends, and the Anchor with its drawing, in the blocks of a tradition. */
+    static Map<BlockPos, Put> standing(Ruin ruin, String id) {
         Lesson lesson = Lessons.of(id);
+        Map<BlockPos, Put> standing = new LinkedHashMap<>();
         for (Step step : lesson.steps()) {
             for (Step.Put put : step.puts()) {
-                BlockPos pos = at.offset(put.cell().x(), put.cell().y(), put.cell().z());
-                if (!pos.equals(at)) {
-                    put(pos, dressed(put.block()), put.item());
-                }
+                standing.put(new BlockPos(put.cell().x(), put.cell().y(), put.cell().z()), new Put(state(dressed(ruin, put.block())), put.item(), null, ""));
             }
         }
-        anchor(at, lesson.steps().getLast().after().withoutGuides());
+        standing.put(BlockPos.ZERO, new Put(state("mathmod:rune_anchor"), "", lesson.steps().getLast().after().withoutGuides(), ""));
+        return standing;
     }
 
     /** The gate of the manual after a quarter turn, and a line that is short enough for the floor. */
@@ -214,7 +218,7 @@ public final class RuinPlan {
         for (Step step : Lessons.of("triangulation").steps()) {
             for (Step.Put put : step.puts()) {
                 if (put.cell().x() != 0 || put.cell().y() != 0 || put.cell().z() != 0) {
-                    put(at.offset(-put.cell().z(), put.cell().y(), put.cell().x()), dressed(put.block()), put.item());
+                    put(at.offset(-put.cell().z(), put.cell().y(), put.cell().x()), dressed(ruin, put.block()), put.item());
                 }
             }
         }
@@ -229,7 +233,7 @@ public final class RuinPlan {
     }
 
     /** The manual shows every ritual in deepslate and amethyst. */
-    private String dressed(String block) {
+    static String dressed(Ruin ruin, String block) {
         int states = block.indexOf('[');
         String name = states < 0 ? block : block.substring(0, states);
         String state = states < 0 ? "" : block.substring(states);
@@ -419,7 +423,13 @@ public final class RuinPlan {
                 walls.add(pos);
             }
             BlockEntity entity = level.getBlockEntity(pos);
-            CompoundTag tag = tag(put, level.registryAccess());
+            CompoundTag tag = tag(put, ruin.key(), level.registryAccess());
+            if (put.drawing() != null && ruin == Ruin.TRIANGULATION) {
+                // Whoever drew it paid for it.
+                CompoundTag corner = new CompoundTag();
+                corner.putBoolean(TriangulationCorner.PAID_TAG, true);
+                tag.put(RuneAnchorBlockEntity.CORNER_TAG, corner);
+            }
             if (entity != null && !tag.isEmpty()) {
                 entity.loadWithComponents(tag, level.registryAccess());
             }
@@ -427,6 +437,11 @@ public final class RuinPlan {
                 container.setLootTable(loot(ruin), random.nextLong());
             }
         });
+        join(level, walls);
+    }
+
+    /** Walls and panes reach for what stands beside them. */
+    static void join(WorldGenLevel level, List<BlockPos> walls) {
         for (BlockPos wall : walls) {
             if (level instanceof ServerLevel) {
                 level.setBlock(wall, Block.updateFromNeighbourShapes(level.getBlockState(wall), level, wall), Block.UPDATE_CLIENTS);
@@ -437,24 +452,19 @@ public final class RuinPlan {
         }
     }
 
-    private CompoundTag tag(Put put, HolderLookup.Provider registries) {
+    /** What a block remembers from the start. @param key the start of the keys of what its signs say */
+    static CompoundTag tag(Put put, String key, HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         if (put.drawing() != null) {
             ListTag chalk = AnchorDrawing.save(put.drawing());
             tag.put(RuneAnchorBlockEntity.DRAWING_TAG, chalk);
             tag.put(RuneAnchorBlockEntity.ANCIENT_TAG, chalk.copy());
-            if (ruin == Ruin.TRIANGULATION) {
-                // Whoever drew it paid for it.
-                CompoundTag corner = new CompoundTag();
-                corner.putBoolean(TriangulationCorner.PAID_TAG, true);
-                tag.put(RuneAnchorBlockEntity.CORNER_TAG, corner);
-            }
         } else if (!put.item().isEmpty()) {
             tag.put(WitnessPedestalBlockEntity.ITEM_TAG, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(put.item()))).save(registries));
         } else if (!put.says().isEmpty()) {
             SignText text = new SignText();
             for (int line = 0; line < LINES; line++) {
-                text = text.setMessage(line, Component.translatable(ruin.key() + put.says() + "." + (line + 1)));
+                text = text.setMessage(line, Component.translatable(key + put.says() + "." + (line + 1)));
             }
             tag.put("front_text", SignText.DIRECT_CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), text).getOrThrow());
             tag.put("back_text", tag.get("front_text").copy());

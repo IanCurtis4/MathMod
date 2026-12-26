@@ -79,6 +79,11 @@ public class RemainderCisternBlockEntity extends BlockEntity {
         }
     }
 
+    /** For one that the world itself puts down, when there may be no level around it yet. */
+    public void fill(int units) {
+        amount = Math.min(units, RemainderSettings.current().cisternCapacity());
+    }
+
     /** Blocks between a Cistern and the block that uses it, following the dimension. */
     public static int reach(Level level) {
         return (int) DimensionConstantsServices.forLevel(level).limit(RangeEnvelope.CISTERN);

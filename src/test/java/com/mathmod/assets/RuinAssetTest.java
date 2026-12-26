@@ -34,6 +34,11 @@ class RuinAssetTest {
         return JsonParser.parseString(Files.readString(path)).getAsJsonObject();
     }
 
+    /** True for a text that a sign shows whole on one line. */
+    static boolean fits(String text) {
+        return text.chars().map(letter -> NARROW.getOrDefault((char) letter, 6)).sum() <= LINE;
+    }
+
     @Test
     void everyRuinHasItsPlaceInTheWorld() throws Exception {
         JsonObject set = json(DATA.resolve("worldgen/structure_set/small_ruins.json"));
@@ -90,7 +95,7 @@ class RuinAssetTest {
                     for (int line = 1; line <= 4; line++) {
                         String key = "ruin.mathmod." + ruin + "." + sign + "." + line;
                         assertTrue(language.has(key), key);
-                        assertTrue(language.get(key).getAsString().chars().map(letter -> NARROW.getOrDefault((char) letter, 6)).sum() <= LINE, locale + " " + key);
+                        assertTrue(fits(language.get(key).getAsString()), locale + " " + key);
                     }
                 }
                 if (!ruin.equals("gnomon")) {

@@ -326,13 +326,23 @@ public final class Lessons {
         return lesson.label(new Place(-8.0D, 1.6D, 0.0D), "1").label(new Place(-4.0D, 1.6D, 0.0D), "2").label(new Place(0.0D, 1.6D, 0.0D), "3");
     }
 
+    /** What the Choir sings, small enough to stay among its note blocks, for a place where the ground around belongs to others. */
+    public static ChalkDrawing smallSong() {
+        return song(2.0D).drawing().withoutGuides();
+    }
+
+    private static LessonBuilder song(double size) {
+        Spot wave = corner(3, size, 0);
+        return new LessonBuilder("choir", Group.RITUALS)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(size), false)
+                .step(Tool.COMPASS).circle(wave, north(size - 1.0D)).circle(wave, north(size - 2.0D))
+                .step(Tool.CHALK).mark(corner(3, size, 1), Sign.SELF, 0).mark(corner(3, size, 2), Sign.UP, 0).mark(wave, Sign.WAVE, 0)
+                .step(Tool.CHALK).mark(north(size + 1.0D), Sign.TURN_0, 0).mark(north(size + 2.0D), Sign.TURN_4, 0);
+    }
+
     private static Lesson choir() {
         Spot wave = corner(3, 3.0D, 0);
-        LessonBuilder lesson = new LessonBuilder("choir", Group.RITUALS)
-                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
-                .step(Tool.COMPASS).circle(wave, north(2.0D)).circle(wave, north(1.0D))
-                .step(Tool.CHALK).mark(corner(3, 3.0D, 1), Sign.SELF, 0).mark(corner(3, 3.0D, 2), Sign.UP, 0).mark(wave, Sign.WAVE, 0)
-                .step(Tool.CHALK).mark(north(4.0D), Sign.TURN_0, 0).mark(north(5.0D), Sign.TURN_4, 0)
+        LessonBuilder lesson = song(3.0D)
                 .step(Tool.BLOCKS).structure("rituals/harmonic_choir")
                 .step(Tool.HAND);
         int[] notes = {0, 12, 19, 24};

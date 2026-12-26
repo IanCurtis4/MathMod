@@ -150,6 +150,13 @@ public final class NetworkCenter {
         return credit;
     }
 
+    /** One that is lit from the start. The light costs nothing. */
+    public static CompoundTag burning() {
+        CompoundTag tag = new NetworkCenter().save();
+        tag.putBoolean(LIT_TAG, true);
+        return tag;
+    }
+
     /** True for a drawing that makes its Anchor the center of a network. */
     public static boolean says(NetworkReading reading) {
         return reading.errands().stream().anyMatch(Errand::stores);

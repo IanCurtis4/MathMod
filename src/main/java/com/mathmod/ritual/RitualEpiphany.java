@@ -2,6 +2,7 @@ package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Shape;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.DiscoveryDefinition;
@@ -12,6 +13,7 @@ import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.util.NamespacedId;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -66,9 +68,13 @@ public final class RitualEpiphany {
         return KnowledgeService.get(player).knows(KnowledgeKind.EPIPHANY, id(ritual));
     }
 
-    /** Teaches a player who just made this ritual work. Nothing happens the second time. */
-    public static void reach(ServerPlayer player, Ritual ritual) {
-        if (player instanceof FakePlayer || has(player, ritual)) {
+    /**
+     * Teaches a player who just made this ritual work. Nothing happens the second time, or where a village shows a ritual that
+     * somebody else made.
+     */
+    public static void reach(ServerPlayer player, BlockPos anchor, Ritual ritual) {
+        if (player instanceof FakePlayer || has(player, ritual)
+                || player.level().getBlockEntity(anchor) instanceof RuneAnchorBlockEntity block && block.isShown()) {
             return;
         }
         PlayerKnowledge before = KnowledgeService.get(player);

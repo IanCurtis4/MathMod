@@ -26,7 +26,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "lore/field_fragments", 4);
         addEntry(targets, "lore/four_witnesses", 2);
         addEntry(targets, "lore/ledger_of_remainders", 2);
-        addEntry(targets, "lore/mathemagician", 4);
+        addEntry(targets, "lore/mathemagician", 6);
         addEntry(targets, "lore/parallel_proofs", 2);
         addEntry(targets, "lore/three_sides", 2);
         addEntry(targets, "lore/divided_string", 2);

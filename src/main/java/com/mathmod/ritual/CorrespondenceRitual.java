@@ -321,6 +321,15 @@ public final class CorrespondenceRitual {
 
     // ---- saving
 
+    /** An altar that was lit without a hand, with some time that is already paid. */
+    public static CompoundTag burning(int ticks) {
+        CorrespondenceRitual altar = new CorrespondenceRitual();
+        altar.lit = true;
+        altar.automatic = true;
+        altar.paid = ticks;
+        return altar.save();
+    }
+
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(LIT_TAG, lit);

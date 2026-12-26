@@ -22,15 +22,23 @@ public final class MathemagicianOfferReconciler {
     }
 
     public static void onServerTick(ServerTickEvent.Post event) {
+        RuinMaps.tick();
         if (event.getServer().getTickCount() % RECONCILIATION_INTERVAL_TICKS != 0) {
             return;
         }
+        Villager looking = null;
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof Villager villager) {
                     reconcile(villager);
+                    if (looking == null && !RuinMaps.busy() && RuinMaps.looks(villager)) {
+                        looking = villager;
+                    }
                 }
             }
+        }
+        if (looking != null) {
+            RuinMaps.look(looking);
         }
     }
 
@@ -47,7 +55,7 @@ public final class MathemagicianOfferReconciler {
         for (Iterator<MerchantOffer> iterator = offers.iterator(); iterator.hasNext(); ) {
             MerchantOffer offer = iterator.next();
             NamespacedId id = markedCandidateId(offer);
-            if (id == null) {
+            if (id == null || RuinMaps.is(offer)) {
                 continue;
             }
             if (!snapshot.candidates().stream().anyMatch(candidate -> candidate.id().equals(id) && candidate.trade().isPresent())

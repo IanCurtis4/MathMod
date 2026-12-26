@@ -118,7 +118,7 @@ class ProgressionAssetTest {
             assertEntry(locale, "lore/slice_by_slice", 2);
             assertEntry(locale, "lore/small_ruins", 3);
             assertEntry(locale, "lore/cartographer_chests", 2);
-            assertEntry(locale, "lore/mathemagician", 4);
+            assertEntry(locale, "lore/mathemagician", 6);
         }
     }
 
