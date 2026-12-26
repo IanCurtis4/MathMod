@@ -54,12 +54,23 @@ public final class NetworkValues {
     /** Those of the other centers of the network, which share the names. */
     private List<NetworkValues> others = List.of();
 
+    /** What the area of the center feels. */
+    private Senses senses = Senses.NOWHERE;
+
     /** One value that a wire takes. */
     private record Tap(BlockPos pos, Result result) {
     }
 
     public List<LogicPost> posts() {
         return posts;
+    }
+
+    Senses senses() {
+        return senses;
+    }
+
+    public void feelIn(Beads.Area area) {
+        senses = new Senses(area);
     }
 
     public void join(List<NetworkValues> joined) {
@@ -181,6 +192,7 @@ public final class NetworkValues {
 
     /** One beat. @param off those that a player turned off, which say nothing. @return true when a value changed */
     public boolean beat(ServerLevel level, ItemStore store, Predicate<PostId> off) {
+        senses.refresh();
         Map<PostId, Thought> next = new HashMap<>(thoughts);
         Supplier<ItemStock> stock = Suppliers.memoize(() -> ItemStock.of(store.open(level)));
         for (LogicPost post : posts) {
@@ -255,6 +267,7 @@ public final class NetworkValues {
     public void forget() {
         posts = List.of();
         others = List.of();
+        senses = Senses.NOWHERE;
         thoughts = new HashMap<>();
         saved.clear();
         taps.clear();

@@ -198,7 +198,7 @@ public final class NetworkWords {
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
-            case MOVE -> ruled(errand, Question.HOW_MANY, words("move" + way, what, amount(errand, Question.HOW_MANY)));
+            case MOVE -> ruled(errand, Question.HOW_MANY, words(errand.gathers() ? "gather" : "move" + way, what, amount(errand, Question.HOW_MANY)));
             case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY),
                     tied(errand, Question.HOW_OFTEN, Component.literal(Integer.toString(errand.period())))));
             case COUNT -> count(errand, what, way);
@@ -245,7 +245,8 @@ public final class NetworkWords {
     }
 
     private static MutableComponent count(Errand count, Component what, String way) {
-        MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : switch (count.measure()) {
+        MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : count.ofSky() ? words("count." + count.what().sign().id(), what)
+                : count.ofLiving() ? living(count, what, way) : switch (count.measure()) {
             case WORKING -> words("count.working");
             case FULL -> words("count.full" + way, what);
             default -> words("count.count" + way, what, tied(count, Question.UNTIL, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
@@ -255,6 +256,12 @@ public final class NetworkWords {
             all.append(" ").append(words("count.times", tied(count, Question.TIMES, Component.literal(Integer.toString(LogicPost.times(count))))));
         }
         return count.result() == null ? all : all.append(" ").append(words("count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(count.result()))));
+    }
+
+    /** Who is there. It says how many at most, because without dots one is enough. */
+    private static MutableComponent living(Errand count, Component what, String way) {
+        MutableComponent all = words("count.living" + way, what, tied(count, Question.UNTIL, number(Senses.goal(count))), Math.round(Senses.NEAR));
+        return count.what().sign() == Sign.ROLL ? all.append(" ").append(words("count.living.signed")) : all;
     }
 
     /** Says what decides, when it is a value from elsewhere. */
@@ -279,9 +286,9 @@ public final class NetworkWords {
         }
         return switch (errand.kind()) {
             case CARRY -> words("brief.carry" + way, what);
-            case MOVE -> words("brief.move" + way, what, amount(errand, Question.HOW_MANY));
+            case MOVE -> words(errand.gathers() ? "brief.gather" : "brief.move" + way, what, amount(errand, Question.HOW_MANY));
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
-            case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.measure() == Sign.WORKING ? words("brief.working")
+            case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.ofSky() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : "count") + way, what);
             case MAKE -> words("brief.make", what, amount(errand, Question.UNTIL));
         };
@@ -320,8 +327,9 @@ public final class NetworkWords {
             return;
         }
         Errand count = post.count();
-        boolean whole = count.measure() != Sign.WORKING && count.what().sign() != Sign.SIGNAL;
-        List<Component> lines = List.of(whole ? matter(count.what()) : Component.translatable((count.what().sign() == Sign.SIGNAL ? Sign.SIGNAL : Sign.WORKING).translationKey()),
+        boolean whole = count.what().sign().group() == Sign.Group.MATTER && count.measure() != Sign.WORKING;
+        Sign named = count.what().sign() == Sign.SIGNAL || count.ofLiving() || count.ofSky() ? count.what().sign() : Sign.WORKING;
+        List<Component> lines = List.of(whole ? matter(count.what()) : Component.translatable(named.translationKey()),
                 whole ? quantity(count.what(), LogicPost.number(level, count, post.places(), store, () -> ItemStock.of(store.open(level)))) : Component.empty(),
                 words("of_eight", value));
         for (boolean front : new boolean[]{true, false}) {
@@ -371,7 +379,7 @@ public final class NetworkWords {
 
     public static ProgramExecutionResult failure(Trouble trouble) {
         Object[] arguments = switch (trouble.problem()) {
-            case NO_RESULT, NO_LIST_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED -> new Object[0];
+            case NO_RESULT, NO_LIST_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED, NO_RING -> new Object[0];
             case TOO_MANY_STAGES -> new Object[]{Listing.MOST_STAGES};
             case TOO_MANY_ERRANDS -> new Object[]{NetworkReading.MAX_ERRANDS};
             case WRONG_SIGN -> trouble.question() == null ? new Object[]{AnchorFigure.place(trouble.spot()), words("asks.other")}

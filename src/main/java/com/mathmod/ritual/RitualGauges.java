@@ -34,7 +34,7 @@ import java.util.Optional;
 public final class RitualGauges {
     private static final int TICKS = 20;
     /** Symbols about something that nobody can count. */
-    private static final List<Sign> UNCOUNTED = List.of(Sign.ANYTHING, Sign.SIGNAL, Sign.WORKING);
+    private static final List<Sign> UNCOUNTED = List.of(Sign.ANYTHING, Sign.SIGNAL, Sign.WORKING, Sign.CREATURES, Sign.FOES, Sign.ROLL, Sign.LIGHT, Sign.NIGHT, Sign.RAIN);
 
     private RitualGauges() {
     }

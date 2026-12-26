@@ -1,0 +1,42 @@
+{
+  "name": "Feel and gather",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:hopper",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "In the area of a lit $(l:rituals/network_center)Center$(/l), a pentagon can feel. The corner with two rings says what: somebody, or the sky. The value goes from 0 to 8, and feeling is free.$(br2)On the Anchor, choose what it becomes, as in the $(l:rituals/network_logic)logic of the network$(/l). Or make a smaller pentagon on the “how many” corner of a triangle: it rules the phrase."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who is near",
+      "text": "$(li)$(thing)Creatures$() and $(thing)Hostile creatures$(): never count players.$(li)$(thing)Roll$(): who signed a Roll of the area and is not invisible.$(br2)Two corners later, where: $(thing)Here$() is 4 blocks, and $(thing)Network$() is all of it. The dots of “up to how many” say how many make 8. Without dots, one does.$(br2)The network never says who, or where."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The sky",
+      "text": "$(li)$(thing)Daylight$(): the light of the sky here. 8 by day in the open, 0 by night or under a roof. Torches do not count.$(li)$(thing)Night$(): 0 by day, more and more after sunset, 8 at midnight.$(li)$(thing)Rain$(): 4 with rain or snow here, 8 in a storm.$(br2)In a pentagon of its own, put $(thing)Here$() two corners later. The Nether and the End have no sky."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A light for the night",
+      "text": "$(li)An Anchor against a copper bulb, a candle or a campfire.$(li)Compass: a triangle, to 4 blocks north.$(li)Compass on the north corner: a pentagon, 2 blocks back to the Anchor.$(li)Chalk: $(thing)Working$() on the right, $(thing)Here$() on the left.$(li)On the corner of the pentagon nearest to the Anchor: $(thing)Night$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A door",
+      "text": "Make a Roll in the area and sign it. Then the same drawing as for the light, with the Anchor against a door. On the pentagon:$(li)$(thing)Roll$() on the corner nearest to the Anchor.$(li)$(thing)Here$() two corners later, as a clock turns.$(br2)Whoever signed opens the door just by coming. Whoever did not is not seen, and the door stays shut."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pick up from the floor",
+      "text": "$(li)Compass: a circle around the Anchor says how far.$(li)Inside of it, a triangle.$(li)On the north corner: $(thing)Anything$(), or an item.$(li)On the Anchor: $(thing)Here$().$(br2)What lies loose in the circle, up to 2 blocks high, goes to the store. Each item costs as in any phrase. What does not fit stays on the floor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What it leaves",
+      "text": "$(li)What fell less than 5 seconds ago.$(li)What a person threw, if they signed no Roll of the area. Those who did are told.$(li)What fell when somebody died.$(li)What is near another Anchor: it is an offering.$(br2)Careful: two equal stacks on the floor join, and the game only remembers who threw the larger one."
+    }
+  ]
+}

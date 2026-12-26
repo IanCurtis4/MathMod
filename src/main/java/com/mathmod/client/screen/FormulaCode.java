@@ -41,7 +41,8 @@ final class FormulaCode {
             Component line = clause(clause, reach, true);
             if (formula.middle().isPresent()) {
                 Component middle = PieceLinks.piece(PieceLinks.MIDDLE, answer(formula.middle().get()));
-                line = text(clause.kind().endsWith(".measure") || clause.kind().endsWith(".count") ? "becomes" : "pace", middle, line);
+                line = text(clause.kind().endsWith(".measure") || clause.kind().endsWith(".count") ? "becomes"
+                        : formula.middle().get().sign() == Sign.HERE ? "loose" : "pace", middle, line);
             }
             lines.add(PieceLinks.figure(i, line));
         }

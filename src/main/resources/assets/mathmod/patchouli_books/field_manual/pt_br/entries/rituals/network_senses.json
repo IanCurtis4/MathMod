@@ -1,0 +1,42 @@
+{
+  "name": "Sentir e recolher",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:hopper",
+  "sortnum": 14,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Na área de um $(l:rituals/network_center)Centro$(/l) aceso, um pentágono pode sentir. O canto de dois anéis diz o quê: alguém, ou o céu. O valor vai de 0 a 8, e sentir é grátis.$(br2)Na Âncora, escolha o que ele vira, como na $(l:rituals/network_logic)lógica da rede$(/l). Ou faça um pentágono menor no canto “quantos” de um triângulo: ele manda na frase, sem nada no meio."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem está perto",
+      "text": "$(li)$(thing)Criaturas$() e $(thing)Criaturas hostis$(): nunca contam jogadores.$(li)$(thing)Rol$(): só quem assinou um Rol da área e não está invisível.$(br2)Dois cantos depois, onde: $(thing)Aqui$() são 4 blocos, e $(thing)Rede$() é toda a área. Os pontos de “até quantos” dizem com quantos o valor é 8. Sem pontos, basta um.$(br2)A rede nunca diz quem é, nem onde está."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O céu",
+      "text": "$(li)$(thing)Claridade$(): a luz do céu aqui. 8 de dia ao ar livre, 0 de noite ou sob um teto. Tochas não contam.$(li)$(thing)Noite$(): 0 de dia, cresce depois do pôr do sol, 8 à meia-noite.$(li)$(thing)Chuva$(): 4 com chuva ou neve aqui, 8 com trovoada.$(br2)Com um pentágono sozinho, ponha $(thing)Aqui$() dois cantos depois. O Nether e o End não têm céu."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma luz para a noite",
+      "text": "$(li)Âncora encostada em uma lâmpada de cobre, vela ou fogueira.$(li)Compasso: um triângulo até 4 blocos ao norte.$(li)Compasso no canto norte: um pentágono, 2 blocos de volta para a Âncora.$(li)Giz: $(thing)Trabalhando$() à direita, $(thing)Aqui$() à esquerda.$(li)No canto do pentágono mais perto da Âncora: $(thing)Noite$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma porta",
+      "text": "Faça um Rol na área e assine. Depois, o mesmo desenho da luz, com a Âncora encostada em uma porta. No pentágono:$(li)$(thing)Rol$() no canto mais perto da Âncora.$(li)$(thing)Aqui$() dois cantos depois, como anda o relógio.$(br2)Quem assinou abre a porta só por chegar. Quem não assinou não é visto, e a porta continua fechada."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Apanhar do chão",
+      "text": "$(li)Compasso: um círculo em volta da Âncora diz até onde.$(li)Dentro dele, um triângulo.$(li)No canto norte: $(thing)Tudo$(), ou um item.$(li)Na Âncora: $(thing)Aqui$().$(br2)O que está solto no círculo, até 2 blocos de altura, vai para o depósito. Cada item custa como em outra frase. Se não couber, fica no chão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ela deixa",
+      "text": "$(li)O que caiu há menos de 5 segundos.$(li)O que uma pessoa jogou, se ela não assinou um Rol da área. Quem assinou lê um aviso.$(li)O que caiu na morte de alguém.$(li)O que está perto de outra Âncora: é oferenda.$(br2)Cuidado: duas pilhas iguais no chão se juntam, e o jogo só lembra quem jogou a maior."
+    }
+  ]
+}

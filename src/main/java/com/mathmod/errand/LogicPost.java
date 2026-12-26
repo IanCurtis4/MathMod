@@ -10,6 +10,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -78,7 +79,7 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
      */
     Thought think(Level level, ItemStore store, Supplier<ItemStock> stock, NetworkValues values, IntUnaryOperator wire) {
         if (count != null) {
-            ErrandReport report = count(level, count, places, store, stock);
+            ErrandReport report = count(level, count, pos(), places, store, stock, values.senses());
             return new Thought(report, List.of(), Map.of(count.result(), report.number()));
         }
         if (list != null) {
@@ -102,9 +103,12 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
         return Math.max(1, stored.stacks() * ErrandPost.stack(stored.what()));
     }
 
-    /** What a pentagon measures now. The report has the value, or the reason why there is none. */
-    static ErrandReport count(Level level, Errand count, List<ItemPlace> places, ItemStore store, Supplier<ItemStock> stock) {
+    /** What a pentagon measures now. The report has the value, or the reason why there is none. @param pos the drawing that asks */
+    static ErrandReport count(Level level, Errand count, BlockPos pos, List<ItemPlace> places, ItemStore store, Supplier<ItemStock> stock, Senses senses) {
         int times = times(count);
+        if (count.ofLiving() || count.ofSky()) {
+            return senses.feel((ServerLevel) level, count, pos, times);
+        }
         List<ItemPlace> loaded = places.stream().filter(place -> level.isLoaded(place.pos())).toList();
         if (count.measure() == Sign.WORKING) {
             OptionalInt works = loaded.stream().map(place -> BlockWork.works(level, place.pos())).filter(OptionalInt::isPresent).mapToInt(OptionalInt::getAsInt).max();

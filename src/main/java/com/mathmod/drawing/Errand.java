@@ -10,7 +10,7 @@ import java.util.Optional;
  * @param answers one for each question of the kind, in order
  * @param result what a count around the Anchor becomes, or {@code null}
  * @param pace   the symbol in the middle of the drawing, which says how fast it goes: {@link Sign#TIME}, {@link Sign#IMPULSE}
- *               or a name. {@link Answer.Usual} for once a beat
+ *               or a name. {@link Answer.Usual} for once a beat. {@link Sign#HERE} says that it picks up what lies in its circle
  */
 public record Errand(Kind kind, Spot center, List<Answer> answers, Result result, Answer pace, ChalkColor color) {
     /** Dots of an amount that does not say how many. */
@@ -111,6 +111,21 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return kind != Kind.COUNT && (what().sign() == Sign.SIGNAL || what().sign() == Sign.WORKING);
     }
 
+    /** True for a triangle that takes what lies loose inside of its circle to the network. */
+    public boolean gathers() {
+        return kind == Kind.MOVE && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.HERE;
+    }
+
+    /** True for a count of living things. */
+    public boolean ofLiving() {
+        return kind == Kind.COUNT && what().sign().group() == Sign.Group.WHO;
+    }
+
+    /** True for a count of what the sky does. */
+    public boolean ofSky() {
+        return kind == Kind.COUNT && what().sign().group() == Sign.Group.SKY;
+    }
+
     public Answer answer(Question question) {
         return answers.get(kind.questions().indexOf(question));
     }
@@ -138,7 +153,7 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return switch (kind) {
             case CARRY, MOVE -> Sign.NETWORK;
             case STOCK -> what().sign() == Sign.ANYTHING ? Sign.NETWORK : Sign.HERE;
-            case COUNT -> measure() == Sign.WORKING ? Sign.HERE : Sign.NETWORK;
+            case COUNT -> measure() == Sign.WORKING || ofSky() ? Sign.HERE : Sign.NETWORK;
             case MAKE -> Sign.HERE;
         };
     }

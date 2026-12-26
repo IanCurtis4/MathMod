@@ -66,6 +66,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NO_GAP,
         /** The line brings many beads to the Anchor, which takes one value. */
         NOT_ROLLED,
+        /** What picks things up from the floor needs a circle, which says from where. */
+        NO_RING,
         /** There is no list left here, only one value. */
         ONE_VALUE,
         /** Nobody could tell which one the beads meet first. */
@@ -200,6 +202,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 carried(line).ifPresent(errands::add);
             }
             Answer pace = pace(errands);
+            if (circles == 0 && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.HERE) {
+                throw new Unreadable(Problem.NO_RING, Spot.CENTER, null);
+            }
             if (!unread.isEmpty()) {
                 throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
             }
@@ -223,7 +228,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 return null;
             }
             Optional<Seal> seal = Seal.of(drawing, middle);
-            if (seal.isEmpty() && middle.sign() != Sign.TIME && middle.sign() != Sign.IMPULSE) {
+            if (seal.isEmpty() && middle.sign() != Sign.TIME && middle.sign() != Sign.IMPULSE && middle.sign() != Sign.HERE) {
                 return null;
             }
             checkItem(middle);
@@ -236,7 +241,13 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             if (errand.stores() || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
                 throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
             }
-            return errand.at(pace);
+            Errand paced = errand.at(pace);
+            if (pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.HERE
+                    && (!paced.gathers() || errand.what().sign() != Sign.ANYTHING && errand.what().sign() != Sign.MATTER || errand.place() != Sign.NETWORK)) {
+                // Only items lie on a floor, and the network is where they go.
+                throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
+            }
+            return paced;
         }
 
         /** A star is a name, so only a polygon asks questions. */
@@ -414,7 +425,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
 
         private static boolean answers(Kind kind, Question question, Sign sign) {
             return switch (question) {
-                case WHAT -> starts(kind, sign) && sign.group() != Sign.Group.WHO;
+                case WHAT -> starts(kind, sign) && (sign.group() != Sign.Group.WHO && sign.group() != Sign.Group.SKY
+                        // Who is there and what the sky does can only be counted.
+                        || kind == Kind.COUNT && sign != Sign.SELF && sign != Sign.ORE);
                 case MADE, FROM -> sign == Sign.MATTER;
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
@@ -463,6 +476,14 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     if (errand.measure() == Sign.WORKING) {
                         require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING);
                         require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
+                    }
+                    if (errand.ofLiving() || errand.ofSky()) {
+                        require(errand, corners, Question.MEASURE, errand.measure() == Sign.COUNT);
+                        require(errand, corners, Question.WHERE, errand.block().isEmpty() && (errand.ofLiving() || errand.place() == Sign.HERE));
+                        require(errand, corners, Question.UNTIL, errand.amount(Question.UNTIL).unit() == Errand.Unit.EIGHTHS_OF_A_STACK);
+                    }
+                    if (errand.ofSky()) {
+                        leaveEmpty(errand, corners, Question.UNTIL);
                     }
                     if (errand.answer(Question.MEASURE) instanceof Answer.Symbol symbol && symbol.mark().dots() > 0) {
                         throw new Unreadable(Problem.NOT_ASKED, symbol.mark().spot(), null);

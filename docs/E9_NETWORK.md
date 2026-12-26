@@ -287,3 +287,90 @@ As frases (64), as contagens (64), o crédito já pago e os fios de giz. Cada lu
 ### Classes
 
 `NetworkReading.sight` (a linha), `NetworkCenters.joined` (quem está na rede) e `NetworkCenter.join` (o depósito e os nomes). Testes: `NetworkReadingTest.aLineBesideTheStoreJoinsCenters` e `NetworkGameTests.aTriangleOfCentersIsOneNetwork`.
+
+## Oitava parte: sentir e recolher
+
+É a terceira parte da E11½. A rede percebe quem está perto e o céu, e apanha o que está solto no chão. Com isso, uma porta e uma luz funcionam sem redstone.
+
+### Sentir quem está perto
+
+- **O desenho:** um pentágono com Rol, Criaturas ou Criaturas hostis no canto de *o quê*. Dois cantos depois, *onde*: **Aqui** são 4 blocos, e **Rede** é a área inteira do próprio Centro.
+- **O valor** vai de 0 a 8. Um só ser já vale 8. Os pontos de Quantos no canto de *até quantos* dizem com quantos o valor é 8.
+- **Criaturas** nunca contam jogadores.
+- **Um pentágono sozinho precisa dizer Aqui ou Rede.** Sem essa palavra, ele continua sendo o círculo de sempre, e os desenhos antigos não mudam. Dentro de outra figura não precisa.
+
+### Quem é visto, e por quem
+
+- Uma pessoa só é sentida se **assinou um Rol dentro da área**. Quem apaga o nome deixa de ser sentido.
+- Quem está invisível ou é espectador nunca é sentido.
+- A rede diz só um número de 0 a 8. Nunca diz quem é, nem onde está. Quem lê o número é quem olha o desenho, e o que a rede manda abrir ou acender. Com um Rol de uma pessoa só, o número diz que ela está ali: por isso vale a assinatura.
+- A opção do servidor sobre magia automática em pessoas não muda isto: sentir não age em ninguém. Se o número começar um círculo que age em pessoas, a opção vale para esse círculo.
+- Assinar um Rol já feito passa a permitir as duas coisas: ser sentido e ter apanhado o que joga. A tela do Rol diz isso.
+
+### Sentir o céu
+
+Grupo novo na paleta, **Céu**. Só vale no canto de *o quê* de um pentágono, e sempre fala do lugar do desenho.
+
+| Símbolo | Valor |
+|---|---|
+| Claridade | A luz do céu ali: 8 ao meio-dia ao ar livre, 0 à noite ou sob um teto. Tochas não contam, para uma luz não se apagar sozinha |
+| Noite | 0 de dia, cresce depois do pôr do sol, 8 à meia-noite, 0 ao nascer do sol |
+| Chuva | 4 com chuva ou neve, 8 com trovoada, 0 onde nunca chove |
+
+No Nether e no End não há céu, e o desenho diz isso.
+
+### Abrir e acender
+
+Um triângulo com Trabalhando no canto direito, Aqui no esquerdo, e o pentágono no canto de *quantos*. Manda em portas, alçapões, portões, velas, fogueiras e lâmpadas de cobre encostados na Âncora. A lâmpada de redstone fica de fora, porque só obedece a redstone.
+
+### Apanhar do chão
+
+- **O desenho:** um círculo em volta da Âncora, que diz até onde; dentro dele um triângulo com *o quê* (Tudo ou um item); e **Aqui na Âncora**, no meio. O que está solto vai para o depósito. Sem o círculo, o desenho diz o que falta.
+- **Alcance:** até 2 blocos acima do chão da Âncora.
+- **Preço:** 1 por item, como em outra frase. O que não coube não é pago.
+- **Só no chão.** Uma Folha não guarda o círculo, e por isso recusa a cópia.
+
+O que fica no chão, sempre:
+
+- o que caiu há menos de 5 segundos;
+- o que uma pessoa jogou, se ela não assinou um Rol da área. Quem assinou lê um aviso com o que foi levado;
+- o que caiu na morte de um jogador;
+- o que está perto de outra Âncora que pode gastá-lo como oferenda;
+- o que outro mod marcou para não ser puxado;
+- o que não cabe, e tudo quando falta Resto.
+
+O item só sai do chão quando o depósito já confirmou que cabe. Nada fica no caminho.
+
+### Custo e limites
+
+- **Sentir é grátis.** A área é contada uma vez por batida para cada símbolo, mesmo com muitos desenhos. *Aqui* olha só 4 blocos.
+- **De equilíbrio, com nome:** `Senses.NEAR`, `Senses.RAIN`, `LooseItems.REST_TICKS` e `LooseItems.HEIGHT`. São pontos de partida.
+- **De segurança:** `LooseItems.MOST_STACKS`, 64 pilhas por batida em cada desenho, e os 64 itens por batida de toda frase.
+
+### Escolhas
+
+- *Aqui* no **meio** quer dizer "do chão". Nos cantos, ele já era o bloco encostado.
+- A hora é a Noite, de 0 a 8, e não as horas do relógio: serve para luzes sem conta nenhuma.
+- Em uma rede unida, *Rede* é só a área do próprio Centro.
+- Um símbolo do céu ou de seres não entra direto no meio de um Juízo. Para inverter, usa-se o Sinete.
+
+### As oito perguntas
+
+1. **Onde se vê primeiro:** hoje, no guia 3D e na paleta. No mundo, nas ruínas e nas aldeias, que são as partes 4 e 5.
+2. **Que tradição, que problema:** quem guardava uma casa sem ficar acordado, e quem não queria perder a colheita no chão.
+3. **Como quebra:** sem o Centro ou sem um símbolo, o desenho para. A porta e a luz ficam como estavam. A forma da ruína fica para a parte 4.
+4. **O que o lugar muda:** o céu, o teto, o clima e a dimensão. Ela não deixa marca nova no lugar.
+5. **O que a acorda:** a rede, uma vez por segundo.
+6. **Quem paga:** sentir é grátis. Apanhar gasta o Resto da Cisterna do Centro.
+7. **O que ela diz:** a cor do símbolo no chão, a frase da tela com o motivo e o próximo passo, e o aviso a quem jogou o item.
+8. **O que a impede:** o depósito cheio, a falta de Resto, e a assinatura, que se apaga quando a pessoa quiser.
+
+### Limites conhecidos
+
+- O jogo junta duas pilhas iguais no chão e só lembra quem jogou a maior. Uma pilha pequena de quem não assinou pode ir junto. O manual avisa.
+- O que cai de um bloco quebrado não tem dono para o jogo. Depois de 5 segundos, vai para a rede.
+- O Gnômon ainda olha a chuva do mundo inteiro, e não a do lugar. O documento de integração pede esse ajuste, mas não nesta parte.
+
+### Classes
+
+`Senses` (o que se sente), `LooseItems` (o que está solto, como um inventário que só dá), `ErrandPost.gather` e `NetworkReading`. Testes: `NetworkReadingTest`, `SkyGameTests` e `SenseGameTests`, que faz as três lições clique a clique e uma corrente começada por uma rede. Capturas: grupo `senses`.

@@ -2,6 +2,7 @@ package com.mathmod.guide;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Phrase;
@@ -21,6 +22,7 @@ import com.mathmod.structure.Cell;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -53,7 +55,7 @@ public final class Lessons {
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), list(), people(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), list(), people(), union());
 
     private Lessons() {
     }
@@ -78,6 +80,10 @@ public final class Lessons {
         }
         NetworkReading network = NetworkReading.of(drawing);
         if (network.found()) {
+            Optional<String> felt = network.errands().stream().map(Lessons::felt).filter(Objects::nonNull).findFirst();
+            if (felt.isPresent()) {
+                return of(felt.get());
+            }
             return of(network.list().isPresent() ? network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
@@ -98,6 +104,12 @@ public final class Lessons {
             });
         }
         return of(drawing.marks().isEmpty() ? "points" : "symbols");
+    }
+
+    /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
+    private static String felt(Errand errand) {
+        return errand.gathers() ? "gather" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
+                : errand.answers().stream().filter(Errand.Answer.Inner.class::isInstance).map(inner -> felt(((Errand.Answer.Inner) inner).count())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     // ---- spots
@@ -534,6 +546,50 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
                 .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:redstone_lamp")
                 .step(Tool.HAND).turn(1, 0, 0, "minecraft:redstone_lamp[lit=true]").dial(wheat, 25, "2").dial(Spot.CENTER, 75, "6")
+                .build();
+    }
+
+    /** A triangle that changes what touches the Anchor, and a pentagon on its north corner that says how much. */
+    private static LessonBuilder ruled(LessonBuilder lesson, boolean together) {
+        lesson.step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(4.0D), false);
+        if (!together) {
+            lesson.step(Tool.COMPASS);
+        }
+        return lesson.figure(new Shape(5, 1), north(4.0D), north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 4.0D, 1), Sign.WORKING, 0).mark(corner(3, 4.0D, 2), Sign.HERE, 0);
+    }
+
+    private static Lesson night() {
+        return ruled(new LessonBuilder("night", Group.NETWORK)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:copper_bulb"), false)
+                .step(Tool.CHALK).mark(north(2.0D), Sign.NIGHT, 0)
+                .step(Tool.HAND).turn(1, 0, 0, "minecraft:copper_bulb[lit=true]").dial(north(2.0D), 25, "2")
+                .build();
+    }
+
+    private static Lesson door() {
+        String half = "minecraft:iron_door[facing=west,half=";
+        return ruled(new LessonBuilder("door", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.ROLL, 0)
+                .step(Tool.HAND).stands(Body.PLAYER, north(-2.0D), Sign.ROLL)
+                .step(Tool.BLOCKS).leaves(10, 0).put(1, 0, 0, half + "lower]").put(1, 1, 0, half + "upper]"), true)
+                // From the corner nearest to the Anchor: who, which measure, and where.
+                .step(Tool.CHALK).mark(north(2.0D), Sign.ROLL, 0).mark(new Spot(0.0D, -4.0D).at(2.0D, Math.PI + Math.PI * 4.0D / 5), Sign.HERE, 0)
+                .step(Tool.HAND).turn(1, 0, 0, half + "lower,open=true]").turn(1, 1, 0, half + "upper,open=true]")
+                .stands(Body.PLAYER, new Spot(-2.0D, 1.0D), Sign.ROLL).dial(north(2.0D), 100, "8")
+                .build();
+    }
+
+    private static Lesson gather() {
+        String wheat = "minecraft:wheat";
+        return new LessonBuilder("gather", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(5.0D))
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(north(3.0D), Sign.ANYTHING, 0)
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.HERE, 0)
+                .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").trip(wheat, new Place(3.0D, 0.2D, 2.0D), STORE).trip(COAL, new Place(-1.0D, 0.2D, 3.0D), STORE)
+                .step(Tool.HAND).stands(Body.PLAYER, new Spot(3.0D, 1.0D), Sign.ROLL).trip(wheat, new Place(2.0D, 0.2D, 2.0D), STORE)
                 .build();
     }
 

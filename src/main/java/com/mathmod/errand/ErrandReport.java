@@ -63,13 +63,19 @@ public record ErrandReport(State state, int number, String matter) {
         /** In a network, which has not come to it yet. */
         WAITS,
         /** The network may not change this block. */
-        NO_STATE;
+        NO_STATE,
+        /** Nothing in the circle has lain there for long enough. */
+        NOTHING_LOOSE,
+        /** All that lies in the circle was thrown by somebody who did not sign. */
+        NOT_SIGNED,
+        /** There is no sky here to feel. */
+        NO_SKY;
 
         public Mood mood() {
             return switch (this) {
                 case CARRIED, ENOUGH, VALUE, MADE, MAKING -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, MISSING, NO_INPUT, BUSY, WAITS -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE -> Mood.STOPPED;
+                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED -> Mood.WAITS;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY -> Mood.STOPPED;
             };
         }
     }

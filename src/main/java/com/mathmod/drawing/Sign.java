@@ -32,6 +32,11 @@ public enum Sign {
     SPARK(Group.MATTER, "formula/spark", 9, 11),
     REMAINDER(Group.MATTER, "formula/remainder", 11, 11),
 
+    /** What the sky does over the drawing. Only a count asks for these. */
+    LIGHT(Group.SKY, "formula/light", 11, 11),
+    NIGHT(Group.SKY, "formula/night", 11, 11),
+    RAIN(Group.SKY, "formula/rain", 11, 11),
+
     HERE(Group.SITE, "formula/here", 11, 11),
     NETWORK(Group.SITE, "formula/network", 13, 13),
     /** Every block of one kind, or of a group of kinds, inside of the circle. The {@link Mark} says which. */
@@ -81,7 +86,7 @@ public enum Sign {
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SITE, TURN, MEASURE, BECOMES, FUNCTION, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, STATE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
@@ -134,12 +139,12 @@ public enum Sign {
 
     /** A figure is read from the corner that says who, or what, which has a second ring. */
     public boolean starts() {
-        return group == Group.WHO || group == Group.MATTER;
+        return group == Group.WHO || group == Group.MATTER || group == Group.SKY;
     }
 
     /** Only the drawings of a network use these, but for a note in the middle of a circle, which {@link CircleReading} reads. */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SITE && this != CHAMBER || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
+        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
     }
 
     /** States that only work on others. */

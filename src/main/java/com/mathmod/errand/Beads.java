@@ -26,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -79,7 +80,7 @@ public final class Beads {
     /** The nearest to the drawing first. Creatures are no players here: only those who signed a Roll can be on a list. */
     private static List<Bead> living(ServerLevel level, Sign who, BlockPos from, Area area) {
         Vec3 center = area.center().getCenter();
-        Stream<? extends LivingEntity> all = who == Sign.ROLL ? level.players().stream().filter(player -> signed(level, player, area))
+        Stream<? extends LivingEntity> all = who == Sign.ROLL ? level.players().stream().filter(player -> signed(level, player.getUUID(), area))
                 : level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, area.reach() * 2.0D, area.reach() * 2.0D, area.reach() * 2.0D),
                         creature -> who == Sign.FOES ? creature instanceof Monster : !(creature instanceof Player)).stream();
         return all.filter(being -> being.isAlive() && !being.isSpectator() && being.position().distanceTo(center) <= area.reach())
@@ -88,9 +89,10 @@ public final class Beads {
                 .map(being -> new Bead(being, Judgement.value(Math.round(being.getHealth() * 100.0D), Math.max(1L, Math.round(being.getMaxHealth() * 100.0D))))).toList();
     }
 
-    private static boolean signed(ServerLevel level, Player player, Area area) {
+    /** True for somebody whose name is on a Roll in the area. */
+    static boolean signed(ServerLevel level, UUID person, Area area) {
         return area.rolls().stream().anyMatch(pos -> level.isLoaded(pos)
                 && Optional.ofNullable(level.getBlockEntity(pos)).filter(RuneAnchorBlockEntity.class::isInstance).map(RuneAnchorBlockEntity.class::cast)
-                .filter(anchor -> anchor.isRoll() && anchor.roll().has(player.getUUID())).isPresent());
+                .filter(anchor -> anchor.isRoll() && anchor.roll().has(person)).isPresent());
     }
 }

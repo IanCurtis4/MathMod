@@ -151,6 +151,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.writes()) {
             return write(level, store, values, pace);
         }
+        if (errand.gathers()) {
+            return gather(level, store, values, purse, lost);
+        }
         if (errand.kind() == Kind.STOCK && errand.block().isPresent() && !places.isEmpty()) {
             return stockEach(level, store, values, pace, purse, lost);
         }
@@ -187,11 +190,29 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             Mark from = errand.answer(Question.FROM) instanceof Answer.Symbol symbol ? symbol.mark() : null;
             return made == null ? new Route(List.of(), List.of(), List.of()) : Maker.route(level, store, errand.what(), made, from, near);
         }
+        if (errand.gathers()) {
+            return new Route(List.of(pos), List.of(), List.of(errand.what()));
+        }
         Substance substance = Substance.of(errand.what());
         List<BlockPos> here = near.stream().filter(place -> !store.has(level, place) && !(substance == null ? place.open(level)
                 : ItemPlace.vessels(level, List.of(place), substance)).isEmpty()).map(ItemPlace::pos).toList();
         List<Mark> what = List.of(errand.what());
         return errand.place() == Sign.HERE ? new Route(here, what, List.of()) : new Route(here, List.of(), what);
+    }
+
+    /** What lies in its circle goes to the network. */
+    private ErrandReport gather(ServerLevel level, ItemStore store, NetworkValues values, Purse purse, Consumer<ItemStack> lost) {
+        OptionalInt value = ruler(level, store, values, Question.HOW_MANY);
+        if (value.isEmpty() || value.getAsInt() == 0) {
+            return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+        }
+        LooseItems loose = LooseItems.around(level, pos, matter(errand.what()), values.senses());
+        int wanted = ruled(errand, Question.HOW_MANY) ? share(value.getAsInt()) : amount(errand, Question.HOW_MANY, () -> loose.room());
+        Carrier.Load load = Carrier.carry(List.of(loose), store.open(level), matter(errand.what()), Math.min(MOST_ITEMS, wanted), purse::afford, lost);
+        purse.spend(load.moved());
+        loose.tell(level);
+        return load.moved() > 0 ? new ErrandReport(State.CARRIED, load.moved())
+                : ErrandReport.of(load.found() ? load.fits() ? State.UNPAID : State.NO_ROOM : loose.kept() ? State.NOT_SIGNED : State.NOTHING_LOOSE);
     }
 
     /** Redstone, or what a block does. It costs nothing, because nothing is carried. */
@@ -308,7 +329,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
     private OptionalInt ruler(Level level, ItemStore store, NetworkValues values, Question question) {
         return switch (errand.answer(question)) {
             case Answer.Named named -> values.named(named.seal());
-            case Answer.Inner inner -> OptionalInt.of(LogicPost.count(level, inner.count(), places, store, Suppliers.memoize(() -> ItemStock.of(store.open(level)))).number());
+            case Answer.Inner inner -> OptionalInt.of(LogicPost.count(level, inner.count(), pos, places, store, Suppliers.memoize(() -> ItemStock.of(store.open(level))), values.senses()).number());
             default -> OptionalInt.of(Judgement.YES);
         };
     }

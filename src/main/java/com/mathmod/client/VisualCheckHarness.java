@@ -28,6 +28,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
@@ -107,6 +108,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.Mirror;
@@ -115,6 +117,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
@@ -332,6 +335,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("lists")) {
             lists(minecraft);
+        }
+        if (wanted("senses")) {
+            senses(minecraft);
         }
         if (wanted("guide")) {
             guide(minecraft);
@@ -774,6 +780,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("rituals/network_senses", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -3198,9 +3205,132 @@ public final class VisualCheckHarness {
         }
     }
 
+    /** A network that feels: a lamp by day and by night, a door before and after its owner comes, and a circle that picks things up. */
+    private static void senses(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        BlockPos lamp = STAGE.offset(11, 0, 11);
+        BlockPos door = STAGE.offset(-11, 0, 14);
+        // Where the lamp was: the area of a Center goes no further.
+        BlockPos floor = lamp;
+        BlockPos roll = STAGE.offset(-11, 0, 4);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            correspondence(level, anchor);
+            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(anchor.below(), Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(anchor.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.below(2))).add(4);
+            drawn(level, lamp, Lessons.of("night").steps().getLast().after());
+            level.setBlockAndUpdate(lamp.east(), Blocks.COPPER_BULB.defaultBlockState());
+            drawn(level, door, Lessons.of("door").steps().getLast().after());
+            BlockState iron = Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.WEST);
+            level.setBlock(door.east(), iron, Block.UPDATE_CLIENTS);
+            level.setBlock(door.east().above(), iron.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS);
+            witnesses(level, anchor, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
+        });
+        resize(minecraft, SIZES[0]);
+        run(60, () -> { });
+        for (long time : new long[]{6_000L, 18_000L}) {
+            server(minecraft, player -> player.serverLevel().setDayTime(time));
+            stand(minecraft, new Vec3(lamp.getX() + 0.5D, 205.0D, lamp.getZ() - 9.5D), 0.0F, 40.0F);
+            run(60, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("senses-lamp-" + (time == 6_000L ? "noon" : "midnight"));
+            wardScene(minecraft, lamp, "night-" + (time == 6_000L ? "noon" : "midnight"), SIZES[0]);
+        }
+        wardScene(minecraft, lamp, "night-midnight-small", SIZES[1]);
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.serverLevel().setDayTime(3_000L);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, lamp, new Spot(1.5D, -2.0D), new Spot(0.0D, -2.0D), new ItemStack(ModItems.CHALK.get(), 32));
+            server(minecraft, player -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RAW_IRON)));
+            useInstrument(minecraft, lamp, new Spot(0.0D, -2.0D));
+            for (Sign sign : List.of(Sign.LIGHT, Sign.NIGHT, Sign.RAIN)) {
+                run(12, () -> hoverWidget(minecraft, sign.translationKey()));
+                shot("senses-palette-tooltip-" + sign.id() + "-" + size[0]);
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.serverLevel().setBlockAndUpdate(lamp.east(), Blocks.AIR.defaultBlockState());
+            drawn(player.serverLevel(), floor, Lessons.of("gather").steps().getLast().after());
+        });
+        // Beside the door, first without a signature.
+        for (boolean signs : new boolean[]{false, true}) {
+            if (signs) {
+                server(minecraft, player -> {
+                    drawn(player.serverLevel(), roll, Lessons.of("roll").steps().getLast().after());
+                    ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(roll)).execute(player.serverLevel(), player);
+                });
+                run(130, () -> { });
+                wardScene(minecraft, roll, "roll-agrees", SIZES[0]);
+            }
+            stand(minecraft, door.getCenter().add(-0.5D, -0.5D, -3.0D), -18.0F, 25.0F);
+            run(60, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("senses-door-" + (signs ? "signed" : "stranger"));
+            // Near enough to be felt.
+            wardScene(minecraft, door, "door-" + (signs ? "signed" : "stranger"), SIZES[0], 3.0D);
+        }
+        server(minecraft, player -> {
+            player.serverLevel().addFreshEntity(new ItemEntity(player.serverLevel(), floor.getX() + 2.5D, floor.getY(), floor.getZ() - 1.5D, new ItemStack(Items.WHEAT, 20), 0.0D, 0.0D, 0.0D));
+            ItemEntity thrown = player.drop(new ItemStack(Items.EMERALD, 3), false, true);
+            thrown.setPos(floor.getX() - 1.5D, floor.getY(), floor.getZ() - 1.5D);
+            thrown.setDeltaMovement(Vec3.ZERO);
+        });
+        stand(minecraft, new Vec3(floor.getX() + 0.5D, 205.0D, floor.getZ() - 9.5D), 0.0F, 40.0F);
+        run(20, () -> { });
+        shot("senses-floor-before");
+        run(70, () -> { });
+        STEPS.add(() -> minecraft.level.getEntitiesOfClass(ItemEntity.class, new AABB(floor).inflate(6.0D)).isEmpty() || waited > 100);
+        run(10, () -> { });
+        shot("senses-floor-after");
+        wardScene(minecraft, floor, "gather", SIZES[0]);
+        server(minecraft, player -> {
+            ItemEntity thrown = player.drop(new ItemStack(Items.EMERALD, 3), false, true);
+            thrown.setPos(floor.getX() - 1.5D, floor.getY(), floor.getZ() - 1.5D);
+            thrown.setDeltaMovement(Vec3.ZERO);
+            thrown.setPickUpDelay(40);
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(roll)).setDrawing(ChalkDrawing.EMPTY);
+        });
+        run(220, () -> { });
+        wardScene(minecraft, floor, "gather-not-signed", SIZES[0]);
+        server(minecraft, player -> drawn(player.serverLevel(), floor, new ChalkDrawing(Lessons.of("gather").steps().getLast().after().strokes().stream()
+                .filter(Stroke.Line.class::isInstance).toList(), Lessons.of("gather").steps().getLast().after().marks())));
+        run(40, () -> { });
+        wardScene(minecraft, floor, "gather-no-ring", SIZES[0]);
+        resize(minecraft, SIZES[0]);
+        for (Lesson lesson : List.of(Lessons.of("night"), Lessons.of("door"), Lessons.of("gather"))) {
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+            }
+            run(2, () -> ((GuideScreen) minecraft.screen).list());
+            shot("guide-topics-" + lesson.id());
+            close(minecraft);
+            resize(minecraft, SIZES[1]);
+            run(4, () -> GuideScreen.open(lesson));
+            step(minecraft, 4, 1.0D, lesson.id() + "-small-5");
+            close(minecraft);
+            resize(minecraft, SIZES[0]);
+        }
+    }
+
     private static void wardScene(Minecraft minecraft, BlockPos pos, String name, int[] size) {
+        wardScene(minecraft, pos, name, size, 5.5D);
+    }
+
+    private static void wardScene(Minecraft minecraft, BlockPos pos, String name, int[] size, double away) {
         resize(minecraft, size);
-        stand(minecraft, pos.getCenter().add(0.0D, 1.5D, -5.5D), 0.0F, 30.0F);
+        stand(minecraft, pos.getCenter().add(0.0D, away < 5.0D ? -0.5D : 1.5D, -away), 0.0F, 30.0F);
+        run(30, () -> { });
         server(minecraft, player -> {
             player.setShiftKeyDown(true);
             player.serverLevel().getBlockState(pos).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));

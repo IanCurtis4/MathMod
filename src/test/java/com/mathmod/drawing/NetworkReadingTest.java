@@ -223,7 +223,7 @@ class NetworkReadingTest {
         assertTrouble(Problem.NO_ITEM, 3, 0, item(""), null, null);
         assertTrouble(Problem.NOT_ASKED, 3, 0, new Mark(Spot.CENTER, Sign.MATTER, 2, "minecraft:coal"), null, null);
         polygon(3, IRON, null, null);
-        mark(Spot.CENTER, sign(Sign.HERE));
+        mark(Spot.CENTER, sign(Sign.UP));
         assertEquals(Problem.LOOSE_SIGN, trouble().problem());
         line(IRON, COAL);
         assertEquals(Problem.TWO_STARTS, trouble().problem());
@@ -292,6 +292,69 @@ class NetworkReadingTest {
         polygon(4, sign(Sign.ANYTHING), sign(Sign.NETWORK), null, null);
         mark(Spot.CENTER, dots(Sign.TIME, 2));
         assertEquals(Problem.NOT_ASKED, trouble().problem(), "the store does nothing by itself");
+    }
+
+    /** Who is there and what the sky does are counted, and nothing else is done with them. */
+    @Test
+    void aPentagonFeelsWhoIsThereAndTheSky() {
+        for (Sign who : new Sign[]{Sign.ROLL, Sign.CREATURES, Sign.FOES}) {
+            polygon(5, sign(who), null, sign(Sign.HERE), dots(Sign.AMOUNT, 3), dots(Sign.AMOUNT, 2));
+            mark(Spot.CENTER, sign(Sign.SIGNAL));
+            assertTrue(only().ofLiving() && !only().ofSky() && only().place() == Sign.HERE, "" + only());
+            polygon(5, sign(who), null, sign(Sign.NETWORK), null, null);
+            mark(Spot.CENTER, sign(Sign.NOTE));
+            assertEquals(Sign.NETWORK, only().place());
+            assertTrouble(Problem.WRONG_SIGN, 5, 1, sign(who), sign(Sign.FULL), sign(Sign.HERE), null, null);
+            assertTrouble(Problem.WRONG_SIGN, 5, 3, sign(who), null, sign(Sign.HERE), dots(Sign.COUNT, 2), null);
+            assertTrouble(Problem.WRONG_SIGN, 3, 0, sign(who), sign(Sign.HERE), null);
+        }
+        for (Sign sky : new Sign[]{Sign.LIGHT, Sign.NIGHT, Sign.RAIN}) {
+            polygon(5, sign(sky), null, null, null, null);
+            mark(Spot.CENTER, sign(Sign.SIGNAL));
+            assertTrue(only().ofSky() && only().place() == Sign.HERE, "the sky is always the one over the drawing");
+            assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(sky), null, sign(Sign.NETWORK), null, null);
+            assertTrouble(Problem.NOT_ASKED, 5, 3, sign(sky), null, null, dots(Sign.AMOUNT, 3), null);
+            assertTrouble(Problem.WRONG_SIGN, 4, 0, sign(sky), sign(Sign.HERE), null, null);
+        }
+        assertTrouble(Problem.WRONG_SIGN, 5, 0, sign(Sign.SELF), null, sign(Sign.HERE), null, null);
+        assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(Sign.ROLL), null, FURNACES, null, null);
+
+        // Without a word about a place, a pentagon about creatures is the circle that it always was.
+        polygon(5, sign(Sign.FOES), sign(Sign.COUNT), null, null, null);
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertFalse(NetworkReading.of(drawing).speaks());
+        assertTrue(CircleReading.of(drawing).found());
+
+        polygon(3, sign(Sign.WORKING), sign(Sign.HERE), null);
+        figure(Spot.CENTER.at(5.0D, TURN * 2.0D / 3.0D), 5, 2.0D, sign(Sign.NIGHT), null, null, null, null);
+        assertTrue(only().answer(Question.HOW_MANY) instanceof Answer.Inner inner && inner.count().ofSky(), "" + only());
+    }
+
+    @Test
+    void hereInTheMiddlePicksUpFromTheFloor() {
+        polygon(3, sign(Sign.ANYTHING), null, null);
+        circle(Spot.CENTER, 6.0D);
+        assertFalse(only().gathers());
+        mark(Spot.CENTER, sign(Sign.HERE));
+        assertTrue(only().gathers() && only().place() == Sign.NETWORK && only().times() == 1 && only().period() == 1);
+        assertEquals(6.0D, NetworkReading.of(drawing).until(), 1.0E-6D);
+        mark(Spot.CENTER.at(5.0D, TURN / 3.0D), sign(Sign.HERE));
+        assertEquals(Problem.NOT_ASKED, trouble().problem(), "what lies on the floor only goes to the network");
+
+        polygon(3, IRON, sign(Sign.NETWORK), dots(Sign.AMOUNT, 8));
+        mark(Spot.CENTER, sign(Sign.HERE));
+        assertEquals(Problem.NO_RING, trouble().problem(), "nobody could tell how far");
+        circle(Spot.CENTER, 6.0D);
+        assertTrue(only().gathers());
+
+        polygon(3, sign(Sign.LIQUID), null, null);
+        circle(Spot.CENTER, 6.0D);
+        mark(Spot.CENTER, sign(Sign.HERE));
+        assertEquals(Problem.NOT_ASKED, trouble().problem(), "a liquid does not lie on a floor");
+        polygon(4, IRON, sign(Sign.HERE), null, null);
+        circle(Spot.CENTER, 6.0D);
+        mark(Spot.CENTER, sign(Sign.HERE));
+        assertEquals(Problem.NOT_ASKED, trouble().problem());
     }
 
     @Test

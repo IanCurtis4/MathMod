@@ -78,6 +78,10 @@ public class RitualSheetItem extends BlockItem {
             // Redstone and chalk both start on the floor.
             return Component.translatable("item.mathmod.ritual_sheet.name_only");
         }
+        if (errand.gathers()) {
+            // Its circle is on the floor.
+            return Component.translatable("item.mathmod.ritual_sheet.floor_only");
+        }
         ItemStack copy = stack.copyWithCount(1);
         copy.set(ModDataComponents.SHEET_DRAWING.get(), SheetDrawing.save(anchor.drawing()));
         if (!ItemStack.isSameItemSameComponents(copy, stack)) {

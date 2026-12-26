@@ -432,6 +432,7 @@ public final class NetworkCenter {
         // The lists share it, and it is filled while they are found.
         List<BlockPos> rolls = new ArrayList<>();
         Beads.Area area = new Beads.Area(anchor, reach, rolls);
+        values.feelIn(area);
         int blocks = Mth.ceil(reach);
         for (int x = SectionPos.blockToSectionCoord(anchor.getX() - blocks); x <= SectionPos.blockToSectionCoord(anchor.getX() + blocks); x++) {
             for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - blocks); z <= SectionPos.blockToSectionCoord(anchor.getZ() + blocks); z++) {
