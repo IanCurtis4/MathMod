@@ -67,9 +67,14 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
      * @param frame  the figure around the others, or {@code null}
      * @param kind   what a phrase does, or {@code null}
      * @param chosen true for what the slot has now
+     * @param matter what the symbol names, as a value of the place, or nothing
      * @param then   the function with this in the slot
      */
-    public record Choice(Sign sign, int amount, Frame frame, Kind kind, boolean chosen, ChalkFunction then) {
+    public record Choice(Sign sign, int amount, Frame frame, Kind kind, boolean chosen, String matter, ChalkFunction then) {
+        private Choice(Sign sign, int amount, Frame frame, Kind kind, boolean chosen, ChalkFunction then) {
+            this(sign, amount, frame, kind, chosen, "", then);
+        }
+
         /** True for the choice that leaves the slot empty. */
         public boolean none() {
             return sign == null && amount == 0 && frame == null && kind == null;
@@ -119,6 +124,11 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     /** The corners that nobody answered. They are the arguments of the function, and until then the usual answer counts. */
     public List<Slot> gaps() {
         return slots().stream().filter(slot -> slot.ask() == Ask.CORNER && answer(slot) instanceof Answer.Usual).toList();
+    }
+
+    /** The names of the points that it goes to. */
+    public List<String> points() {
+        return phrases.stream().filter(phrase -> phrase.kind() == Kind.PUSH && !phrase.toward().isEmpty()).map(Phrase::toward).distinct().toList();
     }
 
     /** Every place that asks for something, in the order in which the function is told. */
@@ -187,10 +197,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         return phrase(slot).answer(slot.question());
     }
 
-    /** What fits a slot, and nothing else. */
+    /** What fits a slot, wherever the function is. */
     public List<Choice> choices(Slot slot) {
+        return choices(slot, List.of());
+    }
+
+    /** What fits a slot, and nothing else. @param points the names of the points that the place knows */
+    public List<Choice> choices(Slot slot, List<String> points) {
         return (switch (slot.ask()) {
-            case CORNER -> corner(slot);
+            case CORNER -> corner(slot, points);
             case VERB -> verbs(slot.phrase());
             case UNTIL -> IntStream.rangeClosed(0, ChalkDrawing.UNITS).mapToObj(radius -> choice(radius, until,
                     new ChalkFunction(phrases, frames, radius, radius > from ? from : 0.0D, notice))).toList();
@@ -224,11 +239,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         return new Choice(null, amount, null, null, Math.abs(now - amount) < Spot.SAME, then);
     }
 
-    private List<Choice> corner(Slot slot) {
+    private List<Choice> corner(Slot slot, List<String> points) {
         Answer now = answer(slot);
         List<Choice> choices = new ArrayList<>();
         choices.add(new Choice(null, 0, null, null, now instanceof Answer.Usual, with(slot, USUAL)));
         for (Sign sign : Sign.values()) {
+            if (sign == Sign.TOWARD) {
+                toward(slot, now, points, choices);
+                continue;
+            }
             boolean chosen = switch (now) {
                 case Answer.Symbol symbol -> symbol.sign() == sign;
                 case Answer.Gathered gathered -> sign == (slot.question() == Question.HOW_FAR ? Sign.TIME : Sign.WAVE);
@@ -238,6 +257,16 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             choices.add(new Choice(sign, 0, null, null, chosen, chosen ? this : settled(slot, sign, answer(slot, sign, now))));
         }
         return choices;
+    }
+
+    /** One for each point, and the one that stands there, also when the place forgot it. */
+    private void toward(Slot slot, Answer now, List<String> points, List<Choice> choices) {
+        String there = now instanceof Answer.Symbol symbol && symbol.sign() == Sign.TOWARD ? symbol.matter() : "";
+        if (!there.isEmpty()) {
+            choices.add(new Choice(Sign.TOWARD, 0, null, null, true, there, this));
+        }
+        points.stream().filter(name -> !PlaceGlyph.same(name, there)).forEach(name -> choices.add(new Choice(Sign.TOWARD, 0, null, null, false, name,
+                settled(slot, Sign.TOWARD, new Answer.Symbol(Sign.TOWARD, 0, name)))));
     }
 
     /** What a symbol answers. Some stand for more than themselves: a measure for how much, and two hours for how far. */

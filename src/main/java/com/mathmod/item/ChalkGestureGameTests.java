@@ -8,6 +8,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Spot;
 import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
+import com.mathmod.network.OpenPlaceValuesPayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.registry.ModBlocks;
@@ -56,14 +57,16 @@ public final class ChalkGestureGameTests {
     }
 
     @GameTest(template = "empty", batch = BATCH + 1)
-    public static void chalkInTheAirChangesNothing(GameTestHelper helper) {
+    public static void chalkInTheAirShowsThePlaceAndChangesNothing(GameTestHelper helper) {
         BlockPos center = floor(helper);
         ServerPlayer player = player(helper, center);
         for (var chalk : List.of(ModItems.CHALK.get(), ModItems.DYED_CHALK.get(ChalkColor.DYED.getFirst()).get())) {
             ItemStack stack = new ItemStack(chalk, 8);
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
             InteractionResult result = player.gameMode.useItem(player, player.serverLevel(), stack, InteractionHand.MAIN_HAND);
-            helper.assertTrue(result == InteractionResult.PASS, "chalk in the air must do nothing: " + result);
+            boolean white = chalk == ModItems.CHALK.get();
+            helper.assertTrue(white ? result.consumesAction() : result == InteractionResult.PASS, "only white chalk does something in the air: " + result);
+            helper.assertTrue(asked(player).equals(List.of(new OpenPlaceValuesPayload())), "white chalk opens the values of the place, and nothing else does: " + asked(player));
             helper.assertTrue(ItemStack.matches(player.getMainHandItem(), new ItemStack(chalk, 8)), "and stay as it was: " + player.getMainHandItem().getComponentsPatch());
         }
         finish(helper, center);
@@ -237,7 +240,8 @@ public final class ChalkGestureGameTests {
         connection.flushChannel();
         return ((EmbeddedChannel) connection.channel()).outboundMessages().stream()
                 .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(payload -> payload instanceof OpenSignsPayload || payload instanceof OpenFunctionPayload || payload instanceof OpenLinePayload).toList();
+                .filter(payload -> payload instanceof OpenSignsPayload || payload instanceof OpenFunctionPayload || payload instanceof OpenLinePayload
+                        || payload instanceof OpenPlaceValuesPayload).toList();
     }
 
     private static BlockPos floor(GameTestHelper helper) {

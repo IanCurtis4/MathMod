@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "Shortcuts",
       "text": "$(li)Tab and arrows move, Enter chooses.$(li)1 to 8 set the dots.$(li)$(thing)Theorems$(): the nine ready spells.$(li)$(thing)Symbols$(): the palette of the middle.$(br2)A half-made drawing, or one of a network, a Roll or a Chamber, opens the palette. There, $(thing)Function$() leads back to the window."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Values of a Place",
+      "text": "A place can know a point by a name. Use white chalk in the air, or the $(thing)Values$() button of the window.$(li)$(thing)Here$(): the block where you stand.$(li)$(thing)Look$(): the block in view.$(br2)Give it a name and draw the sigil. It takes one chalk and stays on the floor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Toward a Point",
+      "text": "The point is known up to 64 blocks from its sigil, by everybody. For a push, it is among the choices of $(thing)Where to$(): $(o)Toward home$().$(br2)Without the chalk the point is forgotten. The spell that uses it stops, and says which name is missing.$(br2)An empty hand on the sigil tells its name and numbers."
     }
   ]
 }

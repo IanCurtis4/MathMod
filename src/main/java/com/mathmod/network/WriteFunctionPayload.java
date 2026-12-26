@@ -8,6 +8,7 @@ import com.mathmod.drawing.CircleReading.Notice;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
+import com.mathmod.drawing.PlaceGlyph;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
@@ -72,6 +73,9 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                     buffer.writeEnum(Form.SYMBOL);
                     buffer.writeEnum(symbol.sign());
                     buffer.writeVarInt(symbol.dots());
+                    if (symbol.sign() == Sign.TOWARD) {
+                        buffer.writeUtf(symbol.matter(), PlaceGlyph.MOST_LETTERS);
+                    }
                 }
                 case Answer.Inner inner -> {
                     buffer.writeEnum(Form.INNER);
@@ -97,7 +101,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                 case USUAL -> new Answer.Usual();
                 case SYMBOL -> {
                     Sign sign = buffer.readEnum(Sign.class);
-                    yield new Answer.Symbol(sign, between(buffer.readVarInt(), 0, Mark.MOST_DOTS));
+                    int dots = between(buffer.readVarInt(), 0, Mark.MOST_DOTS);
+                    yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : "");
                 }
                 case INNER -> {
                     if (!outer) {
@@ -109,6 +114,13 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
             });
         }
         return new Phrase(kind, Spot.CENTER, answers, buffer.readOptional(from -> from.readEnum(Sign.class)).orElse(null));
+    }
+
+    private static String name(String name) {
+        if (name.isEmpty() || !PlaceGlyph.clean(name).equals(name)) {
+            throw new DecoderException("not a name");
+        }
+        return name;
     }
 
     private static double radius(double radius) {

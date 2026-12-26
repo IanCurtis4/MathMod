@@ -8,6 +8,7 @@ import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Sign;
+import com.mathmod.place.PlaceValues;
 import com.mathmod.effect.SoulBoundEffect;
 import com.mathmod.field.CastFieldSampleCache;
 import com.mathmod.field.FieldCalculus;
@@ -207,11 +208,11 @@ public final class ProgramExecutor {
     private static ProgramExecutionResult executeCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer toucher,
                                                         @Nullable Chorus chorus, boolean really) {
         ServerPlayer caster = toucher;
-        ProgramGraph graph = CircleProgram.of(circle);
-        Optional<ProgramExecutionResult> refusal = refusal(circle, level);
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level).or(() -> forgotten(circle, level, anchorPos));
         if (refusal.isPresent()) {
             return refusal.get();
         }
+        ProgramGraph graph = graph(circle, level, anchorPos);
         if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
             AutomaticMagic.Self self = AutomaticMagic.self(level, anchorPos, circle);
             if (self.person() == null) {
@@ -290,18 +291,31 @@ public final class ProgramExecutor {
      * @param gain   how many times stronger a choir makes its waves, or 1
      */
     public static Foresight foresee(CircleReading circle, ServerLevel level, BlockPos anchorPos, ServerPlayer caster, double gain) {
-        Optional<ProgramExecutionResult> refusal = refusal(circle, level);
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level).or(() -> forgotten(circle, level, anchorPos));
         if (refusal.isPresent()) {
             return Foresight.none(refusal.get());
         }
         try {
-            Runtime runtime = new Runtime(CircleProgram.of(circle), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
+            Runtime runtime = new Runtime(graph(circle, level, anchorPos), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
                     DimensionConstantsServices.forLevel(level), true);
             runtime.gain = gain;
             return runtime.foresee();
         } catch (ProgramExecutionException exception) {
             return Foresight.none(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
         }
+    }
+
+    /** The proof of a circle that is not {@link #forgotten}, with the points that its place knows. */
+    private static ProgramGraph graph(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
+        return CircleProgram.of(circle, name -> {
+            Vec3 way = PlaceValues.way(level, anchorPos, name).orElseThrow();
+            return new CircleProgram.Way(way.x, way.y, way.z);
+        });
+    }
+
+    /** A circle that goes to a point stops when nobody knows the point any more, and says which one. */
+    private static Optional<ProgramExecutionResult> forgotten(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
+        return PlaceValues.missing(circle.phrases(), level, anchorPos).map(name -> ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.forgotten", name));
     }
 
     /** Why this circle can do nothing in this place, whoever is around. Empty when it can. */

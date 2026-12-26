@@ -39,6 +39,7 @@ public final class MathModClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerBlockEntityRenderer(ModBlockEntities.WITNESS_PEDESTAL.get(), WitnessPedestalRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.PLACE_SIGIL.get(), PlaceSigilRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_SHEET.get(), RitualSheetRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RUNE_ANCHOR.get(), RuneAnchorRenderer::new);
     }

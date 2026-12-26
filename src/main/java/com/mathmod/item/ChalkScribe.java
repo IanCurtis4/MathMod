@@ -9,6 +9,8 @@ import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.place.PlaceValues;
+import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +40,8 @@ public final class ChalkScribe {
         /** The old chalk of a ruin would change. */
         ANCIENT,
         NO_FLOOR,
+        /** It goes to a point that the place does not know. */
+        FORGOTTEN,
         /** The drawing of another Anchor is in the way. */
         OTHERS,
         NO_CHALK;
@@ -52,8 +56,14 @@ public final class ChalkScribe {
      *
      * @param plan     what is missing
      * @param leftover the chalk that has to go first
+     * @param forgotten the first point that the place does not know, or nothing
      */
-    public record Work(ChalkDrawing target, ChalkPlan plan, ChalkDrawing leftover, Optional<Obstacle> obstacle) {
+    public record Work(ChalkDrawing target, ChalkPlan plan, ChalkDrawing leftover, Optional<Obstacle> obstacle, String forgotten) {
+        /** What the words about the obstacle or the price name. */
+        public Object about() {
+            return obstacle.filter(Obstacle.FORGOTTEN::equals).isPresent() ? forgotten : count();
+        }
+
         /** The number that belongs to the words about the obstacle, or else the price. */
         public int count() {
             return obstacle.filter(Obstacle.LEFTOVER::equals).isPresent() ? leftover.strokes().size() + leftover.marks().size() : plan.chalk();
@@ -69,14 +79,16 @@ public final class ChalkScribe {
         ChalkDrawing target = function.over(floor);
         ChalkPlan plan = ChalkPlan.toward(floor, target);
         ChalkDrawing leftover = ChalkPlan.leftover(floor, target);
+        String forgotten = PlaceValues.missing(function.phrases(), player.level(), anchor.getBlockPos()).orElse("");
         Obstacle obstacle = !leftover.isEmpty() ? Obstacle.LEFTOVER
+                : !forgotten.isEmpty() ? Obstacle.FORGOTTEN
                 : plan.isEmpty() ? Obstacle.ALREADY
                 : changesAncient(anchor, plan) ? Obstacle.ANCIENT
                 : floorProblem(player, anchor, plan).orElse(null);
         if (obstacle == null && !player.hasInfiniteMaterials() && player.getInventory().countItem(ChalkItem.held(player).getItem()) < plan.chalk()) {
             obstacle = Obstacle.NO_CHALK;
         }
-        return new Work(target, plan, leftover, Optional.ofNullable(obstacle));
+        return new Work(target, plan, leftover, Optional.ofNullable(obstacle), forgotten);
     }
 
     private static boolean changesAncient(RuneAnchorBlockEntity anchor, ChalkPlan plan) {
@@ -94,7 +106,8 @@ public final class ChalkScribe {
             cells.addAll(DrawnPixels.cells(mark));
         }
         return !AnchorDrawing.carries(level, pos, cells) || cells.stream().anyMatch(cell -> !level.mayInteract(player, pos.offset(cell.x(), 0, cell.z()))) ? Optional.of(Obstacle.NO_FLOOR)
-                : AnchorDrawing.touchesOthers(level, pos, cells) ? Optional.of(Obstacle.OTHERS) : Optional.empty();
+                : AnchorDrawing.touchesOthers(level, pos, cells)
+                || cells.stream().anyMatch(cell -> level.getBlockState(pos.offset(cell.x(), 0, cell.z())).is(ModBlocks.PLACE_SIGIL.get())) ? Optional.of(Obstacle.OTHERS) : Optional.empty();
     }
 
     /** @param chalk true to draw it, false for only the golden guide, which is free */
@@ -123,7 +136,7 @@ public final class ChalkScribe {
             return;
         }
         if (work.obstacle().isPresent()) {
-            player.displayClientMessage(Component.translatable(work.obstacle().get().translationKey(), work.count()), true);
+            player.displayClientMessage(Component.translatable(work.obstacle().get().translationKey(), work.about()), true);
             return;
         }
         int price = work.plan().chalk();

@@ -33,6 +33,9 @@ public final class ModNetworking {
         registrar.playToClient(OpenSignsPayload.TYPE, OpenSignsPayload.STREAM_CODEC, OpenSignsPayload::handle);
         registrar.playToClient(OpenFunctionPayload.TYPE, OpenFunctionPayload.STREAM_CODEC, OpenFunctionPayload::handle);
         registrar.playToServer(WriteFunctionPayload.TYPE, WriteFunctionPayload.STREAM_CODEC, WriteFunctionPayload::handle);
+        registrar.playToClient(OpenPlaceValuesPayload.TYPE, OpenPlaceValuesPayload.STREAM_CODEC, OpenPlaceValuesPayload::handle);
+        registrar.playToServer(WritePlaceValuePayload.TYPE, WritePlaceValuePayload.STREAM_CODEC, WritePlaceValuePayload::handle);
+        registrar.playToServer(ErasePlaceValuePayload.TYPE, ErasePlaceValuePayload.STREAM_CODEC, ErasePlaceValuePayload::handle);
         registrar.playToClient(OpenLinePayload.TYPE, OpenLinePayload.STREAM_CODEC, OpenLinePayload::handle);
         registrar.playToClient(DescentPayload.TYPE, DescentPayload.STREAM_CODEC, DescentPayload::handle);
         registrar.playToClient(GalleryPayload.TYPE, GalleryPayload.STREAM_CODEC, GalleryPayload::handle);

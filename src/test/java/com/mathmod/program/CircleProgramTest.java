@@ -36,7 +36,7 @@ class CircleProgramTest {
     void everyPhraseIsAProofThatRuns() {
         List<Phrase> all = new ArrayList<>();
         for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
-            for (Sign where : List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.STEP)) {
+            for (Sign where : List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.STEP, Sign.TOWARD)) {
                 for (Answer howMuch : List.of(NOTHING, dots(Sign.IMPULSE, 8), new Answer.Gathered(4, 0, 2),
                         new Answer.Inner(measure(null, sign(Sign.CREATURES), sign(Sign.SPEED), NOTHING, NOTHING, NOTHING)),
                         new Answer.Inner(measure(null, sign(Sign.ORE), sign(Sign.COUNT), NOTHING, NOTHING, dots(Sign.AMOUNT, 2))))) {
@@ -63,6 +63,20 @@ class CircleProgramTest {
             assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(5, 2)), 0.0D, 0.0D, null));
             assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(6, 1), new Frame(4, 1)), 6.0D, 2.0D, null));
         }
+    }
+
+    @Test
+    void theWayToAPointComesFromItsPlace() {
+        CircleReading circle = new CircleReading(List.of(phrase(Kind.PUSH, sign(Sign.SELF), new Answer.Symbol(Sign.TOWARD, 0, "casa"), NOTHING)), List.of(), 0.0D, 0.0D, null);
+        List<String> asked = new ArrayList<>();
+        ProgramGraph east = CircleProgram.of(circle, name -> {
+            asked.add(name);
+            return new CircleProgram.Way(1.0D, 0.0D, 0.0D);
+        });
+        ProgramGraph somewhere = CircleProgram.of(circle);
+        assertEquals(List.of("casa"), asked);
+        assertTrue(!east.equals(somewhere), "the way is in the proof");
+        assertEquals(ProgramCosts.attributeRequirementsFor(somewhere, runes), ProgramCosts.attributeRequirementsFor(east, runes), "and the price is the same for every point");
     }
 
     @Test

@@ -136,7 +136,7 @@ public final class AnchorCircle {
     private static Component phrase(Phrase phrase, List<CircleReading.Frame> frames) {
         return switch (phrase.kind()) {
             case CARRY -> carry(phrase);
-            case PUSH -> words("push", who(phrase, "who."), PieceLinks.piece(Question.WHERE, way(phrase.where(), frames)),
+            case PUSH -> words("push", who(phrase, "who."), PieceLinks.piece(Question.WHERE, way(phrase, frames)),
                     PieceLinks.piece(Question.HOW_MUCH, strength(phrase)));
             case KEEP -> state(phrase);
             case MEASURE -> words(phrase.becomes().id(), measure(phrase));
@@ -153,8 +153,9 @@ public final class AnchorCircle {
     }
 
     /** A direction, turned by the figures around it. Up is the axis of the turn, so it stays. */
-    private static Component way(Sign where, List<CircleReading.Frame> frames) {
-        Component way = words("where." + where.id());
+    private static Component way(Phrase phrase, List<CircleReading.Frame> frames) {
+        Sign where = phrase.where();
+        Component way = words("where." + where.id(), phrase.toward());
         if (where == Sign.UP || frames.isEmpty()) {
             return way;
         }

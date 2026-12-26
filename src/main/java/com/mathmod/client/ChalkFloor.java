@@ -6,6 +6,8 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.PlaceGlyph;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatProfile;
@@ -77,7 +79,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     static void draw(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, PoseStack pose, MultiBufferSource buffers, Light light, ItemRenderer items, Level level, int white) {
         // Each symbol has a texture of its own, so they all go before the chalk.
         for (Mark mark : drawing.marks()) {
-            if (!MatterIcons.has(mark)) {
+            if (!MatterIcons.has(mark) && mark.sign() != Sign.TOWARD) {
                 mark.sign().texture().ifPresent(texture -> new ChalkFloor(pose.last(),
                         buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture))), light).sign(mark));
             }
@@ -85,6 +87,11 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
         chalk.forEach(run -> floor.run(run, run.color() == ChalkColor.WHITE ? white : run.color().rgb()));
         drawing.marks().forEach(floor::dots);
+        for (Mark mark : drawing.marks()) {
+            if (mark.sign() == Sign.TOWARD) {
+                floor.glyph(mark.matter(), DrawnPixels.center(mark.spot().x()), DrawnPixels.center(mark.spot().z()), 2, white, floor.light(mark), above(mark) + SIGN_HEIGHT);
+            }
+        }
         for (Mark mark : drawing.marks()) {
             if (MatterIcons.has(mark)) {
                 // An item flat on the floor, with its top to the north.
@@ -102,6 +109,12 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         float top = run.row() / (float) DrawnPixels.BLOCK;
         quad(run.x(), run.z(), run.length(), 1, left, top, left + run.length() / (float) DrawnPixels.BLOCK,
                 top + 1.0F / DrawnPixels.BLOCK, color, light.at(run.cell()), 0.0F);
+    }
+
+    /** The symbol of a value of the place. @param pixel how many pixels of the floor each of its own takes */
+    void glyph(String name, int x, int z, int pixel, int color, int light, float above) {
+        int half = PlaceGlyph.SIZE * pixel / 2;
+        PlaceGlyph.rows(name).forEach(row -> quad(x - half + row.x() * pixel, z - half + row.y() * pixel, row.length() * pixel, pixel, 0.5F, 0.5F, 0.5F, 0.5F, color, light, above));
     }
 
     /** The one in the middle is on top of the Anchor, on a dark plate. */

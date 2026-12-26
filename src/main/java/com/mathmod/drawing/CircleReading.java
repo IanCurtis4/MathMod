@@ -389,7 +389,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
             unread.remove(mark);
-            return mark.sign() == Sign.WAVE ? between(mark, 0, 4, Problem.NO_LIMITS) : new Phrase.Answer.Symbol(mark.sign(), mark.dots());
+            return mark.sign() == Sign.WAVE ? between(mark, 0, 4, Problem.NO_LIMITS) : new Phrase.Answer.Symbol(mark.sign(), mark.dots(), mark.matter());
         }
 
         /** The turns on the circles around a symbol, from the inside out. */

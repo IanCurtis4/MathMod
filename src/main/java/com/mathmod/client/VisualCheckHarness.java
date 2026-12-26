@@ -1,5 +1,9 @@
 package com.mathmod.client;
 
+import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.place.PlaceValues;
+import com.mathmod.place.PlaceValue;
+import com.mathmod.client.screen.PlaceValuesScreen;
 import org.jetbrains.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -326,6 +330,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("window")) {
             window(minecraft);
+        }
+        if (wanted("values")) {
+            values(minecraft);
         }
         if (wanted("readings")) {
             readings(minecraft);
@@ -1141,7 +1148,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/world_anchors", new int[]{0, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
-                Map.entry("environment/chalk_window", new int[]{0, 2}),
+                Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -2054,6 +2061,95 @@ public final class VisualCheckHarness {
         run(4, () -> minecraft.screen.mouseScrolled(minecraft.getWindow().getGuiScaledWidth() / 2.0D - 200.0D, minecraft.getWindow().getGuiScaledHeight() / 2.0D, 0.0D, -20.0D));
         shot("window-silent-end-1024");
         close(minecraft);
+    }
+
+    /** What a place knows by a name: a point kept from the floor, the list of them, a circle that goes to one, and what it says when the point is gone. */
+    private static void values(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos fresh = STAGE.offset(0, 0, 10);
+        BlockPos home = fresh.offset(-3, 0, -3);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        Component toward = Component.translatable(Sign.TOWARD.translationKey() + ".named", "casa");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            drawn(player.serverLevel(), fresh, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, Vec3.atBottomCenterOf(home), 0.0F, 45.0F);
+            useAir(minecraft, chalk);
+            run(4, () -> expect(minecraft.screen instanceof PlaceValuesScreen, "white chalk in the air shows what the place knows"));
+            shot("values-nothing-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        useAir(minecraft, chalk);
+        run(6, () -> minecraft.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).findFirst().orElseThrow().setValue("casa"));
+        shot("values-named-1024");
+        pressWidget(minecraft, "screen.mathmod.place_values.write");
+        run(10, () -> expect(PlaceValues.named(minecraft.level, home, "casa").isPresent(), "the sigil keeps the point"));
+        shot("values-kept-1024");
+        close(minecraft);
+        server(minecraft, player -> {
+            String[] names = {"mina", "portão do norte", "Torre 2", "poço", "WWWWWWWWWWWWWWWWWW", "horta", "ninho", "farol"};
+            for (int i = 0; i < names.length; i++) {
+                BlockPos at = fresh.offset(-7 + 2 * i, 0, -5);
+                player.serverLevel().setBlockAndUpdate(at, ModBlocks.PLACE_SIGIL.get().defaultBlockState());
+                ((PlaceSigilBlockEntity) player.serverLevel().getBlockEntity(at)).write(new PlaceValue(names[i], new PlaceValue.Point(at, Level.OVERWORLD)));
+            }
+        });
+        stand(minecraft, new Vec3(home.getX() + 0.5D, 203.0D, home.getZ() - 5.0D), 0.0F, 50.0F);
+        shot("values-world-sigils");
+        for (int[] size : new int[][]{{1024, 800, 2}, {640, 480, 2}, {1280, 960, 3}, {1280, 960, 4}, {854, 480, 2}}) {
+            String name = "-" + size[0] + "x" + size[2];
+            resize(minecraft, size);
+            run(6, () -> {
+                minecraft.options.guiScale().set(size[2]);
+                minecraft.resizeDisplay();
+            });
+            near(minecraft, fresh);
+            useItem(minecraft, fresh, chalk);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.values");
+            pressWidget(minecraft, "screen.mathmod.place_values.look");
+            shot("values-list" + name);
+            pressWidget(minecraft, "screen.mathmod.place_values.function");
+            slot(minecraft, Component.translatable(Sign.UP.translationKey()));
+            shot("values-where" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        near(minecraft, fresh);
+        useItem(minecraft, fresh, chalk);
+        slot(minecraft, Component.translatable(Sign.UP.translationKey()));
+        option(minecraft, toward);
+        shot("values-toward-1024");
+        pressWidget(minecraft, "screen.mathmod.chalk_function.write");
+        run(10, () -> expect(!((RuneAnchorBlockEntity) minecraft.level.getBlockEntity(fresh)).drawing().isEmpty(), "a circle toward a point is drawn"));
+        shot("values-written-1024");
+        close(minecraft);
+        above(minecraft, fresh);
+        shot("values-world-circle");
+        near(minecraft, fresh);
+        inspect(minecraft, fresh);
+        shot("values-screen-1024");
+        close(minecraft);
+        server(minecraft, player -> player.serverLevel().removeBlock(home, false));
+        useItem(minecraft, fresh, chalk);
+        slot(minecraft, toward);
+        shot("values-forgotten-1024");
+        close(minecraft);
+        useItem(minecraft, fresh, ItemStack.EMPTY);
+        shot("values-forgotten-world");
+    }
+
+    private static void useAir(Minecraft minecraft, ItemStack stack) {
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy()));
+        // As in a real game, the client knows what is in the hand before it is used.
+        run(6, () -> expect(ItemStack.isSameItem(minecraft.player.getMainHandItem(), stack), "the chalk is in the hand"));
+        server(minecraft, player -> {
+            player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+        });
     }
 
     /** Where chalk reaches the Anchor. */

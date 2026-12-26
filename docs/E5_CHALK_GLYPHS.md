@@ -11,7 +11,7 @@ O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próp
 - **Usar o giz em cima de um bloco** risca aquele bloco. O topo precisa ser firme e inteiro, sem líquido nem fogo ao lado.
 - **Custo:** um giz por bloco riscado. O plano falava em durabilidade, mas um giz com desgaste não empilharia, e ele é ingrediente de oito receitas, sai de 4 em 4 e é vendido em pares.
 - **Recusa:** o giz não é gasto, e um aviso curto diz onde dá para riscar.
-- **No ar, o giz não faz nada.** Ele não guarda teorema: a escolha é feita na Âncora (abaixo).
+- **No ar, o giz branco abre os valores do lugar** (abaixo). Ele não guarda teorema: a escolha é feita na Âncora.
 - **Giz de mundos antigos** podia ter um teorema guardado. Ao carregar, o jogo tira esse dado e mantém o resto, como um nome dado na bigorna. Assim ele volta a empilhar com o giz novo.
 
 ### O que o giz pergunta (26/12/2026)
@@ -26,7 +26,8 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas* | Apaga o teorema |
 | Âncora com um círculo que ela lê | Abre a janela do giz, com o que está riscado | Apaga o símbolo do meio, e depois o teorema |
 | Âncora com desenho pela metade, de rede, de Rol ou de Câmara | Abre a paleta do meio, com os botões *Função* e *Teoremas prontos* | O mesmo |
-| Ar | Nada | Nada |
+| Sigilo de um valor | Abre os valores do lugar | Apaga |
+| Ar | Abre os valores do lugar, com giz branco | O mesmo |
 
 - **Os nove teoremas prontos** (`AnchorProgramPreset`) aparecem com nome e uma linha do que cada um faz. Clicar inscreve no lugar do anterior, sem gastar giz. O que já está inscrito fica marcado.
 - **Segurar o botão só risca.** Não abre nenhuma tela, nem quando a linha chega à Âncora.
@@ -68,9 +69,48 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | 7. O que diz para fora | A guia dourada, que todos veem, e o comparador, como hoje |
 | 8. O que a limita | 48 traços, 32 símbolos, 8 blocos de raio e três etapas |
 
-**Ficou de fora:** guardar a função como Cifra (parte 4), "levar até um ponto" (não existe nos círculos), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
+**Ficou de fora:** guardar a função como Cifra (parte 4), "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
 
 Classes: `ChalkFunction` (a função e o que cabe em cada espaço), `FunctionLayout` (o lugar de cada peça), `ChalkPlan` (a guia), `ChalkScribe` (o servidor confere e risca), `ChalkFunctionScreen`, `FunctionWords` e `FunctionFloor` (a tela).
+
+### Valores do lugar (26/12/2026)
+
+Um lugar pode saber um valor por um nome. Hoje o valor é um **Ponto**: três números, *x*, *y* e *z*, e a dimensão deles. Quem guarda é um **sigilo**: giz em um bloco do chão, sem item e sem Âncora. Vem da seção *Valores do lugar e tipos* da proposta das Cifras.
+
+**Guardar.** Giz branco no ar abre *Valores deste lugar*. O botão *Valores* da janela do giz e o giz em um sigilo abrem a mesma tela.
+
+1. Escolher *Aqui*, o bloco em que se está, ou *Olhar*, o bloco na mira, até 16 blocos.
+2. Dar um nome de até 18 letras. É a única coisa que se digita, e é só um rótulo. Maiúsculas não contam.
+3. *Riscar o sigilo* gasta 1 giz. O desenho sai do nome: o mesmo nome dá sempre o mesmo desenho.
+
+- **O ponto é o lugar do sigilo.** Com *Olhar*, é o bloco vazio encostado na face que está na mira.
+- **O sigilo pede** um bloco vazio sobre chão firme, fora do desenho de uma Âncora. A chuva não o lava.
+- **Onde vale:** a até 64 blocos do sigilo, em linha reta, só no que está carregado, como o Acervo. Um lugar sabe até 64 valores, os mais próximos.
+- **Um nome por lugar.** A tela recusa um nome que o lugar já sabe. Se dois sigilos iguais ficarem ao alcance da mesma Âncora, vale o mais próximo dela.
+- **O tipo e o valor:** o símbolo cheio é um valor, e o contorno é o tipo. O tipo se guarda como árvore, com os tipos que a linguagem já tem (`RuneTypeExpression`): Ponto é a folha `block_pos`, e uma função é um galho. O que está atrás do nome diz de que espécie é, e hoje só existe `point`. Um sigilo de um tipo que esta versão não conhece fica como está e não diz nada.
+- **Um valor que falta é nenhum,** nunca zero nem um lado qualquer. Quem o usa para.
+
+**Usar.** Na janela do giz, cada ponto que o lugar sabe aparece no espaço *Para onde* de um empurrão, como *Rumo a casa*. O empurrão vai em linha reta da Âncora ao ponto, com a força de sempre e pelo mesmo preço. A distância não muda nada. As figuras em volta giram esse lado, como giram os outros.
+
+- **Apagar o giz esquece o ponto.** A magia que o usa para, não cobra nada e diz o nome que falta. A janela também diz, e não risca.
+- **O nome fica no desenho da Âncora.** Se alguém riscar outro sigilo com o mesmo nome, ela volta a agir, rumo ao ponto novo.
+
+**Quem vê e quem apaga.** Todos por perto veem os valores, como veem o giz e o Acervo. Apaga quem está ao alcance e pode construir ali, com o giz, com o × da tela ou quebrando. O sigilo não guarda dono. Um mod de proteção decide como em qualquer bloco: ele é perguntado ao riscar e ao apagar.
+
+**O servidor confere tudo.** O cliente manda só o nome e se é *Aqui* ou *Olhar*, nunca coordenadas.
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | No botão *Valores* da janela do giz, e no sigilo no chão |
+| 2. Tradição, e para quê | Todas. Um empurrão que leva para casa, sem contar blocos |
+| 3. Como quebra | Um sigilo apagado, ou o chão tirado de baixo dele. A magia diz o nome que falta |
+| 4. O que o lugar muda | Tudo: é o lugar que sabe. A 65 blocos dali, ninguém sabe o nome |
+| 5. O que a acorda | Nada. O sigilo não age. Quem age é o círculo que o usa, com os gatilhos dele |
+| 6. Quem paga sem ninguém | Riscar pede uma pessoa com giz. Depois, ninguém paga pelo sigilo |
+| 7. O que diz para fora | A mão vazia nele diz o nome, o tipo e os números |
+| 8. O que a limita | 64 blocos, 64 valores, 18 letras, e só o que está carregado |
+
+**Ficou de fora:** *levar até* um ponto e *a distância até* um ponto, porque os círculos não sabem fazer isso; os tipos Número, Direção e Quem; o contorno como argumento em um espaço; tipos criados pelo jogador; valores vivos; e a cópia do valor em uma Cifra.
 
 ### Ligar
 
@@ -356,7 +396,7 @@ São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da mat
 | Pergunta | Símbolos |
 |---|---|
 | Quem | Eu, Criaturas, Criaturas hostis, Minério |
-| Para onde | Para cima, Olhar, À frente, Passo |
+| Para onde | Para cima, Olhar, À frente, Passo. *Rumo a um ponto* só vem da janela, porque leva o nome de um valor do lugar |
 | Quanto | Impulso, Tempo, Quantos, Onda, Só os pontos |
 | Volta | Do começo à meia volta, de oitavo em oitavo |
 | Medida | Lugar, Velocidade, Juntar, Partir |
@@ -492,6 +532,6 @@ Com quatro Pedestais de testemunho em volta, um círculo de estados que duram ac
 
 ## Verificação
 
-- Testes do reconhecimento, sem o jogo: `ChalkFunctionTest` (toda função da janela tem um desenho que o leitor lê igual), `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
-- GameTests: `ChalkGestureGameTests` (o que o giz pergunta, as respostas e as recusas), `ChalkWindowGameTests` (a janela do giz no servidor), `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
-- Capturas no jogo: grupos `chalk`, `window`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.
+- Testes do reconhecimento, sem o jogo: `ChalkFunctionTest` (toda função da janela tem um desenho que o leitor lê igual), `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest`, `CircleProgramTest` e `PlaceGlyphTest`.
+- GameTests: `ChalkGestureGameTests` (o que o giz pergunta, as respostas e as recusas), `ChalkWindowGameTests` (a janela do giz no servidor), `PlaceValueGameTests` (os valores do lugar), `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
+- Capturas no jogo: grupos `chalk`, `window`, `figures`, `triggers`, `circles`, `learned`, `signs`, `values`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

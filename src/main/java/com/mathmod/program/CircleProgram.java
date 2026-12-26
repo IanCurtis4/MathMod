@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * Writes what a chalk circle says as a proof, so that a circle runs, is checked and costs like any other one. Dots
@@ -30,18 +31,32 @@ public final class CircleProgram {
     private static final double EIGHTH_TURN = Math.PI / 4.0D;
     private static final int TICKS = 20;
 
+    /** Stands for the way to a point where nobody asks which one, as for a price. */
+    private static final Way SOMEWHERE = new Way(0.0D, 0.0D, 1.0D);
+
+    /** A direction, one block long. */
+    public record Way(double x, double y, double z) {
+    }
+
     private final CircleReading reading;
+    private final Function<String, Way> points;
     private final Map<String, ProgramNode> nodes = new LinkedHashMap<>();
     private final Map<String, String> known = new HashMap<>();
     private final List<ProgramEdge> edges = new ArrayList<>();
 
-    private CircleProgram(CircleReading reading) {
+    private CircleProgram(CircleReading reading, Function<String, Way> points) {
         this.reading = reading;
+        this.points = points;
     }
 
     /** @param reading one that was {@linkplain CircleReading#found() found} */
     public static ProgramGraph of(CircleReading reading) {
-        CircleProgram program = new CircleProgram(reading);
+        return of(reading, name -> SOMEWHERE);
+    }
+
+    /** @param points the way from the Anchor to a point that its place knows by this name */
+    public static ProgramGraph of(CircleReading reading, Function<String, Way> points) {
+        CircleProgram program = new CircleProgram(reading, points);
         String output = switch (reading.phrases().getFirst().kind()) {
             case CARRY -> program.carry(reading.phrases().getFirst());
             case PUSH, KEEP -> program.act();
@@ -83,19 +98,23 @@ public final class CircleProgram {
     private String push(Phrase phrase) {
         double most = phrase.who() == Sign.SELF ? ProgramExecutionPolicy.MAX_PUSH_LENGTH : ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH;
         Sign where = phrase.where();
-        String way = switch (where) {
+        String to = switch (where) {
             case GAZE -> node("look_vector", Map.of(), "player", self());
             case AHEAD -> node("transform_local_vector", Map.of(), "frame", node("player_frame", Map.of(), "player", self()), "vector", vector(0, 0, 1));
             case STEP -> vector(0, 0, -1);
+            case TOWARD -> {
+                Way way = points.apply(phrase.toward());
+                yield vector(way.x(), way.y(), way.z());
+            }
             default -> vector(0, 1, 0);
         };
         if (where != Sign.UP) {
             for (CircleReading.Frame frame : reading.frames()) {
                 String turn = node("cyclic_element", Map.of(), "order", number(frame.corners()), "value", number(frame.step()));
-                way = node("cyclic_rotate_y", Map.of(), "vector", way, "element", turn);
+                to = node("cyclic_rotate_y", Map.of(), "vector", to, "element", turn);
             }
         }
-        return node("scale_vector", Map.of(), "vector", way, "factor", howMuch(phrase, most));
+        return node("scale_vector", Map.of(), "vector", to, "factor", howMuch(phrase, most));
     }
 
     private String howMuch(Phrase phrase, double most) {

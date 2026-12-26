@@ -86,7 +86,7 @@ final class FunctionLayout {
                 return false;
             }
             switch (next) {
-                case Phrase.Answer.Symbol symbol -> mark(piece.spot(), symbol.sign(), symbol.dots());
+                case Phrase.Answer.Symbol symbol -> mark(piece.spot(), symbol.sign(), symbol.dots(), symbol.matter());
                 case Phrase.Answer.Usual usual -> drawing.markAt(piece.spot(), Spot.SAME).ifPresent(mark -> drawing = drawing.without(mark));
                 default -> {
                     return false;
@@ -219,7 +219,7 @@ final class FunctionLayout {
         switch (phrase.answers().get(index)) {
             case Phrase.Answer.Usual usual -> {
             }
-            case Phrase.Answer.Symbol symbol -> mark(corner, symbol.sign(), symbol.dots());
+            case Phrase.Answer.Symbol symbol -> mark(corner, symbol.sign(), symbol.dots(), symbol.matter());
             case Phrase.Answer.Inner inner -> figure(inner.phrase(), corner, corner.at(INNER_RADIUS, Spot.CENTER.angleTo(corner)));
             case Phrase.Answer.Gathered gathered -> {
                 mark(corner, phrase.kind() == Phrase.Kind.CARRY ? Sign.GAZE : Sign.WAVE, gathered.dots());
@@ -258,7 +258,11 @@ final class FunctionLayout {
     }
 
     private void mark(Spot spot, Sign sign, int dots) {
-        keep(drawing.mark(new Mark(spot, sign, dots)));
+        mark(spot, sign, dots, "");
+    }
+
+    private void mark(Spot spot, Sign sign, int dots, String matter) {
+        keep(drawing.mark(new Mark(spot, sign, dots, matter)));
     }
 
     /** What does not fit is left out. The reading then says something else, and nobody is offered that function. */

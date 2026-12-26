@@ -15,6 +15,7 @@ import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
+import com.mathmod.network.OpenPlaceValuesPayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
@@ -26,7 +27,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemNameBlockItem;
@@ -105,6 +108,16 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.PLACE_SIGIL.get())) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                if (context.isSecondaryUseActive()) {
+                    PlaceScribe.erase(serverPlayer, context.getClickedPos());
+                } else if (!HeldButton.repeats(player)) {
+                    openValues(serverPlayer);
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
         if (context.isSecondaryUseActive()) {
             if (guided(level, context, true)) {
@@ -150,6 +163,27 @@ public class ChalkItem extends ItemNameBlockItem {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
         }
         return drawn;
+    }
+
+    /** In the air, chalk is about no drawing, so it shows what the place knows. A line that is drawn past the floor opens nothing. */
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (color != ChalkColor.WHITE || held(player) != stack) {
+            return InteractionResultHolder.pass(stack);
+        }
+        if (player instanceof ServerPlayer serverPlayer && !HeldButton.repeats(player)) {
+            openValues(serverPlayer);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    private void openValues(ServerPlayer player) {
+        if (color != ChalkColor.WHITE) {
+            tell(player, "only_white");
+        } else {
+            PacketDistributor.sendToPlayer(player, new OpenPlaceValuesPayload());
+        }
     }
 
     /** True when the click is on a golden guide, which is then traced, or taken off. So is a side of a great figure in chalk. */
@@ -377,6 +411,9 @@ public class ChalkItem extends ItemNameBlockItem {
         ));
         tooltipComponents.add(ItemTooltipStyles.primaryAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.inscribe")
+        ));
+        tooltipComponents.add(ItemTooltipStyles.primaryAction(
+                Component.translatable("item.mathmod.chalk.tooltip.action.values")
         ));
         tooltipComponents.add(ItemTooltipStyles.destructiveAction(
                 Component.translatable("item.mathmod.chalk.tooltip.action.erase")

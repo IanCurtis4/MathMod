@@ -83,8 +83,14 @@ final class FunctionWords {
             case Answer.Usual usual -> Component.literal(argument(function, slot));
             case Answer.Inner inner -> text("measured");
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
-            case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots())) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
+            case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
+                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
         };
+    }
+
+    /** "Rumo a casa" */
+    private static Component toward(String name) {
+        return Component.translatable(Sign.TOWARD.translationKey() + ".named", name);
     }
 
     private static Component dotted(Component name, int dots) {
@@ -104,6 +110,9 @@ final class FunctionWords {
         }
         if (choice.frame() != null) {
             return text("frame.of", turn(choice.frame()));
+        }
+        if (choice.sign() == Sign.TOWARD) {
+            return toward(choice.matter());
         }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")

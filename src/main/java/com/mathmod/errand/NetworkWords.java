@@ -346,6 +346,9 @@ public final class NetworkWords {
 
     /** The item or the group that a symbol names, or the symbol itself. */
     public static Component matter(Mark mark) {
+        if (mark.sign() == Sign.TOWARD && !mark.matter().isEmpty()) {
+            return Component.translatable(mark.sign().translationKey() + ".named", mark.matter());
+        }
         Component group = groupName(mark);
         if (group != null) {
             return words("group", group);

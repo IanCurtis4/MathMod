@@ -38,7 +38,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         record Usual() implements Answer {
         }
 
-        record Symbol(Sign sign, int dots) implements Answer {
+        /** @param matter what the symbol names, as its {@link Mark} does */
+        record Symbol(Sign sign, int dots, String matter) implements Answer {
+            public Symbol(Sign sign, int dots) {
+                this(sign, dots, "");
+            }
         }
 
         /** A smaller figure, which is worked out first. */
@@ -91,6 +95,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
 
     public Sign where() {
         return sign(Question.WHERE, Sign.UP);
+    }
+
+    /** The name of the point that it goes to, or nothing. */
+    public String toward() {
+        return answer(Question.WHERE) instanceof Answer.Symbol symbol && symbol.sign() == Sign.TOWARD ? symbol.matter() : "";
     }
 
     public Sign state() {

@@ -110,7 +110,7 @@ class ChalkFunctionTest {
         much.addAll(gathered);
         measures((Sign) null).forEach(measure -> much.add(new Answer.Inner(measure)));
         for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
-            for (Answer where : List.of(USUAL, symbol(Sign.UP), symbol(Sign.GAZE, 0), symbol(Sign.GAZE, 4), symbol(Sign.AHEAD), symbol(Sign.STEP))) {
+            for (Answer where : List.of(USUAL, symbol(Sign.UP), symbol(Sign.GAZE, 0), symbol(Sign.GAZE, 4), symbol(Sign.AHEAD), symbol(Sign.STEP), new Answer.Symbol(Sign.TOWARD, 0, "casa"))) {
                 much.forEach(how -> all.add(phrase(Kind.PUSH, null, symbol(who), where, how)));
             }
             for (Sign state : Sign.values()) {
@@ -233,7 +233,7 @@ class ChalkFunctionTest {
         while (!left.isEmpty() && seen.size() < 1_200) {
             ChalkFunction function = left.poll();
             for (Slot slot : function.slots()) {
-                List<Choice> choices = function.choices(slot);
+                List<Choice> choices = function.choices(slot, List.of("casa", "mina"));
                 assertEquals(slot.ask() == Ask.MORE ? 0 : 1, choices.stream().filter(Choice::chosen).count(), () -> slot + " of " + function + ": " + choices);
                 for (Choice choice : choices) {
                     assertTrue(choice.then().fits(), () -> choice + " of " + function);
@@ -258,6 +258,23 @@ class ChalkFunctionTest {
             boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE;
             assertEquals(circle, offered.stream().anyMatch(any -> any.contains(" " + sign + " ")), sign + " can be chosen");
         }
+    }
+
+    @Test
+    void aPointOfThePlaceIsOfferedByItsName() {
+        ChalkFunction first = ChalkFunction.FIRST;
+        Slot where = first.slots().stream().filter(slot -> slot.ask() == Ask.CORNER && slot.question() == Question.WHERE).findFirst().orElseThrow();
+        assertTrue(first.choices(where).stream().noneMatch(choice -> choice.sign() == Sign.TOWARD), "a place that knows nothing offers nothing");
+        List<Choice> known = first.choices(where, List.of("casa", "mina")).stream().filter(choice -> choice.sign() == Sign.TOWARD).toList();
+        assertEquals(List.of("casa", "mina"), known.stream().map(Choice::matter).toList());
+        ChalkFunction home = known.getFirst().then();
+        assertEquals(List.of("casa"), home.points());
+        assertEquals(Optional.of(home), ChalkFunction.of(home.drawing()), "the chalk says the name too");
+        assertTrue(!home.isSaidBy(known.getLast().then().drawing()), "another name is another function");
+        // The place forgot the name: it stays in the window, so that the player sees what is missing.
+        List<Choice> forgotten = home.choices(where, List.of()).stream().filter(choice -> choice.sign() == Sign.TOWARD).toList();
+        assertEquals(1, forgotten.size());
+        assertTrue(forgotten.getFirst().chosen() && forgotten.getFirst().then().equals(home));
     }
 
     @Test

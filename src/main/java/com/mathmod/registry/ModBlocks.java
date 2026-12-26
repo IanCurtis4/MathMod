@@ -6,6 +6,7 @@ import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.GreatArcBlock;
 import com.mathmod.block.NetworkBoardBlock;
+import com.mathmod.block.PlaceSigilBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
@@ -98,6 +99,15 @@ public final class ModBlocks {
     );
 
     /** Stuck on the side of another block. */
+    public static final DeferredBlock<PlaceSigilBlock> PLACE_SIGIL = BLOCKS.register(
+            "place_sigil",
+            () -> new PlaceSigilBlock(BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .instabreak()
+                    .sound(SoundType.CALCITE)
+                    .pushReaction(PushReaction.DESTROY)
+                    .noLootTable())
+    );
     public static final DeferredBlock<RitualSheetBlock> RITUAL_SHEET = BLOCKS.register(
             "ritual_sheet",
             () -> new RitualSheetBlock(BlockBehaviour.Properties.of()

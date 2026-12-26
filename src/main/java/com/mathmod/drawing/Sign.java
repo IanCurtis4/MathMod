@@ -17,6 +17,8 @@ public enum Sign {
     GAZE(Group.WHERE, "formula/icon_gaze", 16, 16),
     AHEAD(Group.WHERE, "runes/forward_basis_vector", 16, 16),
     STEP(Group.WHERE, "formula/step", 5, 6),
+    /** Toward a point that the place knows. The {@link Mark} says its name, and only the window of the chalk writes it. */
+    TOWARD(Group.WHERE, "formula/toward", 11, 11),
 
     IMPULSE(Group.HOW_MUCH, "formula/impulse", 9, 9),
     TIME(Group.HOW_MUCH, "quantities/duration", 16, 16),
@@ -169,7 +171,7 @@ public enum Sign {
 
     /** The symbol names something that the game has, which it shows in its own place. */
     public boolean names() {
-        return this == MATTER || this == LIQUID || this == BLOCK;
+        return this == MATTER || this == LIQUID || this == BLOCK || this == TOWARD;
     }
 
     /** False for what happens at once. */

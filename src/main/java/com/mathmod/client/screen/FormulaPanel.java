@@ -428,7 +428,9 @@ final class FormulaPanel {
 
     /** @param dots how far they stand from the middle */
     static void symbol(GuiGraphics graphics, Mark mark, int x, int y, int dots) {
-        if (!MatterIcons.draw(graphics, mark, x - 8, y - 8) && mark.sign().texture().isPresent()) {
+        if (mark.sign() == Sign.TOWARD) {
+            PlaceGlyphs.draw(graphics, mark.matter(), x, y, 2, MathGuiTheme.IVORY);
+        } else if (!MatterIcons.draw(graphics, mark, x - 8, y - 8) && mark.sign().texture().isPresent()) {
             SignPaletteScreen.draw(graphics, mark.sign(), x, y);
         } else if (mark.group()) {
             graphics.fill(x - 7, y + 8, x + 9, y + 9, MathGuiTheme.TEAL);

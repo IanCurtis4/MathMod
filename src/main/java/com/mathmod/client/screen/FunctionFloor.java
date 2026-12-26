@@ -6,6 +6,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.item.ChalkScribe;
@@ -139,11 +140,15 @@ final class FunctionFloor {
         if (mark.spot().same(Spot.CENTER)) {
             graphics.fill(-8, -8, 8, 8, PLATE);
         }
-        mark.sign().texture().ifPresent(texture -> {
-            int width = mark.sign().width() * mark.sign().floorScale();
-            int height = mark.sign().height() * mark.sign().floorScale();
-            graphics.blit(MathMod.id(texture), -width / 2, -height / 2, width, height, 0.0F, 0.0F, mark.sign().width(), mark.sign().height(), mark.sign().width(), mark.sign().height());
-        });
+        if (mark.sign() == Sign.TOWARD) {
+            PlaceGlyphs.draw(graphics, mark.matter(), 0, 0, 2, MathGuiTheme.IVORY);
+        } else {
+            mark.sign().texture().ifPresent(texture -> {
+                int width = mark.sign().width() * mark.sign().floorScale();
+                int height = mark.sign().height() * mark.sign().floorScale();
+                graphics.blit(MathMod.id(texture), -width / 2, -height / 2, width, height, 0.0F, 0.0F, mark.sign().width(), mark.sign().height(), mark.sign().width(), mark.sign().height());
+            });
+        }
         DrawnPixels.dots(new Mark(Spot.CENTER, mark.sign(), mark.dots())).forEach(dot -> graphics.fill(dot.x(), dot.z(), dot.x() + 2, dot.z() + 2, dot.filled() ? MathGuiTheme.TEAL : EMPTY_DOT));
         graphics.pose().popPose();
     }

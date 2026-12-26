@@ -5,7 +5,8 @@ package com.mathmod.drawing;
  *
  * @param dots how much, in eighths of the most there can be. None means the usual amount
  * @param matter for {@link Sign#MATTER}, the id of an item, or of a group of items after a {@code #}. For {@link Sign#LIQUID},
- *               the id of a fluid, or empty for any. For {@link Sign#BLOCK}, a block or a group like an item. Otherwise empty
+ *               the id of a fluid, or empty for any. For {@link Sign#BLOCK}, a block or a group like an item. For
+ *               {@link Sign#TOWARD}, the name of a value of the place. Otherwise empty
  */
 public record Mark(Spot spot, Sign sign, int dots, String matter) {
     public static final int MOST_DOTS = 8;

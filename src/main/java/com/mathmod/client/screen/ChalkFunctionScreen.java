@@ -18,6 +18,8 @@ import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.network.WriteFunctionPayload;
+import com.mathmod.place.PlaceValue;
+import com.mathmod.place.PlaceValues;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -63,6 +65,7 @@ public final class ChalkFunctionScreen extends Screen {
     private static final int PARAGRAPH = 5;
     private static final int INDENT = 12;
     private static final int SCROLL_STEP = 14;
+    private static final int LOOK_AGAIN_TICKS = 10;
 
     private record Area(int x, int y, int width, int height) {
         private int right() {
@@ -106,6 +109,9 @@ public final class ChalkFunctionScreen extends Screen {
     private ChalkDrawing seen;
     private ChalkPlan planned;
     private int chalk;
+    /** The names of the points that the place knows. */
+    private List<String> points = List.of();
+    private int ticks;
     private int left;
     private int top;
     private int panelWidth;
@@ -148,6 +154,10 @@ public final class ChalkFunctionScreen extends Screen {
         return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity ? entity : null;
     }
 
+    private List<String> points() {
+        return PlaceValues.around(minecraft.level, anchor).stream().filter(known -> known.value().held() instanceof PlaceValue.Point).map(known -> known.value().name()).toList();
+    }
+
     private int chalkHeld() {
         return minecraft.player.getInventory().countItem(ChalkItem.held(minecraft.player).getItem());
     }
@@ -158,6 +168,7 @@ public final class ChalkFunctionScreen extends Screen {
         if (entity == null) {
             return;
         }
+        points = points();
         slots = function.slots();
         if (chosen == null || !slots.contains(chosen)) {
             chosen = slots.getFirst();
@@ -208,19 +219,20 @@ public final class ChalkFunctionScreen extends Screen {
                 pressed -> GuideScreen.open(seen.marks().isEmpty() ? Lessons.of("jump") : Lessons.like("", seen)), MathButton.Tone.NEUTRAL);
         help.setTooltip(Tooltip.create(help.getMessage()));
         List<MathButton> buttons = new ArrayList<>();
-        x = headerButton(buttons, x, "theorems", true);
+        x = headerButton(buttons, x, "theorems", () -> SignPaletteScreen.open(anchor, inscribed, true));
+        x = headerButton(buttons, x, "values", () -> PlaceValuesScreen.open(anchor, inscribed));
         if (seen.hasChalk()) {
-            headerButton(buttons, x, "signs", false);
+            headerButton(buttons, x, "signs", () -> SignPaletteScreen.open(anchor, inscribed, false));
         }
         buttons.reversed().forEach(this::addRenderableWidget);
         addRenderableWidget(help);
     }
 
-    private int headerButton(List<MathButton> buttons, int right, String name, boolean theorems) {
+    private int headerButton(List<MathButton> buttons, int right, String name, Runnable opens) {
         Component label = text(name);
-        int wide = font.width(label) + 14;
+        int wide = font.width(label) + (narrow ? 8 : 14);
         MathButton button = MathButton.iconAction(right - 3 - wide, top + 6, wide, TAB, label, label,
-                pressed -> SignPaletteScreen.open(anchor, inscribed, theorems), MathButton.Tone.NEUTRAL);
+                pressed -> opens.run(), MathButton.Tone.NEUTRAL);
         button.setTooltip(Tooltip.create(text(name + ".hint")));
         buttons.add(button);
         return right - 3 - wide;
@@ -401,7 +413,7 @@ public final class ChalkFunctionScreen extends Screen {
     private void addOptions() {
         options.words.clear();
         int y = 0;
-        for (Choice choice : function.choices(chosen)) {
+        for (Choice choice : function.choices(chosen, points)) {
             Component name = FunctionWords.name(chosen, choice);
             // A long name goes on in a second line, so that it is never cut.
             List<FormattedCharSequence> lines = font.split((FormattedText) name, options.area.width() - 4 - 23);
@@ -454,6 +466,8 @@ public final class ChalkFunctionScreen extends Screen {
             corners(graphics, x, y, choice.kind() == Kind.CARRY ? 2 : choice.kind().questions().size(), 1);
         } else if (choice.frame() != null) {
             corners(graphics, x, y, choice.frame().corners(), choice.frame().step());
+        } else if (choice.sign() == Sign.TOWARD) {
+            PlaceGlyphs.draw(graphics, choice.matter(), x, y, 2, MathGuiTheme.IVORY);
         } else if (choice.sign() != null && choice.sign() != Sign.AMOUNT) {
             SignPaletteScreen.draw(graphics, choice.sign(), x, y);
         } else if (choice.sign() == Sign.AMOUNT) {
@@ -500,7 +514,7 @@ public final class ChalkFunctionScreen extends Screen {
     }
 
     private Component said() {
-        return work.obstacle().<Component>map(obstacle -> Component.translatable(obstacle.translationKey(), work.count()))
+        return work.obstacle().<Component>map(obstacle -> Component.translatable(obstacle.translationKey(), work.about()))
                 .orElseGet(() -> text(work.plan().equals(planned) ? "price_guided" : "price", work.count()));
     }
 
@@ -511,7 +525,7 @@ public final class ChalkFunctionScreen extends Screen {
         RuneAnchorBlockEntity entity = entity();
         if (entity == null || !ChalkItem.reaches(minecraft.player, anchor) || !ChalkItem.inscribes(ChalkItem.held(minecraft.player))) {
             onClose();
-        } else if (entity.drawing() != seen || entity.plan() != planned || chalk != chalkHeld()) {
+        } else if (entity.drawing() != seen || entity.plan() != planned || chalk != chalkHeld() || ++ticks % LOOK_AGAIN_TICKS == 0 && !points.equals(points())) {
             rebuild();
         }
     }

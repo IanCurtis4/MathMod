@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonBlockEntity;
 import com.mathmod.block.GreatArcBlockEntity;
+import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -47,6 +48,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("witness_pedestal", () -> new BlockEntityType<>(
                     WitnessPedestalBlockEntity::new,
                     Set.of(ModBlocks.WITNESS_PEDESTAL.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlaceSigilBlockEntity>> PLACE_SIGIL =
+            BLOCK_ENTITIES.register("place_sigil", () -> new BlockEntityType<>(
+                    PlaceSigilBlockEntity::new,
+                    Set.of(ModBlocks.PLACE_SIGIL.get()),
                     null
             ));
 

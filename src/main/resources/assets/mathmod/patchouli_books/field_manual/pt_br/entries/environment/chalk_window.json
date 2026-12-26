@@ -22,6 +22,16 @@
       "type": "patchouli:text",
       "title": "Atalhos",
       "text": "$(li)Tab e setas andam, Enter escolhe.$(li)De 1 a 8, os pontos.$(li)$(thing)Teoremas$(): as nove magias prontas.$(li)$(thing)Símbolos$(): a paleta do meio.$(br2)Um desenho pela metade, da rede, de um Rol ou de uma Câmara abre a paleta. Nela, $(thing)Função$() volta para a janela."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Valores do lugar",
+      "text": "Um lugar pode saber um ponto por um nome. Use giz branco no ar, ou o botão $(thing)Valores$() da janela.$(li)$(thing)Aqui$(): o bloco em que você está.$(li)$(thing)Olhar$(): o bloco na mira.$(br2)Dê um nome e risque o sigilo. Ele gasta um giz e fica no chão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rumo a um ponto",
+      "text": "O ponto vale a até 64 blocos do sigilo, para todos. Em um empurrão, ele aparece entre as opções de $(thing)Para onde$(): $(o)Rumo a casa$().$(br2)Apagar o giz esquece o ponto. A magia que o usa para, e diz o nome que falta.$(br2)Mão vazia no sigilo diz o nome e os números."
     }
   ]
 }
