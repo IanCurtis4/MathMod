@@ -185,7 +185,7 @@ public final class GreatDrillGameTests {
         }
         rig.untilDone(helper);
         helper.assertTrue(rig.gone(rock) == 300 && rig.stored(Items.COBBLESTONE) == 300 && rig.cistern().amount() == FUNDS - 5 && rig.floor() == 0,
-                "nothing twice, lost or paid twice: " + rig.stored(Items.COBBLESTONE) + ", " + rig.cistern().amount());
+                "nothing twice, lost or paid twice: " + rig.stored(Items.COBBLESTONE) + ", " + rig.cistern().amount() + rig.lying());
         rig.close();
         helper.succeed();
     }
@@ -222,7 +222,7 @@ public final class GreatDrillGameTests {
         rig.cistern().add(2);
         rig.untilDone(helper);
         int second = ((Container) rig.level.getBlockEntity(other)).countItem(Items.COBBLESTONE);
-        helper.assertTrue(rig.gone(rock) == 150 && second == 150 - gone && rig.cistern().amount() == 0 && rig.floor() == 0, "the new chest has all the others: " + second);
+        helper.assertTrue(rig.gone(rock) == 150 && second == 150 - gone && rig.cistern().amount() == 0 && rig.floor() == 0, "the new chest has all the others: " + second + rig.lying());
         rig.close();
         helper.succeed();
     }
@@ -450,6 +450,8 @@ public final class GreatDrillGameTests {
             this.player = player;
             home();
             load(all ? 52 : 20);
+            // What another test left lying is not the drill's.
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(52.0D)).forEach(ItemEntity::discard);
             for (int side = 0; side < 3; side++) {
                 FIGURE.floor(side).forEach(cell -> put(level, middle.offset(cell.x(), -1, cell.z()), Blocks.STONE));
             }
@@ -540,6 +542,12 @@ public final class GreatDrillGameTests {
 
         int floor() {
             return level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(52.0D)).size();
+        }
+
+        /** What lies on the floor, and where, so that a failure tells whose it is. */
+        String lying() {
+            return ", on the floor: " + level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(52.0D)).stream()
+                    .map(item -> item.getItem() + " at " + item.blockPosition().subtract(middle).toShortString() + " for " + item.getAge()).toList();
         }
 
         ProgramExecutionResult touch() {

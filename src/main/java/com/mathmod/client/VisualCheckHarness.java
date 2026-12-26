@@ -80,6 +80,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -102,11 +103,14 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
@@ -736,7 +740,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/can_i_make_spell", new int[]{2, 6, 8}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -1101,6 +1105,72 @@ public final class VisualCheckHarness {
         shot("triggers-swept");
         run(20, () -> { });
         shot("triggers-swept-later");
+        woken(minecraft);
+    }
+
+    /** A night and a morning beside an altar with a light sensor, and what its Anchor and its comparator say. */
+    private static void woken(Minecraft minecraft) {
+        BlockPos altar = STAGE.offset(0, 0, 10);
+        BlockPos trigger = altar.west(6);
+        Lesson lesson = Lessons.of("wake");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(altar).inflate(12.0D)).forEach(Entity::discard);
+            correspondence(level, altar);
+            drawn(level, altar, lesson.steps().getLast().after());
+            witnesses(level, altar, Items.QUARTZ);
+            for (int x = 1; x <= 6; x++) {
+                level.setBlockAndUpdate(altar.west(x), ModBlocks.CHALK_GLYPH.get().defaultBlockState());
+            }
+            BlockPos.betweenClosed(altar.west(6), altar.west(1)).forEach(pos -> level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos)));
+            level.setBlockAndUpdate(altar.east(), Blocks.COMPARATOR.defaultBlockState().setValue(ComparatorBlock.FACING, Direction.WEST));
+            level.setBlockAndUpdate(altar.east(2), Blocks.REDSTONE_WIRE.defaultBlockState());
+            level.setBlockAndUpdate(trigger.west(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, altar.getCenter().add(-3.0D, 4.0D, -8.0D), 0.0F, 38.0F);
+            run(2, () -> minecraft.gui.getChat().clearMessages(false));
+            useItem(minecraft, trigger, new ItemStack(Items.REDSTONE, 8));
+            shot("wake-powered-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.serverLevel().setDayTime(18_000L);
+            player.serverLevel().setBlockAndUpdate(trigger.west(), Blocks.DAYLIGHT_DETECTOR.defaultBlockState());
+        });
+        run(30, () -> { });
+        useItem(minecraft, trigger, new ItemStack(Items.REDSTONE, 8));
+        shot("wake-night");
+        server(minecraft, player -> player.serverLevel().setDayTime(24_500L));
+        run(50, () -> { });
+        shot("wake-morning-unpaid");
+        inspect(minecraft, altar);
+        shot("wake-unpaid-reason");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(altar)).offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            level.setDayTime(42_000L);
+        });
+        run(50, () -> { });
+        server(minecraft, player -> player.serverLevel().setDayTime(48_500L));
+        run(50, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("wake-morning-lit");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, altar, "wake-lit", size);
+        }
+        resize(minecraft, SIZES[0]);
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+        }
+        close(minecraft);
+        resize(minecraft, SIZES[1]);
+        run(4, () -> GuideScreen.open(lesson));
+        step(minecraft, 3, 1.0D, lesson.id() + "-small-4");
+        close(minecraft);
+        resize(minecraft, SIZES[0]);
     }
 
     /** A whole circle drawn with ruler and compass, and what a player with each instrument sees while drawing. */

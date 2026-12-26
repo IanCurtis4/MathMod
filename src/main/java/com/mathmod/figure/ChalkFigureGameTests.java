@@ -208,12 +208,12 @@ public final class ChalkFigureGameTests {
         step(level, trigger, pig);
         helper.runAfterDelay(4, () -> {
             helper.assertTrue(pig.getDeltaMovement().equals(Vec3.ZERO), "nothing must happen without an offering");
-            helper.assertTrue(anchor.refusedTrigger().filter(result -> result.messageKey().equals("block.mathmod.rune_anchor.missing_sacrifice")).isPresent(),
-                    "the Anchor must remember why the step failed: " + anchor.refusedTrigger());
+            helper.assertTrue(anchor.refusal().filter(result -> result.messageKey().equals("block.mathmod.rune_anchor.missing_sacrifice")).isPresent(),
+                    "the Anchor must remember why the step failed: " + anchor.refusal());
             ItemEntity offering = offering(level, center);
             helper.runAfterDelay(10, () -> {
                 assertThrown(helper, pig, 90.0D, 10);
-                helper.assertTrue(anchor.refusedTrigger().isEmpty(), "a step that worked must clear the reason");
+                helper.assertTrue(anchor.refusal().isEmpty(), "a step that worked must clear the reason");
                 finish(helper, center, pig, offering);
             });
         });
@@ -259,7 +259,7 @@ public final class ChalkFigureGameTests {
             step(level, center, player);
         });
         helper.runAfterDelay(7, () -> {
-            helper.assertTrue(offering.getItem().getCount() == 1, "a player's step must enact the proof: " + anchor.refusedTrigger());
+            helper.assertTrue(offering.getItem().getCount() == 1, "a player's step must enact the proof: " + anchor.refusal());
             finish(helper, center, offering);
         });
     }

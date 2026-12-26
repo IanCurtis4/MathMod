@@ -51,7 +51,7 @@ public final class Lessons {
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
             jump(), sweep(), state(), line(), measure(),
-            correspondence(), choir(), triangulation(), gnomon(), lathe(),
+            correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), list(), people(), union());
 
@@ -260,6 +260,24 @@ public final class Lessons {
                 .step(Tool.BLOCKS).structure("rituals/correspondence_altar")
                 .step(Tool.BLOCKS).witnesses("minecraft:quartz")
                 .step(Tool.HAND).lit().stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS).dial(corner(4, 3.0D, 0), 100, "1").dial(corner(4, 3.0D, 3), 100, "20 min")
+                .build();
+    }
+
+    /** A light sensor that lights an altar, and a comparator that tells how it goes. */
+    private static Lesson wake() {
+        LessonBuilder lesson = new LessonBuilder("wake", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.SELF, 0).mark(corner(4, 3.0D, 1), Sign.SWIFTNESS, 0)
+                .mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4).mark(corner(4, 3.0D, 3), Sign.TIME, 8)
+                .step(Tool.BLOCKS).structure("rituals/correspondence_altar").witnesses("minecraft:quartz")
+                .step(Tool.BLOCKS);
+        for (int x = 1; x <= 6; x++) {
+            lesson.put(x, 0, 0, "mathmod:chalk_glyph[west=true" + (x < 6 ? ",east=true]" : "]"));
+        }
+        return lesson.step(Tool.BLOCKS).turn(6, 0, 0, "mathmod:chalk_glyph[west=true,trigger=true]")
+                .step(Tool.BLOCKS).put(7, 0, 0, "minecraft:daylight_detector")
+                .step(Tool.HAND).lit().stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS).label(new Place(7.0D, 0.9D, 0.0D), "15")
+                .step(Tool.BLOCKS).put(-1, 0, 0, "minecraft:comparator[facing=east,powered=true]").label(new Place(-1.0D, 0.8D, 0.0D), "2")
                 .build();
     }
 

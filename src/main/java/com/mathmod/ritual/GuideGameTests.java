@@ -28,7 +28,8 @@ public final class GuideGameTests {
     private GuideGameTests() {
     }
 
-    @GameTest(template = "empty")
+    // Alone, because the floor of a test above it would hide the sky from the Gnomon.
+    @GameTest(template = "empty", batch = "guide")
     public static void theRitualsOfTheGuideStand(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
@@ -46,7 +47,9 @@ public final class GuideGameTests {
             RitualAltar altar = anchor.altar(level).orElse(null);
             helper.assertTrue(altar != null && Lessons.like(altar.ritual().titleKey(), anchor.drawing()).group() == lesson.group(), lesson.id() + " must build its altar");
             helper.assertTrue(altar.complete(), lesson.id() + " must build a whole altar: "
-                    + altar.lines(DimensionConstantsServices.forLevel(level)).stream().map(line -> line.getString()).toList());
+                    + altar.lines(DimensionConstantsServices.forLevel(level)).stream().map(line -> line.getString()).toList() + ", above: "
+                    + BlockPos.betweenClosedStream(center.offset(-4, 6, -4), new BlockPos(center.getX() + 4, level.getMaxBuildHeight() - 1, center.getZ() + 4))
+                    .filter(pos -> !level.isEmptyBlock(pos)).limit(3).map(pos -> level.getBlockState(pos) + " at " + pos.toShortString()).toList());
         }
         RitualGameTests.clearAround(level, center);
         helper.succeed();

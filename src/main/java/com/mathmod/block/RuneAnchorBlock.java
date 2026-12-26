@@ -113,8 +113,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     @Override
     protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
-                ? level instanceof ServerLevel serverLevel && anchor.isChamber() ? anchor.chamber().signal(serverLevel, anchor) : anchor.isDescent() ? anchor.descent().signal() : anchor.isDrill() ? anchor.drill().signal() : anchor.signalPower()
-                : 0;
+                && level instanceof ServerLevel serverLevel ? anchor.comparator(serverLevel) : 0;
     }
 
     @Override
@@ -227,6 +226,21 @@ public class RuneAnchorBlock extends BaseEntityBlock {
 
     /** What an Anchor and its drawing do, cost and lack. What has a place in the world is also shown there. */
     public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        List<Component> lines = new ArrayList<>(describeDrawing(player, anchor));
+        ServerLevel level = player.serverLevel();
+        // A drawing that cannot be read says so by itself.
+        if (anchor.hasProgram() || anchor.great().isPresent() || anchor.circle().trouble() == null && anchor.network().trouble() == null) {
+            anchor.refusal().ifPresent(result -> lines.add(Component.translatable(
+                    "block.mathmod.rune_anchor.last_refused", ProgramMessageComponents.executionResult(result))));
+        }
+        if (anchor.isCompared(level)) {
+            AnchorState state = anchor.state(level);
+            lines.add(Component.translatable("block.mathmod.rune_anchor.comparator", state.signal(), Component.translatable(state.translationKey())));
+        }
+        return lines;
+    }
+
+    private static List<Component> describeDrawing(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
@@ -267,8 +281,6 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (anchor.hasProgram() && anchor.circle().speaks()) {
             lines.add(Component.translatable("block.mathmod.rune_anchor.circle.silent"));
         }
-        anchor.refusedTrigger().ifPresent(result -> lines.add(Component.translatable(
-                "block.mathmod.rune_anchor.trigger_refused", ProgramMessageComponents.executionResult(result))));
         if (anchor.hasProgram()) {
             anchor.environmentalReport().ifPresent(report -> addEnvironmentalReport(lines, report));
         }

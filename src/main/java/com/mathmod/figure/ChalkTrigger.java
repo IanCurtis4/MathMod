@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -26,7 +27,7 @@ import java.util.stream.Collectors;
 
 /**
  * A chalk line with redstone on it. A creature that steps on it makes the Anchors of that line enact their proofs,
- * once for each time it steps on.
+ * once for each time it steps on. So does a redstone signal, once for each time it starts.
  */
 public final class ChalkTrigger {
     /** How far a line carries the step, counted in blocks of line. */
@@ -70,13 +71,35 @@ public final class ChalkTrigger {
         if (waiting.isEmpty()) {
             return;
         }
-        List<RuneAnchorBlockEntity> anchors = anchors(level, pos).stream()
+        List<RuneAnchorBlockEntity> anchors = speaking(level, pos);
+        ServerPlayer stepper = waiting.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
+        boolean enacted = enact(level, pos, anchors, stepper);
+        if (enacted || anchors.isEmpty()) {
+            waiting.forEach(entity -> STEPS.put(entity, new Step(level.getGameTime(), true)));
+        } else {
+            level.scheduleTick(pos, level.getBlockState(pos).getBlock(), RuneAnchorBlockEntity.TRIGGER_REST_TICKS);
+        }
+    }
+
+    /**
+     * Enacts the Anchors of the line for a signal that started. Nobody is there for it, and a refusal is not tried again. An
+     * Anchor that gives a signal does not listen, because it could hear itself.
+     */
+    public static void wake(ServerLevel level, BlockPos pos) {
+        enact(level, pos, speaking(level, pos).stream().filter(anchor -> anchor.signalPower() == 0).toList(), null);
+    }
+
+    private static List<RuneAnchorBlockEntity> speaking(ServerLevel level, BlockPos pos) {
+        return anchors(level, pos).stream()
                 .map(level::getBlockEntity)
                 .filter(RuneAnchorBlockEntity.class::isInstance)
                 .map(RuneAnchorBlockEntity.class::cast)
                 .filter(RuneAnchorBlockEntity::speaks)
                 .toList();
-        ServerPlayer stepper = waiting.stream().filter(ServerPlayer.class::isInstance).map(ServerPlayer.class::cast).findFirst().orElse(null);
+    }
+
+    /** @return true when at least one of them acted */
+    private static boolean enact(ServerLevel level, BlockPos pos, List<RuneAnchorBlockEntity> anchors, @Nullable ServerPlayer stepper) {
         boolean enacted = false;
         for (RuneAnchorBlockEntity anchor : anchors) {
             enacted |= anchor.trigger(level, stepper);
@@ -86,11 +109,7 @@ public final class ChalkTrigger {
             level.sendParticles(DustParticleOptions.REDSTONE, pos.getX() + 0.5D, pos.getY() + 0.1D, pos.getZ() + 0.5D,
                     10, 0.3D, 0.05D, 0.3D, 0.0D);
         }
-        if (enacted || anchors.isEmpty()) {
-            waiting.forEach(entity -> STEPS.put(entity, new Step(level.getGameTime(), true)));
-        } else {
-            level.scheduleTick(pos, level.getBlockState(pos).getBlock(), RuneAnchorBlockEntity.TRIGGER_REST_TICKS);
-        }
+        return enacted;
     }
 
     /** The Anchors that the line touches or surrounds as a figure, the nearest first. */

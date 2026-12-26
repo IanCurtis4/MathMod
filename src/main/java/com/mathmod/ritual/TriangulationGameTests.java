@@ -247,7 +247,7 @@ public final class TriangulationGameTests {
             stand(net.player, from, Vec3.ZERO, EAST);
             helper.assertTrue(ChalkTrigger.touch(level, from, net.player), "the first step waits for an answer");
             ChalkTrigger.answer(level, from);
-            helper.assertTrue(net.first.refusedTrigger().isEmpty() && net.player.blockPosition().equals(to), "the step travels: " + net.player.position());
+            helper.assertTrue(net.first.refusal().isEmpty() && net.player.blockPosition().equals(to), "the step travels: " + net.player.position());
             helper.assertTrue(!ChalkTrigger.touch(level, to, net.player), "who arrives on a trigger did not step on it");
 
             stand(net.player, from, Vec3.ZERO, EAST);

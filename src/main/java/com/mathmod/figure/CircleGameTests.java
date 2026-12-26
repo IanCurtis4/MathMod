@@ -164,8 +164,8 @@ public final class CircleGameTests {
         player.moveTo(trigger.getX() + 0.5D, trigger.getY(), trigger.getZ() + 0.5D);
         level.getBlockState(trigger).entityInside(level, trigger, player);
         helper.runAfterDelay(3, () -> {
-            helper.assertTrue(anchor.refusedTrigger().isEmpty() && (offering.isRemoved() || offering.getItem().isEmpty()),
-                    "a step on the trigger must work the circle on the player: " + anchor.refusedTrigger());
+            helper.assertTrue(anchor.refusal().isEmpty() && (offering.isRemoved() || offering.getItem().isEmpty()),
+                    "a step on the trigger must work the circle on the player: " + anchor.refusal());
             finish(helper, center, offering);
         });
     }

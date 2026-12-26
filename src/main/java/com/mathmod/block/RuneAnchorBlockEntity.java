@@ -50,6 +50,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -64,6 +65,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -80,6 +82,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Supplier;
@@ -124,7 +127,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
     private EnvironmentalSampleReport environmentalReport;
     private long triggerRestUntil;
-    private ProgramExecutionResult refusedTrigger;
+    /** Why the last try did nothing. Not saved. */
+    @Nullable
+    private ProgramExecutionResult refusal;
+    /** What a comparator was last told, or -1. */
+    private int toldState = -1;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
@@ -221,9 +228,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         this.program = program;
         this.programPresetId = presetId == null ? "" : presetId;
         this.environmentalReport = null;
-        this.refusedTrigger = null;
+        this.refusal = null;
         forgetRitual();
         setChanged();
+        tellComparator();
         return true;
     }
 
@@ -234,11 +242,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         program = null;
         programPresetId = "";
         environmentalReport = null;
-        refusedTrigger = null;
+        refusal = null;
         if (level instanceof ServerLevel serverLevel) {
             setSignal(serverLevel, TimedRedstoneSignal.off());
         }
         setChanged();
+        tellComparator();
         return true;
     }
 
@@ -262,6 +271,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             if (signal.power() != 0) {
                 setSignal(level, TimedRedstoneSignal.off());
             }
+            tellComparator();
             return;
         }
         level.scheduleTick(worldPosition, getBlockState().getBlock(), (int) Math.min(Integer.MAX_VALUE, remaining));
@@ -278,6 +288,60 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
         refreshSignal(level);
+        tellComparator();
+    }
+
+    // ---- what a comparator reads
+
+    public AnchorState state(ServerLevel level) {
+        boolean matter = !hasProgram() && great == null && network().speaks();
+        if (signalPower() > 0 || ritual.shines() || lathe.shines() || center.lit() || ward.shines()
+                || matter && network().trouble() == null && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
+            return AnchorState.WORKS;
+        }
+        if (ritual.lit() || lathe.turns() || ward.lit()) {
+            return AnchorState.WAITS;
+        }
+        boolean readable = hasProgram() || great != null || isRoll() || (matter ? network().trouble() == null : circle().trouble() == null);
+        return AnchorState.resting(speaks() || matter || circle().slice().isPresent(), readable, refusal);
+    }
+
+    /** True while the Gnomon around it does not know all of its hours. */
+    private boolean measures(ServerLevel level) {
+        return !hasProgram() && great == null && !gnomon.shines() && SunLine.of(circle()).isPresent() && altar(level).filter(RitualAltar::complete).isPresent();
+    }
+
+    /** How full a Chamber is, or how far a drill has come. Empty for any other Anchor, where the state is told instead. */
+    private OptionalInt measure(ServerLevel level) {
+        return isChamber() ? OptionalInt.of(chamber.signal(level, this)) : isDescent() ? OptionalInt.of(descent.signal())
+                : isDrill() ? OptionalInt.of(drill.signal()) : OptionalInt.empty();
+    }
+
+    public int comparator(ServerLevel level) {
+        return measure(level).orElseGet(() -> state(level).signal());
+    }
+
+    /** What a network measures here: the signal that the Anchor gives, and not its state. */
+    public int strength(ServerLevel level) {
+        return measure(level).orElseGet(this::signalPower);
+    }
+
+    /** True when the state of this Anchor is told, and a comparator stands beside it. */
+    public boolean isCompared(ServerLevel level) {
+        return measure(level).isEmpty() && Direction.Plane.HORIZONTAL.stream().anyMatch(side -> level.getBlockState(worldPosition.relative(side)).is(Blocks.COMPARATOR));
+    }
+
+    private void tellComparator() {
+        if (!(level instanceof ServerLevel serverLevel) || isRemoved() || isChamber() || isDrill()) {
+            // Those two tell it themselves.
+            toldState = -1;
+            return;
+        }
+        int now = state(serverLevel).signal();
+        if (now != toldState) {
+            toldState = now;
+            serverLevel.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+        }
     }
 
     /** What was put in for the next payment. Each payment takes from the floor first. */
@@ -485,6 +549,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * @param toucher who touched the Anchor or stepped on its trigger, when it is a player
      */
     public ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher) {
+        ProgramExecutionResult result = enact(level, toucher);
+        refusal = result.success() || isRoll() ? null : result;
+        tellComparator();
+        return result;
+    }
+
+    private ProgramExecutionResult enact(ServerLevel level, @Nullable ServerPlayer toucher) {
         if (program != null) {
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
         }
@@ -576,7 +647,6 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         triggerRestUntil = level.getGameTime() + TRIGGER_REST_TICKS;
         ProgramExecutionResult result = execute(level, stepper);
-        refusedTrigger = result.success() ? null : result;
         if (!result.success()) {
             level.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5D, worldPosition.getY() + 1.05D, worldPosition.getZ() + 0.5D,
                     3, 0.15D, 0.02D, 0.15D, 0.0D);
@@ -584,9 +654,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return result.success();
     }
 
-    /** Why the last step on a trigger did nothing. Empty after one that worked. */
-    public Optional<ProgramExecutionResult> refusedTrigger() {
-        return Optional.ofNullable(refusedTrigger);
+    /** Why the last try did nothing, by hand or not. Empty after one that worked. */
+    public Optional<ProgramExecutionResult> refusal() {
+        return Optional.ofNullable(refusal);
     }
 
     /** What was drawn around this Anchor with ruler and compass. Clients are told this and the guide, and nothing else about the Anchor. */
@@ -641,7 +711,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 shine(serverLevel);
             }
         }
+        refusal = null;
         setChanged();
+        tellComparator();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -709,11 +781,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (!circle().equals(before) || !network().equals(said)) {
             forgetRitual();
+            if (program == null) {
+                refusal = null;
+            }
             if (level instanceof ServerLevel serverLevel) {
                 NetworkCenters.changed(serverLevel, worldPosition);
             }
         }
         setChanged();
+        tellComparator();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
@@ -792,6 +868,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         shine(level);
         show(level);
+        tellComparator();
     }
 
     private boolean washedOff(ServerLevel level, Object chalk, Supplier<Set<DrawnPixels.Cell>> under) {
@@ -949,6 +1026,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         super.onLoad();
         if (level instanceof ServerLevel serverLevel) {
             refreshSignal(serverLevel);
+            if (program != null && signal.power() == 0) {
+                // It has no beat, and a comparator may still say why it was refused before the world was closed.
+                serverLevel.scheduleTick(worldPosition, getBlockState().getBlock(), 1);
+            }
         }
     }
 }

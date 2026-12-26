@@ -26,6 +26,8 @@ import java.util.Optional;
 public final class StructureScan {
     /** The ground, which structures do not look at. Neither do they look at anything without a body, such as a torch. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, MathMod.id("structure_ground"));
+    /** What reads a structure or wires it. A comparator beside an Anchor cannot stand on all four sides. */
+    public static final TagKey<Block> WIRING = TagKey.create(Registries.BLOCK, MathMod.id("structure_wiring"));
 
     /**
      * How far the structure around a core gets.
@@ -86,7 +88,7 @@ public final class StructureScan {
                 continue;
             }
             BlockState state = level.getBlockState(pos);
-            if (state.isAir() || state.is(GROUND)) {
+            if (state.isAir() || state.is(GROUND) || state.is(WIRING)) {
                 continue;
             }
             double mass = masses.computeIfAbsent(state.getBlock(), block -> PhysicalProfiles.resolve(state).physicalMass());

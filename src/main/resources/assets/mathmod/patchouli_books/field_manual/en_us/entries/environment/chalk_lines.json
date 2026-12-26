@@ -52,7 +52,17 @@
     {
       "type": "patchouli:text",
       "title": "Who sets it off",
-      "text": "$(li)Each creature sets it off once for each time it steps on. Players do too.$(li)Whoever sneaks passes without setting it off.$(li)If the proof is refused, the Anchor tries again while the creature stays on the trigger.$(br2)Each proof spends its usual sacrifice. Sneak and use the Anchor to learn why the last step failed."
+      "text": "$(li)Each creature sets it off once for each time it steps on. Players do too.$(li)Whoever sneaks passes without setting it off.$(li)If the proof is refused, the Anchor tries again while the creature stays on the trigger.$(br2)Each proof spends its usual sacrifice. Sneak and use the Anchor to learn why the last try failed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wake with redstone",
+      "text": "$(li)Make a trigger, as on the page before.$(li)Put a lever, a pressure plate, a daylight detector or redstone dust beside it.$(li)When the signal starts, the Anchor acts once.$(br2)A signal that stays does not repeat it. Nobody is there: a circle that says I is refused. The Anchor never wakes itself with its own signal."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read with a comparator",
+      "text": "Put a comparator beside the Anchor:$(li)0: nothing written.$(li)1: ready.$(li)2: working.$(li)3: waits for payment.$(li)4: refused.$(br2)Sneak and use the Anchor to read why. Dust reads the signal that the magic gives.$(br2)Chambers and drills show from 0 to 15 how full or how far they are."
     }
   ]
 }

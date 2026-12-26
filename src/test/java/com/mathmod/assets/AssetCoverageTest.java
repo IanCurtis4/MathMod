@@ -2,6 +2,7 @@ package com.mathmod.assets;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mathmod.block.AnchorState;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -158,8 +159,11 @@ class AssetCoverageTest {
         for (String part : Set.of("polygon", "star", "north", "south", "east", "west", "middle")) {
             assertBilingualKey(english, portuguese, key + part);
         }
-        for (String line : Set.of("chalk_glyph.trigger_joined", "chalk_glyph.trigger_loose", "rune_anchor.trigger_refused")) {
+        for (String line : Set.of("chalk_glyph.trigger_joined", "chalk_glyph.trigger_powered", "chalk_glyph.trigger_loose", "rune_anchor.last_refused", "rune_anchor.comparator")) {
             assertBilingualKey(english, portuguese, "block.mathmod." + line);
+        }
+        for (AnchorState state : AnchorState.values()) {
+            assertBilingualKey(english, portuguese, state.translationKey());
         }
         for (AnchorProgramPreset theorem : AnchorProgramPreset.values()) {
             assertBilingualKey(english, portuguese, theorem.displayNameKey());

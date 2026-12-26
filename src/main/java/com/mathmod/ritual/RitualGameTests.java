@@ -373,6 +373,8 @@ public final class RitualGameTests {
             player.setHealth(2.0F);
             helper.assertTrue(anchor.execute(level, player).success() && player.getHealth() > 2.0F && !anchor.ritual().lit(), "healing happens at once, with or without an altar");
 
+            // Emptied first. A pedestal that breaks drops its item, and another test would find it on the floor.
+            ((WitnessPedestalBlockEntity) level.getBlockEntity(center.offset(3, 0, 3))).setItem(ItemStack.EMPTY);
             level.setBlockAndUpdate(center.offset(3, 0, 3), Blocks.AIR.defaultBlockState());
             anchor.setDrawing(square(Sign.SELF, Sign.SWIFTNESS));
             helper.assertTrue(anchor.execute(level, player).success() && player.hasEffect(MobEffects.MOVEMENT_SPEED) && !anchor.ritual().lit(),

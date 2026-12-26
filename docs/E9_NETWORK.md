@@ -245,7 +245,7 @@ Um símbolo no meio do desenho vale para todas as frases dele.
 
 ### Ler um bloco
 
-- **Sinal, Quantos, Aqui:** o que um comparador diria, ou a redstone que passa ali. De 0 a 15 vira de 0 a 8, e qualquer sinal vale ao menos 1.
+- **Sinal, Quantos, Aqui:** o que um comparador diria, ou a redstone que passa ali. De uma Âncora, lê o sinal que ela manda, e não o estado que o comparador mostra (E11½). De 0 a 15 vira de 0 a 8, e qualquer sinal vale ao menos 1.
 - **Tudo, Trabalhando, Aqui:** também o suporte de poções, o fabricador, a Prensa, e os blocos de outros mods com uma propriedade como `active` ou `running`.
 - **Recado em uma placa:** a Folha de uma contagem colada em uma placa sem cera escreve o nome, a quantidade e o valor.
 

@@ -30,11 +30,13 @@ import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.List;
@@ -53,8 +55,10 @@ public class ChalkGlyphBlock extends Block {
             .toList();
     /** Marked by hand as a corner of the figure around an Anchor. */
     public static final BooleanProperty CORNER = BooleanProperty.create("corner");
-    /** Redstone was used on it, so a step on it enacts the Anchors of the line. */
+    /** Redstone was used on it, so a step on it, or a signal, enacts the Anchors of the line. */
     public static final BooleanProperty TRIGGER = BooleanProperty.create("trigger");
+    /** A trigger that gets a signal. Only the moment at which it starts does something. */
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
 
     public ChalkGlyphBlock(Properties properties) {
@@ -63,7 +67,7 @@ public class ChalkGlyphBlock extends Block {
         for (BooleanProperty link : LINKS) {
             state = state.setValue(link, false);
         }
-        registerDefaultState(state.setValue(CORNER, false).setValue(TRIGGER, false));
+        registerDefaultState(state.setValue(CORNER, false).setValue(TRIGGER, false).setValue(POWERED, false));
     }
 
     @Override
@@ -74,7 +78,7 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         LINKS.forEach(builder::add);
-        builder.add(CORNER, TRIGGER);
+        builder.add(CORNER, TRIGGER, POWERED);
     }
 
     public static boolean linked(BlockState state, Direction8 side) {
@@ -143,13 +147,15 @@ public class ChalkGlyphBlock extends Block {
         }
         if (level instanceof ServerLevel serverLevel) {
             if (!state.getValue(TRIGGER)) {
-                level.setBlockAndUpdate(pos, state.setValue(TRIGGER, true));
+                // A signal that is already there does not start now.
+                level.setBlockAndUpdate(pos, state.setValue(TRIGGER, true).setValue(POWERED, level.hasNeighborSignal(pos)));
                 level.playSound(null, pos, SoundEvents.CALCITE_HIT, SoundSource.BLOCKS, 1.0F, 0.8F);
                 stack.consume(1, player);
             }
             int anchors = ChalkTrigger.anchors(serverLevel, pos).size();
-            player.displayClientMessage(Component.translatable(
-                    anchors > 0 ? "block.mathmod.chalk_glyph.trigger_joined" : "block.mathmod.chalk_glyph.trigger_loose", anchors), true);
+            // In the chat, where a long line wraps instead of being cut.
+            player.displayClientMessage(Component.translatable("block.mathmod.chalk_glyph."
+                    + (anchors == 0 ? "trigger_loose" : level.hasNeighborSignal(pos) ? "trigger_powered" : "trigger_joined"), anchors), false);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -189,6 +195,38 @@ public class ChalkGlyphBlock extends Block {
             // Answered between two moves, so that a proof never acts on a creature halfway through its own step.
             level.scheduleTick(pos.immutable(), this, 1);
         }
+    }
+
+    /** A signal wakes the line once, when it starts, as one step would. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighbor, neighborPos, movedByPiston);
+        if (level.isClientSide || !state.getValue(TRIGGER)) {
+            return;
+        }
+        boolean powered = level.hasNeighborSignal(pos);
+        if (powered != state.getValue(POWERED)) {
+            level.setBlock(pos, state.setValue(POWERED, powered), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+            if (powered) {
+                // Answered at the end of this tick, when no block is in the middle of a change and no creature in the middle of a step.
+                level.blockEvent(pos, this, 0, 0);
+            }
+        }
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param) {
+        if (level instanceof ServerLevel serverLevel && state.getValue(TRIGGER)) {
+            ChalkTrigger.wake(serverLevel, pos);
+        }
+        // Clients have nothing to do for it.
+        return false;
+    }
+
+    /** Dust points at a trigger, so that it brings its signal there. */
+    @Override
+    public boolean canConnectRedstone(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+        return direction != null && state.getValue(TRIGGER);
     }
 
     @Override

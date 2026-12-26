@@ -52,7 +52,17 @@
     {
       "type": "patchouli:text",
       "title": "Quem dispara",
-      "text": "$(li)Cada criatura dispara uma vez a cada passagem. Jogadores também.$(li)Quem anda agachado passa sem disparar.$(li)Se a prova é recusada, a Âncora tenta de novo enquanto a criatura está no gatilho.$(br2)Cada prova gasta a oferenda normal. Agache e use a Âncora para saber por que o último passo falhou."
+      "text": "$(li)Cada criatura dispara uma vez a cada passagem. Jogadores também.$(li)Quem anda agachado passa sem disparar.$(li)Se a prova é recusada, a Âncora tenta de novo enquanto a criatura está no gatilho.$(br2)Cada prova gasta a oferenda normal. Agache e use a Âncora para saber por que a última tentativa falhou."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Acordar com redstone",
+      "text": "$(li)Faça um gatilho, como na página anterior.$(li)Encoste nele uma alavanca, uma placa de pressão, um sensor de luz ou pó de redstone.$(li)Quando o sinal liga, a Âncora age uma vez.$(br2)Um sinal que continua ligado não repete. Não há ninguém ali: um círculo que diz Eu é recusado. O sinal da própria Âncora não a acorda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ler com o comparador",
+      "text": "Encoste um comparador na Âncora:$(li)0: nada escrito.$(li)1: pronta.$(li)2: trabalhando.$(li)3: espera pagamento.$(li)4: recusada.$(br2)Agache e use a Âncora para ler o motivo. Um fio de pó lê o sinal que a magia manda.$(br2)Câmaras e brocas mostram de 0 a 15 o quanto encheram ou andaram."
     }
   ]
 }

@@ -90,10 +90,11 @@ public final class BlockWork {
         level.playSound(null, pos, value > 0 ? SoundEvents.CHISELED_BOOKSHELF_INSERT : SoundEvents.CHISELED_BOOKSHELF_PICKUP, SoundSource.BLOCKS, 0.5F, 1.0F);
     }
 
-    /** What a comparator would say of a block, or else the redstone that the block gives or gets. */
+    /** What a comparator would say of a block, or else the redstone that the block gives or gets. Of an Anchor it is the signal, and not the state. */
     static int redstone(Level level, ItemPlace place) {
         BlockState state = level.getBlockState(place.pos());
-        int power = state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, place.pos())
+        int power = level instanceof ServerLevel serverLevel && level.getBlockEntity(place.pos()) instanceof RuneAnchorBlockEntity anchor ? anchor.strength(serverLevel)
+                : state.hasAnalogOutputSignal() ? state.getAnalogOutputSignal(level, place.pos())
                 // A block gives its signal to the neighbour on the other side of the direction that is asked for.
                 : Math.max(state.getSignal(level, place.pos(), place.side().getOpposite()), level.getBestNeighborSignal(place.pos()));
         return value(power);

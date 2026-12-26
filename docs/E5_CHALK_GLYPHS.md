@@ -113,8 +113,59 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 
 - A nova tentativa existe porque a criatura toca o traço antes de entrar na figura. Sem ela, uma varredura falharia por falta de alvo justo quando alguém entra.
 - A prova é realizada entre dois movimentos da criatura, e não no meio do passo dela.
-- Uma recusa solta fumaça na Âncora. Inspecionar a Âncora diz por que o último passo falhou. Quando há mais de uma linha a dizer, tudo vai para o chat, para uma mensagem não cobrir a outra. O motivo não é guardado quando o mundo fecha.
-- O plano falava em usar a entrada de redstone da Âncora, mas ela não tem uma: só emite sinal. O gatilho chama a Âncora diretamente.
+- Uma recusa solta fumaça na Âncora. Inspecionar a Âncora diz por que a última tentativa falhou, com a mão, com um passo ou com redstone. Quando há mais de uma linha a dizer, tudo vai para o chat, para uma mensagem não cobrir a outra. O motivo não é guardado quando o mundo fecha.
+- Os avisos do gatilho saem no chat, porque não cabem na linha acima da barra.
+
+### Acordar com redstone (E11½, parte 1)
+
+É a primeira parte de "O caminho", na proposta de integração ao jogo: *um sensor de luz acende um altar*. Não há bloco novo. O mesmo traço de gatilho ouve a redstone.
+
+- **O que serve:** qualquer sinal que chegue ao traço: alavanca, botão, placa de pressão, sensor de luz, pó, repetidor. O pó aponta para o gatilho.
+- **Só o começo do sinal conta, uma vez.** Um sinal que continua não repete nem tenta de novo depois de uma recusa. Para tentar de novo, o sinal desliga e liga.
+- **Fazer um gatilho ao lado de um sinal já ligado não dispara.** O aviso diz para desligar e ligar.
+- **Não há ninguém ali.** Um círculo que age em *Eu* é recusado, e a Âncora diz por quê. Um altar aceso não precisa de quem o acendeu, porque serve quem está na área.
+- **O preço é o de sempre**, tirado do que está na Âncora, no chão ou na Cisterna.
+- **Só acende.** Redstone nunca apaga um altar, e nunca acorda um Rol nem uma broca. É a regra que os gatilhos já tinham.
+- **Uma Âncora que está dando sinal não ouve redstone**, então nunca acorda a si mesma. Duas Âncoras podem acordar uma à outra em roda, como dois repetidores. Cada volta paga o preço, e acaba quando acaba o pagamento.
+
+### Ler com o comparador (E11½, parte 1)
+
+| Sinal | Estado | Quando |
+|---|---|---|
+| 0 | nada escrito | Sem desenho, teorema nem fatia |
+| 1 | pronta | Dá para ler, e nada está em curso |
+| 2 | trabalhando | Dando sinal, ou acesa e com efeito, ou medindo |
+| 3 | espera pagamento | A última tentativa parou por falta de pagamento, ou está acesa e sem ele |
+| 4 | recusada | O desenho não se lê, ou a última tentativa foi recusada por outro motivo |
+
+- Os cinco estados e os números ficam em um lugar só: `AnchorState`.
+- A recusa vale até a próxima tentativa que der certo ou até o desenho mudar. O motivo não é guardado quando o mundo fecha.
+- **Câmaras e brocas** seguem com a leitura delas, de 0 a 15 (`docs/E11_GREAT_RITUALS.md`).
+- **O pó de redstone lê outra coisa:** o sinal que a magia manda. A rede (*Sinal, Quantos*) também lê esse sinal, e não o estado.
+- Com um comparador encostado, inspecionar a Âncora diz o número e o que ele quer dizer.
+- **O comparador não quebra a simetria** do altar: ele e o repetidor não contam na estrutura (`docs/E6_STRUCTURES.md`).
+
+### Em mundos que já existem
+
+- Nada é gerado no terreno, e nenhum bloco precisa ser refeito.
+- Um comparador que lia a força do sinal de uma Âncora passa a ler o estado. Quem quer a força usa pó.
+- Um gatilho antigo que já estava ao lado de um sinal ligado pode disparar uma vez, na primeira mudança ao lado dele.
+
+### As oito perguntas
+
+1. **Onde aparece primeiro:** na lição *Acordar com redstone* do guia e no manual. Ruínas e aldeias são de partes seguintes.
+2. **Tradição ou problema:** o problema da vigília: quem age quando ninguém está olhando.
+3. **Como se quebra:** apagar o traço corta a ligação. O desenho e o altar ficam.
+4. **O que o lugar muda:** a luz do dia, com um sensor. Clima e bioma são da parte 2.
+5. **O que acorda:** um passo ou o começo de um sinal.
+6. **Quem paga sem ninguém perto:** a Âncora, o chão ou a Cisterna. Sem pagamento, nada acontece, e o comparador dá 3. Longe de todos, em um chunk parado, nada acorda.
+7. **O que diz para fora:** o comparador, a fumaça na recusa, e o motivo ao inspecionar.
+8. **O que a detém:** um sinal vale uma vez, cada vez custa, e *Eu* pede alguém presente.
+
+### O que ficou de fora
+
+- **A opção do servidor sobre magia automática em pessoas.** A proposta a descreve, mas nenhuma das sete partes a lista. Hoje uma magia acordada por redstone alcança quem o desenho já alcançaria, sem ninguém por perto. Precisa de lugar antes de um servidor aberto.
+- Sentir o ambiente, uma magia que acorda outra sem fio, o ensaio e *o que acorda esta magia* na tela.
 
 ## Quarta parte: traçar com régua, compasso e esquadro
 
@@ -316,5 +367,5 @@ Com quatro Pedestais de testemunho em volta, um círculo de estados que duram ac
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `InstrumentGameTests` e `CircleGameTests`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `InstrumentGameTests` e `CircleGameTests`.
 - Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

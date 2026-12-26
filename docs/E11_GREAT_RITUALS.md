@@ -136,7 +136,7 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 - As funções têm um painel próprio na paleta. A biblioteca diz "Percorre uma lista" e que ela dá um valor. O Quadro lista e desliga listas como contagens.
 - Duas lições no guia 3D, com dez passos cada, do chão vazio ao pó de redstone: *Lista: o que mais falta* e *Lista de pessoas*, que começa pelo Rol. No manual, sete páginas em *A lógica da rede*.
 - **Um desenho pela metade diz o próximo passo.** Uma linha sem símbolo na Âncora pede o Sinal. Uma linha que chega inteira pede o círculo que encosta. Um Rol com algo a mais diz o que sobra, e um Rol assinado diz para que serve. Uma lista de pessoas vazia diz quem conta.
-- **A lâmpada só acende ou apaga.** A força do sinal se vê no pó de redstone, em um comparador ou na tela.
+- **A lâmpada só acende ou apaga.** A força do sinal se vê no pó de redstone ou na tela. O comparador mostra o estado da Âncora (E11½).
 
 ### Escolhas desta parte
 
