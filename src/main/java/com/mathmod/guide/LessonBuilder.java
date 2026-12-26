@@ -179,6 +179,14 @@ final class LessonBuilder {
         return this;
     }
 
+    /** What was drawn so far stays around another Anchor, that many blocks away, and the one in the middle has nothing yet. */
+    LessonBuilder leaves(int x, int z) {
+        puts.add(new Put(new Cell(x, 0, z), "mathmod:rune_anchor", "", drawing, true));
+        before = ChalkDrawing.EMPTY;
+        drawing = ChalkDrawing.EMPTY;
+        return this;
+    }
+
     /** The same thing on every pedestal that stands by now. */
     LessonBuilder witnesses(String item) {
         puts.addAll(Stream.concat(steps.stream().flatMap(step -> step.puts().stream()), puts.stream())

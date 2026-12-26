@@ -87,7 +87,8 @@ public final class NetworkWords {
             boolean known = thought != null && report.state() == State.VALUE && thought.beads().size() == list.stages().size() + 1;
             lines.add(PieceLinks.figure(0, words("list.of." + (list.ofItems() ? "items" : "living"), PieceLinks.piece("list_of", listed(list)))));
             if (known) {
-                lines.add(beads(thought.beads().getFirst()));
+                boolean nobody = list.source().sign() == Sign.ROLL && thought.beads().getFirst().isEmpty();
+                lines.add(nobody ? words("list.nobody") : beads(thought.beads().getFirst()));
             }
             for (int i = 0; i < list.stages().size(); i++) {
                 lines.add(PieceLinks.figure(i + 1, stage(list.stages().get(i))));
@@ -370,7 +371,7 @@ public final class NetworkWords {
 
     public static ProgramExecutionResult failure(Trouble trouble) {
         Object[] arguments = switch (trouble.problem()) {
-            case NO_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED -> new Object[0];
+            case NO_RESULT, NO_LIST_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED -> new Object[0];
             case TOO_MANY_STAGES -> new Object[]{Listing.MOST_STAGES};
             case TOO_MANY_ERRANDS -> new Object[]{NetworkReading.MAX_ERRANDS};
             case WRONG_SIGN -> trouble.question() == null ? new Object[]{AnchorFigure.place(trouble.spot()), words("asks.other")}

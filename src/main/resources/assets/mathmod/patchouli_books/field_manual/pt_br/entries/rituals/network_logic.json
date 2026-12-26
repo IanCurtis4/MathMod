@@ -61,8 +61,23 @@
     },
     {
       "type": "patchouli:text",
-      "title": "O que mais falta",
-      "text": "No guia, a lição da lista faz isto:$(li)Lista os minérios brutos.$(li)Cada um vira o que falta para 8.$(li)Enrola e fica com o maior.$(br2)A luz fica mais forte quanto mais falta algum deles. Troque o Sinal por um Sinete, e uma frase da rede pode usar esse valor."
+      "title": "Lista: a linha",
+      "text": "Desenhe na área de um Centro aceso.$(li)Trace uma linha da Âncora até 7 blocos ao norte.$(li)Leve ferro bruto na outra mão. Com o giz na ponta da linha, escolha $(thing)minérios brutos$(), o ícone de borda dupla.$(li)Com o giz na Âncora, escolha $(thing)Sinal$().$(br2)Cada minério virou uma conta. Falta juntar todas em um valor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lista: o que falta",
+      "text": "$(li)Esquadro: uma guia pelo ponto a 5 blocos, e outra 2 blocos à direita da Âncora.$(li)Compasso: do cruzamento até a linha.$(li)Giz no centro: $(thing)O que falta$().$(li)No alto: $(thing)Só os pontos$(), com 8.$(li)Na direita: $(thing)Vão$().$(br2)Trocar o 8 e o Vão muda a conta para o que passa de 8."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lista: a maior falta",
+      "text": "$(li)Esquadro: uma guia pelo ponto a 3 blocos, e outra 2 blocos à esquerda da Âncora.$(li)Compasso: do cruzamento até a linha.$(li)Giz no centro: $(thing)O maior$().$(li)Embaixo: $(thing)Espiral$(), sem pontos.$(li)Na esquerda: $(thing)Vão$().$(br2)O pó de redstone acende mais longe quanto mais falta algum. A lâmpada só diz se falta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lista de pessoas",
+      "text": "$(li)Faça um $(thing)Rol$() e assine: um círculo na Âncora, e o símbolo no meio.$(li)Em outra Âncora da rede, trace uma linha de 6 blocos. Na ponta, $(thing)Rol$(). Na Âncora, $(thing)Sinal$().$(li)Um círculo que encoste na linha, com $(thing)O menor$() no centro, e $(thing)Espiral$() e $(thing)Vão$() no traço.$(br2)O valor é a vida de quem está pior."
     }
   ]
 }

@@ -53,7 +53,7 @@ public final class Lessons {
             jump(), sweep(), state(), line(), measure(),
             correspondence(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), list(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), list(), people(), union());
 
     private Lessons() {
     }
@@ -78,7 +78,7 @@ public final class Lessons {
         }
         NetworkReading network = NetworkReading.of(drawing);
         if (network.found()) {
-            return of(network.list().isPresent() ? "list" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
+            return of(network.list().isPresent() ? network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
                 case COUNT -> "judgement";
@@ -490,15 +490,44 @@ public final class Lessons {
         Spot metals = north(7.0D);
         Spot each = new Spot(2.0D, -5.0D);
         Spot most = new Spot(-2.0D, -3.0D);
-        return new LessonBuilder("list", Group.NETWORK)
-                .step(Tool.RULER).lines(metals, Spot.CENTER)
-                .step(Tool.CHALK).mark(metals, Sign.MATTER, 0, "#c:raw_materials").mark(Spot.CENTER, Sign.SIGNAL, 0)
-                .step(Tool.SET_SQUARE).square(DOWN, north(5.0D)).square(ACROSS, east(2.0D)).square(DOWN, north(3.0D)).square(ACROSS, east(-2.0D))
-                .step(Tool.COMPASS).circle(each, north(5.0D)).circle(most, north(3.0D))
+        return dust(new LessonBuilder("list", Group.NETWORK)
+                .step(Tool.RULER).lines(Spot.CENTER, metals)
+                .step(Tool.CHALK).mark(metals, Sign.MATTER, 0, "#c:raw_materials")
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.SET_SQUARE).square(DOWN, north(5.0D)).square(ACROSS, east(2.0D))
+                .step(Tool.COMPASS).circle(each, north(5.0D))
                 .step(Tool.CHALK).mark(each, Sign.MISSING, 0).mark(new Spot(2.0D, -7.0D), Sign.AMOUNT, 8).mark(new Spot(4.0D, -5.0D), Sign.GAP, 0)
+                .step(Tool.SET_SQUARE).square(DOWN, north(3.0D)).square(ACROSS, east(-2.0D))
+                .step(Tool.COMPASS).circle(most, north(3.0D))
                 .step(Tool.CHALK).mark(most, Sign.GREATEST, 0).mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides()
-                .step(Tool.HAND).put(1, 0, 0, "minecraft:redstone_lamp[lit=true]").dial(metals, 100, "8 5 2").dial(each, 100, "0 3 6").dial(Spot.CENTER, 75, "6")
+                .step(Tool.BLOCKS), 11).dial(metals, 100, "8 5 2").dial(each, 100, "0 3 6").dial(Spot.CENTER, 75, "6")
                 .build();
+    }
+
+    /** First the Roll, and then the line that makes a list of it, around another Anchor. */
+    private static Lesson people() {
+        Spot people = north(6.0D);
+        Spot least = new Spot(2.0D, -3.0D);
+        return dust(new LessonBuilder("people", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.ROLL, 0)
+                .step(Tool.HAND).stands(Body.PLAYER, north(-2.0D), Sign.ROLL)
+                .step(Tool.BLOCKS).leaves(10, 0)
+                .step(Tool.RULER).lines(Spot.CENTER, people)
+                .step(Tool.CHALK).mark(people, Sign.ROLL, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.SET_SQUARE).square(DOWN, north(3.0D)).square(ACROSS, east(2.0D))
+                .step(Tool.COMPASS).circle(least, north(3.0D))
+                .step(Tool.CHALK).mark(least, Sign.LEAST, 0).mark(new Spot(2.0D, -5.0D), Sign.COIL, 0).mark(new Spot(4.0D, -3.0D), Sign.GAP, 0).clearGuides()
+                .step(Tool.BLOCKS), 8).stands(Body.PLAYER, new Spot(-3.0D, 1.0D)).dial(people, 50, "4").dial(Spot.CENTER, 50, "4")
+                .build();
+    }
+
+    /** Redstone dust from the Anchor to the south, each block one weaker than the one before. A lamp would not tell how strong it is. */
+    private static LessonBuilder dust(LessonBuilder lesson, int power) {
+        for (int i = 0; i < 4; i++) {
+            lesson.put(0, 0, i + 1, "minecraft:redstone_wire[north=side,south=side,power=" + (power - i) + "]");
+        }
+        return lesson;
     }
 
     private static Lesson union() {

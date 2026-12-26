@@ -14,7 +14,7 @@ import java.util.Optional;
  * One thing that a lesson tells and shows at once.
  *
  * @param tool   what is in the hand
- * @param before the drawing as the step finds it, guides included
+ * @param before the drawing as the step finds it, guides included. Nothing when the step goes on to another Anchor
  * @param after  the drawing as it leaves it
  * @param points the places that it talks about
  * @param puts   the blocks that it places, one after another
@@ -41,7 +41,7 @@ public record Step(Tool tool, ChalkDrawing before, ChalkDrawing after, List<Act>
      *
      * @param block its name, with its state in brackets as in commands
      * @param item  what lies on it, or nothing
-     * @param sheet what a sheet says, or {@code null}
+     * @param sheet what is drawn on a sheet or around another Anchor, or {@code null}
      * @param falls false for a block that is only another one from now on
      */
     public record Put(Cell cell, String block, String item, ChalkDrawing sheet, boolean falls) {
@@ -82,6 +82,11 @@ public record Step(Tool tool, ChalkDrawing before, ChalkDrawing after, List<Act>
             drawn = piece.mark() == null ? new ChalkDrawing(strokes, drawn.marks()) : drawn.mark(piece.mark()).drawing();
         }
         return new Moment(new Writing.Moment(after, List.of(), acts.size()), List.of(), Optional.empty());
+    }
+
+    /** True when the drawing so far stays around another Anchor, and this step starts a new one. */
+    public boolean leaves() {
+        return puts.stream().anyMatch(put -> put.sheet() != null && put.block().equals("mathmod:rune_anchor"));
     }
 
     /** Pieces of chalk that it takes. */

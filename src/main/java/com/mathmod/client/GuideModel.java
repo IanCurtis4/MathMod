@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
@@ -134,6 +135,8 @@ public final class GuideModel implements SceneModel.Extra {
                     pedestal.setItem(LessonBlocks.item(put));
                 } else if (entity instanceof RitualSheetBlockEntity sheet && put.sheet() != null) {
                     sheet.copy(put.sheet());
+                } else if (entity instanceof RuneAnchorBlockEntity anchor && put.sheet() != null) {
+                    anchor.setDrawing(put.sheet());
                 }
                 entities.put(pos, entity);
             }

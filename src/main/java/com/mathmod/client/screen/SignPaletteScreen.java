@@ -213,7 +213,11 @@ public final class SignPaletteScreen extends Screen {
     }
 
     private boolean judges() {
-        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && (Judgement.drawn(entity.drawing()) || Listing.startsAt(entity.drawing(), spot));
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && (Judgement.drawn(entity.drawing()) || listed());
+    }
+
+    private boolean listed() {
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Listing.startsAt(entity.drawing(), spot);
     }
 
     private ItemStack chalk() {
@@ -233,7 +237,7 @@ public final class SignPaletteScreen extends Screen {
         for (int i = 0; i < dots.size(); i++) {
             dots.get(i).visible = waiting != null && i >= waiting.sign().fewestDots();
             if (i == 0) {
-                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign().group() == Sign.Group.MATTER ? "no_stacks" : "no_dots")));
+                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign().group() == Sign.Group.MATTER ? listed() ? "one_stack" : "no_stacks" : "no_dots")));
                 dots.get(i).setTooltip(Tooltip.create(dots.get(i).getMessage()));
             }
         }

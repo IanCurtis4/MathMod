@@ -39,7 +39,7 @@ public final class GuideScreen extends Screen {
     private static final int LINE = 10;
     private static final int PAGE = 6;
     /** From the edge of a page to its words, where the number of a step stands. */
-    private static final int INDENT = 14;
+    private static final int INDENT = 17;
     private static final int GAP = 6;
     private static final int TOPIC = 12;
     private static final int NARROW_TAB = 60;

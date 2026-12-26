@@ -135,6 +135,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -762,7 +763,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
@@ -2949,14 +2950,40 @@ public final class VisualCheckHarness {
         });
         run(40, () -> { });
         wardScene(minecraft, cut, "list-whole", SIZES[0]);
-        Lesson lesson = Lessons.of("list");
-        run(4, () -> GuideScreen.open(lesson));
-        for (int step = 0; step < lesson.steps().size(); step++) {
-            step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+        // What comes next is said for a list and for a Roll that are not ready.
+        ChalkDrawing bare = ChalkDrawing.EMPTY.line(start, Spot.CENTER, false).drawing().mark(new Mark(start, Sign.ROLL, 0)).drawing();
+        ChalkDrawing people = Lessons.of("people").steps().getLast().after();
+        ChalkDrawing roll = Lessons.of("roll").steps().getLast().after();
+        ChalkDrawing more = roll.line(new Spot(3.0D, 0.0D), new Spot(5.0D, 0.0D), false).drawing();
+        Map<String, ChalkDrawing> unfinished = new LinkedHashMap<>();
+        unfinished.put("list-no-signal", bare);
+        unfinished.put("list-nobody", people);
+        unfinished.put("roll-more", more);
+        unfinished.put("roll-signed", roll);
+        unfinished.forEach((name, drawing) -> {
+            server(minecraft, player -> {
+                drawn(player.serverLevel(), cut, drawing);
+                if (name.equals("roll-signed")) {
+                    ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(cut)).execute(player.serverLevel(), player);
+                }
+            });
+            run(40, () -> { });
+            wardScene(minecraft, cut, name, SIZES[0]);
+        });
+        for (Lesson lesson : List.of(Lessons.of("list"), Lessons.of("people"))) {
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + "-" + (step + 1));
+            }
+            run(2, () -> ((GuideScreen) minecraft.screen).list());
+            shot("guide-topics-" + lesson.id());
+            close(minecraft);
+            resize(minecraft, SIZES[1]);
+            run(4, () -> GuideScreen.open(lesson));
+            step(minecraft, 5, 1.0D, lesson.id() + "-small-6");
+            close(minecraft);
+            resize(minecraft, SIZES[0]);
         }
-        run(2, () -> ((GuideScreen) minecraft.screen).list());
-        shot("guide-topics-" + lesson.id());
-        close(minecraft);
     }
 
     private static void wardScene(Minecraft minecraft, BlockPos pos, String name, int[] size) {

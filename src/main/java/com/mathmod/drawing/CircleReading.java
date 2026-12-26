@@ -26,6 +26,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     public enum Problem {
         /** A symbol that no figure reads. */
         LOOSE_SIGN,
+        /** The symbol of the Roll on the Anchor, without its circle or with something else around it. */
+        ROLL_ALONE,
         /** No corner says who. */
         NO_START,
         TWO_STARTS,
@@ -133,6 +135,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         }
 
         private void check(List<Phrase> phrases, List<Frame> frames, int circles) {
+            if (unread.stream().anyMatch(mark -> mark.sign() == Sign.ROLL && mark.spot().same(Spot.CENTER))) {
+                throw new Unreadable(Problem.ROLL_ALONE, Spot.CENTER, null);
+            }
             if (!unread.isEmpty()) {
                 throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
             }

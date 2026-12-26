@@ -61,8 +61,23 @@
     },
     {
       "type": "patchouli:text",
-      "title": "What is missing most",
-      "text": "In the guide, the lesson of the list does this:$(li)It lists the raw materials.$(li)Each becomes what is missing to reach 8.$(li)It rolls up and keeps the greatest.$(br2)The light is stronger the more one of them is missing. Put a Seal in place of the Signal, and a phrase of the network can use that value."
+      "title": "List: the line",
+      "text": "Draw in the area of a lit Center.$(li)Draw a line from the Anchor to 7 blocks north.$(li)Hold raw iron in the other hand. With chalk on the end of the line, choose $(thing)Raw Materials$(), the icon with two edges.$(li)With chalk on the Anchor, choose $(thing)Signal$().$(br2)Each ore is a bead now. They must still become one value."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "List: what is missing",
+      "text": "$(li)Set square: a guide through the spot at 5 blocks, and another 2 blocks right of the Anchor.$(li)Compass: from the crossing to the line.$(li)Chalk in the center: $(thing)What is missing$().$(li)At the top: $(thing)Dots alone$(), with 8.$(li)On the right: $(thing)Gap$().$(br2)The 8 comes before the Gap, clockwise."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "List: the greatest lack",
+      "text": "$(li)Set square: a guide through the spot at 3 blocks, and another 2 blocks left of the Anchor.$(li)Compass: from the crossing to the line.$(li)Chalk in the center: $(thing)The greatest$().$(li)At the bottom: $(thing)Coil$(), without dots.$(li)On the left: $(thing)Gap$().$(br2)Redstone dust lights farther the more is missing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "List of people",
+      "text": "$(li)Make a $(thing)Roll$() and sign: a circle around an Anchor, and the symbol in the middle.$(li)Around another Anchor of the network, draw a line of 6 blocks. On its end, $(thing)Roll$(). On the Anchor, $(thing)Signal$().$(li)A circle that touches the line, with $(thing)The least$() in the center, and $(thing)Coil$() and $(thing)Gap$() on its stroke.$(br2)The value is the health of the most hurt."
     }
   ]
 }

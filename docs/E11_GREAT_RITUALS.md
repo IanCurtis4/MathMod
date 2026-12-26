@@ -134,7 +134,9 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 - O texto tem uma linha para cada coisa no traço e, embaixo, os valores das contas naquele ponto, até oito.
 - *Como função*: o que é feito por último vem primeiro, como em `Sinal (enrolar (O maior) 0 (cada (O que falta 8) (qualquer um de “minérios brutos”)))`.
 - As funções têm um painel próprio na paleta. A biblioteca diz "Percorre uma lista" e que ela dá um valor. O Quadro lista e desliga listas como contagens.
-- Lição no guia 3D: *Lista: o que mais falta*. No manual, quatro páginas em *A lógica da rede*.
+- Duas lições no guia 3D, com dez passos cada, do chão vazio ao pó de redstone: *Lista: o que mais falta* e *Lista de pessoas*, que começa pelo Rol. No manual, sete páginas em *A lógica da rede*.
+- **Um desenho pela metade diz o próximo passo.** Uma linha sem símbolo na Âncora pede o Sinal. Uma linha que chega inteira pede o círculo que encosta. Um Rol com algo a mais diz o que sobra, e um Rol assinado diz para que serve. Uma lista de pessoas vazia diz quem conta.
+- **A lâmpada só acende ou apaga.** A força do sinal se vê no pó de redstone, em um comparador ou na tela.
 
 ### Escolhas desta parte
 
@@ -155,7 +157,7 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 
 ### Classes
 
-`drawing`: `Listing` (o que a lista faz) e `ListingReader` (a leitura do giz), sem Minecraft. `errand`: `Beads` (o que há na lista, no mundo) e `LogicPost`. Uma função nova é um valor de `Listing.Function`, um símbolo e os seus textos `errand.mathmod.list.*`. Testes: `ListingTest`, `NetworkGameTests.aListKnowsWhatIsMissingMost` e `aListKnowsWhoIsHurt`, e o grupo `lists` da verificação visual.
+`drawing`: `Listing` (o que a lista faz) e `ListingReader` (a leitura do giz), sem Minecraft. `errand`: `Beads` (o que há na lista, no mundo) e `LogicPost`. Uma função nova é um valor de `Listing.Function`, um símbolo e os seus textos `errand.mathmod.list.*`. Testes: `ListingTest`, `NetworkGameTests.aListKnowsWhatIsMissingMost` e `aListKnowsWhoIsHurt`, `ListStepsGameTests` (as duas listas feitas clique a clique, pelos passos das lições), e o grupo `lists` da verificação visual.
 
 ## Quinta parte: Nexus e Câmaras
 

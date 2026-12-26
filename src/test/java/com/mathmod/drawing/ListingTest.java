@@ -44,6 +44,37 @@ class ListingTest {
     }
 
     @Test
+    void theLessonOfThePeopleKeepsTheLeast() {
+        ChalkDrawing taught = Lessons.of("people").steps().getLast().after();
+        Listing list = NetworkReading.of(taught).list().orElseThrow();
+        assertEquals(Sign.ROLL, list.source().sign());
+        assertEquals(List.of(new Stage.RollUp(Function.LEAST, 8, false)), list.stages());
+    }
+
+    /** Half a list says what comes next, and not that nobody can read its symbol. */
+    @Test
+    void aLineWithoutASymbolOnTheAnchorAsksForIt() {
+        for (Sign sign : List.of(Sign.ROLL, Sign.CREATURES, Sign.ANYTHING)) {
+            drawing = ChalkDrawing.EMPTY;
+            draw(drawing.line(START, Spot.CENTER, false));
+            mark(START, sign, 0);
+            assertEquals(Problem.NO_LIST_RESULT, trouble());
+        }
+        draw(drawing.line(new Spot(4.0D, 0.0D), new Spot(4.0D, 3.0D), false));
+        assertEquals(Problem.NO_LIST_RESULT, trouble());
+    }
+
+    @Test
+    void aRollWithMoreThanItsCircleSaysSo() {
+        drawing = ChalkDrawing.EMPTY;
+        draw(drawing.circle(Spot.CENTER, new Spot(3.0D, 0.0D), false));
+        mark(Spot.CENTER, Sign.ROLL, 0);
+        assertNull(CircleReading.of(drawing).trouble());
+        draw(drawing.line(new Spot(3.0D, 0.0D), new Spot(5.0D, 0.0D), false));
+        assertEquals(CircleReading.Problem.ROLL_ALONE, CircleReading.of(drawing).trouble().problem());
+    }
+
+    @Test
     void whatTheBeadsMeetFirstIsDoneFirst() {
         sieve(-6.0D, Sign.AMOUNT, 3, "");
         rolls(-4.0D, true, Sign.MISSING, Sign.AMOUNT, 8);

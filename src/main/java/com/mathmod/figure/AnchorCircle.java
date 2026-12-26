@@ -92,7 +92,7 @@ public final class AnchorCircle {
 
     public static ProgramExecutionResult refusal(Trouble trouble) {
         Object[] arguments = switch (trouble.problem()) {
-            case TOO_MANY_CIRCLES, NO_RESULT, WRONG_RESULT, ALONE -> new Object[0];
+            case TOO_MANY_CIRCLES, NO_RESULT, WRONG_RESULT, ALONE, ROLL_ALONE -> new Object[0];
             case TOO_MANY_PHRASES -> new Object[]{CircleReading.MAX_PHRASES};
             case WRONG_SIGN -> new Object[]{AnchorFigure.place(trouble.spot()), words("asks." + id(trouble.question()))};
             default -> new Object[]{AnchorFigure.place(trouble.spot())};

@@ -50,7 +50,7 @@ class LessonsTest {
         for (Lesson lesson : Lessons.ALL) {
             ChalkDrawing before = ChalkDrawing.EMPTY;
             for (Step step : lesson.steps()) {
-                assertEquals(before, step.before(), lesson.id());
+                assertEquals(step.leaves() ? ChalkDrawing.EMPTY : before, step.before(), lesson.id());
                 assertEquals(step.after(), step.at(step.ticks()).writing().done(), lesson.id());
                 before = step.after();
             }

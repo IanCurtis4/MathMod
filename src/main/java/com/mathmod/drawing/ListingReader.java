@@ -41,6 +41,11 @@ final class ListingReader {
         return drawing.markAt(Spot.CENTER, Spot.SAME).flatMap(mark -> NetworkReading.result(drawing, mark)).isPresent();
     }
 
+    /** True for a line from something that can be listed to an Anchor without a symbol. */
+    static boolean waits(ChalkDrawing drawing) {
+        return drawing.markAt(Spot.CENTER, Spot.SAME).isEmpty() && !lines(drawing).isEmpty();
+    }
+
     /** The lines that end at the Anchor and start at something that can be listed, in that direction. */
     private static List<Stroke.Line> lines(ChalkDrawing drawing) {
         return DrawnFigures.lines(drawing).stream()
@@ -61,8 +66,8 @@ final class ListingReader {
         line = lines.getFirst();
         Mark source = take(line.from());
         NetworkReading.checkItem(source);
-        Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
-        Errand.Result result = NetworkReading.result(drawing, middle).orElseThrow(() -> new Unreadable(Problem.NO_RESULT, Spot.CENTER, null));
+        Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).orElseThrow(() -> new Unreadable(Problem.NO_LIST_RESULT, Spot.CENTER, null));
+        Errand.Result result = NetworkReading.result(drawing, middle).orElseThrow(() -> new Unreadable(Problem.NO_LIST_RESULT, Spot.CENTER, null));
         take(Spot.CENTER);
         circles(source);
         cuts();

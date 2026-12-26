@@ -25,6 +25,9 @@ public final class RollWords {
             lines.add(roll.owns(reader.getUUID()) ? PieceLinks.signature(signature.id(), line) : line);
         }
         lines.add(Component.translatable(KEY + (roll.owns(reader.getUUID()) ? "erase_hint" : roll.has(reader.getUUID()) ? "signed_hint" : "sign_hint")));
+        if (!roll.isEmpty()) {
+            lines.add(Component.translatable(KEY + "use_hint"));
+        }
         return lines;
     }
 

@@ -1,0 +1,290 @@
+package com.mathmod.ritual;
+
+import com.google.gson.JsonObject;
+import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.great.RollWords;
+import com.mathmod.guide.Lessons;
+import com.mathmod.item.ChalkItem;
+import com.mathmod.item.Matters;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import com.mathmod.structure.StructureGameTests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RedStoneWireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+
+/** The two lists as the guide and the manual tell them, made on empty floor with one click after another. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ListStepsGameTests {
+    private static final int HEIGHT = 200;
+    /** South of the places of the other tests of the network. */
+    private static final int SOUTH = 160 * 60;
+    /** Longer than the pause that tells two presses of the button apart. */
+    private static final int PRESS_TICKS = 7;
+    /** Long enough for the network to count by itself. */
+    private static final int COUNTED = 45;
+    private static final int DUST = 15;
+    private static final int CHUNKS = 3;
+
+    private ListStepsGameTests() {
+    }
+
+    /** One player beside a lit Center without an outer circle, which reaches 32 blocks. */
+    private static final class Place {
+        private final ServerLevel level;
+        private final BlockPos center;
+        private final GameTestSequence steps;
+        private ServerPlayer player;
+
+        private Place(GameTestHelper helper, int number) {
+            level = helper.getLevel();
+            BlockPos origin = helper.absolutePos(BlockPos.ZERO).south(SOUTH + 160 * number);
+            center = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+            hold(true);
+            steps = helper.startSequence()
+                    .thenWaitUntil(() -> chunks().forEach(chunk -> helper.assertTrue(level.isPositionEntityTicking(chunk.getMiddleBlockPosition(HEIGHT)), "the chunks are still loading")))
+                    .thenExecute(() -> {
+                        BlockPos.betweenClosed(center.offset(10, -1, -32), center.offset(34, -1, 18)).forEach(pos -> level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS));
+                        JsonObject manual = StructureGameTests.sample("rituals/network_center", "en_us", 0);
+                        ChalkDrawing taught = Lessons.of("center").steps().getLast().after();
+                        ChalkDrawing open = new ChalkDrawing(taught.strokes().stream().filter(Stroke.Line.class::isInstance).toList(), taught.marks());
+                        RuneAnchorBlockEntity anchor = RitualGameTests.built(level, center, manual, open);
+                        RitualGameTests.hold(level, center, Items.QUARTZ);
+                        level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+                        ProgramExecutionResult lit = anchor.execute(level);
+                        helper.assertTrue(lit.success(), "the Center must light: " + lit);
+                        player = RitualGameTests.player(helper, center);
+                        player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+                    });
+        }
+
+        private List<ChunkPos> chunks() {
+            ChunkPos middle = new ChunkPos(center);
+            return ChunkPos.rangeClosed(middle, CHUNKS).toList();
+        }
+
+        private void hold(boolean loaded) {
+            chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, loaded));
+        }
+
+        private RuneAnchorBlockEntity anchor(BlockPos pos) {
+            return (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+        }
+
+        private Place then(Runnable next) {
+            steps.thenExecuteAfter(PRESS_TICKS, next);
+            return this;
+        }
+
+        private Place wait(Runnable next) {
+            steps.thenExecuteAfter(COUNTED, next);
+            return this;
+        }
+
+        private Place places(BlockPos pos) {
+            return then(() -> level.setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState()));
+        }
+
+        private void click(BlockPos anchor, Item item, double x, double z) {
+            ItemStack held = item == Items.AIR ? ItemStack.EMPTY : player.getMainHandItem().is(item) ? player.getMainHandItem() : new ItemStack(item, item == ModItems.CHALK.get() ? 16 : 1);
+            player.setItemInHand(InteractionHand.MAIN_HAND, held);
+            // Beside the place, as somebody who walks there.
+            player.moveTo(anchor.getX() + 0.5D + x, anchor.getY(), anchor.getZ() + 1.5D + z);
+            Vec3 point = new Vec3(anchor.getX() + 0.5D + x, anchor.getY(), anchor.getZ() + 0.5D + z);
+            BlockPos clicked = x == 0.0D && z == 0.0D ? anchor : BlockPos.containing(point).below();
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(point, Direction.UP, clicked, false));
+        }
+
+        /** Clicks a little beside each spot, because a hand is never exact. */
+        private Place uses(BlockPos anchor, Item item, double... spots) {
+            for (int i = 0; i < spots.length; i += 2) {
+                double x = spots[i];
+                double z = spots[i + 1];
+                then(() -> click(anchor, item, x == 0.0D && z == 0.0D ? x : x + 0.1D, x == 0.0D && z == 0.0D ? z : z - 0.1D));
+            }
+            return this;
+        }
+
+        private Place lifts() {
+            return then(() -> player.gameMode.useItem(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND));
+        }
+
+        /** Chalk on a spot opens the palette, and what is chosen there comes back like this. */
+        private Place signs(BlockPos anchor, double x, double z, Sign sign, int dots, Supplier<String> matter) {
+            return then(() -> {
+                int before = anchor(anchor).drawing().marks().size();
+                click(anchor, ModItems.CHALK.get(), x, z);
+                Spot spot = new Spot(x, z);
+                if (anchor(anchor).drawing().markSpots().stream().noneMatch(spot::same)) {
+                    throw new IllegalStateException("there is no spot for " + sign + " at " + spot + ": " + anchor(anchor).drawing().markSpots());
+                }
+                ChalkItem.drawSign(player, anchor, spot, sign, dots, matter.get());
+                if (anchor(anchor).drawing().marks().size() != before + 1) {
+                    throw new IllegalStateException(sign + " was not drawn at " + spot);
+                }
+            });
+        }
+
+        private Place signs(BlockPos anchor, double x, double z, Sign sign, int dots) {
+            return signs(anchor, x, z, sign, dots, () -> "");
+        }
+
+        private Place dust(BlockPos anchor) {
+            return then(() -> IntStream.rangeClosed(1, DUST).forEach(i -> level.setBlockAndUpdate(anchor.south(i), Blocks.REDSTONE_WIRE.defaultBlockState())));
+        }
+
+        private int bright(BlockPos anchor) {
+            return (int) IntStream.rangeClosed(1, DUST).mapToObj(i -> level.getBlockState(anchor.south(i)))
+                    .filter(state -> state.is(Blocks.REDSTONE_WIRE) && state.getValue(RedStoneWireBlock.POWER) > 0).count();
+        }
+
+        private void finish() {
+            then(() -> {
+                BlockPos.betweenClosed(center.offset(-7, -4, -32), center.offset(34, 6, 18)).forEach(pos -> {
+                    BlockState state = level.getBlockState(pos);
+                    if (!state.isAir()) {
+                        Clearable.tryClear(level.getBlockEntity(pos));
+                        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    }
+                });
+                level.removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+                hold(false);
+            });
+            steps.thenSucceed();
+        }
+    }
+
+    /** What the hand made is what the lesson shows, whatever the order. */
+    private static boolean same(ChalkDrawing made, String lesson) {
+        ChalkDrawing taught = Lessons.of(lesson).steps().getLast().after();
+        ChalkDrawing left = made.withoutGuides();
+        return left.strokes().size() == taught.strokes().size() && left.strokes().stream().allMatch(stroke -> taught.strokes().stream().anyMatch(other -> alike(stroke, other)))
+                && left.marks().size() == taught.marks().size() && left.marks().stream().allMatch(mark -> taught.marks().stream().anyMatch(other -> alike(mark, other)));
+    }
+
+    private static boolean alike(Mark mark, Mark other) {
+        return mark.spot().same(other.spot()) && mark.sign() == other.sign() && mark.dots() == other.dots() && mark.matter().equals(other.matter());
+    }
+
+    private static boolean alike(Stroke stroke, Stroke other) {
+        return stroke instanceof Stroke.Line line && other instanceof Stroke.Line another ? line.from().same(another.from()) && line.to().same(another.to())
+                : stroke instanceof Stroke.Circle circle && other instanceof Stroke.Circle round && circle.center().same(round.center()) && Math.abs(circle.radius() - round.radius()) < Spot.SAME;
+    }
+
+    private static boolean says(List<Component> lines, String key) {
+        return lines.stream().anyMatch(line -> line.getContents() instanceof TranslatableContents words && words.getKey().equals(key));
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void theWrittenStepsMakeAListOfPeople(GameTestHelper helper) {
+        Place place = new Place(helper, 0);
+        BlockPos roll = place.center.east(26);
+        BlockPos list = place.center.east(16);
+        Item compass = ModItems.DRAWING_COMPASS.get();
+        Item square = ModItems.SET_SQUARE.get();
+        place.places(roll).uses(roll, compass, 0, 0, 3, 0).signs(roll, 0, 0, Sign.ROLL, 0)
+                .then(() -> helper.assertTrue(place.anchor(roll).isRoll(), "it must be a Roll: " + place.anchor(roll).drawing()))
+                .places(list).uses(list, ModItems.RULER.get(), 0, 0, 0, -6).lifts()
+                .signs(list, 0, -6, Sign.ROLL, 0)
+                .then(() -> helper.assertTrue(problem(place, list) == NetworkReading.Problem.NO_LIST_RESULT, "it asks for the symbol on the Anchor: " + place.anchor(list).network()))
+                .signs(list, 0, 0, Sign.SIGNAL, 0)
+                .then(() -> helper.assertTrue(problem(place, list) == NetworkReading.Problem.NOT_ROLLED, "it asks for the circle: " + place.anchor(list).network()))
+                .uses(list, square, 0, -4, 0, -3, 1, -3, 2, 0)
+                .uses(list, compass, 2, -3, 0, -3)
+                .signs(list, 2, -3, Sign.LEAST, 0).signs(list, 2, -5, Sign.COIL, 0).signs(list, 4, -3, Sign.GAP, 0)
+                .then(() -> helper.assertTrue(same(place.anchor(list).drawing(), "people"), "the steps make the drawing of the lesson: " + place.anchor(list).drawing()))
+                .dust(list)
+                .wait(() -> helper.assertTrue(place.bright(list) == DUST && says(words(place, list), "errand.mathmod.list.nobody"), "nobody signed yet: " + place.bright(list) + words(place, list)))
+                .uses(roll, Items.AIR, 0, 0)
+                .then(() -> {
+                    helper.assertTrue(place.anchor(roll).roll().has(place.player.getUUID()), "an empty hand signs");
+                    helper.assertTrue(says(RollWords.describe(place.anchor(roll).roll(), place.player), RollWords.KEY + "use_hint"), "the Roll tells what it is for");
+                })
+                .wait(() -> helper.assertTrue(place.bright(list) == DUST && !says(words(place, list), "errand.mathmod.list.nobody"), "at full health all of it lights: " + place.bright(list)))
+                .then(() -> place.player.setHealth(10.0F))
+                .wait(() -> helper.assertTrue(place.bright(list) == 8, "half of the health lights 8: " + place.bright(list)))
+                .finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void theWrittenStepsFindTheOreThatIsMissingMost(GameTestHelper helper) {
+        Place place = new Place(helper, 1);
+        BlockPos list = place.center.offset(16, 0, -22);
+        Item compass = ModItems.DRAWING_COMPASS.get();
+        Item square = ModItems.SET_SQUARE.get();
+        place.places(list).uses(list, ModItems.RULER.get(), 0, 0, 0, -7).lifts()
+                .then(() -> place.player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RAW_IRON)))
+                .signs(list, 0, -7, Sign.MATTER, 0, () -> {
+                    List<String> offered = Matters.of(place.player.getOffhandItem());
+                    helper.assertTrue(offered.get(0).equals("minecraft:raw_iron") && offered.get(1).equals("#c:raw_materials"), "the group is the second icon: " + offered);
+                    return offered.get(1);
+                })
+                .signs(list, 0, 0, Sign.SIGNAL, 0)
+                .uses(list, square, 0, -4, 0, -5, 1, -5, 2, 0)
+                .uses(list, compass, 2, -5, 0, -5)
+                .signs(list, 2, -5, Sign.MISSING, 0).signs(list, 2, -7, Sign.AMOUNT, 8).signs(list, 4, -5, Sign.GAP, 0)
+                .uses(list, square, 0, -4, 0, -3, -1, -3, -2, 0)
+                .uses(list, compass, -2, -3, 0, -3)
+                .signs(list, -2, -3, Sign.GREATEST, 0).signs(list, -2, -1, Sign.COIL, 0).signs(list, -4, -3, Sign.GAP, 0)
+                .then(() -> helper.assertTrue(same(place.anchor(list).drawing(), "list"), "the steps make the drawing of the lesson: " + place.anchor(list).drawing()))
+                .dust(list)
+                .then(() -> store(place, 0, Items.RAW_IRON, 64))
+                .then(() -> store(place, 1, Items.RAW_COPPER, 40))
+                .wait(() -> helper.assertTrue(place.bright(list) == DUST, "there is no gold: " + place.bright(list)))
+                .then(() -> store(place, 2, Items.RAW_GOLD, 48))
+                .wait(() -> helper.assertTrue(place.bright(list) == 6, "copper lacks 3 of 8: " + place.bright(list)))
+                .then(() -> store(place, 1, Items.RAW_COPPER, 64))
+                .then(() -> store(place, 2, Items.RAW_GOLD, 64))
+                .wait(() -> helper.assertTrue(place.bright(list) == 0, "a stack of each lacks nothing: " + place.bright(list)))
+                .finish();
+    }
+
+    private static NetworkReading.Problem problem(Place place, BlockPos pos) {
+        NetworkReading.Trouble trouble = place.anchor(pos).network().trouble();
+        return trouble == null ? null : trouble.problem();
+    }
+
+    private static List<Component> words(Place place, BlockPos pos) {
+        return NetworkWords.describe(place.level, pos, place.anchor(pos).network());
+    }
+
+    private static void store(Place place, int slot, Item item, int count) {
+        ((Container) place.level.getBlockEntity(place.center.below())).setItem(slot, new ItemStack(item, count));
+    }
+}

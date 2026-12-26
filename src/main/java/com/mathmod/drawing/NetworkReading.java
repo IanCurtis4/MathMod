@@ -41,6 +41,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NO_ITEM,
         /** A count without a symbol on the Anchor that says what it becomes. */
         NO_RESULT,
+        /** The line of a list reaches the Anchor, and nothing there says what the value becomes. */
+        NO_LIST_RESULT,
         /** Counts share the middle, so nothing else goes with them. */
         ALONE,
         TOO_MANY_ERRANDS,
@@ -89,6 +91,13 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
+        NetworkReading said = read(drawing);
+        // Half a list looks like loose symbols to every other reading, which could not tell what comes next.
+        return !said.found() && ListingReader.waits(drawing) && !CircleReading.of(drawing).found()
+                ? new NetworkReading(List.of(), Optional.empty(), Optional.empty(), said.until, 0, new Trouble(Problem.NO_LIST_RESULT, Spot.CENTER, null)) : said;
+    }
+
+    private static NetworkReading read(ChalkDrawing drawing) {
         List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
         double until = circles.isEmpty() ? 0.0D : circles.getFirst().radius();
         if (ListingReader.drawn(drawing)) {
