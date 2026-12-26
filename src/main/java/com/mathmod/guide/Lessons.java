@@ -50,7 +50,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
-            jump(), sweep(), state(), line(), measure(),
+            jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), list(), people(), union());
@@ -86,6 +86,9 @@ public final class Lessons {
             });
         }
         CircleReading circle = CircleReading.of(drawing);
+        if (circle.found() && circle.notice().isPresent()) {
+            return of("chain");
+        }
         if (circle.found()) {
             return of(switch (circle.phrases().getFirst().kind()) {
                 case CARRY -> "line";
@@ -279,6 +282,36 @@ public final class Lessons {
                 .step(Tool.HAND).lit().stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS).label(new Place(7.0D, 0.9D, 0.0D), "15")
                 .step(Tool.BLOCKS).put(-1, 0, 0, "minecraft:comparator[facing=east,powered=true]").label(new Place(-1.0D, 0.8D, 0.0D), "2")
                 .build();
+    }
+
+    /** Three Anchors: one counts foes, the next one throws them, and the last one sounds an alarm. */
+    private static Lesson chain() {
+        LessonBuilder lesson = new LessonBuilder("chain", Group.CIRCLES)
+                .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 2.0D, 0), Sign.FOES, 0).mark(corner(5, 2.0D, 1), Sign.COUNT, 0)
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.NOTE, 0)
+                .step(Tool.BLOCKS).leaves(-8, 0)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 2.0D, 0), Sign.FOES, 0).mark(corner(3, 2.0D, 1), Sign.UP, 0).mark(corner(3, 2.0D, 2), Sign.IMPULSE, 8)
+                .mark(Spot.CENTER, Sign.NOTE, 0)
+                .step(Tool.BLOCKS).leaves(-4, 0)
+                .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 2.0D, 0), Sign.FOES, 0).mark(corner(5, 2.0D, 1), Sign.COUNT, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:redstone_lamp")
+                .step(Tool.BLOCKS);
+        // Straight on: two lines that meet at a corner would be one, and wake both at once.
+        for (int i = -7; i <= -5; i++) {
+            String state = "mathmod:chalk_glyph[" + (i == -7 ? "east=true]" : i == -6 ? "east=true,west=true]" : "west=true]");
+            lesson.put(i, 0, 0, state).put(i + 4, 0, 0, state);
+        }
+        lesson.step(Tool.HAND);
+        numbers(lesson).step(Tool.HAND).turn(1, 0, 0, "minecraft:redstone_lamp[lit=true]");
+        return numbers(lesson)
+                .build();
+    }
+
+    private static LessonBuilder numbers(LessonBuilder lesson) {
+        return lesson.label(new Place(-8.0D, 1.6D, 0.0D), "1").label(new Place(-4.0D, 1.6D, 0.0D), "2").label(new Place(0.0D, 1.6D, 0.0D), "3");
     }
 
     private static Lesson choir() {

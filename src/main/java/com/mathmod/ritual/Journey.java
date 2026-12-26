@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Optional;
 
 /** What the rituals that carry a player far away have in common. */
-final class Journey {
+public final class Journey {
     private Journey() {
     }
 
@@ -49,7 +49,7 @@ final class Journey {
     }
 
     /** "96 to the northeast" */
-    static Component way(double east, double south, long distance) {
+    public static Component way(double east, double south, long distance) {
         return Component.translatable(Ritual.TRIANGULATION.key() + "way." + Winds.of(east, south), distance);
     }
 }

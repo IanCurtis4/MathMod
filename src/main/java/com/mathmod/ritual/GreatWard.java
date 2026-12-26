@@ -58,10 +58,13 @@ public final class GreatWard {
     private static final String UNPAID_TAG = "unpaid";
     private static final String BROKEN_TAG = "broken";
     private static final String START_TAG = "start";
+    private static final String AUTOMATIC_TAG = "automatic";
 
     private boolean lit;
     /** Lit by a player in creative mode, who never pays. */
     private boolean free;
+    /** Lit without a hand, so the server says whether it may give something to people. */
+    private boolean automatic;
     /** Ticks that are paid for and not used. They stay when the Ward goes out. */
     private int paid;
     /** True while it waits for a payment that nobody could make. */
@@ -119,6 +122,7 @@ public final class GreatWard {
         plan = now;
         lit = true;
         free = creative;
+        automatic = AutomaticMagic.is(toucher);
         unpaid = false;
         broken = 0;
         beats = 0;
@@ -130,6 +134,7 @@ public final class GreatWard {
     private void goOut(ServerLevel level, BlockPos pos) {
         lit = false;
         free = false;
+        automatic = false;
         unpaid = false;
         broken = 0;
         plan = null;
@@ -177,8 +182,10 @@ public final class GreatWard {
         if (inside == 0 || !plan.acts() || !free && !pays(level, pos)) {
             return true;
         }
+        // Those inside signed the Roll of the Ward.
+        boolean gives = !automatic || MathModServerConfig.automaticMagicOnPeople().allows(false, true);
         for (Phrase phrase : plan.circle().phrases()) {
-            if (phrase.kind() == Phrase.Kind.KEEP && phrase.who() == Sign.SELF) {
+            if (gives && phrase.kind() == Phrase.Kind.KEEP && phrase.who() == Sign.SELF) {
                 states.give(level, pos, plan.circle(), plan.atLevel(phrase), people);
             }
         }
@@ -325,6 +332,9 @@ public final class GreatWard {
             lines.add(Component.translatable(KEY + "broken_left", Math.max(0, PATIENCE - broken) / 20));
         }
         lines.add(Component.translatable(KEY + "inside", inside, plan.people().signatures().size()));
+        if (automatic && !MathModServerConfig.automaticMagicOnPeople().allows(false, true)) {
+            lines.add(Component.translatable("automatic.mathmod.ward", Component.translatable(MathModServerConfig.automaticMagicOnPeople().translationKey())));
+        }
         plan.level().ifPresent(dots -> lines.add(Component.translatable(KEY + "level", dots, Mark.MOST_DOTS)));
         if (plan.gain() > 1.0D) {
             lines.add(Component.translatable(KEY + "gain", ProgramMessageComponents.number(plan.gain())));
@@ -406,6 +416,7 @@ public final class GreatWard {
         tag.putBoolean(FREE_TAG, free);
         tag.putInt(PAID_TAG, paid);
         tag.putBoolean(UNPAID_TAG, unpaid);
+        tag.putBoolean(AUTOMATIC_TAG, automatic);
         tag.putInt(BROKEN_TAG, broken);
         tag.putLong(START_TAG, start);
         return tag;
@@ -416,6 +427,7 @@ public final class GreatWard {
         free = tag.getBoolean(FREE_TAG);
         paid = Math.max(0, tag.getInt(PAID_TAG));
         unpaid = tag.getBoolean(UNPAID_TAG);
+        automatic = tag.getBoolean(AUTOMATIC_TAG);
         broken = Math.max(0, tag.getInt(BROKEN_TAG));
         start = tag.getLong(START_TAG);
     }

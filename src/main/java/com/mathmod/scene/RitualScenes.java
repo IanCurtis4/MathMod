@@ -7,6 +7,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
@@ -71,6 +72,13 @@ public final class RitualScenes {
     public static void sendState(ServerPlayer player, BlockPos pos) {
         if (mayLook(player, pos)) {
             gauges(player.serverLevel(), pos).ifPresent(gauges -> PacketDistributor.sendToPlayer(player, new RitualStatePayload(pos, gauges)));
+        }
+    }
+
+    /** Shows the player what the note of this Anchor would wake. */
+    public static void rehearse(ServerPlayer player, BlockPos pos) {
+        if (mayLook(player, pos) && player.serverLevel().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor && anchor.notes()) {
+            ChalkWave.rehearse(player, anchor);
         }
     }
 

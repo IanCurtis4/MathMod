@@ -5,6 +5,7 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -232,6 +233,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (anchor.hasProgram() || anchor.great().isPresent() || anchor.circle().trouble() == null && anchor.network().trouble() == null) {
             anchor.refusal().ifPresent(result -> lines.add(Component.translatable(
                     "block.mathmod.rune_anchor.last_refused", ProgramMessageComponents.executionResult(result))));
+        }
+        if (anchor.notes()) {
+            ChalkWave.lacks(level, anchor.getBlockPos()).or(anchor::told).ifPresent(lines::add);
         }
         if (anchor.isCompared(level)) {
             AnchorState state = anchor.state(level);

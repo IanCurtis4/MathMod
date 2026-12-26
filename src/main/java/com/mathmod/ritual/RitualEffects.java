@@ -111,7 +111,7 @@ public final class RitualEffects {
     }
 
     /** As far as the senses of a circle reach here, and never past its own line. */
-    private static double until(CircleReading circle, DimensionConstants constants) {
+    static double until(CircleReading circle, DimensionConstants constants) {
         double most = ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
         double written = circle.until() > 0.0D ? Math.min(circle.until(), most) : most;
         double senses = Math.min(constants.asked(RangeEnvelope.TARGET_QUERY, written), constants.limit(RangeEnvelope.TARGET_QUERY));

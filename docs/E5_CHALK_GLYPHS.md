@@ -123,7 +123,7 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 - **O que serve:** qualquer sinal que chegue ao traço: alavanca, botão, placa de pressão, sensor de luz, pó, repetidor. O pó aponta para o gatilho.
 - **Só o começo do sinal conta, uma vez.** Um sinal que continua não repete nem tenta de novo depois de uma recusa. Para tentar de novo, o sinal desliga e liga.
 - **Fazer um gatilho ao lado de um sinal já ligado não dispara.** O aviso diz para desligar e ligar.
-- **Não há ninguém ali.** Um círculo que age em *Eu* é recusado, e a Âncora diz por quê. Um altar aceso não precisa de quem o acendeu, porque serve quem está na área.
+- **Não há ninguém ali.** Um círculo que age em *Eu* é recusado, e a Âncora diz por quê. Desde a parte 2, um Rol ligado por giz à Âncora dá um *Eu* a ele. Um altar aceso não precisa de quem o acendeu, porque serve quem está na área.
 - **O preço é o de sempre**, tirado do que está na Âncora, no chão ou na Cisterna.
 - **Só acende.** Redstone nunca apaga um altar, e nunca acorda um Rol nem uma broca. É a regra que os gatilhos já tinham.
 - **Uma Âncora que está dando sinal não ouve redstone**, então nunca acorda a si mesma. Duas Âncoras podem acordar uma à outra em roda, como dois repetidores. Cada volta paga o preço, e acaba quando acaba o pagamento.
@@ -164,8 +164,75 @@ A Âncora diz o motivo e o bloco, contado a partir dela, e mostra faíscas no lu
 
 ### O que ficou de fora
 
-- **A opção do servidor sobre magia automática em pessoas.** A proposta a descreve, mas nenhuma das sete partes a lista. Hoje uma magia acordada por redstone alcança quem o desenho já alcançaria, sem ninguém por perto. Precisa de lugar antes de um servidor aberto.
-- Sentir o ambiente, uma magia que acorda outra sem fio, o ensaio e *o que acorda esta magia* na tela.
+- Sentir o ambiente. Uma magia que acorda outra por giz, o ensaio e a opção do servidor sobre pessoas são da parte 2, abaixo.
+
+### Uma magia acorda outra (E11½, parte 2)
+
+O **Recado** no meio de um círculo comum diz: *quando esta magia agir, avise*. O aviso corre pelo giz que encosta na Âncora e acorda as que estão na outra ponta. O código é `ChalkWave`.
+
+- **O aviso só sai se a magia agiu.** Uma recusa para a corrente ali. Apagar um altar não avisa, e um altar que já estava aceso não passa o aviso adiante.
+- **Uma contagem com Recado** só avisa se houver alguém. Com zero, é recusada e nada é gasto. Só *Quantos* aceita o Recado: as outras medidas não dizem se há algo.
+- **Esperar:** o símbolo *Tempo* na outra ponta de uma linha de giz que sai do Recado atrasa o aviso, 1 segundo por ponto. Sem pontos são 4.
+- **O fio não tem lado.** Ele chega a todas as Âncoras que a linha toca, nos dois sentidos. Dois traços que se encontram pela quina são uma linha só: por isso a lição põe as três Âncoras em linha reta.
+- **Quem começou é o *Eu* da corrente inteira.** Se a pessoa sai, morre ou muda de dimensão, o resto da corrente não tem ninguém.
+- **Cada Âncora paga o próprio preço.**
+- **Quem recebe:** as mesmas Âncoras que um gatilho acorda. Nunca um Rol nem uma broca. Um teorema inscrito recebe, mas não avisa.
+- **Uma Âncora que acabou de agir por outro motivo** descansa 5 tiques, e o aviso espera por ela.
+- **A corrente não é guardada.** Se o mundo fecha no meio, ela acaba ali. O que já agiu já pagou.
+
+Os números ficam em um lugar só, `ChalkWave`:
+
+| Número | Valor | Tipo |
+|---|---|---|
+| Âncoras por vez, com a primeira | 8 | Segurança |
+| Blocos de linha entre duas Âncoras | 32 | Segurança |
+| Vezes que uma Âncora age em uma corrente | 1 | Segurança |
+| Espera entre uma Âncora e a próxima | 5 tiques | Equilíbrio, um palpite |
+| Espera por ponto de *Tempo* | 20 tiques | Equilíbrio, um palpite |
+
+- **Uma roda de giz para sozinha**, porque cada Âncora age uma vez. Um gatilho que acorda várias começa uma corrente só.
+- **Uma roda que passa por redstone** começa uma corrente nova a cada volta. Duas Âncoras lado a lado param sozinhas, porque a que dá sinal não ouve redstone e um sinal que continua não repete. Quem monta de propósito um circuito com espera tem um relógio: cada volta paga, e ele acaba com o pagamento. Não há outro limite para isso.
+- **O que se lê:** a Âncora diz quantas acordou, que falta giz, que o giz não chega a ninguém, ou que a corrente parou nas 8. Quem começou lê no chat onde ela parou e por quê.
+- **Na tela:** *O que acorda esta magia* e *O que ela acorda depois* são ligações, em vermelho na que foi recusada. **Ensaio** mostra o caminho no mundo, só para quem pediu, sem gastar nada. Ele olha cada Âncora sozinha, como está agora, e segue até o fim mesmo onde a de verdade pararia. Só prevê círculos e o Altar de Correspondência.
+
+### Magia automática em pessoas (E11½, parte 2)
+
+**Automática** é a magia que nenhuma pessoa começou: por redstone, por uma rede, por uma criatura em um gatilho, ou por uma corrente que começou assim. A mão e o passo de uma pessoa não são automáticos, nem o que eles acordam. A opção é `automaticMagicOnPeople`, na configuração do servidor.
+
+| Valor | Em quem ela pode agir |
+|---|---|
+| `ALTAR` | Quem está na área de um Altar de Correspondência aceso |
+| `SIGNATURE` | Quem assinou um Rol ligado por giz à Âncora |
+| `ALTAR_OR_SIGNATURE` (padrão) | Um dos dois basta |
+| `ALTAR_AND_SIGNATURE` | Só um altar, e só em quem assinou |
+| `ANYONE` (sem exigência) | Qualquer pessoa ao alcance |
+| `NOBODY` (ninguém) | Ninguém |
+
+- **Decidido em 26/12/2026:** o *Nada* da proposta tinha duas leituras, então virou dois valores: `ANYONE` e `NOBODY`. São seis ao todo.
+- **`ANYONE` não muda as outras proteções:** a Proteção continua a servir só quem assinou, e só empurra pessoas com `wardPushesOutsiders`.
+- **Por que este padrão:** mantém os altares acesos por redstone como eram, e fora deles só alcança quem assinou. `NOBODY` é mais rígido, mas apagaria o efeito desses altares em pessoas.
+- **Círculo que diz *Eu*, sem ninguém:** age na pessoa mais próxima que assinou, dentro do alcance dele. Com `ANYONE`, na mais próxima, sem Rol. A pessoa lê um aviso. O lugar paga, mesmo que ela esteja no criativo.
+- **Altar e Proteção** guardam se acenderam sem uma mão. A Proteção dá estados só onde a assinatura basta, porque quem ela serve já assinou. Empurrar quem está fora continua com `wardPushesOutsiders`.
+- **Um gatilho no chão continua a agir em quem pisa**, em qualquer valor. A opção não protege de uma armadilha.
+- **Triangulação e Gnômon** continuam a pedir uma pessoa presente.
+- **Mundos que já existem:** um altar que já estava aceso conta como aceso à mão, até apagar e acender de novo.
+
+### As oito perguntas da parte 2
+
+1. **Onde aparece primeiro:** na lição *Uma magia acorda outra* e no manual. Ruínas e aldeias são de partes seguintes.
+2. **Tradição ou problema:** a proposição que se apoia na anterior: cada passo só vale se o de antes valeu.
+3. **Como se quebra:** apagar um traço corta a corrente ali. O desenho que fica ainda mostra o caminho.
+4. **O que o lugar muda:** o que cada círculo já muda com a dimensão. A chuva lava o giz, então um teto guarda a corrente. O clima como gatilho é de uma parte seguinte.
+5. **O que acorda:** mão, passo, redstone, rede ou outra magia.
+6. **Quem paga sem ninguém perto:** cada Âncora, com o que há nela, no chão ou na Cisterna.
+7. **O que diz para fora:** faíscas no giz, o comparador, o texto da Âncora e as ligações na tela.
+8. **O que a detém:** uma vez por Âncora, 8 por corrente, o preço, e a opção do servidor para pessoas.
+
+### O que ficou de fora da parte 2
+
+- Um Recado de círculo que entra em um Juízo. O Juízo continua a ler o Recado da rede e o sinal de uma Âncora.
+- Guardar uma corrente que estava no meio quando o mundo fechou.
+- O ensaio de grandes rituais, de Câmaras, do Centro, do Coro, da Triangulação, do Gnômon, do Torno e de teoremas inscritos: ele diz que seriam acordados e não prevê o resto.
 
 ## Quarta parte: traçar com régua, compasso e esquadro
 
@@ -234,7 +301,7 @@ São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da mat
 | Quanto | Impulso, Tempo, Quantos, Onda, Só os pontos |
 | Volta | Do começo à meia volta, de oitavo em oitavo |
 | Medida | Lugar, Velocidade, Juntar, Partir |
-| Vira | Marca, Sinal |
+| Vira | Marca, Sinal, Recado |
 | Estado | Os 12 estados que uma magia mantém |
 
 - **Pontos:** os de "Quanto" e o Olhar levam de 0 a 8 pontos em volta. Cada um é um oitavo do máximo, e nenhum ponto é o valor de costume. Na paleta, as teclas de 0 a 8 também escolhem.
@@ -259,7 +326,7 @@ Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema**
 | Linha | quem, até onde | Leva você, ou marca o bloco que você olha |
 | Triângulo | quem, para onde, quanto | Empurra |
 | Quadrado | quem, qual estado, em que nível, por quanto tempo | Dá um estado, cura ou purifica |
-| Pentágono | o quê, qual medida, como juntar, até quantos, vezes quanto | Mede. O símbolo no meio diz no que vira: marca ou sinal |
+| Pentágono | o quê, qual medida, como juntar, até quantos, vezes quanto | Mede. O símbolo no meio diz no que vira: marca, sinal ou, para uma contagem, recado |
 
 - **Canto vazio:** o valor de costume. Metade do máximo onde há pontos, "para cima" no triângulo, e no pentágono o que combina com o meio. Só o estado não tem valor de costume.
 - **Um pentágono menor no canto de "quanto":** é calculado antes, e dá a força do empurrão. Cada coisa contada vale um ponto. Uma velocidade já é uma velocidade.
@@ -367,5 +434,5 @@ Com quatro Pedestais de testemunho em volta, um círculo de estados que duram ac
 ## Verificação
 
 - Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
-- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `InstrumentGameTests` e `CircleGameTests`.
+- GameTests: `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
 - Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

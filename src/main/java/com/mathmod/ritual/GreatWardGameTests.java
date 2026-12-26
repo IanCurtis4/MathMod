@@ -157,6 +157,25 @@ public final class GreatWardGameTests {
             helper.assertTrue(other.getDeltaMovement().horizontalDistance() < 0.01D, "and nobody pushes a player: " + other.getDeltaMovement());
             helper.assertTrue(signed.hasEffect(MobEffects.DAMAGE_RESISTANCE) && !other.hasEffect(MobEffects.DAMAGE_RESISTANCE), "who signed gets the usual state");
 
+            // As if redstone had lit it. The server says whether it may still give something to people.
+            ModConfigSpec.EnumValue<PeopleRule> people = MathModServerConfig.SPEC.getValues().get("automatic_magic.automaticMagicOnPeople");
+            CompoundTag lit = anchor.ward().save();
+            helper.assertTrue(!lit.getBoolean("automatic"), "a hand lit it");
+            lit.putBoolean("automatic", true);
+            anchor.ward().load(lit);
+            for (PeopleRule rule : PeopleRule.values()) {
+                people.set(rule);
+                signed.removeAllEffects();
+                IntStream.range(0, 5).forEach(beat -> anchor.beat(level));
+                boolean may = rule.allows(false, true);
+                helper.assertTrue(signed.hasEffect(MobEffects.DAMAGE_RESISTANCE) == may && !other.hasEffect(MobEffects.DAMAGE_RESISTANCE), rule + " for a Ward: " + signed.getActiveEffects());
+                helper.assertTrue(anchor.ward().describe(level, anchor).stream().anyMatch(line -> line.toString().contains("automatic.mathmod.ward")) != may, rule + " is told to who reads it");
+            }
+            people.set(PeopleRule.USUAL);
+            lit = anchor.ward().save();
+            lit.putBoolean("automatic", false);
+            anchor.ward().load(lit);
+
             ModConfigSpec.BooleanValue option = MathModServerConfig.SPEC.getValues().get("great_rituals.wardPushesOutsiders");
             option.set(true);
             for (int tick = 0; tick < GreatWard.PUSH_TICKS; tick++) {

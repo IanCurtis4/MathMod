@@ -25,7 +25,9 @@ public record RitualSceneRequestPayload(BlockPos pos, Ask ask) implements Custom
         /** Only how the ritual goes. */
         STATE,
         /** The rituals around the player. The place says nothing. */
-        LIBRARY
+        LIBRARY,
+        /** The way of a wave from this Anchor, shown in the world to the player who asks. */
+        REHEARSE
     }
 
     public static final Type<RitualSceneRequestPayload> TYPE = new Type<>(MathMod.id("ritual_scene_request"));
@@ -43,6 +45,7 @@ public record RitualSceneRequestPayload(BlockPos pos, Ask ask) implements Custom
                 case OPEN, SCENE -> RitualScenes.send(player, payload.pos(), payload.ask() == Ask.OPEN);
                 case STATE -> RitualScenes.sendState(player, payload.pos());
                 case LIBRARY -> RitualScenes.sendLibrary(player, false);
+                case REHEARSE -> RitualScenes.rehearse(player, payload.pos());
             }
         }
     }

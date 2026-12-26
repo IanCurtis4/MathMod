@@ -11,6 +11,7 @@ import com.mathmod.great.GreatShell;
 import com.mathmod.great.GreatVerb;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.ChamberDrawing;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
@@ -359,6 +360,14 @@ public final class RitualSceneScreen extends Screen {
                 rehearse.active = scene.great().flatMap(RitualScene.Great::profile).or(this::chamber).isPresent();
                 rehearse.setTooltip(Tooltip.create(text(drills() ? rehearse.active ? dives() ? "rehearse_descent" : "rehearse_drill" : "rehearse_no_tip" : rehearse.active ? "rehearse_hint" : "rehearse_none")));
             }
+            if (circle().flatMap(CircleReading::notice).isPresent()) {
+                // In the corner of the model, because the row below has no room for one more.
+                MathButton rehearse = addRenderableWidget(MathButton.iconAction(x + 3, top + TOP + 3, 62, BUTTON_HEIGHT, text("rehearse"), text("rehearse"), button -> {
+                    PacketDistributor.sendToServer(new RitualSceneRequestPayload(scene.pos(), Ask.REHEARSE));
+                    onClose();
+                }, MathButton.Tone.INSPECTION));
+                rehearse.setTooltip(Tooltip.create(text("rehearse_wave")));
+            }
             MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
                     Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
             guide.setTooltip(Tooltip.create(guide.getMessage()));
@@ -461,6 +470,11 @@ public final class RitualSceneScreen extends Screen {
             onClose();
             ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.solid(profile));
         });
+    }
+
+    /** What the drawing says, unless something else than the drawing decides. */
+    private Optional<CircleReading> circle() {
+        return Optional.of(scene).filter(shown -> !shown.sheet() && shown.speaks() && shown.great().isEmpty()).map(shown -> CircleReading.of(shown.drawing())).filter(CircleReading::found);
     }
 
     private boolean drills() {

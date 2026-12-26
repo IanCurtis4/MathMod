@@ -276,6 +276,59 @@ class CircleReadingTest {
         assertEquals(ChalkColor.SPACE, CircleReading.of(drawing).phrases().getFirst().color());
     }
 
+    @Test
+    void aNoteInTheMiddleTellsTheNextAnchors() {
+        triangle(sign(Sign.CREATURES), sign(Sign.UP), dots(Sign.IMPULSE, 3));
+        assertTrue(CircleReading.of(drawing).notice().isEmpty());
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertEquals(new CircleReading.Notice(0), CircleReading.of(drawing).notice().orElseThrow());
+        assertEquals(Kind.PUSH, CircleReading.of(drawing).phrases().getFirst().kind());
+        assertTrue(!NetworkReading.of(drawing).speaks(), "it is no drawing of a network");
+
+        Spot south = new Spot(0.0D, 1.0D);
+        line(Spot.CENTER, south);
+        mark(south, sign(Sign.TIME));
+        assertEquals(CircleReading.Notice.USUAL_DELAY, CircleReading.of(drawing).notice().orElseThrow().delay());
+        mark(south, dots(Sign.TIME, 7));
+        assertEquals(7, CircleReading.of(drawing).notice().orElseThrow().delay());
+        line(Spot.CENTER, new Spot(1.0D, 0.0D));
+        mark(new Spot(1.0D, 0.0D), sign(Sign.TIME));
+        assertEquals(Problem.LOOSE_SIGN, trouble().problem(), "one time is enough");
+    }
+
+    @Test
+    void aCountBecomesANote() {
+        pentagon(Sign.CREATURES, sign(Sign.COUNT), null, null);
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        CircleReading reading = CircleReading.of(drawing);
+        assertTrue(reading.found() && reading.notice().isPresent(), "" + reading);
+        assertEquals(Sign.NOTE, reading.phrases().getFirst().becomes());
+        for (double radius : new double[]{2.0D, 4.0D}) {
+            drawing = ChalkDrawing.EMPTY;
+            polygon(Spot.CENTER, 5, 1, radius, -Math.PI / 2.0D);
+            signs(Spot.CENTER, 5, radius, -Math.PI / 2.0D, sign(Sign.CREATURES), sign(Sign.COUNT), null, null, null);
+            mark(Spot.CENTER, sign(Sign.NOTE));
+            line(Spot.CENTER, new Spot(0.0D, 1.0D));
+            mark(new Spot(0.0D, 1.0D), dots(Sign.TIME, 1));
+            assertEquals(new CircleReading.Notice(1), CircleReading.of(drawing).notice().orElse(null), "radius " + radius + ": " + CircleReading.of(drawing));
+        }
+        assertMeasure(Problem.WRONG_SIGN, 1, Sign.NOTE, Sign.CREATURES, sign(Sign.SPEED), null, null);
+
+        drawing = ChalkDrawing.EMPTY;
+        circle(3.0D);
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertEquals(Problem.NOTE_ALONE, trouble().problem());
+    }
+
+    @Test
+    void aNoteAmongSymbolsOfMatterIsOfTheNetwork() {
+        for (Sign what : new Sign[]{Sign.ANYTHING, Sign.SIGNAL}) {
+            pentagon(what, sign(Sign.COUNT), null, null);
+            mark(Spot.CENTER, sign(Sign.NOTE));
+            assertTrue(NetworkReading.of(drawing).speaks() && CircleReading.of(drawing).notice().isEmpty(), what + ": " + NetworkReading.of(drawing));
+        }
+    }
+
     // ---- drawing
 
     private CircleReading.Trouble trouble() {

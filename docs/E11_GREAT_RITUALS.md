@@ -96,7 +96,7 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 2. **Que tradição, e para quê:** proposta: os Construtores de limites, para guardar um lugar à noite. A decidir com as ruínas.
 3. **Quando quebra:** a linha pisca e a tela diz qual canto. A ruína ensinaria a assinar e a completar o arco.
 4. **O lugar:** o terreno desenha a linha, e a chuva lava os cantos sem teto. A dimensão limita o que o canto do estado já limitava.
-5. **O que a acorda:** a mão de quem assinou ou uma rede. Passo e redstone, não (E11½).
+5. **O que a acorda:** a mão de quem assinou, uma rede, ou desde a E11½ um gatilho e o Recado de outra magia. Se ninguém a acendeu com a mão, a opção `automaticMagicOnPeople` diz se ela dá estados a quem assinou (`docs/E5_CHALK_GLYPHS.md`).
 6. **Quem paga sem ninguém perto:** a Cisterna do canto, que um Gnômon enche. Sem ninguém do Rol dentro, não gasta.
 7. **O que diz para fora:** a luz da Âncora, a linha (cheia, fraca, piscando), a tela e a biblioteca. Sinal no comparador é da E11½.
 8. **O que a limita:** o preço, o repouso sem ninguém dentro, os 30 segundos quebrada e os 128 blocos. Ninguém entra no Rol sem assinar, e jogadores de fora não são empurrados.
@@ -224,7 +224,7 @@ Volume é capacidade, fatias são tipos, casca é preço.
 2. **Que tradição, e para quê:** proposta: os contadores de armazém, para guardar a colheita de uma aldeia inteira. A decidir com as ruínas.
 3. **Quando quebra:** ela se tranca, e a tela diz o que falta. Uma ruína poderia ter o arco sem alguns blocos e os itens ainda lá dentro.
 4. **O lugar:** a chuva lava o giz sem teto, e a Câmara se tranca. A dimensão muda o alcance da Cisterna, mas não a capacidade.
-5. **O que a acorda:** a mão, ou o Juízo de uma rede ao lado da Âncora. Passo e redstone, não (E11½).
+5. **O que a acorda:** a mão, o Juízo de uma rede ao lado da Âncora, ou desde a E11½ um gatilho e o Recado de outra magia, que só abrem.
 6. **Quem paga sem ninguém perto:** a Cisterna, que um Gnômon enche. Sem ela, a Câmara se tranca e guarda tudo.
 7. **O que diz para fora:** a luz, o comparador, a tela, a biblioteca, e contagens e listas da rede.
 8. **O que a limita:** o preço da casca, os tipos por altura e as 8 Câmaras por rede. Não mexe com pessoas. Qualquer um pode abrir, como um baú.

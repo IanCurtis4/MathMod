@@ -2,6 +2,7 @@ package com.mathmod;
 
 import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.RemainderSettingsReloadListener;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.integration.patchouli.FieldManualOpenScheduler;
 import com.mathmod.program.ConstructFlightManager;
 import com.mathmod.knowledge.KnowledgeCommands;
@@ -66,6 +67,7 @@ public final class MathMod {
         modEventBus.addListener(ModNetworking::register);
         NeoForge.EVENT_BUS.addListener(FieldManualOpenScheduler::onServerTick);
         NeoForge.EVENT_BUS.addListener(ConstructFlightManager::onServerTick);
+        NeoForge.EVENT_BUS.addListener(ChalkWave::onLevelTick);
         NeoForge.EVENT_BUS.addListener(KnowledgeCommands::register);
         NeoForge.EVENT_BUS.addListener(MathemagicianTrades::onVillagerTrades);
         NeoForge.EVENT_BUS.addListener(MathemagicianOfferReconciler::onServerTick);

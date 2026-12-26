@@ -18,8 +18,9 @@ import java.util.Optional;
  * @param from the radius of the inner circle, or 0 with fewer than two
  * @param trouble why it says nothing, or {@code null}
  * @param slice   what a drawing without symbols is the shape of
+ * @param notice  what it tells the next Anchors once it has acted
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -50,6 +51,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         NO_RESULT,
         /** The measure cannot become that. */
         WRONG_RESULT,
+        /** The note in the middle, and nothing around it that acts. */
+        NOTE_ALONE,
         /** This phrase cannot share the circle with others. */
         ALONE,
         TOO_MANY_PHRASES
@@ -63,9 +66,19 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     public record Frame(int corners, int step) {
     }
 
+    /**
+     * The note in the middle, which goes along the chalk to other Anchors.
+     *
+     * @param delay how long it waits before that, in dots
+     */
+    public record Notice(int delay) {
+        /** For the symbol of time without dots. */
+        public static final int USUAL_DELAY = 4;
+    }
+
     /** A drawing with symbols. */
     public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble) {
-        this(phrases, frames, until, from, trouble, Optional.empty());
+        this(phrases, frames, until, from, trouble, Optional.empty(), Optional.empty());
     }
 
     /** True when the drawing was meant to say something: it has symbols, even if they cannot be read. */
@@ -84,6 +97,16 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     public static CircleReading of(ChalkDrawing drawing) {
         return new Reader(drawing).read();
+    }
+
+    /**
+     * True for a note in the middle of a drawing about creatures. With any symbol of matter, or a signal that is counted, it
+     * is a value of a network.
+     */
+    static boolean notes(ChalkDrawing drawing) {
+        Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.NOTE).orElse(null);
+        return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && !ListingReader.drawn(drawing)
+                && drawing.marks().stream().allMatch(mark -> mark == middle || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
     }
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
@@ -115,6 +138,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 return new CircleReading(List.of(), List.of(), until, from, null);
             }
             try {
+                Optional<Notice> notice = notice();
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
                     List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
@@ -127,11 +151,36 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                         carried(line).ifPresent(phrases::add);
                     }
                     check(phrases, frames, circles.size());
+                    if (phrases.isEmpty() && notice.isPresent()) {
+                        throw new Unreadable(Problem.NOTE_ALONE, Spot.CENTER, null);
+                    }
                 }
-                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null, Slice.of(drawing));
+                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null, Slice.of(drawing), notice);
             } catch (Unreadable unreadable) {
                 return new CircleReading(List.of(), List.copyOf(frames), until, from, unreadable.trouble);
             }
+        }
+
+        /** The note, and the symbol of time at the other end of a line from it. */
+        private Optional<Notice> notice() {
+            if (!notes(drawing)) {
+                return Optional.empty();
+            }
+            take(Spot.CENTER);
+            List<Mark> waits = DrawnFigures.lines(drawing).stream()
+                    .filter(line -> line.from().same(Spot.CENTER) || line.to().same(Spot.CENTER))
+                    .map(line -> line.from().same(Spot.CENTER) ? line.to() : line.from())
+                    .flatMap(end -> drawing.markAt(end, Spot.SAME).filter(mark -> mark.sign() == Sign.TIME).stream()).toList();
+            if (waits.isEmpty()) {
+                return Optional.of(new Notice(0));
+            }
+            // More than one would be left over, and is told as a loose symbol.
+            take(waits.getFirst().spot());
+            return Optional.of(new Notice(waits.getFirst().dots() == 0 ? Notice.USUAL_DELAY : waits.getFirst().dots()));
+        }
+
+        private void take(Spot spot) {
+            unread.removeIf(mark -> mark.spot().same(spot));
         }
 
         private void check(List<Phrase> phrases, List<Frame> frames, int circles) {
@@ -164,7 +213,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 case CARRY -> false;
                 case PUSH -> true;
                 case KEEP -> !phrase.state().defends();
-                case MEASURE -> phrase.becomes() == Sign.SIGNAL && phrases.stream().allMatch(other -> other.kind() == Phrase.Kind.MEASURE);
+                case MEASURE -> phrase.becomes() != Sign.FLAG && phrases.stream().allMatch(other -> other.kind() == Phrase.Kind.MEASURE);
             };
         }
 
@@ -270,6 +319,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (phrase.becomes() == Sign.FLAG && measure != Sign.PLACE) {
                 throw new Unreadable(Problem.WRONG_RESULT, Spot.CENTER, null);
             }
+            if (phrase.becomes() == Sign.NOTE && measure != Sign.COUNT) {
+                // The note goes on when there is something, and only a count tells that.
+                throw new Unreadable(Problem.WRONG_SIGN, corners.get(1), Phrase.Question.MEASURE);
+            }
             if (phrase.becomes() == null && measure == Sign.PLACE) {
                 // It stands for "how much", and a place is not an amount.
                 throw new Unreadable(Problem.WRONG_SIGN, corners.get(1), Phrase.Question.MEASURE);
@@ -277,7 +330,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (measure == Sign.PLACE && phrase.together() == Sign.JOIN || measure == Sign.COUNT && phrase.together() == Sign.SPLIT) {
                 throw new Unreadable(Problem.NOT_ASKED, corners.get(2), null);
             }
-            if (phrase.becomes() == Sign.FLAG) {
+            if (phrase.becomes() == Sign.FLAG || phrase.becomes() == Sign.NOTE) {
                 leaveEmpty(phrase, corners, Phrase.Question.TIMES);
             }
         }
@@ -290,7 +343,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private Sign becomes() {
             Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).orElse(null);
-            if (middle == null || middle.sign() != Sign.FLAG && middle.sign() != Sign.SIGNAL) {
+            if (middle == null || middle.sign() != Sign.FLAG && middle.sign() != Sign.SIGNAL && middle.sign() != Sign.NOTE) {
                 throw new Unreadable(Problem.NO_RESULT, Spot.CENTER, null);
             }
             unread.remove(middle);

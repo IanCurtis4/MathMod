@@ -326,6 +326,8 @@ Added 2026-12-19; see `W0_WORLD_LAYER_DECISIONS.md`.
 - Structures are server-validated observations that precede effects. They never bypass envelopes or the server safety ceiling.
 - Each dimension may carry a declarative constants profile (range scale, aspect bans and factors). Missing profiles inherit the Overworld. Blocked aspects fail before any effect and consume nothing.
 - Ambient values read by a proof never pay costs. The ambient field may generate the mod's own resource only through dedicated, rate-limited generator blocks that never force-load chunks.
+- An Anchor may wake others along chalk (added 2026-12-26). Such a wave always ends: each Anchor acts at most once in it, a wave has a fixed number of Anchors, and each one pays for itself. The limits have names in `ChalkWave`.
+- Magic that no person started acts on people only as far as the server's `automaticMagicOnPeople` allows. See `E5_CHALK_GLYPHS.md`.
 
 ---
 

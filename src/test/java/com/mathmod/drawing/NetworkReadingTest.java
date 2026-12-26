@@ -262,7 +262,8 @@ class NetworkReadingTest {
         assertFalse(NetworkReading.of(drawing).speaks());
         assertTrue(CircleReading.of(drawing).found());
         mark(Spot.CENTER, sign(Sign.NOTE));
-        assertEquals(CircleReading.Problem.NO_RESULT, CircleReading.of(drawing).trouble().problem(), "a proof writes no notes");
+        assertFalse(NetworkReading.of(drawing).speaks());
+        assertTrue(CircleReading.of(drawing).notice().isPresent(), "a proof about creatures sends the note to the next Anchor");
 
         drawing = ChalkDrawing.EMPTY;
         circle(EAST, 1.0D);

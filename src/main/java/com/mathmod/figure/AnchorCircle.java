@@ -54,6 +54,7 @@ public final class AnchorCircle {
                 ? words("says_until", reach(circle.until()))
                 : words("says_between", blocks(circle.from()), reach(circle.until())));
         lines.addAll(phrases(circle));
+        circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
         CirclePrice price = cost.get();
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {

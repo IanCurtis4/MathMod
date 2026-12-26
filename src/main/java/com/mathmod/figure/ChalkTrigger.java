@@ -101,8 +101,10 @@ public final class ChalkTrigger {
     /** @return true when at least one of them acted */
     private static boolean enact(ServerLevel level, BlockPos pos, List<RuneAnchorBlockEntity> anchors, @Nullable ServerPlayer stepper) {
         boolean enacted = false;
+        ChalkWave wave = new ChalkWave(stepper);
+        wave.joins(anchors.stream().map(RuneAnchorBlockEntity::getBlockPos).toList());
         for (RuneAnchorBlockEntity anchor : anchors) {
-            enacted |= anchor.trigger(level, stepper);
+            enacted |= anchor.trigger(level, stepper, wave);
         }
         if (enacted) {
             level.playSound(null, pos, SoundEvents.TRIPWIRE_CLICK_ON, SoundSource.BLOCKS, 0.6F, 1.2F);

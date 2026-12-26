@@ -1,6 +1,7 @@
 package com.mathmod.acquisition;
 
 import com.mathmod.MathMod;
+import com.mathmod.ritual.PeopleRule;
 import com.mathmod.manuscript.ManuscriptDefinitions;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -18,6 +19,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_DENOMINATOR;
 
     private static final ModConfigSpec.BooleanValue WARD_PUSHES_OUTSIDERS;
+    private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -34,6 +36,18 @@ public final class MathModServerConfig {
         WARD_PUSHES_OUTSIDERS = builder.comment("True when the shell of a Ward also pushes players who did not sign its Roll.")
                 .define("wardPushesOutsiders", false);
         builder.pop();
+        builder.push("automatic_magic");
+        AUTOMATIC_MAGIC_ON_PEOPLE = builder.comment(
+                        "What magic that nobody started (by redstone, a network, a creature on a trigger, or another magic that these woke) needs to act on a player.",
+                        "ALTAR: only a lit Altar of Correspondence, on those in its area.",
+                        "SIGNATURE: only on those who signed a Roll that chalk joins to the Anchor.",
+                        "ALTAR_OR_SIGNATURE: one of the two is enough.",
+                        "ALTAR_AND_SIGNATURE: only an altar, and only on those who signed.",
+                        "ANYONE: nothing is asked. It acts on any player in reach, who may not have agreed to it.",
+                        "NOBODY: it never acts on players.",
+                        "Magic that a player starts by hand, or by stepping on a trigger, is not automatic.")
+                .defineEnum("automaticMagicOnPeople", PeopleRule.USUAL);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -42,6 +56,10 @@ public final class MathModServerConfig {
 
     public static boolean wardPushesOutsiders() {
         return SPEC.isLoaded() && WARD_PUSHES_OUTSIDERS.get();
+    }
+
+    public static PeopleRule automaticMagicOnPeople() {
+        return SPEC.isLoaded() ? AUTOMATIC_MAGIC_ON_PEOPLE.get() : PeopleRule.USUAL;
     }
 
     public static ManuscriptAcquisitionConfig snapshot() {

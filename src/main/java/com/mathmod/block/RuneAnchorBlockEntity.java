@@ -12,6 +12,7 @@ import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -57,6 +58,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -130,6 +132,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** Why the last try did nothing. Not saved. */
     @Nullable
     private ProgramExecutionResult refusal;
+    /** What became of the last note that it sent. Not saved. */
+    @Nullable
+    private Component told;
     /** What a comparator was last told, or -1. */
     private int toldState = -1;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
@@ -549,8 +554,19 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * @param toucher who touched the Anchor or stepped on its trigger, when it is a player
      */
     public ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher) {
+        return execute(level, toucher, new ChalkWave(toucher));
+    }
+
+    /** @param wave what this belongs to, which goes on when the circle has a note */
+    private ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher, ChalkWave wave) {
+        // An altar that goes out has not acted.
+        boolean starts = !ritual.lit() && !lathe.turns();
         ProgramExecutionResult result = enact(level, toucher);
         refusal = result.success() || isRoll() ? null : result;
+        told = null;
+        if (result.success() && starts && notes()) {
+            wave.goOn(level, this);
+        }
         tellComparator();
         return result;
     }
@@ -630,23 +646,80 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return result;
     }
 
+    /** True for a circle with a note in its middle, which tells other Anchors once it has acted. */
+    public boolean notes() {
+        return !hasProgram() && great == null && !network().speaks() && circle().found() && circle().notice().isPresent();
+    }
+
+    /** True when a note of another Anchor could make this one act. Nobody signs, digs or trades by it. */
+    public boolean hears() {
+        return speaks() && !isRoll() && !isDrill() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()));
+    }
+
+    /** What became of the last note that it sent. Empty when it sent none, or was changed since. */
+    public Optional<Component> told() {
+        return Optional.ofNullable(told);
+    }
+
+    public void told(Component next) {
+        told = next;
+    }
+
+    /** True for a moment after a trigger or a note made it act. */
+    public boolean rests(ServerLevel level) {
+        return level.getGameTime() < triggerRestUntil;
+    }
+
+    /** True while something is lit that a trigger leaves as it is. */
+    private boolean isLit() {
+        return ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active();
+    }
+
     /**
-     * Enacts the proof for a step on a chalk trigger. False when it is refused, or while the Anchor rests from the last
-     * step. A lit altar stays lit.
+     * What would come of a note or a touch now. Nothing is spent and nothing happens. Only circles, with the Altar of
+     * Correspondence, can be foreseen.
      */
+    public ProgramExecutionResult rehearse(ServerLevel level, ServerPlayer toucher) {
+        if (isLit()) {
+            return ProgramExecutionResult.success("wave.mathmod.rehearsal.lit");
+        }
+        if (hasProgram() || great != null || isChamber() || network().speaks()) {
+            return ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
+        }
+        if (circle().trouble() != null) {
+            return AnchorCircle.refusal(circle().trouble());
+        }
+        RitualAltar altar = altar(level).orElse(null);
+        if (altar == null) {
+            return ProgramExecutor.rehearseCircle(circle(), level, worldPosition, toucher);
+        }
+        return switch (altar.ritual()) {
+            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(circle()), altar, toucher);
+            default -> ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
+        };
+    }
+
     public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper) {
-        if (ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active()) {
+        return trigger(level, stepper, new ChalkWave(stepper));
+    }
+
+    /**
+     * Enacts the proof for a step on a chalk trigger, or for a note. False when it is refused, or while the Anchor rests from
+     * the last step. A lit altar stays lit.
+     */
+    public boolean trigger(ServerLevel level, @Nullable ServerPlayer stepper, ChalkWave wave) {
+        if (isLit()) {
             return true;
         }
         if (isRoll() || isDrill()) {
             // Nobody signs by a step, or lets a drill dig without a look at its way.
             return false;
         }
-        if (level.getGameTime() < triggerRestUntil) {
+        if (rests(level)) {
             return false;
         }
         triggerRestUntil = level.getGameTime() + TRIGGER_REST_TICKS;
-        ProgramExecutionResult result = execute(level, stepper);
+        ProgramExecutionResult result = execute(level, stepper, wave);
         if (!result.success()) {
             level.sendParticles(ParticleTypes.SMOKE, worldPosition.getX() + 0.5D, worldPosition.getY() + 1.05D, worldPosition.getZ() + 0.5D,
                     3, 0.15D, 0.02D, 0.15D, 0.0D);
@@ -799,6 +872,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         drawing = next;
         plan = plan.kept(next);
         gauges = List.of();
+        told = null;
         circle = null;
         network = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)

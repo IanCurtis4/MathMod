@@ -54,7 +54,7 @@ public enum Sign {
 
     FLAG(Group.BECOMES, "formula/icon_mark", 16, 16),
     SIGNAL(Group.BECOMES, "runes/emit_anchor_redstone", 16, 16),
-    /** A value that goes on along the chalk line. */
+    /** What goes on along the chalk line: a value of a network, or the news that a circle has acted. */
     NOTE(Group.BECOMES, "formula/note", 11, 9),
 
     /** The question of a function that nobody answered yet. */
@@ -137,7 +137,7 @@ public enum Sign {
         return group == Group.WHO || group == Group.MATTER;
     }
 
-    /** Only the drawings of a network use these. {@link NetworkReading} reads them, and {@link CircleReading} does not. */
+    /** Only the drawings of a network use these, but for a note in the middle of a circle, which {@link CircleReading} reads. */
     public boolean ofNetwork() {
         return group == Group.MATTER || group == Group.SITE && this != CHAMBER || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
     }

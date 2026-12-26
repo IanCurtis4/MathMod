@@ -57,12 +57,32 @@
     {
       "type": "patchouli:text",
       "title": "Acordar com redstone",
-      "text": "$(li)Faça um gatilho, como na página anterior.$(li)Encoste nele uma alavanca, uma placa de pressão, um sensor de luz ou pó de redstone.$(li)Quando o sinal liga, a Âncora age uma vez.$(br2)Um sinal que continua ligado não repete. Não há ninguém ali: um círculo que diz Eu é recusado. O sinal da própria Âncora não a acorda."
+      "text": "$(li)Faça um gatilho, como na página anterior.$(li)Encoste nele uma alavanca, uma placa de pressão, um sensor de luz ou pó de redstone.$(li)Quando o sinal liga, a Âncora age uma vez.$(br2)Um sinal que continua ligado não repete. Não há ninguém ali: Eu pede um Rol assinado. O sinal da própria Âncora não a acorda."
     },
     {
       "type": "patchouli:text",
       "title": "Ler com o comparador",
       "text": "Encoste um comparador na Âncora:$(li)0: nada escrito.$(li)1: pronta.$(li)2: trabalhando.$(li)3: espera pagamento.$(li)4: recusada.$(br2)Agache e use a Âncora para ler o motivo. Um fio de pó lê o sinal que a magia manda.$(br2)Câmaras e brocas mostram de 0 a 15 o quanto encheram ou andaram."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma magia acorda outra",
+      "text": "$(li)Ponha um Recado no meio de um círculo.$(li)Risque giz da Âncora dele até outra, em linha reta.$(br2)Quando a primeira age, a outra age logo depois. Se a primeira é recusada, ninguém é avisado.$(br2)Uma contagem com Recado só avisa se achar alguém. Um Tempo na ponta de uma linha que sai do Recado atrasa o aviso: um segundo por ponto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Até onde vai",
+      "text": "$(li)Cada Âncora age uma vez, e uma roda para sozinha.$(li)São 8 Âncoras por vez, com até 32 blocos de linha entre elas.$(li)Cada uma paga a sua parte.$(li)O fio não tem lado: ele avisa todas as que toca. Riscos que se encontram na quina são um só.$(br2)Na tela da Âncora, $(l)Ensaio$() mostra o caminho e onde ele pararia, de graça."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem começou",
+      "text": "Quem toca a primeira Âncora, ou pisa no gatilho, é o $(l)Eu$() da corrente inteira.$(br2)Redstone, rede e criaturas não são ninguém. Para Eu valer sem um toque, ligue a Âncora por giz a um $(l:rituals/great_figures)Rol$(/l) e assine. A magia escolhe quem assinou e está mais perto.$(br2)A regra ao lado não muda a magia que uma pessoa começa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Magia sem ninguém",
+      "text": "O servidor escolhe em quem ela pode agir:$(li)só na área de um altar aceso;$(li)só em quem assinou o Rol;$(li)um dos dois, que é o normal;$(li)só com os dois;$(li)em qualquer um, sem exigência;$(li)em ninguém.$(br2)Se a regra impede, a Âncora diz."
     }
   ]
 }

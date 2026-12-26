@@ -8,8 +8,8 @@ Adotada em 24/12/2026, com o transporte antes da lógica. Regras de origem: a E9
 
 ### Quem lê o quê
 
-- Um desenho com um símbolo de rede é da rede, mesmo quando não dá para ler. `CircleReading` continua com todos os outros, e as regras dele não mudam.
-- Uma medida de criaturas não aceita o Recado: uma prova vira marca ou sinal.
+- Um desenho com um símbolo de rede é da rede, mesmo quando não dá para ler. `CircleReading` continua com todos os outros. **Uma exceção, desde a E11½, parte 2:** o Recado no meio de um desenho sem mais nenhum símbolo de rede, e sem Sinal nos cantos, é de um círculo comum e acorda outra Âncora (`docs/E5_CHALK_GLYPHS.md`).
+- Uma contagem de criaturas aceita o Recado desde a E11½, parte 2. Ele não leva o número: só avisa a próxima Âncora quando há alguém. As outras medidas de criaturas continuam a virar marca ou sinal.
 
 ### Símbolos
 

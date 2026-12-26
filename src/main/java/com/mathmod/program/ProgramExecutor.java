@@ -7,6 +7,7 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Sign;
 import com.mathmod.effect.SoulBoundEffect;
 import com.mathmod.field.CastFieldSampleCache;
 import com.mathmod.field.FieldCalculus;
@@ -26,6 +27,7 @@ import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.ritual.AutomaticMagic;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.HarmonicChoir.Chorus;
@@ -193,24 +195,53 @@ public final class ProgramExecutor {
     /** @param chorus the choir around the Anchor, which makes the waves of the circle stronger, or {@code null} */
     public static ProgramExecutionResult executeCircle(
             CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, @Nullable Chorus chorus) {
+        return executeCircle(circle, level, anchorPos, caster, chorus, true);
+    }
+
+    /** What would come of the circle now. Nothing is paid and nothing happens, and what a success says was not spent. */
+    public static ProgramExecutionResult rehearseCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        return executeCircle(circle, level, anchorPos, caster, null, false);
+    }
+
+    /** @param really false to change nothing */
+    private static ProgramExecutionResult executeCircle(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer toucher,
+                                                        @Nullable Chorus chorus, boolean really) {
+        ServerPlayer caster = toucher;
         ProgramGraph graph = CircleProgram.of(circle);
         Optional<ProgramExecutionResult> refusal = refusal(circle, level);
         if (refusal.isPresent()) {
             return refusal.get();
         }
         if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
-            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
+            AutomaticMagic.Self self = AutomaticMagic.self(level, anchorPos, circle);
+            if (self.person() == null) {
+                return self.refusal();
+            }
+            caster = self.person();
+        }
+        boolean notes = circle.phrases().getFirst().becomes() == Sign.NOTE;
+        if (notes && measured(circle, level, anchorPos) < 1.0D) {
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.counts_nothing");
         }
         DimensionConstants constants = DimensionConstantsServices.forLevel(level);
         Vec3 origin = Vec3.atCenterOf(anchorPos);
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
-            ProgramExecutionResult payment = caster != null && caster.getAbilities().instabuild
+            if (!really) {
+                return toucher != null && toucher.getAbilities().instabuild ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
+                        : CirclePayment.refusal(level, anchorPos, CirclePayment.price(circle)).orElseGet(() -> ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed"));
+            }
+            // Who is only acted on does not pay, and does not make it free either.
+            ProgramExecutionResult payment = toucher != null && toucher.getAbilities().instabuild
                     ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle." + (chorus == null ? "executed" : "sung"))
                     : chorus == null ? CirclePayment.take(level, anchorPos, CirclePayment.price(circle))
                     : CirclePayment.sing(level, anchorPos, CirclePayment.price(circle));
-            if (payment.success()) {
+            // A count that becomes a note has nothing else to do.
+            if (payment.success() && !notes) {
                 new Runtime(graph, level, caster, origin, anchorPos, constants, false).enact(chorus);
+                if (toucher == null && caster != null) {
+                    AutomaticMagic.tell(caster);
+                }
             }
             return payment;
         } catch (ProgramExecutionException exception) {
@@ -297,7 +328,7 @@ public final class ProgramExecutor {
         }
     }
 
-    /** What a circle counts now, without the signal that it would give. @param circle one that measures, and becomes a signal */
+    /** What a circle counts now, without the signal that it would give. @param circle one that measures, and becomes a signal or a note */
     public static double measured(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
         try {
             Runtime runtime = new Runtime(CircleProgram.of(circle), level, null, Vec3.atCenterOf(anchorPos), anchorPos,

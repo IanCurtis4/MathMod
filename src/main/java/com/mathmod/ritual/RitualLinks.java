@@ -18,6 +18,7 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.LogicPost;
 import com.mathmod.errand.NetworkValues;
 import com.mathmod.errand.PostId;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
@@ -62,6 +63,7 @@ public final class RitualLinks {
     public static List<RitualLink> of(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         RitualLinks found = new RitualLinks(player, anchor.getBlockPos());
         found.whole();
+        found.waves(anchor);
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             found.great(anchor.great().get());
         } else if (!anchor.hasProgram()) {
@@ -111,6 +113,28 @@ public final class RitualLinks {
 
     private void whole() {
         GreatFigures.cornersAt(level, pos).forEach(part -> add(Role.WHOLE, part.middle().getBlockPos(), null));
+    }
+
+    // ---- waves
+
+    private void waves(RuneAnchorBlockEntity anchor) {
+        if (!anchor.hears()) {
+            return;
+        }
+        List<BlockPos> others = ChalkWave.reached(level, pos);
+        others.stream().filter(other -> level.getBlockEntity(other) instanceof RuneAnchorBlockEntity block && block.notes()).forEach(other -> wave(Role.WAKER, other));
+        if (anchor.notes()) {
+            others.forEach(other -> wave(Role.WAKES, other));
+        }
+    }
+
+    /** One that was refused shows where the last wave stopped. */
+    private void wave(Role role, BlockPos other) {
+        add(role, other, null);
+        if (level.getBlockEntity(other) instanceof RuneAnchorBlockEntity block && block.refusal().isPresent()) {
+            links.replaceAll(link -> link.role() == role && link.to().filter(other::equals).isPresent()
+                    ? new RitualLink(role, link.to(), link.symbol(), link.name(), link.note(), Mood.STOPPED, link.asks(), link.corner()) : link);
+        }
     }
 
     // ---- triangles

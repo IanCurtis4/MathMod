@@ -57,12 +57,32 @@
     {
       "type": "patchouli:text",
       "title": "Wake with redstone",
-      "text": "$(li)Make a trigger, as on the page before.$(li)Put a lever, a pressure plate, a daylight detector or redstone dust beside it.$(li)When the signal starts, the Anchor acts once.$(br2)A signal that stays does not repeat it. Nobody is there: a circle that says I is refused. The Anchor never wakes itself with its own signal."
+      "text": "$(li)Make a trigger, as on the page before.$(li)Put a lever, a pressure plate, a daylight detector or redstone dust beside it.$(li)When the signal starts, the Anchor acts once.$(br2)A signal that stays does not repeat it. Nobody is there: Me needs a signed Roll. The Anchor never wakes itself with its own signal."
     },
     {
       "type": "patchouli:text",
       "title": "Read with a comparator",
       "text": "Put a comparator beside the Anchor:$(li)0: nothing written.$(li)1: ready.$(li)2: working.$(li)3: waits for payment.$(li)4: refused.$(br2)Sneak and use the Anchor to read why. Dust reads the signal that the magic gives.$(br2)Chambers and drills show from 0 to 15 how full or how far they are."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One magic wakes another",
+      "text": "$(li)Put a Note in the middle of a circle.$(li)Draw chalk from its Anchor to another one, straight on.$(br2)Once the first one acts, the other acts too. If it is refused, nobody is told.$(br2)A count with a Note only tells when it finds somebody. A Time at the end of a line from the Note delays it: a second for each dot."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How far it goes",
+      "text": "$(li)Each Anchor acts once, and a loop ends by itself.$(li)8 Anchors each time, with up to 32 blocks of line between them.$(li)Each pays its own part.$(li)A line has no direction: it tells all that it touches. Lines that meet at a corner are one.$(br2)On the screen of the Anchor, $(l)Rehearse$() shows the way and where it would stop, for free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who started it",
+      "text": "Whoever uses the first Anchor, or steps on the trigger, is the $(l)Me$() of the whole chain.$(br2)Redstone, a network and creatures are nobody. For Me to work without a touch, join the Anchor by chalk to a $(l:rituals/great_figures)Roll$(/l) and sign. The magic takes the nearest of those who signed.$(br2)The rule beside does not change magic that a person starts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Magic without anybody",
+      "text": "The server chooses whom it may act on:$(li)only in the area of a lit altar;$(li)only those who signed the Roll;$(li)either of them, the usual;$(li)only with both;$(li)anyone, with nothing asked;$(li)nobody.$(br2)When the rule forbids it, the Anchor says so."
     }
   ]
 }

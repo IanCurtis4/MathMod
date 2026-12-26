@@ -6,6 +6,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.great.Roll;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
@@ -51,10 +52,13 @@ public final class CorrespondenceRitual {
     private static final String PAID_TAG = "paid";
     private static final String BROKEN_TAG = "broken";
     private static final String UNPAID_TAG = "unpaid";
+    private static final String AUTOMATIC_TAG = "automatic";
 
     private boolean lit;
     /** Lit by a player in creative mode, who never pays. */
     private boolean free;
+    /** Lit without a hand, so the server says whom it may serve. */
+    private boolean automatic;
     /** Ticks that are paid for and not used. They belong to the circle, and stay when the altar goes out. */
     private int paid;
     /** True when the altar went out by itself, because something of it was taken. */
@@ -113,6 +117,7 @@ public final class CorrespondenceRitual {
         }
         lit = true;
         free = creative;
+        automatic = AutomaticMagic.is(lighter);
         broken = false;
         unpaid = false;
         beats = 0;
@@ -121,6 +126,13 @@ public final class CorrespondenceRitual {
             ring(lighter, anchor, circle);
         }
         return result;
+    }
+
+    /** What {@link #light} would say now. Nothing is spent. */
+    public ProgramExecutionResult rehearse(ServerLevel level, BlockPos anchor, KeptCircle circle, RitualAltar altar, ServerPlayer lighter) {
+        return !altar.complete() ? ProgramExecutionResult.failure(KEY + "incomplete") : ProgramExecutor.refusal(circle.reading(), level)
+                .or(() -> lighter.getAbilities().instabuild || paid > 0 ? Optional.empty() : CirclePayment.refusal(level, anchor, CirclePayment.price(circle.reading())))
+                .orElseGet(() -> ProgramExecutionResult.success(KEY + "lit"));
     }
 
     /** Puts the altar out at the wish of a player. What is paid stays. */
@@ -133,6 +145,7 @@ public final class CorrespondenceRitual {
     private void goOut(ServerLevel level, BlockPos anchor, boolean byItself) {
         lit = false;
         free = false;
+        automatic = false;
         found = Map.of();
         broken = byItself;
         sound(level, anchor, false);
@@ -158,7 +171,9 @@ public final class CorrespondenceRitual {
             return true;
         }
         Map<Phrase, List<LivingEntity>> served = new LinkedHashMap<>();
-        circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase)));
+        List<Roll> rolls = automatic ? AutomaticMagic.rolls(level, anchor) : List.of();
+        circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase).stream()
+                .filter(creature -> !automatic || !(creature instanceof ServerPlayer person) || AutomaticMagic.allows(true, rolls, person)).toList()));
         Map<Phrase, Integer> counts = new HashMap<>();
         served.forEach((phrase, creatures) -> counts.put(phrase, creatures.size()));
         found = Map.copyOf(counts);
@@ -240,6 +255,9 @@ public final class CorrespondenceRitual {
             lines.add(free ? Component.translatable(KEY + "burns_free", reach)
                     : paid > 0 ? Component.translatable(KEY + "burns", reach, minutes(paid))
                     : Component.translatable(KEY + "unpaid", reach));
+            if (automatic) {
+                AutomaticMagic.describe(player.serverLevel(), anchor, player).ifPresent(lines::add);
+            }
             return lines;
         }
         if (broken) {
@@ -310,6 +328,7 @@ public final class CorrespondenceRitual {
         tag.putInt(PAID_TAG, paid);
         tag.putBoolean(BROKEN_TAG, broken);
         tag.putBoolean(UNPAID_TAG, unpaid);
+        tag.putBoolean(AUTOMATIC_TAG, automatic);
         return tag;
     }
 
@@ -319,5 +338,6 @@ public final class CorrespondenceRitual {
         paid = Math.max(0, tag.getInt(PAID_TAG));
         broken = tag.getBoolean(BROKEN_TAG);
         unpaid = tag.getBoolean(UNPAID_TAG);
+        automatic = tag.getBoolean(AUTOMATIC_TAG);
     }
 }

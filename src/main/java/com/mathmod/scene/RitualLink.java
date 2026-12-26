@@ -44,7 +44,11 @@ public record RitualLink(Role role, Optional<BlockPos> to, Mark symbol, Componen
         /** It takes a value from this one. */
         READER,
         /** A drawing in the area of this Center. */
-        PHRASE
+        PHRASE,
+        /** Its note makes this one act. */
+        WAKER,
+        /** The note of this one makes it act. */
+        WAKES
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RitualLink> STREAM_CODEC = StreamCodec.ofMember(RitualLink::write, RitualLink::read);

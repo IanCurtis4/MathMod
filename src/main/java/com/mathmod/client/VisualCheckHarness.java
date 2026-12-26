@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.NetworkBoardBlock;
@@ -27,6 +28,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -51,6 +53,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
+import com.mathmod.ritual.PeopleRule;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.scene.RitualLink.Role;
@@ -124,6 +127,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -740,7 +744,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/can_i_make_spell", new int[]{2, 6, 8}),
                 Map.entry("basics/world_anchors", new int[]{6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -1106,6 +1110,144 @@ public final class VisualCheckHarness {
         run(20, () -> { });
         shot("triggers-swept-later");
         woken(minecraft);
+        chained(minecraft);
+    }
+
+    /** The three Anchors of the lesson: without chalk, in a rehearsal, refused, and with a foe between them. Then an altar that nobody lit. */
+    private static void chained(Minecraft minecraft) {
+        BlockPos third = STAGE.offset(4, 0, 10);
+        BlockPos second = third.west(4);
+        BlockPos first = third.west(8);
+        Lesson lesson = Lessons.of("chain");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            level.getEntitiesOfClass(Entity.class, new AABB(second).inflate(20.0D), entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+            drawn(level, first, lesson.steps().get(2).after());
+            drawn(level, second, lesson.steps().get(5).after());
+            drawn(level, third, lesson.steps().get(8).after());
+            level.setBlockAndUpdate(third.east(), Blocks.REDSTONE_LAMP.defaultBlockState());
+            player.setGameMode(GameType.SURVIVAL);
+            player.setInvulnerable(true);
+            player.removeAllEffects();
+            // In a peaceful world the foe would be gone at once.
+            player.getServer().setDifficulty(Difficulty.EASY, true);
+        });
+        stand(minecraft, second.getCenter().add(0.0D, 4.0D, -8.0D), 0.0F, 38.0F);
+        inspect(minecraft, first);
+        shot("chain-no-wire");
+        server(minecraft, player -> {
+            for (BlockPos anchor : List.of(first, second)) {
+                BlockPos.betweenClosed(anchor.east(1), anchor.east(3)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, ModBlocks.CHALK_GLYPH.get().defaultBlockState()));
+            }
+        });
+        useItem(minecraft, first, ItemStack.EMPTY);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("chain-counts-nothing");
+        server(minecraft, player -> {
+            Mob foe = EntityType.HUSK.create(player.serverLevel());
+            foe.setPersistenceRequired();
+            foe.setInvulnerable(true);
+            foe.moveTo(second.getX() + 2.5D, second.getY(), second.getZ() + 3.5D, 180.0F, 0.0F);
+            foe.setNoAi(true);
+            player.serverLevel().addFreshEntity(foe);
+            for (BlockPos anchor : List.of(first, third)) {
+                ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 32));
+            }
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> minecraft.gui.getChat().clearMessages(false));
+            server(minecraft, player -> ChalkWave.rehearse(player, (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(first)));
+            run(9, () -> { });
+            shot("chain-rehearsal-" + size[0]);
+            run(20, () -> { });
+            shot("chain-rehearsed-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        useItem(minecraft, first, ItemStack.EMPTY);
+        run(12, () -> { });
+        shot("chain-stopped");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, second, "chain", size);
+            stand(minecraft, second.getCenter().add(0.0D, 1.5D, -5.5D), 0.0F, 30.0F);
+            scene(minecraft, second, "chain-model", size, 1.0D);
+            if (size != SIZES[0]) {
+                run(4, () -> ((Button) widget(minecraft, "screen.mathmod.ritual_scene.formula")).onPress());
+            }
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).toLink(Role.WAKER));
+            shot("scenes-chain-links-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, second.getCenter().add(0.0D, 4.0D, -8.0D), 0.0F, 38.0F);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            ((RuneAnchorBlockEntity) level.getBlockEntity(second)).offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 32));
+            level.getEntitiesOfClass(Mob.class, new AABB(second).inflate(8.0D)).forEach(foe -> foe.setNoAi(false));
+        });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        useItem(minecraft, first, ItemStack.EMPTY);
+        run(12, () -> { });
+        shot("chain-alarm");
+        inspect(minecraft, first);
+        shot("chain-warned");
+
+        // An altar that redstone lit, where the server asks for a signature too.
+        BlockPos altar = STAGE.offset(0, 0, 10);
+        ModConfigSpec.EnumValue<PeopleRule> people = MathModServerConfig.SPEC.getValues().get("automatic_magic.automaticMagicOnPeople");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            level.getEntitiesOfClass(Entity.class, new AABB(second).inflate(20.0D), entity -> !(entity instanceof ServerPlayer)).forEach(Entity::discard);
+            player.setInvulnerable(false);
+            player.setGameMode(GameType.CREATIVE);
+            player.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            correspondence(level, altar);
+            drawn(level, altar, Lessons.of("wake").steps().getLast().after());
+            witnesses(level, altar, Items.QUARTZ);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(altar);
+            anchor.offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            people.set(PeopleRule.ALTAR_AND_SIGNATURE);
+            anchor.trigger(level, null);
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, altar, "people-altar", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, altar.getCenter().add(-3.0D, 4.0D, -8.0D), 0.0F, 38.0F);
+        inspect(minecraft, altar);
+        shot("people-altar-says");
+        server(minecraft, player -> {
+            people.set(PeopleRule.NOBODY);
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            drawn(level, altar, Lessons.of("jump").steps().getLast().after());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(altar)).trigger(level, null);
+        });
+        inspect(minecraft, altar);
+        shot("people-circle-says");
+        server(minecraft, player -> {
+            people.set(PeopleRule.USUAL);
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(altar)).trigger(player.serverLevel(), null);
+        });
+        run(8, () -> { });
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(altar)).trigger(player.serverLevel(), null));
+        inspect(minecraft, altar);
+        shot("people-circle-usual");
+
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            run(2, () -> ((GuideScreen) minecraft.screen).list());
+            shot("guide-topics-chain-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
     }
 
     /** A night and a morning beside an altar with a light sensor, and what its Anchor and its comparator say. */

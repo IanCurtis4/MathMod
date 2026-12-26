@@ -77,7 +77,8 @@ class LessonsTest {
             switch (lesson.group()) {
                 case CIRCLES -> {
                     assertTrue(circle.found(), () -> lesson.id() + ": " + circle.trouble());
-                    assertEquals(lesson, Lessons.like("", drawing));
+                    // The last Anchor of a chain tells nobody, and what the others say has a note.
+                    assertEquals(lesson, Lessons.like("", lesson.id().equals("chain") ? lesson.steps().get(2).after() : drawing));
                 }
                 case RITUALS -> assertTrue(circle.found() || circle.slice().isPresent(), () -> lesson.id() + ": " + circle.trouble());
                 case NETWORK -> {

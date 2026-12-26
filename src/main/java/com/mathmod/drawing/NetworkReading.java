@@ -109,7 +109,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
         boolean judges = Judgement.drawn(drawing) && drawing.marks().stream()
                 .anyMatch(mark -> mark.sign().ofNetwork() || mark.sign() == Sign.SIGNAL || Seal.of(drawing, mark).isPresent());
-        if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork())) {
+        if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork()) || CircleReading.notes(drawing)) {
             return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, null);
         }
         try {
