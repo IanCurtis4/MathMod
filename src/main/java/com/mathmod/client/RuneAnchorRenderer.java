@@ -94,7 +94,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         pose.translate(0.5D, ChalkFloor.HEIGHT, 0.5D);
         ChalkFloor.Light light = ChalkFloor.Light.of(level, anchor.getBlockPos());
         boolean plans = ChalkFloor.plansShow();
-        ChalkFloor.draw(plans ? shown.marked() : shown.drawing(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level);
+        ChalkFloor.draw(plans ? shown.marked() : shown.drawing(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level, anchor.isAncient() ? ChalkFloor.ANCIENT : ChalkColor.WHITE.rgb());
         // Asked for again, because the items may have ended the batch of the chalk.
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), light);
         ChalkGauges.rings(floor, anchor.gauges());

@@ -369,7 +369,7 @@ O item só sai do chão quando o depósito já confirmou que cabe. Nada fica no 
 
 - O jogo junta duas pilhas iguais no chão e só lembra quem jogou a maior. Uma pilha pequena de quem não assinou pode ir junto. O manual avisa.
 - O que cai de um bloco quebrado não tem dono para o jogo. Depois de 5 segundos, vai para a rede.
-- O Gnômon ainda olha a chuva do mundo inteiro, e não a do lugar. O documento de integração pede esse ajuste, mas não nesta parte.
+- O Gnômon olhava a chuva do mundo inteiro. A parte 4 o fez olhar a do lugar (`docs/E11M_RUINS.md`).
 
 ### Classes
 

@@ -32,7 +32,7 @@ O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próp
 | Fogo em um bloco vizinho | Queima o traço |
 | Pistão, ou falta do bloco de baixo | Apaga na hora |
 
-Nada disso devolve o giz. No Nether e no End não chove, então o traço fica. Neve não apaga.
+Nada disso devolve o giz. No Nether e no End não chove, então o traço fica. Neve não apaga. O **giz antigo** das ruínas também fica: nem a chuva nem o giz o apagam (`docs/E11M_RUINS.md`).
 
 Agachado, o giz nunca risca. Isso evita um traço novo quando se erra o clique ao apagar.
 

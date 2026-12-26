@@ -180,6 +180,10 @@ public final class CavalieriLathe {
         }
         Open open = open(level, anchor, next);
         if (open.blocks() == 0) {
+            if (made > 0) {
+                // It is whole, and somebody else may have been the one who started it.
+                RitualEpiphany.reach(toucher, Ritual.LATHE);
+            }
             return failure(next.nothing());
         }
         if (!creative(toucher)) {
@@ -342,6 +346,7 @@ public final class CavalieriLathe {
         }
         if (missing == null) {
             tell(player, Component.translatable(KEY + "done", made));
+            RitualEpiphany.reach(player, Ritual.LATHE);
             level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.2F);
             halt();
         }

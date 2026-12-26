@@ -42,7 +42,9 @@ import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
@@ -103,13 +105,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String SIGNAL_POWER_TAG = "signal_power";
     private static final String SIGNAL_EXPIRES_AT_TAG = "signal_expires_at";
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
-    private static final String DRAWING_TAG = "drawing";
+    public static final String DRAWING_TAG = "drawing";
     private static final String PLAN_TAG = "plan";
+    /** The old chalk of a ruin. {@link com.mathmod.ruin.RuinPlan} writes it. */
+    public static final String ANCIENT_TAG = "ancient";
     private static final String GREAT_TAG = "great";
     private static final String PROFILE_TAG = "profile";
     private static final String GAUGES_TAG = "state";
     private static final String RITUAL_TAG = "correspondence";
-    private static final String CORNER_TAG = "triangulation";
+    public static final String CORNER_TAG = "triangulation";
     private static final String SHADOWS_TAG = "gnomon";
     private static final String LATHE_TAG = "lathe";
     private static final String CENTER_TAG = "network";
@@ -138,6 +142,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What a comparator was last told, or -1. */
     private int toldState = -1;
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
+    /** The part of the drawing that turned to stone long ago: rain and chalk leave it as it is, and it is read like any other. */
+    private ChalkDrawing ancient = ChalkDrawing.EMPTY;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
@@ -562,6 +568,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         // An altar that goes out has not acted.
         boolean starts = !ritual.lit() && !lathe.turns();
         ProgramExecutionResult result = enact(level, toucher);
+        learn(level, toucher, result);
         refusal = result.success() || isRoll() ? null : result;
         told = null;
         if (result.success() && starts && notes()) {
@@ -569,6 +576,22 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         tellComparator();
         return result;
+    }
+
+    /** Whoever makes a ritual work finds out what it is about. The Gnomon and the Lathe know by themselves when they do. */
+    private void learn(ServerLevel level, @Nullable ServerPlayer toucher, ProgramExecutionResult result) {
+        if (toucher == null || hasProgram() || great != null) {
+            return;
+        }
+        if (corner.shines(level, worldPosition)) {
+            RitualEpiphany.reach(toucher, Ritual.TRIANGULATION);
+        } else if (ritual.lit()) {
+            RitualEpiphany.reach(toucher, Ritual.CORRESPONDENCE);
+        } else if (center.lit()) {
+            RitualEpiphany.reach(toucher, Ritual.NETWORK);
+        } else if (result.success() && choir.shines()) {
+            RitualEpiphany.reach(toucher, Ritual.CHOIR);
+        }
     }
 
     private ProgramExecutionResult enact(ServerLevel level, @Nullable ServerPlayer toucher) {
@@ -735,6 +758,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What was drawn around this Anchor with ruler and compass. Clients are told this and the guide, and nothing else about the Anchor. */
     public ChalkDrawing drawing() {
         return drawing;
+    }
+
+    /** True for a stroke or a symbol of the old chalk of a ruin. */
+    public boolean isAncient(Object chalk) {
+        return ancient.strokes().contains(chalk) || ancient.marks().contains(chalk);
+    }
+
+    /** True while all that is drawn here is old. */
+    public boolean isAncient() {
+        return !drawing.isEmpty() && drawing.strokes().stream().allMatch(this::isAncient) && drawing.marks().stream().allMatch(this::isAncient);
     }
 
     public ChalkPlan plan() {
@@ -950,6 +983,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (!AnchorDrawing.carries(level, worldPosition, cells)) {
             return true;
         }
+        if (isAncient(chalk)) {
+            return false;
+        }
         int randomTicks = level.getGameRules().getInt(GameRules.RULE_RANDOMTICKING) * FLOOR_TICKS;
         DrawnPixels.Cell drop = cells.get(level.random.nextInt(cells.size()));
         // On the block of the Anchor the rain falls on top of it.
@@ -962,6 +998,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         CompoundTag tag = new CompoundTag();
         tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
+        saveAncient(tag);
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
             if (wardView != null) {
@@ -973,6 +1010,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.put(GAUGES_TAG, Gauge.save(gauges));
         }
         return tag;
+    }
+
+    private void saveAncient(CompoundTag tag) {
+        if (!ancient.isEmpty()) {
+            tag.put(ANCIENT_TAG, AnchorDrawing.save(ancient));
+        }
     }
 
     private void saveProfile(CompoundTag tag) {
@@ -997,6 +1040,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         signal = TimedRedstoneSignal.off();
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
+        ancient = AnchorDrawing.load(tag.getList(ANCIENT_TAG, Tag.TAG_COMPOUND));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
         greatFloor.clear();
@@ -1087,6 +1131,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
+            saveAncient(tag);
             tag.put(PLAN_TAG, AnchorDrawing.save(plan));
             tag.put(RITUAL_TAG, ritual.save());
             tag.put(CORNER_TAG, corner.save());

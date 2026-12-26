@@ -16,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 /** One item, sent to clients so they can draw it and predict costs. Hoppers cannot reach it, and a ritual sheet can. */
 public class WitnessPedestalBlockEntity extends BlockEntity {
-    private static final String ITEM_TAG = "witness";
+    public static final String ITEM_TAG = "witness";
 
     private ItemStack item = ItemStack.EMPTY;
 

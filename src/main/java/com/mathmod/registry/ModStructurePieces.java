@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.worldgen.MathemagicianHousePiece;
+import com.mathmod.worldgen.SmallRuinPiece;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.neoforged.bus.api.IEventBus;
@@ -14,6 +15,9 @@ public final class ModStructurePieces {
 
     public static final DeferredHolder<StructurePieceType, StructurePieceType> MATHEMAGICIAN_HOUSE =
             STRUCTURE_PIECES.register("mathemagician_house", () -> MathemagicianHousePiece::new);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> SMALL_RUIN =
+            STRUCTURE_PIECES.register("small_ruin", () -> SmallRuinPiece::new);
 
     private ModStructurePieces() {
     }

@@ -13,6 +13,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.client.screen.GuideScreen;
+import com.mathmod.client.screen.ManuscriptReaderScreen;
 import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RitualSceneScreen;
@@ -55,11 +56,14 @@ import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.ritual.PeopleRule;
+import com.mathmod.ruin.Ruin;
+import com.mathmod.ruin.RuinPlan;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.worldgen.SmallRuinPiece;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -74,12 +78,15 @@ import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -121,6 +128,7 @@ import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -168,6 +176,8 @@ public final class VisualCheckHarness {
      * readings, colors, altars, rituals, items, villager, datapack. Empty means all.
      */
     private static final String GROUPS = env("MATHMOD_VISUAL_CHECK_GROUPS");
+    /** The seed of a world with its own land instead of the flat one. */
+    private static final String SEED = env("MATHMOD_VISUAL_CHECK_SEED");
     private static final int[][] SIZES = {{1024, 800}, {640, 480}};
     private static final BlockPos STAGE = new BlockPos(0, 200, 0);
 
@@ -218,7 +228,7 @@ public final class VisualCheckHarness {
                 MathMod.LOGGER.info("Visual check finished");
                 minecraft.stop();
             }
-        } else if (waited > 1_200) {
+        } else if (waited > (SEED.isEmpty() ? 1_200 : 12_000)) {
             MathMod.LOGGER.error("Visual check stuck at step {}, screen {}", step, minecraft.screen);
             step = STEPS.size();
             minecraft.stop();
@@ -257,6 +267,10 @@ public final class VisualCheckHarness {
             player.setInvulnerable(true);
             player.getServer().getGameRules().getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, player.getServer());
         });
+        if (!SEED.isEmpty()) {
+            land(minecraft);
+            return;
+        }
         if (wanted("desk")) {
             desk(minecraft);
         }
@@ -339,6 +353,9 @@ public final class VisualCheckHarness {
         if (wanted("senses")) {
             senses(minecraft);
         }
+        if (wanted("ruins")) {
+            ruins(minecraft);
+        }
         if (wanted("guide")) {
             guide(minecraft);
         }
@@ -378,14 +395,197 @@ public final class VisualCheckHarness {
         minecraft.createWorldOpenFlows().createFreshLevel(
                 name,
                 new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
-                new WorldOptions(1L, false, false),
+                new WorldOptions(SEED.isEmpty() ? 1L : Long.parseLong(SEED), !SEED.isEmpty(), false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET)
-                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        .getHolderOrThrow(SEED.isEmpty() ? WorldPresets.FLAT : WorldPresets.NORMAL).value().createWorldDimensions(),
                 minecraft.screen
         );
     }
 
     // ---- groups
+
+    /** The nearest ruin of each kind in a world with its own land, as it is found and after its repair. */
+    private static void land(Minecraft minecraft) {
+        resize(minecraft, SIZES[0]);
+        for (Ruin ruin : Ruin.values()) {
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(3_000L);
+                ruinAt = null;
+                Holder<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, MathMod.id("small_ruin_" + ruin.getSerializedName())));
+                var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), BlockPos.ZERO, 40, false);
+                if (found == null) {
+                    MathMod.LOGGER.info("Visual check: there is no {} near", ruin);
+                    return;
+                }
+                level.getChunk(found.getFirst()).getAllStarts().values().stream().flatMap(start -> start.getPieces().stream())
+                        .filter(SmallRuinPiece.class::isInstance).map(SmallRuinPiece.class::cast).findFirst().ifPresent(piece -> ruinAt = piece.origin());
+                MathMod.LOGGER.info("Visual check: {} at {} in {}", ruin, ruinAt, level.getBiome(ruinAt).getRegisteredName());
+            });
+            ruinView(minecraft, ruin, "land-" + ruin.getSerializedName() + "-broken", 200);
+            server(minecraft, player -> mend(player.serverLevel(), ruin, player));
+            // Whoever only looks builds nothing, so the Lathe turns first.
+            run(60, () -> { });
+            ruinView(minecraft, ruin, "land-" + ruin.getSerializedName() + "-mended", 100);
+        }
+    }
+
+    /** Where the ruin of the moment stands. */
+    private static volatile BlockPos ruinAt;
+
+    /** From the side of its signs, and from above. */
+    private static void ruinView(Minecraft minecraft, Ruin ruin, String name, int settle) {
+        double away = ruinSide(ruin) * 14.0D;
+        server(minecraft, player -> {
+            if (ruinAt != null) {
+                player.setGameMode(GameType.SPECTATOR);
+                player.connection.teleport(ruinAt.getX() + 0.5D, ruinAt.getY() + 8.0D, ruinAt.getZ() + 0.5D + away, away > 0.0D ? 180.0F : 0.0F, 38.0F);
+            }
+        });
+        run(settle, () -> { });
+        shot(name);
+    }
+
+    /** 1 when one reads its signs from the south, or else -1. */
+    private static int ruinSide(Ruin ruin) {
+        return ruin == Ruin.LATHE || ruin == Ruin.TRIANGULATION ? -1 : 1;
+    }
+
+    /** What its second sign says, done at once, and then a touch. */
+    private static void mend(ServerLevel level, Ruin ruin, ServerPlayer player) {
+        if (ruinAt == null) {
+            return;
+        }
+        BlockPos at = ruinAt;
+        BlockPos touched = at;
+        player.setGameMode(GameType.CREATIVE);
+        switch (ruin) {
+            case CORRESPONDENCE -> witnesses(level, at, Items.QUARTZ);
+            case CHOIR -> level.setBlockAndUpdate(at.offset(4, 2, 4), level.getBlockState(at.offset(4, 2, 4)).setValue(NoteBlock.NOTE, 7));
+            case GNOMON -> {
+                level.setBlockAndUpdate(at.offset(0, 5, -4), Blocks.AIR.defaultBlockState());
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(at);
+                anchor.gnomon().forget();
+                for (long time : new long[]{2_213L, 6_000L}) {
+                    level.setDayTime(time);
+                    anchor.beat(level);
+                }
+            }
+            case LATHE -> level.setBlockAndUpdate(at.offset(RuinPlan.mistake()), Blocks.AIR.defaultBlockState());
+            case NETWORK -> RuinPlan.fallen().forEach((cell, state) -> level.setBlockAndUpdate(at.offset(cell), Block.updateFromNeighbourShapes(state, level, at.offset(cell))));
+            case TRIANGULATION -> {
+                BlockPos thin = at.offset(0, 0, 2);
+                for (int z = 3; z >= -3; z--) {
+                    level.removeBlockEntity(thin.offset(0, 0, z));
+                    for (int y = 0; y <= 4; y++) {
+                        BlockPos from = thin.offset(0, y, z);
+                        BlockState state = RuinPlan.of(ruin).at(from.subtract(at));
+                        level.setBlockAndUpdate(from, Blocks.AIR.defaultBlockState());
+                        if (state != null) {
+                            level.setBlockAndUpdate(from.south(MOVED), state);
+                        }
+                    }
+                }
+                touched = thin.south(MOVED);
+                for (int z : new int[]{-2, 2}) {
+                    ((WitnessPedestalBlockEntity) level.getBlockEntity(touched.offset(0, 0, z))).setItem(new ItemStack(Items.QUARTZ));
+                }
+                ((RuneAnchorBlockEntity) level.getBlockEntity(touched)).setDrawing(RuinPlan.sightLine());
+                touch(level, at.west(5), player);
+                touch(level, at.east(5), player);
+            }
+        }
+        touch(level, touched, player);
+    }
+
+    /** Blocks to the south that the third corner goes. */
+    private static final int MOVED = 4;
+
+    private static void touch(ServerLevel level, BlockPos anchor, ServerPlayer player) {
+        level.getBlockState(anchor).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false));
+    }
+
+    /** Each small ruin on flat ground: as it is found, its signs, what a touch says, its screen, and after the repair. Then their manuscripts. */
+    private static void ruins(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        for (Ruin ruin : Ruin.values()) {
+            String name = "ruins-" + ruin.getSerializedName();
+            BlockPos at = new BlockPos(48 * ruin.ordinal() + 40, -60, 80);
+            resize(minecraft, SIZES[0]);
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(3_000L);
+                ruinAt = at;
+                RuinPlan plan = RuinPlan.of(ruin);
+                BlockPos.betweenClosed(at.offset(-20, 0, -20), at.offset(20, 0, 20)).forEach(level::getBlockState);
+                plan.place(level, at, plan.box(at).inflatedBy(16), RandomSource.create(1L));
+            });
+            ruinView(minecraft, ruin, name + "-broken", 80);
+            int side = ruinSide(ruin);
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                server(minecraft, player -> {
+                    player.setGameMode(GameType.SURVIVAL);
+                    player.connection.teleport(at.getX() + 0.5D, at.getY() + (ruin == Ruin.LATHE ? 1 : 0), at.getZ() + RuinPlan.chest(ruin).getZ() + 0.5D + side * (ruin == Ruin.LATHE ? 4.0D : 3.4D), side > 0 ? 180.0F : 0.0F, 25.0F);
+                });
+                run(20, () -> { });
+                shot(name + "-signs-" + size[0]);
+            }
+            resize(minecraft, SIZES[0]);
+            BlockPos anchor = ruin == Ruin.TRIANGULATION ? at.offset(0, 0, 2) : at;
+            server(minecraft, player -> {
+                if (ruin == Ruin.TRIANGULATION) {
+                    touch(player.serverLevel(), at.west(5), player);
+                    touch(player.serverLevel(), at.east(5), player);
+                }
+                touch(player.serverLevel(), anchor, player);
+            });
+            run(15, () -> { });
+            shot(name + "-touched");
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                server(minecraft, player -> {
+                    player.connection.teleport(anchor.getX() + 1.5D, anchor.getY(), anchor.getZ() + 1.5D, 180.0F, 30.0F);
+                });
+                server(minecraft, player -> {
+                    player.setShiftKeyDown(true);
+                    touch(player.serverLevel(), anchor, player);
+                    player.setShiftKeyDown(false);
+                });
+                STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+                shot(name + "-screen-" + size[0]);
+                close(minecraft);
+            }
+            resize(minecraft, SIZES[0]);
+            run(4, () -> minecraft.gui.getChat().clearMessages(false));
+            server(minecraft, player -> mend(player.serverLevel(), ruin, player));
+            // Whoever only looks builds nothing, so the Lathe turns first.
+            run(60, () -> { });
+            ruinView(minecraft, ruin, name + "-mended", 60);
+            server(minecraft, player -> {
+                player.setGameMode(GameType.SURVIVAL);
+                player.connection.teleport(at.getX() + 0.5D, at.getY() + (ruin == Ruin.LATHE ? 1 : 0), at.getZ() + RuinPlan.chest(ruin).getZ() + 0.5D + side * (ruin == Ruin.LATHE ? 4.0D : 3.4D), side > 0 ? 180.0F : 0.0F, 15.0F);
+            });
+        }
+        for (String manuscript : List.of("four_witnesses", "divided_string", "well_at_noon", "slice_by_slice", "fallen_wall", "three_sides")) {
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                server(minecraft, player -> {
+                    ItemStack stack = new ItemStack(ModItems.FIELD_MANUSCRIPT.get());
+                    stack.set(ModDataComponents.MANUSCRIPT_ID.get(), MathMod.MOD_ID + ":" + manuscript);
+                    player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                    stack.use(player.serverLevel(), player, InteractionHand.MAIN_HAND);
+                });
+                STEPS.add(() -> minecraft.screen instanceof ManuscriptReaderScreen && waited > 10);
+                for (int page = 2; page <= 3; page++) {
+                    run(4, () -> minecraft.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                            .filter(button -> button.getMessage().equals(Component.translatable("screen.mathmod.manuscript_reader.next"))).forEach(Button::onPress));
+                    shot("ruins-manuscript-" + manuscript + "-" + page + "-" + size[0]);
+                }
+                close(minecraft);
+            }
+        }
+    }
 
     private static void resources(Minecraft minecraft) {
         resourcesScene(minecraft, "blink-overworld", Level.OVERWORLD, () -> talisman(ProgramPresets.blink()));
@@ -761,6 +961,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/divided_string", new int[]{0}),
                 Map.entry("lore/well_at_noon", new int[]{0}),
                 Map.entry("lore/slice_by_slice", new int[]{0}),
+                Map.entry("lore/small_ruins", new int[]{0, 2}),
                 Map.entry("lore/mathemagician", new int[]{0, 2}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),

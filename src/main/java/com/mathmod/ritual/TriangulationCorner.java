@@ -35,7 +35,7 @@ import java.util.Optional;
  */
 public final class TriangulationCorner {
     private static final String KEY = Ritual.TRIANGULATION.key();
-    private static final String PAID_TAG = "paid";
+    public static final String PAID_TAG = "paid";
     /** Beats between two looks at the structure. */
     private static final int LOOK_BEATS = 5;
     /** Where a traveler may land: blocks to each side of the Anchor, and layers below and above it. */

@@ -37,6 +37,8 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     /** Above chalk blocks, which are flat on the floor. */
     static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
     /** Above the chalk around it, and above the Anchor. */
+    /** Chalk that turned to stone. */
+    static final int ANCIENT = 0xE3C48C;
     static final float SIGN_HEIGHT = 0.004F;
     private static final int AS_IT_IS = 0xFFFFFF;
     private static final int EMPTY_DOT = 0x55525A;
@@ -68,6 +70,11 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 
     /** A whole drawing. */
     static void draw(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, PoseStack pose, MultiBufferSource buffers, Light light, ItemRenderer items, Level level) {
+        draw(drawing, chalk, pose, buffers, light, items, level, ChalkColor.WHITE.rgb());
+    }
+
+    /** @param white what plain chalk is tinted with */
+    static void draw(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, PoseStack pose, MultiBufferSource buffers, Light light, ItemRenderer items, Level level, int white) {
         // Each symbol has a texture of its own, so they all go before the chalk.
         for (Mark mark : drawing.marks()) {
             if (!MatterIcons.has(mark)) {
@@ -76,7 +83,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
             }
         }
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
-        chalk.forEach(run -> floor.run(run, run.color().rgb()));
+        chalk.forEach(run -> floor.run(run, run.color() == ChalkColor.WHITE ? white : run.color().rgb()));
         drawing.marks().forEach(floor::dots);
         for (Mark mark : drawing.marks()) {
             if (MatterIcons.has(mark)) {

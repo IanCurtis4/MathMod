@@ -78,6 +78,8 @@ class ProgressionAssetTest {
                     "manuscript.mathmod.ledger_of_remainders.page.1",
                     "manuscript.mathmod.weighted_gathering.title",
                     "manuscript.mathmod.weighted_gathering.page.1",
+                    "manuscript.mathmod.fallen_wall.title",
+                    "manuscript.mathmod.fallen_wall.page.1",
                     "manuscript.mathmod.four_witnesses.title",
                     "manuscript.mathmod.four_witnesses.page.1",
                     "manuscript.mathmod.three_sides.title",
@@ -114,6 +116,7 @@ class ProgressionAssetTest {
             assertEntry(locale, "lore/divided_string", 2);
             assertEntry(locale, "lore/well_at_noon", 2);
             assertEntry(locale, "lore/slice_by_slice", 2);
+            assertEntry(locale, "lore/small_ruins", 3);
             assertEntry(locale, "lore/cartographer_chests", 2);
             assertEntry(locale, "lore/mathemagician", 4);
         }

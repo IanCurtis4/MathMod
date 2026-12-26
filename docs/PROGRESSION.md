@@ -13,6 +13,8 @@ create or edit.
 
 - An epiphany is earned through deterministic practice with correlated
   materials across tiers.
+- Making one of the six rituals work for the first time is an epiphany too, in a
+  ruin or at home, once for each player and ritual (`docs/E11M_RUINS.md`).
 - A discovery is learned from a validated field record found in the world.
 - Progression gates construction and editing, not execution. A valid talisman
   already inscribed in an older world remains castable.

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:keepers_of_remainder",
+  "title_key": "manuscript.mathmod.fallen_wall.title",
+  "page_keys": [
+    "manuscript.mathmod.fallen_wall.page.1",
+    "manuscript.mathmod.fallen_wall.page.2",
+    "manuscript.mathmod.fallen_wall.page.3"
+  ],
+  "icon": "mathmod:network_board",
+  "rarity": "uncommon",
+  "patchouli_entry": "mathmod:rituals/network_center"
+}

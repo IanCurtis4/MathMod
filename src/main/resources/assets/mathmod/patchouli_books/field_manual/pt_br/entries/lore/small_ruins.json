@@ -1,0 +1,23 @@
+{
+  "name": "Ruínas pequenas",
+  "category": "mathmod:lore",
+  "icon": "minecraft:mossy_stone_bricks",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Alguém errou aqui",
+      "text": "Longe das vilas há rituais que pararam por $(thing)um erro só$(). Cada tradição deixou o seu: Altar de Correspondência na planície, Coro na savana, Gnômon no deserto, Torno na taiga e Centro da rede na neve. A Triangulação aparece em todos eles, menos na neve.$(br2)Só terreno novo tem ruínas. Em um mundo antigo, ande até onde ninguém foi."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Leia, conserte, toque",
+      "text": "A placa da esquerda diz o que era e o que quebrou. A da direita diz o que fazer. O baú tem o que falta e um manuscrito. Toque a Âncora a qualquer hora: ela aponta o erro e não gasta nada.$(br2)O $(thing)giz antigo$() é cor de osso. Virou pedra: a chuva não lava, e o giz não apaga."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A epifania do lugar",
+      "text": "Quem faz um ritual funcionar pela primeira vez aprende algo da tradição dele, na ruína ou em casa. Cada pessoa tem a sua vez: se outra já acendeu, toque você também.$(br2)A Âncora e os blocos são comuns. Você pode levá-los, mas o giz antigo não vai junto."
+    }
+  ]
+}

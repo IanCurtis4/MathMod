@@ -125,6 +125,10 @@ Axiomatic Ink and stable quartz resonance leads to Conservation.
 
 These traditions are not factions, governments, or living NPC societies yet. They are historical lenses for documents and gameplay concepts.
 
+Each of them left small ruins in one kind of land: the Horizon Measurers in the
+desert, the Gatherers in the savanna, the Builders in the taiga, the Compounders
+on plains and the Keepers in the snow. See `docs/E11M_RUINS.md`.
+
 ## Theorem Provenance Matrix
 
 The current catalog uses provenance as a teaching cue, not a claim of ownership. The tooltip line names the field method echoed by the modern reconstruction.

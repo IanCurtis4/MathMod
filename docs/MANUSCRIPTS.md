@@ -246,6 +246,12 @@ The current P3/P6 progression ships three bilingual playable records:
 - `mathmod:ledger_of_remainders`: a Keeper record that grants the Parsimony
   plan and theorem, leading into the Conserved Remainder study.
 
+Six more tell of the rituals, and lie in the chests of the small ruins
+(`docs/E11M_RUINS.md`). They have three pages each and grant nothing, because
+the epiphany comes from making the ritual work: `four_witnesses`,
+`divided_string`, `well_at_noon`, `slice_by_slice`, `three_sides` and
+`fallen_wall`.
+
 The future data-model slice adds three more lore-first records:
 
 - `mathmod:weighted_gathering`: a Gatherer Of Means conjecture about distributing an effect across weighted targets.

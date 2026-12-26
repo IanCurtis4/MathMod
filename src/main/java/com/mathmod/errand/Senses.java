@@ -93,9 +93,14 @@ public final class Senses {
         return switch (what) {
             case LIGHT -> light(level.getBrightness(LightLayer.SKY, open) - level.getSkyDarken());
             case NIGHT -> night(level.getDayTime());
-            default -> !level.isRaining() || level.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.NONE ? 0
+            default -> !rainsAt(level, pos) ? 0
                     : level.isThundering() ? Judgement.YES : RAIN;
         };
+    }
+
+    /** True while rain or snow falls on this place. It never does in a desert, whatever the weather of the world is. */
+    public static boolean rainsAt(ServerLevel level, BlockPos pos) {
+        return level.isRaining() && level.getBiome(pos).value().getPrecipitationAt(pos) != Biome.Precipitation.NONE;
     }
 
     /** From the darkest open sky to the brightest. Torches are no part of it, so a lamp never puts itself out. */

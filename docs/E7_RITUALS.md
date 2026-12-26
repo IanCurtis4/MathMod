@@ -195,7 +195,7 @@ As voltas contam desde o nascer do sol, em oitavos de uma volta inteira:
 | 3/8 | Meio da tarde | 9787 | Do tamanho da haste, para leste |
 
 - Com 0 ou 1/2 o sol está no horizonte, e a sombra não tem fim. O círculo diz isso e não é lido.
-- **A Âncora mede sozinha** quando o sol chega à hora, se a estrutura estiver de pé e não chover. Uma nota toca, e um aviso aparece para quem está a até 16 blocos.
+- **A Âncora mede sozinha** quando o sol chega à hora, se a estrutura estiver de pé e não chover nem nevar **no lugar dela**: em um deserto ela mede mesmo com chuva no resto do mundo. Uma nota toca, e um aviso aparece para quem está a até 16 blocos.
 - **A marca fica guardada na Âncora**, mesmo que o círculo mude. Só quebrar a Âncora a apaga.
 - A tolerância é de 9 segundos para cada lado. Se o tempo saltar, como ao dormir, a hora perdida não conta.
 - A sombra aparece no chão até a segunda medida, e as pontas medidas ficam acesas. Onde o sol não anda, como no Nether e no End, não há medida.

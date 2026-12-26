@@ -1,15 +1,13 @@
 package com.mathmod.ritual;
 
-import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
-import com.mathmod.knowledge.KnowledgeDiscoveryService;
+import com.mathmod.errand.Senses;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramMessageComponents;
-import com.mathmod.util.NamespacedId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -45,8 +43,6 @@ import java.util.UUID;
 public final class EratosthenesGnomon {
     private static final String KEY = Ritual.GNOMON.key();
     private static final String HOURS_TAG = "hours";
-    /** What the measure of an angle teaches: turns, as this manuscript does. */
-    private static final NamespacedId ANGLE = NamespacedId.of(MathMod.MOD_ID, "rotated_horizon");
     /** Beats between two looks at the structure. */
     private static final int LOOK_BEATS = 5;
     /** How far a player may go from where they touched the Anchor while the way is being found. */
@@ -116,14 +112,12 @@ public final class EratosthenesGnomon {
             if (toucher != null) {
                 dial(toucher, anchor, line);
             }
-            return failure(level.isRaining() ? "rain" : "waits", missing(line));
+            return failure(Senses.rainsAt(level, anchor) ? "rain" : "waits", missing(line));
         }
         if (toucher == null) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
         }
-        if (KnowledgeDiscoveryService.find(toucher, ANGLE)) {
-            toucher.sendSystemMessage(Component.translatable("knowledge.mathmod.epiphany.complete", Component.translatable("epiphany.mathmod.solar_angle.title")));
-        }
+        RitualEpiphany.reach(toucher, Ritual.GNOMON);
         double reach = reach(level, line);
         double yaw = Math.toRadians(toucher.getYRot());
         BlockPos goal = BlockPos.containing(Vec3.atCenterOf(anchor).add(-Math.sin(yaw) * reach, 0.0D, Math.cos(yaw) * reach));
@@ -209,7 +203,7 @@ public final class EratosthenesGnomon {
         if (beats++ % LOOK_BEATS == 0 && RitualAltar.loaded(level, anchor)) {
             altar = block.altar(level).filter(RitualAltar::complete).filter(standing -> sunMoves(level)).orElse(null);
         }
-        boolean news = altar != null && !level.isRaining() && measure(level, anchor, line, now);
+        boolean news = altar != null && !Senses.rainsAt(level, anchor) && measure(level, anchor, line, now);
         sun = now;
         ready = altar != null && knows(line);
         if (altar != null) {
@@ -272,7 +266,7 @@ public final class EratosthenesGnomon {
             return;
         }
         Vec3 foot = Vec3.atBottomCenterOf(anchor.offset(needle.cell().x(), 0, needle.cell().z())).add(0.0D, 0.08D, 0.0D);
-        if (!ready && Sunlight.shines(sun) && !level.isRaining()) {
+        if (!ready && Sunlight.shines(sun) && !Senses.rainsAt(level, anchor)) {
             double end = Mth.clamp(Sunlight.shadow(sun) * needle.height(), -radius, radius);
             int steps = Mth.ceil(Math.abs(end) / 0.12D);
             for (int step = 0; step <= steps; step++) {

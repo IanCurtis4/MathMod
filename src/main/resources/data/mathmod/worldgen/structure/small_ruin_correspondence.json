@@ -1,0 +1,9 @@
+{
+  "type": "mathmod:small_ruin",
+  "ruin": "correspondence",
+  "steepest_ground": 3,
+  "biomes": "#mathmod:has_structure/small_ruin_correspondence",
+  "step": "surface_structures",
+  "terrain_adaptation": "beard_thin",
+  "spawn_overrides": {}
+}

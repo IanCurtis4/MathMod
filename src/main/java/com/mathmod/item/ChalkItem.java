@@ -203,7 +203,11 @@ public class ChalkItem extends ItemNameBlockItem {
         if (mark == null && stroke == null) {
             return false;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide && click.anchor().isAncient(mark != null ? mark : stroke)) {
+            if (context.getPlayer() != null) {
+                tell(context.getPlayer(), "ancient");
+            }
+        } else if (!level.isClientSide) {
             erase(click.anchor(), mark != null ? drawing.without(mark) : drawing.without(stroke), context.getClickedPos());
         }
         return true;

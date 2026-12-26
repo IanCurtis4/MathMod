@@ -1,0 +1,23 @@
+{
+  "name": "Small Ruins",
+  "category": "mathmod:lore",
+  "icon": "minecraft:mossy_stone_bricks",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Somebody was wrong here",
+      "text": "Far from villages stand rituals that stopped for $(thing)a single mistake$(). Each tradition left its own: Altar of Correspondence on plains, Choir in the savanna, Gnomon in the desert, Lathe in the taiga, Network Center in the snow. The Triangulation is in all but the snow.$(br2)Only new ground has ruins. In an old world, go where nobody has been."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Read, repair, touch",
+      "text": "The sign on the left says what it was and what broke. The one on the right says what to do. The chest has what is missing, and a manuscript. Touch the Anchor at any time: it points at the mistake and spends nothing.$(br2)$(thing)Old chalk$() has the color of bone. It turned to stone: rain does not wash it off, and chalk does not erase it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Epiphany of the place",
+      "text": "Whoever makes a ritual work for the first time learns something of its tradition, in a ruin or at home. Everybody has a turn: if somebody else lit it before, touch it too.$(br2)The Anchor and the blocks are common ones. You can take them, but the old chalk does not come along."
+    }
+  ]
+}
