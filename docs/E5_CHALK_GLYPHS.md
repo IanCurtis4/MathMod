@@ -23,16 +23,54 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | Chão livre | Risca | Nada |
 | Traço de bloco a bloco | Pergunta: *Canto* ou *Só linha* | Apaga |
 | Ponto de um desenho | Abre a paleta de símbolos | Apaga |
-| Âncora com desenho | Abre a paleta de símbolos, com o botão *Teoremas prontos* | Apaga o símbolo do meio, e depois o teorema |
-| Âncora sem desenho | Abre a lista de teoremas prontos | Apaga o teorema |
+| Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas* | Apaga o teorema |
+| Âncora com um círculo que ela lê | Abre a janela do giz, com o que está riscado | Apaga o símbolo do meio, e depois o teorema |
+| Âncora com desenho pela metade, de rede, de Rol ou de Câmara | Abre a paleta do meio, com os botões *Função* e *Teoremas prontos* | O mesmo |
 | Ar | Nada | Nada |
 
 - **Os nove teoremas prontos** (`AnchorProgramPreset`) aparecem com nome e uma linha do que cada um faz. Clicar inscreve no lugar do anterior, sem gastar giz. O que já está inscrito fica marcado.
 - **Segurar o botão só risca.** Não abre nenhuma tela, nem quando a linha chega à Âncora.
-- **Giz colorido** não inscreve teoremas. Em uma Âncora com desenho, ele só mostra os símbolos.
+- **Giz colorido** não inscreve teoremas nem abre a janela. Em uma Âncora com desenho, ele só mostra os símbolos.
 - **O servidor confere cada resposta:** o teorema existe, há giz na mão, o lugar está ao alcance e a pessoa pode construir ali.
 - **Guias douradas, figuras grandes e arcos** continuam com o gesto de antes: riscar por cima traça.
 - **Um teorema inscrito ainda cala o desenho em volta.** A tela avisa.
+
+### A janela do giz (26/12/2026)
+
+É a parte 3 da proposta das Cifras. Giz branco na Âncora abre uma janela que monta a função por etapas. **Nada se digita.** O texto da função é só para ler.
+
+| Coluna | O que mostra |
+|---|---|
+| Esquerda | As etapas ligadas por `|>`, com espaços que se clicam. Embaixo, a frase em palavras, o que está em aberto e a função como texto |
+| Meio | Só o que cabe no espaço escolhido, com ícone e nome, e os pontos de 1 a 8 |
+| Direita | O chão visto de cima, com o norte no alto, *Riscar no chão* e *Só a guia* |
+
+- **Ela só oferece o que os círculos já fazem:** levar, empurrar, dar um estado e medir, com até três etapas, os raios, a figura que gira, a Onda, a medida dentro de um empurrão, as duas horas do Gnômon e o Recado. Uma opção só aparece se o leitor de sempre (`CircleReading`) lê o desenho dela de volta igual.
+- **Um espaço em aberto** é um canto vazio no chão. No texto, ele é um argumento. Até alguém responder, vale o de costume. *Quem*, *qual estado* e *até onde* sempre pedem resposta.
+- **Ela abre com o que está no chão,** também se foi feito à mão. Uma guia já posta conta como parte do desenho.
+- **Só a guia** é grátis, e todos a veem. Giz por cima traça uma peça de cada vez. Agachado, o giz tira a guia inteira.
+- **Riscar no chão** traça tudo de uma vez, pelo preço das ferramentas: 1 giz a cada 8 blocos de cada traço e 1 por símbolo. O que já está no chão não se paga de novo.
+- **Nada se apaga sozinho.** Giz que a função não usa fica vermelho na planta, e *Riscar* espera até alguém apagá-lo. Trocar um símbolo ou o raio do círculo de fora é a exceção de sempre: o novo toma o lugar do antigo.
+- **Ela não risca** por cima de bloco, sem chão firme, no desenho de outra Âncora, no giz antigo de uma ruína, nem com giz a menos. Tudo ou nada: ou o desenho sai inteiro, ou nada muda.
+- **O servidor faz a conta de novo.** O cliente manda só a função escolhida, nunca blocos. O servidor confere o giz branco na mão, o alcance, a permissão, o chão e a quantidade, e refaz o desenho.
+- **Figuras aprendidas:** a janela não pede que a figura já tenha sido fechada com a régua. O giz, sim, é o mesmo.
+- **Teclado:** Tab e setas andam, Enter escolhe, 1 a 8 mudam os pontos, Esc ou a tecla do inventário fecha.
+- **Janelas estreitas** (menos de 400 pontos) mostram as opções e o chão em abas.
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na primeira Âncora que alguém toca com giz |
+| 2. Tradição, e para quê | Todas. É o caderno de quem ainda não sabe a figura de cor |
+| 3. Como quebra | Como qualquer desenho: um traço apagado, e a Âncora diz o que falta |
+| 4. O que o lugar muda | O chão firme e livre decide se cabe. A chuva lava o giz, não a guia |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
+| 6. Quem paga sem ninguém | Riscar pede uma pessoa com giz. Depois, o círculo paga como sempre |
+| 7. O que diz para fora | A guia dourada, que todos veem, e o comparador, como hoje |
+| 8. O que a limita | 48 traços, 32 símbolos, 8 blocos de raio e três etapas |
+
+**Ficou de fora:** guardar a função como Cifra (parte 4), "levar até um ponto" (não existe nos círculos), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
+
+Classes: `ChalkFunction` (a função e o que cabe em cada espaço), `FunctionLayout` (o lugar de cada peça), `ChalkPlan` (a guia), `ChalkScribe` (o servidor confere e risca), `ChalkFunctionScreen`, `FunctionWords` e `FunctionFloor` (a tela).
 
 ### Ligar
 
@@ -306,7 +344,7 @@ Segunda das quatro partes da linguagem geométrica. Quem lê os símbolos é a �
 ### Pôr
 
 - Usar o giz em um **ponto que tem giz** abre a paleta: um vértice, um cruzamento, o centro de um círculo. Um quadro dourado mostra o ponto antes do clique.
-- Usar o giz na **Âncora** escolhe o símbolo do meio, que aparece em cima dela. A paleta tem também a lista dos teoremas prontos, só para o giz branco. Sem desenho em volta, só a lista aparece (primeira parte).
+- O símbolo do **meio** aparece em cima da Âncora. O giz branco abre a janela do giz (primeira parte), e o botão *Símbolos* dela leva à paleta do meio. Em um desenho que a Âncora ainda não lê, a paleta abre direto.
 - Longe desses pontos, ou com o botão preso, o giz continua traçando de bloco em bloco.
 - Cada símbolo gasta um giz. Trocar por outro gasta de novo. Mudar só os pontos é de graça.
 - Os símbolos ficam a pelo menos um bloco um do outro, e são 32 no máximo.
@@ -454,6 +492,6 @@ Com quatro Pedestais de testemunho em volta, um círculo de estados que duram ac
 
 ## Verificação
 
-- Testes do reconhecimento, sem o jogo: `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
-- GameTests: `ChalkGestureGameTests` (o que o giz pergunta, as respostas e as recusas), `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
-- Capturas no jogo: grupos `chalk`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.
+- Testes do reconhecimento, sem o jogo: `ChalkFunctionTest` (toda função da janela tem um desenho que o leitor lê igual), `ChalkFigureTest`, `ChalkDrawingTest`, `DrawnPixelsTest`, `CircleReadingTest` e `CircleProgramTest`.
+- GameTests: `ChalkGestureGameTests` (o que o giz pergunta, as respostas e as recusas), `ChalkWindowGameTests` (a janela do giz no servidor), `ChalkGlyphGameTests` e `ChalkFigureGameTests` (com os gatilhos), `WakeGameTests` (redstone e comparador), `ChainGameTests` (correntes e magia automática em pessoas), `InstrumentGameTests` e `CircleGameTests`.
+- Capturas no jogo: grupos `chalk`, `window`, `figures`, `triggers`, `circles`, `learned`, `signs`, `readings` e `colors` de `docs/UI_PREVIEWS.md`.

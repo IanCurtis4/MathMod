@@ -8,9 +8,10 @@ import java.util.Optional;
  * What a player means to change in a drawing. It lies on the floor as a golden guide and does nothing until it is traced with
  * chalk, so the drawing goes on saying what it said.
  *
- * @param circle another size for the outer circle around the Anchor
+ * @param strokes what is still to be drawn with ruler and compass
+ * @param circle  another size for the outer circle around the Anchor
  */
-public record ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
+public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize> circle) {
     public static final ChalkPlan NONE = new ChalkPlan(List.of(), Optional.empty());
 
     /** From one radius to another, in blocks. */
@@ -18,11 +19,72 @@ public record ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
     }
 
     public ChalkPlan {
+        strokes = List.copyOf(strokes);
         marks = List.copyOf(marks);
     }
 
+    /** A change in a drawing that has all of its strokes. */
+    public ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
+        this(List.of(), marks, circle);
+    }
+
+    /** What is missing on a floor for a whole drawing. It says nothing about the chalk that has no place in it. */
+    public static ChalkPlan toward(ChalkDrawing floor, ChalkDrawing target) {
+        Optional<Resize> circle = resize(floor, target);
+        return new ChalkPlan(floor.added(target).stream().filter(stroke -> !stroke.guide() && circle.filter(resize -> around(stroke, resize.to())).isEmpty()).toList(),
+                target.marks().stream().filter(mark -> !floor.marks().contains(mark)).toList(), circle);
+    }
+
+    /** The chalk of a floor that has no place in another drawing. Only a hand with chalk may rub it out. */
+    public static ChalkDrawing leftover(ChalkDrawing floor, ChalkDrawing target) {
+        Optional<Resize> circle = resize(floor, target);
+        return new ChalkDrawing(floor.strokes().stream().filter(stroke -> !stroke.guide() && circle.filter(resize -> around(stroke, resize.from())).isEmpty()
+                        && outside(stroke, target)).toList(),
+                floor.marks().stream().filter(mark -> target.markAt(mark.spot(), Spot.SAME).isEmpty()).toList());
+    }
+
+    /** True when some of a stroke is outside of the strokes of a drawing. Two short lines may make a long one. */
+    private static boolean outside(Stroke stroke, ChalkDrawing target) {
+        return switch (stroke) {
+            case Stroke.Circle circle -> target.strokes().stream().noneMatch(other -> other instanceof Stroke.Circle same && circle.same(same));
+            case Stroke.Line line -> DrawnFigures.lines(target).stream().noneMatch(other -> other.distanceTo(line.from()) < Spot.SAME && other.distanceTo(line.to()) < Spot.SAME);
+        };
+    }
+
+    private static boolean around(Stroke stroke, double radius) {
+        return stroke instanceof Stroke.Circle circle && circle.center().same(Spot.CENTER) && Math.abs(circle.radius() - radius) < Spot.SAME;
+    }
+
+    /** The outer circle of one drawing in the size of the other. A circle that both have stays. */
+    private static Optional<Resize> resize(ChalkDrawing floor, ChalkDrawing target) {
+        List<Stroke.Circle> now = DrawnFigures.circles(floor, Spot.CENTER);
+        List<Stroke.Circle> then = DrawnFigures.circles(target, Spot.CENTER);
+        return now.isEmpty() || now.size() != then.size() || now.getFirst().same(then.getFirst()) ? Optional.empty()
+                : Optional.of(new Resize(now.getFirst().radius(), then.getFirst().radius()));
+    }
+
     public boolean isEmpty() {
-        return marks.isEmpty() && circle.isEmpty();
+        return strokes.isEmpty() && marks.isEmpty() && circle.isEmpty();
+    }
+
+    /** True for a whole drawing, and not only for other symbols in one. */
+    public boolean whole() {
+        return !strokes.isEmpty();
+    }
+
+    public Optional<Stroke> strokeAt(Spot pointer, double tolerance) {
+        return new ChalkDrawing(strokes, List.of()).strokeAt(pointer, tolerance);
+    }
+
+    /** Pieces of chalk that all of it takes. */
+    public int chalk() {
+        return strokes.stream().mapToInt(Stroke::chalk).sum() + marks.size()
+                + circle.map(resize -> new Stroke.Circle(Spot.CENTER, resize.to(), false).chalk()).orElse(0);
+    }
+
+    /** The drawing with what is planned for the places that have no symbol yet. Nothing is hidden by those. */
+    public ChalkDrawing base(ChalkDrawing drawing) {
+        return new ChalkPlan(marks.stream().filter(mark -> drawing.markAt(mark.spot(), Spot.SAME).isEmpty()).toList(), Optional.empty()).marked(drawing);
     }
 
     public Optional<Mark> markAt(Spot spot, double tolerance) {
@@ -33,19 +95,19 @@ public record ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
     public ChalkPlan with(Mark mark) {
         List<Mark> next = new ArrayList<>(without(mark.spot()).marks);
         next.add(mark);
-        return new ChalkPlan(next, circle);
+        return new ChalkPlan(strokes, next, circle);
     }
 
     public ChalkPlan without(Spot spot) {
-        return new ChalkPlan(marks.stream().filter(mark -> !mark.spot().same(spot)).toList(), circle);
+        return new ChalkPlan(strokes, marks.stream().filter(mark -> !mark.spot().same(spot)).toList(), circle);
     }
 
     public ChalkPlan with(Resize resize) {
-        return new ChalkPlan(marks, Optional.of(resize));
+        return new ChalkPlan(strokes, marks, Optional.of(resize));
     }
 
     public ChalkPlan withoutCircle() {
-        return new ChalkPlan(marks, Optional.empty());
+        return new ChalkPlan(strokes, marks, Optional.empty());
     }
 
     /** The drawing with the planned symbols, and its circle as it is. */
@@ -57,9 +119,25 @@ public record ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
         return next;
     }
 
+    private ChalkDrawing stroked(ChalkDrawing drawing) {
+        ChalkDrawing next = drawing;
+        for (Stroke stroke : strokes) {
+            next = drawn(next, stroke, ChalkColor.WHITE).drawing();
+        }
+        return next;
+    }
+
+    /** The drawing with one more of the planned strokes, in the colour of the chalk that traces it. */
+    public static ChalkDrawing.Drawn drawn(ChalkDrawing drawing, Stroke stroke, ChalkColor color) {
+        return switch (stroke) {
+            case Stroke.Line line -> drawing.line(line.from(), line.to(), false, color);
+            case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), false, color);
+        };
+    }
+
     /** The drawing once all of it is traced. */
     public ChalkDrawing traced(ChalkDrawing drawing) {
-        ChalkDrawing next = marked(drawing);
+        ChalkDrawing next = marked(stroked(drawing));
         return circle.map(resize -> resized(next, resize, ChalkColor.WHITE).drawing()).orElse(next);
     }
 
@@ -79,8 +157,17 @@ public record ChalkPlan(List<Mark> marks, Optional<Resize> circle) {
         if (isEmpty()) {
             return this;
         }
-        List<Spot> spots = drawing.markSpots();
+        List<Spot> spots = stroked(drawing).markSpots();
         List<Mark> left = marks.stream().filter(mark -> !drawing.marks().contains(mark) && spots.stream().anyMatch(mark.spot()::same)).toList();
-        return new ChalkPlan(left, circle.filter(resize -> circle(drawing, resize.from()).isPresent()));
+        return new ChalkPlan(strokes.stream().filter(stroke -> !there(drawing, stroke)).toList(), left,
+                circle.filter(resize -> circle(drawing, resize.from()).isPresent()));
+    }
+
+    /** True for a stroke that is there in any colour. */
+    private static boolean there(ChalkDrawing drawing, Stroke stroke) {
+        return drawing.strokes().stream().anyMatch(other -> !other.guide() && switch (stroke) {
+            case Stroke.Line line -> other.distanceTo(line.from()) < Spot.SAME && other.distanceTo(line.to()) < Spot.SAME && other instanceof Stroke.Line;
+            case Stroke.Circle circle -> other instanceof Stroke.Circle same && circle.same(same);
+        });
     }
 }

@@ -48,15 +48,19 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private final GreatFloor great = new GreatFloor();
     private Preview preview;
 
-    /** @param marked the drawing with the symbols that are only planned */
-    private record Baked(ChalkDrawing drawing, ChalkPlan plan, ChalkDrawing marked, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> markedChalk, List<DrawnPixels.Run> circle, List<DrawnPixels.Run> guides, List<Spot> spots,
+    /**
+     * @param base   the drawing with the symbols that are planned for empty places
+     * @param marked the drawing with all the symbols that are only planned
+     */
+    private record Baked(ChalkDrawing drawing, ChalkPlan plan, ChalkDrawing base, ChalkDrawing marked, List<DrawnPixels.Run> chalk, List<DrawnPixels.Run> markedChalk, List<DrawnPixels.Run> circle, List<DrawnPixels.Run> guides, List<Spot> spots,
                          List<Spot> markSpots) {
         static Baked of(ChalkDrawing drawing, ChalkPlan plan) {
             List<Stroke> guides = new ArrayList<>(ChalkDrawing.DIRECTIONS);
             guides.addAll(drawing.strokes());
             ChalkDrawing marked = plan.marked(drawing);
-            List<DrawnPixels.Run> chalk = DrawnPixels.chalk(drawing);
-            return new Baked(drawing, plan, marked, chalk, marked == drawing ? chalk : DrawnPixels.chalk(marked), ChalkFloor.circle(plan), DrawnPixels.guides(guides), drawing.spots(), drawing.markSpots());
+            ChalkDrawing base = plan.base(drawing);
+            List<DrawnPixels.Run> chalk = DrawnPixels.chalk(base);
+            return new Baked(drawing, plan, base, marked, chalk, marked.equals(base) ? chalk : DrawnPixels.chalk(marked), ChalkFloor.circle(plan), DrawnPixels.guides(guides), drawing.spots(), drawing.markSpots());
         }
     }
 
@@ -81,7 +85,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         great.draw(anchor, level, player, instrument, pose, buffers, partialTick);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
         boolean guides = close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
-        if (anchor.drawing().isEmpty() && !guides) {
+        if (anchor.drawing().isEmpty() && anchor.plan().isEmpty() && !guides) {
             baked.remove(anchor);
             return;
         }
@@ -94,7 +98,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         pose.translate(0.5D, ChalkFloor.HEIGHT, 0.5D);
         ChalkFloor.Light light = ChalkFloor.Light.of(level, anchor.getBlockPos());
         boolean plans = ChalkFloor.plansShow();
-        ChalkFloor.draw(plans ? shown.marked() : shown.drawing(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level, anchor.isAncient() ? ChalkFloor.ANCIENT : ChalkColor.WHITE.rgb());
+        ChalkFloor.draw(plans ? shown.marked() : shown.base(), plans ? shown.markedChalk() : shown.chalk(), pose, buffers, light, items, level, anchor.isAncient() ? ChalkFloor.ANCIENT : ChalkColor.WHITE.rgb());
         // Asked for again, because the items may have ended the batch of the chalk.
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), light);
         ChalkGauges.rings(floor, anchor.gauges());

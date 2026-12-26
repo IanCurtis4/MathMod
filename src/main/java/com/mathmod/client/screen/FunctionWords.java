@@ -1,0 +1,187 @@
+package com.mathmod.client.screen;
+
+import com.mathmod.block.AnchorDrawing;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.ChalkFunction.Ask;
+import com.mathmod.drawing.ChalkFunction.Choice;
+import com.mathmod.drawing.ChalkFunction.Slot;
+import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.program.ProgramMessageComponents;
+import net.minecraft.network.chat.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** The words of the chalk window: what a slot asks, what stands in it, and the whole function as text that is only read. */
+final class FunctionWords {
+    static final String KEY = "screen.mathmod.chalk_function.";
+    private static final String ASKS = "block.mathmod.rune_anchor.circle.asks.";
+
+    private FunctionWords() {
+    }
+
+    static Component text(String name, Object... arguments) {
+        return Component.translatable(KEY + name, arguments);
+    }
+
+    private static String id(Enum<?> value) {
+        return value.name().toLowerCase(Locale.ROOT);
+    }
+
+    /** "Quanto? (Número)" */
+    static Component question(Slot slot) {
+        if (slot.question() == null || slot.ask() != Ask.CORNER) {
+            return text("ask." + id(slot.ask()));
+        }
+        String asks = Component.translatable(ASKS + id(slot.question())).getString();
+        String asked = Character.toUpperCase(asks.charAt(0)) + asks.substring(1) + "?";
+        return closed(slot.question()) ? Component.literal(asked) : text("typed", asked, type(slot.question()));
+    }
+
+    /** Corners that always need an answer are never an argument. */
+    private static boolean closed(Question question) {
+        return question == Question.WHO || question == Question.WHAT || question == Question.STATE || question == Question.HOW_FAR;
+    }
+
+    private static Component type(Question question) {
+        return text("type." + switch (question) {
+            case WHERE -> "direction";
+            case MEASURE -> "measure";
+            case TOGETHER -> "joining";
+            default -> "number";
+        });
+    }
+
+    /** What stands in a slot now. */
+    static Component value(ChalkFunction function, Slot slot) {
+        return switch (slot.ask()) {
+            case CORNER -> answer(function, slot);
+            case VERB -> text("verb." + id(function.phrase(slot).kind()));
+            case UNTIL -> function.until() == 0.0D ? text("until.usual") : text("blocks", number(function.until()));
+            case FROM -> function.from() == 0.0D ? text("from.anchor") : text("blocks", number(function.from()));
+            case FRAME -> function.frames().isEmpty() ? text("frame.none") : Component.literal(String.join(" + ", function.frames().stream().map(FunctionWords::turn).toList()));
+            case START -> Component.translatable(turned(((Answer.Gathered) function.answer(slot)).from()).translationKey());
+            case END -> Component.translatable(turned(((Answer.Gathered) function.answer(slot)).to()).translationKey());
+            case BECOMES -> Component.translatable(function.phrase(slot).becomes().translationKey());
+            case NOTICE -> function.notice().<Component>map(notice -> notice.delay() == 0 ? text("notice.tells") : text("notice.after", notice.delay())).orElseGet(() -> text("notice.nothing"));
+            case MORE -> text("more");
+        };
+    }
+
+    private static Sign turned(int eighths) {
+        return Sign.values()[Sign.TURN_0.ordinal() + eighths];
+    }
+
+    private static Component answer(ChalkFunction function, Slot slot) {
+        return switch (function.answer(slot)) {
+            case Answer.Usual usual -> Component.literal(argument(function, slot));
+            case Answer.Inner inner -> text("measured");
+            case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
+            case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots())) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
+        };
+    }
+
+    private static Component dotted(Component name, int dots) {
+        return dots == 0 ? name : Component.empty().append(name).append(" " + dots);
+    }
+
+    /** The name of an open slot. The second one with the same question gets a number. */
+    private static String argument(ChalkFunction function, Slot slot) {
+        String name = text("gap." + id(slot.question())).getString();
+        int before = (int) function.gaps().stream().takeWhile(gap -> !gap.equals(slot)).filter(gap -> gap.question() == slot.question()).count();
+        return before == 0 ? name : name + (before + 1);
+    }
+
+    static Component name(Slot slot, Choice choice) {
+        if (choice.kind() != null) {
+            return text("does." + id(choice.kind()));
+        }
+        if (choice.frame() != null) {
+            return text("frame.of", turn(choice.frame()));
+        }
+        if (choice.sign() != null) {
+            return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")
+                    : slot.question() == Question.HOW_MUCH && choice.sign() == Sign.COUNT ? text("measured") : Component.translatable(choice.sign().translationKey());
+        }
+        if (choice.amount() > 0) {
+            return text("blocks", choice.amount());
+        }
+        return text("none." + id(slot.ask()));
+    }
+
+    static Component hint(Slot slot, Choice choice) {
+        if (choice.kind() != null) {
+            return text("does." + id(choice.kind()) + ".hint");
+        }
+        if (choice.frame() != null) {
+            return text("frame.hint", AnchorDrawing.name(new Shape(choice.frame().corners(), choice.frame().step())));
+        }
+        if (choice.sign() != null) {
+            return slot.ask() == Ask.NOTICE ? text("notice.hint") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours.hint")
+                    : slot.question() == Question.HOW_MUCH && choice.sign() == Sign.COUNT ? text("measured.hint") : Component.translatable(choice.sign().hintKey());
+        }
+        return choice.amount() > 0 ? text(id(slot.ask()) + ".hint") : text("none." + id(slot.ask()) + ".hint");
+    }
+
+    private static String turn(Frame frame) {
+        return frame.step() + "/" + frame.corners();
+    }
+
+    private static Component number(double blocks) {
+        return ProgramMessageComponents.number(Math.round(blocks * 100.0D) / 100.0D);
+    }
+
+    /** One line for each step. The open slots are the arguments. */
+    static List<String> code(ChalkFunction function) {
+        List<String> lines = new ArrayList<>();
+        StringBuilder arguments = new StringBuilder();
+        function.gaps().forEach(gap -> arguments.append(" (").append(argument(function, gap)).append(" : ").append(type(gap.question()).getString()).append(")"));
+        lines.add(text("code.spell").getString() + arguments + " =");
+        List<Slot> slots = function.slots();
+        for (int i = 0; i < function.phrases().size(); i++) {
+            Phrase phrase = function.phrases().get(i);
+            Slot first = new Slot(Ask.CORNER, i, false, phrase.kind().questions().getFirst());
+            lines.add("  " + low(answer(function, first)));
+            // The circle goes around all of it, so each figure is within it.
+            if (function.until() > 0.0D && (phrase.who() != Sign.SELF || slots.stream().noneMatch(slot -> slot.ask() == Ask.UNTIL))) {
+                lines.add("  |> " + text(function.from() > 0.0D ? "code.between" : "code.within", number(function.until()), number(function.from())).getString());
+            }
+            lines.add("  |> " + call(function, i, phrase, false));
+            if (phrase.becomes() != null) {
+                lines.add("  |> " + low(Component.translatable(phrase.becomes().translationKey())));
+            }
+        }
+        function.notice().ifPresent(notice -> lines.add("  |> " + text("code.notice").getString() + (notice.delay() > 0 ? " " + notice.delay() : "")));
+        return lines;
+    }
+
+    private static String call(ChalkFunction function, int index, Phrase phrase, boolean inner) {
+        StringBuilder call = new StringBuilder(text("verb." + id(phrase.kind())).getString());
+        List<Question> questions = phrase.kind().questions();
+        for (Question question : inner ? questions : questions.subList(1, questions.size())) {
+            Slot slot = new Slot(Ask.CORNER, index, inner, question);
+            Answer answer = phrase.answer(question);
+            if (answer instanceof Answer.Usual && function.slots().stream().noneMatch(slot::equals)) {
+                // Nothing is asked there, as for the level of a state without one.
+                continue;
+            }
+            call.append(' ');
+            String told = answer instanceof Answer.Inner measure ? call(function, index, measure.phrase(), true) : low(answer(function, slot));
+            call.append(told.contains(" ") ? "(" + told + ")" : told);
+            if (question == Question.WHERE && !function.frames().isEmpty()) {
+                call.append(" (").append(text("code.turn", value(function, new Slot(Ask.FRAME, index, false, null))).getString()).append(")");
+            }
+        }
+        return call.toString();
+    }
+
+    private static String low(Component name) {
+        return name.getString().toLowerCase(Locale.ROOT);
+    }
+}

@@ -25,6 +25,7 @@ import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
+import com.mathmod.client.screen.ChalkFunctionScreen;
 import com.mathmod.client.screen.GuideScreen;
 import com.mathmod.client.screen.ManuscriptReaderScreen;
 import com.mathmod.client.screen.NetworkBoardScreen;
@@ -322,6 +323,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("signs")) {
             signs(minecraft);
+        }
+        if (wanted("window")) {
+            window(minecraft);
         }
         if (wanted("readings")) {
             readings(minecraft);
@@ -1137,6 +1141,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/world_anchors", new int[]{0, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
+                Map.entry("environment/chalk_window", new int[]{0, 2}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -1341,10 +1346,12 @@ public final class VisualCheckHarness {
             resize(minecraft, size);
             stand(minecraft, new Vec3(2.5D, 200.0D, 2.5D), 0.0F, 35.0F);
             useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 32));
+            pressWidget(minecraft, "screen.mathmod.chalk_function.theorems");
             shot("chalk-theorems-" + size[0]);
             pressWidget(minecraft, AnchorProgramPreset.OFFERING_SPARK.displayNameKey());
             shot("chalk-theorem-inscribed-" + size[0]);
             useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 32));
+            pressWidget(minecraft, "screen.mathmod.chalk_function.theorems");
             shot("chalk-theorems-again-" + size[0]);
             close(minecraft);
             server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).clearProgram());
@@ -1943,6 +1950,140 @@ public final class VisualCheckHarness {
         });
         shot("signs-chalk-tooltip");
         close(minecraft);
+    }
+
+    /** The chalk window: a function built from nothing, its guide, its chalk, what is in the way, and drawings made by hand. */
+    private static void window(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos fresh = STAGE.offset(0, 0, 10);
+        BlockPos sweep = STAGE.offset(-16, 0, 10);
+        BlockPos ore = STAGE.offset(16, 0, 10);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            drawn(level, fresh, ChalkDrawing.EMPTY);
+            drawn(level, sweep, sweepCircle());
+            drawn(level, ore, oreCircle());
+            player.getInventory().clearContent();
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, fresh);
+            useItem(minecraft, fresh, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            shot("window-first-" + size[0]);
+            for (int i = 0; i < 6; i++) {
+                run(2, () -> minecraft.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0));
+            }
+            shot("window-keyboard-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        useItem(minecraft, fresh, chalk);
+        option(minecraft, Component.translatable(Sign.CREATURES.translationKey()));
+        slot(minecraft, Component.translatable("screen.mathmod.chalk_function.until.usual"));
+        option(minecraft, Component.translatable("screen.mathmod.chalk_function.blocks", 6));
+        slot(minecraft, Component.translatable(Sign.UP.translationKey()));
+        option(minecraft, Component.translatable(Sign.STEP.translationKey()));
+        slot(minecraft, Component.literal("1/6"));
+        shot("window-frame-1024");
+        slot(minecraft, Component.translatable("screen.mathmod.chalk_function.gap.how_much"));
+        shot("window-open-slot-1024");
+        option(minecraft, Component.translatable(Sign.IMPULSE.translationKey()));
+        run(4, () -> minecraft.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_7, 0, 0));
+        run(5, () -> hover(minecraft, last(minecraft, Component.translatable("screen.mathmod.chalk_function.measured").getString())));
+        shot("window-tooltip-1024");
+        slot(minecraft, Component.translatable("screen.mathmod.chalk_function.notice.nothing"));
+        option(minecraft, Component.translatable("screen.mathmod.chalk_function.notice.tells"));
+        run(4, () -> minecraft.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_2, 0, 0));
+        shot("window-built-1024");
+        pressWidget(minecraft, "screen.mathmod.chalk_function.guide");
+        shot("window-guided-1024");
+        close(minecraft);
+        above(minecraft, fresh);
+        shot("window-world-guide");
+        near(minecraft, fresh);
+        useItem(minecraft, fresh, chalk);
+        shot("window-again-1024");
+        pressWidget(minecraft, "screen.mathmod.chalk_function.write");
+        run(10, () -> expect(!((RuneAnchorBlockEntity) minecraft.level.getBlockEntity(fresh)).drawing().isEmpty(), "the window draws on the floor"));
+        shot("window-written-1024");
+        close(minecraft);
+        above(minecraft, fresh);
+        shot("window-world-chalk");
+        near(minecraft, fresh);
+        useItem(minecraft, fresh, chalk);
+        // Another verb needs another figure, and the old one is in the way.
+        slot(minecraft, Component.translatable("screen.mathmod.chalk_function.verb.push"));
+        shot("window-verbs-1024");
+        option(minecraft, Component.translatable("screen.mathmod.chalk_function.does.keep"));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            if (size[0] < 1000) {
+                pressWidget(minecraft, "screen.mathmod.chalk_function.tab.floor");
+            }
+            shot("window-leftover-" + size[0]);
+        }
+        close(minecraft);
+        for (int[] size : new int[][]{{1024, 800, 2}, {640, 480, 2}, {1280, 960, 3}, {1280, 960, 4}, {854, 480, 2}}) {
+            String name = "-" + size[0] + "x" + size[2];
+            resize(minecraft, size);
+            run(6, () -> {
+                minecraft.options.guiScale().set(size[2]);
+                minecraft.resizeDisplay();
+            });
+            near(minecraft, sweep);
+            useItem(minecraft, sweep, chalk);
+            shot("window-sweep" + name);
+            if (size[0] / size[2] < 400) {
+                pressWidget(minecraft, "screen.mathmod.chalk_function.tab.floor");
+                shot("window-sweep-floor" + name);
+            }
+            close(minecraft);
+            near(minecraft, ore);
+            useItem(minecraft, ore, chalk);
+            shot("window-ore" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(sweep)).setProgram(AnchorProgramPreset.OFFERING_SPARK));
+        near(minecraft, sweep);
+        useItem(minecraft, sweep, chalk);
+        shot("window-silent-1024");
+        run(4, () -> minecraft.screen.mouseScrolled(minecraft.getWindow().getGuiScaledWidth() / 2.0D - 200.0D, minecraft.getWindow().getGuiScaledHeight() / 2.0D, 0.0D, -20.0D));
+        shot("window-silent-end-1024");
+        close(minecraft);
+    }
+
+    /** Where chalk reaches the Anchor. */
+    private static void near(Minecraft minecraft, BlockPos anchor) {
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 202.0D, anchor.getZ() - 2.5D), 0.0F, 45.0F);
+    }
+
+    private static void above(Minecraft minecraft, BlockPos anchor) {
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 208.0D, anchor.getZ() - 5.5D), 0.0F, 58.0F);
+    }
+
+    /** The steps come before the options, so a name that both have is a slot first. */
+    private static void slot(Minecraft minecraft, Component name) {
+        run(6, () -> minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(widget -> widget.getMessage().getString().equals(name.getString())).findFirst()
+                .orElseThrow(() -> new IllegalStateException("No slot named " + name.getString())).keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+    }
+
+    private static void option(Minecraft minecraft, Component name) {
+        run(6, () -> last(minecraft, name.getString()).keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+    }
+
+    private static AbstractWidget last(Minecraft minecraft, String name) {
+        return minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(widget -> widget.getMessage().getString().equals(name)).reduce((one, other) -> other)
+                .orElseThrow(() -> new IllegalStateException("No option named " + name));
+    }
+
+    private static void hover(Minecraft minecraft, AbstractWidget widget) {
+        moveCursor(minecraft, widget.getX() + widget.getWidth() / 2.0D, widget.getY() + widget.getHeight() / 2.0D);
     }
 
     /** What the Anchor says of a circle, what it answers when something is missing, and two circles taking effect. */

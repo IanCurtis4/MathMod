@@ -42,6 +42,7 @@ A Mesa de Demonstração não guarda desenhos. Ela abre a tela a partir do Acerv
 - **Pontos** mudam de graça e na hora, também pelo Quadro e em uma Folha. Como em toda mudança do desenho, um ritual aceso se apaga.
 - **Outro símbolo ou outro raio** vira uma guia dourada no chão, que todos veem. A guia não diz nada: até ser traçada, vale o desenho antigo.
 - **Traçar:** um uso do giz em cima da guia desenha a peça inteira. Um símbolo gasta 1 giz, e o círculo gasta o mesmo que com o compasso, na cor do giz da mão. O círculo antigo some. Agachado, o giz tira a guia.
+- **Uma guia inteira,** com traços e símbolos, vem da janela do giz (`docs/E5_CHALK_GLYPHS.md`, primeira parte). Ela se traça do mesmo jeito, peça por peça, e sai toda de uma vez com o giz, agachado.
 - **Desistir:** escolher de novo o que já está no chão também tira a guia.
 - **Só aparece o que serve.** Cada opção é testada lendo o desenho com ela (`FormulaEdits.fits`), então a tela não repete nenhuma regra de leitura. Os itens oferecidos são os da barra rápida e da outra mão, e os grupos do item escolhido.
 - **O raio** é o do círculo de fora, de 1 a 8 blocos inteiros, sempre fora do círculo de dentro.

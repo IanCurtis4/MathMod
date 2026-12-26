@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.block.RitualSheetBlock;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.RitualScene;
@@ -81,7 +82,7 @@ final class ScenePlace implements BlockAndTintGetter {
 
     /** Blocks from the middle to the edge of a model that holds the whole drawing. */
     static int reach(RitualScene scene) {
-        double drawn = Math.max(Math.max(1.0D, scene.drawing().extent()), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D));
+        double drawn = Math.max(Math.max(1.0D, scene.drawing().extent()), Math.max(new ChalkDrawing(scene.plan().strokes(), scene.plan().marks()).extent(), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D)));
         return Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
     }
 

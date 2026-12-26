@@ -32,6 +32,9 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** What ties a drawing to the world: the Anchor it belongs to, the floor under it and how it is saved. */
 public final class AnchorDrawing {
@@ -52,6 +55,7 @@ public final class AnchorDrawing {
     private static final String DOTS_TAG = "dots";
     private static final String MATTER_TAG = "matter";
     private static final String MARKS_TAG = "marks";
+    private static final String STROKES_TAG = "strokes";
 
     /** @param pointer the place that was clicked, counted from the Anchor */
     public record Click(RuneAnchorBlockEntity anchor, Spot pointer) {
@@ -73,7 +77,7 @@ public final class AnchorDrawing {
         if (hit.getDirection() != Direction.UP || Math.abs(point.y - floor) > FLOOR) {
             return Optional.empty();
         }
-        return anchors(level, BlockPos.containing(point.x, floor, point.z)).stream()
+        return anchors(level, BlockPos.containing(point.x, floor, point.z), REACH).stream()
                 .map(anchor -> new Click(anchor, new Spot(point.x - anchor.getBlockPos().getX() - 0.5D, point.z - anchor.getBlockPos().getZ() - 0.5D)))
                 .filter(click -> click.pointer().within(ChalkDrawing.REACH))
                 .min(Comparator.<Click>comparingInt(click -> click.anchor().getBlockPos().equals(inUse) ? 0 : 1)
@@ -86,10 +90,11 @@ public final class AnchorDrawing {
                 .map(spot -> new Click(click.anchor(), spot)));
     }
 
-    private static List<RuneAnchorBlockEntity> anchors(Level level, BlockPos pos) {
+    /** @param reach blocks along each axis at which an Anchor still counts. A few more may come along */
+    private static List<RuneAnchorBlockEntity> anchors(Level level, BlockPos pos, int reach) {
         List<RuneAnchorBlockEntity> anchors = new ArrayList<>();
-        for (int x = (pos.getX() - REACH) >> 4; x <= (pos.getX() + REACH) >> 4; x++) {
-            for (int z = (pos.getZ() - REACH) >> 4; z <= (pos.getZ() + REACH) >> 4; z++) {
+        for (int x = (pos.getX() - reach) >> 4; x <= (pos.getX() + reach) >> 4; x++) {
+            for (int z = (pos.getZ() - reach) >> 4; z <= (pos.getZ() + reach) >> 4; z++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
                 if (chunk != null) {
                     chunk.getBlockEntities().values().stream()
@@ -112,6 +117,18 @@ public final class AnchorDrawing {
             }
             BlockState below = level.getBlockState(pos.below());
             return below.isFaceSturdy(level, pos.below(), Direction.UP) && !level.getBlockState(pos).isCollisionShapeFullBlock(level, pos);
+        });
+    }
+
+    /** True when some of these blocks have chalk of the drawing of another Anchor, or are another Anchor. */
+    public static boolean touchesOthers(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
+        Set<BlockPos> floor = cells.stream().map(cell -> anchor.offset(cell.x(), 0, cell.z())).collect(Collectors.toSet());
+        return anchors(level, anchor, 2 * (REACH + 1)).stream().filter(other -> !other.getBlockPos().equals(anchor)).anyMatch(other -> {
+            BlockPos middle = other.getBlockPos();
+            return floor.contains(middle) || Stream.concat(
+                    other.drawing().strokes().stream().filter(stroke -> !stroke.guide()).flatMap(stroke -> DrawnPixels.cells(stroke).stream()),
+                    other.drawing().marks().stream().flatMap(mark -> DrawnPixels.cells(mark).stream()))
+                    .anyMatch(cell -> floor.contains(middle.offset(cell.x(), 0, cell.z())));
         });
     }
 
@@ -223,6 +240,9 @@ public final class AnchorDrawing {
 
     public static CompoundTag save(ChalkPlan plan) {
         CompoundTag tag = new CompoundTag();
+        if (!plan.strokes().isEmpty()) {
+            tag.put(STROKES_TAG, save(new ChalkDrawing(plan.strokes(), List.of())));
+        }
         if (!plan.marks().isEmpty()) {
             tag.put(MARKS_TAG, save(new ChalkDrawing(List.of(), plan.marks())));
         }
@@ -232,7 +252,7 @@ public final class AnchorDrawing {
 
     public static ChalkPlan loadPlan(CompoundTag tag) {
         ListTag circle = tag.getList(CIRCLE_TAG, Tag.TAG_DOUBLE);
-        return new ChalkPlan(load(tag.getList(MARKS_TAG, Tag.TAG_COMPOUND)).marks(),
+        return new ChalkPlan(load(tag.getList(STROKES_TAG, Tag.TAG_COMPOUND)).strokes(), load(tag.getList(MARKS_TAG, Tag.TAG_COMPOUND)).marks(),
                 circle.size() == 2 ? Optional.of(new ChalkPlan.Resize(circle.getDouble(0), circle.getDouble(1))) : Optional.empty());
     }
 

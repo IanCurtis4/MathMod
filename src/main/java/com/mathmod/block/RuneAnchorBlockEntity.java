@@ -1141,10 +1141,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             }
             tag.put(ROLL_TAG, signed);
         }
+        if (!plan.isEmpty()) {
+            tag.put(PLAN_TAG, AnchorDrawing.save(plan));
+        }
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             saveAncient(tag);
-            tag.put(PLAN_TAG, AnchorDrawing.save(plan));
             tag.put(RITUAL_TAG, ritual.save());
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());

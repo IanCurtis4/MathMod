@@ -25,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,6 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     static final ResourceLocation TEXTURE = MathMod.id("textures/block/chalk_stroke.png");
     /** Above chalk blocks, which are flat on the floor. */
     static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
-    /** Above the chalk around it, and above the Anchor. */
     /** Chalk that turned to stone. */
     static final int ANCIENT = 0xE3C48C;
     static final float SIGN_HEIGHT = 0.004F;
@@ -157,14 +157,17 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         glow(x + half * 2 - 1, z + 2, 1, half * 2 - 4, color, 0.02F);
     }
 
-    /** The golden guide: a frame around each planned symbol, and the planned circle. */
+    /** The golden guide: a frame around each planned symbol, and the planned strokes. */
     void guide(ChalkPlan plan, List<DrawnPixels.Run> circle) {
         plan.marks().forEach(mark -> frame(mark.spot(), MathSemanticColors.GOLD));
         circle.forEach(run -> glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.01F));
     }
 
+    /** The strokes of a guide. */
     static List<DrawnPixels.Run> circle(ChalkPlan plan) {
-        return plan.circle().map(resize -> circle(resize.to())).orElse(List.of());
+        List<DrawnPixels.Run> runs = new ArrayList<>(DrawnPixels.dashed(plan.strokes()));
+        plan.circle().ifPresent(resize -> runs.addAll(circle(resize.to())));
+        return runs;
     }
 
     static List<DrawnPixels.Run> circle(double radius) {

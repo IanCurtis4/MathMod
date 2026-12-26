@@ -6,6 +6,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Spot;
+import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
@@ -102,7 +103,7 @@ public final class ChalkGestureGameTests {
     }
 
     @GameTest(template = "empty", batch = BATCH + 3, timeoutTicks = 100)
-    public static void chalkOnABareAnchorOffersTheTheorems(GameTestHelper helper) {
+    public static void chalkOnABareAnchorOpensTheWindow(GameTestHelper helper) {
         BlockPos center = floor(helper);
         RuneAnchorBlockEntity anchor = anchor(helper.getLevel(), center);
         ServerPlayer player = player(helper, center);
@@ -110,7 +111,7 @@ public final class ChalkGestureGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     use(player, center);
-                    helper.assertTrue(asked(player).equals(List.of(new OpenSignsPayload(center, Spot.CENTER, ""))), "chalk must open the list: " + asked(player));
+                    helper.assertTrue(asked(player).equals(List.of(new OpenFunctionPayload(center, ""))), "chalk must open the window: " + asked(player));
                     helper.assertTrue(!anchor.hasProgram(), "and inscribe nothing by itself");
                     use(player, center);
                     helper.assertTrue(asked(player).size() == 1, "a held button must open nothing more");
@@ -118,7 +119,7 @@ public final class ChalkGestureGameTests {
                 })
                 .thenExecuteAfter(PRESS_TICKS, () -> {
                     use(player, center);
-                    helper.assertTrue(asked(player).getLast().equals(new OpenSignsPayload(center, Spot.CENTER, "offering_spark")), "the list must know the theorem that is there: " + asked(player));
+                    helper.assertTrue(asked(player).getLast().equals(new OpenFunctionPayload(center, "offering_spark")), "the window must know the theorem that is there: " + asked(player));
                 })
                 .thenExecuteAfter(PRESS_TICKS, () -> {
                     player.setItemInHand(InteractionHand.MAIN_HAND, dyed);
@@ -236,7 +237,7 @@ public final class ChalkGestureGameTests {
         connection.flushChannel();
         return ((EmbeddedChannel) connection.channel()).outboundMessages().stream()
                 .filter(ClientboundCustomPayloadPacket.class::isInstance).map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
-                .filter(payload -> payload instanceof OpenSignsPayload || payload instanceof OpenLinePayload).toList();
+                .filter(payload -> payload instanceof OpenSignsPayload || payload instanceof OpenFunctionPayload || payload instanceof OpenLinePayload).toList();
     }
 
     private static BlockPos floor(GameTestHelper helper) {

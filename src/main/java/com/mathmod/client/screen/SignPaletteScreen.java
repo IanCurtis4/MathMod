@@ -120,6 +120,13 @@ public final class SignPaletteScreen extends Screen {
         Minecraft.getInstance().setScreen(screen);
     }
 
+    /** From the window of the function: the symbols for the middle, or the ready theorems. */
+    static void open(BlockPos anchor, String inscribed, boolean theorems) {
+        SignPaletteScreen screen = new SignPaletteScreen(anchor, Spot.CENTER, inscribed);
+        screen.theorems = theorems || !screen.takesSigns();
+        Minecraft.getInstance().setScreen(screen);
+    }
+
     /** An empty corner needs to know what a symbol is, and a drawing that says something what it says. */
     private Lesson lesson() {
         return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && !entity.drawing().marks().isEmpty()
@@ -159,6 +166,12 @@ public final class SignPaletteScreen extends Screen {
                 theorems = !theorems;
                 rebuildWidgets();
             }, MathButton.Tone.PRIMARY));
+        }
+        if (spot.same(Spot.CENTER) && ChalkItem.inscribes(chalk())) {
+            MathButton function = MathButton.action(left + WIDTH - 136 - 62, top + 5, 60, Component.translatable(KEY + "function"),
+                    pressed -> ChalkFunctionScreen.open(anchor, inscribed), MathButton.Tone.PRIMARY);
+            function.setTooltip(Tooltip.create(Component.translatable(KEY + "function.hint")));
+            addRenderableWidget(function);
         }
         MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
                 pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);

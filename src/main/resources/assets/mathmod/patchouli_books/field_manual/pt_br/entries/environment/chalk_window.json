@@ -1,0 +1,27 @@
+{
+  "name": "Janela do giz",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Use giz branco em uma Âncora: abre a janela que monta a função em volta dela, por etapas. Nada se digita.$(br2)À esquerda, as etapas. No meio, só o que cabe no espaço escolhido. À direita, o chão visto de cima, com o norte no alto.$(br2)A janela abre com o que já está riscado, também à mão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Guia e giz",
+      "text": "$(li)$(thing)Só a guia$(): deixa no chão uma guia dourada, de graça. Giz por cima traça uma peça de cada vez.$(li)$(thing)Riscar no chão$(): traça tudo, com o mesmo giz que as ferramentas gastariam.$(br2)Nada se apaga sozinho. O que sobra fica vermelho na planta: agachado, apague com o giz."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Em aberto",
+      "text": "Um espaço pode ficar em aberto. Ele aparece como argumento no texto da função, e o canto fica vazio no chão. Até alguém responder, vale o de costume.$(br2)O texto da função é só para ler. A frase dourada diz o mesmo em palavras."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Atalhos",
+      "text": "$(li)Tab e setas andam, Enter escolhe.$(li)De 1 a 8, os pontos.$(li)$(thing)Teoremas$(): as nove magias prontas.$(li)$(thing)Símbolos$(): a paleta do meio.$(br2)Um desenho pela metade, da rede, de um Rol ou de uma Câmara abre a paleta. Nela, $(thing)Função$() volta para a janela."
+    }
+  ]
+}

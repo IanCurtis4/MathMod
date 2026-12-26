@@ -24,17 +24,18 @@ final class ChalkGuide {
 
     /** True when a piece of the guide is under the pointer. A symbol goes before the circle. */
     static boolean under(RuneAnchorBlockEntity anchor, Spot pointer) {
-        return anchor.plan().markAt(pointer, AnchorDrawing.SNAP).isPresent() || onCircle(anchor.plan(), pointer);
+        return anchor.plan().markAt(pointer, AnchorDrawing.SNAP).isPresent() || onCircle(anchor.plan(), pointer)
+                || anchor.plan().strokeAt(pointer, AnchorDrawing.TOUCH).isPresent();
     }
 
     private static boolean onCircle(ChalkPlan plan, Spot pointer) {
         return plan.circle().filter(resize -> Math.abs(pointer.distanceTo(Spot.CENTER) - resize.to()) <= AnchorDrawing.TOUCH).isPresent();
     }
 
-    /** Takes a piece of the guide off the floor. */
+    /** Takes a piece of the guide off the floor. A whole drawing goes at once, because no piece of it says anything alone. */
     static void forget(RuneAnchorBlockEntity anchor, Spot pointer) {
         ChalkPlan plan = anchor.plan();
-        anchor.setPlan(plan.markAt(pointer, AnchorDrawing.SNAP).map(mark -> plan.without(mark.spot())).orElseGet(plan::withoutCircle));
+        anchor.setPlan(plan.whole() ? ChalkPlan.NONE : plan.markAt(pointer, AnchorDrawing.SNAP).map(mark -> plan.without(mark.spot())).orElseGet(plan::withoutCircle));
         anchor.getLevel().playSound(null, anchor.getBlockPos(), SoundEvents.CALCITE_BREAK, SoundSource.BLOCKS, 0.4F, 1.6F);
     }
 
@@ -54,15 +55,16 @@ final class ChalkGuide {
             draw(anchor, drawn.drawing(), player);
             return;
         }
-        ChalkPlan.Resize resize = anchor.plan().circle().orElseThrow();
         ChalkItem kind = (ChalkItem) chalk.getItem();
-        Stroke circle = new Stroke.Circle(Spot.CENTER, resize.to(), false, kind.color());
-        ChalkDrawing.Drawn drawn = ChalkPlan.resized(anchor.drawing(), resize, kind.color());
-        int price = circle.chalk();
-        if (drawn.problem() != null || !AnchorDrawing.carries(player.level(), pos, DrawnPixels.cells(circle))) {
-            tell(player, "guide_no_floor");
+        Stroke planned = anchor.plan().strokeAt(pointer, AnchorDrawing.TOUCH).orElse(null);
+        ChalkPlan.Resize resize = planned != null ? null : anchor.plan().circle().orElseThrow();
+        Stroke stroke = planned != null ? planned : new Stroke.Circle(Spot.CENTER, resize.to(), false, kind.color());
+        ChalkDrawing.Drawn drawn = planned != null ? ChalkPlan.drawn(anchor.drawing(), planned, kind.color()) : ChalkPlan.resized(anchor.drawing(), resize, kind.color());
+        int price = stroke.chalk();
+        if (drawn.problem() != null || !AnchorDrawing.carries(player.level(), pos, DrawnPixels.cells(stroke))) {
+            tell(player, stroke instanceof Stroke.Circle ? "guide_no_floor" : "draw_hint");
         } else if (!player.hasInfiniteMaterials() && player.getInventory().countItem(kind) < price) {
-            tell(player, "guide_no_chalk", price);
+            tell(player, stroke instanceof Stroke.Circle ? "guide_no_chalk" : "guide_no_chalk_line", price);
         } else {
             if (!player.hasInfiniteMaterials()) {
                 player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), price, player.inventoryMenu.getCraftSlots());

@@ -21,6 +21,7 @@ public final class DrawnPixels {
     private static final double HALF_WIDTH = 1.0D / BLOCK + Spot.SAME;
     private static final double STEP = 0.5D / BLOCK;
     private static final int DASH = 3;
+    private static final int LONG_DASH = 5;
     /** Pixels from a spot to the ring around its symbol, to the second ring, and to the dots. */
     private static final int RING = 14;
     private static final int SECOND_RING = 18;
@@ -99,6 +100,25 @@ public final class DrawnPixels {
     public static List<Run> guides(List<Stroke> strokes) {
         ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
         strokes.stream().filter(Stroke::guide).forEach(stroke -> addGuide(pixels, stroke));
+        return runs(pixels);
+    }
+
+    /** As wide as chalk, and dashed: what is still to be traced. */
+    public static List<Run> dashed(List<Stroke> strokes) {
+        ChalkColor[] pixels = new ChalkColor[WIDTH * WIDTH];
+        for (Stroke stroke : strokes) {
+            List<Spot> spots = along(stroke);
+            for (int i = 0; i < spots.size(); i++) {
+                if ((int) (i * STEP * BLOCK) % (LONG_DASH + DASH) < LONG_DASH) {
+                    // The corner between four pixels that is nearest, so that both sides get one.
+                    int x = center(spots.get(i).x());
+                    int z = center(spots.get(i).z());
+                    for (int side = 0; side < 4; side++) {
+                        add(pixels, x - side % 2, z - side / 2, REACH, ChalkColor.WHITE);
+                    }
+                }
+            }
+        }
         return runs(pixels);
     }
 

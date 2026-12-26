@@ -1,0 +1,27 @@
+{
+  "name": "The Chalk Window",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Use white chalk on an Anchor: it opens the window that builds the function around it, step by step. Nothing is typed.$(br2)On the left, the steps. In the middle, only what fits the chosen slot. On the right, the floor from above, with north at the top.$(br2)The window starts with what is drawn already, by hand too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Guide and chalk",
+      "text": "$(li)$(thing)Only the guide$(): leaves a golden guide on the floor, for free. Chalk over it traces one piece at a time.$(li)$(thing)Draw on the floor$(): traces all of it, with the same chalk that the tools would take.$(br2)Nothing is rubbed out by itself. What is left over is red on the plan: sneak and rub it out with chalk."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Open slots",
+      "text": "A slot can stay open. It shows as an argument in the text of the function, and its corner stays empty on the floor. Until somebody answers, the usual amount counts.$(br2)The text of the function is only for reading. The golden sentence says the same in words."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shortcuts",
+      "text": "$(li)Tab and arrows move, Enter chooses.$(li)1 to 8 set the dots.$(li)$(thing)Theorems$(): the nine ready spells.$(li)$(thing)Symbols$(): the palette of the middle.$(br2)A half-made drawing, or one of a network, a Roll or a Chamber, opens the palette. There, $(thing)Function$() leads back to the window."
+    }
+  ]
+}

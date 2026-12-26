@@ -49,12 +49,7 @@ public final class AnchorCircle {
         if (!circle.found()) {
             return List.of(ProgramMessageComponents.executionResult(refusal(circle.trouble())));
         }
-        List<Component> lines = new ArrayList<>();
-        lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
-                ? words("says_until", reach(circle.until()))
-                : words("says_between", blocks(circle.from()), reach(circle.until())));
-        lines.addAll(phrases(circle));
-        circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
+        List<Component> lines = new ArrayList<>(told(circle));
         CirclePrice price = cost.get();
         lines.add(words("price", CirclePayment.amethyst(price), price.points()));
         if (price.dyed().isEmpty() && !price.quantities().isEmpty()) {
@@ -67,6 +62,17 @@ public final class AnchorCircle {
         if (!price.materials().isEmpty()) {
             lines.add(words("materials", ProgramMessageComponents.selectors(price.materials())));
         }
+        return lines;
+    }
+
+    /** One line for how far it goes, one for each phrase, and one for the note. */
+    public static List<Component> told(CircleReading circle) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
+                ? words("says_until", reach(circle.until()))
+                : words("says_between", blocks(circle.from()), reach(circle.until())));
+        lines.addAll(phrases(circle));
+        circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
         return lines;
     }
 

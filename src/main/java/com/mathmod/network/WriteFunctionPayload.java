@@ -1,0 +1,138 @@
+package com.mathmod.network;
+
+import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.CircleReading.Notice;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase.Kind;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.item.ChalkScribe;
+import io.netty.handler.codec.DecoderException;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Client to server: the function that was built in the chalk window. It has no place of the floor in it, only answers. The
+ * server works out the drawing and checks all of it.
+ *
+ * @param chalk true to draw it, false for only the golden guide
+ */
+public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, boolean chalk) implements CustomPacketPayload {
+    public static final Type<WriteFunctionPayload> TYPE = new Type<>(MathMod.id("write_function"));
+    public static final StreamCodec<FriendlyByteBuf, WriteFunctionPayload> STREAM_CODEC = StreamCodec.ofMember(WriteFunctionPayload::write, WriteFunctionPayload::read);
+    /** As many figures as a drawing around an Anchor could have. */
+    private static final int MOST_FRAMES = 8;
+
+    private enum Form { USUAL, SYMBOL, INNER, GATHERED }
+
+    private void write(FriendlyByteBuf buffer) {
+        buffer.writeBlockPos(anchor);
+        buffer.writeCollection(function.phrases(), WriteFunctionPayload::write);
+        buffer.writeCollection(function.frames(), (to, frame) -> to.writeVarInt(Shape.ALL.indexOf(new Shape(frame.corners(), frame.step()))));
+        buffer.writeDouble(function.until());
+        buffer.writeDouble(function.from());
+        buffer.writeVarInt(function.notice().map(notice -> notice.delay() + 1).orElse(0));
+        buffer.writeBoolean(chalk);
+    }
+
+    private static WriteFunctionPayload read(FriendlyByteBuf buffer) {
+        BlockPos anchor = buffer.readBlockPos();
+        List<Phrase> phrases = buffer.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, CircleReading.MAX_PHRASES), from -> read(from, true));
+        List<Frame> frames = buffer.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, MOST_FRAMES), from -> {
+            Shape shape = Shape.ALL.get(between(from.readVarInt(), 0, Shape.ALL.size() - 1));
+            return new Frame(shape.corners(), shape.step());
+        });
+        double until = radius(buffer.readDouble());
+        double from = radius(buffer.readDouble());
+        int notice = between(buffer.readVarInt(), 0, Mark.MOST_DOTS + 1);
+        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1))), buffer.readBoolean());
+    }
+
+    private static void write(FriendlyByteBuf buffer, Phrase phrase) {
+        buffer.writeEnum(phrase.kind());
+        for (Answer answer : phrase.answers()) {
+            switch (answer) {
+                case Answer.Usual usual -> buffer.writeEnum(Form.USUAL);
+                case Answer.Symbol symbol -> {
+                    buffer.writeEnum(Form.SYMBOL);
+                    buffer.writeEnum(symbol.sign());
+                    buffer.writeVarInt(symbol.dots());
+                }
+                case Answer.Inner inner -> {
+                    buffer.writeEnum(Form.INNER);
+                    write(buffer, inner.phrase());
+                }
+                case Answer.Gathered gathered -> {
+                    buffer.writeEnum(Form.GATHERED);
+                    buffer.writeVarInt(gathered.dots());
+                    buffer.writeVarInt(gathered.from());
+                    buffer.writeVarInt(gathered.to());
+                }
+            }
+        }
+        buffer.writeOptional(Optional.ofNullable(phrase.becomes()), FriendlyByteBuf::writeEnum);
+    }
+
+    /** @param outer false for a measure on a corner, which has no smaller one inside */
+    private static Phrase read(FriendlyByteBuf buffer, boolean outer) {
+        Kind kind = buffer.readEnum(Kind.class);
+        List<Answer> answers = new ArrayList<>();
+        for (int i = 0; i < kind.questions().size(); i++) {
+            answers.add(switch (buffer.readEnum(Form.class)) {
+                case USUAL -> new Answer.Usual();
+                case SYMBOL -> {
+                    Sign sign = buffer.readEnum(Sign.class);
+                    yield new Answer.Symbol(sign, between(buffer.readVarInt(), 0, Mark.MOST_DOTS));
+                }
+                case INNER -> {
+                    if (!outer) {
+                        throw new DecoderException("a measure inside of another one");
+                    }
+                    yield new Answer.Inner(read(buffer, false));
+                }
+                case GATHERED -> new Answer.Gathered(between(buffer.readVarInt(), 0, Mark.MOST_DOTS), between(buffer.readVarInt(), 0, 4), between(buffer.readVarInt(), 0, 4));
+            });
+        }
+        return new Phrase(kind, Spot.CENTER, answers, buffer.readOptional(from -> from.readEnum(Sign.class)).orElse(null));
+    }
+
+    private static double radius(double radius) {
+        if (!(radius >= 0.0D && radius <= ChalkDrawing.REACH)) {
+            throw new DecoderException("radius: " + radius);
+        }
+        return radius;
+    }
+
+    private static int between(int value, int least, int most) {
+        if (value < least || value > most) {
+            throw new DecoderException("out of range: " + value);
+        }
+        return value;
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handle(WriteFunctionPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
+            ChalkScribe.write(player, payload.anchor(), payload.function(), payload.chalk());
+        }
+    }
+}

@@ -6,12 +6,14 @@ import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigures;
+import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
@@ -291,24 +293,30 @@ public class ChalkItem extends ItemNameBlockItem {
     }
 
     /** The Anchor of a request, or {@code null} when the player can no longer use chalk there. */
-    private static RuneAnchorBlockEntity reached(ServerPlayer player, BlockPos pos, Spot spot) {
+    static RuneAnchorBlockEntity reached(ServerPlayer player, BlockPos pos, Spot spot) {
         BlockPos under = pos.offset((int) Math.round(spot.x()), 0, (int) Math.round(spot.z()));
         return mayChalk(player, under) && player.level().isLoaded(pos) && player.level().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor ? anchor : null;
     }
 
+    /** True when a player is near enough to use chalk on a place. */
+    public static boolean reaches(Player player, BlockPos place) {
+        return player.canInteractWithBlock(place, SIGN_REACH);
+    }
+
     /** True for a player with chalk in the hand who can still reach a place and change it. */
     private static boolean mayChalk(ServerPlayer player, BlockPos place) {
-        return !held(player).isEmpty() && player.getAbilities().mayBuild && player.canInteractWithBlock(place, SIGN_REACH)
+        return !held(player).isEmpty() && player.getAbilities().mayBuild && reaches(player, place)
                 && player.level().isLoaded(place) && player.level().mayInteract(player, place);
     }
 
-    private static void tell(Player player, String message) {
+    static void tell(Player player, String message) {
         player.displayClientMessage(Component.translatable("item.mathmod.chalk." + message), true);
     }
 
     /**
-     * The Anchor is the middle of its drawing, so chalk there opens the palette, with the symbols and the ready theorems.
-     * Without a drawing only the theorems are left. A held button is a line that reaches the Anchor, and opens nothing.
+     * White chalk on an Anchor opens the window of its function, which starts with what the floor says by now. A drawing that
+     * says something else, or nothing yet, may wait for the symbol in its middle, so there the palette opens, as with dyed
+     * chalk. A held button is a line that reaches the Anchor, and opens nothing.
      */
     public static void useOnAnchor(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
         if (anchor.great().isPresent()) {
@@ -320,7 +328,8 @@ public class ChalkItem extends ItemNameBlockItem {
             return;
         }
         Mark middle = anchor.drawing().markAt(Spot.CENTER, Spot.SAME).orElse(null);
-        if (ChalkGuide.under(anchor, Spot.CENTER)) {
+        // The window can trace a whole guide at once, so it stays within reach until the strokes are there.
+        if (ChalkGuide.under(anchor, Spot.CENTER) && !anchor.plan().whole()) {
             if (player.isSecondaryUseActive()) {
                 ChalkGuide.forget(anchor, Spot.CENTER);
             } else {
@@ -334,10 +343,16 @@ public class ChalkItem extends ItemNameBlockItem {
             return;
         } else if (!anchor.drawing().hasChalk() && !inscribes(stack)) {
             tell(player, "only_white");
+        } else if (inscribes(stack) && opensFunction(anchor)) {
+            PacketDistributor.sendToPlayer(player, new OpenFunctionPayload(anchor.getBlockPos(), anchor.programPreset().map(AnchorProgramPreset::id).orElse("")));
         } else {
             PacketDistributor.sendToPlayer(player, new OpenSignsPayload(anchor.getBlockPos(), Spot.CENTER,
                     anchor.programPreset().map(AnchorProgramPreset::id).orElse("")));
         }
+    }
+
+    private static boolean opensFunction(RuneAnchorBlockEntity anchor) {
+        return !anchor.drawing().hasChalk() || anchor.plan().whole() || ChalkFunction.of(anchor.drawing()).isPresent();
     }
 
     @Override
