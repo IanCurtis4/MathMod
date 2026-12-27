@@ -13,6 +13,11 @@ public enum RunePurity {
     PURE,
     /** Reads the world or the caster but changes nothing. */
     OBSERVATION,
-    /** Changes the world, the caster, or produces an effect plan. */
+    /**
+     * Writes down what an effect would do and changes nothing. A function may give one back, but it is no computation:
+     * it is never folded, and one plan is realized once.
+     */
+    PLAN,
+    /** Changes the world or the caster, or realizes an effect plan. */
     EFFECT
 }

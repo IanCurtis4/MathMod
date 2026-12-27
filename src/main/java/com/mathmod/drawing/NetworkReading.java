@@ -68,6 +68,16 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         ONLY_GAP,
         /** The line brings many beads to the Anchor, which takes one value. */
         NOT_ROLLED,
+        /** A Cipher that acts, where no creature comes to it. */
+        NOT_LIVING,
+        /** Something stands between a Cipher that acts and the Anchor. */
+        ACT_LAST,
+        /** A Cipher that acts and leaves nothing open has nothing on its circle. */
+        GAPLESS,
+        /** A state that harms, for those who signed. */
+        HARMS_PEOPLE,
+        /** A state that only means something for a player. */
+        ONLY_PEOPLE,
         /** What picks things up from the floor needs a circle, which says from where. */
         NO_RING,
         /** There is no list left here, only one value. */

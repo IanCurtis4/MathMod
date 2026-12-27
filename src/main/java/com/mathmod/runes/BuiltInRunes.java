@@ -819,7 +819,23 @@ public final class BuiltInRunes {
                 .attribute("force", 2)
                 .aspect(RuneAspect.KINETIC)
                 .executorKey("push_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
+                .build());
+
+        registry.register(builtIn("mathmod:push_entities_from_plan")
+                .tier(RuneTier.REFINED)
+                .input("entities", RuneType.ENTITY_LIST)
+                .input("center", RuneType.VEC3)
+                .input("outward", RuneType.NUMBER)
+                .input("turn", RuneType.NUMBER)
+                .input("vector", RuneType.VEC3)
+                .output(RuneType.EFFECT_PLAN)
+                .budgetCost(5)
+                .material("minecraft:amethyst_shard", 1)
+                .attribute("force", 2)
+                .aspect(RuneAspect.KINETIC)
+                .executorKey("push_entities_from_plan")
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:player_as_entity_list")
@@ -840,7 +856,7 @@ public final class BuiltInRunes {
                 .attribute("restoration", 2)
                 .aspect(RuneAspect.VITAL)
                 .executorKey("heal_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:cleanse_entities_plan")
@@ -852,7 +868,7 @@ public final class BuiltInRunes {
                 .attribute("restoration", 2)
                 .aspect(RuneAspect.VITAL)
                 .executorKey("cleanse_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:resistance_entities_plan")
@@ -868,7 +884,7 @@ public final class BuiltInRunes {
                 .attribute("stability", 2)
                 .aspect(RuneAspect.VITAL)
                 .executorKey("resistance_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:absorption_entities_plan")
@@ -884,7 +900,7 @@ public final class BuiltInRunes {
                 .attribute("stability", 2)
                 .aspect(RuneAspect.VITAL)
                 .executorKey("absorption_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:speed_entities_plan")
@@ -897,7 +913,7 @@ public final class BuiltInRunes {
                 .attribute("haste", 2)
                 .aspect(RuneAspect.KINETIC)
                 .executorKey("speed_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:invisibility_entities_plan")
@@ -910,7 +926,7 @@ public final class BuiltInRunes {
                 .attribute("concealment", 2)
                 .aspect(RuneAspect.UMBRAL)
                 .executorKey("invisibility_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:night_vision_entities_plan")
@@ -923,7 +939,7 @@ public final class BuiltInRunes {
                 .attribute("sight", 2)
                 .aspect(RuneAspect.SENSORY)
                 .executorKey("night_vision_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:wither_entities_plan")
@@ -936,7 +952,7 @@ public final class BuiltInRunes {
                 .attribute("decay", 2)
                 .aspect(RuneAspect.UMBRAL)
                 .executorKey("wither_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:soul_bind_entities_plan")
@@ -950,7 +966,7 @@ public final class BuiltInRunes {
                 .attribute("soul", 1)
                 .aspect(RuneAspect.UMBRAL)
                 .executorKey("soul_bind_entities_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:vital_infusion_plan")
@@ -964,7 +980,7 @@ public final class BuiltInRunes {
                 .attribute("vitality", 2)
                 .aspect(RuneAspect.VITAL)
                 .executorKey("vital_infusion_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:parsimony_plan")
@@ -978,7 +994,7 @@ public final class BuiltInRunes {
                 .attribute("economy", 4)
                 .aspect(RuneAspect.METAMAGIC)
                 .executorKey("parsimony_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:conservation_plan")
@@ -992,7 +1008,7 @@ public final class BuiltInRunes {
                 .attribute("conservation", 4)
                 .aspect(RuneAspect.METAMAGIC)
                 .executorKey("conservation_plan")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:combine_effect_plans")
@@ -1003,7 +1019,7 @@ public final class BuiltInRunes {
                 .budgetCost(2)
                 .attribute("stability", 1)
                 .executorKey("combine_effect_plans")
-                .purity(RunePurity.EFFECT)
+                .purity(RunePurity.PLAN)
                 .build());
 
         registry.register(builtIn("mathmod:execute_effect_plan")

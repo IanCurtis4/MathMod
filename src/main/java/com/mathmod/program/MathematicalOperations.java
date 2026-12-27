@@ -64,7 +64,10 @@ public final class MathematicalOperations {
     }
 
     public static Vector rotateY(Vector vector, CyclicGroupElement element) {
-        double angle = element.angleRadians();
+        return rotateY(vector, element.angleRadians());
+    }
+
+    public static Vector rotateY(Vector vector, double angle) {
         double cosine = Math.cos(angle);
         double sine = Math.sin(angle);
         return new Vector(

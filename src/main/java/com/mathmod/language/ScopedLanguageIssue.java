@@ -27,6 +27,8 @@ public record ScopedLanguageIssue(Code code, String path, String message) {
         UNKNOWN_RUNE,
         IMPURE_LAMBDA_BODY,
         EFFECT_NOT_IN_TAIL,
+        /** A plan that could be realized twice, or never. */
+        PLAN_NOT_USED_ONCE,
         TYPE_MISMATCH,
         NON_FUNCTION_APPLICATION,
         MISSING_RUNE_INPUT,
@@ -55,7 +57,7 @@ public record ScopedLanguageIssue(Code code, String path, String message) {
     private static int phase(Code code) {
         return switch (code) {
             case AST_LIMIT, BINDING_DEPTH_LIMIT, TYPE_DEPTH_LIMIT, ARGUMENT_LIMIT, APPLICATION_LIMIT, LITERAL_LIMIT, FREE_PARAMETER -> 1;
-            case UNKNOWN_RUNE, IMPURE_LAMBDA_BODY, EFFECT_NOT_IN_TAIL, TYPE_MISMATCH, NON_FUNCTION_APPLICATION,
+            case UNKNOWN_RUNE, IMPURE_LAMBDA_BODY, EFFECT_NOT_IN_TAIL, PLAN_NOT_USED_ONCE, TYPE_MISMATCH, NON_FUNCTION_APPLICATION,
                     MISSING_RUNE_INPUT, UNEXPECTED_RUNE_INPUT, DISABLED_RUNE, FUNCTION_RESULT_FORBIDDEN -> 2;
             case LITERAL_INVALID, LITERAL_UNSUPPORTED, COMPILE_STEP_LIMIT -> 3;
             case LOWERED_GRAPH_INVALID -> 4;

@@ -52,6 +52,7 @@ class ScopedStructureValidatorTest {
         ScopedExpression effect = applicationOfLambda("mathmod:push_self");
 
         assertTrue(validatePurity(pure).valid());
+        assertTrue(validatePurity(applicationOfLambda("mathmod:heal_entities_plan")).valid(), "a plan is only a description");
         assertTrue(hasIssue(
                 validatePurity(observation),
                 ScopedLanguageIssue.Code.IMPURE_LAMBDA_BODY
@@ -154,6 +155,7 @@ class ScopedStructureValidatorTest {
     private static ScopedValidationResult validatePurity(ScopedExpression expression) {
         return ScopedStructureValidator.validate(source(expression), runeId -> Optional.of(switch (runeId) {
             case "mathmod:number_abs" -> RunePurity.PURE;
+            case "mathmod:heal_entities_plan" -> RunePurity.PLAN;
             case "mathmod:player_position" -> RunePurity.OBSERVATION;
             default -> RunePurity.EFFECT;
         }));

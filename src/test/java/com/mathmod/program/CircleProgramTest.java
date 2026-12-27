@@ -36,7 +36,7 @@ class CircleProgramTest {
     void everyPhraseIsAProofThatRuns() {
         List<Phrase> all = new ArrayList<>();
         for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
-            for (Sign where : List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.STEP, Sign.TOWARD)) {
+            for (Sign where : List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.STEP, Sign.TOWARD, Sign.AWAY)) {
                 for (Answer howMuch : List.of(NOTHING, dots(Sign.IMPULSE, 8), new Answer.Gathered(4, 0, 2),
                         new Answer.Inner(measure(null, sign(Sign.CREATURES), sign(Sign.SPEED), NOTHING, NOTHING, NOTHING)),
                         new Answer.Inner(measure(null, sign(Sign.ORE), sign(Sign.COUNT), NOTHING, NOTHING, dots(Sign.AMOUNT, 2))))) {
@@ -77,6 +77,34 @@ class CircleProgramTest {
         assertEquals(List.of("casa"), asked);
         assertTrue(!east.equals(somewhere), "the way is in the proof");
         assertEquals(ProgramCosts.attributeRequirementsFor(somewhere, runes), ProgramCosts.attributeRequirementsFor(east, runes), "and the price is the same for every point");
+    }
+
+    @Test
+    void awayIsOnePushWithWhateverElseMovesTheSameOnes() {
+        Phrase away = phrase(Kind.PUSH, sign(Sign.FOES), sign(Sign.AWAY), dots(Sign.IMPULSE, 4));
+        Phrase up = phrase(Kind.PUSH, sign(Sign.FOES), sign(Sign.UP), dots(Sign.IMPULSE, 2));
+        ProgramGraph graph = assertRuns(new CircleReading(List.of(away, up), List.of(new Frame(4, 1)), 5.0D, 0.0D, null));
+        assertEquals(1, graph.nodes().stream().filter(node -> node.runeId().startsWith("mathmod:push_")).count(), "one push, with one limit");
+        assertTrue(graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:push_entities_from_plan")));
+        ProgramGraph self = assertRuns(new CircleReading(List.of(phrase(Kind.PUSH, sign(Sign.SELF), sign(Sign.AWAY), NOTHING)), List.of(), 0.0D, 0.0D, null));
+        assertTrue(self.nodes().stream().noneMatch(node -> node.runeId().equals("mathmod:push_self")));
+    }
+
+    /** On a list, the figure acts on the one creature that it is given, whoever it names. */
+    @Test
+    void onEachActsOnOneCreature() {
+        for (Sign who : List.of(Sign.SELF, Sign.CREATURES, Sign.FOES)) {
+            CircleReading heals = new CircleReading(List.of(phrase(Kind.KEEP, sign(who), sign(Sign.HEAL), dots(Sign.AMOUNT, 4), NOTHING),
+                    phrase(Kind.PUSH, sign(Sign.CREATURES), sign(Sign.AWAY), NOTHING)), List.of(), 6.0D, 0.0D, null);
+            ProgramGraph graph = CircleProgram.onEach(heals);
+            assertEquals(1, graph.nodes().stream().filter(node -> node.id().equals(CircleProgram.EACH)).count());
+            assertEquals(1, graph.nodes().stream().filter(node -> node.runeId().equals("mathmod:sense_nearby_entities")).count(), "nobody else is looked for");
+            CirclePrice one = CirclePrice.onEach(heals, runes, AMETHYST_PRICE);
+            CirclePrice two = one.plus(one, any -> true);
+            assertEquals(2 * one.points(), two.points());
+            one.materials().forEach((id, amount) -> assertEquals(2 * amount, two.materials().get(id)));
+            assertEquals(one.materials(), one.plus(one, any -> false).materials(), "one catalyst serves both");
+        }
     }
 
     @Test

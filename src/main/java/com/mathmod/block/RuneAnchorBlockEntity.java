@@ -1,5 +1,9 @@
 package com.mathmod.block;
 
+import com.mathmod.program.EachCast;
+import com.mathmod.errand.Beads;
+import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Sign;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherBook;
@@ -152,6 +156,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String CIPHER_TAG = "cipher";
     private static final String LOOK_TAG = "cipher_look";
     private static final String PROVED_TAG = "proved";
+    private static final String CHANGED_TAG = "changed";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -180,6 +185,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private CipherLook cipherLook;
     /** The circle has worked as it is now, so it may be kept as a Cipher. */
     private boolean proved;
+    /** @see #changed() */
+    private int changed;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
@@ -811,10 +818,43 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 .filter(value -> value.getValue() == 0).map(value -> value.getKey().name()).findFirst().orElse(""));
     }
 
+    /** How many creatures the list here changed the last time that it acted, from 0 to 8. */
+    public int changed() {
+        return changed;
+    }
+
+    /** The list here with a Cipher that acts, when it is one. */
+    public Optional<Listing> acting() {
+        return hasProgram() || great != null ? Optional.empty() : network().list().filter(list -> list.act().isPresent());
+    }
+
+    /** @param really false to change nothing */
+    private ProgramExecutionResult actOnEach(ServerLevel level, Listing list, @Nullable ServerPlayer toucher, boolean really) {
+        NetworkCenter near = NetworkCenters.of(level, worldPosition).orElse(null);
+        Beads.Area area = near == null ? null : near.lists().orElse(null);
+        if (area == null || near.off(worldPosition, 0)) {
+            return ProgramExecutionResult.failure("errand.mathmod.state." + (area == null ? "asleep" : "off"));
+        }
+        EachCast cast = EachCast.of(level, worldPosition, list, area, toucher);
+        if (!really) {
+            return cast.rehearse();
+        }
+        ProgramExecutionResult result = cast.act();
+        if (result.success()) {
+            changed = cast.changed();
+            glow(level);
+            setChanged();
+        }
+        return result;
+    }
+
     /** Lights the center of a network or puts it out. Any other drawing about matter works by itself, and only says how it goes. */
     private ProgramExecutionResult executeNetwork(ServerLevel level, @Nullable ServerPlayer toucher) {
         if (network().trouble() != null) {
             return NetworkWords.failure(network().trouble());
+        }
+        if (acting().isPresent()) {
+            return actOnEach(level, acting().get(), toucher, true);
         }
         if (!NetworkCenter.says(network())) {
             return ProgramExecutionResult.success(NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
@@ -834,7 +874,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a note of another Anchor could make this one act. Nobody signs, digs or trades by it. */
     public boolean hears() {
-        return speaks() && !isRoll() && !isDrill() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()));
+        return speaks() && !isRoll() && !isDrill() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()) || acting().isPresent());
     }
 
     /** What became of the last note that it sent. Empty when it sent none, or was changed since. */
@@ -863,6 +903,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public ProgramExecutionResult rehearse(ServerLevel level, ServerPlayer toucher) {
         if (isLit()) {
             return ProgramExecutionResult.success("wave.mathmod.rehearsal.lit");
+        }
+        if (acting().isPresent()) {
+            return actOnEach(level, acting().get(), toucher, false);
         }
         if (hasProgram() || great != null || isChamber() || network().speaks()) {
             return ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
@@ -1059,6 +1102,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             shine(serverLevel);
         }
         if (!circle().equals(before) || !network().equals(said)) {
+            changed = 0;
             saysOther();
         }
         setChanged();
@@ -1330,6 +1374,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         cipherWhole = true;
         cipherLook = tag.contains(LOOK_TAG) ? CipherLook.load(tag.getCompound(LOOK_TAG)) : null;
         proved = tag.getBoolean(PROVED_TAG);
+        changed = Math.clamp(tag.getInt(CHANGED_TAG), 0, Judgement.YES);
         ancient = AnchorDrawing.load(tag.getList(ANCIENT_TAG, Tag.TAG_COMPOUND));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
@@ -1413,6 +1458,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (proved) {
             tag.putBoolean(PROVED_TAG, true);
+        }
+        if (changed > 0) {
+            tag.putInt(CHANGED_TAG, changed);
         }
         if (great != null || !drawing.isEmpty()) {
             tag.put(CENTER_TAG, center.save());

@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import java.util.function.Function;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -300,10 +301,51 @@ public final class ProgramExecutor {
 
     /** The proof of a circle that is not {@link #forgotten}, with the points that its place knows. */
     private static ProgramGraph graph(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
-        return CircleProgram.of(circle, name -> {
+        return CircleProgram.of(circle, points(level, anchorPos));
+    }
+
+    private static Function<String, CircleProgram.Way> points(ServerLevel level, BlockPos anchorPos) {
+        return name -> {
             Vec3 way = PlaceValues.way(level, anchorPos, name).orElseThrow();
             return new CircleProgram.Way(way.x, way.y, way.z);
-        });
+        };
+    }
+
+    // ---- a circle on one creature of a list
+
+    /** Why this circle could act on no creature of a list in this place. Empty when it can. */
+    static Optional<ProgramExecutionResult> refusalOnEach(CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        ProgramGraph graph = CircleProgram.onEach(circle);
+        return CastCheck.refusal(new CastCheck.Cast(graph, DimensionConstantsServices.forLevel(level), 0, "block.mathmod.rune_anchor.circle.too_long"))
+                .or(() -> forgotten(circle, level, anchorPos))
+                .or(() -> caster != null || graph.nodes().stream().noneMatch(node -> node.runeId().equals("mathmod:self_player")) ? Optional.empty()
+                        : Optional.of(ProgramExecutionResult.failure("errand.mathmod.act.needs_player")));
+    }
+
+    /** What this creature would get now, or why it would get nothing. Nothing happens. */
+    static Foresight foreseeOn(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        try {
+            return on(target, circle, level, anchorPos, caster, true).foresee();
+        } catch (ProgramExecutionException exception) {
+            return Foresight.none(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
+        }
+    }
+
+    /** After {@link #foreseeOn}, in the same tick, and paid. @return whether it got something */
+    static boolean enactOn(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+        try {
+            on(target, circle, level, anchorPos, caster, false).enact(null);
+            return true;
+        } catch (ProgramExecutionException exception) {
+            return false;
+        }
+    }
+
+    private static Runtime on(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, boolean preview) {
+        Runtime runtime = new Runtime(CircleProgram.onEach(circle, points(level, anchorPos)), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
+                DimensionConstantsServices.forLevel(level), preview);
+        runtime.valuesByNode.put(CircleProgram.EACH, List.of(target));
+        return runtime;
     }
 
     /** A circle that goes to a point stops when nobody knows the point any more, and says which one. */
@@ -583,6 +625,7 @@ public final class ProgramExecutor {
                 case "average_position" -> averagePosition(node);
                 case "emit_anchor_redstone" -> emitAnchorRedstone(node);
                 case "push_entities_plan" -> pushEntitiesPlan(node);
+                case "push_entities_from_plan" -> pushEntitiesFromPlan(node);
                 case "player_as_entity_list" -> List.of(playerInput(node, "player"));
                 case "heal_entities_plan" -> healEntitiesPlan(node);
                 case "cleanse_entities_plan" -> cleanseEntitiesPlan(node);
@@ -1377,6 +1420,31 @@ public final class ProgramExecutor {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
             return new EntityPushEffectPlan(targets, pushed(node, vector, Ranges.PUSH_CREATURES.now()), sung(node));
+        }
+
+        /** Each one its own way, from the center to where it stands, and a push that is the same for all on top of it. */
+        private EffectPlan pushEntitiesFromPlan(ProgramNode node) {
+            List<Entity> targets = entityListInput(node, "entities");
+            Vec3 center = finiteVector(vectorInput(node, "center"));
+            Vec3 vector = finiteVector(vectorInput(node, "vector"));
+            double outward = limitedFinite(node, "outward", numberInput(node, "outward"), 0.0D, Ranges.PUSH_CREATURES.now());
+            double turn = numberInput(node, "turn");
+            if (targets.isEmpty()) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
+            }
+            return targets.stream().<EffectPlan>map(target -> new EntityPushEffectPlan(List.of(target),
+                    pushed(node, vector.add(away(center, target.position(), turn).scale(outward)), Ranges.PUSH_CREATURES.now()), sung(node)))
+                    .reduce((one, other) -> new CompositeEffectPlan(List.of(one, other))).orElseThrow();
+        }
+
+        /** Level with the floor, one block long. Whoever stands exactly on the center has no way out but up. */
+        private static Vec3 away(Vec3 center, Vec3 place, double turn) {
+            Vec3 way = new Vec3(place.x - center.x, 0.0D, place.z - center.z);
+            if (way.lengthSqr() < 1.0E-6D) {
+                return new Vec3(0.0D, 1.0D, 0.0D);
+            }
+            MathematicalOperations.Vector turned = MathematicalOperations.rotateY(operationVector(way.normalize()), turn);
+            return new Vec3(turned.x(), turned.y(), turned.z());
         }
 
         /** A push within its limit, which is a higher one for a wave that a choir makes stronger. */

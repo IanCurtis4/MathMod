@@ -24,7 +24,7 @@ class ChalkPlanTest {
     @Test
     void onlySymbolsThatAnswerTheCornerAreOffered() {
         assertEquals(List.of(Sign.SELF, Sign.CREATURES, Sign.FOES), signs(PUSH, WHO));
-        assertEquals(List.of(Sign.UP, Sign.GAZE, Sign.AHEAD), signs(PUSH, WHERE), "a step needs a figure to walk on");
+        assertEquals(List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.AWAY), signs(PUSH, WHERE), "a step needs a figure to walk on");
         assertEquals(List.of(Sign.IMPULSE, Sign.AMOUNT), signs(PUSH, HOW_MUCH), "a wave needs its two circles");
         assertTrue(FormulaEdits.symbols(PUSH, new Spot(1.0D, 0.0D)).isEmpty(), "no corner, no symbol");
     }

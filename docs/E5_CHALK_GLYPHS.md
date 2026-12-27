@@ -438,7 +438,7 @@ São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da mat
 | Pergunta | Símbolos |
 |---|---|
 | Quem | Eu, Criaturas, Criaturas hostis, Minério |
-| Para onde | Para cima, Olhar, À frente, Passo. *Rumo a um ponto* só vem da janela, porque leva o nome de um valor do lugar |
+| Para onde | Para cima, Olhar, À frente, Passo, Para longe (cada um para o lado oposto ao da Âncora). *Rumo a um ponto* só vem da janela, porque leva o nome de um valor do lugar |
 | Quanto | Impulso, Tempo, Quantos, Onda, Só os pontos |
 | Volta | Do começo à meia volta, de oitavo em oitavo |
 | Medida | Lugar, Velocidade, Juntar, Partir |

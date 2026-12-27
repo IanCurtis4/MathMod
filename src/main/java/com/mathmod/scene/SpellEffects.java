@@ -81,7 +81,7 @@ public final class SpellEffects {
     private static Act act(ProgramGraph graph) {
         return graph.nodes().stream().filter(node -> node.id().equals(graph.outputNodeId())).findFirst().map(output -> switch (rune(output)) {
             case "push_self" -> Act.PUSH;
-            case "execute_effect_plan" -> node(graph, Set.of("push_entities_plan")).isPresent() ? Act.PUSH : Act.GIVE;
+            case "execute_effect_plan" -> node(graph, Set.of("push_entities_plan", "push_entities_from_plan")).isPresent() ? Act.PUSH : Act.GIVE;
             case "blink_self_to_hit" -> Act.BLINK;
             case "debug_marker" -> Act.MARK;
             case "launch_construct" -> Act.THROW;

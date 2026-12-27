@@ -22,12 +22,14 @@ Every rune definition has one purity class:
 
 - `PURE`: deterministic computation over its inputs;
 - `OBSERVATION`: contextual or world-backed read;
-- `EFFECT`: mutation or construction/execution of a mutation plan.
+- `PLAN`: writes down a mutation and changes nothing. A function may give one
+  back, and one plan is realized once;
+- `EFFECT`: mutation, or realization of a plan.
 
 Before runtime evaluation, `ProgramNormalizer` evaluates supported closed pure
 subgraphs and seeds the executor cache with their results. Invalid closed
-expressions are left for the normal runtime diagnostic. Observations and effects
-are never normalized.
+expressions are left for the normal runtime diagnostic. Observations, plans and
+effects are never normalized.
 
 This is constant evaluation, not beta reduction. True beta reduction requires a
 serialized scoped function representation and remains a later slice.

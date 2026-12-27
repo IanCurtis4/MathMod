@@ -99,12 +99,32 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
     /** What it counts to when a value from 0 to 8 fills its gap. @param counted how much a Cipher without gaps counts */
     public int of(int value, ToIntFunction<Cipher> counted) {
         // Nobody can draw 0 dots, and nothing of something is nothing.
-        return value <= 0 ? 0 : counted.applyAsInt(filled(List.of(new Phrase.Answer.Symbol(gaps.getFirst().answer(function).sign(), Math.min(value, Mark.MOST_DOTS)))));
+        return value <= 0 ? 0 : counted.applyAsInt(with(value));
+    }
+
+    /** With this many dots in its only gap. @param value 1 or more */
+    public Cipher with(int value) {
+        return gaps.isEmpty() ? this : filled(List.of(new Phrase.Answer.Symbol(gaps.getFirst().answer(function).sign(), Math.min(value, Mark.MOST_DOTS))));
     }
 
     /** True for one that does something and tells nobody, so it can stand in the middle of another circle. */
     public boolean acts() {
         return function.notice().isEmpty() && function.phrases().stream().noneMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.CARRY);
+    }
+
+    /**
+     * True for one that can act on each creature of a list: it pushes or gives states, and leaves at most one number open.
+     * Defensive alchemy stays out, because its proof cannot be joined to others.
+     */
+    public boolean actsOnEach() {
+        return acts() && gaps.size() <= 1 && gaps.stream().allMatch(Gap::isNumber) && reading(false).phrases().stream()
+                .allMatch(phrase -> phrase.kind() == Phrase.Kind.PUSH || phrase.kind() == Phrase.Kind.KEEP && !phrase.state().defends());
+    }
+
+    /** False when a state in it is not for those who signed a Roll, or only for them. @param people true for a list of people */
+    public boolean suits(boolean people) {
+        return reading(false).phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP)
+                .noneMatch(phrase -> people ? phrase.state().harms() : phrase.state().needsSelf());
     }
 
     /** Its circle, as ruler and compass draw it in white. */

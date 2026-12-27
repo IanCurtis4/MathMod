@@ -216,7 +216,18 @@ public final class SignPaletteScreen extends Screen {
     }
 
     private List<Cipher> functions() {
-        return CipherScribe.book(minecraft.player).ciphers().stream().filter(Cipher::isFunction).toList();
+        return CipherScribe.book(minecraft.player).ciphers().stream().filter(cipher -> cipher.isFunction() || cipher.actsOnEach() && living(cipher)).toList();
+    }
+
+    /** One that acts is only offered where the line lists creatures that it suits. */
+    private boolean living(Cipher cipher) {
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Listing.source(entity.drawing())
+                .filter(source -> source.sign().group() != Sign.Group.MATTER && cipher.suits(source.sign() == Sign.ROLL)).isPresent();
+    }
+
+    private static Component does(Cipher cipher) {
+        return cipher.gaps().isEmpty() ? Component.translatable(KEY + "ciphers.acts_same")
+                : Component.translatable(KEY + (cipher.isFunction() ? "ciphers.fills" : "ciphers.acts"), FunctionWords.gaps(cipher.gaps()).getFirst());
     }
 
     private void addCiphers() {
@@ -226,7 +237,7 @@ public final class SignPaletteScreen extends Screen {
             Cipher cipher = known.get(i);
             String copy = CipherText.open(cipher);
             addRenderableWidget(new ChoiceRow(left + LEFT + TILE, top + TOP + (i - first) * THEOREM_ROW, WIDTH - 2 * LEFT - TILE, Component.literal(cipher.name()),
-                    Component.translatable(KEY + "ciphers.fills", FunctionWords.gaps(cipher.gaps()).getFirst()), () -> drawn().filter(mark -> mark.matter().equals(copy)).isPresent(), () -> {
+                    does(cipher), () -> drawn().filter(mark -> mark.matter().equals(copy)).isPresent(), () -> {
                         PacketDistributor.sendToServer(new DrawCipherPayload(anchor, spot, cipher.id()));
                         onClose();
                     }));

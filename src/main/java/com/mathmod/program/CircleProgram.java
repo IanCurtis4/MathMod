@@ -37,14 +37,20 @@ public final class CircleProgram {
     public record Way(double x, double y, double z) {
     }
 
+    /** The node of the creature that a circle acts on when it stands beside a list. Whoever runs the proof says which one. */
+    static final String EACH = "each_one";
+
     private final CircleReading reading;
+    /** For one creature of a list, whoever the figures name. */
+    private final boolean each;
     private final Function<String, Way> points;
     private final Map<String, ProgramNode> nodes = new LinkedHashMap<>();
     private final Map<String, String> known = new HashMap<>();
     private final List<ProgramEdge> edges = new ArrayList<>();
 
-    private CircleProgram(CircleReading reading, Function<String, Way> points) {
+    private CircleProgram(CircleReading reading, Function<String, Way> points, boolean each) {
         this.reading = reading;
+        this.each = each;
         this.points = points;
     }
 
@@ -55,7 +61,20 @@ public final class CircleProgram {
 
     /** @param points the way from the Anchor to a point that its place knows by this name */
     public static ProgramGraph of(CircleReading reading, Function<String, Way> points) {
-        CircleProgram program = new CircleProgram(reading, points);
+        return write(new CircleProgram(reading, points, false));
+    }
+
+    /** The same for one creature of a list, which gets all of it. @param reading one of pushes and states */
+    static ProgramGraph onEach(CircleReading reading) {
+        return onEach(reading, name -> SOMEWHERE);
+    }
+
+    static ProgramGraph onEach(CircleReading reading, Function<String, Way> points) {
+        return write(new CircleProgram(reading, points, true));
+    }
+
+    private static ProgramGraph write(CircleProgram program) {
+        CircleReading reading = program.reading;
         String output = switch (reading.phrases().getFirst().kind()) {
             case CARRY -> program.carry(reading.phrases().getFirst());
             case PUSH, KEEP -> program.act();
@@ -78,24 +97,40 @@ public final class CircleProgram {
 
     private String act() {
         Map<Sign, String> pushes = new LinkedHashMap<>();
+        // Each one its own way, so these are only a number until the proof runs.
+        Map<Sign, String> outward = new LinkedHashMap<>();
         for (Phrase phrase : reading.phrases()) {
-            if (phrase.kind() == Phrase.Kind.PUSH) {
-                pushes.merge(phrase.who(), push(phrase), (one, other) -> node("vector_add", Map.of(), "a", one, "b", other));
+            if (phrase.kind() == Phrase.Kind.PUSH && phrase.where() == Sign.AWAY) {
+                outward.merge(who(phrase), howMuch(phrase, Ranges.PUSH_CREATURES.now()), (one, other) -> node("number_add", Map.of(), "a", one, "b", other));
+            } else if (phrase.kind() == Phrase.Kind.PUSH) {
+                pushes.merge(who(phrase), push(phrase), (one, other) -> node("vector_add", Map.of(), "a", one, "b", other));
             }
         }
         List<Phrase> states = reading.phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP).toList();
-        if (states.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
+        if (states.isEmpty() && outward.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
             return node("push_self", Map.of(), "player", self(), "vector", pushes.get(Sign.SELF));
         }
         List<String> plans = new ArrayList<>();
+        // What goes away and what goes somewhere are one push, with one limit.
+        outward.forEach((who, much) -> plans.add(node("push_entities_from_plan", Map.of(), "entities", targets(who), "center", here(), "outward", much,
+                "turn", number(turn()), "vector", pushes.containsKey(who) ? pushes.remove(who) : vector(0, 0, 0))));
         pushes.forEach((who, vector) -> plans.add(node("push_entities_plan", Map.of(), "entities", targets(who), "vector", vector)));
         states.forEach(phrase -> plans.add(state(phrase)));
         String plan = plans.stream().reduce((one, other) -> node("combine_effect_plans", Map.of(), "first", one, "second", other)).orElseThrow();
         return node("execute_effect_plan", Map.of(), "plan", plan);
     }
 
+    private Sign who(Phrase phrase) {
+        return each ? Sign.CREATURES : phrase.who();
+    }
+
+    /** How far the figures around it turn a way, as an angle. */
+    private double turn() {
+        return reading.frames().stream().mapToDouble(frame -> Math.PI * 2.0D * frame.step() / frame.corners()).sum();
+    }
+
     private String push(Phrase phrase) {
-        double most = phrase.who() == Sign.SELF ? Ranges.PUSH_SELF.now() : Ranges.PUSH_CREATURES.now();
+        double most = who(phrase) == Sign.SELF ? Ranges.PUSH_SELF.now() : Ranges.PUSH_CREATURES.now();
         Sign where = phrase.where();
         String to = switch (where) {
             case GAZE -> node("look_vector", Map.of(), "player", self());
@@ -143,7 +178,7 @@ public final class CircleProgram {
     }
 
     private String state(Phrase phrase) {
-        String entities = targets(phrase.who());
+        String entities = targets(who(phrase));
         return switch (phrase.state()) {
             case HEAL -> node("heal_entities_plan", Map.of(), "entities", entities,
                     "amount", number(eighths(phrase, Question.LEVEL, Ranges.HEALING.now())));
@@ -238,6 +273,13 @@ public final class CircleProgram {
     // ---- who and where
 
     private String targets(Sign who) {
+        if (each) {
+            // Not shared with a figure that counts creatures by the same words.
+            if (nodes.putIfAbsent(EACH, new ProgramNode(EACH, "mathmod:sense_nearby_entities", Map.of("predicate", "non_player_living", "radius", "1", "limit", "1"))) == null) {
+                edges.add(new ProgramEdge(here(), EACH, "center"));
+            }
+            return EACH;
+        }
         return who == Sign.SELF
                 ? node("player_as_entity_list", Map.of(), "player", self())
                 : creatures(who, Ranges.CREATURE_LIST.count());

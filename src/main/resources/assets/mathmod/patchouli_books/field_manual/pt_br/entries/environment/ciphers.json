@@ -35,6 +35,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Agir em cada um",
+      "text": "No fim de uma lista do Rol, de Criaturas ou de Monstros, uma Cifra que $(thing)empurra ou dá um estado$() age em cada um.$(br2)Toque na Âncora: todos são conferidos, e o preço é um só. Quem não receberia nada fica de fora. Agachado, você vê quem entra e quanto custa.$(br2)$(thing)Para longe$() manda cada um para o seu lado."
+    },
+    {
+      "type": "patchouli:text",
       "title": "No talismã",
       "text": "Agachado, use o talismã em uma Cifra escrita que você conhece. Ou abra $(thing)Cifras$() na Mesa de Prova.$(br2)Ela age em volta de você, com as regras do talismã: runas que você sabe, a Mesa certa, os materiais e o descanso.$(br2)Não vai o que precisa de um lugar: contar, avisar ou ir a um ponto com nome."
     },

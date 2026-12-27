@@ -19,6 +19,8 @@ public enum Sign {
     STEP(Group.WHERE, "formula/step", 5, 6),
     /** Toward a point that the place knows. The {@link Mark} says its name, and only the window of the chalk writes it. */
     TOWARD(Group.WHERE, "formula/toward", 11, 11),
+    /** From the Anchor to whoever gets it, and on. */
+    AWAY(Group.WHERE, "formula/away", 11, 11),
 
     IMPULSE(Group.HOW_MUCH, "formula/impulse", 9, 9),
     TIME(Group.HOW_MUCH, "quantities/duration", 16, 16),

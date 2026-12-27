@@ -125,6 +125,8 @@ public final class NetworkCenter {
     private int open;
     /** What its counts and judgements say. They are saved, because some of them remember. */
     private final NetworkValues values = new NetworkValues();
+    /** Where the lists of this network look for living things. {@code null} before the first look around. */
+    private Beads.Area lists;
     private final Map<PostId, ErrandReport> reports = new HashMap<>();
 
     public boolean lit() {
@@ -430,6 +432,7 @@ public final class NetworkCenter {
         List<BlockPos> rolls = new ArrayList<>();
         Beads.Area area = new Beads.Area(anchor, reach, rolls);
         values.feelIn(area);
+        lists = area;
         int blocks = Mth.ceil(reach);
         for (int x = SectionPos.blockToSectionCoord(anchor.getX() - blocks); x <= SectionPos.blockToSectionCoord(anchor.getX() + blocks); x++) {
             for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - blocks); z <= SectionPos.blockToSectionCoord(anchor.getZ() + blocks); z++) {
@@ -546,6 +549,10 @@ public final class NetworkCenter {
 
     public ErrandReport report(BlockPos pos, int index) {
         return off(pos, index) ? ErrandReport.of(State.OFF) : reports.getOrDefault(new PostId(pos, index), ErrandReport.of(State.WAITS));
+    }
+
+    public Optional<Beads.Area> lists() {
+        return Optional.ofNullable(lists);
     }
 
     /** What the center is doing, for a player who inspects it. */

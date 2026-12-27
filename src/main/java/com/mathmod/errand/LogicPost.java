@@ -1,5 +1,6 @@
 package com.mathmod.errand;
 
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Errand.Result;
@@ -84,6 +85,11 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
         }
         if (list != null) {
             Listing.Run run = Beads.run(level, list, pos(), area, stock);
+            if (list.act().isPresent()) {
+                // It only acts when something starts it. In between it tells how many it changed the last time.
+                int changed = level.getBlockEntity(pos()) instanceof RuneAnchorBlockEntity anchor ? anchor.changed() : 0;
+                return new Thought(new ErrandReport(State.VALUE, changed), List.of(), Map.of(list.result(), changed), run.beads());
+            }
             return new Thought(run.nothing() ? ErrandReport.of(State.NOTHING) : new ErrandReport(State.VALUE, run.value()), List.of(),
                     run.nothing() ? Map.of() : Map.of(list.result(), run.value()), run.beads());
         }

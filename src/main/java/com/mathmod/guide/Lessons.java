@@ -9,6 +9,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Shape;
@@ -75,9 +76,10 @@ public final class Lessons {
             "...#...",
             ".......");
     private static final String COUNT_NAME = "Contar";
+    private static final String HEAL_NAME = "Curar";
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -110,7 +112,7 @@ public final class Lessons {
             if (felt.isPresent()) {
                 return of(felt.get());
             }
-            return of(network.list().isPresent() ? network.list().get().otherwise().isPresent() ? "maybe" : network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
+            return of(network.list().flatMap(Listing::act).isPresent() ? "act" : network.list().isPresent() ? network.list().get().otherwise().isPresent() ? "maybe" : network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
                 case COUNT -> "judgement";
@@ -307,6 +309,29 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(most, Sign.GREATEST, 0).mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides();
         return dust(lesson.step(Tool.BLOCKS), 11).stands(Body.PIG, new Spot(-3.0D, 2.0D)).stands(Body.PIG, new Spot(3.0D, 2.0D))
                 .dial(metals, 100, "3 2 1").dial(each, 100, "6 4 2").dial(Spot.CENTER, 75, "6").build();
+    }
+
+    /** The healing Cipher with its level left open, for each one on the Roll and as much as each one lacks. */
+    private static Lesson act() {
+        LessonBuilder lesson = new LessonBuilder("act", Group.FIGURES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.SELF, 0).mark(corner(4, 3.0D, 1), Sign.HEAL, 0);
+        ChalkFunction heals = ChalkFunction.of(lesson.drawing()).orElseThrow();
+        List<Gap> level = Gap.of(heals).stream().filter(gap -> gap.question() == Phrase.Question.LEVEL).toList();
+        String copy = CipherText.open(new Cipher("heal", HEAL_NAME, "", CipherPixels.parse(ARROW).result(), level, heals));
+        Spot people = north(7.0D);
+        Spot missing = new Spot(2.0D, -5.0D);
+        Spot heal = new Spot(-2.0D, -3.0D);
+        return lesson.step(Tool.CHALK).points(Spot.CENTER)
+                .step(Tool.BLOCKS).leaves(-10, 0)
+                .step(Tool.RULER).lines(Spot.CENTER, people)
+                .step(Tool.CHALK).mark(people, Sign.ROLL, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.COMPASS).square(DOWN, north(5.0D)).square(ACROSS, east(2.0D)).circle(missing, north(5.0D))
+                .step(Tool.CHALK).mark(missing, Sign.MISSING, 0).mark(new Spot(2.0D, -7.0D), Sign.AMOUNT, 8).mark(new Spot(4.0D, -5.0D), Sign.GAP, 0)
+                .step(Tool.COMPASS).square(DOWN, north(3.0D)).square(ACROSS, east(-2.0D)).circle(heal, north(3.0D))
+                .step(Tool.CHALK).mark(heal, Sign.CIPHER, 0, copy).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides()
+                .step(Tool.HAND).stands(Body.PLAYER, new Spot(-4.0D, 2.0D), Sign.HEAL).stands(Body.PLAYER, new Spot(0.0D, 3.0D)).stands(Body.PLAYER, new Spot(4.0D, 2.0D), Sign.HEAL)
+                .dial(missing, 100, "6 0 2").dial(Spot.CENTER, 25, "2").build();
     }
 
     /** Two people and a sheet between them. */

@@ -53,6 +53,11 @@ public final class CipherText {
         return any(text).filter(Cipher::isFunction);
     }
 
+    /** One that acts on each creature of a list. */
+    public static Optional<Cipher> acting(String text) {
+        return any(text).filter(Cipher::actsOnEach);
+    }
+
     /** With gaps or without them. */
     public static Optional<Cipher> any(String text) {
         return text.isEmpty() || text.length() > MOST_LETTERS ? Optional.empty() : known(text);

@@ -306,6 +306,65 @@ class ListingTest {
         assertEquals("network.through", Formula.of(drawing).clauses().get(1).kind());
     }
 
+    private static Cipher acts(Sign verb, boolean open) {
+        boolean push = verb.group() == Sign.Group.WHERE;
+        List<Phrase.Answer> answers = push ? List.of(new Phrase.Answer.Symbol(Sign.FOES, 0), new Phrase.Answer.Symbol(verb, 0), new Phrase.Answer.Usual())
+                : List.of(new Phrase.Answer.Symbol(verb.needsSelf() ? Sign.SELF : Sign.CREATURES, 0), new Phrase.Answer.Symbol(verb, 0), new Phrase.Answer.Usual(), new Phrase.Answer.Usual());
+        ChalkFunction function = new ChalkFunction(List.of(new Phrase(push ? Phrase.Kind.PUSH : Phrase.Kind.KEEP, Spot.CENTER, answers, null)), List.of(), 0.0D, 0.0D, Optional.empty());
+        List<Gap> gaps = Gap.of(function).stream().filter(gap -> open && gap.question() == (push ? Phrase.Question.HOW_MUCH : Phrase.Question.LEVEL)).toList();
+        return new Cipher("acts", "Age", "", Optional.empty(), gaps, function);
+    }
+
+    private void people(Sign who) {
+        drawing = drawing.without(drawing.markAt(START, Spot.SAME).orElseThrow());
+        mark(START, who, 0);
+    }
+
+    @Test
+    void aCipherThatActsIsTheLastOnALineOfCreatures() {
+        people(Sign.ROLL);
+        rolls(-5.0D, false, Sign.MISSING, Sign.AMOUNT, 8);
+        through(-2.0D, CipherText.open(acts(Sign.HEAL, true)));
+        assertEquals(Problem.ONLY_GAP, trouble());
+        mark(new Spot(3.0D, -2.0D), Sign.GAP, 0);
+        Listing list = read();
+        assertEquals(CipherText.open(acts(Sign.HEAL, true)), list.act().orElseThrow());
+        assertEquals("network.act", Formula.of(drawing).clauses().get(2).kind());
+        List<Bead> beads = List.of(new Bead("ann", 2), new Bead("bob", 8), new Bead("cy", 6));
+        assertEquals(List.of(new Bead("ann", 6), new Bead("bob", 0), new Bead("cy", 2)), list.arriving(beads, (what, thing) -> true, (copy, value) -> value));
+    }
+
+    @Test
+    void whatCannotActSaysWhy() {
+        ChalkDrawing empty = drawing;
+        through(-2.0D, CipherText.open(acts(Sign.AWAY, false)));
+        assertEquals(Problem.NOT_LIVING, trouble(), "items are not pushed");
+        people(Sign.FOES);
+        assertTrue(read().act().isPresent(), "without a gap there is nothing to draw");
+        mark(new Spot(3.0D, -2.0D), Sign.GAP, 0);
+        assertEquals(Problem.GAPLESS, trouble());
+        drawing = empty;
+        people(Sign.FOES);
+        through(-5.0D, CipherText.open(acts(Sign.AWAY, false)));
+        rolls(-2.0D, false, Sign.GREATEST, Sign.COIL, 0);
+        assertEquals(Problem.ACT_LAST, trouble());
+        drawing = empty;
+        people(Sign.FOES);
+        rolls(-5.0D, false, Sign.GREATEST, Sign.COIL, 0);
+        through(-2.0D, CipherText.open(acts(Sign.AWAY, false)));
+        assertEquals(Problem.NOT_LIVING, trouble(), "one number is nobody");
+        drawing = empty;
+        people(Sign.ROLL);
+        through(-2.0D, CipherText.open(acts(Sign.WITHERING, false)));
+        assertEquals(Problem.HARMS_PEOPLE, trouble());
+        drawing = empty;
+        people(Sign.CREATURES);
+        through(-2.0D, CipherText.open(acts(Sign.PARSIMONY, false)));
+        assertEquals(Problem.ONLY_PEOPLE, trouble());
+        assertFalse(acts(Sign.RESISTANCE, false).actsOnEach(), "defensive alchemy stands alone");
+        assertFalse(counts(List.of(times())).actsOnEach());
+    }
+
     @Test
     void aCipherAfterOneValueIsLikeAnyFunction() {
         rolls(-5.0D, false, Sign.GREATEST, Sign.COIL, 0);

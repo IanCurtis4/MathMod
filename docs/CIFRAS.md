@@ -1,6 +1,6 @@
 # Cifras (27/12/2026)
 
-É a parte 4 da proposta das Cifras. Uma **Cifra** é um símbolo que vale por um círculo inteiro. São três pacotes: **criar e escrever**, **encaixar** (em cantos, no meio e nos Vãos) e **levar** (no *cada um* de uma lista e no talismã).
+É a parte 4 da proposta das Cifras, com o que veio depois dela. Uma **Cifra** é um símbolo que vale por um círculo inteiro. São três pacotes: **criar e escrever**, **encaixar** (em cantos, no meio e nos Vãos) e **levar** (no *cada um* de uma lista e no talismã).
 
 O nome *Cifra* é provisório.
 
@@ -93,7 +93,7 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 - **Também são escolhas nossas:** a tabela de tipos, aceitar um ponto onde se pede uma direção, os três andares, o 0 que não cobra e o círculo de fora que manda.
 - **Vetor inteiro e Matriz ainda não cabem.** Nenhum círculo pergunta por um deles hoje. O tipo guardado já é uma árvore e aceita os dois depois.
 
-**O contrato dos planos não mudou.** `docs/L0_SCOPED_SOURCE_PERSISTENCE_AND_COMPILE_CONTRACT.md`, linhas 208 a 224, proíbe uma função que devolve um plano de efeito. Aqui não há função que devolve plano: a Cifra é um dado copiado, e as etapas dela entram na leitura do círculo antes de o programa nascer. A que conta é medida antes, à parte, e vira pontos comuns.
+**O contrato dos planos mudou em 27/12/2026,** com o sim da pessoa ("Permitir, com travas"): uma função pode devolver um plano, que alguém realiza no fim, uma vez só. A regra está na seção 6 de `docs/L0_SCOPED_SOURCE_PERSISTENCE_AND_COMPILE_CONTRACT.md`. É o que deixa uma Cifra agir em cada um de uma lista. No meio de um círculo nada mudou: ali a Cifra é um dado copiado, e as etapas dela entram na leitura do círculo antes de o programa nascer.
 
 ## No *cada um* de uma lista
 
@@ -103,6 +103,38 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 - **Ela conta em volta da Âncora da lista,** com o próprio círculo. Valores iguais são contados uma vez só por leitura.
 - **Entra uma cópia, com o Vão aberto.** É o único lugar em que uma cópia guarda um Vão.
 - **O servidor procura a Cifra no Caderno de quem risca.** O jogo do jogador só manda qual é. Quem não a conhece não lê o que a lista diz.
+
+## Agir em cada um
+
+Uma Cifra que **empurra ou dá um estado** também entra em uma lista, e então a lista age. Ela é o último círculo da linha, antes da Âncora.
+
+| Exemplo | Na linha |
+|---|---|
+| Curar cada um do Rol, e mais quem tem menos vida | Rol, *o que falta* para 8 pontos, e uma Cifra de cura com o Vão no nível |
+| Afastar cada monstro | Monstros e uma Cifra que empurra *para longe*, sem Vão |
+
+- **Só em listas de quem está vivo:** Rol, Criaturas ou Monstros. Em blocos, itens ou um número só, a Âncora diz por que não.
+- **Quem recebe é a criatura da lista.** O *quem* e os anéis da Cifra não contam ali. A figura em volta continua girando a direção.
+- **Com um Vão, de Número,** o valor de cada um o preenche, e risca-se o símbolo Vão na linha do círculo. **Sem Vão,** todos recebem o mesmo.
+- **Quando age:** uma vez por toque, passo, sinal de redstone ou Nota. Nunca sozinha, a cada batida. Precisa de um Centro aceso perto, como toda lista.
+- **Tudo é conferido antes.** Quem não receberia nada sai da conta, e o resto age: valor 0 no Vão, vida cheia, algo que não mudaria, ou além do limite. Conferir, cobrar e agir acontecem no mesmo instante.
+- **O preço é a soma do círculo de cada um,** com o valor dele, pago de uma vez. Se não dá para pagar tudo, ninguém recebe. Se não sobra ninguém, nada é cobrado.
+- **Tocar agachado** mostra quem receberia, quem fica de fora e por quê, e o preço. O botão *Efeito* mostra cada um na maquete.
+- **O valor da lista passa a ser quantos mudaram** na última vez, de 0 a 8. Um Juízo ou outra magia pode lê-lo. Mudar o desenho o esquece.
+
+**Em pessoas:** só quem assinou um Rol da rede. Quando ninguém a começou, vale também a opção do servidor sobre magia automática, e a pessoa é avisada. Estados que ferem são recusados em um Rol. Os que mudam o custo das magias de alguém só servem em um Rol.
+
+**O símbolo *Para longe*** responde a *para onde*: cada um vai para o lado oposto ao da Âncora. Ele vale também em um círculo comum. Quem está bem em cima dela sobe.
+
+### Escolhas nossas
+
+A pessoa permitiu agir em cada alvo, com travas. O resto é escolha de projeto, e pode mudar:
+
+- **O teto é o das outras magias,** 8 criaturas, a partir da primeira da lista. Fica em `ranges.json`, em `creatures.list`, e um pacote só pode diminuí-lo.
+- **Limpar, Resistência e Absorção ficam de fora,** porque a prova deles não se junta a outras.
+- **Uma lista não mistura blocos e criaturas.**
+- **Paga-se por todos ou por ninguém.** Dar só a quem o dinheiro alcança daria mais a quem está no começo da lista.
+- **O desenho do símbolo *Para longe*.**
 
 ## No talismã
 
@@ -198,15 +230,15 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | No botão *Cifras* da janela do giz. Depois, no quintal de quem riscou uma: um símbolo que o visitante não sabe ler. Também em uma ruína que voltou a funcionar e nas trocas do matemágico |
-| 2. Tradição, e para quê | Todas. Guardar uma magia que deu certo, levá-la para outro lugar sem refazer a figura e dá-la a outra pessoa |
+| 1. Onde se vê primeiro | No botão *Cifras* da janela do giz. Depois, no quintal de quem riscou uma: um símbolo que o visitante não sabe ler. Também em uma ruína que voltou a funcionar e nas trocas do matemágico. Agir em cada um se vê na lição e na paleta, quando a lista é de criaturas; nenhuma ruína mostra isso ainda |
+| 2. Tradição, e para quê | Todas. Guardar uma magia que deu certo, levá-la para outro lugar sem refazer a figura e dá-la a outra pessoa. Dar uma magia a uma lista é função de função, a língua que a proposta das tradições dá aos Compositores. É só um ponto de vista, e não tranca nada |
 | 3. Como quebra | Um pixel apagado. A Âncora diz qual |
 | 4. O que o lugar muda | O chão firme decide se a grande cabe. A chuva lava a pequena e os pixels, como lava o giz |
-| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. No talismã, a mão de quem o leva |
-| 6. Quem paga sem ninguém | O mesmo de um círculo: a oferta no chão ou a Cisterna. Riscar pede uma pessoa com giz |
-| 7. O que diz para fora | O comparador, os pontinhos dos Vãos, e a tela do ritual para quem a conhece |
-| 8. O que a limita | Três etapas por círculo, três andares, três Vãos, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado |
-| 9. O que se edita por KubeJS ou datapack | `ciphers.json` e `world_ciphers/`, acima |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. No talismã, a mão de quem o leva. Uma lista que age espera um deles: não age sozinha |
+| 6. Quem paga sem ninguém | O mesmo de um círculo: a oferta no chão ou a Cisterna. Uma lista paga por todos de uma vez. Riscar pede uma pessoa com giz |
+| 7. O que diz para fora | O comparador, os pontinhos dos Vãos, e a tela do ritual para quem a conhece. Uma lista que age diz quantos mudaram |
+| 8. O que a limita | Três etapas por círculo, três andares, três Vãos, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado. Em cada um: o teto de criaturas, o Rol e a opção do servidor |
+| 9. O que se edita por KubeJS ou datapack | `ciphers.json` e `world_ciphers/`, acima. O teto de criaturas está em `ranges.json`, e o preço da runa de *para longe*, no arquivo das runas |
 
 ## O que ficou de fora
 
@@ -214,6 +246,8 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 - Mudar uma Cifra que outra pessoa criou e passá-la com o próprio nome.
 - Uma Cifra que alguém desaprende para sempre: apagar do Caderno não impede ler outra Folha.
 - Uma rede de itens como Cifra.
+- Uma Cifra que age em cada bloco ou item de uma lista: vem com os Verbos.
+- *Rumo* e *Para longe* medidos de um ponto com nome em vez da Âncora.
 
 ## Classes
 
@@ -227,5 +261,6 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 - `block/CipherPixelBlock`: um pixel no chão.
 - `item/CipherTalisman`: o que cabe no talismã, e por que não.
 - `drawing/Listing.Stage.Through` e `errand/Beads`: a Cifra no *cada um*.
+- `drawing/Listing.Stage.Act` e `program/EachCast`: a que age em cada um. `EachCast` olha todos, cobra uma vez e age; `ProgramExecutor.foreseeOn` e `enactOn` fazem isso em uma criatura.
 - `client/screen/`: `CiphersScreen`, `KeepCipherScreen`, `CipherGapsScreen`, `CipherRow` e `CipherIcons`.
-- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `ListingTest` (listas), `WorldCipherTest` (Cifras do mundo e a Folha), `CipherGameTests`, um em `MathemagicianGameTests`, um em `RitualGameTests` e um em `ListStepsGameTests` (no jogo). Capturas: grupos `ciphers`, `fitting`, `carried` e `passed`.
+- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `ListingTest` (listas), `WorldCipherTest` (Cifras do mundo e a Folha), `CipherGameTests`, um em `MathemagicianGameTests`, um em `RitualGameTests` e três em `ListStepsGameTests` (no jogo). Capturas: grupos `ciphers`, `fitting`, `carried`, `acting` e `passed`.

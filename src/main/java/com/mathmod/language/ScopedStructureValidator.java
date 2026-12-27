@@ -113,12 +113,12 @@ public final class ScopedStructureValidator {
                             path,
                             "Unknown rune " + call.runeId()
                     );
-                } else if (lambdaDepth > 0 && purity.orElseThrow() != RunePurity.PURE) {
+                } else if (lambdaDepth > 0 && purity.orElseThrow() != RunePurity.PURE && purity.orElseThrow() != RunePurity.PLAN) {
                     issue(
                             issues,
                             ScopedLanguageIssue.Code.IMPURE_LAMBDA_BODY,
                             path,
-                            "Lambda bodies may call only pure runes"
+                            "Lambda bodies may call only pure runes and runes that write a plan"
                     );
                 } else if (purity.orElseThrow() == RunePurity.EFFECT
                         && position != Position.TAIL) {

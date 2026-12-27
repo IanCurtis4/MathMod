@@ -11,6 +11,8 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
@@ -43,15 +45,24 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
 
     /** @param amethystPrice the points that one amethyst shard pays */
     static CirclePrice of(CircleReading said, RuneRegistry runes, int amethystPrice) {
+        return of(said, runes, amethystPrice, CircleProgram::of);
+    }
+
+    /** What it takes for one creature of a list. */
+    static CirclePrice onEach(CircleReading said, RuneRegistry runes, int amethystPrice) {
+        return of(said, runes, amethystPrice, CircleProgram::onEach);
+    }
+
+    private static CirclePrice of(CircleReading said, RuneRegistry runes, int amethystPrice, Function<CircleReading, ProgramGraph> proof) {
         // What a hand adds is a gift.
         CircleReading circle = said.plain();
-        ProgramGraph graph = CircleProgram.of(circle);
+        ProgramGraph graph = proof.apply(circle);
         Map<String, Integer> quantities = ProgramCosts.attributeRequirementsFor(graph, runes);
         Map<String, Integer> dyed = new LinkedHashMap<>();
         for (Phrase phrase : circle.phrases()) {
             // What two phrases ask together is asked once, so none of them pays for more than the whole circle.
             Map<String, Integer> alone = phrase.dyes().isEmpty() ? Map.of()
-                    : ProgramCosts.attributeRequirementsFor(CircleProgram.of(circle.only(phrase)), runes);
+                    : ProgramCosts.attributeRequirementsFor(proof.apply(circle.only(phrase)), runes);
             for (ChalkColor dye : phrase.dyes()) {
                 dyed.put(dye.id(), Math.min(dyed.getOrDefault(dye.id(), 0) + alone.getOrDefault(dye.id(), 0),
                         quantities.getOrDefault(dye.id(), 0)));
@@ -66,6 +77,19 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
     /** The same circle this many times over. What its runes spend is given once. */
     public CirclePrice times(int times) {
         return new CirclePrice(points * times, times(quantities, times), times(dyed, times), materials);
+    }
+
+    /** Both, paid at once. @param spent false for a thing that stays, which serves both */
+    CirclePrice plus(CirclePrice other, Predicate<String> spent) {
+        Map<String, Integer> both = new LinkedHashMap<>(materials);
+        other.materials.forEach((id, amount) -> both.merge(id, amount, spent.test(id) ? Integer::sum : Math::max));
+        return new CirclePrice(points + other.points, plus(quantities, other.quantities), plus(dyed, other.dyed), both);
+    }
+
+    private static Map<String, Integer> plus(Map<String, Integer> amounts, Map<String, Integer> more) {
+        Map<String, Integer> all = new LinkedHashMap<>(amounts);
+        more.forEach((id, amount) -> all.merge(id, amount, Integer::sum));
+        return all;
     }
 
     private static Map<String, Integer> times(Map<String, Integer> amounts, int times) {

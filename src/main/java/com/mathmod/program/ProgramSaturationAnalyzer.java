@@ -69,6 +69,9 @@ public final class ProgramSaturationAnalyzer {
                         Envelope.vectorLength("vector", Ranges.PUSH_SELF.now()))),
                 Map.entry("push_entities_plan", List.of(
                         Envelope.vectorLength("vector", Ranges.PUSH_CREATURES.now()))),
+                Map.entry("push_entities_from_plan", List.of(
+                        Envelope.number("outward", 0.0D, Ranges.PUSH_CREATURES.now()),
+                        Envelope.vectorLength("vector", Ranges.PUSH_CREATURES.now()))),
                 Map.entry("heal_entities_plan", List.of(
                         Envelope.number("amount", 0.0D, Ranges.HEALING.now()))),
                 Map.entry("resistance_entities_plan", defensive()),

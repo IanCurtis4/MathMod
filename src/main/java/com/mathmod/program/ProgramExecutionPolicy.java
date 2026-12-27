@@ -106,6 +106,7 @@ public final class ProgramExecutionPolicy {
             "average_position",
             "emit_anchor_redstone",
             "push_entities_plan",
+            "push_entities_from_plan",
             "player_as_entity_list",
             "heal_entities_plan",
             "cleanse_entities_plan",

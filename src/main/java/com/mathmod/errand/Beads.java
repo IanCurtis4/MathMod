@@ -55,6 +55,13 @@ public final class Beads {
                         .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, (ServerLevel) level, from))).orElse(0)));
     }
 
+    /** Who comes to a Cipher that acts at the end of the line, in order, with the value that fills its gap. */
+    public static List<Bead> arriving(ServerLevel level, Listing list, BlockPos from, Area area) {
+        return list.arriving(living(level, list.source().sign(), from, area), (what, thing) -> false, (copy, value) -> CipherText.function(copy)
+                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, level, from))).orElse(0))
+                .stream().filter(bead -> bead.thing() instanceof LivingEntity).toList();
+    }
+
     /**
      * The most plentiful first. Everything means what the network has. A group is all that belongs to it, so what ran out is
      * still on the list, with 0.

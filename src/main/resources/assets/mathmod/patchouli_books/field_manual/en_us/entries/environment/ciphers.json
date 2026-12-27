@@ -35,6 +35,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Act on each one",
+      "text": "At the end of a list of the Roll, of Creatures or of Monsters, a Cipher that $(thing)pushes or gives a state$() acts on each one.$(br2)Use the Anchor: all are checked, for one price. Whoever would get nothing is left out. Sneak to see who gets it and the price.$(br2)$(thing)Away$() sends each one its own way."
+    },
+    {
+      "type": "patchouli:text",
       "title": "On the talisman",
       "text": "Sneaking, use the talisman on a written Cipher that you know. Or open $(thing)Ciphers$() at the Proof Desk.$(br2)It acts around you, by the rules of the talisman: runes that you know, the right Table, its materials and its rest.$(br2)What needs a place stays there: counting, telling others or going to a named point."
     },

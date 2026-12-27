@@ -112,7 +112,10 @@ Structural errors: `FREE_PARAMETER`, `AST_LIMIT`, `BINDING_DEPTH_LIMIT`,
 `TYPE_DEPTH_LIMIT`, `ARGUMENT_LIMIT`, `APPLICATION_LIMIT`, and `LITERAL_LIMIT`.
 
 Registry and purity errors: `UNKNOWN_RUNE`, `DISABLED_RUNE`,
-`IMPURE_LAMBDA_BODY`, and `EFFECT_NOT_IN_TAIL`.
+`IMPURE_LAMBDA_BODY`, and `EFFECT_NOT_IN_TAIL`. Since 2026-12-27 a function may
+return a plan, so runes that write one are allowed in a lambda body, and
+`PLAN_NOT_USED_ONCE` rejects a plan that is named, passed to a function, or left
+as the result.
 
 Typing errors: `MISSING_RUNE_INPUT`, `UNEXPECTED_RUNE_INPUT`,
 `TYPE_MISMATCH`, `NON_FUNCTION_APPLICATION`, and

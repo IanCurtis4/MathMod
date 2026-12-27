@@ -531,6 +531,7 @@ public final class RuneInspectorScreen extends Screen {
         return switch (purity) {
             case PURE -> MathGuiTheme.TEAL;
             case OBSERVATION -> MathGuiTheme.GOLD;
+            case PLAN -> MathGuiTheme.BLUE;
             case EFFECT -> MathGuiTheme.CORAL;
         };
     }

@@ -85,6 +85,13 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
         record Through(String copy) implements Stage {
         }
 
+        /**
+         * A Cipher that acts on each creature that comes this far. It is the last one on the line, and the list is then worth how
+         * many it changed.
+         */
+        record Act(String copy) implements Stage {
+        }
+
         /** The same with a coil in place of the number: it holds what came out for the bead before. */
         record RollUp(Function function, int start, boolean gapFirst) implements Stage {
             int of(int rolled, int bead) {
@@ -155,12 +162,27 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
         return new Run(List.copyOf(after), beads.isEmpty() ? otherwise.orElse(0) : beads.getFirst().value(), steps, beads.isEmpty() && otherwise.orElse(1) == 0);
     }
 
+    /** What comes to the end of the line, whatever stands there. */
+    public List<Bead> arriving(List<Bead> listed, BiPredicate<Mark, Object> is, Through through) {
+        List<Bead> beads = listed.stream().limit(MOST_BEADS).toList();
+        for (Stage stage : stages) {
+            beads = next(stage, beads, is, through);
+        }
+        return beads;
+    }
+
+    /** The Cipher that acts on each one, for a list that does something. */
+    public Optional<String> act() {
+        return stages.isEmpty() || !(stages.getLast() instanceof Stage.Act act) ? Optional.empty() : Optional.of(act.copy());
+    }
+
     private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is, Through through) {
         return switch (stage) {
             case Stage.Sieve sieve -> beads.stream().filter(bead -> sieve.keeps().sign() == Sign.AMOUNT
                     ? bead.value() >= sieve.keeps().dots() : is.test(sieve.keeps(), bead.thing())).toList();
             case Stage.Each each -> beads.stream().map(bead -> new Bead(bead.thing(), each.of(bead.value()))).toList();
             case Stage.Through each -> beads.stream().map(bead -> new Bead(bead.thing(), Math.clamp(through.of(each.copy(), bead.value()), 0, Judgement.YES))).toList();
+            case Stage.Act ignored -> beads;
             case Stage.RollUp up -> {
                 int rolled = up.start();
                 for (Bead bead : beads) {
@@ -191,6 +213,11 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
     /** True for the middle of a circle that rolls along a list, where a Cipher can stand. */
     public static boolean rollsAt(ChalkDrawing drawing, Spot spot) {
         return !spot.same(Spot.CENTER) && ListingReader.rolls(drawing, spot);
+    }
+
+    /** What a drawing lists, even before the rest of it can be read. */
+    public static Optional<Mark> source(ChalkDrawing drawing) {
+        return drawing.marks().stream().filter(mark -> lists(mark.sign()) && startsAt(drawing, mark.spot())).findFirst();
     }
 
     /** True for a spot where the symbol of a list would stand, which asks for its stacks. */

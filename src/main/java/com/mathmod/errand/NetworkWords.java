@@ -94,14 +94,14 @@ public final class NetworkWords {
             }
             for (int i = 0; i < list.stages().size(); i++) {
                 lines.add(PieceLinks.figure(i + 1, stage(list.stages().get(i))));
-                if (known && !(list.stages().get(i) instanceof Stage.RollUp)) {
+                if (known && !(list.stages().get(i) instanceof Stage.RollUp) && !(list.stages().get(i) instanceof Stage.Act)) {
                     lines.add(beads(thought.beads().get(i + 1)));
                 }
             }
             if (list.otherwise().isPresent()) {
                 lines.add(PieceLinks.figure(list.stages().size() + 1, otherwise(list.otherwise().getAsInt())));
             }
-            lines.add(PieceLinks.figure(0, words("count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(list.result())))));
+            lines.add(PieceLinks.figure(0, words(list.act().isPresent() ? "list.act.becomes" : "count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(list.result())))));
             lines.add(report.line());
         });
         return lines;
@@ -128,6 +128,7 @@ public final class NetworkWords {
             case Stage.Each each -> words("list.each." + id(each.function()) + (each.function() == Function.MISSING && each.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("held", number(each.held())));
             case Stage.Through through -> words("list.through", PieceLinks.piece("function", Component.literal(CipherText.name(through.copy()))));
+            case Stage.Act act -> words("list.act", PieceLinks.piece("function", Component.literal(CipherText.name(act.copy()))));
             case Stage.RollUp up -> words("list.roll_up." + id(up.function()) + (up.function() == Function.MISSING && up.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("start", number(up.start())));
             case Stage.First ignored -> words("list.first");
@@ -149,7 +150,7 @@ public final class NetworkWords {
         MutableComponent all = words("list.of." + (list.ofItems() ? "items" : "living"), listed(list));
         list.stages().forEach(stage -> all.append(" ").append(stage(stage)));
         list.otherwise().ifPresent(number -> all.append(" ").append(otherwise(number)));
-        return all.append(" ").append(words("count.becomes", becomes(list.result())));
+        return all.append(" ").append(words(list.act().isPresent() ? "list.act.becomes" : "count.becomes", becomes(list.result())));
     }
 
     public static MutableComponent briefList(Listing list) {

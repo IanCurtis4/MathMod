@@ -11,6 +11,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.BlockPlaces;
+import com.mathmod.program.EachCast;
 import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
@@ -56,6 +57,10 @@ public final class RitualEffects {
         if (anchor.hasProgram()) {
             return Effect.NONE;
         }
+        if (anchor.acting().isPresent()) {
+            return NetworkCenters.of(level, anchor.getBlockPos()).flatMap(NetworkCenter::lists)
+                    .map(area -> each(EachCast.of(level, anchor.getBlockPos(), anchor.acting().get(), area, viewer))).orElse(Effect.NONE);
+        }
         if (anchor.network().found()) {
             return NetworkCenter.says(anchor.network()) ? center(level, anchor) : errands(level, anchor.getBlockPos(), anchor.network().errands(),
                     errand -> BlockPlaces.of(level, anchor.getBlockPos(), errand, ItemPlace.around(anchor.getBlockPos()), anchor.network().until()));
@@ -90,6 +95,17 @@ public final class RitualEffects {
             return new Body(creature.getId(), states.isEmpty() ? why(phrases, creature, anchor, circle.from(scale)) : Why.COUNTS, Vec3.ZERO, states);
         }).toList();
         return new Effect(Act.KEEP, circle.until(scale), circle.from(scale), bodies, List.of(), List.of(), note(ProgramExecutor.refusal(circle.reading(), level)));
+    }
+
+    /** Everybody on a list, wherever they are in the area of its network. */
+    private static Effect each(EachCast cast) {
+        List<Body> bodies = new ArrayList<>();
+        cast.targets().forEach(target -> {
+            Vec3 push = target.seen().pushes().get(target.creature());
+            bodies.add(new Body(target.creature().getId(), Why.COUNTS, push == null ? Vec3.ZERO : target.creature().getDeltaMovement().add(push), cast.states()));
+        });
+        cast.left().forEach((creature, why) -> bodies.add(new Body(creature.getId(), why == EachCast.Left.TOO_MANY ? Why.TOO_MANY : Why.NOT_NOW, Vec3.ZERO, List.of())));
+        return new Effect(cast.states().isEmpty() ? Act.PUSH : Act.GIVE, 0.0D, 0.0D, bodies, List.of(), List.of(), note(cast.refusal()));
     }
 
     private static Effect once(ServerPlayer viewer, RuneAnchorBlockEntity anchor, CircleReading circle) {

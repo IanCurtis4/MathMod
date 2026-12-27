@@ -53,12 +53,18 @@ import net.minecraft.world.level.block.RedStoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import com.mathmod.program.EachCast;
+import com.mathmod.great.Roll;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** The two lists as the guide and the manual tell them, made on empty floor with one click after another. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -350,6 +356,139 @@ public final class ListStepsGameTests {
                 .then(() -> pigs.forEach(Pig::discard))
                 .wait(() -> helper.assertTrue(place.bright(list) == 0, "they are gone: " + place.bright(list)))
                 .finish();
+    }
+
+    /** Whoever lacks more gets more, whoever is well is left out, and one payment is for all or for none. */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aCipherHealsEachOnARoll(GameTestHelper helper) {
+        Place place = new Place(helper, 3);
+        BlockPos roll = place.center.east(26);
+        BlockPos list = place.center.offset(16, 0, -10);
+        Item compass = ModItems.DRAWING_COMPASS.get();
+        Item square = ModItems.SET_SQUARE.get();
+        Spot middle = new Spot(-2.0D, -3.0D);
+        Cipher heals = CipherText.any(Lessons.of("act").steps().getLast().after().markAt(middle, Spot.SAME).orElseThrow().matter()).orElseThrow();
+        List<ServerPlayer> others = new ArrayList<>();
+        place.places(roll).uses(roll, compass, 0, 0, 3, 0).signs(roll, 0, 0, Sign.ROLL, 0)
+                .places(list).then(() -> place.player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(heals)))
+                .uses(list, ModItems.RULER.get(), 0, 0, 0, -7).lifts().signs(list, 0, -7, Sign.ROLL, 0).signs(list, 0, 0, Sign.SIGNAL, 0)
+                .uses(list, square, 0, -4, 0, -5, 1, -5, 2, 0).uses(list, compass, 2, -5, 0, -5)
+                .signs(list, 2, -5, Sign.MISSING, 0).signs(list, 2, -7, Sign.AMOUNT, 8).signs(list, 4, -5, Sign.GAP, 0)
+                .uses(list, square, 0, -2, 0, -3, -1, -3, -2, 0).uses(list, compass, -2, -3, 0, -3)
+                .then(() -> {
+                    click(place, list, middle);
+                    ChalkItem.drawCipher(place.player, list, middle, heals.id());
+                    helper.assertTrue(problem(place, list) == NetworkReading.Problem.ONLY_GAP, "it asks for the gap: " + place.anchor(list).network());
+                })
+                .signs(list, -4, -3, Sign.GAP, 0).dust(list)
+                .then(() -> {
+                    helper.assertTrue(same(place.anchor(list).drawing(), "act"), "the steps make the drawing of the lesson: " + place.anchor(list).drawing());
+                    for (int i = 0; i < 2; i++) {
+                        ServerPlayer other = RitualGameTests.player(helper, list.offset(4 * i - 2, -1, 3));
+                        others.add(other);
+                    }
+                })
+                .wait(() -> {
+                    ProgramExecutionResult nobody = place.anchor(list).execute(place.level, place.player);
+                    helper.assertTrue(nobody.messageKey().equals("errand.mathmod.act.nobody"), "nobody signed yet: " + nobody);
+                    place.anchor(roll).setRoll(new Roll(Stream.concat(Stream.of(place.player), others.stream())
+                            .map(person -> new Roll.Signature(person.getUUID(), person.getScoreboardName())).toList()));
+                    place.player.setHealth(5.0F);
+                    others.getFirst().setHealth(15.0F);
+                })
+                .then(() -> {
+                    ProgramExecutionResult poor = place.anchor(list).execute(place.level, place.player);
+                    helper.assertTrue(!poor.success() && poor.messageKey().endsWith("missing_payment") && place.player.getHealth() == 5.0F, "nobody pays, so nobody is healed: " + poor);
+                    helper.assertTrue(says(described(place, list), "errand.mathmod.act.price"), "it tells who and the price: " + described(place, list));
+                    shards(place, list);
+                })
+                .then(() -> {
+                    int before = lying(place, list);
+                    ProgramExecutionResult done = place.anchor(list).execute(place.level, place.player);
+                    helper.assertTrue(done.success() && place.anchor(list).changed() == 2, "two of three are hurt: " + done);
+                    float much = place.player.getHealth() - 5.0F;
+                    float little = others.getFirst().getHealth() - 15.0F;
+                    helper.assertTrue(little > 0.0F && Math.abs(much - 3.0F * little) < 0.01F, "6 of 8 is three times 2 of 8: " + much + " " + little);
+                    helper.assertTrue(lying(place, list) < before, "the place paid");
+                })
+                .wait(() -> {
+                    helper.assertTrue(place.bright(list) == 4, "the list tells that it changed 2: " + place.bright(list));
+                    place.player.setHealth(20.0F);
+                    others.getFirst().setHealth(20.0F);
+                    int before = lying(place, list);
+                    ProgramExecutionResult well = place.anchor(list).execute(place.level, place.player);
+                    helper.assertTrue(!well.success() && well.messageKey().equals("errand.mathmod.act.nobody_left") && lying(place, list) == before, "all are well: " + well);
+                    place.player.setHealth(5.0F);
+                })
+                .then(() -> {
+                    helper.assertTrue(place.anchor(list).rehearse(place.level, null).success() && place.player.getHealth() == 5.0F, "a rehearsal changes nothing");
+                    boolean alone = place.anchor(list).trigger(place.level, null);
+                    helper.assertTrue(alone && place.player.getHealth() > 5.0F, "they signed, so a trigger may do it: " + alone);
+                    others.forEach(other -> place.level.removePlayerImmediately(other, Entity.RemovalReason.DISCARDED));
+                    others.clear();
+                })
+                .finish();
+    }
+
+    /** Each one its own way, no more than 8 of them, and nobody who is no monster. */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aCipherPushesEachMonsterAway(GameTestHelper helper) {
+        Place place = new Place(helper, 4);
+        BlockPos list = place.center.offset(16, 0, -10);
+        Spot middle = new Spot(-2.0D, -3.0D);
+        ChalkFunction away = new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Symbol(Sign.AWAY, 0),
+                new Phrase.Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 0.0D, 0.0D, Optional.empty());
+        Cipher pushes = new Cipher("away", "Afastar", "Ada", CipherPixels.parse(Lessons.FORK).result(), List.of(), away);
+        List<Zombie> zombies = new ArrayList<>();
+        List<Pig> pigs = new ArrayList<>();
+        place.places(list).then(() -> place.player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(pushes)))
+                .uses(list, ModItems.RULER.get(), 0, 0, 0, -7).lifts().signs(list, 0, -7, Sign.FOES, 0).signs(list, 0, 0, Sign.SIGNAL, 0)
+                .uses(list, ModItems.SET_SQUARE.get(), 0, -2, 0, -3, -1, -3, -2, 0).uses(list, ModItems.DRAWING_COMPASS.get(), -2, -3, 0, -3)
+                .then(() -> {
+                    click(place, list, middle);
+                    ChalkItem.drawCipher(place.player, list, middle, pushes.id());
+                    helper.assertTrue(problem(place, list) == null, "without a gap it is ready: " + place.anchor(list).network());
+                    for (int i = 0; i < 10; i++) {
+                        Zombie zombie = EntityType.ZOMBIE.create(place.level);
+                        zombie.setNoAi(true);
+                        zombie.setNoGravity(true);
+                        double turn = Math.PI * 2.0D * i / 10.0D;
+                        double far = 3.0D + i * 0.2D;
+                        zombie.moveTo(list.getX() + 0.5D + Math.cos(turn) * far, list.getY(), list.getZ() + 0.5D + Math.sin(turn) * far);
+                        place.level.addFreshEntity(zombie);
+                        zombies.add(zombie);
+                    }
+                    // Not where it would lean on a zombie.
+                    pigs.add(pig(place.level, list.offset(7, 0, 1)));
+                    shards(place, list);
+                })
+                .wait(() -> {
+                    boolean done = place.anchor(list).trigger(place.level, null);
+                    helper.assertTrue(done && place.anchor(list).changed() == 8, "8 of 10: " + done);
+                    for (int i = 0; i < 10; i++) {
+                        Vec3 way = zombies.get(i).position().subtract(list.getBottomCenter()).multiply(1.0D, 0.0D, 1.0D).normalize();
+                        Vec3 moves = zombies.get(i).getDeltaMovement().multiply(1.0D, 0.0D, 1.0D);
+                        helper.assertTrue(i < 8 ? moves.length() > 0.1D && moves.normalize().dot(way) > 0.99D : moves.length() < 0.01D, "zombie " + i + " goes " + moves + " and out is " + way);
+                    }
+                    helper.assertTrue(pigs.getFirst().getDeltaMovement().horizontalDistance() < 0.01D, "a pig is no monster");
+                    zombies.forEach(Zombie::discard);
+                    pigs.forEach(Pig::discard);
+                })
+                .finish();
+    }
+
+    private static List<Component> described(Place place, BlockPos pos) {
+        return EachCast.of(place.level, pos, place.anchor(pos).acting().orElseThrow(), NetworkCenters.of(place.level, pos).orElseThrow().lists().orElseThrow(), place.player).describe();
+    }
+
+    private static void shards(Place place, BlockPos list) {
+        ItemEntity shards = new ItemEntity(place.level, list.getX() + 1.5D, list.getY(), list.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64), 0.0D, 0.0D, 0.0D);
+        shards.setNeverPickUp();
+        place.level.addFreshEntity(shards);
+    }
+
+    private static int lying(Place place, BlockPos list) {
+        return place.level.getEntitiesOfClass(ItemEntity.class, new AABB(list).inflate(6.0D)).stream().mapToInt(item -> item.getItem().getCount()).sum();
     }
 
     private static void click(Place place, BlockPos anchor, Spot spot) {

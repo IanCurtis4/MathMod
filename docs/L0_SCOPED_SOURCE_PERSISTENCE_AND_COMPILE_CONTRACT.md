@@ -64,7 +64,7 @@ This contract does not approve:
 - textual DSL syntax or source-map format;
 - non-NUMBER literal descriptors;
 - collection combinators;
-- effect-plan purity reclassification;
+- effect-plan purity reclassification (done later, on 2026-12-27; see section 6);
 - a functional editor or gameplay theorem.
 
 `ScopedProgramSource.CURRENT_VERSION == 1` is an internal in-memory model
@@ -206,25 +206,42 @@ to another item and does not retry invisibly.
 
 ## 6. Effect-plan purity decision
 
-The existing first-generation classification is retained:
+**Changed on 2026-12-27.** Until then every rune that writes an effect plan was
+`EFFECT`, and no function could give a plan back. That was conservative on
+purpose: a reduction could have repeated or lost an act. The project owner
+allowed the change, with locks, so that a magic made by a player can act on each
+target of a list.
 
-- all runes currently classified `EFFECT`, including inert-looking
-  effect-plan constructors, remain `EFFECT` for L0;
-- an effect may appear only as the final first-order tail;
+Writing a plan and realizing it are now two classes:
+
+- `PLAN` is the class of the runes whose output is an effect plan, and of the
+  one that joins two plans. They change nothing in the world;
+- `EFFECT` is the class of what acts at once (Blink, fill, undo, signal) and of
+  `execute_effect_plan`, which realizes a plan.
+
+The rule for functions:
+
+- a function may give a plan back;
+- a plan is realized only by the final first-order tail, once;
 - effects remain forbidden in lambda bodies, `let` values, application
   function/argument positions, and nested rune arguments;
-- no accepted source may construct, return, discard, duplicate, or capture an
-  effect plan inside reusable functional code.
+- `PLAN` is not `PURE`: the normalizer never folds it, and it is never treated
+  as a computation.
 
-This is intentionally conservative. The first L0 theorem must use pure
-functions/observations feeding an already valid terminal effect route; it may
-not require effect-plan values inside lambdas.
+A plan is used exactly once. The type checker refuses, with
+`PLAN_NOT_USED_ONCE`:
 
-Reclassifying an effect-plan constructor as a pure inert value belongs to a
-later F0 semantic review. That review must distinguish plan construction from
-plan execution, freeze the plan type and resource behavior, and prove that
-reduction cannot duplicate or discard world effects. It is not authorized by
-this contract.
+- a plan as a `let` value, because a name can be used twice or not at all;
+- a plan as the parameter of a function, or inside the type of a parameter that
+  is a function, for the same reason;
+- a plan as the result of a program, because nothing would realize it.
+
+Calling a function twice is allowed. Each call lowers to its own rune nodes, so
+each plan has its own cost and its own act. Reduction therefore cannot repeat an
+act without paying for it, and cannot lose one.
+
+Nothing that was saved changes: a graph keeps the names of its runes, not their
+class, and the new rule only accepts more.
 
 ## 7. Compile-step accounting and diagnostics
 

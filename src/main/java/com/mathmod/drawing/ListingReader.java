@@ -1,5 +1,6 @@
 package com.mathmod.drawing;
 
+import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.Listing.Function;
 import com.mathmod.drawing.Listing.Stage;
@@ -80,7 +81,9 @@ final class ListingReader {
         take(Spot.CENTER);
         circles(source);
         cuts();
-        maybe = unread.stream().filter(mark -> mark.sign() == Sign.MAYBE && line.distanceTo(mark.spot()) < Spot.SAME && between(line.share(mark.spot()))).findFirst().orElse(null);
+        boolean acts = met.stream().anyMatch(one -> one.stage() instanceof Stage.Act);
+        // What an act is worth is a count, which is never missing.
+        maybe = acts ? null : unread.stream().filter(mark -> mark.sign() == Sign.MAYBE && line.distanceTo(mark.spot()) < Spot.SAME && between(line.share(mark.spot()))).findFirst().orElse(null);
         unread.remove(maybe);
         if (!unread.isEmpty()) {
             throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
@@ -135,7 +138,7 @@ final class ListingReader {
             if (between(share) && away < Spot.SAME) {
                 met.add(sieve(share, circle, source));
             } else if (between(share) && Math.abs(away - circle.radius()) < Spot.SAME) {
-                met.add(rolling(share, circle, foot));
+                met.add(rolling(share, circle, foot, source));
             } else {
                 throw new Unreadable(Problem.OFF_THE_LINE, circle.center(), null);
             }
@@ -152,11 +155,15 @@ final class ListingReader {
     }
 
     /** Its two questions are read clockwise from where it touches the line. */
-    private Met rolling(double share, Stroke.Circle circle, Spot foot) {
+    private Met rolling(double share, Stroke.Circle circle, Spot foot, Mark source) {
         Spot center = circle.center();
         Mark cipher = drawing.markAt(center, Spot.SAME).filter(mark -> CipherText.function(mark.matter()).isPresent() && mark.sign() == Sign.CIPHER).orElse(null);
         if (cipher != null) {
             return through(share, circle, cipher);
+        }
+        Mark acting = drawing.markAt(center, Spot.SAME).filter(mark -> mark.sign() == Sign.CIPHER && CipherText.acting(mark.matter()).isPresent()).orElse(null);
+        if (acting != null) {
+            return act(share, circle, acting, source);
         }
         Function function = drawing.markAt(center, Spot.SAME).flatMap(mark -> Function.of(mark.sign()))
                 .orElseThrow(() -> new Unreadable(Problem.NO_FUNCTION, center, null));
@@ -192,6 +199,27 @@ final class ListingReader {
                 new Formula.Clause("network.through", List.of(piece("function", circle.center()), piece("gap", answers.getFirst().spot()))));
     }
 
+    /** With an open number, the gap is drawn. Without one, nothing is. */
+    private Met act(double share, Stroke.Circle circle, Mark acting, Mark source) {
+        Spot center = circle.center();
+        Cipher cipher = CipherText.acting(acting.matter()).orElseThrow();
+        if (source.sign().group() == Sign.Group.MATTER) {
+            throw new Unreadable(Problem.NOT_LIVING, center, null);
+        }
+        if (!cipher.suits(source.sign() == Sign.ROLL)) {
+            throw new Unreadable(source.sign() == Sign.ROLL ? Problem.HARMS_PEOPLE : Problem.ONLY_PEOPLE, center, null);
+        }
+        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME && mark.sign() != Sign.MAYBE).toList();
+        if (cipher.gaps().isEmpty() ? !answers.isEmpty() : answers.size() != 1 || answers.getFirst().sign() != Sign.GAP) {
+            throw new Unreadable(cipher.gaps().isEmpty() ? Problem.GAPLESS : Problem.ONLY_GAP, center, null);
+        }
+        take(center);
+        unread.removeAll(answers);
+        List<Formula.Piece> pieces = new ArrayList<>(List.of(piece("function", center)));
+        answers.forEach(gap -> pieces.add(piece("gap", gap.spot())));
+        return new Met(share, center, new Stage.Act(acting.matter()), new Formula.Clause("network.act", pieces));
+    }
+
     private void cuts() {
         for (Stroke.Line cut : DrawnFigures.lines(drawing)) {
             if (cut.aligned(line) && line.covers(new Stroke.Line(cut.from(), cut.to(), false)) || Judgement.ofStar(drawing, cut)) {
@@ -219,6 +247,16 @@ final class ListingReader {
             Met now = met.get(i);
             if (i > 0 && (now.at() - met.get(i - 1).at()) * line.length() < Spot.SAME) {
                 throw new Unreadable(Problem.TWO_AT_ONCE, now.spot(), null);
+            }
+            if (now.stage() instanceof Stage.Act && i < met.size() - 1) {
+                throw new Unreadable(Problem.ACT_LAST, now.spot(), null);
+            }
+            if (now.stage() instanceof Stage.Act) {
+                // One that was rolled up is a number, and nobody any more. The first of a list still is somebody.
+                if (met.stream().anyMatch(before -> before.stage() instanceof Stage.RollUp)) {
+                    throw new Unreadable(Problem.NOT_LIVING, now.spot(), null);
+                }
+                return;
             }
             if (one && !(now.stage() instanceof Stage.Each || now.stage() instanceof Stage.Through)) {
                 throw new Unreadable(Problem.ONE_VALUE, now.spot(), null);

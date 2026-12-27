@@ -11,8 +11,9 @@ import java.util.stream.Collectors;
 /** Finds the sines and cosines of a proof that end up in what it pushes. */
 final class Waves {
     private static final Set<String> WAVES = Set.of("mathmod:number_sin", "mathmod:number_cos");
-    private static final Set<String> PUSHES = Set.of("mathmod:push_self", "mathmod:push_entities_plan");
-    private static final String VECTOR = "vector";
+    private static final Set<String> PUSHES = Set.of("mathmod:push_self", "mathmod:push_entities_plan", "mathmod:push_entities_from_plan");
+    /** Which way and how far. */
+    private static final Set<String> HOW = Set.of("vector", "outward");
 
     private Waves() {
     }
@@ -26,7 +27,7 @@ final class Waves {
     static boolean measure(ProgramGraph graph, String push) {
         Set<String> waves = graph.nodes().stream().filter(node -> WAVES.contains(node.runeId())).map(ProgramNode::id).collect(Collectors.toSet());
         Set<String> before = new HashSet<>();
-        graph.edges().stream().filter(edge -> edge.toNodeId().equals(push) && edge.inputName().equals(VECTOR))
+        graph.edges().stream().filter(edge -> edge.toNodeId().equals(push) && HOW.contains(edge.inputName()))
                 .forEach(edge -> collect(graph, edge.fromNodeId(), before));
         return before.stream().anyMatch(waves::contains);
     }

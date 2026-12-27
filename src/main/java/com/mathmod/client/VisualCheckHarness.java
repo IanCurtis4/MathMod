@@ -1,5 +1,8 @@
 package com.mathmod.client;
 
+import com.mathmod.great.Roll;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.animal.Pig;
 import java.util.Optional;
 import com.mathmod.drawing.Phrase;
@@ -377,6 +380,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("carried")) {
             carried(minecraft);
+        }
+        if (wanted("acting")) {
+            acting(minecraft);
         }
         if (wanted("passed")) {
             passed(minecraft);
@@ -2869,6 +2875,154 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** Ciphers that act on each one: monsters that go away, and whoever signed a Roll and is hurt. */
+    private static void acting(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos foes = STAGE.offset(-12, 0, 10);
+        BlockPos people = STAGE.offset(12, 0, 9);
+        BlockPos roll = STAGE.offset(12, 0, 15);
+        BlockPos corner = STAGE.offset(-14, 0, 17);
+        Spot middle = new Spot(-2.0D, -3.0D);
+        Lesson lesson = Lessons.of("act");
+        ChalkDrawing taught = lesson.steps().getLast().after();
+        Cipher heals = CipherText.any(taught.markAt(middle, Spot.SAME).orElseThrow().matter()).orElseThrow();
+        Cipher away = new Cipher("away", "Afastar", "", CipherPixels.parse(Lessons.FORK).result(), List.of(), new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER,
+                List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.AWAY, 0), new Phrase.Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 0.0D, 0.0D, Optional.empty()));
+        ChalkDrawing pushes = ChalkDrawing.EMPTY.line(Spot.CENTER, new Spot(0.0D, -7.0D), false).drawing().circle(middle, new Spot(0.0D, -3.0D), false).drawing()
+                .mark(new Mark(new Spot(0.0D, -7.0D), Sign.FOES, 0)).drawing().mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing();
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        List<Zombie> zombies = new ArrayList<>();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.getServer().setDifficulty(Difficulty.EASY, true);
+            tiles(level);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(heals).with(away));
+            correspondence(level, center);
+            drawn(level, center, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            drawn(level, foes, pushes);
+            // As the lesson has it just before the symbol, with the guides that find the middle.
+            drawn(level, people, lesson.steps().get(8).after());
+            drawn(level, roll, Lessons.of("people").steps().get(1).after());
+            drawn(level, corner, polygon(ChalkDrawing.EMPTY, 3, 2.0D, 0.0D));
+            ((RuneAnchorBlockEntity) level.getBlockEntity(roll)).setRoll(new Roll(List.of(new Roll.Signature(player.getUUID(), player.getScoreboardName()))));
+            witnesses(level, center, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(center)).execute(level);
+            for (int i = 0; i < 10; i++) {
+                Zombie zombie = EntityType.ZOMBIE.create(level);
+                double turn = Math.PI * 2.0D * i / 10.0D;
+                zombie.setNoAi(true);
+                zombie.setBaby(false);
+                zombie.setSilent(true);
+                zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+                zombie.moveTo(foes.getX() + 0.5D + 2.6D * Math.cos(turn), foes.getY(), foes.getZ() + 0.5D + 2.6D * Math.sin(turn), (float) Math.toDegrees(turn) + 90.0F, 0.0F);
+                level.addFreshEntity(zombie);
+                zombies.add(zombie);
+            }
+        });
+        int[][] sizes = {{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}};
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            aim(minecraft, corner, new Spot(-3.0D, 0.0D), corner(3, 2.0D, 0.0D, 1), chalk);
+            useInstrument(minecraft, corner, corner(3, 2.0D, 0.0D, 1));
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            shot("acting-away" + name);
+            close(minecraft);
+            aim(minecraft, people, new Spot(-4.5D, -3.0D), middle, chalk);
+            useInstrument(minecraft, people, middle);
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.ciphers");
+            shot("acting-palette" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), foes, pushes.mark(new Mark(middle, Sign.CIPHER, 0, CipherText.open(away))).drawing());
+            drawn(player.serverLevel(), people, taught);
+            player.getFoodData().setFoodLevel(10);
+            player.setHealth(7.0F);
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, foes, "acting-foes", size);
+            wardScene(minecraft, people, "acting-people", size);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, foes, "acting-foes");
+        actingWords(minecraft, people, "acting-people");
+        stand(minecraft, new Vec3(people.getX() - 1.5D, people.getY(), people.getZ() + 2.5D), -135.0F, 40.0F);
+        useAnchor(minecraft, people);
+        shot("acting-people-unpaid");
+        server(minecraft, player -> {
+            shardsBeside(player.serverLevel(), people);
+            shardsBeside(player.serverLevel(), foes);
+        });
+        useAnchor(minecraft, people);
+        shot("acting-people-healed");
+        server(minecraft, player -> player.setGameMode(GameType.CREATIVE));
+        stand(minecraft, new Vec3(foes.getX() + 0.5D, 206.0D, foes.getZ() - 9.5D), 0.0F, 35.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("acting-foes-before");
+        server(minecraft, 1, player -> {
+            zombies.forEach(zombie -> zombie.setNoAi(false));
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(foes)).trigger(player.serverLevel(), null);
+        });
+        run(3, () -> { });
+        shot("acting-foes-away");
+        server(minecraft, player -> {
+            zombies.forEach(Zombie::discard);
+            player.serverLevel().getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            player.setGameMode(GameType.SURVIVAL);
+            player.setHealth(20.0F);
+            player.getFoodData().setFoodLevel(20);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** What a sneaking hand without chalk reads: who would get it, who is left out and the price. */
+    private static void actingWords(Minecraft minecraft, BlockPos anchor, String name) {
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        for (int i = 0; i < 20; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot(name + "-told");
+        run(12, () -> ((RitualSceneScreen) minecraft.screen).showEffect(0.6D));
+        shot(name + "-effect");
+        close(minecraft);
+    }
+
+    private static void useAnchor(Minecraft minecraft, BlockPos anchor) {
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
+        });
+        run(4, () -> { });
+    }
+
+    private static void shardsBeside(ServerLevel level, BlockPos anchor) {
+        ItemEntity shards = new ItemEntity(level, anchor.getX() + 1.5D, anchor.getY(), anchor.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64), 0.0D, 0.0D, 0.0D);
+        shards.setNeverPickUp();
+        level.addFreshEntity(shards);
     }
 
     /** A Cipher from one player to another: the window of a blank sheet, the sheet, what a villager sells, what a reader is told, and the lesson. */

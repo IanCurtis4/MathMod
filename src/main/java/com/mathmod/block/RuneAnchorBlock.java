@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.program.EachCast;
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.Mark;
@@ -325,6 +326,8 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         BlockPos pos = anchor.getBlockPos();
         List<Component> lines = new ArrayList<>(NetworkWords.describe(player.serverLevel(), pos, anchor.network()));
         AnchorCircle.pointAt(player, pos, NetworkWords.trouble(anchor.network()));
+        anchor.acting().flatMap(list -> NetworkCenters.of(player.serverLevel(), pos).flatMap(NetworkCenter::lists)
+                .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));
         if (NetworkCenter.says(anchor.network())) {
             lines.addAll(anchor.center().describe(player, pos, anchor.network(), anchor.altar(player.serverLevel())));
         }

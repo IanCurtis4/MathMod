@@ -2,6 +2,7 @@ package com.mathmod.language;
 
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.runes.RuneType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,20 @@ public final class ScopedTypeChecker {
             issue(issues, ScopedLanguageIssue.Code.FUNCTION_RESULT_FORBIDDEN, "$",
                     "An inscription must lower to a concrete rune value, not a function");
         }
+        if (inferred.filter(ScopedTypeChecker::isPlan).isPresent()) {
+            issue(issues, ScopedLanguageIssue.Code.PLAN_NOT_USED_ONCE, "$", "A plan that is the result of a program is never realized");
+        }
         return new ScopedTypeCheckResult(inferred, issues);
+    }
+
+    private static boolean isPlan(RuneTypeExpression type) {
+        return type.equals(RuneTypeExpression.value(RuneType.EFFECT_PLAN));
+    }
+
+    /** True for a type with a function in it that is given a plan. */
+    private static boolean takesPlan(RuneTypeExpression type) {
+        return type instanceof RuneTypeExpression.FunctionType function
+                && (isPlan(function.parameterType()) || takesPlan(function.parameterType()) || takesPlan(function.resultType()));
     }
 
     private Optional<RuneTypeExpression> infer(
@@ -54,6 +68,10 @@ public final class ScopedTypeChecker {
             return Optional.of(environment.get(parameter.deBruijnIndex()));
         }
         if (expression instanceof ScopedExpression.Lambda lambda) {
+            // The body could use it twice, or not at all. What a function gives back is another matter: each call writes a new one.
+            if (isPlan(lambda.parameterType()) || takesPlan(lambda.parameterType())) {
+                issue(issues, ScopedLanguageIssue.Code.PLAN_NOT_USED_ONCE, path, "A function may give a plan back, and may not be given one");
+            }
             return infer(lambda.body(), bind(environment, lambda.parameterType()), path + ".body", issues)
                     .map(result -> RuneTypeExpression.function(lambda.parameterType(), result));
         }
@@ -74,6 +92,9 @@ public final class ScopedTypeChecker {
         }
         if (expression instanceof ScopedExpression.Let let) {
             Optional<RuneTypeExpression> value = infer(let.value(), environment, path + ".value", issues);
+            if (value.filter(ScopedTypeChecker::isPlan).isPresent()) {
+                issue(issues, ScopedLanguageIssue.Code.PLAN_NOT_USED_ONCE, path + ".value", "A plan may not have a name, because a name can be used twice");
+            }
             return value.flatMap(type -> infer(let.body(), bind(environment, type), path + ".body", issues));
         }
 

@@ -43,6 +43,18 @@ public final class CirclePayment {
         return CirclePrice.of(circle, MathModRuneBootstrap.registry(), RemainderSettings.current().amethystPrice());
     }
 
+    /** What it costs to act on each of these creatures, once each. @param circles what each one gets */
+    static CirclePrice onEach(List<CircleReading> circles) {
+        MathModRuneBootstrap.bootstrap();
+        return circles.stream().map(circle -> CirclePrice.onEach(circle, MathModRuneBootstrap.registry(), RemainderSettings.current().amethystPrice()))
+                .reduce((one, other) -> one.plus(other, CirclePayment::spent)).orElseThrow();
+    }
+
+    /** Pays for all of them, or for none. */
+    static ProgramExecutionResult each(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "each");
+    }
+
     /** The amethyst that pays it, when there is no Cistern. */
     public static int amethyst(CirclePrice price) {
         return price.amethyst(RemainderSettings.current().amethystPrice());
