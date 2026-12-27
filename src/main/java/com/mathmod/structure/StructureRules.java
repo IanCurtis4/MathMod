@@ -11,6 +11,11 @@ import java.util.TreeMap;
 public final class StructureRules {
     private static volatile Map<String, StructureRule> rules = Map.of();
 
+    /** Which rule a refused file leaves in force. */
+    enum Fallback {
+        LAST_VALID, OF_THE_MOD, LEFT_OUT
+    }
+
     private StructureRules() {
     }
 
@@ -34,11 +39,27 @@ public final class StructureRules {
         rules = Map.copyOf(next);
     }
 
-    /** @param refused files that could not be read. Each one keeps its last valid rule */
-    static void publish(Map<String, StructureRule> loaded, Set<String> refused) {
+    /**
+     * @param refused files that could not be read. Each one keeps its last valid rule
+     * @param shipped the rules of the mod itself, for a refused file that has no last valid rule, as when a server starts
+     * @return what each refused file left in force
+     */
+    static Map<String, Fallback> publish(Map<String, StructureRule> loaded, Set<String> refused, Map<String, StructureRule> shipped) {
         Map<String, StructureRule> next = new TreeMap<>(loaded);
         Map<String, StructureRule> last = rules;
-        refused.stream().filter(last::containsKey).forEach(id -> next.put(id, last.get(id)));
+        Map<String, Fallback> fallbacks = new TreeMap<>();
+        for (String id : refused) {
+            if (last.containsKey(id)) {
+                next.put(id, last.get(id));
+                fallbacks.put(id, Fallback.LAST_VALID);
+            } else if (shipped.containsKey(id)) {
+                next.put(id, shipped.get(id));
+                fallbacks.put(id, Fallback.OF_THE_MOD);
+            } else {
+                fallbacks.put(id, Fallback.LEFT_OUT);
+            }
+        }
         publish(next);
+        return fallbacks;
     }
 }

@@ -16,6 +16,7 @@ import com.mathmod.runes.RuneTier;
 import com.mathmod.screen.RuneProgrammerMenu;
 import com.mathmod.structure.StructureRule.Kind;
 import com.mathmod.structure.StructureRule.Lack;
+import com.mathmod.structure.StructureRules.Fallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -45,6 +46,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Real altars around a real table: which level they reach, what breaks them and what the table says about it. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -208,8 +210,35 @@ public final class StructureGameTests {
         var loaded = StructureRuleReloadListener.load(Map.of(
                 MathMod.id(StructureRuleReloadListener.PATH + "/gone.json"), file(shipped, rule.formatted("other_mod:gone")),
                 MathMod.id(StructureRuleReloadListener.PATH + "/here.json"), file(shipped, rule.formatted("minecraft:bookshelf"))));
-        helper.assertTrue(loaded.refused().equals(Set.of("mathmod:gone")) && loaded.rules().keySet().equals(Set.of("mathmod:here")),
+        helper.assertTrue(loaded.refused().keySet().equals(Set.of("mathmod:gone")) && loaded.rules().keySet().equals(Set.of("mathmod:here")),
                 "a block that is not in the game must refuse its file only: " + loaded);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aRefusedStructureFallsBackAsItsMessageSays(GameTestHelper helper) {
+        Map<String, StructureRule> before = StructureRules.ids().stream().collect(Collectors.toMap(id -> id, id -> StructureRules.byId(id).orElseThrow()));
+        StructureRule lathe = before.get("mathmod:lathe");
+        ResourceLocation path = MathMod.id(StructureRuleReloadListener.PATH + "/lathe.json");
+        Resource shipped = helper.getLevel().getServer().getResourceManager().getResource(path).orElseThrow();
+        Resource bad = file(shipped, "{\"schema_version\": 1, \"massa\": 8}");
+        var loaded = StructureRuleReloadListener.load(Map.of(path, bad,
+                ResourceLocation.fromNamespaceAndPath("a_pack", StructureRuleReloadListener.PATH + "/tower.json"), bad));
+        try {
+            StructureRules.publish(Map.of());
+            var starting = StructureRuleReloadListener.publish(loaded);
+            helper.assertTrue(starting.equals(Map.of("mathmod:lathe", Fallback.OF_THE_MOD, "a_pack:tower", Fallback.LEFT_OUT))
+                            && StructureRules.ids().equals(Set.of("mathmod:lathe")) && StructureRules.byId("mathmod:lathe").orElseThrow().equals(lathe),
+                    "a server that starts with a bad file must use the rule of the mod: " + starting);
+
+            StructureRule changed = lathe.lowered(3);
+            StructureRules.publish(Map.of("mathmod:lathe", changed));
+            var reloading = StructureRuleReloadListener.publish(loaded);
+            helper.assertTrue(reloading.get("mathmod:lathe") == Fallback.LAST_VALID && StructureRules.byId("mathmod:lathe").orElseThrow().equals(changed),
+                    "a reload with a bad file must keep the last valid rule: " + reloading);
+        } finally {
+            StructureRules.publish(before);
+        }
         helper.succeed();
     }
 

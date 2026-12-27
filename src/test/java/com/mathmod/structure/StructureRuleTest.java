@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import com.mathmod.structure.Built.Part;
 import com.mathmod.structure.StructureRule.Kind;
 import com.mathmod.structure.StructureRule.Lack;
+import com.mathmod.structure.StructureRules.Fallback;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -91,14 +92,37 @@ class StructureRuleTest {
         StructureRule higher = new StructureRule("a:higher", "a:kept", 4, 3, 5, Symmetry.NONE, 0.0D, Map.of(), Map.of());
         StructureRules.publish(Map.of("a:gone", kept, "a:kept", kept));
         try {
-            StructureRules.publish(Map.of("a:higher", higher), Set.of("a:kept", "a:never"));
+            Map<String, Fallback> fallbacks = StructureRules.publish(Map.of("a:higher", higher), Set.of("a:kept", "a:never"), Map.of("a:kept", higher));
 
+            assertEquals(Map.of("a:kept", Fallback.LAST_VALID, "a:never", Fallback.LEFT_OUT), fallbacks);
             assertEquals(Set.of("a:kept", "a:higher"), StructureRules.ids());
             assertEquals(List.of(kept, higher), StructureRules.of("a:kept"));
             assertEquals(List.of(), StructureRules.of("a:other"));
         } finally {
             StructureRules.publish(Map.of());
         }
+    }
+
+    @Test
+    void aFileRefusedAtTheStartGoesBackToTheRuleOfTheMod() throws IOException {
+        StructureRule lathe = shipped("lathe");
+        StructureRules.publish(Map.of());
+        try {
+            Map<String, Fallback> fallbacks = StructureRules.publish(Map.of(), Set.of("mathmod:lathe"), Map.of("mathmod:lathe", lathe));
+
+            assertEquals(Map.of("mathmod:lathe", Fallback.OF_THE_MOD), fallbacks);
+            assertEquals(List.of(lathe), StructureRules.of(lathe.core()));
+        } finally {
+            StructureRules.publish(Map.of());
+        }
+    }
+
+    @Test
+    void aFileRefusedAtTheStartIsLeftOutWhenTheModHasNoSuchRule() {
+        StructureRules.publish(Map.of());
+
+        assertEquals(Map.of("a:tower", Fallback.LEFT_OUT), StructureRules.publish(Map.of(), Set.of("a:tower"), Map.of()));
+        assertEquals(Set.of(), StructureRules.ids());
     }
 
     private static StructureRule parse(String json) {
