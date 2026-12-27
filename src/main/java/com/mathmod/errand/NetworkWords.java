@@ -123,6 +123,7 @@ public final class NetworkWords {
                     : words("list.sieve", PieceLinks.piece("keeps", matter(sieve.keeps())));
             case Stage.Each each -> words("list.each." + id(each.function()) + (each.function() == Function.MISSING && each.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("held", number(each.held())));
+            case Stage.Through through -> words("list.through", PieceLinks.piece("function", Component.literal(CipherText.name(through.copy()))));
             case Stage.RollUp up -> words("list.roll_up." + id(up.function()) + (up.function() == Function.MISSING && up.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("start", number(up.start())));
             case Stage.First ignored -> words("list.first");

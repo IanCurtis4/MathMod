@@ -30,6 +30,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "In a list",
+      "text": "A Cipher that measures, with a single Number gap, can be the $(thing)each one$() of a list.$(br2)Draw the circle that touches the line and use chalk in its middle. The button $(thing)Ciphers$() shows those that fit. On the line of the circle, put only the symbol Gap.$(br2)Each value fills the gap, and what the Cipher counts takes its place. A 0 stays 0."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "On the talisman",
+      "text": "Sneaking, use the talisman on a written Cipher that you know. Or open $(thing)Ciphers$() at the Proof Desk.$(br2)It acts around you, by the rules of the talisman: runes that you know, the right Table, its materials and its rest.$(br2)What needs a place stays there: counting, telling others or going to a named point."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Care",
       "text": "A pixel rubbed out stops the spell, and the Anchor says which one. One chalk there mends it.$(br2)While you sneak, chalk on the Anchor erases the whole Cipher.$(br2)The $(item)Field Ledger$() keeps them all. To change or forget one changes none that is already written."
     }

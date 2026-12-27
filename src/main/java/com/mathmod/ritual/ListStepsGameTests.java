@@ -1,5 +1,17 @@
 package com.mathmod.ritual;
 
+import java.util.Optional;
+import java.util.ArrayList;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.EntityType;
+import com.mathmod.registry.ModAttachments;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.cipher.Gap;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.CipherBook;
+import com.mathmod.cipher.Cipher;
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -273,6 +285,72 @@ public final class ListStepsGameTests {
                 .then(() -> store(place, 2, Items.RAW_GOLD, 64))
                 .wait(() -> helper.assertTrue(place.bright(list) == 0, "a stack of each lacks nothing: " + place.bright(list)))
                 .finish();
+    }
+
+    /** Each value of the list says how many times the Cipher counts who is near. */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aCipherCountsForEachOnAList(GameTestHelper helper) {
+        Place place = new Place(helper, 2);
+        BlockPos list = place.center.offset(16, 0, -10);
+        Item compass = ModItems.DRAWING_COMPASS.get();
+        Item square = ModItems.SET_SQUARE.get();
+        ChalkFunction count = new ChalkFunction(List.of(new Phrase(Phrase.Kind.MEASURE, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.COUNT, 0),
+                new Phrase.Answer.Usual(), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), Sign.SIGNAL)), List.of(), 6.0D, 0.0D, Optional.empty());
+        List<Gap> times = Gap.of(count).stream().filter(gap -> gap.question() == Phrase.Question.TIMES).toList();
+        Cipher open = new Cipher("open", "Contar", "Ada", CipherPixels.parse(Lessons.FORK).result(), times, count);
+        Cipher closed = new Cipher("closed", "Outra", "Ada", CipherPixels.parse(Lessons.ARROW).result(), List.of(), count);
+        List<Pig> pigs = new ArrayList<>();
+        Spot middle = new Spot(2.0D, -5.0D);
+        place.places(list).then(() -> place.player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(open).with(closed)))
+                .uses(list, ModItems.RULER.get(), 0, 0, 0, -7).lifts()
+                .signs(list, 0, -7, Sign.MATTER, 0, () -> "minecraft:raw_copper").signs(list, 0, 0, Sign.SIGNAL, 0)
+                .uses(list, square, 0, -4, 0, -5, 1, -5, 2, 0).uses(list, compass, 2, -5, 0, -5)
+                .then(() -> {
+                    click(place, list, middle);
+                    ChalkItem.drawCipher(place.player, list, middle, closed.id());
+                    ChalkItem.drawCipher(place.player, list, middle, "nobody");
+                    ChalkItem.drawSign(place.player, list, middle, Sign.CIPHER, 0, CipherText.open(open));
+                    ChalkItem.drawCipher(place.player, list, Spot.CENTER, open.id());
+                    helper.assertTrue(place.anchor(list).drawing().marks().size() == 2, "only a Cipher with one open number goes there, and only its owner puts it there");
+                    ChalkItem.drawCipher(place.player, list, middle, open.id());
+                    helper.assertTrue(place.anchor(list).drawing().marks().size() == 3, "it goes in the middle of the circle");
+                    helper.assertTrue(problem(place, list) == NetworkReading.Problem.ONLY_GAP, "and asks for the gap: " + place.anchor(list).network());
+                })
+                .signs(list, 4, -5, Sign.GAP, 0)
+                .uses(list, square, 0, -4, 0, -3, -1, -3, -2, 0).uses(list, compass, -2, -3, 0, -3)
+                .signs(list, -2, -3, Sign.GREATEST, 0).signs(list, -2, -1, Sign.COIL, 0).signs(list, -4, -3, Sign.GAP, 0)
+                .dust(list)
+                .then(() -> {
+                    helper.assertTrue(problem(place, list) == null && !place.anchor(list).hides(place.player), "the list can be read: " + place.anchor(list).network());
+                    ServerPlayer stranger = RitualGameTests.player(helper, list);
+                    helper.assertTrue(place.anchor(list).hides(stranger), "it stays a secret");
+                    stranger.discard();
+                    store(place, 0, Items.RAW_COPPER, 8);
+                })
+                .wait(() -> helper.assertTrue(place.bright(list) == 0, "nobody is near: " + place.bright(list)))
+                .then(() -> {
+                    pigs.add(pig(place.level, list.offset(3, 0, 2)));
+                    pigs.add(pig(place.level, list.offset(-3, 0, 2)));
+                })
+                .wait(() -> helper.assertTrue(place.bright(list) == 4, "1 of 8, two times: " + place.bright(list)))
+                .then(() -> store(place, 0, Items.RAW_COPPER, 16))
+                .wait(() -> helper.assertTrue(place.bright(list) == 8, "2 of 8, two times: " + place.bright(list)))
+                .then(() -> pigs.forEach(Pig::discard))
+                .wait(() -> helper.assertTrue(place.bright(list) == 0, "they are gone: " + place.bright(list)))
+                .finish();
+    }
+
+    private static void click(Place place, BlockPos anchor, Spot spot) {
+        place.click(anchor, ModItems.CHALK.get(), spot.x(), spot.z());
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos pos) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        level.addFreshEntity(pig);
+        return pig;
     }
 
     private static NetworkReading.Problem problem(Place place, BlockPos pos) {

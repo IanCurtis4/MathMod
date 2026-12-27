@@ -35,11 +35,26 @@ public final class CipherText {
     /** Its gaps are closed with what they have, because nobody could fill them in there. */
     public static String of(Cipher cipher) {
         Cipher closed = cipher.gaps().isEmpty() ? cipher : new Cipher(cipher.id(), cipher.name(), cipher.author(), cipher.drawn(), List.of(), cipher.function());
-        return Cipher.CODEC.encodeStart(JsonOps.INSTANCE, closed).getOrThrow().toString();
+        return open(closed);
     }
 
-    /** Empty for what this version cannot read. */
+    /** With its gaps, for a place that fills them. */
+    public static String open(Cipher cipher) {
+        return Cipher.CODEC.encodeStart(JsonOps.INSTANCE, cipher).getOrThrow().toString();
+    }
+
+    /** One without gaps. Empty for what this version cannot read. */
     public static Optional<Cipher> read(String text) {
+        return any(text).filter(cipher -> cipher.gaps().isEmpty());
+    }
+
+    /** One that makes a number of another number. */
+    public static Optional<Cipher> function(String text) {
+        return any(text).filter(Cipher::isFunction);
+    }
+
+    /** With gaps or without them. */
+    public static Optional<Cipher> any(String text) {
         if (text.isEmpty() || text.length() > MOST_LETTERS) {
             return Optional.empty();
         }
@@ -60,7 +75,7 @@ public final class CipherText {
     private static Optional<Cipher> parse(String text) {
         try {
             JsonElement json = JsonParser.parseString(text);
-            return Cipher.CODEC.parse(JsonOps.INSTANCE, json).result().filter(cipher -> cipher.gaps().isEmpty() && of(cipher).equals(text));
+            return Cipher.CODEC.parse(JsonOps.INSTANCE, json).result().filter(cipher -> open(cipher).equals(text));
         } catch (JsonParseException exception) {
             return Optional.empty();
         }
@@ -87,6 +102,6 @@ public final class CipherText {
     }
 
     public static String name(String text) {
-        return read(text).map(Cipher::name).orElse("");
+        return any(text).map(Cipher::name).orElse("");
     }
 }

@@ -1,5 +1,9 @@
 package com.mathmod.drawing;
 
+import java.util.Optional;
+import com.mathmod.cipher.Gap;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.drawing.Errand.Result;
 import com.mathmod.drawing.Listing.Bead;
 import com.mathmod.drawing.Listing.Function;
@@ -217,6 +221,54 @@ class ListingTest {
     }
 
     // ---- drawing
+
+    /** Two near count twice: each bead says how many times. */
+    private static Cipher counts(List<Gap> gaps) {
+        return new Cipher("count", "Contar", "", Optional.empty(), gaps, new ChalkFunction(List.of(new Phrase(Phrase.Kind.MEASURE, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0),
+                new Phrase.Answer.Symbol(Sign.COUNT, 0), new Phrase.Answer.Usual(), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), Sign.SIGNAL)), List.of(), 6.0D, 0.0D, Optional.empty()));
+    }
+
+    private static Gap times() {
+        return Gap.of(counts(List.of()).function()).stream().filter(gap -> gap.question() == Phrase.Question.TIMES).findFirst().orElseThrow();
+    }
+
+    private void through(double z, String copy) {
+        Spot middle = new Spot(1.5D, z);
+        draw(drawing.circle(middle, new Spot(0.0D, z), false));
+        draw(drawing.mark(new Mark(middle, Sign.CIPHER, 0, copy)));
+    }
+
+    /** A Cipher with one open number is a function, and each bead fills it. */
+    @Test
+    void aCipherTakesEachBead() {
+        Cipher cipher = counts(List.of(times()));
+        String copy = CipherText.open(cipher);
+        assertTrue(CipherText.function(copy).isPresent());
+        assertTrue(CipherText.read(copy).isEmpty(), "elsewhere a copy has no gaps");
+        assertTrue(CipherText.function(CipherText.of(cipher)).isEmpty(), "without a gap there is nothing to fill");
+        through(-5.0D, copy);
+        assertEquals(Problem.ONLY_GAP, trouble());
+        mark(new Spot(3.0D, -5.0D), Sign.GAP, 0);
+        assertTrue(Listing.rollsAt(drawing, new Spot(1.5D, -5.0D)));
+        assertFalse(Listing.rollsAt(drawing, Spot.CENTER) || Listing.rollsAt(drawing, new Spot(3.0D, -5.0D)));
+        assertEquals(Problem.NOT_ROLLED, trouble());
+        rolls(-2.0D, false, Sign.GREATEST, Sign.COIL, 0);
+        Listing list = read();
+        assertEquals(List.of(new Stage.Through(copy), new Stage.RollUp(Function.GREATEST, 0, false)), list.stages());
+        List<Bead> beads = IntStream.of(0, 1, 3, 5).mapToObj(value -> new Bead(value, value)).toList();
+        Listing.Run run = list.run(beads, (what, thing) -> true, (text, value) -> CipherText.function(text).orElseThrow()
+                .of(value, filled -> Math.min(8, 2 * filled.function().phrases().getFirst().dots(Phrase.Question.TIMES, 1))));
+        assertEquals(List.of(List.of(0, 1, 3, 5), List.of(0, 2, 6, 8), List.of(8)), run.beads());
+        assertEquals("network.through", Formula.of(drawing).clauses().get(1).kind());
+    }
+
+    @Test
+    void aCipherAfterOneValueIsLikeAnyFunction() {
+        rolls(-5.0D, false, Sign.GREATEST, Sign.COIL, 0);
+        through(-2.0D, CipherText.open(counts(List.of(times()))));
+        mark(new Spot(3.0D, -2.0D), Sign.GAP, 0);
+        assertEquals(2, read().stages().size());
+    }
 
     private void draw(ChalkDrawing.Drawn drawn) {
         assertNull(drawn.problem());

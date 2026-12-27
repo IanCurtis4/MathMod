@@ -1114,12 +1114,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (cipher != null) {
             return cipher.kept().cipher().filter(known -> book.knows(known) || known.drawn().isEmpty() && !hidesInside(known.function(), book)).isEmpty();
         }
-        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.CIPHER) && ChalkFunction.of(drawing).filter(function -> hidesInside(function, book)).isPresent();
+        return drawing.marks().stream().filter(mark -> mark.sign() == Sign.CIPHER).flatMap(mark -> CipherText.any(mark.matter()).stream()).anyMatch(inside -> hides(inside, book));
     }
 
     /** What is inside of one that a player knows is known too, because its copy has it. */
     private static boolean hidesInside(ChalkFunction function, CipherBook book) {
-        return CipherText.inside(function).anyMatch(inside -> !book.knows(inside) && (inside.drawn().isPresent() || hidesInside(inside.function(), book)));
+        return CipherText.inside(function).anyMatch(inside -> hides(inside, book));
+    }
+
+    private static boolean hides(Cipher inside, CipherBook book) {
+        return !book.knows(inside) && (inside.drawn().isPresent() || hidesInside(inside.function(), book));
     }
 
     /** What the symbol is to a player, in one line. */

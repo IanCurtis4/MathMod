@@ -1,5 +1,6 @@
 package com.mathmod.guide;
 
+import com.mathmod.cipher.Gap;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.Cipher;
@@ -76,7 +77,7 @@ public final class Lessons {
     private static final String COUNT_NAME = "Contar";
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -283,6 +284,29 @@ public final class Lessons {
             lesson.stands(Body.PIG, pig);
         }
         return lesson.build();
+    }
+
+    /** The counting Cipher with its times left open, beside the line of a list. */
+    private static Lesson through() {
+        LessonBuilder lesson = new LessonBuilder("through", Group.FIGURES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(5, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 3.0D, 0), Sign.CREATURES, 0).mark(corner(5, 3.0D, 1), Sign.COUNT, 0).mark(Spot.CENTER, Sign.SIGNAL, 0);
+        ChalkFunction counts = ChalkFunction.of(lesson.drawing()).orElseThrow();
+        List<Gap> times = Gap.of(counts).stream().filter(gap -> gap.question() == Phrase.Question.TIMES).toList();
+        String copy = CipherText.open(new Cipher("count", COUNT_NAME, "", CipherPixels.parse(FORK).result(), times, counts));
+        Spot metals = north(7.0D);
+        Spot each = new Spot(2.0D, -5.0D);
+        Spot most = new Spot(-2.0D, -3.0D);
+        lesson.step(Tool.CHALK).points(Spot.CENTER)
+                .step(Tool.BLOCKS).leaves(-10, 0)
+                .step(Tool.RULER).lines(Spot.CENTER, metals)
+                .step(Tool.CHALK).mark(metals, Sign.MATTER, 0, "#c:raw_materials").mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.COMPASS).square(DOWN, north(5.0D)).square(ACROSS, east(2.0D)).circle(each, north(5.0D))
+                .step(Tool.CHALK).mark(each, Sign.CIPHER, 0, copy).mark(new Spot(4.0D, -5.0D), Sign.GAP, 0)
+                .step(Tool.COMPASS).square(DOWN, north(3.0D)).square(ACROSS, east(-2.0D)).circle(most, north(3.0D))
+                .step(Tool.CHALK).mark(most, Sign.GREATEST, 0).mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides();
+        return dust(lesson.step(Tool.BLOCKS), 11).stands(Body.PIG, new Spot(-3.0D, 2.0D)).stands(Body.PIG, new Spot(3.0D, 2.0D))
+                .dial(metals, 100, "3 2 1").dial(each, 100, "6 4 2").dial(Spot.CENTER, 75, "6").build();
     }
 
     // ---- circles that act once

@@ -30,6 +30,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Em uma lista",
+      "text": "Uma Cifra que mede, com um só Vão de Número, serve de $(thing)cada um$() em uma lista.$(br2)Trace o círculo que encosta na linha e use giz no meio dele. O botão $(thing)Cifras$() mostra as que servem. Na linha do círculo, ponha só o símbolo Vão.$(br2)Cada valor preenche o Vão, e a conta da Cifra fica no lugar dele. O 0 continua 0."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No talismã",
+      "text": "Agachado, use o talismã em uma Cifra escrita que você conhece. Ou abra $(thing)Cifras$() na Mesa de Prova.$(br2)Ela age em volta de você, com as regras do talismã: runas que você sabe, a Mesa certa, os materiais e o descanso.$(br2)Não vai o que precisa de um lugar: contar, avisar ou ir a um ponto com nome."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Cuidar",
       "text": "Um pixel apagado para a magia, e a Âncora diz qual é. Um giz ali conserta.$(br2)Agachado, o giz na Âncora apaga a Cifra inteira.$(br2)O $(item)Caderno de campo$() guarda todas. Mudar ou esquecer uma não muda as que já estão riscadas."
     }

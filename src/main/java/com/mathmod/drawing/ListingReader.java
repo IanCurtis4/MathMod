@@ -1,5 +1,6 @@
 package com.mathmod.drawing;
 
+import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.Listing.Function;
 import com.mathmod.drawing.Listing.Stage;
 import com.mathmod.drawing.NetworkReading.Problem;
@@ -53,6 +54,11 @@ final class ListingReader {
                 .map(line -> new Stroke.Line(line.from().same(Spot.CENTER) ? line.to() : line.from(), Spot.CENTER, false))
                 .filter(line -> drawing.markAt(line.from(), Spot.SAME).filter(mark -> Listing.lists(mark.sign()) && Seal.of(drawing, mark).isEmpty()).isPresent())
                 .toList();
+    }
+
+    static boolean rolls(ChalkDrawing drawing, Spot center) {
+        return lines(drawing).stream().anyMatch(line -> drawing.strokes().stream().anyMatch(stroke -> !stroke.guide() && stroke instanceof Stroke.Circle circle
+                && circle.center().same(center) && Math.abs(line.foot(center).distanceTo(center) - circle.radius()) < Spot.SAME));
     }
 
     Listing read() {
@@ -140,6 +146,10 @@ final class ListingReader {
     /** Its two questions are read clockwise from where it touches the line. */
     private Met rolling(double share, Stroke.Circle circle, Spot foot) {
         Spot center = circle.center();
+        Mark cipher = drawing.markAt(center, Spot.SAME).filter(mark -> CipherText.function(mark.matter()).isPresent() && mark.sign() == Sign.CIPHER).orElse(null);
+        if (cipher != null) {
+            return through(share, circle, cipher);
+        }
         Function function = drawing.markAt(center, Spot.SAME).flatMap(mark -> Function.of(mark.sign()))
                 .orElseThrow(() -> new Unreadable(Problem.NO_FUNCTION, center, null));
         take(center);
@@ -160,6 +170,18 @@ final class ListingReader {
         List<Formula.Piece> pieces = List.of(piece("function", center), piece(gapFirst ? "gap" : other, answers.get(0).spot()), piece(gapFirst ? other : "gap", answers.get(1).spot()));
         return new Met(share, center, rolls ? new Stage.RollUp(function, held.dots() == 0 ? function.start() : held.dots(), gapFirst) : new Stage.Each(function, held.dots(), gapFirst),
                 new Formula.Clause(rolls ? "network.roll_up" : "network.each", pieces));
+    }
+
+    /** A Cipher has its other answers in itself, so only the gap is drawn. */
+    private Met through(double share, Stroke.Circle circle, Mark cipher) {
+        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME).toList();
+        if (answers.size() != 1 || answers.getFirst().sign() != Sign.GAP) {
+            throw new Unreadable(Problem.ONLY_GAP, circle.center(), null);
+        }
+        take(circle.center());
+        unread.removeAll(answers);
+        return new Met(share, circle.center(), new Stage.Through(cipher.matter()),
+                new Formula.Clause("network.through", List.of(piece("function", circle.center()), piece("gap", answers.getFirst().spot()))));
     }
 
     private void cuts() {
@@ -190,7 +212,7 @@ final class ListingReader {
             if (i > 0 && (now.at() - met.get(i - 1).at()) * line.length() < Spot.SAME) {
                 throw new Unreadable(Problem.TWO_AT_ONCE, now.spot(), null);
             }
-            if (one && !(now.stage() instanceof Stage.Each)) {
+            if (one && !(now.stage() instanceof Stage.Each || now.stage() instanceof Stage.Through)) {
                 throw new Unreadable(Problem.ONE_VALUE, now.spot(), null);
             }
             one |= Listing.ends(now.stage());

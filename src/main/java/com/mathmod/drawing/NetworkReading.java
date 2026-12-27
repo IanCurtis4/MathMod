@@ -64,6 +64,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NO_FUNCTION,
         /** A function needs one answer and one gap, which each bead fills. */
         NO_GAP,
+        /** A Cipher beside a list needs only the gap on its circle. */
+        ONLY_GAP,
         /** The line brings many beads to the Anchor, which takes one value. */
         NOT_ROLLED,
         /** What picks things up from the floor needs a circle, which says from where. */

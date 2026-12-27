@@ -1,5 +1,8 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.network.InscribeCipherPayload;
+import com.mathmod.item.CipherTalisman;
+import com.mathmod.screen.RuneProgrammerMenu;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherBook;
@@ -44,6 +47,9 @@ public final class CiphersScreen extends Screen {
     @Nullable
     private final BlockPos anchor;
     private final String inscribed;
+    /** The Proof Desk whose talisman gets one, or {@code null}. */
+    @Nullable
+    private final RuneProgrammerMenu desk;
     private CipherBook book = CipherBook.NONE;
     private String chosen;
     /** A second press forgets for good. */
@@ -61,11 +67,12 @@ public final class CiphersScreen extends Screen {
     private MathButton small;
     private MathButton large;
 
-    private CiphersScreen(@Nullable BlockPos anchor, String inscribed, String chosen) {
+    private CiphersScreen(@Nullable BlockPos anchor, String inscribed, String chosen, @Nullable RuneProgrammerMenu desk) {
         super(Component.translatable(KEY + "title"));
         this.anchor = anchor;
         this.inscribed = inscribed;
         this.chosen = chosen;
+        this.desk = desk;
     }
 
     /** What the player knows, away from any Anchor. */
@@ -74,7 +81,12 @@ public final class CiphersScreen extends Screen {
     }
 
     static void open(@Nullable BlockPos anchor, String inscribed, String chosen) {
-        Minecraft.getInstance().setScreen(new CiphersScreen(anchor, inscribed, chosen));
+        Minecraft.getInstance().setScreen(new CiphersScreen(anchor, inscribed, chosen, null));
+    }
+
+    /** From the Proof Desk, which stays open on the server. */
+    static void open(RuneProgrammerMenu desk) {
+        Minecraft.getInstance().setScreen(new CiphersScreen(null, "", "", desk));
     }
 
     static Component text(String name, Object... arguments) {
@@ -111,6 +123,11 @@ public final class CiphersScreen extends Screen {
                     pressed -> ChalkFunctionScreen.open(anchor, inscribed), MathButton.Tone.NEUTRAL));
             keep = addRenderableWidget(MathButton.action(left + MARGIN, bottom() - BUTTON, listWidth, text("keep"), pressed -> KeepCipherScreen.open(anchor, inscribed, null), MathButton.Tone.PRIMARY));
         }
+        if (desk != null) {
+            Component back = text("desk");
+            int wide = font.width(back) + 14;
+            addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - wide, top + 6, wide, TAB, back, back, pressed -> onClose(), MathButton.Tone.NEUTRAL));
+        }
         for (int i = first; i < Math.min(known.size(), first + rows()); i++) {
             Cipher one = known.get(i);
             addRenderableWidget(new CipherRow(left + MARGIN, listY() + (i - first) * ROW, listWidth - 3, ROW - 1, one, one.id().equals(chosen), () -> {
@@ -126,6 +143,16 @@ public final class CiphersScreen extends Screen {
     private void addActions(Cipher cipher) {
         int half = (rightWidth - 3) / 2;
         int y = bottom() - BUTTON;
+        if (desk != null) {
+            MathButton carry = addRenderableWidget(MathButton.action(rightX, y, rightWidth, text("carry"), pressed -> {
+                PacketDistributor.sendToServer(new InscribeCipherPayload(cipher.id()));
+                minecraft.setScreen(desk().awaiting(CipherTalisman.graph(cipher)));
+            }, MathButton.Tone.PRIMARY));
+            Component refusal = refusal(cipher);
+            carry.active = refusal == null;
+            carry.setTooltip(Tooltip.create(refusal == null ? text("carry.hint") : refusal));
+            return;
+        }
         if (anchor != null) {
             small = addRenderableWidget(MathButton.action(rightX, y, half, text("write.small"), pressed -> write(false), MathButton.Tone.PRIMARY));
             large = addRenderableWidget(MathButton.action(rightX + rightWidth - half, y, half, text("write.large"), pressed -> write(true), MathButton.Tone.PRIMARY));
@@ -140,6 +167,26 @@ public final class CiphersScreen extends Screen {
             rebuildWidgets();
         }, MathButton.Tone.DANGER));
         forget.setTooltip(Tooltip.create(text("forget.hint")));
+    }
+
+    /** What the server would say no to, or {@code null}. */
+    @Nullable
+    private Component refusal(Cipher cipher) {
+        return CipherTalisman.refusal(minecraft.player, cipher).orElseGet(() -> desk.canInscribe(CipherTalisman.graph(cipher)) ? null : desk.refusal(CipherTalisman.graph(cipher)));
+    }
+
+    private ProofDeskScreen desk() {
+        return new ProofDeskScreen(desk, minecraft.player.getInventory(), Component.translatable("screen.mathmod.rune_programmer"));
+    }
+
+    /** Back to the desk, which would close with its screen. */
+    @Override
+    public void onClose() {
+        if (desk != null) {
+            minecraft.setScreen(desk());
+        } else {
+            super.onClose();
+        }
     }
 
     private void write(boolean inLarge) {
@@ -258,6 +305,10 @@ public final class CiphersScreen extends Screen {
         List<Component> told = new ArrayList<>(AnchorCircle.told(cipher.reading(false)));
         if (!cipher.gaps().isEmpty()) {
             told.addFirst(text("asks", String.join(", ", FunctionWords.gaps(cipher.gaps()).stream().map(Component::getString).toList())));
+        }
+        Component refusal = desk == null ? null : refusal(cipher);
+        if (refusal != null) {
+            y = lines(graphics, refusal, rightX, y, rightWidth, 3, MathGuiTheme.CORAL_SOFT) + 1;
         }
         for (Component line : told) {
             int left = (end - y) / LINE;

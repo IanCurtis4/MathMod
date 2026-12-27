@@ -37,7 +37,7 @@ final class CipherIcons {
 
     /** One that stands in a drawing, as large as any symbol. */
     static void copy(GuiGraphics graphics, String copy, int x, int y) {
-        CipherText.read(copy).flatMap(Cipher::drawn).ifPresentOrElse(pixels -> pixels(graphics, pixels, x, y, 2), () -> SignPaletteScreen.draw(graphics, Sign.CIPHER, x, y));
+        CipherText.any(copy).flatMap(Cipher::drawn).ifPresentOrElse(pixels -> pixels(graphics, pixels, x, y, 2), () -> SignPaletteScreen.draw(graphics, Sign.CIPHER, x, y));
     }
 
     /** The whole circle, as small as it has to be. */

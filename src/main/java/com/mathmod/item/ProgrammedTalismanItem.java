@@ -1,5 +1,8 @@
 package com.mathmod.item;
 
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.InteractionResult;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.program.CastCooldown;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -48,6 +51,19 @@ public class ProgrammedTalismanItem extends Item {
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /** Sneaking, it copies the Cipher on an Anchor. */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || !player.isSecondaryUseActive() || !(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity anchor) || !anchor.hasCipher()) {
+            return super.useOn(context);
+        }
+        if (player instanceof ServerPlayer serverPlayer) {
+            CipherTalisman.copy(serverPlayer, context.getItemInHand(), anchor);
+        }
+        return InteractionResult.sidedSuccess(context.getLevel().isClientSide);
     }
 
     /** Casts and tells the player what happened. Shared by using the talisman and by the Proof Desk. */

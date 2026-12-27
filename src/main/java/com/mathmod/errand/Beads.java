@@ -1,5 +1,7 @@
 package com.mathmod.errand;
 
+import com.mathmod.program.CipherValues;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Listing;
@@ -46,7 +48,11 @@ public final class Beads {
 
     static Listing.Run run(Level level, Listing list, BlockPos from, Area area, Supplier<ItemStock> stock) {
         List<Bead> beads = list.ofItems() ? items(list.source(), stock.get()) : living((ServerLevel) level, list.source().sign(), from, area);
-        return list.run(beads, (what, thing) -> thing instanceof Item item && ErrandPost.matter(what).test(new ItemStack(item)));
+        // It counts in the world, and all beads of one value get the same.
+        Map<Integer, Map<String, Integer>> counted = new HashMap<>();
+        return list.run(beads, (what, thing) -> thing instanceof Item item && ErrandPost.matter(what).test(new ItemStack(item)),
+                (copy, value) -> counted.computeIfAbsent(value, ignored -> new HashMap<>()).computeIfAbsent(copy, text -> CipherText.function(text)
+                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, (ServerLevel) level, from))).orElse(0)));
     }
 
     /**

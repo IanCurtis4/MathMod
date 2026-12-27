@@ -154,7 +154,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 
     /** The pixels of a Cipher that stands in a drawing. One that looks like its circle has the common symbol. */
     static Optional<CipherPixels> drawnCipher(Mark mark) {
-        return mark.sign() == Sign.CIPHER ? CipherText.read(mark.matter()).flatMap(Cipher::drawn) : Optional.empty();
+        return mark.sign() == Sign.CIPHER ? CipherText.any(mark.matter()).flatMap(Cipher::drawn) : Optional.empty();
     }
 
     /** The one in the middle is on top of the Anchor, on a dark plate. */

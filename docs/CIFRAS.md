@@ -1,6 +1,6 @@
 # Cifras (27/12/2026)
 
-É a parte 4 da proposta das Cifras. Uma **Cifra** é um símbolo que vale por um círculo inteiro. São três pacotes: **criar e escrever**, **encaixar** (em cantos, no meio e nos Vãos) e, por último, listas e talismã.
+É a parte 4 da proposta das Cifras. Uma **Cifra** é um símbolo que vale por um círculo inteiro. São três pacotes: **criar e escrever**, **encaixar** (em cantos, no meio e nos Vãos) e **levar** (no *cada um* de uma lista e no talismã).
 
 O nome *Cifra* é provisório.
 
@@ -95,6 +95,23 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 
 **O contrato dos planos não mudou.** `docs/L0_SCOPED_SOURCE_PERSISTENCE_AND_COMPILE_CONTRACT.md`, linhas 208 a 224, proíbe uma função que devolve um plano de efeito. Aqui não há função que devolve plano: a Cifra é um dado copiado, e as etapas dela entram na leitura do círculo antes de o programa nascer. A que conta é medida antes, à parte, e vira pontos comuns.
 
+## No *cada um* de uma lista
+
+- **Serve uma Cifra que só mede e tem um único Vão, de Número.** Cada valor da lista, de 0 a 8, preenche o Vão. O que ela conta fica no lugar dele.
+- **Como se põe:** trace o círculo que encosta na linha da lista, use giz no meio dele e abra *Cifras* na paleta. Na linha do círculo vai só o símbolo Vão.
+- **O 0 continua 0,** e a Cifra nem conta. Ninguém risca zero pontos.
+- **Ela conta em volta da Âncora da lista,** com o próprio círculo. Valores iguais são contados uma vez só por leitura.
+- **Entra uma cópia, com o Vão aberto.** É o único lugar em que uma cópia guarda um Vão.
+- **O servidor procura a Cifra no Caderno de quem risca.** O jogo do jogador só manda qual é. Quem não a conhece não lê o que a lista diz.
+
+## No talismã
+
+- **Dois jeitos:** agachado, usar o talismã em uma Cifra escrita que a pessoa conhece (vão as respostas dos Vãos), ou o botão *Cifras* da Mesa de Prova (valem as respostas de costume).
+- **As regras são as do talismã, e nenhuma mudou:** só runas que a pessoa sabe, o grau da mão ou da Mesa, o limite de runas do Laboratório, os materiais e o descanso. Na mão, só vai a magia do primeiro grau.
+- **Quem lança fica no lugar da Âncora.** O círculo da Cifra é medido em volta dele.
+- **O que precisa de um lugar é recusado, com o motivo:** o que mede ou dá sinal, uma Nota, uma Cifra que conta dentro dela e o rumo a um ponto com nome.
+- **É escolha nossa:** copiar é grátis, como inscrever na Mesa, e a cópia não muda se a Cifra mudar depois.
+
 ## Como se guarda
 
 Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
@@ -129,7 +146,7 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 | 2. Tradição, e para quê | Todas. Guardar uma magia que deu certo e levá-la para outro lugar sem refazer a figura |
 | 3. Como quebra | Um pixel apagado. A Âncora diz qual |
 | 4. O que o lugar muda | O chão firme decide se a grande cabe. A chuva lava a pequena e os pixels, como lava o giz |
-| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. No talismã, a mão de quem o leva |
 | 6. Quem paga sem ninguém | O mesmo de um círculo: a oferta no chão ou a Cisterna. Riscar pede uma pessoa com giz |
 | 7. O que diz para fora | O comparador, os pontinhos dos Vãos, e a tela do ritual para quem a conhece |
 | 8. O que a limita | Três etapas por círculo, três andares, três Vãos, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado |
@@ -137,7 +154,6 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 
 ## O que ficou de fora
 
-- Cifra no *cada um* de uma lista e no talismã: são o terceiro pacote.
 - *Talvez*, *Eu mesma* e ensinar por uma Folha: partes 5 em diante.
 - Uma rede de itens como Cifra.
 
@@ -147,5 +163,7 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 - `item/CipherScribe`: o servidor confere, guarda, escreve, preenche e apaga.
 - `program/CipherValues`: mede as que contam e põe os pontos no lugar delas.
 - `block/CipherPixelBlock`: um pixel no chão.
+- `item/CipherTalisman`: o que cabe no talismã, e por que não.
+- `drawing/Listing.Stage.Through` e `errand/Beads`: a Cifra no *cada um*.
 - `client/screen/`: `CiphersScreen`, `KeepCipherScreen`, `CipherGapsScreen`, `CipherRow` e `CipherIcons`.
-- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `CipherGameTests` e um em `RitualGameTests` (no jogo). Capturas: grupos `ciphers` e `fitting`.
+- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `ListingTest` (listas), `CipherGameTests`, um em `RitualGameTests` e um em `ListStepsGameTests` (no jogo). Capturas: grupos `ciphers`, `fitting` e `carried`.

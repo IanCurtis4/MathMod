@@ -102,6 +102,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     private int ticks;
     private SpellEffectPane pane;
     private ProgramGraph foreseen;
+    /** What was asked for the talisman on another screen, until the server has written it. */
+    private ProgramGraph awaited;
     /** True while the model takes the place of the formula, where there is no room for both. */
     private boolean effectShows;
 
@@ -191,6 +193,21 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         return 0;
     }
 
+    /** Shows the proof of the talisman as soon as it is this one. */
+    ProofDeskScreen awaiting(ProgramGraph next) {
+        awaited = next;
+        return this;
+    }
+
+    private void showAwaited() {
+        if (awaited != null && ProgramStorage.get(heldStack()).filter(awaited::equals).isPresent()) {
+            awaited = null;
+            snapshot = snapshot();
+            syncInscribedEntry();
+            select(spells.get(0));
+        }
+    }
+
     /** Opens a theorem by id. Used by the visual check. */
     public void showTheorem(String id) {
         spells.stream().filter(candidate -> candidate.preset() != null && candidate.preset().id().equals(id))
@@ -203,6 +220,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
     }
 
     private void select(Spell next) {
+        // On the way back a click comes before what is awaited; the first choice of a new screen does not.
+        awaited = spell == null ? awaited : null;
         spell = next;
         effect = null;
         target = null;
@@ -438,6 +457,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         if (modelShows()) {
             pane.tick();
         }
+        showAwaited();
         if (++ticks % REFRESH_TICKS == 0 && !snapshot.equals(snapshot())) {
             changed();
         }
@@ -466,8 +486,14 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         MathButton workshop = MathButton.iconAction(right - laboratoryWidth, topPos + area.y(), laboratoryWidth, 16,
                 laboratory, null, button -> openLaboratory(), MathButton.Tone.PRIMARY);
         workshop.setTooltip(Tooltip.create(Component.translatable(KEY + "laboratory_hint")));
+        right -= laboratoryWidth + 2;
+        Component ciphers = Component.translatable("screen.mathmod.ciphers.title");
+        int ciphersWidth = Math.min(60, font.width(ciphers) + 14);
+        MathButton known = MathButton.iconAction(right - ciphersWidth, topPos + area.y(), ciphersWidth, 16, ciphers, null, button -> CiphersScreen.open(menu), MathButton.Tone.PRIMARY);
+        known.setTooltip(Tooltip.create(Component.translatable(KEY + "ciphers_hint")));
+        addRenderableWidget(known);
         if (!desk.besideModel()) {
-            right -= laboratoryWidth + 2;
+            right -= ciphersWidth + 2;
             Component name = Component.translatable("screen.mathmod.ritual_scene.effect");
             Part effectButton = new Part("effect", right - 16, topPos + area.y(), 16, 16, name, this::turn, (graphics, self) -> {
                 paintFrame(graphics, self.getX(), self.getY(), 16, 16, effectShows, self.isHoveredOrFocused(), true);

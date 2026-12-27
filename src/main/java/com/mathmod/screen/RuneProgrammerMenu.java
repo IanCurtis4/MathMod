@@ -1,5 +1,8 @@
 package com.mathmod.screen;
 
+import com.mathmod.item.CipherTalisman;
+import com.mathmod.item.CipherScribe;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.knowledge.KnowledgePolicy;
@@ -332,6 +335,26 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         ItemStack stack = player.getItemInHand(hand);
         ValidationResult result = ProgramStorage.saveValidated(stack, graph);
         reportInscription(player, stack, graph, result);
+        return result.valid();
+    }
+
+    /** Inscribes a Cipher that the player knows, by the same rules as any proof written here. */
+    public boolean inscribeCipher(Player player, String id) {
+        Cipher cipher = CipherScribe.book(player).byId(id).orElse(null);
+        if (!canMutateWorkspace(player) || cipher == null) {
+            return false;
+        }
+        var refusal = CipherTalisman.refusal(player, cipher);
+        if (refusal.isPresent()) {
+            player.displayClientMessage(refusal.get(), true);
+            return false;
+        }
+        if (refusedHere(player, CipherTalisman.graph(cipher))) {
+            return false;
+        }
+        ItemStack stack = player.getItemInHand(hand);
+        ValidationResult result = CipherTalisman.inscribe(player, stack, cipher);
+        reportInscription(player, stack, CipherTalisman.graph(cipher), result);
         return result.valid();
     }
 

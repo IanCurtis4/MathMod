@@ -1,5 +1,7 @@
 package com.mathmod.cipher;
 
+import com.mathmod.drawing.Mark;
+import java.util.function.ToIntFunction;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
@@ -82,6 +84,17 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
     /** True for one that only counts, so it can say how much in another circle. */
     public boolean counts() {
         return function.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE && phrase.becomes() == Sign.SIGNAL);
+    }
+
+    /** True for one that counts and leaves one number open. What fills it in decides what it counts to. */
+    public boolean isFunction() {
+        return counts() && gaps.size() == 1 && gaps.getFirst().isNumber();
+    }
+
+    /** What it counts to when a value from 0 to 8 fills its gap. @param counted how much a Cipher without gaps counts */
+    public int of(int value, ToIntFunction<Cipher> counted) {
+        // Nobody can draw 0 dots, and nothing of something is nothing.
+        return value <= 0 ? 0 : counted.applyAsInt(filled(List.of(new Phrase.Answer.Symbol(gaps.getFirst().answer(function).sign(), Math.min(value, Mark.MOST_DOTS)))));
     }
 
     /** True for one that does something and tells nobody, so it can stand in the middle of another circle. */

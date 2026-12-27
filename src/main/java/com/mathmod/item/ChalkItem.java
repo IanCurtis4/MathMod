@@ -1,5 +1,8 @@
 package com.mathmod.item;
 
+import com.mathmod.drawing.Listing;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
@@ -280,6 +283,16 @@ public class ChalkItem extends ItemNameBlockItem {
 
     /** Puts a symbol on a spot, for a player who chose it with chalk in the hand. */
     public static void drawSign(ServerPlayer player, BlockPos pos, Spot near, Sign sign, int dots, String matter) {
+        drawSign(player, pos, near, sign, dots, matter, Matters.known(sign, matter));
+    }
+
+    /** A Cipher of the player, with its open number, in a circle that rolls along a list. */
+    public static void drawCipher(ServerPlayer player, BlockPos pos, Spot near, String id) {
+        CipherScribe.book(player).byId(id).filter(Cipher::isFunction).map(CipherText::open).filter(text -> text.length() <= CipherText.MOST_LETTERS)
+                .ifPresent(text -> drawSign(player, pos, near, Sign.CIPHER, 0, text, true));
+    }
+
+    private static void drawSign(ServerPlayer player, BlockPos pos, Spot near, Sign sign, int dots, String matter, boolean known) {
         RuneAnchorBlockEntity anchor = reached(player, pos, near);
         if (anchor == null || CipherScribe.refuses(player, anchor)) {
             return;
@@ -296,8 +309,12 @@ public class ChalkItem extends ItemNameBlockItem {
             tell(player, "sign_lost");
             return;
         }
-        if (!Matters.known(sign, matter)) {
+        if (!known) {
             tell(player, "sign_no_item");
+            return;
+        }
+        if (sign == Sign.CIPHER && !Listing.rollsAt(drawing, spot)) {
+            tell(player, "sign_lost");
             return;
         }
         Mark mark = new Mark(spot, sign, dots, matter);

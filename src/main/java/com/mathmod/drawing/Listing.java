@@ -78,6 +78,10 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
             }
         }
 
+        /** A Cipher that counts, whose open number each bead fills. @param copy the text of the whole Cipher */
+        record Through(String copy) implements Stage {
+        }
+
         /** The same with a coil in place of the number: it holds what came out for the bead before. */
         record RollUp(Function function, int start, boolean gapFirst) implements Stage {
             int of(int rolled, int bead) {
@@ -116,24 +120,36 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
         return stage instanceof Stage.First || stage instanceof Stage.RollUp;
     }
 
-    /** @param is whether a thing is what the symbol of a sieve names */
+    /** What the Cipher of a place makes of a value. */
+    @FunctionalInterface
+    public interface Through {
+        int of(String copy, int value);
+    }
+
+    /** One without Ciphers. */
     public Run run(List<Bead> listed, BiPredicate<Mark, Object> is) {
+        return run(listed, is, (copy, value) -> value);
+    }
+
+    /** @param is whether a thing is what the symbol of a sieve names */
+    public Run run(List<Bead> listed, BiPredicate<Mark, Object> is, Through through) {
         List<Bead> beads = listed.stream().limit(MOST_BEADS).toList();
         List<List<Integer>> after = new ArrayList<>(List.of(values(beads)));
         int steps = 0;
         for (Stage stage : stages) {
             steps += beads.size();
-            beads = next(stage, beads, is);
+            beads = next(stage, beads, is, through);
             after.add(values(beads));
         }
         return new Run(List.copyOf(after), beads.isEmpty() ? 0 : beads.getFirst().value(), steps);
     }
 
-    private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is) {
+    private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is, Through through) {
         return switch (stage) {
             case Stage.Sieve sieve -> beads.stream().filter(bead -> sieve.keeps().sign() == Sign.AMOUNT
                     ? bead.value() >= sieve.keeps().dots() : is.test(sieve.keeps(), bead.thing())).toList();
             case Stage.Each each -> beads.stream().map(bead -> new Bead(bead.thing(), each.of(bead.value()))).toList();
+            case Stage.Through each -> beads.stream().map(bead -> new Bead(bead.thing(), Math.clamp(through.of(each.copy(), bead.value()), 0, Judgement.YES))).toList();
             case Stage.RollUp up -> {
                 int rolled = up.start();
                 for (Bead bead : beads) {
@@ -159,6 +175,11 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
     /** True when the beads are items and not living things. */
     public boolean ofItems() {
         return source.sign().group() == Sign.Group.MATTER;
+    }
+
+    /** True for the middle of a circle that rolls along a list, where a Cipher can stand. */
+    public static boolean rollsAt(ChalkDrawing drawing, Spot spot) {
+        return !spot.same(Spot.CENTER) && ListingReader.rolls(drawing, spot);
     }
 
     /** True for a spot where the symbol of a list would stand, which asks for its stacks. */

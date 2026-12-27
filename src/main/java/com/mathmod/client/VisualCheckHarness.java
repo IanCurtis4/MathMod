@@ -367,6 +367,9 @@ public final class VisualCheckHarness {
         if (wanted("ciphers")) {
             ciphers(minecraft);
         }
+        if (wanted("carried")) {
+            carried(minecraft);
+        }
         if (wanted("fitting")) {
             fitting(minecraft);
         }
@@ -1439,7 +1442,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
-                Map.entry("environment/ciphers", new int[]{0, 2, 4}),
+                Map.entry("environment/ciphers", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -2701,6 +2704,108 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
         server(minecraft, player -> pigs.forEach(Pig::discard));
         Lesson lesson = Lessons.of("fitting");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A Cipher for each one on a list, and Ciphers that go along on a talisman. */
+    private static void carried(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos list = STAGE.offset(-13, 0, 10);
+        Spot each = new Spot(2.0D, -5.0D);
+        Lesson lesson = Lessons.of("through");
+        ChalkDrawing taught = lesson.steps().getLast().after();
+        ChalkFunction lift = ChalkFunction.of(Lessons.of("cipher").steps().get(2).after()).orElseThrow();
+        Cipher lifts = new Cipher("lifts", "Erguer", "", CipherPixels.parse(Lessons.ARROW).result(), List.of(), lift);
+        Cipher known = CipherText.any(taught.markAt(each, Spot.SAME).orElseThrow().matter()).orElseThrow();
+        Cipher counts = new Cipher("counts", known.name(), "", known.drawn(), known.gaps(), known.function());
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        List<Pig> pigs = new ArrayList<>();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(lifts));
+            correspondence(level, center);
+            drawn(level, center, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            fill(level, center.below(), Items.RAW_IRON, 24, Items.RAW_COPPER, 16);
+            drawn(level, list, taught);
+            witnesses(level, center, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(center)).execute(level);
+            for (int[] at : new int[][]{{-4, 2}, {4, 2}}) {
+                Pig pig = EntityType.PIG.create(level);
+                pig.setNoAi(true);
+                pig.moveTo(list.getX() + at[0] + 0.5D, list.getY(), list.getZ() + at[1] + 0.5D);
+                level.addFreshEntity(pig);
+                pigs.add(pig);
+            }
+        });
+        aim(minecraft, list, new Spot(4.5D, -5.0D), each, chalk);
+        useInstrument(minecraft, list, each);
+        run(12, () -> expect(minecraft.screen instanceof SignPaletteScreen, "chalk in the middle opens the palette"));
+        shot("carried-none");
+        close(minecraft);
+        server(minecraft, player -> player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(lifts).with(counts)));
+        int[][] sizes = {{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}};
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            aim(minecraft, list, new Spot(4.5D, -5.0D), each, chalk);
+            useInstrument(minecraft, list, each);
+            run(12, () -> expect(minecraft.screen instanceof SignPaletteScreen, "chalk in the middle opens the palette"));
+            shot("carried-palette" + name);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.signs");
+            shot("carried-symbols" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(list.getX() + 0.5D, 206.0D, list.getZ() - 12.5D), 0.0F, 42.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("carried-floor");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            wardScene(minecraft, list, "carried-list", size);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> RitualScenes.open(player, list));
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        for (int i = 0; i < 20; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("carried-function");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        for (int i = 0; i < 20; i++) {
+            run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+        }
+        shot("carried-words");
+        close(minecraft);
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            openDesk(minecraft, false);
+            shot("carried-desk" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.title");
+            slot(minecraft, Component.literal("Contar"));
+            shot("carried-place" + name);
+            slot(minecraft, Component.literal("Erguer"));
+            shot("carried-fits" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.carry");
+            run(20, () -> expect(minecraft.screen instanceof ProofDeskScreen && ProgramStorage.get(minecraft.player.getMainHandItem()).isPresent(), "the talisman has it"));
+            shot("carried-inscribed" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> pigs.forEach(Pig::discard));
         for (int[] size : SIZES) {
             resize(minecraft, size);
             run(4, () -> GuideScreen.open(lesson));

@@ -1,5 +1,9 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.network.DrawCipherPayload;
+import com.mathmod.item.CipherScribe;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -59,6 +63,8 @@ public final class SignPaletteScreen extends Screen {
     private static final int DOTS_ROW = TOP + 5 * ROW;
     /** Between the ready theorems and the line under them. */
     private static final int UNDER_THEOREMS = TOP + AnchorProgramPreset.values().length * THEOREM_ROW + 3;
+    /** Rows of Ciphers at once. */
+    private static final int CIPHERS = AnchorProgramPreset.values().length;
     /** The block itself and its widest groups. More have no room. */
     private static final int MOST_BLOCKS = 3;
     /** The dots on the tile of the symbol that has nothing else. */
@@ -109,6 +115,9 @@ public final class SignPaletteScreen extends Screen {
     private Mark waiting;
     /** The list of ready theorems is open instead of the symbols. */
     private boolean theorems;
+    /** The Ciphers that take each bead of a list are open instead of the symbols. */
+    private boolean ciphers;
+    private int first;
 
     private SignPaletteScreen(BlockPos anchor, Spot spot, String inscribed) {
         super(Component.translatable(KEY + (spot.same(Spot.CENTER) ? "title_middle" : "title")));
@@ -120,6 +129,7 @@ public final class SignPaletteScreen extends Screen {
     public static void open(BlockPos anchor, Spot spot, String inscribed) {
         SignPaletteScreen screen = new SignPaletteScreen(anchor, spot, inscribed);
         screen.theorems = !screen.takesSigns();
+        screen.ciphers = screen.drawn().filter(mark -> mark.sign() == Sign.CIPHER).isPresent();
         screen.waiting = screen.drawn().filter(screen::asksForDots).orElse(null);
         Minecraft.getInstance().setScreen(screen);
     }
@@ -145,7 +155,7 @@ public final class SignPaletteScreen extends Screen {
 
     @Override
     public Component getTitle() {
-        return theorems ? Component.translatable(KEY + "theorems") : super.getTitle();
+        return theorems ? Component.translatable(KEY + "theorems") : ciphers ? Component.translatable(KEY + "ciphers.title") : super.getTitle();
     }
 
     /** The symbol that stands on the spot now. */
@@ -162,6 +172,8 @@ public final class SignPaletteScreen extends Screen {
         dots.clear();
         if (theorems) {
             addTheorems();
+        } else if (ciphers) {
+            addCiphers();
         } else {
             addSigns();
         }
@@ -182,10 +194,52 @@ public final class SignPaletteScreen extends Screen {
             addLineButton(0, "empty_corner", true);
             addLineButton(1, "plain_line", false);
         }
+        if (rolls()) {
+            MathButton other = MathButton.action(left + WIDTH - 30 - 72, top + 5, 70, Component.translatable(KEY + (ciphers ? "signs" : "ciphers")), pressed -> {
+                ciphers = !ciphers;
+                rebuildWidgets();
+            }, MathButton.Tone.PRIMARY);
+            other.setTooltip(Tooltip.create(Component.translatable(KEY + (ciphers ? "ciphers.back" : "ciphers.hint"))));
+            addRenderableWidget(other);
+        }
         MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
                 pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);
         guide.setTooltip(Tooltip.create(guide.getMessage()));
         addRenderableWidget(guide);
+    }
+
+    /** True beside the line of a list. */
+    private boolean rolls() {
+        return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Listing.rollsAt(entity.drawing(), spot);
+    }
+
+    private List<Cipher> functions() {
+        return CipherScribe.book(minecraft.player).ciphers().stream().filter(Cipher::isFunction).toList();
+    }
+
+    private void addCiphers() {
+        List<Cipher> known = functions();
+        first = Math.clamp(first, 0, Math.max(0, known.size() - CIPHERS));
+        for (int i = first; i < Math.min(known.size(), first + CIPHERS); i++) {
+            Cipher cipher = known.get(i);
+            String copy = CipherText.open(cipher);
+            addRenderableWidget(new ChoiceRow(left + LEFT + TILE, top + TOP + (i - first) * THEOREM_ROW, WIDTH - 2 * LEFT - TILE, Component.literal(cipher.name()),
+                    Component.translatable(KEY + "ciphers.fills", FunctionWords.gaps(cipher.gaps()).getFirst()), () -> drawn().filter(mark -> mark.matter().equals(copy)).isPresent(), () -> {
+                        PacketDistributor.sendToServer(new DrawCipherPayload(anchor, spot, cipher.id()));
+                        onClose();
+                    }));
+        }
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int next = first - (int) Math.signum(scrollY);
+        if (!ciphers || next < 0 || next > functions().size() - CIPHERS) {
+            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        }
+        first = next;
+        rebuildWidgets();
+        return true;
     }
 
     private BlockPos line() {
@@ -338,7 +392,7 @@ public final class SignPaletteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int many = key - GLFW.GLFW_KEY_0;
-        if (!theorems && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
+        if (!theorems && !ciphers && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
             draw(new Mark(spot, waiting.sign(), many, waiting.matter()));
             return true;
         }
@@ -362,6 +416,19 @@ public final class SignPaletteScreen extends Screen {
         graphics.drawString(font, getTitle(), left + LEFT, top + 11, MathGuiTheme.IVORY, false);
         if (theorems) {
             graphics.drawString(font, Component.translatable(KEY + (takesSigns() ? "theorem_silences" : "theorem_alone")), left + LEFT, top + UNDER_THEOREMS, MathGuiTheme.MUTED, false);
+            return;
+        }
+        if (ciphers) {
+            List<Cipher> known = functions();
+            for (int i = first; i < Math.min(known.size(), first + CIPHERS); i++) {
+                CipherIcons.copy(graphics, CipherText.open(known.get(i)), left + LEFT + TILE / 2 - 2, top + TOP + (i - first) * THEOREM_ROW + ChoiceRow.HEIGHT / 2);
+            }
+            Component below = Component.translatable(KEY + (known.isEmpty() ? "ciphers.none" : "ciphers.about"));
+            int y = top + (known.isEmpty() ? TOP : UNDER_THEOREMS);
+            for (var words : font.split(below, WIDTH - 2 * LEFT)) {
+                graphics.drawString(font, words, left + LEFT, y, MathGuiTheme.MUTED, false);
+                y += 10;
+            }
             return;
         }
         // One panel for the functions, whose second row would seem to go on from the turns.

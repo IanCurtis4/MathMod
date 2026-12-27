@@ -1,5 +1,7 @@
 package com.mathmod.item;
 
+import com.mathmod.screen.RuneProgrammerMenu;
+import com.mathmod.program.ProgramStorage;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.effect.MobEffects;
@@ -383,6 +385,63 @@ public final class CipherGameTests {
         ChalkDrawing before = anchor.drawing();
         ChalkItem.drawSign(player, center, Spot.CENTER, Sign.CIPHER, 0, CipherText.of(lift));
         helper.assertTrue(anchor.drawing().equals(before), "only the window writes a Cipher");
+        finish(helper, center);
+    }
+
+    /** Sneaking with a talisman copies the Cipher, and the talisman lifts its caster far from any Anchor. */
+    @GameTest(template = "empty", batch = BATCH + 11)
+    public static void cipherGoesAlongOnATalisman(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        ServerPlayer stranger = player(helper, center);
+        Cipher lift = learned(player, ARROW);
+        CipherScribe.write(player, center, lift.id(), true);
+
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+        use(stranger, center, true);
+        helper.assertTrue(ProgramStorage.get(stranger.getMainHandItem()).isEmpty(), "nobody copies what they do not know");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+        level.removeBlock(center.offset(0, 0, -3), false);
+        use(player, center, true);
+        helper.assertTrue(ProgramStorage.get(player.getMainHandItem()).isEmpty(), "nor one that lacks a pixel");
+        level.removeBlock(center, false);
+        anchor(level, center);
+        ItemStack blank = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        CipherScribe.write(player, center, lift.id(), false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, blank);
+        use(player, center, true);
+        ItemStack talisman = player.getMainHandItem();
+        helper.assertTrue(CipherTalisman.refusal(player, lift).isEmpty() && ProgramStorage.get(talisman).equals(Optional.of(CipherTalisman.graph(lift))), "its owner copies it: " + CipherTalisman.refusal(player, lift));
+
+        player.setDeltaMovement(Vec3.ZERO);
+        player.getAbilities().instabuild = true;
+        ProgramExecutionResult cast = ProgrammedTalismanItem.cast(talisman, player);
+        helper.assertTrue(cast.success() && player.getDeltaMovement().y > 0.3D, "it lifts its caster: " + cast + player.getDeltaMovement());
+        player.getAbilities().instabuild = false;
+        finish(helper, center);
+    }
+
+    /** What needs a place stays there, and the desk asks the same as the server. */
+    @GameTest(template = "empty", batch = BATCH + 12)
+    public static void cipherThatNeedsAPlaceStaysOffTheTalisman(GameTestHelper helper) {
+        BlockPos center = floor(helper);
+        ServerPlayer player = player(helper, center);
+        Cipher count = learned(player, "Contar", FORK, count());
+        Cipher lift = learned(player, ARROW);
+        Cipher counted = new Cipher("counted", "Medida", "Ada", Optional.empty(), List.of(), push(new Answer.Symbol(Sign.CIPHER, 0, CipherText.of(count))));
+        Cipher toward = new Cipher("toward", "Rumo", "Ada", Optional.empty(), List.of(), new ChalkFunction(List.of(new Phrase(Kind.PUSH, Spot.CENTER,
+                List.of(new Answer.Symbol(Sign.SELF, 0), new Answer.Symbol(Sign.TOWARD, 0, "casa"), new Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 0.0D, 0.0D, Optional.empty()));
+        for (Cipher one : List.of(count, counted, toward)) {
+            helper.assertTrue(CipherTalisman.refusal(player, one).isPresent(), one.name() + " needs a place");
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()));
+        RuneProgrammerMenu menu = new RuneProgrammerMenu(1, player.getInventory(), InteractionHand.MAIN_HAND);
+        player.containerMenu = menu;
+        helper.assertTrue(!menu.inscribeCipher(player, count.id()) && !menu.inscribeCipher(player, "nobody") && ProgramStorage.get(player.getMainHandItem()).isEmpty(), "the desk refuses it");
+        helper.assertTrue(menu.inscribeCipher(player, lift.id()) && ProgramStorage.get(player.getMainHandItem()).equals(Optional.of(CipherTalisman.graph(lift))), "and takes one that needs none");
         finish(helper, center);
     }
 
