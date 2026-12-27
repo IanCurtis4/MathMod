@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "blocks": {
+    "bricks": "minecraft:tuff_bricks",
+    "carved": "minecraft:chiseled_tuff",
+    "accent": "minecraft:stripped_birch_log",
+    "wall": "minecraft:tuff_brick_wall",
+    "slab": "minecraft:tuff_brick_slab",
+    "worn": "minecraft:polished_tuff",
+    "cracked": "minecraft:chiseled_tuff_bricks",
+    "sign": "minecraft:birch_sign"
+  },
+  "chest": "mathmod:chests/small_ruin/triangulation"
+}

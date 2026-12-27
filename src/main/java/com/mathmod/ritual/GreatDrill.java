@@ -14,6 +14,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.Gauge;
 import com.mathmod.tables.Prices;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.LongDig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -80,7 +81,7 @@ public final class GreatDrill {
     }
 
     public boolean shines() {
-        return digs() && plan != null && !rests() && dig.waits().isEmpty();
+        return RitualSwitch.DRILL.on() && digs() && plan != null && !rests() && dig.waits().isEmpty();
     }
 
     /** All the blocks of the way, which are only counted again for another one. */
@@ -180,7 +181,7 @@ public final class GreatDrill {
     private boolean dig(ServerLevel level, RuneAnchorBlockEntity middle) {
         GreatFigure figure = middle.great().orElse(null);
         BlockPos pos = middle.getBlockPos();
-        if (!digs() || figure == null || !WardPlan.loaded(level, pos, figure)) {
+        if (!digs() || !RitualSwitch.DRILL.on() || figure == null || !WardPlan.loaded(level, pos, figure)) {
             return false;
         }
         DrillPlan.Found found = DrillPlan.read(level, middle);
@@ -242,7 +243,7 @@ public final class GreatDrill {
 
     /** One line about how it goes, or nothing while it stands still. */
     public Optional<Component> line() {
-        return !digs() ? Optional.empty() : Optional.of(plan == null ? Component.translatable(KEY + "state.sleeps") : rests() ? Component.translatable(KEY + "state.rests")
+        return !digs() || !RitualSwitch.DRILL.on() ? Optional.empty() : Optional.of(plan == null ? Component.translatable(KEY + "state.sleeps") : rests() ? Component.translatable(KEY + "state.rests")
                 : dig.waits().<Component>map(why -> Component.translatable(KEY + "state.waits", why)).orElseGet(() -> Component.translatable(KEY + "state.digs", plan.pace())));
     }
 

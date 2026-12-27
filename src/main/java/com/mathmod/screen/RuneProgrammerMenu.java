@@ -187,6 +187,10 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
         }
         ItemStack stack = player.getItemInHand(hand);
 
+        if (ProgramPresets.isGone(id)) {
+            player.displayClientMessage(Component.translatable("theorem_table.mathmod.gone"), true);
+            return true;
+        }
         var selectedPreset = ProgramPresets.presetForButton(id);
         if (selectedPreset.isPresent()) {
             var requirement = KnowledgePolicy.requirementFor(selectedPreset.orElseThrow());
@@ -200,7 +204,7 @@ public class RuneProgrammerMenu extends AbstractContainerMenu {
             if (refusedHere(player, selectedPreset.get().graph())) {
                 return true;
             }
-            if (selectedPreset.get().id().equals("mathmod:factored_leap")) {
+            if (ProgramPresets.isFactoredLeap(selectedPreset.get())) {
                 if (!(player instanceof ServerPlayer serverPlayer)) return false;
                 boolean success = ScopedFunctionalInscriptionEntryPoint.tryInscribeFactoredLeap(
                         serverPlayer, hand, () -> serverPlayer.containerMenu == this && stillValid(serverPlayer));

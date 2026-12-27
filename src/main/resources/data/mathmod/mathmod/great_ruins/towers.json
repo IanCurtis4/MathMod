@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "enabled": true,
   "radius": 22,
   "height": 40,
   "thickness": 2,

@@ -105,7 +105,7 @@ public final class KnowledgeAliases {
             Map<KnowledgeKey, KnowledgeKey> dataAliases
     ) {
         Map<KnowledgeKey, KnowledgeKey> merged = new LinkedHashMap<>();
-        ProgramPresets.talismanPresets().forEach(preset -> {
+        ProgramPresets.ofTheMod().forEach(preset -> {
             NamespacedId canonical = NamespacedId.parse(preset.id());
             merged.put(
                     new KnowledgeKey(

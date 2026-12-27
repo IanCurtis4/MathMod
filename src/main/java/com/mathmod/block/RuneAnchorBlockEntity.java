@@ -71,6 +71,7 @@ import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
@@ -359,11 +360,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     public AnchorState state(ServerLevel level) {
         boolean matter = !hasProgram() && great == null && network().speaks();
-        if (signalPower() > 0 || ritual.shines() || lathe.shines() || center.lit() || ward.shines()
+        if (signalPower() > 0 || ritual.shines() || lathe.shines() || center.works() || ward.shines()
                 || matter && network().trouble() == null && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
             return AnchorState.WORKS;
         }
-        if (ritual.lit() || lathe.turns() || ward.lit()) {
+        if (ritual.lit() || lathe.turns() || center.lit() || ward.lit()) {
             return AnchorState.WAITS;
         }
         boolean readable = hasProgram() || great != null || isRoll() || (matter ? network().trouble() == null : circle().trouble() == null);
@@ -372,7 +373,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while the Gnomon around it does not know all of its hours. */
     private boolean measures(ServerLevel level) {
-        return !hasProgram() && great == null && !gnomon.shines() && SunLine.of(circle()).isPresent() && altar(level).filter(RitualAltar::complete).isPresent();
+        return RitualSwitch.GNOMON.on() && !hasProgram() && great == null && !gnomon.shines() && SunLine.of(circle()).isPresent() && altar(level).filter(RitualAltar::complete).isPresent();
     }
 
     /** How full a Chamber is, or how far a drill has come. Empty for any other Anchor, where the state is told instead. */
@@ -529,6 +530,32 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 : RitualAltar.read(level, worldPosition, circle(), lathe.roof());
     }
 
+    /** The ritual that is to be done here, when the server turned it off. A Chamber that was opened once is never kept closed. */
+    public Optional<RitualSwitch> turnedOff(ServerLevel level) {
+        return RitualSwitch.off().isEmpty() ? Optional.empty() : ritualHere(level).filter(here -> !here.on());
+    }
+
+    private Optional<RitualSwitch> ritualHere(ServerLevel level) {
+        if (hasProgram() || great == null && isRoll()) {
+            return Optional.empty();
+        }
+        if (great != null) {
+            return isDescent() ? Optional.of(RitualSwitch.DESCENT) : isDrill() ? Optional.of(RitualSwitch.DRILL) : isNexus(level) ? Optional.of(RitualSwitch.NEXUS)
+                    : ward.lit() || GreatFigures.read(level, worldPosition, great).verb().isPresent() ? Optional.of(RitualSwitch.WARD) : Optional.empty();
+        }
+        if (isChamber()) {
+            return chamber.number() == 0 ? Optional.of(RitualSwitch.CHAMBER) : Optional.empty();
+        }
+        return network().speaks() ? NetworkCenter.says(network()) ? Optional.of(RitualSwitch.NETWORK) : Optional.empty()
+                : ritual.lit() ? Optional.of(RitualSwitch.CORRESPONDENCE) : lathe.turns() ? Optional.of(RitualSwitch.LATHE)
+                : altar(level).map(altar -> altar.ritual().switched());
+    }
+
+    /** True when a touch would only put something out, which nobody is kept from. */
+    private boolean ends() {
+        return ritual.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends();
+    }
+
     public GreatWard ward() {
         return ward;
     }
@@ -665,7 +692,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.lit() || ward.shines() || drill.shines() || descent.shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -746,6 +773,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private ProgramExecutionResult enact(ServerLevel level, @Nullable ServerPlayer toucher) {
         if (program != null) {
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
+        }
+        Optional<RitualSwitch> none = turnedOff(level);
+        if (none.isPresent() && !ends()) {
+            return none.get().refusal();
         }
         if (great != null) {
             ProgramExecutionResult result = isDescent() ? descent.touch(level, this, toucher) : isDrill() ? drill.touch(level, this, toucher) : isNexus(level) ? center.touchNexus(level, this, toucher) : ward.touch(level, this, toucher);
@@ -901,6 +932,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * Correspondence, can be foreseen.
      */
     public ProgramExecutionResult rehearse(ServerLevel level, ServerPlayer toucher) {
+        Optional<RitualSwitch> none = turnedOff(level);
+        if (none.isPresent()) {
+            return none.get().refusal();
+        }
         if (isLit()) {
             return ProgramExecutionResult.success("wave.mathmod.rehearsal.lit");
         }

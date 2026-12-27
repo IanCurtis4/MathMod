@@ -15,6 +15,7 @@ import java.util.Set;
 /**
  * What a data pack may change of a giant ruin. All of it is balance, and starting points.
  *
+ * @param enabled   false for one that is not to be found in new land
  * @param radius    from the middle to the wall, in blocks
  * @param height    from the floor to the top. The Meridians and the Sum get it from their radius
  * @param thickness of the walls
@@ -23,7 +24,7 @@ import java.util.Set;
  * @param grants    runes and theorems that its epiphany teaches
  * @param figures   figures that its epiphany teaches the compass
  */
-public record GreatRuinRule(int radius, int height, int thickness, int standing, Blocks blocks, String chest, List<KnowledgeGrant> grants, List<Shape> figures) {
+public record GreatRuinRule(boolean enabled, int radius, int height, int thickness, int standing, Blocks blocks, String chest, List<KnowledgeGrant> grants, List<Shape> figures) {
     // Safety, not balance: none of these is in a file.
     /**
      * From the middle to the farthest block. A chunk only knows of structures that start within 8 chunks, and a small ruin
@@ -33,7 +34,7 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
     public static final int MAX_HEIGHT = 80;
     public static final int MAX_THICKNESS = 4;
 
-    private static final Set<String> FIELDS = Set.of("schema_version", "radius", "height", "thickness", "standing", "blocks", "chest", "teaches");
+    private static final Set<String> FIELDS = Set.of("schema_version", "enabled", "radius", "height", "thickness", "standing", "blocks", "chest", "teaches");
     private static final Set<String> BLOCKS = Set.of("wall", "worn", "cracked", "accent", "floor", "sign", "light");
     private static final Set<String> TEACHES = Set.of("grants", "figures");
     private static final Set<String> GRANT = Set.of("kind", "id");
@@ -56,6 +57,11 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
     public GreatRuinRule {
         grants = List.copyOf(grants);
         figures = List.copyOf(figures);
+    }
+
+    /** One that is to be found in new land. */
+    GreatRuinRule(int radius, int height, int thickness, int standing, Blocks blocks, String chest, List<KnowledgeGrant> grants, List<Shape> figures) {
+        this(true, radius, height, thickness, standing, blocks, chest, grants, figures);
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps what the mod ships. */
@@ -120,7 +126,7 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
                 }
             }
         }
-        return new GreatRuinRule(radius, height, between("thickness", whole(json, "thickness", shipped.thickness), 1, MAX_THICKNESS),
+        return new GreatRuinRule(yes(json, "enabled", shipped.enabled), radius, height, between("thickness", whole(json, "thickness", shipped.thickness), 1, MAX_THICKNESS),
                 between("standing", whole(json, "standing", shipped.standing), 50, 100), blocks, NamespacedId.parse(text(json, "chest", shipped.chest)).toString(), grants, figures);
     }
 
@@ -128,6 +134,7 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
     JsonObject json(GreatRuin ruin) {
         JsonObject json = new JsonObject();
         json.addProperty("schema_version", 1);
+        json.addProperty("enabled", enabled);
         json.addProperty("radius", radius);
         if (ruin != GreatRuin.MERIDIANS && ruin != GreatRuin.SUM) {
             json.addProperty("height", height);
@@ -202,6 +209,17 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
             throw new IllegalArgumentException(field + " must be a text");
         }
         return value.getAsString();
+    }
+
+    private static boolean yes(JsonObject json, String field, boolean fallback) {
+        if (!json.has(field)) {
+            return fallback;
+        }
+        JsonElement value = json.get(field);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isBoolean()) {
+            throw new IllegalArgumentException(field + " must be true or false");
+        }
+        return value.getAsBoolean();
     }
 
     private static int whole(JsonObject json, String field, int fallback) {

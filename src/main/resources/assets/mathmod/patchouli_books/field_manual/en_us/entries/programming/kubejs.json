@@ -62,6 +62,16 @@
       "type": "patchouli:text",
       "title": "Trades",
       "text": "The list of common trades of the Mathemagician is in data/mathmod/mathmod/mathemagician_trades.json, and the file of a pack takes its whole place.$(br2)Whoever already sells something goes on selling it. New levels and villagers use the new list."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ready Magic",
+      "text": "In data/<pack>/mathmod/theorems/<name>.json a ready-made magic is made, changed or taken off the list.$(br2)Do not write the program by hand: hold an inscribed talisman and use /mathmod theorem, which copies the whole file.$(br2)Whoever inscribed a magic keeps it. Its runes set the price."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rituals and Ruins",
+      "text": "In data/mathmod/mathmod/rituals/<name>.json a ritual is turned off:$(br2){\"schema_version\": 1, \"enabled\": false}$(br2)What was lit waits and spends nothing. In small_ruins/<name>.json are the blocks and the chest of each small ruin. That counts for new land."
     }
   ]
 }

@@ -55,6 +55,7 @@ class GreatRuinRuleTest {
         assertEquals(GreatRuin.TOWERS.shipped().blocks(), taller.blocks());
         assertEquals("minecraft:dirt", parse(GreatRuin.DOME, "{\"schema_version\": 1, \"blocks\": {\"wall\": \"minecraft:dirt\"}}").blocks().wall());
         assertTrue(parse(GreatRuin.SUM, "{\"schema_version\": 1, \"teaches\": {\"grants\": []}}").grants().isEmpty());
+        assertTrue(GreatRuin.SUM.shipped().enabled() && !parse(GreatRuin.SUM, "{\"schema_version\": 1, \"enabled\": false}").enabled(), "one is not to be found in new land");
         assertEquals(40, parse(GreatRuin.MERIDIANS, "{\"schema_version\": 1, \"radius\": 40}").height(), "the arcs are as high as they are wide");
     }
 

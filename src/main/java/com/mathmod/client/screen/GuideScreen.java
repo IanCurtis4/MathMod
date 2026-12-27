@@ -5,6 +5,7 @@ import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.guide.Playback;
 import com.mathmod.guide.Step;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -194,6 +195,11 @@ public final class GuideScreen extends Screen {
                 }
             }
         } else {
+            if (isTurnedOff(lesson)) {
+                List<FormattedCharSequence> lines = font.split(text("turned_off"), room);
+                next.add(new Row(y, LINE * lines.size() + GAP, lines, -1, null));
+                y += LINE * lines.size() + GAP;
+            }
             for (int step = 0; step < playback.steps(); step++) {
                 List<FormattedCharSequence> lines = font.split(words(step), room - INDENT);
                 next.add(new Row(y, LINE * lines.size() + GAP, lines, step, null));
@@ -203,6 +209,12 @@ public final class GuideScreen extends Screen {
         rows = next;
         scroll = 0;
         rows.stream().filter(row -> side == Side.TOPICS ? row.lesson == lesson : row.step == playback.at(time).step()).findFirst().ifPresent(this::reveal);
+    }
+
+    /** True for the lesson of a ritual that this server does not have. */
+    private static boolean isTurnedOff(Lesson lesson) {
+        List<String> titles = Lessons.rituals(lesson);
+        return RitualSwitch.off().stream().anyMatch(ritual -> titles.contains(ritual.titleKey()));
     }
 
     /** Moves the page as little as it needs to show a row. */
@@ -288,7 +300,7 @@ public final class GuideScreen extends Screen {
         if (now != followed) {
             followed = now;
             if (side == Side.STEPS && held != Held.PAGE) {
-                reveal(rows.get(now));
+                rows.stream().filter(row -> row.step == now).findFirst().ifPresent(this::reveal);
             }
         }
     }

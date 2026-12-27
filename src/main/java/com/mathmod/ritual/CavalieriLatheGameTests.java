@@ -22,6 +22,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.BalanceGameTests;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -317,6 +318,31 @@ public final class CavalieriLatheGameTests {
     }
 
     // ---- the structure of the manual
+
+    @GameTest(template = "empty")
+    public static void aLatheTurnedOffStandsStill(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        far(helper, 8, center -> {
+            RuneAnchorBlockEntity anchor = lathe(level, center, circles(2.0D));
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            store(level, center, DOME_BLOCKS);
+            ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+            RitualGameTests.off(RitualSwitch.LATHE, () -> RitualGameTests.refused(helper, anchor, player, RitualSwitch.LATHE));
+            helper.assertTrue(anchor.execute(level, player).success(), "it turns");
+            anchor.beat(level);
+            int blocks = left(level, center);
+            int paid = shards.getItem().getCount();
+            helper.assertTrue(blocks < DOME && paid < 64, "it has begun: " + blocks + ", " + paid);
+            RitualGameTests.off(RitualSwitch.LATHE, () -> {
+                RitualGameTests.beats(level, anchor, 2 * LOOK);
+                helper.assertTrue(anchor.lathe().turns() && left(level, center) == blocks && shards.getItem().getCount() == paid, "it stands still, and takes nothing: " + left(level, center));
+            });
+            RitualGameTests.beats(level, anchor, LOOK);
+            helper.assertTrue(left(level, center) < blocks, "and goes on: " + left(level, center));
+            RitualGameTests.off(RitualSwitch.LATHE, () -> anchor.execute(level, player));
+            helper.assertTrue(!anchor.lathe().turns(), "a touch stops it all the same");
+        });
+    }
 
     /** Runs a test in a chunk that is loaded with everything in it, and clears up what could move. */
     private static void far(GameTestHelper helper, int number, Consumer<BlockPos> test) {

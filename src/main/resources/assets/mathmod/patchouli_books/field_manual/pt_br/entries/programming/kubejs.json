@@ -62,6 +62,16 @@
       "type": "patchouli:text",
       "title": "Trocas do matemágico",
       "text": "A lista de trocas comuns fica em data/mathmod/mathmod/mathemagician_trades.json, e o arquivo do pacote vale no lugar dela inteira.$(br2)Quem já vende algo continua a vendê-lo. Níveis e aldeões novos usam a lista nova."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Magias prontas",
+      "text": "Em data/<pacote>/mathmod/theorems/<nome>.json uma magia pronta nasce, muda ou sai da lista.$(br2)Não escreva o programa à mão: segure um talismã inscrito e use /mathmod theorem, que copia o arquivo inteiro.$(br2)Quem já inscreveu uma magia continua com ela. O preço vem das runas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rituais e ruínas",
+      "text": "Em data/mathmod/mathmod/rituals/<nome>.json um ritual se desliga:$(br2){\"schema_version\": 1, \"enabled\": false}$(br2)O que estava aceso espera, sem gastar nada. Em small_ruins/<nome>.json ficam os blocos e o baú de cada ruína pequena. Vale para terreno novo."
     }
   ]
 }

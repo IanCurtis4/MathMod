@@ -66,6 +66,11 @@ public final class ProgramStorage {
         return ProgramExecutionPolicy.validateExecutable(graph, MathModRuneBootstrap.registry(), budgetBonus);
     }
 
+    /** With the materials that would be recommended for it, as when it is inscribed. */
+    public static ValidationResult validateInscription(ProgramGraph graph) {
+        return validateExecutable(graph, budgetBonus(graph, ProgramResources.recommendedFor(graph)));
+    }
+
     /** For screens: saturation warnings follow the limits of the dimension the player is in. */
     public static ValidationResult validateExecutable(
             ProgramGraph graph, int budgetBonus, com.mathmod.dimension.DimensionConstants constants) {

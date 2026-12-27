@@ -129,6 +129,9 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
 
     /** The altars for one ritual that this caster stands in the middle of. */
     static List<Ready> around(ServerPlayer caster, Ritual ritual) {
+        if (!ritual.switched().on()) {
+            return List.of();
+        }
         ServerLevel level = caster.serverLevel();
         BlockPos place = caster.blockPosition();
         int reach = StructureRule.MAX_RADIUS;

@@ -253,7 +253,8 @@ public final class KnowledgeDefinitions {
         for (KnowledgeGrant grant : grants) {
             boolean exists = switch (grant.kind()) {
                 case RUNE -> runes.find(grant.id().toString()).isPresent();
-                case THEOREM -> ProgramPresets.presetForId(grant.id().toString()).isPresent();
+                // One of a pack comes with the data of a world, and may be there or not.
+                case THEOREM -> !grant.id().namespace().equals(MathMod.MOD_ID) || ProgramPresets.ofTheMod(grant.id().toString()).isPresent();
                 default -> false;
             };
             if (!exists) {

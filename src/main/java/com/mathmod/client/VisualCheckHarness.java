@@ -118,6 +118,7 @@ import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.PropertyTable;
+import com.mojang.serialization.JsonOps;
 import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.SmallRuinPiece;
 import java.util.Collection;
@@ -484,6 +485,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("balance")) {
             balance(minecraft);
+        }
+        if (wanted("variants")) {
+            variants(minecraft);
         }
         if (wanted("datapack")) {
             datapack(minecraft);
@@ -1531,7 +1535,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
-                Map.entry("programming/kubejs", new int[]{0, 6, 8, 10}),
+                Map.entry("programming/kubejs", new int[]{0, 6, 8, 10, 12}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10, 12}),
@@ -6517,13 +6521,67 @@ public final class VisualCheckHarness {
         shot("balance-" + name + "-lathe");
     }
 
+    /** What a pack adds, takes away and turns off: a magic, a ritual and the blocks of a small ruin. */
+    private static void variants(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos altar = STAGE.offset(0, 0, 10);
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            correspondence(level, altar);
+            witnesses(level, altar, ModItems.HOMUNCULAR_MATRIX.get());
+            drawn(level, altar, sightCircle());
+            shardsBeside(level, altar);
+        });
+        tablePack(minecraft, Map.of());
+        variant(minecraft, altar, "before", "mathmod:hop", 0);
+        String magic = "{\"schema_version\": 1, \"name\": \"Salto do pacote\", \"hint\": \"Um salto que só este servidor ensina.\", \"category\": \"movement\", \"icon\": \"mathmod:push_self\", \"program\": "
+                + ProgramGraph.CODEC.encodeStart(JsonOps.INSTANCE, ProgramPresets.hop()).getOrThrow() + "}";
+        String off = "{\"schema_version\": 1, \"enabled\": false}";
+        tablePack(minecraft, Map.of("pack:theorems/skyward", magic, "theorems/hop", off, "rituals/correspondence", off, "small_ruins/correspondence",
+                "{\"schema_version\": 1, \"blocks\": {\"bricks\": \"minecraft:deepslate_bricks\", \"wall\": \"minecraft:deepslate_brick_wall\", \"slab\": \"minecraft:deepslate_brick_slab\"}}"));
+        variant(minecraft, altar, "pack", "pack:skyward", 1);
+        tablePack(minecraft, Map.of());
+        variant(minecraft, altar, "after", "mathmod:hop", 2);
+    }
+
+    private static void variant(Minecraft minecraft, BlockPos altar, String name, String theorem, int place) {
+        near(minecraft, altar);
+        useAnchor(minecraft, altar);
+        run(10, () -> { });
+        shot("variants-" + name + "-altar");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, altar, "variants-" + name + "-altar", size);
+            run(4, () -> GuideScreen.open(Lessons.of("correspondence")));
+            step(minecraft, 0, 1.0D, "variants-" + name + "-" + size[0]);
+            close(minecraft);
+            openDesk(minecraft);
+            run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem(theorem));
+            shot("variants-" + name + "-desk-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            ruinAt = new BlockPos(-48 * place - 40, -60, 160);
+            RuinPlan plan = RuinPlan.of(Ruin.CORRESPONDENCE);
+            BlockPos.betweenClosed(ruinAt.offset(-20, 0, -20), ruinAt.offset(20, 0, 20)).forEach(player.serverLevel()::getBlockState);
+            plan.place(player.serverLevel(), ruinAt, plan.box(ruinAt).inflatedBy(16), RandomSource.create(1L));
+        });
+        ruinView(minecraft, Ruin.CORRESPONDENCE, "variants-" + name + "-ruin", 80);
+        server(minecraft, player -> player.setGameMode(GameType.SURVIVAL));
+        goTo(minecraft, Level.OVERWORLD);
+    }
+
     /** Writes these files of a pack, by their names without an end, and none of the others that it had. */
     private static void tablePack(Minecraft minecraft, Map<String, String> files) {
         server(minecraft, player -> {
             Path pack = player.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("tables-check");
             try {
-                for (String name : List.of("materials/feather", "materials/clay", "runes/push_self", "prices", "ranges", "mathemagician_trades")) {
-                    Path file = pack.resolve("data/mathmod/mathmod/" + name + ".json");
+                for (String name : List.of("materials/feather", "materials/clay", "runes/push_self", "prices", "ranges", "mathemagician_trades", "theorems/hop", "pack:theorems/skyward",
+                        "rituals/correspondence", "small_ruins/correspondence")) {
+                    int colon = name.indexOf(':');
+                    Path file = pack.resolve("data/" + (colon < 0 ? MathMod.MOD_ID : name.substring(0, colon)) + "/mathmod/" + name.substring(colon + 1) + ".json");
                     Files.createDirectories(file.getParent());
                     Files.deleteIfExists(file);
                     if (files.containsKey(name)) {

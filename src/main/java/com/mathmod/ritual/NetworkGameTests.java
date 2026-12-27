@@ -46,6 +46,7 @@ import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.RitualSwitch;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -218,6 +219,40 @@ public final class NetworkGameTests {
             helper.assertTrue(count(level, store, Items.COBBLESTONE) + count(level, chest, Items.COBBLESTONE) == 576, "nothing is lost on the way");
             helper.assertTrue(count(level, store, Items.COBBLESTONE) == 32 + (480 + 512) / 2 && cistern.amount() == 0,
                     "it stops with the last Remainder: " + count(level, store, Items.COBBLESTONE));
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNetworkTurnedOffCarriesNothing(GameTestHelper helper) {
+        far(helper, 47, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos store = center.below();
+            BlockPos chest = center.offset(5, 1, 0);
+            level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(store.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(store.below());
+            cistern.add(2);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            put(level, chest, Items.COBBLESTONE, 64);
+            put(level, chest, Items.COBBLESTONE, 64);
+            RuneAnchorBlockEntity floor = floor(level, chest.below(), figure(3, sign(Sign.ANYTHING), sign(Sign.NETWORK), new Mark(Spot.CENTER, Sign.AMOUNT, 4)));
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            RitualGameTests.off(RitualSwitch.NETWORK, () -> {
+                RitualGameTests.refused(helper, anchor, player, RitualSwitch.NETWORK);
+                helper.assertTrue(!anchor.center().lit(), "it does not light");
+            });
+            helper.assertTrue(anchor.execute(level, player).success(), "it lights");
+            beats(level, anchor, 1);
+            int carried = count(level, store, Items.COBBLESTONE);
+            int credit = anchor.center().credit();
+            RitualGameTests.off(RitualSwitch.NETWORK, () -> {
+                beats(level, anchor, 2 * LOOK);
+                helper.assertTrue(carried > 0 && count(level, store, Items.COBBLESTONE) == carried && anchor.center().credit() == credit && anchor.center().lit(), "it stays lit and carries nothing");
+                helper.assertTrue(state(floor) == State.ASLEEP && RitualGauges.of(level, anchor, true).stream().allMatch(gauge -> gauge.mood() == Mood.STOPPED), "its drawings sleep: " + state(floor));
+            });
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, store, Items.COBBLESTONE) > carried, "and goes on: " + count(level, store, Items.COBBLESTONE));
         });
     }
 

@@ -51,6 +51,9 @@ public final class GreatRuinStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!GreatRuins.rule(ruin).enabled()) {
+            return Optional.empty();
+        }
         ChunkPos chunk = context.chunkPos();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();

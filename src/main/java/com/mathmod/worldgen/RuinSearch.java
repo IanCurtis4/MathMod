@@ -2,6 +2,7 @@ package com.mathmod.worldgen;
 
 import com.mathmod.MathMod;
 import com.mathmod.ruin.Ruin;
+import com.mathmod.ruin.SmallRuins;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -70,7 +71,7 @@ public final class RuinSearch {
         Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         ChunkGeneratorStructureState state = level.getChunkSource().getGeneratorState();
         Map<RandomSpreadStructurePlacement, Map<Structure, Ruin>> placements = new LinkedHashMap<>();
-        for (Ruin ruin : ruins) {
+        for (Ruin ruin : ruins.stream().filter(SmallRuins::generates).toList()) {
             Optional<Holder.Reference<Structure>> structure = structures.getHolder(id(ruin));
             structure.ifPresent(holder -> state.getPlacementsForStructure(holder).forEach(placement -> {
                 if (placement instanceof RandomSpreadStructurePlacement spread) {

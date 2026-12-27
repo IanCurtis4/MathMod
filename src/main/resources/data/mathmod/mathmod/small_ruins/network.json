@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "blocks": {
+    "bricks": "minecraft:polished_blackstone_bricks",
+    "carved": "minecraft:chiseled_polished_blackstone",
+    "accent": "minecraft:light_blue_terracotta",
+    "wall": "minecraft:polished_blackstone_brick_wall",
+    "slab": "minecraft:polished_blackstone_brick_slab",
+    "worn": "minecraft:cracked_polished_blackstone_bricks",
+    "cracked": "minecraft:polished_blackstone_bricks",
+    "sign": "minecraft:spruce_sign"
+  },
+  "chest": "mathmod:chests/small_ruin/network"
+}

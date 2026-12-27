@@ -33,6 +33,7 @@ import com.mathmod.ritual.Survey.Corner;
 import com.mathmod.scene.Gauge;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Direction;
@@ -131,6 +132,11 @@ public final class NetworkCenter {
 
     public boolean lit() {
         return lit;
+    }
+
+    /** False while it is out, and while the server has turned off what lit it. Its network sleeps then. */
+    public boolean works() {
+        return lit && (nexus != null ? RitualSwitch.NEXUS : RitualSwitch.NETWORK).on();
     }
 
     public boolean free() {
@@ -268,7 +274,7 @@ public final class NetworkCenter {
      * @return true when something changed that has to be saved
      */
     public boolean tick(ServerLevel level, BlockPos anchor, NetworkReading reading, int tick) {
-        if (!lit) {
+        if (!works()) {
             return false;
         }
         if (tick == 0) {
@@ -548,6 +554,9 @@ public final class NetworkCenter {
     }
 
     public ErrandReport report(BlockPos pos, int index) {
+        if (!works()) {
+            return ErrandReport.of(State.ASLEEP);
+        }
         return off(pos, index) ? ErrandReport.of(State.OFF) : reports.getOrDefault(new PostId(pos, index), ErrandReport.of(State.WAITS));
     }
 

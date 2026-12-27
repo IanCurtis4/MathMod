@@ -45,6 +45,11 @@ public final class RitualGauges {
      * @param closely true for a player who looks at the screen. That also counts what the network has, which takes long
      */
     public static List<Gauge> of(ServerLevel level, RuneAnchorBlockEntity anchor, boolean closely) {
+        List<Gauge> gauges = read(level, anchor, closely);
+        return gauges.isEmpty() || anchor.turnedOff(level).isEmpty() ? gauges : gauges.stream().map(Gauge::stopped).toList();
+    }
+
+    private static List<Gauge> read(ServerLevel level, RuneAnchorBlockEntity anchor, boolean closely) {
         if (anchor.hasProgram()) {
             return List.of();
         }

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "blocks": {
+    "bricks": "minecraft:mud_bricks",
+    "carved": "minecraft:packed_mud",
+    "accent": "minecraft:stripped_acacia_log",
+    "wall": "minecraft:mud_brick_wall",
+    "slab": "minecraft:mud_brick_slab",
+    "worn": "minecraft:packed_mud",
+    "cracked": "minecraft:brown_terracotta",
+    "sign": "minecraft:acacia_sign"
+  },
+  "chest": "mathmod:chests/small_ruin/choir"
+}

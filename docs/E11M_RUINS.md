@@ -69,6 +69,7 @@ Os cinco manuscritos dos rituais tinham uma frase. Agora têm três páginas, e 
 
 | Arquivo | O que diz |
 |---|---|
+| `data/mathmod/mathmod/small_ruins/<ruína>.json` | Os blocos, a placa, o baú e se ela aparece (`enabled`). Os campos estão em `docs/KUBEJS.md` |
 | `worldgen/structure_set/small_ruins.json` | `spacing` e `separation` (distância, em chunks), o peso de cada ruína, e a distância das aldeias |
 | `worldgen/structure/small_ruin_*.json` | O degrau máximo do terreno (`steepest_ground`, de 0 a 6) |
 | `tags/worldgen/biome/has_structure/small_ruin_*.json` | Os biomas de cada uma |

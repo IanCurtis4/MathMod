@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "blocks": {
+    "bricks": "minecraft:stone_bricks",
+    "carved": "minecraft:chiseled_stone_bricks",
+    "accent": "minecraft:stripped_oak_log",
+    "wall": "minecraft:stone_brick_wall",
+    "slab": "minecraft:stone_brick_slab",
+    "worn": "minecraft:mossy_stone_bricks",
+    "cracked": "minecraft:cracked_stone_bricks",
+    "sign": "minecraft:oak_sign"
+  },
+  "chest": "mathmod:chests/small_ruin/correspondence"
+}

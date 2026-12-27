@@ -4,6 +4,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.tables.RitualSwitch;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -44,6 +45,11 @@ public enum Ritual {
                 : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION)
                 : SunLine.of(circle).isPresent() ? Optional.of(GNOMON)
                 : circle.found() && circle.phrases().stream().allMatch(Phrase::waves) ? Optional.of(CHOIR) : Optional.empty();
+    }
+
+    /** What a file may turn off. */
+    public RitualSwitch switched() {
+        return RitualSwitch.valueOf(name());
     }
 
     /** The translation key of its name. */

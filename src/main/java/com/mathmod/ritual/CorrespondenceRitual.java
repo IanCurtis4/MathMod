@@ -37,6 +37,7 @@ import java.util.Map;
 import java.util.Optional;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 
 /**
  * What an Anchor remembers about the Altar of Correspondence around it. A lit altar keeps the states of its circle on
@@ -68,7 +69,7 @@ public final class CorrespondenceRitual {
     private boolean broken;
     /** True while the altar waits for a payment that it could not make. */
     private boolean unpaid;
-    /** The server turned one of its runes off. Not saved. */
+    /** The server turned the ritual or one of its runes off. Not saved. */
     private boolean off;
 
     // Not saved.
@@ -175,8 +176,8 @@ public final class CorrespondenceRitual {
             goOut(level, anchor, true);
             return true;
         }
-        // It stays lit, takes nothing and gives nothing, until the server has the rune again.
-        off = TurnedOffRunes.refusal(circle.reading()).isPresent();
+        // It stays lit, takes nothing and gives nothing, until the server has the ritual and the rune again.
+        off = !RitualSwitch.CORRESPONDENCE.on() || TurnedOffRunes.refusal(circle.reading()).isPresent();
         if (off) {
             found = Map.of();
             return false;

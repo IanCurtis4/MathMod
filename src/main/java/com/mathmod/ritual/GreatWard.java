@@ -18,6 +18,7 @@ import com.mathmod.scene.Gauge.Kind;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.drawing.Mark;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -87,7 +88,7 @@ public final class GreatWard {
 
     /** True while it is at work, or would be if somebody came. */
     public boolean shines() {
-        return lit && !unpaid;
+        return lit && !unpaid && RitualSwitch.WARD.on();
     }
 
     /** Ticks that are paid for and not used. */
@@ -154,7 +155,7 @@ public final class GreatWard {
     /** Reads the corners again, pays, and gives those of the Roll what is kept. @return true when something changed that has to be saved */
     public boolean beat(ServerLevel level, RuneAnchorBlockEntity middle) {
         GreatFigure figure = middle.great().orElse(null);
-        if (!lit || figure == null || !WardPlan.loaded(level, middle.getBlockPos(), figure)) {
+        if (!lit || !RitualSwitch.WARD.on() || figure == null || !WardPlan.loaded(level, middle.getBlockPos(), figure)) {
             return false;
         }
         BlockPos pos = middle.getBlockPos();
@@ -295,7 +296,7 @@ public final class GreatWard {
     }
 
     private State state(ServerLevel level) {
-        return !formed(level) ? State.FORMING : broken > 0 ? State.BROKEN : unpaid ? State.UNPAID : inside == 0 || !plan.acts() ? State.RESTS : State.WORKS;
+        return !formed(level) ? State.FORMING : !RitualSwitch.WARD.on() ? State.RESTS : broken > 0 ? State.BROKEN : unpaid ? State.UNPAID : inside == 0 || !plan.acts() ? State.RESTS : State.WORKS;
     }
 
     // ---- what it shows
@@ -326,7 +327,9 @@ public final class GreatWard {
             return lines;
         }
         State state = state(level);
-        lines.add(stateLine(state));
+        if (RitualSwitch.WARD.on()) {
+            lines.add(stateLine(state));
+        }
         if (state == State.BROKEN) {
             lines.add(Component.translatable(KEY + "broken_left", Math.max(0, Ranges.WARD_PATIENCE.ticks() - broken) / 20));
         }

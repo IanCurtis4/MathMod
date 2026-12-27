@@ -53,6 +53,8 @@ public final class ModNetworking {
         registrar.playToClient(MagicTablesPayload.TYPE, MagicTablesPayload.STREAM_CODEC, MagicTablesPayload::handle);
         registrar.playToClient(BalancePayload.TYPE, BalancePayload.STREAM_CODEC, BalancePayload::handle);
         registrar.playToClient(PropertiesPayload.TYPE, PropertiesPayload.STREAM_CODEC, PropertiesPayload::handle);
+        registrar.playToClient(RitualsPayload.TYPE, RitualsPayload.STREAM_CODEC, RitualsPayload::handle);
+        registrar.playToClient(TheoremsPayload.TYPE, TheoremsPayload.STREAM_CODEC, TheoremsPayload::handle);
         registrar.playToServer(PickMaterialPayload.TYPE, PickMaterialPayload.STREAM_CODEC, PickMaterialPayload::handle);
         registrar.playToClient(DimensionConstantsPayload.TYPE, DimensionConstantsPayload.STREAM_CODEC, DimensionConstantsPayload::handle);
     }

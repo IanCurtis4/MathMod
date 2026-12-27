@@ -51,6 +51,8 @@ public final class ProgramPresets {
     public static final int EUCLIDEAN_BORE_PRESET_ID = 38;
     public static final String AMETHYST_SACRIFICE_SELECTOR =
             AnchorPresetConfig.DEFAULT_SACRIFICE_SELECTOR;
+    /** From here on, the numbers belong to the theorems of packs. */
+    public static final int FIRST_BUTTON_OF_PACKS = 10_000;
     static final String LEGACY_AMETHYST_SACRIFICE_SELECTOR = "minecraft:amethyst_shard";
 
     private static final List<TalismanPreset> TALISMAN_PRESETS = List.of(
@@ -92,18 +94,45 @@ public final class ProgramPresets {
     );
     private static final Map<String, TalismanPreset> TALISMAN_PRESETS_BY_ID = TALISMAN_PRESETS.stream()
             .collect(Collectors.toUnmodifiableMap(TalismanPreset::id, Function.identity()));
+    /** What is offered here. Files may take one of the mod away, change it, or add others. */
+    private static volatile List<TalismanPreset> offered = TALISMAN_PRESETS;
 
     private ProgramPresets() {
     }
 
+    /** Every one that is offered here, those of the mod first. There is always at least one. */
     public static List<TalismanPreset> talismanPresets() {
+        return offered;
+    }
+
+    /** What the mod itself has, whatever the files of this world say. */
+    public static List<TalismanPreset> ofTheMod() {
         return TALISMAN_PRESETS;
     }
 
+    public static Optional<TalismanPreset> ofTheMod(String theoremId) {
+        return Optional.ofNullable(TALISMAN_PRESETS_BY_ID.get(theoremId));
+    }
+
+    /** The one theorem that keeps its own source. A pack may have put another program under its name. */
+    public static boolean isFactoredLeap(TalismanPreset preset) {
+        return preset.id().equals(FactoredLeapTheorem.ID) && preset.graph().equals(FactoredLeapTheorem.presentationGraph());
+    }
+
+    public static void publish(List<TalismanPreset> next) {
+        offered = List.copyOf(next);
+    }
+
     public static Optional<TalismanPreset> presetForButton(int buttonId) {
-        return TALISMAN_PRESETS.stream()
+        return offered.stream()
                 .filter(preset -> preset.buttonId() == buttonId)
                 .findFirst();
+    }
+
+    /** True for the number of a theorem that was offered before, as when a screen is still open. */
+    public static boolean isGone(int buttonId) {
+        return presetForButton(buttonId).isEmpty()
+                && (buttonId >= FIRST_BUTTON_OF_PACKS || TALISMAN_PRESETS.stream().anyMatch(preset -> preset.buttonId() == buttonId));
     }
 
     public static Optional<TalismanPreset> presetForId(String theoremId) {
@@ -113,11 +142,11 @@ public final class ProgramPresets {
         String normalized = theoremId.contains(":")
                 ? theoremId.trim()
                 : MathMod.MOD_ID + ":" + theoremId.trim();
-        return Optional.ofNullable(TALISMAN_PRESETS_BY_ID.get(normalized));
+        return offered.stream().filter(preset -> preset.id().equals(normalized)).findFirst();
     }
 
     public static Optional<TalismanPreset> presetForGraph(ProgramGraph graph) {
-        return graph == null ? Optional.empty() : TALISMAN_PRESETS.stream()
+        return graph == null ? Optional.empty() : offered.stream()
                 .filter(preset -> preset.graph().equals(graph))
                 .findFirst();
     }

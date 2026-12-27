@@ -69,6 +69,12 @@ public enum Ruin implements StringRepresentable {
         return "minecraft:" + family + "_slab";
     }
 
+    /** The rule of the mod itself. A village keeps these blocks, whatever a file says. */
+    public SmallRuinRule shipped() {
+        return new SmallRuinRule(true, new SmallRuinRule.Blocks(bricks, carved, accent, wall(), slab(), worn, cracked, "minecraft:" + wood + "_sign"),
+                "mathmod:chests/small_ruin/" + getSerializedName());
+    }
+
     /** The start of the keys of what its signs say. */
     public String key() {
         return "ruin.mathmod." + getSerializedName() + ".";

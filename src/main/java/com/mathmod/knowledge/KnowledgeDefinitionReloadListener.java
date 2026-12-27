@@ -5,8 +5,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.MathMod;
+import com.mathmod.program.ProgramPresets;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.util.NamespacedId;
+import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
 import net.minecraft.server.packs.resources.Resource;
@@ -111,6 +113,10 @@ public final class KnowledgeDefinitionReloadListener implements PreparableReload
                     result.discoveries().size(),
                     result.aliases().size()
             );
+            Stream.concat(result.epiphanies().values().stream().map(EpiphanyDefinition::grants), result.discoveries().values().stream().map(DiscoveryDefinition::grants))
+                    .flatMap(List::stream).filter(grant -> grant.kind() == KnowledgeKind.THEOREM)
+                    .map(grant -> grant.id().toString()).filter(id -> ProgramPresets.presetForId(id).isEmpty()).distinct().sorted()
+                    .forEach(id -> MathMod.LOGGER.warn("Something teaches the theorem {}, which is not offered here", id));
         }
 
         private static void validate(LoadResult result) {

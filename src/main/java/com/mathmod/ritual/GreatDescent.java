@@ -18,6 +18,7 @@ import com.mathmod.tables.Balance;
 import com.mathmod.tables.Knob;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.LongDig;
 import com.mathmod.terrain.TerrainWork;
 import net.minecraft.core.BlockPos;
@@ -183,7 +184,12 @@ public final class GreatDescent {
     }
 
     public boolean shines() {
-        return state == State.SINKS && owed == 0 && !unloaded || state == State.WAITS || state == State.RISES && dig.digs() && dig.waits().isEmpty();
+        return RitualSwitch.DESCENT.on() && (state == State.SINKS && owed == 0 && !unloaded || state == State.WAITS || state == State.RISES && dig.digs() && dig.waits().isEmpty());
+    }
+
+    /** True when a touch would only stop it, or give the bet up. */
+    public boolean ends() {
+        return state == State.SINKS || state == State.RISES && dig.digs();
     }
 
     Terms terms() {
@@ -350,7 +356,8 @@ public final class GreatDescent {
     private boolean work(ServerLevel level, RuneAnchorBlockEntity middle) {
         BlockPos pos = middle.getBlockPos();
         GreatFigure figure = middle.great().orElse(null);
-        if (figure == null || !WardPlan.loaded(level, pos, figure) || state == State.RISES && !dig.digs()) {
+        // While the ritual is turned off the bet stands still, as when its place is not loaded.
+        if (figure == null || !RitualSwitch.DESCENT.on() || !WardPlan.loaded(level, pos, figure) || state == State.RISES && !dig.digs()) {
             return false;
         }
         // Without its pole the figure asks for another drill, and that one knows nothing of this bet.
@@ -517,7 +524,7 @@ public final class GreatDescent {
 
     /** One line about how it goes, or nothing while it stands still. */
     public Optional<Component> line() {
-        return switch (state) {
+        return !RitualSwitch.DESCENT.on() ? Optional.empty() : switch (state) {
             case STILL -> Optional.empty();
             case SINKS -> Optional.of(owed > 0 ? Component.translatable(KEY + "state.unpaid", owed * terms().points(), terms().grace() - waited)
                     : Component.translatable(KEY + (unloaded ? "state.unloaded" : "state.sinks"), sheet + 1));

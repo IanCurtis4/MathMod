@@ -20,6 +20,7 @@ import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -136,6 +137,33 @@ public final class HarmonicChoirGameTests {
             helper.assertTrue(cast(player, ProgramPresets.harmonicStep()) == alone, "nor does the choir help whoever stands outside of it");
         } finally {
             RitualGameTests.finish(level, center, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aChoirTurnedOffIsSilent(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = choir(helper, 74, Sign.SELF);
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = RitualGameTests.player(helper, center);
+        ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            player.setGameMode(GameType.CREATIVE);
+            double alone = cast(player, ProgramPresets.harmonicStep());
+            tune(level, center, MAJOR);
+            RitualGameTests.off(RitualSwitch.CHOIR, () -> helper.assertTrue(cast(player, ProgramPresets.harmonicStep()) == alone, "a talisman pushes there as anywhere else"));
+            player.setGameMode(GameType.SURVIVAL);
+            anchor.beat(level);
+            player.setDeltaMovement(Vec3.ZERO);
+            RitualGameTests.off(RitualSwitch.CHOIR, () -> {
+                RitualGameTests.refused(helper, anchor, player, RitualSwitch.CHOIR);
+                helper.assertTrue(player.getDeltaMovement().equals(Vec3.ZERO) && shards.getItem().getCount() == 64, "nobody is thrown, and nothing is spent");
+            });
+            player.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(anchor.execute(level, player).success() && near(player.getDeltaMovement(), 2.75D * WAVE), "it sings again: " + player.getDeltaMovement());
+        } finally {
+            RitualGameTests.finish(level, center, shards, player);
         }
         helper.succeed();
     }

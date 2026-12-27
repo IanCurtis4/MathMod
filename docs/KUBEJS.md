@@ -21,6 +21,8 @@ Materials and runes can also be changed with data files, from a data pack or a
 server script. That needs no restart, and every player gets the list of the
 server. See "Materiais e runas em arquivo" at the end of this document. The
 properties that chalk reads and writes are files too: see "Propriedades em arquivo".
+So are the ready-made magics, a switch for each ritual, and the small ruins: see
+"Magias prontas, rituais e ruínas em arquivo".
 
 Use this from `kubejs/startup_scripts/mathmod.js`:
 
@@ -167,7 +169,7 @@ Discovery builder methods:
 Epiphanies require two to eight distinct materials spanning at least two tiers.
 Definitions allow one to sixteen grants. Grant references must exist after all
 startup scripts have registered their runes. `grantTheorem` currently accepts
-existing MathMod theorem ids; P4 does not add a KubeJS theorem-graph registry.
+theorem ids of the mod, or of a file in `data/<namespace>/mathmod/theorems/`.
 
 ## Rune Types
 
@@ -527,3 +529,64 @@ O arquivo de um pacote vale no lugar do arquivo do mod, inteiro.
 **O que fica fechado:** o que fere nunca alcança pessoas, e um efeito que o Minecraft chama de prejudicial fere mesmo com `harms: false`. Os tetos acima estão no código, e nada é de graça.
 
 **Se uma propriedade sai do servidor,** o que já foi desenhado ou guardado com ela fica, não age, não cobra, e diz qual falta.
+
+## Magias prontas, rituais e ruínas em arquivo
+
+Vale para todos os jogadores depois de `/reload`. As ruínas mudam só em terreno novo.
+
+| Arquivo | Do que trata |
+| --- | --- |
+| `data/mathmod/mathmod/theorems/<nome>.json` | uma magia pronta do mod, como `hop` |
+| `data/<pacote>/mathmod/theorems/<nome>.json` | uma magia pronta nova, `<pacote>:<nome>` |
+| `data/mathmod/mathmod/rituals/<nome>.json` | se um ritual funciona |
+| `data/mathmod/mathmod/small_ruins/<nome>.json` | os blocos e o baú de uma ruína pequena |
+
+Um exemplo com os três está em `docs/examples/kubejs/mathmod_variantes.js`.
+
+### Magias prontas
+
+São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa à mão:** inscreva a magia em um talismã, segure-o e use `/mathmod theorem`, que pede permissão de administrador. O comando copia o arquivo inteiro.
+
+| Campo | O que é |
+| --- | --- |
+| `schema_version` | sempre 1 |
+| `enabled` | `false` tira da lista |
+| `name`, `hint` | uma chave de tradução, ou o próprio texto. Uma nova precisa de `name` |
+| `category` | `movement`, `sensing`, `control`, `alchemy` ou `metamagic` |
+| `tradition` | `convergent_exercise`, `horizon_measurers`, `gatherers_of_means`, `horizon_boundary_synthesis`, `horizon_means_synthesis`, `compounders_of_correspondence` ou `keepers_of_the_remainder` |
+| `formula`, `short_formula` | o texto que se lê na lista. Sem ele, o mod escreve um a partir do programa |
+| `icon` | uma runa do mod |
+| `program` | o que ela faz. Uma nova precisa dele |
+
+- **O que falta fica como no mod,** em uma magia do mod.
+- **O preço não está no arquivo:** ele vem das runas. O limite e o Grau também, e a magia passa pelo mesmo exame de uma inscrita à mão.
+- **Tirar da lista não tira de ninguém.** Quem já inscreveu continua com ela. Para proibir o que ela faz, desligue a runa.
+- **Uma epifania pode ensinar** uma magia de pacote, pelo identificador dela.
+- São no máximo 256 arquivos, e 512 KB somando o que vai aos jogadores. Uma magia sempre fica na lista.
+
+### Rituais
+
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann) e `chamber`.
+
+- **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
+- **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
+- **No guia,** a lição continua, com um aviso de que aqui o ritual não age.
+- **A ruína pequena de um ritual desligado** deixa de aparecer em terreno novo. O santuário de aldeia continua a aparecer.
+
+### Ruínas pequenas
+
+Os nomes são os dos seis rituais pequenos, de `correspondence` a `lathe`.
+
+| Campo | O que é |
+| --- | --- |
+| `enabled` | `false`: ela não aparece em terreno novo, nem nos mapas |
+| `blocks` | `bricks`, `carved`, `accent`, `worn` e `cracked`: blocos inteiros, firmes, que não caem nem guardam itens. `wall`: um muro. `slab`: uma laje. `sign`: uma placa de chão. Só o nome do bloco, sem estado |
+| `chest` | o nome de uma tabela de itens |
+
+- **Mude também o baú.** Ele traz os blocos do conserto, e os do mod não combinariam com os novos.
+- **Os blocos precisam caber na estrutura do ritual,** em `data/mathmod/mathmod/structures/`. Se não couberem, a ruína aparece, mas não se conserta.
+- **Santuários de aldeia e a casa-prova** guardam os blocos do mod.
+- Uma ruína que já começou a nascer termina com a regra que tinha.
+- As cinco gigantes têm `enabled` no arquivo delas: veja `docs/E11M_GREAT_RUINS.md`.
+
+**Quando há um erro:** o arquivo é recusado inteiro, com o nome e o motivo no log, e a última versão válida continua.

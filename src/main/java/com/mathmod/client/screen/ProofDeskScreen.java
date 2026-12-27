@@ -390,7 +390,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
             return new Snapshot(inscribed, false, null, Map.of(), 0, false, false, menu.inscriptionTier());
         }
         // The factored theorem is stored as its lowered graph, next to its own source.
-        boolean factored = spell.preset() != null && spell.preset().id().equals("mathmod:factored_leap")
+        boolean factored = spell.preset() != null && ProgramPresets.isFactoredLeap(spell.preset())
                 && stack.has(ModDataComponents.PROGRAM_SCOPED_SOURCE.get());
         boolean current = graph.equals(inscribed) || factored;
         ProgramCostPlan plan = PlayerProgramCosts.planFor(minecraft.player, graph,
@@ -881,6 +881,9 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
             press(theorem.get().buttonId());
         } else if (formula != null) {
             PacketDistributor.sendToServer(new InscribeFormulaPayload(formula));
+        } else if (spell.preset() != null) {
+            // The server took it off its list while this was open, and says so.
+            press(spell.preset().buttonId());
         }
     }
 
@@ -1054,7 +1057,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
         Rect area = desk.title();
         int x = leftPos + area.x();
         graphics.renderItem(menu.atTable() ? table() : heldStack(), x + 1, topPos + area.y());
-        int limit = children().stream().filter(MathButton.class::isInstance).map(MathButton.class::cast)
+        int limit = children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                 .filter(button -> button.getY() == topPos + area.y()).mapToInt(AbstractWidget::getX).min().orElse(x + area.width());
         MutableComponent name = Component.empty().append(spellName(spell));
         if (spell.preset() != null && graph != null && !graph.equals(spell.preset().graph())) {

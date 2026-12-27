@@ -9,6 +9,7 @@ import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -82,7 +83,7 @@ public final class EratosthenesGnomon {
 
     /** True while everything stands and both hours are measured. */
     public boolean shines() {
-        return ready;
+        return ready && RitualSwitch.GNOMON.on();
     }
 
     private boolean measured(int hour) {
@@ -192,6 +193,11 @@ public final class EratosthenesGnomon {
 
     /** @return true when there is something new to save */
     public boolean beat(ServerLevel level, BlockPos anchor, RuneAnchorBlockEntity block) {
+        if (!RitualSwitch.GNOMON.on()) {
+            // Nobody has paid for a trip that did not end.
+            trip = null;
+            return false;
+        }
         return beat(level, anchor, block, turn(level));
     }
 

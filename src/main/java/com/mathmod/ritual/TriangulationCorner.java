@@ -7,6 +7,7 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.ritual.Survey.Corner;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -68,7 +69,7 @@ public final class TriangulationCorner {
 
     /** True while a triangle is closed here. */
     public boolean shines(ServerLevel level, BlockPos anchor) {
-        return !neighbors(level, anchor).isEmpty();
+        return RitualSwitch.TRIANGULATION.on() && !neighbors(level, anchor).isEmpty();
     }
 
     /** The corners that can be reached from here, the nearest first. */
@@ -197,7 +198,7 @@ public final class TriangulationCorner {
     }
 
     public void beat(ServerLevel level, BlockPos anchor, RuneAnchorBlockEntity block) {
-        if (!marked(level, anchor)) {
+        if (!RitualSwitch.TRIANGULATION.on() || !marked(level, anchor)) {
             return;
         }
         if (beats++ % LOOK_BEATS == 0 && RitualAltar.loaded(level, anchor)) {

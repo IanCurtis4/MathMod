@@ -16,6 +16,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.RitualLink;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -255,6 +256,32 @@ public final class TriangulationGameTests {
             helper.assertTrue(net.player.blockPosition().equals(to) && !ChalkTrigger.touch(level, to, net.player), "nor does who came by hand");
         } finally {
             net.finish();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aTriangleTurnedOffStaysMarked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Net net = new Net(helper, 100);
+        BlockPos center = net.first.getBlockPos();
+        ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            RitualGameTests.off(RitualSwitch.TRIANGULATION, () -> RitualGameTests.refused(helper, net.first, net.surveyor, RitualSwitch.TRIANGULATION));
+            net.anchors().forEach(net::mark);
+            net.anchors().forEach(anchor -> anchor.beat(level));
+            helper.assertTrue(RitualGameTests.shines(level, center), "it is open");
+            stand(net.player, center, Vec3.ZERO, EAST);
+            Vec3 before = net.player.position();
+            RitualGameTests.off(RitualSwitch.TRIANGULATION, () -> {
+                RitualGameTests.refused(helper, net.first, net.player, RitualSwitch.TRIANGULATION);
+                net.anchors().forEach(anchor -> anchor.beat(level));
+                helper.assertTrue(net.player.position().equals(before) && shards.getItem().getCount() == 64 && !RitualGameTests.shines(level, center), "nobody travels or pays, and it is dark");
+            });
+            net.anchors().forEach(anchor -> anchor.beat(level));
+            helper.assertTrue(RitualGameTests.shines(level, center), "its corners are still marked");
+        } finally {
+            net.finish(shards);
         }
         helper.succeed();
     }

@@ -81,3 +81,40 @@ O arquivo fica em `data/<pacote>/mathmod/properties/<nome>.json`. Os campos est�
 - `drawing/Phrase.Given`: o estado ou a propriedade de um quadrado. `drawing/Listing.Stage.Reads`: a leitura na linha.
 - A runa `mathmod:write_property_plan` é o que uma prova usa para escrever.
 - Testes: `PropertyTest`, `PropertyGameTests`, `BlockPropertyGameTests`, e um em `ListStepsGameTests` e outro em `RitualGameTests`. Capturas: grupo `properties`.
+
+## Segunda parte: magias prontas, rituais e ruínas em arquivo
+
+Um pacote acrescenta uma magia pronta, tira uma da lista, desliga um ritual ou troca os blocos de uma ruína pequena, sem código. É a parte 4 do KubeJS. Os campos estão em `docs/KUBEJS.md`, em "Magias prontas, rituais e ruínas em arquivo".
+
+**Verbos:** nenhum novo. Uma magia pronta usa os verbos das runas dela.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **Cada ritual tem um arquivo só para o interruptor.** A proposta o punha na estrutura. Os cinco grandes não têm estrutura, e desligar pediria copiar o arquivo inteiro.
+- **Desligar não apaga nada:** o que está aceso espera, e uma Câmara com itens ainda abre.
+- **Tirar uma magia da lista não a tira de quem já a tem.** Proibir é desligar a runa.
+- **A ruína de um ritual desligado não aparece,** porque ensinaria algo que não funciona. O santuário de aldeia aparece, porque é parte da aldeia.
+- O programa se copia do jogo, com `/mathmod theorem`, e nunca se digita.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lista de magias da Mesa e do giz, e nas ruínas |
+| 2. Tradição, e para quê | A que o arquivo disser. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Um ritual desligado para onde está, e a Âncora diz qual |
+| 4. O que o lugar muda | Nada além do que já mudava |
+| 5. O que a acorda | O mesmo de antes. Um ritual desligado não acorda com nada |
+| 6. Quem paga sem ninguém | O mesmo de antes. Um ritual desligado não cobra |
+| 7. O que diz para fora | O aviso na Âncora, na tela do ritual e na lição |
+| 8. O que a limita | O exame das runas, 256 magias em arquivo e 512 KB |
+| 9. O que se edita | Tudo o que está acima |
+
+### Classes
+
+- `tables/TheoremEdit` (um arquivo), `TheoremTable` (a lista em vigor), `TheoremReloadListener` e `TheoremCommand`; `program/ProgramText` (a frase); `network/TheoremsPayload`.
+- `tables/RitualSwitch` e `RitualReloadListener`; `network/RitualsPayload`.
+- `ruin/SmallRuinRule` e `SmallRuins`.
+- Testes: `TheoremTest`, `TheoremGameTests`, `SmallRuinFileGameTests`, e um "turned off" em cada ritual. Capturas: grupo `variants`.

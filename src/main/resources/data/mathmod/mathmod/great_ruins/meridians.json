@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
+  "enabled": true,
   "radius": 64,
   "thickness": 3,
   "standing": 60,

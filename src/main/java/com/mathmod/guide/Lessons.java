@@ -52,6 +52,11 @@ public final class Lessons {
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
             Map.entry("great.mathmod.descent", "descent"));
 
+    /** The ritual that a lesson is about, by the start of its translation key. Empty for one about anything else. */
+    public static List<String> rituals(Lesson lesson) {
+        return RITUALS.entrySet().stream().filter(entry -> entry.getValue().equals(lesson.id())).map(Map.Entry::getKey).toList();
+    }
+
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
             "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center");

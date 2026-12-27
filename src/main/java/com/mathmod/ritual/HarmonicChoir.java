@@ -8,6 +8,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.Voices.Voice;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -59,7 +60,7 @@ public final class HarmonicChoir {
 
     /** True while the choir around the Anchor is ready to sing. */
     public boolean shines() {
-        return tuned;
+        return tuned && RitualSwitch.CHOIR.on();
     }
 
     /** How many times stronger the choir made its waves when it was last heard. */
@@ -92,7 +93,7 @@ public final class HarmonicChoir {
     }
 
     public void beat(ServerLevel level, BlockPos anchor, RuneAnchorBlockEntity block) {
-        if (!isChoir(block.circle()) || beats++ % LOOK_BEATS != 0 || !RitualAltar.loaded(level, anchor)) {
+        if (!RitualSwitch.CHOIR.on() || !isChoir(block.circle()) || beats++ % LOOK_BEATS != 0 || !RitualAltar.loaded(level, anchor)) {
             return;
         }
         Optional<Chorus> chorus = block.altar(level).flatMap(altar -> Chorus.of(anchor, altar));

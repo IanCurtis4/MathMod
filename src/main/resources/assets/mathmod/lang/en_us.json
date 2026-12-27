@@ -3352,5 +3352,13 @@
   "guide.mathmod.property.1": "With the compass, draw a circle of 5 blocks and a square inside of it.",
   "guide.mathmod.property.2": "With chalk, Creatures on the north corner. On the east one, open Properties and choose Growth.",
   "guide.mathmod.property.3": "On the south corner, Amount with 4 dots: half of the most.",
-  "guide.mathmod.property.4": "Throw amethyst nearby and touch the Anchor. The young ones get older. Without young ones, nothing is spent."
+  "guide.mathmod.property.4": "Throw amethyst nearby and touch the Anchor. The young ones get older. Without young ones, nothing is spent.",
+  "theorem_table.mathmod.gone": "This server no longer offers this theorem.",
+  "command.mathmod.theorem.nothing": "Hold a talisman with a written magic in the main hand.",
+  "command.mathmod.theorem.written": "The file of %s is ready.",
+  "command.mathmod.theorem.copy": "Copy",
+  "command.mathmod.theorem.copy.hint": "Paste it into a .json file, in the folder %s of your pack.",
+  "ritual_table.mathmod.off": "The server turned this ritual off: %s. Nothing was spent.",
+  "ritual_table.mathmod.off.here": "The server turned this ritual off: %s. What is lit waits, and nothing is spent.",
+  "guide.mathmod.screen.turned_off": "This server turned this ritual off. The lesson shows what it is like, but it does nothing here."
 }

@@ -13,6 +13,7 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.util.NamespacedId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -125,6 +126,33 @@ public final class EratosthenesGnomonGameTests {
                     "now it is there: " + trip + player.position());
         } finally {
             finish(level, center, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aGnomonTurnedOffKeepsItsHours(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = gnomon(helper, line(1, Sign.TURN_1, Sign.TURN_3));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = RitualGameTests.player(helper, center);
+        ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+        ItemEntity pearls = RitualGameTests.drop(level, center, Items.ENDER_PEARL, 2);
+        try {
+            measure(level, anchor, MORNING, AFTERNOON);
+            helper.assertTrue(anchor.gnomon().shines(), "both hours are measured");
+            BlockPos goal = center.offset(64, 0, 0);
+            load(level, goal);
+            stand(player, center, EAST);
+            RitualGameTests.off(RitualSwitch.GNOMON, () -> {
+                RitualGameTests.refused(helper, anchor, player, RitualSwitch.GNOMON);
+                anchor.beat(level);
+                helper.assertTrue(!RitualGameTests.shines(level, center) && !near(player, goal) && shards.getItem().getCount() == 64 && pearls.getItem().getCount() == 2, "nobody travels or pays, and it is dark");
+            });
+            anchor.beat(level);
+            helper.assertTrue(RitualGameTests.shines(level, center) && anchor.execute(level, player).success() && near(player, goal), "it still knows both hours");
+        } finally {
+            finish(level, center, player, shards, pearls);
         }
         helper.succeed();
     }

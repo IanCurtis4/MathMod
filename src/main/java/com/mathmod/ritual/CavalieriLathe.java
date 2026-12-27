@@ -15,6 +15,7 @@ import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -239,7 +240,7 @@ public final class CavalieriLathe {
 
     /** @return true when there is something new to save */
     public boolean beat(ServerLevel level, BlockPos anchor, RuneAnchorBlockEntity block) {
-        if (turner == null && roof == 0 || !RitualAltar.loaded(level, anchor)) {
+        if (turner == null && roof == 0 || !RitualSwitch.LATHE.on() || !RitualAltar.loaded(level, anchor)) {
             shines = false;
             return false;
         }

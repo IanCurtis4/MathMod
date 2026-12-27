@@ -119,6 +119,13 @@ public final class RitualLibrary {
     }
 
     private static LibraryEntry entry(ServerLevel level, BlockEntity drawing, @Nullable ServerPlayer viewer) {
+        LibraryEntry entry = read(level, drawing, viewer);
+        // What is hidden from this player does not say why it stands still either.
+        return !(drawing instanceof RuneAnchorBlockEntity anchor) || viewer != null && anchor.hides(viewer) ? entry
+                : anchor.turnedOff(level).map(ritual -> entry.stopped(ritual.line())).orElse(entry);
+    }
+
+    private static LibraryEntry read(ServerLevel level, BlockEntity drawing, @Nullable ServerPlayer viewer) {
         if (drawing instanceof RitualSheetBlockEntity sheet) {
             return errands(level, sheet.getBlockPos(), true, List.of(sheet.errand().orElseThrow()), List.of(sheet.places()));
         }

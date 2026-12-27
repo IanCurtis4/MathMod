@@ -10,7 +10,7 @@ import com.mathmod.acquisition.ManuscriptAcquisitionConfig;
 import com.mathmod.acquisition.ManuscriptAcquisitionSnapshotBuilder;
 import com.mathmod.kubejs.KubeJsCompat;
 import com.mathmod.kubejs.KubeJsManuscriptDeclarationStore;
-import com.mathmod.program.ProgramPresets;
+import com.mathmod.tables.TheoremReloadListener;
 import com.mathmod.util.NamespacedId;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -57,7 +57,7 @@ public final class ManuscriptDefinitionReloadListener implements PreparableReloa
 
     static ManuscriptSnapshotBuildResult load(ResourceManager resources) {
         ManuscriptSnapshotBuilder builder = new ManuscriptSnapshotBuilder(
-                theoremId -> ProgramPresets.presetForId(theoremId.toString()).isPresent()
+                theoremId -> TheoremReloadListener.knows(resources, theoremId)
         );
         loadTraditions(resources, builder);
         loadManuscripts(resources, builder);

@@ -44,6 +44,11 @@ public record LibraryEntry(BlockPos pos, boolean sheet, Mark symbol, Component n
         blocks = List.copyOf(blocks);
     }
 
+    /** The same one while it does nothing, and why. */
+    LibraryEntry stopped(Component why) {
+        return new LibraryEntry(pos, sheet, symbol, name, words, does, targets, Mood.STOPPED, why, blocks);
+    }
+
     /** What it is as the corner of a larger drawing. */
     public Gives gives() {
         return Gives.of(does, sheet);

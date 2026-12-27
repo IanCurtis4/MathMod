@@ -28,6 +28,11 @@ public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
         return new Gauge(place, mood, kind, part, value);
     }
 
+    /** The same thing while nothing happens there. */
+    public Gauge stopped() {
+        return new Gauge(spot, Mood.STOPPED, kind, part, value);
+    }
+
     public static final int WHOLE = -1;
     /** The most that one drawing can have. */
     public static final int MOST = 32;

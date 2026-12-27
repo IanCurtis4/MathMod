@@ -56,6 +56,7 @@ Os nomes das ruínas são `dome`, `meridians`, `sum`, `towers` e `hourglass`. To
 
 | Campo de `great_ruins` | Valores |
 |---|---|
+| `enabled` | `false`: ela não aparece em terreno novo, nem nos mapas |
 | `radius` | Cúpula: 16 até a altura menos 6. Meridianos: 24 a 80. Soma: só 16. Torres: 18 a 32. Ampulheta: 13 a 24 |
 | `height` | 16 a 80; na Cúpula, a partir de 22. Nos Meridianos e na Soma vem do raio, e o campo é recusado. Na Ampulheta, pelo menos três raios |
 | `thickness` | 1 a 4 |

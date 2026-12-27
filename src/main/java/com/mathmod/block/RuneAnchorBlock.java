@@ -213,7 +213,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     }
                 } else {
                     ProgramExecutionResult result = anchor.execute(serverLevel, serverPlayer);
-                    Optional<RitualAltar> incomplete = result.success() ? Optional.empty()
+                    Optional<RitualAltar> incomplete = result.success() || anchor.turnedOff(serverLevel).isPresent() ? Optional.empty()
                             : anchor.altar(serverLevel).filter(altar -> !altar.complete());
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
@@ -243,6 +243,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         List<Component> lines = new ArrayList<>(describeDrawing(player, anchor));
         ServerLevel level = player.serverLevel();
+        anchor.turnedOff(level).ifPresent(ritual -> lines.addFirst(ritual.line()));
         // A drawing that cannot be read says so by itself.
         if (anchor.hasProgram() || anchor.great().isPresent() || anchor.circle().trouble() == null && anchor.network().trouble() == null) {
             anchor.refusal().ifPresent(result -> lines.add(Component.translatable(

@@ -5,6 +5,7 @@ import com.mathmod.manuscript.ManuscriptDefinitions;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.ruin.Ruin;
+import com.mathmod.ruin.SmallRuins;
 import com.mathmod.worldgen.RuinSearch;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
@@ -85,7 +86,7 @@ public final class RuinMaps {
 
     /** True for a villager that still has to look for a ruin. */
     static boolean looks(Villager villager) {
-        return deals(villager) && villager.getPersistentData().getInt(SEARCHED) < RuinMapSettings.current().searchBlocks() && !sells(villager);
+        return deals(villager) && known(villager.getVillagerData().getType()).stream().anyMatch(SmallRuins::generates) && villager.getPersistentData().getInt(SEARCHED) < RuinMapSettings.current().searchBlocks() && !sells(villager);
     }
 
     /** One villager at a time looks for a ruin, and the others wait for their turn. */

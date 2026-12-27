@@ -20,6 +20,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.ErrandReport.Mood;
+import com.mathmod.library.RitualLibrary;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CircleProgram;
@@ -36,6 +37,7 @@ import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.structure.Symmetry;
 import com.mathmod.tables.MagicTablesGameTests;
+import com.mathmod.tables.RitualSwitch;
 import io.netty.buffer.Unpooled;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
@@ -519,6 +521,58 @@ public final class RitualGameTests {
             finish(level, center, offering, player);
         }
         helper.succeed();
+    }
+
+    /** The server turns the ritual itself off. What is lit waits, and can still be put out. */
+    @GameTest(template = "empty")
+    public static void aRitualTurnedOffHoldsItsAltar(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 266, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        try {
+            hold(level, center, Items.QUARTZ);
+            off(RitualSwitch.CORRESPONDENCE, () -> {
+                refused(helper, anchor, player, RitualSwitch.CORRESPONDENCE);
+                helper.assertTrue(offering.getItem().getCount() == 64 && !anchor.ritual().lit(), "it does not light and costs nothing");
+                helper.assertTrue(anchor.rehearse(level, player).messageKey().equals("ritual_table.mathmod.off"), "a rehearsal says so too");
+            });
+            off(RitualSwitch.CHOIR, () -> helper.assertTrue(anchor.execute(level, player).success(), "another one that is off does not matter"));
+            int paid = anchor.ritual().paid();
+            off(RitualSwitch.CORRESPONDENCE, () -> {
+                beats(level, anchor, 3);
+                helper.assertTrue(anchor.ritual().lit() && !anchor.ritual().shines() && anchor.ritual().paid() == paid && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "it waits: " + anchor.ritual().paid());
+                helper.assertTrue(RitualLibrary.at(level, center).orElseThrow().toString().contains("ritual_table.mathmod.off.here"), "and the library says why: " + RitualLibrary.at(level, center));
+            });
+            beat(level, anchor);
+            helper.assertTrue(anchor.ritual().shines() && anchor.ritual().paid() < paid && player.hasEffect(MobEffects.MOVEMENT_SPEED), "and goes on by itself");
+            off(RitualSwitch.CORRESPONDENCE, () -> helper.assertTrue(anchor.execute(level, player).success() && !anchor.ritual().lit(), "nobody is kept from putting it out"));
+
+            player.removeAllEffects();
+            clearAround(level, center);
+            anchor.setDrawing(square(Sign.SELF, Sign.SWIFTNESS));
+            off(RitualSwitch.CORRESPONDENCE, () -> helper.assertTrue(anchor.execute(level, player).success() && player.hasEffect(MobEffects.MOVEMENT_SPEED), "a circle without an altar is no ritual"));
+        } finally {
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
+    /** Runs this while the server has that ritual turned off. No other test sees it, because all of it is one moment. */
+    static void off(RitualSwitch ritual, Runnable test) {
+        RitualSwitch.turnOff(List.of(ritual));
+        try {
+            test.run();
+        } finally {
+            RitualSwitch.turnOff(List.of());
+        }
+    }
+
+    /** That a touch is told which ritual is off. */
+    static void refused(GameTestHelper helper, RuneAnchorBlockEntity anchor, ServerPlayer player, RitualSwitch ritual) {
+        ProgramExecutionResult result = anchor.execute((ServerLevel) anchor.getLevel(), player);
+        helper.assertTrue(result.messageKey().equals("ritual_table.mathmod.off") && result.messageArguments().toString().contains(ritual.titleKey()), "it says which ritual is off: " + result);
     }
 
     @GameTest(template = "empty")

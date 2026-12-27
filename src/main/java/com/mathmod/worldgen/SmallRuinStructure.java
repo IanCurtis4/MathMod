@@ -3,6 +3,7 @@ package com.mathmod.worldgen;
 import com.mathmod.registry.ModStructures;
 import com.mathmod.ruin.Ruin;
 import com.mathmod.ruin.RuinPlan;
+import com.mathmod.ruin.SmallRuins;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -42,6 +43,9 @@ public final class SmallRuinStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!SmallRuins.generates(ruin)) {
+            return Optional.empty();
+        }
         ChunkPos chunk = context.chunkPos();
         int x = chunk.getMiddleBlockX();
         int z = chunk.getMiddleBlockZ();

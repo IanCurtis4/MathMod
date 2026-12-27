@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "enabled": true,
+  "blocks": {
+    "bricks": "minecraft:mossy_cobblestone",
+    "carved": "minecraft:cobblestone",
+    "accent": "minecraft:spruce_planks",
+    "wall": "minecraft:cobblestone_wall",
+    "slab": "minecraft:cobblestone_slab",
+    "worn": "minecraft:cobblestone",
+    "cracked": "minecraft:mossy_cobblestone",
+    "sign": "minecraft:spruce_sign"
+  },
+  "chest": "mathmod:chests/small_ruin/lathe"
+}

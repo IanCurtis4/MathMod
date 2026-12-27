@@ -22,6 +22,7 @@ import com.mathmod.scene.RitualScene;
 import com.mathmod.tables.BalanceGameTests;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -408,6 +409,28 @@ public final class GreatDescentGameTests {
         kept.remove("terms");
         descent(rig).load(kept);
         helper.assertTrue(descent(rig).terms().equals(new GreatDescent.Terms(4, 8, 2, 64, 30, 30)) && descent(rig).price(1) == 64, "an older bet has those of the mod: " + descent(rig).terms());
+        rig.close();
+        helper.succeed();
+    }
+
+    /** What was bet is neither lost nor decided by itself in the meantime. */
+    @GameTest(template = "empty", batch = BATCH + 21, timeoutTicks = 200)
+    public static void aBetTurnedOffWaits(GameTestHelper helper) {
+        Rig rig = rig(helper);
+        List<BlockPos> first = ore(rig, 0, 20, Blocks.IRON_ORE);
+        RitualGameTests.off(RitualSwitch.DESCENT, () -> RitualGameTests.refused(helper, rig.anchor, rig.player, RitualSwitch.DESCENT));
+        start(rig);
+        rig.beats(Ranges.SHEET_SECONDS.count());
+        helper.assertTrue(descent(rig).state() == State.WAITS, "a sheet is searched: " + descent(rig).line());
+        int left = rig.cistern().amount();
+        RitualGameTests.off(RitualSwitch.DESCENT, () -> {
+            rig.beats(2 * Ranges.DECIDE_SECONDS.count());
+            helper.assertTrue(descent(rig).state() == State.WAITS && descent(rig).found().size() == 20 && stands(rig, first) == 20 && rig.cistern().amount() == left && !descent(rig).shines(), "the time to decide stands still: " + descent(rig).line());
+        });
+        rig.beats(Ranges.DECIDE_SECONDS.count());
+        helper.assertTrue(descent(rig).state() == State.RISES, "and then goes on: " + descent(rig).line());
+        untilDone(helper, rig);
+        helper.assertTrue(rig.stored(Items.RAW_IRON) == 20, "with all that it found: " + rig.stored(Items.RAW_IRON));
         rig.close();
         helper.succeed();
     }

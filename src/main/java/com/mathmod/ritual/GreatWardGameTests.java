@@ -28,6 +28,7 @@ import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -297,6 +298,39 @@ public final class GreatWardGameTests {
             helper.assertTrue(anchor.wardView().orElseThrow().state() == State.BROKEN, "an arc with a hole is broken: " + anchor.wardView());
             said(helper, anchor.execute(level, signed), "ward.put_out");
             helper.assertTrue(!anchor.ward().lit(), "but it can be put out");
+            clear(level, middle, new Mob[0], signed);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 21, timeoutTicks = 500)
+    public static void aWardTurnedOffPushesNobody(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed);
+        corner(level, middle, WHO, drawing("roll")).execute(level, signed);
+        corner(level, middle, STATE, drawing("state"));
+        BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+        put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(store);
+        cistern.add(3);
+        RitualGameTests.off(RitualSwitch.WARD, () -> {
+            RitualGameTests.refused(helper, anchor, signed, RitualSwitch.WARD);
+            helper.assertTrue(cistern.amount() == 3 && !anchor.ward().lit(), "it does not light and costs nothing");
+        });
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        helper.runAfterDelay(FORMED + BEAT, () -> {
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS && !signed.getActiveEffects().isEmpty(), "it works: " + anchor.wardView());
+            signed.removeAllEffects();
+            int paid = anchor.ward().paid();
+            RitualGameTests.off(RitualSwitch.WARD, () -> {
+                RitualGameTests.beats(level, anchor, 3);
+                helper.assertTrue(anchor.ward().lit() && anchor.ward().paid() == paid && signed.getActiveEffects().isEmpty() && anchor.wardView().orElseThrow().state() == State.RESTS, "it rests, and no hour is used: " + anchor.wardView());
+            });
+            anchor.beat(level);
+            helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS && !signed.getActiveEffects().isEmpty(), "and goes on: " + anchor.wardView());
+            RitualGameTests.off(RitualSwitch.WARD, () -> said(helper, anchor.execute(level, signed), "ward.put_out"));
             clear(level, middle, new Mob[0], signed);
             helper.succeed();
         });

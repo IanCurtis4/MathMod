@@ -3352,5 +3352,13 @@
   "guide.mathmod.property.1": "Com o compasso, trace um círculo de 5 blocos e, dentro dele, um quadrado.",
   "guide.mathmod.property.2": "Com o giz, Criaturas no canto do norte. No do leste, abra Propriedades e escolha Crescimento.",
   "guide.mathmod.property.3": "No canto do sul, Quantidade com 4 pontos: metade do máximo.",
-  "guide.mathmod.property.4": "Jogue ametista perto e toque na Âncora. Os filhotes ficam mais velhos. Sem filhotes, nada se gasta."
+  "guide.mathmod.property.4": "Jogue ametista perto e toque na Âncora. Os filhotes ficam mais velhos. Sem filhotes, nada se gasta.",
+  "theorem_table.mathmod.gone": "Este servidor não oferece mais este teorema.",
+  "command.mathmod.theorem.nothing": "Segure na mão principal um talismã com uma magia escrita.",
+  "command.mathmod.theorem.written": "O arquivo de %s está pronto.",
+  "command.mathmod.theorem.copy": "Copiar",
+  "command.mathmod.theorem.copy.hint": "Cole em um arquivo .json, na pasta %s do seu pacote.",
+  "ritual_table.mathmod.off": "O servidor desligou este ritual: %s. Nada foi gasto.",
+  "ritual_table.mathmod.off.here": "O servidor desligou este ritual: %s. O que está aceso espera, sem gastar nada.",
+  "guide.mathmod.screen.turned_off": "Este servidor desligou este ritual. A lição mostra como ele é, mas aqui ele não age."
 }

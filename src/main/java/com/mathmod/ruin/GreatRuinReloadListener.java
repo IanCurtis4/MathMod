@@ -4,8 +4,10 @@ import com.google.gson.JsonParser;
 import com.mathmod.MathMod;
 import com.mathmod.knowledge.KnowledgeGrant;
 import com.mathmod.knowledge.KnowledgeKind;
-import com.mathmod.program.ProgramPresets;
 import com.mathmod.runes.MathModRuneBootstrap;
+import com.mathmod.tables.TheoremReloadListener;
+import com.mathmod.util.NamespacedId;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
@@ -63,15 +65,15 @@ public final class GreatRuinReloadListener extends SimplePreparableReloadListene
     static Map<GreatRuin, GreatRuins.Read> read(ResourceProvider resources) {
         Map<GreatRuin, GreatRuins.Read> read = new EnumMap<>(GreatRuin.class);
         for (GreatRuin ruin : GreatRuin.values()) {
-            read.put(ruin, resources.getResource(file(ruin)).map(resource -> read(ruin, resource)).orElse(GreatRuins.Read.NOTHING));
+            read.put(ruin, resources.getResource(file(ruin)).map(resource -> read(resources, ruin, resource)).orElse(GreatRuins.Read.NOTHING));
         }
         return read;
     }
 
-    private static GreatRuins.Read read(GreatRuin ruin, Resource resource) {
+    private static GreatRuins.Read read(ResourceProvider resources, GreatRuin ruin, Resource resource) {
         try (Reader reader = resource.openAsReader()) {
             GreatRuinRule rule = GreatRuinRule.parse(ruin, JsonParser.parseReader(reader));
-            check(rule);
+            check(rule, theorem -> TheoremReloadListener.knows(resources, theorem));
             return new GreatRuins.Read(rule, null);
         } catch (Exception exception) {
             return new GreatRuins.Read(null, resource.sourcePackId() + ": " + exception.getMessage());
@@ -79,7 +81,7 @@ public final class GreatRuinReloadListener extends SimplePreparableReloadListene
     }
 
     /** What only the game knows: that the blocks can hold it up, and that there is something to learn. */
-    static void check(GreatRuinRule rule) {
+    static void check(GreatRuinRule rule, Predicate<NamespacedId> theorems) {
         for (String block : rule.blocks().built()) {
             BlockState state = RuinPlan.state(block);
             if (state.hasBlockEntity() || state.getBlock() instanceof FallingBlock || !state.isCollisionShapeFullBlock(EmptyBlockGetter.INSTANCE, BlockPos.ZERO)) {
@@ -94,9 +96,8 @@ public final class GreatRuinReloadListener extends SimplePreparableReloadListene
             throw new IllegalArgumentException("this gives no light by itself: " + rule.blocks().light());
         }
         for (KnowledgeGrant grant : rule.grants()) {
-            String id = grant.id().toString();
-            if (grant.kind() == KnowledgeKind.RUNE ? MathModRuneBootstrap.registry().find(id).isEmpty() : ProgramPresets.presetForId(id).isEmpty()) {
-                throw new IllegalArgumentException("nothing to learn with the name " + id);
+            if (grant.kind() == KnowledgeKind.RUNE ? MathModRuneBootstrap.registry().find(grant.id().toString()).isEmpty() : !theorems.test(grant.id())) {
+                throw new IllegalArgumentException("nothing to learn with the name " + grant.id());
             }
         }
     }

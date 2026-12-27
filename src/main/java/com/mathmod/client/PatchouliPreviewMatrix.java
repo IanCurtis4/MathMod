@@ -43,7 +43,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "programming/alchemical_effects", 18);
         addEntry(targets, "programming/coordinate_frames", 3);
         addEntry(targets, "programming/custom_programmer", 8);
-        addEntry(targets, "programming/kubejs", 12);
+        addEntry(targets, "programming/kubejs", 14);
         addEntry(targets, "programming/mathematical_runes", 10);
         addEntry(targets, "programming/metamagic", 10);
         addEntry(targets, "programming/movement_raycast", 2);

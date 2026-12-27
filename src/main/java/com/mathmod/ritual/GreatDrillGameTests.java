@@ -26,6 +26,7 @@ import com.mathmod.scene.RitualScenes;
 import com.mathmod.tables.BalanceGameTests;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.LongDig;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -403,6 +404,30 @@ public final class GreatDrillGameTests {
         chamber.undoArc();
         rig.close();
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 21, timeoutTicks = 200)
+    public static void aDrillTurnedOffStandsStill(GameTestHelper helper) {
+        Rig rig = new Rig(helper);
+        RuneAnchorBlockEntity anchor = rig.anchor;
+        List<BlockPos> rock = rig.rock(0, 30);
+        RitualGameTests.off(RitualSwitch.DRILL, () -> RitualGameTests.refused(helper, anchor, rig.player, RitualSwitch.DRILL));
+        said(helper, rig.touch(), "drill.look");
+        helper.runAfterDelay(GreatDrill.READ + 2, () -> {
+            said(helper, rig.touch(), "drill.started");
+            rig.beats(1);
+            int gone = rig.gone(rock);
+            int left = rig.cistern().amount();
+            RitualGameTests.off(RitualSwitch.DRILL, () -> {
+                rig.beats(3);
+                helper.assertTrue(gone > 0 && rig.gone(rock) == gone && rig.cistern().amount() == left && anchor.drill().digs() && !anchor.drill().shines(), "it stands still, and takes nothing: " + rig.gone(rock));
+            });
+            rig.beats(1);
+            helper.assertTrue(rig.gone(rock) > gone, "and goes on: " + rig.gone(rock));
+            RitualGameTests.off(RitualSwitch.DRILL, () -> said(helper, rig.touch(), "drill.stopped"));
+            rig.close();
+            helper.succeed();
+        });
     }
 
     // ---- helpers

@@ -29,6 +29,7 @@ import com.mathmod.ritual.GreatChamber.State;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.LongDig;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -243,8 +244,15 @@ public final class GreatChamberGameTests {
         said(helper, anchor.execute(level, player), "nexus.needs_sieve");
         sieve.setDrawing(drawing("list"));
         helper.assertTrue(GreatFigures.read(level, middle, FIGURE).verb().equals(Optional.of(GreatVerb.NEXUS)), "a Chamber on a corner makes it a Nexus");
+        RitualGameTests.off(RitualSwitch.NEXUS, () -> RitualGameTests.refused(helper, anchor, player, RitualSwitch.NEXUS));
+        RitualGameTests.off(RitualSwitch.CHAMBER, () -> RitualGameTests.refused(helper, chamber, player, RitualSwitch.CHAMBER));
         said(helper, anchor.execute(level, player), "nexus.lit");
         said(helper, chamber.execute(level, player), "chamber.opened");
+        // What is in one that was opened before belongs to somebody.
+        RitualGameTests.off(RitualSwitch.CHAMBER, () -> {
+            said(helper, chamber.execute(level, player), "chamber.closed");
+            said(helper, chamber.execute(level, player), "chamber.opened");
+        });
         helper.assertTrue(cistern.amount() == 2, "the Cistern on the corner pays for the Chamber: " + cistern.amount());
 
         BlockPos kept = goals.getBlockPos().below();
@@ -256,6 +264,10 @@ public final class GreatChamberGameTests {
         barrel.setItem(0, new ItemStack(Items.COAL, 64));
         barrel.setItem(1, new ItemStack(Items.RAW_IRON, 64));
         NetworkCenters.changed(level, middle);
+        RitualGameTests.off(RitualSwitch.NEXUS, () -> {
+            IntStream.range(0, 6).forEach(beat -> anchor.center().beat(level, middle, anchor.network()));
+            helper.assertTrue(barrel.countItem(Items.RAW_IRON) == 64 && anchor.center().lit(), "turned off, it stays lit and carries nothing");
+        });
         IntStream.range(0, 6).forEach(beat -> anchor.center().beat(level, middle, anchor.network()));
         IItemHandler items = chamber.items();
         int there = IntStream.range(0, items.getSlots()).mapToObj(items::getStackInSlot).filter(stack -> stack.is(Items.RAW_IRON)).mapToInt(ItemStack::getCount).sum();

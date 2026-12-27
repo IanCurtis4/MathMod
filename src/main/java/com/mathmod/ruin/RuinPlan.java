@@ -1,5 +1,6 @@
 package com.mathmod.ruin;
 
+import com.google.gson.JsonParser;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RitualSheetBlock;
@@ -47,7 +48,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 import java.util.ArrayList;
-import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -98,15 +99,23 @@ public final class RuinPlan {
     record Put(BlockState state, String item, ChalkDrawing drawing, String says) {
     }
 
-    private static final Map<Ruin, RuinPlan> PLANS = new EnumMap<>(Ruin.class);
+    /** A ruin that is half in the world may still have an older rule. */
+    private static final Map<Key, RuinPlan> PLANS = new HashMap<>();
+
+    private record Key(Ruin ruin, SmallRuinRule rule) {
+    }
 
     private final Ruin ruin;
+    private final SmallRuinRule rule;
+    private final SmallRuinRule.Blocks blocks;
     private final Map<BlockPos, Put> puts = new LinkedHashMap<>();
     private final Set<BlockPos> floor = new HashSet<>();
     private final Set<BlockPos> verge = new HashSet<>();
 
-    private RuinPlan(Ruin ruin) {
+    private RuinPlan(Ruin ruin, SmallRuinRule rule) {
         this.ruin = ruin;
+        this.rule = rule;
+        blocks = rule.blocks();
         for (int x = -RADIUS; x <= RADIUS; x++) {
             for (int z = -RADIUS; z <= LONG; z++) {
                 boolean paved = switch (ruin) {
@@ -142,7 +151,7 @@ public final class RuinPlan {
             case LATHE -> lathe();
             case NETWORK -> {
                 altar("center", BlockPos.ZERO);
-                fallen().keySet().forEach(puts::remove);
+                fallen(blocks).keySet().forEach(puts::remove);
                 hall();
             }
             case TRIANGULATION -> {
@@ -162,13 +171,39 @@ public final class RuinPlan {
         }
     }
 
-    public static synchronized RuinPlan of(Ruin ruin) {
-        return PLANS.computeIfAbsent(ruin, RuinPlan::new);
+    public static RuinPlan of(Ruin ruin) {
+        return of(ruin, SmallRuins.rule(ruin));
+    }
+
+    public static synchronized RuinPlan of(Ruin ruin, SmallRuinRule rule) {
+        return PLANS.computeIfAbsent(new Key(ruin, rule), key -> new RuinPlan(ruin, rule));
+    }
+
+    public String save() {
+        return rule.json().toString();
+    }
+
+    /** One of a world before these files, or with a block that is gone by now, goes on as the mod ships it. */
+    public static RuinPlan load(Ruin ruin, String saved) {
+        if (saved.isEmpty()) {
+            return of(ruin, ruin.shipped());
+        }
+        try {
+            return of(ruin, SmallRuinRule.parse(ruin, JsonParser.parseString(saved)));
+        } catch (RuntimeException exception) {
+            MathMod.LOGGER.warn("A small ruin {} goes on with the rule of the mod: {}", ruin.getSerializedName(), exception.getMessage());
+            return of(ruin, ruin.shipped());
+        }
+    }
+
+    /** The files were read again, so most of these are not asked for any more. */
+    static synchronized void forget() {
+        PLANS.clear();
     }
 
     /** The loot of its chest: what the repair needs, what one use of the ritual costs, and a manuscript. */
-    public static ResourceKey<LootTable> loot(Ruin ruin) {
-        return ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/small_ruin/" + ruin.getSerializedName()));
+    private ResourceKey<LootTable> loot() {
+        return ResourceKey.create(Registries.LOOT_TABLE, ResourceLocation.parse(rule.chest()));
     }
 
     /** Where the chest stands, or the barrel that the Lathe takes its blocks from. */
@@ -200,16 +235,20 @@ public final class RuinPlan {
 
     /** The structure and the drawing of a lesson, as they are when it ends. */
     private void altar(String id, BlockPos at) {
-        standing(ruin, id).forEach((cell, put) -> puts.put(at.offset(cell), put));
+        standing(blocks, id).forEach((cell, put) -> puts.put(at.offset(cell), put));
     }
 
     /** What stands around the Anchor of a lesson when it ends, and the Anchor with its drawing, in the blocks of a tradition. */
-    static Map<BlockPos, Put> standing(Ruin ruin, String id) {
+    static Map<BlockPos, Put> standing(Ruin tradition, String id) {
+        return standing(tradition.shipped().blocks(), id);
+    }
+
+    private static Map<BlockPos, Put> standing(SmallRuinRule.Blocks blocks, String id) {
         Lesson lesson = Lessons.of(id);
         Map<BlockPos, Put> standing = new LinkedHashMap<>();
         for (Step step : lesson.steps()) {
             for (Step.Put put : step.puts()) {
-                standing.put(new BlockPos(put.cell().x(), put.cell().y(), put.cell().z()), new Put(state(dressed(ruin, put.block())), put.item(), null, ""));
+                standing.put(new BlockPos(put.cell().x(), put.cell().y(), put.cell().z()), new Put(state(dressed(blocks, put.block())), put.item(), null, ""));
             }
         }
         standing.put(BlockPos.ZERO, new Put(state("mathmod:rune_anchor"), "", lesson.steps().getLast().after().withoutGuides(), ""));
@@ -221,7 +260,7 @@ public final class RuinPlan {
         for (Step step : Lessons.of("triangulation").steps()) {
             for (Step.Put put : step.puts()) {
                 if (put.cell().x() != 0 || put.cell().y() != 0 || put.cell().z() != 0) {
-                    put(at.offset(-put.cell().z(), put.cell().y(), put.cell().x()), dressed(ruin, put.block()), put.item());
+                    put(at.offset(-put.cell().z(), put.cell().y(), put.cell().x()), dressed(blocks, put.block()), put.item());
                 }
             }
         }
@@ -236,16 +275,16 @@ public final class RuinPlan {
     }
 
     /** The manual shows every ritual in deepslate and amethyst. */
-    static String dressed(Ruin ruin, String block) {
+    private static String dressed(SmallRuinRule.Blocks blocks, String block) {
         int states = block.indexOf('[');
         String name = states < 0 ? block : block.substring(0, states);
         String state = states < 0 ? "" : block.substring(states);
         return switch (name) {
-            case "minecraft:deepslate_bricks" -> ruin.bricks;
-            case "minecraft:chiseled_deepslate" -> ruin.carved;
-            case "minecraft:deepslate_brick_wall" -> ruin.wall() + state;
-            case "minecraft:deepslate_brick_slab" -> ruin.slab() + state;
-            case "minecraft:amethyst_block" -> ruin.accent;
+            case "minecraft:deepslate_bricks" -> blocks.bricks();
+            case "minecraft:chiseled_deepslate" -> blocks.carved();
+            case "minecraft:deepslate_brick_wall" -> blocks.wall() + state;
+            case "minecraft:deepslate_brick_slab" -> blocks.slab() + state;
+            case "minecraft:amethyst_block" -> blocks.accent();
             default -> block;
         };
     }
@@ -260,7 +299,7 @@ public final class RuinPlan {
         int[][] places = {{-6, -4, 3}, {-7, -3, 2}, {-6, 3, 1}, {6, -4, 2}, {7, -1, 1}, {-2, -7, 2}, {-1, -7, 1}, {6, 4, 1}};
         for (int[] place : places) {
             for (int y = 0; y < place[2]; y++) {
-                put(new BlockPos(place[0], y, place[1]), y == 0 ? ruin.bricks : ruin.wall(), "");
+                put(new BlockPos(place[0], y, place[1]), y == 0 ? blocks.bricks() : blocks.wall(), "");
             }
         }
     }
@@ -269,11 +308,11 @@ public final class RuinPlan {
     private void roof() {
         for (int x = -2; x <= 2; x++) {
             for (int z = -6; z <= -3; z++) {
-                put(new BlockPos(x, 5, z), ruin.slab(), "");
+                put(new BlockPos(x, 5, z), blocks.slab(), "");
             }
             if (Math.abs(x) == 2) {
                 for (int y = 0; y < 5; y++) {
-                    put(new BlockPos(x, y, -6), y == 0 ? ruin.carved : ruin.wall(), "");
+                    put(new BlockPos(x, y, -6), y == 0 ? blocks.carved() : blocks.wall(), "");
                 }
             }
         }
@@ -294,20 +333,23 @@ public final class RuinPlan {
             }
         }
         // What fell, outside of the place that the ritual looks at.
-        put(new BlockPos(6, 0, 3), ruin.bricks, "");
-        put(new BlockPos(7, 0, 4), ruin.slab(), "");
-        put(new BlockPos(3, 0, 6), ruin.wall(), "");
+        put(new BlockPos(6, 0, 3), blocks.bricks(), "");
+        put(new BlockPos(7, 0, 4), blocks.slab(), "");
+        put(new BlockPos(3, 0, 6), blocks.wall(), "");
     }
 
     /** The corner that fell, as it stood. Its blocks are in the chest. */
     public static Map<BlockPos, BlockState> fallen() {
-        Ruin ruin = Ruin.NETWORK;
+        return fallen(SmallRuins.rule(Ruin.NETWORK).blocks());
+    }
+
+    private static Map<BlockPos, BlockState> fallen(SmallRuinRule.Blocks blocks) {
         Map<BlockPos, BlockState> fallen = new LinkedHashMap<>();
-        fallen.put(new BlockPos(4, 1, 4), state(ruin.wall()));
-        fallen.put(new BlockPos(4, 2, 4), state(ruin.wall()));
-        fallen.put(new BlockPos(4, 3, 4), state(ruin.accent));
-        fallen.put(new BlockPos(4, 1, 3), state(ruin.slab()));
-        fallen.put(new BlockPos(3, 1, 4), state(ruin.slab()));
+        fallen.put(new BlockPos(4, 1, 4), state(blocks.wall()));
+        fallen.put(new BlockPos(4, 2, 4), state(blocks.wall()));
+        fallen.put(new BlockPos(4, 3, 4), state(blocks.accent()));
+        fallen.put(new BlockPos(4, 1, 3), state(blocks.slab()));
+        fallen.put(new BlockPos(3, 1, 4), state(blocks.slab()));
         return fallen;
     }
 
@@ -315,19 +357,19 @@ public final class RuinPlan {
     private void lathe() {
         for (int x : new int[]{-4, 4}) {
             for (int z : new int[]{-4, 4}) {
-                put(new BlockPos(x, 0, z), ruin.carved, "");
-                put(new BlockPos(x, 1, z), ruin.bricks, "");
-                put(new BlockPos(x, 2, z), ruin.wall(), "");
+                put(new BlockPos(x, 0, z), blocks.carved(), "");
+                put(new BlockPos(x, 1, z), blocks.bricks(), "");
+                put(new BlockPos(x, 2, z), blocks.wall(), "");
             }
         }
         put(new BlockPos(0, 0, 4), "minecraft:stonecutter[facing=north]", "");
         put(new BlockPos(-1, 0, 4), "minecraft:barrel[facing=up]", "");
         put(new BlockPos(1, 0, 4), "minecraft:barrel[facing=up]", "");
         for (int z : new int[]{-MOULD, MOULD}) {
-            put(new BlockPos(0, 0, z), ruin.bricks, "");
-            put(new BlockPos(0, 1, z), ruin.accent, "");
+            put(new BlockPos(0, 0, z), blocks.bricks(), "");
+            put(new BlockPos(0, 1, z), blocks.accent(), "");
         }
-        put(mistake(), ruin.accent, "");
+        put(mistake(), blocks.accent(), "");
         ChalkDrawing drawing = Lessons.of("lathe").steps().getLast().after().withoutGuides();
         anchor(BlockPos.ZERO, drawing);
         Piece piece = new Piece(CircleReading.of(drawing).slice().orElseThrow(), Set.of(new Cell(MOULD, 0, 0)));
@@ -339,7 +381,7 @@ public final class RuinPlan {
                 }
             }
         }
-        ring.subList(0, ring.size() - UNTURNED).forEach(pos -> put(pos, ruin.accent, ""));
+        ring.subList(0, ring.size() - UNTURNED).forEach(pos -> put(pos, blocks.accent(), ""));
     }
 
     /** The block of the Lathe that makes one side of its mould higher than the other. */
@@ -353,7 +395,7 @@ public final class RuinPlan {
         boolean lathe = ruin == Ruin.LATHE;
         boolean north = lathe || ruin == Ruin.TRIANGULATION;
         int beside = lathe ? 3 : ruin == Ruin.TRIANGULATION ? 1 : 2;
-        String sign = "minecraft:" + ruin.wood + "_sign[rotation=" + (north ? 8 : 0) + "]";
+        String sign = blocks.sign() + "[rotation=" + (north ? 8 : 0) + "]";
         BlockPos middle = new BlockPos(0, 0, chest.getZ());
         // Whoever reads begins on the left.
         puts.put(middle.offset(north ? beside : -beside, 0, 0), new Put(state(sign), "", null, "was"));
@@ -387,9 +429,9 @@ public final class RuinPlan {
      * @param origin where its Anchor stands, or the middle of its three Anchors
      */
     public void place(WorldGenLevel level, BlockPos origin, BoundingBox bounds, RandomSource random) {
-        BlockState bricks = state(ruin.bricks);
-        BlockState worn = state(ruin.worn);
-        BlockState cracked = state(ruin.cracked);
+        BlockState bricks = state(blocks.bricks());
+        BlockState worn = state(blocks.worn());
+        BlockState cracked = state(blocks.cracked());
         for (BlockPos cell : floor) {
             BlockPos ground = origin.offset(cell).below();
             if (!bounds.isInside(ground)) {
@@ -437,7 +479,7 @@ public final class RuinPlan {
                 entity.loadWithComponents(tag, level.registryAccess());
             }
             if (cell.equals(chest(ruin)) && entity instanceof RandomizableContainerBlockEntity container) {
-                container.setLootTable(loot(ruin), random.nextLong());
+                container.setLootTable(loot(), random.nextLong());
             }
         });
         join(level, walls);

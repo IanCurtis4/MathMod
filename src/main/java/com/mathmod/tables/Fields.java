@@ -18,7 +18,7 @@ public record Fields(JsonObject json, String at) {
     private static final int MOST_QUANTITIES = 16;
     private static final int LONGEST_TEXT = 256;
 
-    static Fields file(JsonElement element, Set<String> known) {
+    public static Fields file(JsonElement element, Set<String> known) {
         Fields fields = of(element, "", "the file", known);
         Integer version = fields.whole("schema_version", 1, Integer.MAX_VALUE);
         if (version == null || version != 1) {
@@ -27,7 +27,7 @@ public record Fields(JsonObject json, String at) {
         return fields;
     }
 
-    static Fields of(JsonElement element, String at, String name, Set<String> known) {
+    public static Fields of(JsonElement element, String at, String name, Set<String> known) {
         if (!element.isJsonObject()) {
             throw new IllegalArgumentException(name + " must be a JSON object");
         }
@@ -39,7 +39,7 @@ public record Fields(JsonObject json, String at) {
         return new Fields(element.getAsJsonObject(), at);
     }
 
-    boolean has(String field) {
+    public boolean has(String field) {
         return json.has(field);
     }
 
@@ -79,7 +79,7 @@ public record Fields(JsonObject json, String at) {
         return number == Math.rint(number) ? Long.toString((long) number) : Double.toString(number);
     }
 
-    Boolean yesOrNo(String field) {
+    public Boolean yesOrNo(String field) {
         if (!has(field)) {
             return null;
         }
@@ -90,7 +90,7 @@ public record Fields(JsonObject json, String at) {
         return value.getAsBoolean();
     }
 
-    String text(String field) {
+    public String text(String field) {
         if (!has(field)) {
             return null;
         }
