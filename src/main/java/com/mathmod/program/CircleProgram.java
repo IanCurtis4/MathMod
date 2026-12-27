@@ -5,6 +5,7 @@ import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Sign;
+import com.mathmod.errand.BlockPlaces;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -89,6 +90,9 @@ public final class CircleProgram {
     private String carry(Phrase phrase) {
         String range = number(eighths(phrase, Question.HOW_FAR, Ranges.BLINK.now()));
         String hit = node("raycast_block", Map.of(), "player", self(), "range", range);
+        if (phrase.carriesSealed()) {
+            return node("carry_sealed", Map.of(), "player", self(), "hit", hit, "until", number(reading.until() > 0.0D ? reading.until() : BlockPlaces.USUAL_REACH), "from", number(reading.from()));
+        }
         return phrase.who() == Sign.SELF
                 ? node("blink_self_to_hit", Map.of(), "player", self(), "hit", hit)
                 : node("debug_marker", Map.of(), "position", node("ray_hit_position", Map.of(), "hit", hit));

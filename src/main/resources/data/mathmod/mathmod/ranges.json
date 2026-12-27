@@ -23,7 +23,8 @@
     "haul_reach": 16,
     "hauled_per_second": 16,
     "turn_reach": 16,
-    "turned_per_second": 16
+    "turned_per_second": 16,
+    "sealed_carried_at_once": 16
   },
   "regions": {
     "radius": 8,

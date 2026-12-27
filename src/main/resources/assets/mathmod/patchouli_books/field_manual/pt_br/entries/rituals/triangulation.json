@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Uma linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você a poucos blocos. Com três Âncoras em triângulo, a mesma linha leva você de um canto ao outro.$(br2)É assim que um agrimensor mede um lugar distante: sem ir até lá, a partir de dois pontos que já conhece.$(br2)A rede fica toda na mesma dimensão."
+      "text": "Uma linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você a poucos blocos. Com três Âncoras em triângulo, ela leva de um canto ao outro. Com $(thing)Selo$() no lugar de Eu, vão os $(l:programming/sealing_blocks)blocos selados$(/l).$(br2)É assim que um agrimensor mede um lugar distante: sem ir até lá, a partir de dois pontos que já conhece.$(br2)Tudo na mesma dimensão."
     },
     {
       "type": "patchouli:text",

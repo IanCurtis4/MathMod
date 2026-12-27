@@ -19,7 +19,7 @@ class BuiltInRuneTierTest {
                 "absorption_entities_plan", "combine_effect_plans", "wither_entities_plan"
         )), paths(RuneTier.ARCANE));
         assertEquals(new TreeSet<>(Set.of("parsimony_plan", "conservation_plan", "dimensional_survey")), paths(RuneTier.METAMAGICAL));
-        for (String basic : Set.of("vector_cross", "player_frame", "raycast_block", "blink_self_to_hit", "number_add")) {
+        for (String basic : Set.of("vector_cross", "player_frame", "raycast_block", "blink_self_to_hit", "carry_sealed", "number_add")) {
             assertEquals(RuneTier.FUNDAMENTAL, tier(basic), basic);
         }
         for (String refined : Set.of("number_sin", "materialize_construct", "solid_of_revolution", "cyclic_compose", "push_entities_plan", "push_entities_from_plan", "write_property_plan", "heal_entities_plan",

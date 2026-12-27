@@ -40,11 +40,17 @@ public record Step(Tool tool, ChalkDrawing before, ChalkDrawing after, List<Act>
      * A block that is placed, or that changes.
      *
      * @param block its name, with its state in brackets as in commands
-     * @param item  what lies on it, or nothing
+     * @param item  what lies on it, or nothing. For a sealed block it is the block in there, with its state
      * @param sheet what is drawn on a sheet or around another Anchor, or {@code null}
      * @param falls false for a block that is only another one from now on
      */
     public record Put(Cell cell, String block, String item, ChalkDrawing sheet, boolean falls) {
+        static final String SEALED = "mathmod:sealed_block";
+
+        /** True for a sealed block, whose item is a block. */
+        public boolean isSealed() {
+            return block.equals(SEALED);
+        }
     }
 
     /** @param tip where the tool is, or nothing while it rests */

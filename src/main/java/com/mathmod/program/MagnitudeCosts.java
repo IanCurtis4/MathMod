@@ -112,7 +112,7 @@ final class MagnitudeCosts {
             case "nearby_blocks" -> List.of(new Demand(ProgramQuantities.INFORMATION,
                     ceil(ValueBounds.constant(node, "limit", 16.0D, 1.0D, Ranges.BLOCK_LIST.count()) / Prices.BLOCKS_PER_INFORMATION.now()),
                     CostLedgerLine.QUERY));
-            case "blink_self_to_hit" -> List.of(new Demand(ProgramQuantities.SPACE,
+            case "blink_self_to_hit", "carry_sealed" -> List.of(new Demand(ProgramQuantities.SPACE,
                     Math.min(Prices.MOST_BLINK_SPACE.count(), ceil(Math.min(Ranges.BLINK.now(), bounds.rayRange(id, "hit")) / Prices.BLINK_BLOCKS_PER_SPACE.now())),
                     CostLedgerLine.DISTANCE));
             case "disintegrate_region" -> {

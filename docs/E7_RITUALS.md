@@ -89,6 +89,7 @@ Três Âncoras em triângulo formam uma rede de viagem. A fórmula é a linha de
 - O jogador chega ao mesmo lugar em volta da outra Âncora. Se ali não houver chão, espaço ou segurança, chega ao lugar livre mais próximo, até 4 blocos dela. Sem nenhum, a viagem é recusada.
 - O outro canto é conferido na hora: a Âncora, a linha, a estrutura e os testemunhos. Se algo caiu, ele sai da rede, e ninguém viaja nem paga.
 - **Pedaços carregados:** o plano pedia cantos já carregados. Com lados de 64 blocos ou mais, o destino quase nunca estaria. A viagem carrega o outro canto por um momento, como um portal, e nada fica carregado depois.
+- **Com *Selo* no lugar de "Eu"** (27/12/2026), a mesma linha leva os blocos selados em volta da Âncora, e a pessoa fica. As regras estão na sexta parte de `docs/VERBOS.md`.
 
 ### Preço
 

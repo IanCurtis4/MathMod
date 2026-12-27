@@ -87,7 +87,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), state(), property(), line(), measure(), chain(),
+            jump(), sweep(), state(), property(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -132,7 +132,7 @@ public final class Lessons {
         }
         if (circle.found()) {
             return of(switch (circle.phrases().getFirst().kind()) {
-                case CARRY -> "line";
+                case CARRY -> circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
                 case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
                 case KEEP -> circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
@@ -408,6 +408,21 @@ public final class Lessons {
                 .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
                 .step(Tool.CHALK).mark(north(2.0D), Sign.SELF, 0).mark(north(-2.0D), Sign.GAZE, 8)
                 .step(Tool.HAND).jumps(new Spot(-1.5D, 0.0D), new Spot(4.5D, -4.0D))
+                .build();
+    }
+
+    /** The nearest one goes where the player looks, and the other one keeps its place beside it. */
+    private static Lesson sealedLine() {
+        String chest = "minecraft:chest[facing=west]";
+        String barrel = "minecraft:barrel[facing=up]";
+        return new LessonBuilder("sealed_line", Group.CIRCLES)
+                .step(Tool.BLOCKS).sealed(2, 0, 0, chest).sealed(2, 0, 1, barrel)
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(2.0D), Sign.SEALED, 0).mark(north(-2.0D), Sign.GAZE, 4)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(4.0D))
+                .step(Tool.HAND).turn(2, 0, 0, "minecraft:air").turn(2, 0, 1, "minecraft:air")
+                .trip("minecraft:chest", new Place(2.0D, 0.5D, 0.0D), new Place(5.0D, 0.5D, -3.0D)).trip("minecraft:barrel", new Place(2.0D, 0.5D, 1.0D), new Place(5.0D, 0.5D, -2.0D))
+                .sealed(5, 0, -3, chest).sealed(5, 0, -2, barrel)
                 .build();
     }
 

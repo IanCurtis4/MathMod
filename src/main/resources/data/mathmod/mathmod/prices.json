@@ -24,7 +24,8 @@
   },
   "seal": {
     "space_per_block": 2,
-    "stability_per_block": 4
+    "stability_per_block": 4,
+    "space_per_carried_block": 1
   },
   "talisman_cooldown": {
     "base_ticks": 10,

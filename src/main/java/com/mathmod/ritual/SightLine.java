@@ -9,7 +9,7 @@ import com.mathmod.tables.Ranges;
 
 import java.util.Optional;
 
-/** The chalk line that carries whoever touches the Anchor, as a corner of a triangle reads it: the same words, farther. */
+/** The chalk line that carries whoever touches the Anchor, or the sealed blocks around it, as a corner of a triangle reads it: the same words, farther. */
 public record SightLine(CircleReading reading) {
     /** Blocks in the world for each block that the line says. */
     public static final int REACH = 8;
@@ -31,7 +31,7 @@ public record SightLine(CircleReading reading) {
     }
 
     static boolean carries(CircleReading reading) {
-        return reading.found() && reading.phrases().size() == 1 && phrase(reading).kind() == Phrase.Kind.CARRY && phrase(reading).who() == Sign.SELF;
+        return reading.found() && reading.phrases().size() == 1 && phrase(reading).kind() == Phrase.Kind.CARRY && (phrase(reading).who() == Sign.SELF || phrase(reading).carriesSealed());
     }
 
     /** The blocks that the line itself says. */

@@ -233,7 +233,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     }
 
     private static boolean reaches(Phrase phrase) {
-        return phrase.kind() != Kind.CARRY && phrase.who() != Sign.SELF
+        return phrase.carriesSealed() || phrase.kind() != Kind.CARRY && phrase.who() != Sign.SELF
                 || phrase.answers().stream().anyMatch(answer -> answer instanceof Answer.Inner);
     }
 

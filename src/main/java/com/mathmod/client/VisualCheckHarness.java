@@ -485,6 +485,9 @@ public final class VisualCheckHarness {
         if (wanted("seal")) {
             seal(minecraft);
         }
+        if (wanted("sealline")) {
+            sealLine(minecraft);
+        }
         if (wanted("items")) {
             items(minecraft);
         }
@@ -1562,6 +1565,119 @@ public final class VisualCheckHarness {
         run(20, () -> { });
     }
 
+    /** The chalk line that takes sealed blocks: alone, and from corner to corner of a triangle. */
+    private static void sealLine(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 8);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 32);
+        List<BlockPos> beside = List.of(anchor.offset(2, 0, 0), anchor.offset(2, 0, 1), anchor.offset(2, 1, 0));
+        List<Block> kinds = List.of(Blocks.CHEST, Blocks.BARREL, Blocks.FURNACE);
+        ChalkDrawing taught = Lessons.of("sealed_line").steps().getLast().after();
+        Consumer<ServerPlayer> build = player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            drawn(level, anchor, taught);
+            for (int i = 0; i < kinds.size(); i++) {
+                sealed(player, beside.get(i), kinds.get(i));
+            }
+            level.setBlockAndUpdate(anchor.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.west())).add(40);
+            drop(level, anchor, Items.ENDER_PEARL, 1);
+        };
+        server(minecraft, build);
+        for (int[] size : SIZES) {
+            wardScene(minecraft, anchor, "sealline", size);
+        }
+        resize(minecraft, SIZES[0]);
+        effect(minecraft, anchor, "sealline", 0.2D, 0.8D);
+        server(minecraft, player -> RitualScenes.open(player, anchor));
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("sealline-function");
+        close(minecraft);
+        ritual(minecraft, anchor, "sealline-words", VisualCheckHarness::inspect);
+        // To the right of the Anchor, on the floor. Where the other shots stood there are barriers in the air.
+        stand(minecraft, new Vec3(anchor.getX() - 2.5D, 200.0D, anchor.getZ() - 4.5D), 25.0F, 24.0F);
+        run(10, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("sealline-before");
+        use(minecraft, anchor);
+        run(10, () -> { });
+        shot("sealline-after");
+        use(minecraft, anchor);
+        shot("sealline-none");
+
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, anchor);
+            useItem(minecraft, anchor, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable(Sign.SEALED.translationKey()));
+            shot("sealline-window-" + size[0]);
+            close(minecraft);
+            Spot mark = new Spot(0.0D, 2.0D);
+            aim(minecraft, anchor, new Spot(1.5D, -3.0D), mark, chalk);
+            useInstrument(minecraft, anchor, mark);
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            shot("sealline-palette-" + size[0]);
+            close(minecraft);
+            Lesson lesson = Lessons.of("sealed_line");
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "sealline-" + size[0] + "-" + (step + 1));
+            }
+            step(minecraft, lesson.steps().size() - 1, 0.4D, "sealline-" + size[0] + "-way");
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+
+        BlockPos near = STAGE.offset(0, 0, 4);
+        List<BlockPos> corners = List.of(near, STAGE.offset(-12, 0, 15), STAGE.offset(12, 0, 15));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            for (BlockPos corner : corners) {
+                station(level, corner, Items.QUARTZ);
+                offering(level, corner, 32);
+                drop(level, corner, Items.ENDER_PEARL, 1);
+            }
+            ChalkDrawing line = ((RuneAnchorBlockEntity) level.getBlockEntity(near)).drawing();
+            drawn(level, near, new ChalkDrawing(line.strokes(), line.marks().stream().map(mark -> mark.sign() == Sign.SELF ? new Mark(mark.spot(), Sign.SEALED, 0) : mark).toList()));
+            sealed(player, near.offset(2, 0, -2), Blocks.CHEST);
+            sealed(player, near.offset(2, 1, -2), Blocks.BARREL);
+        });
+        corners.forEach(corner -> use(minecraft, corner));
+        run(80, () -> { });
+        ritual(minecraft, near, "sealline-closed", VisualCheckHarness::inspect);
+        for (int[] size : SIZES) {
+            wardScene(minecraft, near, "sealline-station", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(near.getX() + 0.5D, 212.0D, near.getZ() - 11.5D), 0.0F, 34.0F);
+        run(20, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("sealline-net-before");
+        server(minecraft, player -> player.setYRot(-45.0F));
+        use(minecraft, near);
+        stand(minecraft, new Vec3(near.getX() + 0.5D, 212.0D, near.getZ() - 11.5D), 0.0F, 34.0F);
+        run(20, () -> { });
+        shot("sealline-net-after");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near).inflate(24.0D)).forEach(ItemEntity::discard);
+        });
+    }
+
+    /** A block with something in it, closed by the Seal. */
+    private static void sealed(ServerPlayer player, BlockPos pos, Block block) {
+        ServerLevel level = player.serverLevel();
+        level.setBlockAndUpdate(pos, front(block));
+        ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.IRON_INGOT, 40));
+        com.mathmod.seal.SealWork.seal(level, player, pos).refusal().ifPresent(why -> {
+            throw new IllegalStateException(block + " was not sealed: " + why);
+        });
+    }
+
     /** With its front to the north, where the player stands. */
     private static net.minecraft.world.level.block.state.BlockState front(Block block) {
         return com.mathmod.seal.SealedContent.facing(block.defaultBlockState(), Direction.NORTH);
@@ -1670,7 +1786,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
-                Map.entry("programming/sealing_blocks", new int[]{0, 2, 4}),
+                Map.entry("programming/sealing_blocks", new int[]{0, 2, 4, 6}),
                 Map.entry("programming/kubejs", new int[]{0, 6, 8, 10, 12}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),

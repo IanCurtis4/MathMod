@@ -26,7 +26,7 @@ import java.util.Optional;
 public final class StructureScan {
     /** The ground, which structures do not look at. Neither do they look at anything without a body, such as a torch. */
     public static final TagKey<Block> GROUND = TagKey.create(Registries.BLOCK, MathMod.id("structure_ground"));
-    /** What reads a structure or wires it. A comparator beside an Anchor cannot stand on all four sides. */
+    /** What reads a structure or wires it. A comparator beside an Anchor cannot stand on all four sides. Sealed blocks are only on their way. */
     public static final TagKey<Block> WIRING = TagKey.create(Registries.BLOCK, MathMod.id("structure_wiring"));
 
     /**

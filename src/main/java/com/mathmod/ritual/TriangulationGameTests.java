@@ -15,8 +15,14 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.RitualLink;
+import com.mathmod.seal.SealWork;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.RitualSwitch;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,6 +38,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Three stations around real Anchors: what closes the triangle, where a trip ends and what it costs. Every test takes its
@@ -233,6 +240,67 @@ public final class TriangulationGameTests {
         helper.succeed();
     }
 
+    /** Two full chests go from corner to corner, and a place that is taken keeps both here for nothing. */
+    @GameTest(template = "empty")
+    public static void sealedChestsGoFromCornerToCorner(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Net net = new Net(helper, 112);
+        BlockPos center = net.first.getBlockPos();
+        BlockPos there = net.second.getBlockPos();
+        List<BlockPos> beside = List.of(new BlockPos(2, 0, 2), new BlockPos(1, 1, 2));
+        ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+        ItemEntity pearl = RitualGameTests.drop(level, center, Items.ENDER_PEARL, 1);
+        try {
+            net.first.setDrawing(line(Sign.SEALED, 0));
+            int line = CirclePayment.amethyst(CirclePayment.price(net.first.circle()));
+            for (BlockPos place : beside) {
+                BlockPos pos = center.offset(place);
+                helper.assertTrue(level.isEmptyBlock(pos) && level.isEmptyBlock(there.offset(place)), "the station leaves room there");
+                level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+                ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos);
+                for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+                    chest.setItem(slot, new ItemStack(Items.DIAMOND, slot + 1 + place.getX()));
+                }
+                helper.assertTrue(SealWork.seal(level, net.surveyor, pos).content() != null, "the chest is sealed");
+            }
+            stand(net.player, center, new Vec3(-1.25D, 0.0D, 2.75D), EAST);
+            helper.assertTrue(CirclePayment.amethyst(net.first.price(level)) == line, "to mark a corner takes no chest");
+            ProgramExecutionResult marked = net.first.execute(level, net.player);
+            helper.assertTrue(marked.messageKey().equals(PAYMENT + "marked_amethyst") && shards.getItem().getCount() == 64 - line && !pearl.isAlive(), "it is marked like any other: " + marked);
+            net.mark(net.second);
+            net.mark(net.third);
+            helper.assertTrue(net.first.corner().shines(level, center), "a line of sealed blocks is a corner of the same net, and what waits there is no part of its station");
+            helper.assertTrue(net.first.execute(level).messageKey().equals(PAYMENT + "sealed_in_person"), "redstone answers for nothing");
+
+            BlockPos taken = there.offset(beside.getLast());
+            level.setBlockAndUpdate(taken, Blocks.STONE.defaultBlockState());
+            Vec3 before = net.player.position();
+            ProgramExecutionResult refused = net.first.execute(level, net.player);
+            helper.assertTrue(refused.messageKey().equals("block.mathmod.sealed_block.refused_no_room") && refused.messageArguments().equals(List.of(taken.getX(), taken.getY(), taken.getZ())), "it says which place is taken: " + refused);
+            helper.assertTrue(shards.getItem().getCount() == 64 - line && level.isEmptyBlock(there.offset(beside.getFirst()))
+                    && beside.stream().allMatch(place -> level.getBlockState(center.offset(place)).is(ModBlocks.SEALED_BLOCK.get())), "none goes, for nothing");
+
+            level.setBlockAndUpdate(taken, Blocks.AIR.defaultBlockState());
+            int price = CirclePayment.amethyst(net.first.price(level));
+            ProgramExecutionResult sent = net.first.execute(level, net.player);
+            helper.assertTrue(sent.messageKey().equals(PAYMENT + "carried_amethyst") && shards.getItem().getCount() == 64 - line - price && price > line, "for the price that was shown: " + sent + ", " + price);
+            helper.assertTrue(net.player.position().equals(before), "who sends them stays");
+            helper.assertTrue(net.first.execute(level, net.player).messageKey().equals(PAYMENT + "no_sealed"), "nothing is left to send");
+            for (BlockPos place : beside) {
+                BlockPos pos = there.offset(place);
+                helper.assertTrue(level.isEmptyBlock(center.offset(place)) && level.getBlockState(pos).is(ModBlocks.SEALED_BLOCK.get()), "the same place around the other Anchor: " + pos);
+                stand(net.player, pos, new Vec3(0.0D, 1.0D, 0.0D), EAST);
+                net.player.gameMode.useItemOn(net.player, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+                helper.assertTrue(level.getBlockEntity(pos) instanceof ChestBlockEntity chest && IntStream.range(0, chest.getContainerSize())
+                        .allMatch(slot -> chest.getItem(slot).getCount() == Math.max(0, slot + 1 + place.getX())), "with all that was in it");
+                ((ChestBlockEntity) level.getBlockEntity(pos)).clearContent();
+            }
+        } finally {
+            net.finish(shards, pearl);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void aTriggerDoesNotSendTheTravelerBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -338,10 +406,14 @@ public final class TriangulationGameTests {
 
     /** From "I" to the gaze, under the arch. */
     private static ChalkDrawing line(int dots) {
+        return line(Sign.SELF, dots);
+    }
+
+    private static ChalkDrawing line(Sign who, int dots) {
         Spot north = new Spot(0.0D, -3.0D);
         Spot south = new Spot(0.0D, 3.0D);
         return ChalkDrawing.EMPTY.line(north, south, false).drawing()
-                .mark(new Mark(north, Sign.SELF, 0)).drawing().mark(new Mark(south, Sign.GAZE, dots)).drawing();
+                .mark(new Mark(north, who, 0)).drawing().mark(new Mark(south, Sign.GAZE, dots)).drawing();
     }
 
     private static JsonObject manual(String locale) {

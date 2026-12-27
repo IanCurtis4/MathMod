@@ -76,6 +76,11 @@ public class SealedBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** True for one that came with the land and that nobody has touched. It has no number yet. */
+    boolean isNew() {
+        return inside != null;
+    }
+
     /** What stands here, with its number in the vault. */
     SealedContent registered(ServerLevel here) {
         if (inside != null) {
@@ -86,6 +91,11 @@ public class SealedBlockEntity extends BlockEntity {
             setChanged();
         }
         return content;
+    }
+
+    /** For a model that is in no world: only the looks of it. */
+    public void show(BlockState block) {
+        take(SealedContent.of(0, block, SealedContent.UNCOUNTED));
     }
 
     void hold(SealedContent next) {

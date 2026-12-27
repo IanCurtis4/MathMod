@@ -101,7 +101,7 @@ class ChalkFunctionTest {
                 }
             }
         }
-        for (Sign who : List.of(Sign.SELF, Sign.FLAG)) {
+        for (Sign who : List.of(Sign.SELF, Sign.FLAG, Sign.SEALED)) {
             for (Answer far : with(dotted(dots, Sign.GAZE), symbol(Sign.GAZE))) {
                 all.add(phrase(Kind.CARRY, null, symbol(who), far));
             }
@@ -140,7 +140,7 @@ class ChalkFunctionTest {
                 case Answer.Inner inner -> measures(inner.phrase());
                 default -> true;
             };
-            case KEEP -> phrase.given().known() && !(phrase.given().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
+            case KEEP -> phrase.state() != Sign.SEALED && phrase.given().known() && !(phrase.given().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
                     && (phrase.given().hasLevel() || phrase.answer(Question.LEVEL) instanceof Answer.Usual)
                     && (phrase.given().lasts() || phrase.answer(Question.HOW_LONG) instanceof Answer.Usual);
             case MEASURE -> measures(phrase);
@@ -164,6 +164,7 @@ class ChalkFunctionTest {
         Phrase count = phrase(Kind.MEASURE, null, symbol(Sign.FOES), symbol(Sign.COUNT), symbol(Sign.JOIN), symbol(Sign.COUNT, 8), symbol(Sign.AMOUNT, 2));
         return List.of(phrase(Kind.CARRY, null, symbol(Sign.SELF), symbol(Sign.GAZE, 8)),
                 phrase(Kind.CARRY, null, symbol(Sign.SELF), new Answer.Gathered(8, 1, 3)),
+                phrase(Kind.CARRY, null, symbol(Sign.SEALED), symbol(Sign.GAZE, 8)),
                 phrase(Kind.PUSH, null, symbol(Sign.CREATURES), symbol(Sign.STEP), symbol(Sign.IMPULSE, 7)),
                 phrase(Kind.PUSH, null, symbol(Sign.FOES), symbol(Sign.AHEAD), new Answer.Gathered(8, 0, 4)),
                 phrase(Kind.PUSH, null, symbol(Sign.FOES), symbol(Sign.GAZE, 0), new Answer.Inner(count)),

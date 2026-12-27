@@ -50,7 +50,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "programming/regions", 4);
         addEntry(targets, "programming/constructs", 6);
         addEntry(targets, "programming/undoing_blocks", 5);
-        addEntry(targets, "programming/sealing_blocks", 6);
+        addEntry(targets, "programming/sealing_blocks", 8);
         addEntry(targets, "programming/physical_profiles", 6);
         addEntry(targets, "programming/resource_costs", 9);
         addEntry(targets, "programming/safety", 2);

@@ -29,6 +29,7 @@ import com.mathmod.scene.Effect.Body;
 import com.mathmod.scene.Effect.Site;
 import com.mathmod.scene.Effect.Trip;
 import com.mathmod.scene.Effect.Why;
+import com.mathmod.seal.SealHaul;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -69,6 +70,9 @@ public final class RitualEffects {
                     errand -> BlockPlaces.of(level, anchor.getBlockPos(), errand, ItemPlace.around(anchor.getBlockPos()), anchor.network().until()));
         }
         CircleReading circle = anchor.now(level).orElse(anchor.circle());
+        if (SealHaul.says(circle)) {
+            return sealed(level, anchor.getBlockPos(), circle);
+        }
         if (!circle.found() || circle.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
             return Effect.NONE;
         }
@@ -79,6 +83,13 @@ public final class RitualEffects {
     public static Effect of(ServerLevel level, RitualSheetBlockEntity sheet) {
         return sheet.errand().filter(errand -> !errand.stores())
                 .map(errand -> errands(level, sheet.getBlockPos(), List.of(errand), any -> sheet.places())).orElse(Effect.NONE);
+    }
+
+    /** The blocks that would go. Only the one who touches it says where to, with a look. */
+    private static Effect sealed(ServerLevel level, BlockPos anchor, CircleReading circle) {
+        List<BlockPos> blocks = SealHaul.around(level, anchor, circle);
+        return new Effect(Act.SEND, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(),
+                blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.no_sealed")) : note(ProgramExecutor.refusal(circle, level)));
     }
 
     // ---- about creatures

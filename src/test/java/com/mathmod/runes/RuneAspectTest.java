@@ -26,7 +26,7 @@ class RuneAspectTest {
     @Test
     void builtInRunesDeclareExactlyTheDecidedAspects() {
         Map<String, Set<RuneAspect>> expected = new HashMap<>();
-        expect(expected, RuneAspect.SPATIAL, "blink_self_to_hit");
+        expect(expected, RuneAspect.SPATIAL, "blink_self_to_hit", "carry_sealed");
         expect(expected, RuneAspect.KINETIC, "push_self", "push_entities_plan", "push_entities_from_plan", "pulse_nearby_entities",
                 "launch_construct", "speed_entities_plan");
         expect(expected, RuneAspect.VITAL, "heal_entities_plan", "cleanse_entities_plan",

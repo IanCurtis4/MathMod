@@ -52,6 +52,7 @@ class BalanceTest {
             effect_strength.most_result_precision 8
             seal.space_per_block 2
             seal.stability_per_block 4
+            seal.space_per_carried_block 1
             talisman_cooldown.base_ticks 10
             talisman_cooldown.ticks_per_complexity 2
             catalysts.uses_per_unit 64
@@ -99,6 +100,7 @@ class BalanceTest {
             blocks.hauled_per_second 16
             blocks.turn_reach 16
             blocks.turned_per_second 16
+            blocks.sealed_carried_at_once 16
             regions.radius 8
             regions.box 16
             regions.sample_points 96

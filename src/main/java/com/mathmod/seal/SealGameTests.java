@@ -364,7 +364,7 @@ public final class SealGameTests {
     }
 
     /** A free place high over the test, with a player who looks south, that is empty again at the end. */
-    private static final class Site implements AutoCloseable {
+    static final class Site implements AutoCloseable {
         final GameTestHelper helper;
         final ServerLevel level;
         final ServerPlayer player;

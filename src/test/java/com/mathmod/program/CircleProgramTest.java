@@ -46,7 +46,7 @@ class CircleProgramTest {
                 }
             }
             for (Sign state : Sign.values()) {
-                if (state.group() == Sign.Group.STATE && state != Sign.PROPERTY) {
+                if (state.group() == Sign.Group.STATE && state != Sign.PROPERTY && state != Sign.SEALED) {
                     all.add(phrase(Kind.KEEP, sign(who), sign(state), NOTHING, NOTHING));
                 }
             }
@@ -54,7 +54,7 @@ class CircleProgramTest {
                 all.add(phrase(Kind.KEEP, sign(who), new Answer.Symbol(Sign.PROPERTY, 0, property.id()), NOTHING, NOTHING));
             }
         }
-        for (Sign who : List.of(Sign.SELF, Sign.FLAG)) {
+        for (Sign who : List.of(Sign.SELF, Sign.FLAG, Sign.SEALED)) {
             all.add(phrase(Kind.CARRY, sign(who), dots(Sign.GAZE, 6)));
         }
         for (Sign what : List.of(Sign.CREATURES, Sign.FOES, Sign.ORE)) {
@@ -68,6 +68,22 @@ class CircleProgramTest {
             assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(5, 2)), 0.0D, 0.0D, null));
             assertRuns(new CircleReading(List.of(phrase), List.of(new Frame(6, 1), new Frame(4, 1)), 6.0D, 2.0D, null));
         }
+    }
+
+    /** What each block adds is not in the proof, because nobody knows how many there are before they look. */
+    @Test
+    void toTakeSealedBlocksCostsWhatTheSameLineCosts() {
+        CircleReading self = new CircleReading(List.of(phrase(Kind.CARRY, sign(Sign.SELF), dots(Sign.GAZE, 6))), List.of(), 0.0D, 0.0D, null);
+        CircleReading sealed = new CircleReading(List.of(phrase(Kind.CARRY, sign(Sign.SEALED), dots(Sign.GAZE, 6))), List.of(), 5.0D, 0.0D, null);
+        CirclePrice line = CirclePrice.of(sealed, runes, AMETHYST_PRICE);
+        assertEquals(CirclePrice.of(self, runes, AMETHYST_PRICE), line);
+        CirclePrice three = line.withSpace(3);
+        assertEquals(line.points() + 3, three.points());
+        assertEquals(line.quantities().get("space") + 3, three.quantities().get("space"));
+        assertTrue(three.dyed().isEmpty(), "white chalk takes nothing else for it");
+        CircleReading violet = new CircleReading(List.of(new Phrase(Kind.CARRY, Spot.CENTER, sealed.phrases().getFirst().answers(), null, ChalkColor.SPACE)), List.of(), 5.0D, 0.0D, null);
+        CirclePrice dyed = CirclePrice.of(violet, runes, AMETHYST_PRICE);
+        assertEquals(dyed.dyed().get("space") + 3, dyed.withSpace(3).dyed().get("space"), "violet chalk pays for the blocks too");
     }
 
     @Test

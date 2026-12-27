@@ -158,7 +158,7 @@ public final class AnchorCircle {
         if (phrase.answer(Question.HOW_FAR) instanceof Answer.Gathered hours) {
             return words("carry_hours", blocks, words("hour." + hours.from()), words("hour." + hours.to()));
         }
-        return words(phrase.who() == Sign.SELF ? "carry" : "point", blocks);
+        return words(phrase.carriesSealed() ? "carry_sealed" : phrase.who() == Sign.SELF ? "carry" : "point", blocks);
     }
 
     /** A direction, turned by the figures around it. Up is the axis of the turn, so it stays. */

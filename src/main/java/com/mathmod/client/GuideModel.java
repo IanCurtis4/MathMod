@@ -21,6 +21,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
+import com.mathmod.seal.SealedBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -136,6 +137,8 @@ public final class GuideModel implements SceneModel.Extra {
                     pedestal.setItem(LessonBlocks.item(put));
                 } else if (entity instanceof RitualSheetBlockEntity sheet && put.sheet() != null) {
                     sheet.copy(put.sheet());
+                } else if (entity instanceof SealedBlockEntity seal) {
+                    seal.show(LessonBlocks.sealed(put));
                 } else if (entity instanceof RuneAnchorBlockEntity anchor && put.sheet() != null) {
                     anchor.setDrawing(put.sheet());
                 }

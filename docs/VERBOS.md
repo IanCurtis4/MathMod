@@ -255,7 +255,7 @@ A pessoa pode mudar qualquer uma.
 
 ## Quinta parte: selar e carregar
 
-O Selo é a única exceção à regra de não mover o que guarda algo. Ele é o verbo *Levar* em um caminho separado: a base comum de terreno, as brocas e a linha que leva blocos continuam recusando baús e máquinas. A proposta é `entrega/propostas/SELO.md`. Esta é a primeira das três partes dela.
+O Selo é a única exceção à regra de não mover o que guarda algo. Ele é o verbo *Levar* em um caminho separado: a base comum de terreno, as brocas e a linha que leva blocos continuam recusando baús e máquinas. A proposta é `entrega/propostas/SELO.md`. Esta é a primeira das três partes dela; a segunda está na sexta parte deste documento.
 
 ### O que acontece
 
@@ -312,7 +312,7 @@ A pessoa pode mudar qualquer uma.
 | 2. Tradição, e para quê | Guardiões do remanescente: mudar de casa no inverno sem perder nada |
 | 3. Como quebra | Diz por quê e não cobra. Um item perdido volta pelo número |
 | 4. O que o lugar muda | O alcance do olhar: o dobro no Nether, a metade no End |
-| 5. O que a acorda | Só o talismã, nesta parte |
+| 5. O que a acorda | Só o talismã |
 | 6. Quem paga sem ninguém | Ninguém: ela pede uma pessoa |
 | 7. O que diz para fora | O que foi selado, ou o motivo da recusa e onde |
 | 8. O que a limita | Um bloco por vez, o alcance, o preço, as recusas e a proteção |
@@ -320,7 +320,7 @@ A pessoa pode mudar qualquer uma.
 
 ### O que ficou de fora
 
-- As outras duas partes: levar por ritual e selar vários.
+- Selar vários de uma vez. Levar por ritual está na sexta parte.
 - Mods de máquinas e de proteção de verdade, e duas pessoas com o mesmo baú aberto em um servidor dedicado.
 - Um sino selado mostra só a armação, porque o resto dele não é um modelo.
 
@@ -328,3 +328,73 @@ A pessoa pode mudar qualquer uma.
 
 - `seal/SealWork` (selar e abrir), `seal/SealVault` (o cofre), `seal/SealRules` (as recusas), `seal/SealedContent`, `seal/SealedBlock`, `SealedBlockEntity` e `SealedBlockItem`, `seal/SealCommand`, `client/SealedBlockRenderer`, runa `mathmod:seal_block`.
 - Testes: `SealGameTests` e `sanctuaryOfTheCenter`. Capturas: grupo `seal`.
+
+## Sexta parte: levar blocos selados pelo giz
+
+O talismã sela e carrega um bloco por vez. O giz leva vários: a linha que já leva uma pessoa passa a levar os blocos selados. É a segunda das três partes de `entrega/propostas/SELO.md`.
+
+**Verbo:** Levar.
+
+### O desenho
+
+- **Uma linha**, com *Selo* em uma ponta e *Olhar* na outra. *Selo* está na paleta, entre os estados, e só vale nessa ponta: em um quadrado, ele é recusado por enquanto.
+- **Quão longe:** 2 blocos para cada ponto no *Olhar*, até 16. Sem pontos, 8.
+- **Quais vão:** os que estão dentro do círculo em volta da Âncora. Sem um círculo, os que estão a até 4 blocos dela. Um segundo círculo, menor, deixa de fora os de dentro.
+
+### O que acontece
+
+1. Usar a Âncora com a mão, ou pisar no gatilho dela, leva todos de uma vez. O mais perto da Âncora vai para onde a pessoa olha, e os outros ficam em volta dele, como estavam.
+2. Eles chegam ainda selados. Quem abre é a mão, como na quinta parte.
+3. **Vão todos, ou nenhum.** Um lugar ocupado, protegido ou riscado de giz recusa a viagem inteira, diz onde, e nada é gasto.
+4. A Âncora diz antes quantos blocos iriam e o preço. O *Efeito*, na tela dela, mostra quais são.
+
+### De canto a canto
+
+Na estação de uma Triangulação (`docs/E7_RITUALS.md`), a mesma linha leva os blocos ao canto para onde a pessoa olha, a até 256 blocos. Cada um chega ao mesmo lugar em volta da outra Âncora, e a pessoa fica.
+
+- Os cantos são da mesma rede: um pode levar pessoas, e o outro, blocos.
+- Um bloco selado **não conta** na estrutura de uma estação nem de um altar. Sem isso, um baú à espera quebraria a meia-volta igual que a própria estação pede. Um baú aberto ali volta a contar, e o manual avisa.
+- Um lugar ocupado do outro lado recusa. Uma pessoa pode ser posta ao lado; um baú, não, porque ninguém saberia onde ele foi parar.
+
+### Preço
+
+| O que | Quanto |
+| --- | --- |
+| A linha | Precisão 1 e Espaço 2, mais o que o alcance pede |
+| Cada bloco | Espaço 1 a mais |
+| Sozinha | também uma Pérola de Ender por vez |
+| Em uma Triangulação | a pérola só ao marcar o canto, uma vez por Âncora |
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **16 blocos por vez,** os mais perto primeiro. O servidor pode baixar ou subir, até 64.
+- **Só uma pessoa os leva.** Redstone, um altar e uma rede não, porque a proteção de um terreno pergunta quem é. Isso segue a regra da base de terreno.
+- **O preço conta os blocos,** e não o que há dentro: contar o conteúdo diria o que alguém guardou.
+- **Nada cai sobre giz.** Um bloco inteiro apagaria o desenho.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Linha: levar selados* do guia e em duas páginas do manual. Nenhuma ruína ensina isto ainda |
+| 2. Tradição, e para quê | Guardiões do remanescente: mudar uma casa inteira sem abrir uma caixa. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Diz por quê e onde, e não cobra. Se algo falha no meio, todos voltam ao lugar |
+| 4. O que o lugar muda | O alcance da linha e o lado do triângulo seguem a dimensão |
+| 5. O que a acorda | A mão, ou o passo de alguém no gatilho |
+| 6. Quem paga sem ninguém | Ninguém: ela pede uma pessoa. A Cisterna pode pagar por ela |
+| 7. O que diz para fora | Quantos iriam, o preço, um clarão nas duas pontas e o motivo da recusa |
+| 8. O que a limita | 16 blocos por vez, 16 de alcance ou 256 entre cantos, o preço, os lugares livres e a proteção |
+| 9. O que se edita | `seal.space_per_carried_block` e `blocks.sealed_carried_at_once` em arquivo, e a runa `mathmod:carry_sealed`, que se desliga |
+
+### O que ficou de fora
+
+- Selar vários de uma vez, que é a terceira parte da proposta.
+- Uma ruína que ensine isto.
+- Mods de proteção de verdade, e duas pessoas de verdade no mesmo triângulo.
+
+### Classes
+
+- `seal/SealHaul` (quais vão, para onde, as recusas e a viagem), `drawing/CircleReading` e `Phrase.carriesSealed` (a leitura), `program/CircleProgram` e `ProgramExecutor` (a runa `mathmod:carry_sealed`), `ritual/TriangulationCorner` (de canto a canto), `ritual/RitualEffects` (o efeito na tela).
+- Testes: `CircleReadingTest`, `CircleProgramTest`, `SealHaulGameTests` e `sealedChestsGoFromCornerToCorner`. Capturas: grupo `sealline`.

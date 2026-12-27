@@ -85,7 +85,9 @@ final class FormulaCode {
         }
         List<Object> arguments = new ArrayList<>();
         clause.pieces().forEach(piece -> arguments.add(outer ? PieceLinks.piece(piece.question(), answer(piece)) : answer(piece)));
-        boolean sieve = reach.isPresent() && clause.kind().startsWith("circle.") && !clause.kind().endsWith(".carry");
+        // A line takes one person, so a circle says nothing about it, unless it takes sealed blocks.
+        boolean sieve = reach.isPresent() && clause.kind().startsWith("circle.")
+                && (!clause.kind().endsWith(".carry") || clause.pieces().stream().flatMap(piece -> piece.mark().stream()).anyMatch(mark -> mark.sign() == Sign.SEALED));
         if (sieve) {
             Component blocks = ProgramMessageComponents.number(Math.round(reach.get() * 100.0D) / 100.0D);
             arguments.add(outer ? PieceLinks.piece(PieceLinks.REACH, blocks) : blocks);

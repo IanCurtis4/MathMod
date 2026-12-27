@@ -166,6 +166,15 @@ public final class AnchorDrawing {
         });
     }
 
+    /** True when some Anchor has chalk on this block of floor. A block there would rub it out. */
+    public static boolean isDrawnOn(Level level, BlockPos pos) {
+        return anchors(level, pos, REACH + 1).stream().anyMatch(anchor -> {
+            DrawnPixels.Cell here = new DrawnPixels.Cell(pos.getX() - anchor.getBlockPos().getX(), pos.getZ() - anchor.getBlockPos().getZ());
+            return Stream.concat(anchor.drawing().strokes().stream().filter(stroke -> !stroke.guide()).flatMap(stroke -> DrawnPixels.cells(stroke).stream()),
+                    anchor.drawing().marks().stream().flatMap(mark -> DrawnPixels.cells(mark).stream())).anyMatch(here::equals);
+        });
+    }
+
     /** The sigil of a value that some of these blocks would draw over. Without it the place would forget the value, so chalk goes around. */
     public static Optional<DrawnPixels.Cell> valueUnder(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
         return cells.stream().filter(cell -> {

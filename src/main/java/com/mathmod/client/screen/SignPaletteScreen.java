@@ -88,8 +88,8 @@ public final class SignPaletteScreen extends Screen {
         FUNCTION(RIGHT + 104, 0, 3),
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
         SITE(RIGHT + 62, 2), MATTER(LEFT, 3), SKY(RIGHT + 102, 3), STATE(LEFT, 4),
-        /** After the last state and the properties. */
-        IF_NONE(RIGHT + 142, 4);
+        /** Under the functions of a list, because it is for when a list is empty. */
+        IF_NONE(RIGHT + 142, 2);
 
         private final int x;
         private final int y;

@@ -2,12 +2,16 @@ package com.mathmod.ritual;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.ritual.Survey.Corner;
+import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.RitualSwitch;
+import com.mathmod.terrain.TerrainRefusal;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleOptions;
@@ -42,6 +46,8 @@ public final class TriangulationCorner {
     /** Where a traveler may land: blocks to each side of the Anchor, and layers below and above it. */
     private static final int LANDING = 4;
     private static final int LANDING_HEIGHT = 2;
+    /** The same for sealed blocks, which come from the whole circle. The neighbours of each one have to be there too. */
+    private static final int HAUL = ChalkDrawing.UNITS + 1;
     /** Corners that are named, and that light points the way to. */
     private static final int NAMED = 4;
     private static final double MAP_SIZE = 1.6D;
@@ -91,8 +97,9 @@ public final class TriangulationCorner {
         if (refusal.isPresent()) {
             return refusal.get();
         }
-        if (toucher == null) {
-            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
+        boolean seals = SealHaul.says(line.reading());
+        if (toucher == null || seals && AutomaticMagic.is(toucher)) {
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle." + (seals ? "sealed_in_person" : "needs_player"));
         }
         TriangulationNet net = TriangulationNet.of(level);
         Corner here = corner(level, anchor, line, altar);
@@ -131,6 +138,7 @@ public final class TriangulationCorner {
     }
 
     private ProgramExecutionResult travel(ServerLevel level, BlockPos anchor, SightLine line, Corner here, ServerPlayer player) {
+        boolean seals = SealHaul.says(line.reading());
         List<Corner> others = neighbors(level, anchor);
         if (others.isEmpty()) {
             return gap(level, here);
@@ -142,11 +150,18 @@ public final class TriangulationCorner {
         }
         BlockPos there = new BlockPos(goal.x(), goal.y(), goal.z());
         int distance = (int) Math.round(here.distanceTo(goal));
-        load(level, there);
+        load(level, there, seals ? HAUL : LANDING * 2);
         if (!(level.getBlockEntity(there) instanceof RuneAnchorBlockEntity other)
                 || standing(level, other).filter(altar -> witness(altar).equals(goal.witness())).isEmpty()) {
             TriangulationNet.of(level).remove(there);
             return failure("broken_there", distance);
+        }
+        if (seals) {
+            ProgramExecutionResult result = haul(level, anchor, there, line, player);
+            if (result.success()) {
+                AnchorCircle.glow(level, there, other.drawing());
+            }
+            return result;
         }
         Optional<Vec3> landing = landing(level, player, anchor, there);
         if (landing.isEmpty()) {
@@ -161,9 +176,27 @@ public final class TriangulationCorner {
         return result;
     }
 
+    /** The sealed blocks go to the same places around the other Anchor, and whoever sends them stays. */
+    private static ProgramExecutionResult haul(ServerLevel level, BlockPos anchor, BlockPos there, SightLine line, ServerPlayer player) {
+        List<BlockPos> blocks = SealHaul.around(level, anchor, line.reading());
+        if (blocks.isEmpty()) {
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.no_sealed");
+        }
+        CirclePrice price = SealHaul.price(CirclePayment.again(CirclePayment.price(line.reading())), blocks);
+        Map<BlockPos, BlockPos> ways = SealHaul.across(blocks, anchor, there);
+        Optional<ProgramExecutionResult> no = SealHaul.refusal(level, player, ways).map(TriangulationCorner::refused)
+                .or(() -> creative(player) ? Optional.empty() : CirclePayment.refusal(level, anchor, price))
+                // Another mod may still forbid it while they go, so it is paid once they are there.
+                .or(() -> SealHaul.carry(level, player, ways).map(TriangulationCorner::refused));
+        return no.orElseGet(() -> creative(player) ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried") : CirclePayment.carry(level, anchor, price));
+    }
+
+    private static ProgramExecutionResult refused(TerrainRefusal why) {
+        return ProgramExecutionResult.failure(why.messageKey(), why.messageArguments());
+    }
+
     /** Loads the other corner for the moment of the trip, as a portal does. */
-    private static void load(ServerLevel level, BlockPos anchor) {
-        int reach = LANDING * 2;
+    private static void load(ServerLevel level, BlockPos anchor, int reach) {
         for (int x = SectionPos.blockToSectionCoord(anchor.getX() - reach); x <= SectionPos.blockToSectionCoord(anchor.getX() + reach); x++) {
             for (int z = SectionPos.blockToSectionCoord(anchor.getZ() - reach); z <= SectionPos.blockToSectionCoord(anchor.getZ() + reach); z++) {
                 level.getChunk(x, z);

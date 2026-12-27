@@ -75,6 +75,7 @@ import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
+import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mojang.serialization.DataResult;
@@ -700,6 +701,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
     public CirclePrice price(ServerLevel level) {
         CirclePrice price = CirclePayment.price(now(level).orElse(circle()));
+        if (SealHaul.says(circle())) {
+            // To mark a corner takes none of them away.
+            boolean marks = altar(level).isPresent() && !corner.marked(level, worldPosition);
+            return marks ? price : SealHaul.price(corner.paid() ? CirclePayment.again(price) : price, SealHaul.around(level, worldPosition, circle()));
+        }
         if (ritualPaid()) {
             return CirclePayment.again(price);
         }

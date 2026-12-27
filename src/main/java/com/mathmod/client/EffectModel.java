@@ -290,7 +290,7 @@ public final class EffectModel implements AutoCloseable {
         WorldMesh shown = gone(share) ? after : mesh;
         shown.draw(view, false);
         chalk(pose, buffers);
-        blockEntities(pose, buffers, partialTick);
+        blockEntities(pose, buffers, share, partialTick);
         seals(pose, buffers, share);
         bodies(pose, buffers, share, partialTick);
         trips(pose, buffers, share);
@@ -318,12 +318,15 @@ public final class EffectModel implements AutoCloseable {
     }
 
     /** Chests and what else is no plain block. The Anchor would draw its chalk once more. */
-    private void blockEntities(PoseStack pose, MultiBufferSource buffers, float partialTick) {
+    private void blockEntities(PoseStack pose, MultiBufferSource buffers, double share, float partialTick) {
         for (BlockPos pos : blocks) {
             BlockEntity entity = pos.equals(scene.pos()) && !scene.sheet() ? null : level.getBlockEntity(pos);
             BlockEntityRenderer<BlockEntity> renderer = entity == null ? null : Minecraft.getInstance().getBlockEntityRenderDispatcher().getRenderer(entity);
             if (renderer != null) {
                 boolean used = effect.sites().stream().anyMatch(site -> site.pos().equals(pos));
+                if (used && effect.act() == Act.SEND && effect.note().isEmpty() && share >= effect.act().phases().get(1)) {
+                    continue;
+                }
                 pose.pushPose();
                 translate(pose, Vec3.atLowerCornerOf(pos));
                 renderer.render(entity, partialTick, pose, buffers, used ? LightTexture.FULL_BRIGHT : DIM, OverlayTexture.NO_OVERLAY);

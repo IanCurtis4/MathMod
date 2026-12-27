@@ -35,6 +35,8 @@ import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationNet;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.seal.SealHaul;
+import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -289,6 +291,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             CipherValues.all(anchor.circle(), player.serverLevel(), anchor.getBlockPos())
                     .forEach((counts, value) -> lines.add(Component.translatable("cipher.mathmod.counts_now", counts.name(), value, Mark.MOST_DOTS)));
             signal(anchor).ifPresent(lines::add);
+            if (SealHaul.says(anchor.circle())) {
+                lines.add(Component.translatable("block.mathmod.rune_anchor.circle.sealed_here", SealHaul.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALS_CARRIED.count()));
+            }
             KeptCircle.of(anchor.now(player.serverLevel()).orElse(anchor.circle())).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
             SunLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.gnomon().describe(player, anchor, line)));

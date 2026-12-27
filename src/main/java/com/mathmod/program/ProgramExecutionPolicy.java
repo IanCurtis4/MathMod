@@ -83,6 +83,7 @@ public final class ProgramExecutionPolicy {
             "raycast_block",
             "ray_hit_position",
             "blink_self_to_hit",
+            "carry_sealed",
             "anchor_origin",
             "consume_nearby_item",
             "spawn_item",

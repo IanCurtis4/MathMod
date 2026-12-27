@@ -23,7 +23,7 @@ Uma estrutura não é uma planta fixa. É uma figura construída em volta de um 
 - **Só o que se apoia no chão da Mesa**, bloco a bloco. Lustres e tetos presos por fora da área não contam.
 - **Não conta o que não tem corpo** (peso 0 no perfil físico), como tochas, plantas, giz e líquidos.
 - **Não conta o terreno**, a tag `mathmod:structure_ground`: pedra natural, terra, areia, cascalho, minérios, magma, folhas, neve e gelo.
-- **Não conta a fiação** (E11½), a tag `mathmod:structure_wiring`: comparador e repetidor. O pó de redstone, a alavanca e a tocha já não contavam, porque não têm corpo. Sem isso, um comparador encostado na Âncora quebraria a simetria do altar que ele lê.
+- **Não conta a fiação** (E11½), a tag `mathmod:structure_wiring`: comparador e repetidor. O pó de redstone, a alavanca e a tocha já não contavam, porque não têm corpo. Sem isso, um comparador encostado na Âncora quebraria a simetria do altar que ele lê. Desde 27/12/2026, a tag traz também o bloco selado, que está só de passagem (`VERBOS.md`, sexta parte).
 - **Peso:** é o do perfil físico de cada bloco, o mesmo que as magias de construto usam. Por isso, blocos de outros mods já valem.
 
 ### Simetria

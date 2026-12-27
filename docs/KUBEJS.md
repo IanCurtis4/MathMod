@@ -360,6 +360,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `effect_strength.most_result_precision` | o máximo de precisão por resultado grande | 8 | 1 | 1000 |
 | `seal.space_per_block` | espaço para selar um bloco, cheio ou vazio | 2 | 1 | 1000 |
 | `seal.stability_per_block` | estabilidade para selar um bloco | 4 | 1 | 1000 |
+| `seal.space_per_carried_block` | espaço a mais por bloco selado que uma linha de giz leva | 1 | 1 | 1000 |
 | `talisman_cooldown.base_ticks` | espera entre magias, em ticks (20 por segundo) | 10 | 5 | 12000 |
 | `talisman_cooldown.ticks_per_complexity` | ticks a mais por ponto de complexidade | 2 | 0 | 1000 |
 | `catalysts.uses_per_unit` | usos até gastar uma unidade. No pedestal, o dobro | 64 | 1 | 10000 |
@@ -412,6 +413,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `blocks.hauled_per_second` | blocos levados por segundo | 16 | 1 | 16 |
 | `blocks.turn_reach` | alcance de um desenho que transforma blocos. O círculo pode pedir menos | 16 | 1 | 16 |
 | `blocks.turned_per_second` | blocos transformados por segundo | 16 | 1 | 16 |
+| `blocks.sealed_carried_at_once` | blocos selados que uma linha de giz leva por vez | 16 | 1 | 64 |
 | `regions.radius` | raio de uma região | 8 | 1 | 8 |
 | `regions.box` | lado de uma caixa | 16 | 1 | 16 |
 | `regions.sample_points` | amostras por região | 96 | 1 | 96 |
@@ -615,5 +617,5 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 | `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
 
 - **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.
-- **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`.
+- **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`. Para que o giz não leve blocos selados, desligue `mathmod:carry_sealed`.
 - **Quem já tem um bloco selado** continua a abri-lo, mesmo que a regra mude.

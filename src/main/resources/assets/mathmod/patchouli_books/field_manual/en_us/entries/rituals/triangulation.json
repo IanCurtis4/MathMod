@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A chalk line from $(thing)I$() to $(thing)Gaze$() carries you a few blocks. With three Anchors in a triangle, the same line carries you from one corner to another.$(br2)This is how a surveyor measures a distant place: without going there, from two points that are already known.$(br2)The whole net stays in the same dimension."
+      "text": "A chalk line from $(thing)I$() to $(thing)Gaze$() carries you a few blocks. With three Anchors in a triangle, it carries from one corner to another. With $(thing)Seal$() in the place of I, $(l:programming/sealing_blocks)sealed blocks$(/l) go.$(br2)This is how a surveyor measures a distant place: without going there, from two points that are already known.$(br2)All in one dimension."
     },
     {
       "type": "patchouli:text",

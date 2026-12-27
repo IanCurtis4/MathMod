@@ -577,6 +577,22 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
+        // The price of a blink, because the line is the same. What each block adds is not known before somebody looks around.
+        registry.register(builtIn("mathmod:carry_sealed")
+                .tier(RuneTier.FUNDAMENTAL)
+                .input("player", RuneType.PLAYER)
+                .input("hit", RuneType.RAY_HIT)
+                .input("until", RuneType.NUMBER)
+                .input("from", RuneType.NUMBER)
+                .output(RuneType.UNIT)
+                .budgetCost(7)
+                .material("minecraft:ender_pearl", 1)
+                .attribute("spatial", 2)
+                .aspect(RuneAspect.SPATIAL)
+                .executorKey("carry_sealed")
+                .purity(RunePurity.EFFECT)
+                .build());
+
         registry.register(builtIn("mathmod:seal_block")
                 .tier(RuneTier.REFINED)
                 .input("hit", RuneType.RAY_HIT)

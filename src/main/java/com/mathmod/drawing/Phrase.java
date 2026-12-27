@@ -157,6 +157,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return sign(Question.STATE, null);
     }
 
+    /** True for a line that takes sealed blocks somewhere else, and nobody with them. */
+    public boolean carriesSealed() {
+        return kind == Kind.CARRY && who() == Sign.SEALED;
+    }
+
     /** The state, with what is true of it. */
     public Given given() {
         return new Given(state(), answer(Question.STATE) instanceof Answer.Symbol symbol ? symbol.matter() : "");

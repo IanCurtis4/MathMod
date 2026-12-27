@@ -95,6 +95,20 @@ class CircleReadingTest {
     }
 
     @Test
+    void aLineTakesSealedBlocksAndNothingElseIsSealed() {
+        Spot from = new Spot(0.0D, 2.0D);
+        Spot to = new Spot(0.0D, -2.0D);
+        line(from, to);
+        circle(5.0D);
+        mark(from, new Mark(from, Sign.SEALED, 0));
+        mark(to, new Mark(to, Sign.GAZE, 3));
+        CircleReading reading = CircleReading.of(drawing);
+        assertTrue(reading.found() && reading.phrases().getFirst().carriesSealed(), "" + reading);
+        assertEquals(5.0D, reading.until(), "the circle says which blocks");
+        assertState(Problem.WRONG_TARGET, 1, Sign.CREATURES, Sign.SEALED, null, null);
+    }
+
+    @Test
     void aWaveIsGatheredBetweenItsTwoCircles() {
         polygon(Spot.CENTER, 3, 1, 5.0D, 0.0D);
         Spot corner = Spot.CENTER.at(5.0D, SIXTH * 4.0D);

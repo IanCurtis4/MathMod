@@ -45,6 +45,10 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
         SEAL_LOCKED("block.mathmod.sealed_block.refused_locked"),
         SEAL_NESTED("block.mathmod.sealed_block.refused_nested"),
         SEAL_TOO_LARGE("block.mathmod.sealed_block.refused_too_large"),
+        /** One that is only a copy: what it says to have is out, or somewhere else. */
+        SEAL_EMPTY("block.mathmod.sealed_block.refused_empty"),
+        SEAL_NO_ROOM("block.mathmod.sealed_block.refused_no_room"),
+        SEAL_ON_CHALK("block.mathmod.sealed_block.refused_on_chalk"),
         /** Something could not be put back. It is the only one after which the world is not as before. */
         BROKEN("item.mathmod.programmed_talisman.execute_terrain_broken");
 

@@ -29,6 +29,8 @@ public enum Prices implements Knob {
     /** One block that is sealed with all that is in it. */
     SEAL_SPACE("seal.space_per_block", 1, 1000, true),
     SEAL_STABILITY("seal.stability_per_block", 1, 1000, true),
+    /** For each block that a line takes, over the price of the line. */
+    SEAL_CARRIED("seal.space_per_carried_block", 1, 1000, true),
     /** How many times the price for one target is paid for two to four of them. */
     TIMES_FOR_TWO_TARGETS("effect_strength.times_for_two_targets", 1, 100, true),
     /** The same for five and more. Never less than for two, or splitting a group would pay more. */

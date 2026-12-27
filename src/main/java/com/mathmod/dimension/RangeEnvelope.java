@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public enum RangeEnvelope {
     RAYCAST(Ranges.RAYCAST, 64.0D, true, "raycast_block"),
-    BLINK(Ranges.BLINK, 32.0D, false, "blink_self_to_hit"),
+    BLINK(Ranges.BLINK, 32.0D, false, "blink_self_to_hit", "carry_sealed"),
     TARGET_QUERY(Ranges.CREATURE_SEARCH, 16.0D, true, "nearby_entities", "sense_nearby_entities"),
     ENTITY_PULSE(Ranges.PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
     BLOCK_QUERY(Ranges.BLOCK_SEARCH, 8.0D, true, "nearby_blocks"),

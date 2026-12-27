@@ -32,6 +32,16 @@
       "type": "patchouli:text",
       "title": "Um de cada",
       "text": "Cada selo tem um número, e o conteúdo dele existe uma vez só. Uma cópia do item não abre enquanto o original está de pé, e não guarda nada depois que ele foi aberto.$(br2)Se um item se perder, um administrador pode devolvê-lo pelo número, com $(thing)/mathmod seal$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Levar pelo giz",
+      "text": "O talismã sela um bloco por vez. Para levar vários de uma vez, use o giz.$(br2)Trace em uma Âncora uma $(l:environment/circles)linha$(/l) de $(thing)Selo$() até $(thing)Olhar$(). O bloco selado mais perto dela vai para onde você olha, e os outros ficam em volta dele, como estavam.$(br2)Eles chegam ainda selados. Um círculo em volta diz quais vão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "De canto a canto",
+      "text": "Em uma $(l:rituals/triangulation)Triangulação$(/l), a mesma linha leva os blocos aos mesmos lugares em volta da outra Âncora. Você fica.$(br)$(li)Vão todos, ou nenhum. Um lugar ocupado recusa, e nada é gasto.$(li)Cada bloco soma um pouco de Espaço ao preço.$(li)Só a mão ou o passo de alguém os leva.$(li)Abra-os fora da estação: um baú aberto ali conta como parte dela."
     }
   ]
 }

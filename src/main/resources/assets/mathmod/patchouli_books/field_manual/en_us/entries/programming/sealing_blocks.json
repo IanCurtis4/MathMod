@@ -32,6 +32,16 @@
       "type": "patchouli:text",
       "title": "One of Each",
       "text": "Each seal has a number, and what is in it exists only once. A copy of the item does not open while the first one stands, and keeps nothing once that one was opened.$(br2)If an item is lost, an operator can give it back by its number, with $(thing)/mathmod seal$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Taken by chalk",
+      "text": "The talisman seals one block at a time. To take several at once, use chalk.$(br2)Draw a $(l:environment/circles)line$(/l) at an Anchor from $(thing)Seal$() to $(thing)Gaze$(). The sealed block nearest to it goes to where you look, and the others stay around that one as they were.$(br2)They arrive still sealed. A circle around says which ones go."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "From corner to corner",
+      "text": "In a $(l:rituals/triangulation)Triangulation$(/l), the same line takes the blocks to the same places around the other Anchor. You stay.$(br)$(li)All of them go, or none. A place that is taken refuses, and nothing is spent.$(li)Each block adds a little Space to the price.$(li)Only a hand or a step takes them.$(li)Open them outside the station: an open chest there counts as a part of it."
     }
   ]
 }

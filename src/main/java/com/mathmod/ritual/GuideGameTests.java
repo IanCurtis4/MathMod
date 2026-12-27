@@ -39,6 +39,9 @@ public final class GuideGameTests {
             lesson.steps().stream().flatMap(step -> step.puts().stream()).forEach(put -> {
                 LessonBlocks.state(put);
                 LessonBlocks.item(put);
+                if (put.isSealed()) {
+                    LessonBlocks.sealed(put);
+                }
             });
             if (lesson.group() != Lesson.Group.RITUALS && !lesson.id().equals("center") && !lesson.id().equals("union")) {
                 continue;

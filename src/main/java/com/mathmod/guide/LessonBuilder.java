@@ -213,6 +213,12 @@ final class LessonBuilder {
         return this;
     }
 
+    /** A block that is closed with all that is in it. */
+    LessonBuilder sealed(int x, int y, int z, String block) {
+        puts.add(new Put(new Cell(x, y, z), Put.SEALED, block, null, true));
+        return this;
+    }
+
     /** A block that is another one from now on. */
     LessonBuilder turn(int x, int y, int z, String block) {
         puts.add(new Put(new Cell(x, y, z), block, "", null, false));

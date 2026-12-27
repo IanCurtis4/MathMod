@@ -7,6 +7,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Sign;
 import com.mathmod.place.PlaceValues;
@@ -47,6 +48,7 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
+import com.mathmod.seal.SealHaul;
 import com.mathmod.seal.SealWork;
 import com.mathmod.seal.SealedContent;
 import net.minecraft.core.BlockPos;
@@ -210,6 +212,11 @@ public final class ProgramExecutor {
             return refusal.get();
         }
         ProgramGraph graph = graph(circle, level, anchorPos);
+        boolean seals = SealHaul.says(circle);
+        if (seals && AutomaticMagic.is(toucher)) {
+            // It changes the ground, so somebody has to answer for it.
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.sealed_in_person");
+        }
         if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
             AutomaticMagic.Self self = AutomaticMagic.self(level, anchorPos, circle);
             if (self.person() == null) {
@@ -225,6 +232,9 @@ public final class ProgramExecutor {
         Vec3 origin = Vec3.atCenterOf(anchorPos);
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
+            if (seals) {
+                return haul(circle, level, anchorPos, toucher, really, () -> new Runtime(graph, level, toucher, origin, anchorPos, constants, false).enact(null));
+            }
             if (!really) {
                 return toucher != null && toucher.getAbilities().instabuild ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
                         : CirclePayment.refusal(level, anchorPos, CirclePayment.price(circle)).orElseGet(() -> ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed"));
@@ -245,6 +255,18 @@ public final class ProgramExecutor {
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
+    }
+
+    /** Another mod may still forbid it while the blocks go, so it is paid once they are there. */
+    private static ProgramExecutionResult haul(CircleReading circle, ServerLevel level, BlockPos anchorPos, ServerPlayer toucher, boolean really, Runnable act) {
+        CirclePrice price = SealHaul.price(CirclePayment.price(circle), SealHaul.around(level, anchorPos, circle));
+        boolean free = toucher.getAbilities().instabuild;
+        Optional<ProgramExecutionResult> unpaid = free ? Optional.empty() : CirclePayment.refusal(level, anchorPos, price);
+        if (unpaid.isPresent() || !really) {
+            return unpaid.orElseGet(() -> ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried"));
+        }
+        act.run();
+        return free ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried") : CirclePayment.carry(level, anchorPos, price);
     }
 
     /**
@@ -608,6 +630,7 @@ public final class ProgramExecutor {
                 case "raycast_block" -> raycastBlock(node);
                 case "ray_hit_position" -> rayHitPosition(node);
                 case "blink_self_to_hit" -> blinkSelfToHit(node);
+                case "carry_sealed" -> carrySealed(node);
                 case "anchor_origin" -> origin;
                 case "consume_nearby_item" -> consumeNearbyItem(node);
                 case "spawn_item" -> spawnItem(node);
@@ -1824,6 +1847,7 @@ public final class ProgramExecutor {
             graph.edges().stream().filter(edge -> edge.toNodeId().equals(output.id())).forEach(edge -> evaluate(edge.fromNodeId()));
             checkPlan();
             checkBlink();
+            checkHaul();
             RuneDefinition definition = definitionsByNode.get(output.id());
             if (definition != null && definition.executorKey().equals("spawn_item")) {
                 itemConstant(output, "item", "minecraft:glowstone_dust");
@@ -1837,6 +1861,40 @@ public final class ProgramExecutor {
                 ProgramNode node = nodesById.get(graph.outputNodeId());
                 blinkDestination(node, playerInput(node, "player"));
             }
+        }
+
+        /** Before any payment too, and also the last step. */
+        private void checkHaul() {
+            RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
+            if (output != null && output.executorKey().equals("carry_sealed")) {
+                SealHaul.refusal(level, caster, sealedWays(nodesById.get(graph.outputNodeId()))).ifPresent(Runtime::refuse);
+            }
+        }
+
+        private Unit carrySealed(ProgramNode node) {
+            SealHaul.carry(level, caster, sealedWays(node)).ifPresent(Runtime::refuse);
+            return Unit.INSTANCE;
+        }
+
+        /** From where to where each sealed block around the Anchor goes. */
+        private Map<BlockPos, BlockPos> sealedWays(ProgramNode node) {
+            if (anchorPos == null || !(level.getBlockEntity(anchorPos) instanceof RuneAnchorBlockEntity)) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.execute_requires_anchor");
+            }
+            if (caster == null || playerInput(node, "player") != caster) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.sealed_in_person");
+            }
+            if (!(input(node, "hit") instanceof BlockHitResult hit)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
+            }
+            if (hit.getType() == HitResult.Type.MISS) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_miss");
+            }
+            List<BlockPos> blocks = SealHaul.around(level, anchorPos, limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"));
+            if (blocks.isEmpty()) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.no_sealed");
+            }
+            return SealHaul.toward(blocks, SealHaul.beside(level, hit));
         }
 
         private Vec3 blinkDestination(ProgramNode node, ServerPlayer player) {

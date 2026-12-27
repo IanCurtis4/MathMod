@@ -91,6 +91,8 @@ public enum Sign {
     INFUSION(Group.STATE, "runes/vital_infusion_plan", 16, 16),
     PARSIMONY(Group.STATE, "runes/parsimony_plan", 16, 16),
     CONSERVATION(Group.STATE, "runes/conservation_plan", 16, 16),
+    /** Blocks that are closed with all that is in them. A line takes them somewhere else. */
+    SEALED(Group.STATE, "formula/sealed", 11, 11),
     /** One that a file describes. The {@link Mark} says which, and {@link Phrase#given} what it does. On the line of a list it is read. */
     PROPERTY(Group.STATE, "formula/property", 11, 11);
 
@@ -179,7 +181,7 @@ public enum Sign {
 
     /** False for a state where more dots would change nothing. */
     public boolean hasLevel() {
-        return this != CLEANSE && this != SOUL_BIND;
+        return this != CLEANSE && this != SOUL_BIND && this != SEALED;
     }
 
     /** The symbol names something that the game has, which it shows in its own place. */
@@ -189,7 +191,7 @@ public enum Sign {
 
     /** False for what happens at once. */
     public boolean lasts() {
-        return this != HEAL && this != CLEANSE;
+        return this != HEAL && this != CLEANSE && this != SEALED;
     }
 
     public String id() {
@@ -202,7 +204,7 @@ public enum Sign {
 
     /** What it means. The states share one text, because their names say it. */
     public String hintKey() {
-        return group == Group.STATE && this != PROPERTY ? "chalk_sign.mathmod.state.hint" : translationKey() + ".hint";
+        return group == Group.STATE && this != PROPERTY && this != SEALED ? "chalk_sign.mathmod.state.hint" : translationKey() + ".hint";
     }
 
     public static Optional<Sign> fromId(String id) {

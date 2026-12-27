@@ -55,7 +55,7 @@ import java.util.function.IntUnaryOperator;
  */
 public final class SealWork {
     /** Clients see the change, neighbours hear nothing yet, and nothing falls. */
-    private static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+    static final int SILENT = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
     private static final int SHAPE_DEPTH = 512;
     private static final int DUST = 12;
     /** Blocks around one that is being sealed where nothing may fall out of it. */
@@ -161,6 +161,13 @@ public final class SealWork {
         }
         seal.hold(content);
         return true;
+    }
+
+    /** Takes a sealed block away without a word to its neighbours. What is in it stays in the vault. */
+    static boolean lift(ServerLevel level, BlockPos pos) {
+        level.removeBlockEntity(pos);
+        level.setBlock(pos, level.getFluidState(pos).createLegacyBlock(), SILENT);
+        return !level.getBlockState(pos).is(ModBlocks.SEALED_BLOCK.get());
     }
 
     /** Half of a double chest is a chest. */
@@ -287,7 +294,7 @@ public final class SealWork {
     }
 
     /** Whatever a mod throws or lets fall while its block changes must not leave half a work, nor a second copy of what is kept. */
-    private static boolean quietly(ServerLevel level, BlockPos pos, BooleanSupplier change) {
+    static boolean quietly(ServerLevel level, BlockPos pos, BooleanSupplier change) {
         quiet = SealVault.home(level, pos);
         try {
             return change.getAsBoolean();
@@ -307,7 +314,7 @@ public final class SealWork {
         }
     }
 
-    private static void tell(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState before, BlockState after) {
+    static void tell(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState before, BlockState after) {
         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, after));
         level.blockUpdated(pos, before.getBlock());
         level.updateNeighbourForOutputSignal(pos, before.getBlock());

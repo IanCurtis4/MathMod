@@ -380,6 +380,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (!given.known()) {
                 throw new Unreadable(Problem.UNKNOWN_PROPERTY, corners.get(1), null);
             }
+            if (state == Sign.SEALED) {
+                // Only blocks are sealed.
+                throw new Unreadable(Problem.WRONG_TARGET, corners.get(1), null);
+            }
             boolean self = phrase.who() == Sign.SELF;
             if (given.harms() && self || state.needsSelf() && !self) {
                 throw new Unreadable(Problem.WRONG_TARGET, corners.get(1), null);
@@ -499,7 +503,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private static boolean answers(Phrase.Kind kind, Phrase.Question question, Sign sign) {
             return switch (question) {
-                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG : sign == Sign.CREATURES || sign == Sign.FOES);
+                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED : sign == Sign.CREATURES || sign == Sign.FOES);
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE;

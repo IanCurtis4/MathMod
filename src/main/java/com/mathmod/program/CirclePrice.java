@@ -79,6 +79,12 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
         return new CirclePrice(points * times, times(quantities, times), times(dyed, times), materials);
     }
 
+    /** The same circle, which asks for this much more Space. Violet chalk pays for that too. */
+    public CirclePrice withSpace(int more) {
+        Map<String, Integer> space = Map.of(ChalkColor.SPACE.id(), more);
+        return new CirclePrice(points + more, plus(quantities, space), dyed.containsKey(ChalkColor.SPACE.id()) ? plus(dyed, space) : dyed, materials);
+    }
+
     /** Both, paid at once. @param spent false for a thing that stays, which serves both */
     CirclePrice plus(CirclePrice other, Predicate<String> spent) {
         Map<String, Integer> both = new LinkedHashMap<>(materials);
