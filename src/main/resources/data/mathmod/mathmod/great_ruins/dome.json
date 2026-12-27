@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "radius": 28,
+  "height": 40,
+  "thickness": 2,
+  "standing": 78,
+  "blocks": {
+    "wall": "minecraft:mossy_cobblestone",
+    "worn": "minecraft:cobblestone",
+    "cracked": "minecraft:mossy_stone_bricks",
+    "accent": "minecraft:stripped_spruce_wood",
+    "floor": "minecraft:cobblestone",
+    "sign": "minecraft:spruce_sign",
+    "light": "minecraft:lantern"
+  },
+  "chest": "mathmod:chests/great_ruin/dome",
+  "teaches": {
+    "grants": [],
+    "figures": [
+      "8_1",
+      "12_1"
+    ]
+  }
+}

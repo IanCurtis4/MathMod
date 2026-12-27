@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "radius": 13,
+  "height": 44,
+  "thickness": 2,
+  "standing": 78,
+  "blocks": {
+    "wall": "minecraft:polished_blackstone_bricks",
+    "worn": "minecraft:cracked_polished_blackstone_bricks",
+    "cracked": "minecraft:polished_blackstone",
+    "accent": "minecraft:light_blue_terracotta",
+    "floor": "minecraft:polished_blackstone_bricks",
+    "sign": "minecraft:spruce_sign",
+    "light": "minecraft:lantern"
+  },
+  "chest": "mathmod:chests/great_ruin/hourglass",
+  "teaches": {
+    "grants": [
+      {
+        "kind": "rune",
+        "id": "mathmod:conservation_plan"
+      },
+      {
+        "kind": "theorem",
+        "id": "mathmod:conservation_lemma"
+      }
+    ],
+    "figures": []
+  }
+}

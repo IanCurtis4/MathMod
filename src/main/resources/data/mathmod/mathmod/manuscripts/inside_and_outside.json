@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:boundary_builders",
+  "title_key": "manuscript.mathmod.inside_and_outside.title",
+  "page_keys": [
+    "manuscript.mathmod.inside_and_outside.page.1",
+    "manuscript.mathmod.inside_and_outside.page.2",
+    "manuscript.mathmod.inside_and_outside.page.3"
+  ],
+  "icon": "minecraft:mossy_cobblestone",
+  "rarity": "rare",
+  "patchouli_entry": "mathmod:lore/great_ruins"
+}

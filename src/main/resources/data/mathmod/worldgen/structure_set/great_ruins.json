@@ -1,0 +1,34 @@
+{
+  "structures": [
+    {
+      "structure": "mathmod:great_ruin_dome",
+      "weight": 1
+    },
+    {
+      "structure": "mathmod:great_ruin_meridians",
+      "weight": 1
+    },
+    {
+      "structure": "mathmod:great_ruin_sum",
+      "weight": 1
+    },
+    {
+      "structure": "mathmod:great_ruin_towers",
+      "weight": 1
+    },
+    {
+      "structure": "mathmod:great_ruin_hourglass",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 1226202611,
+    "spacing": 20,
+    "separation": 12,
+    "exclusion_zone": {
+      "other_set": "minecraft:villages",
+      "chunk_count": 10
+    }
+  }
+}

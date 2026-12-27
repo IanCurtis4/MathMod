@@ -57,6 +57,9 @@ import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.item.ChalkItem;
+import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.SealedChamberItem;
@@ -75,12 +78,15 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.ritual.PeopleRule;
 import com.mathmod.ruin.Ruin;
+import com.mathmod.ruin.GreatRuin;
+import com.mathmod.ruin.GreatRuinPlan;
 import com.mathmod.ruin.RuinPlan;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.SmallRuinPiece;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
@@ -290,6 +296,9 @@ public final class VisualCheckHarness {
             if (wanted("land")) {
                 land(minecraft);
             }
+            if (wanted("giants")) {
+                greatLand(minecraft);
+            }
             if (wanted("village")) {
                 villages(minecraft);
             }
@@ -385,6 +394,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("ruins")) {
             ruins(minecraft);
+        }
+        if (wanted("giants")) {
+            greatRuins(minecraft);
         }
         if (wanted("guide")) {
             guide(minecraft);
@@ -763,7 +775,12 @@ public final class VisualCheckHarness {
                 player.connection.teleport(at.getX() + 0.5D, at.getY() + (ruin == Ruin.LATHE ? 1 : 0), at.getZ() + RuinPlan.chest(ruin).getZ() + 0.5D + side * (ruin == Ruin.LATHE ? 4.0D : 3.4D), side > 0 ? 180.0F : 0.0F, 15.0F);
             });
         }
-        for (String manuscript : List.of("four_witnesses", "divided_string", "well_at_noon", "slice_by_slice", "fallen_wall", "three_sides")) {
+        manuscripts(minecraft, "ruins", List.of("four_witnesses", "divided_string", "well_at_noon", "slice_by_slice", "fallen_wall", "three_sides"));
+    }
+
+    /** Every page of these after the first one. */
+    private static void manuscripts(Minecraft minecraft, String group, List<String> manuscripts) {
+        for (String manuscript : manuscripts) {
             for (int[] size : SIZES) {
                 resize(minecraft, size);
                 server(minecraft, player -> {
@@ -776,10 +793,143 @@ public final class VisualCheckHarness {
                 for (int page = 2; page <= 3; page++) {
                     run(4, () -> minecraft.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
                             .filter(button -> button.getMessage().equals(Component.translatable("screen.mathmod.manuscript_reader.next"))).forEach(Button::onPress));
-                    shot("ruins-manuscript-" + manuscript + "-" + page + "-" + size[0]);
+                    shot(group + "-manuscript-" + manuscript + "-" + page + "-" + size[0]);
                 }
                 close(minecraft);
             }
+        }
+    }
+
+    /** How far a giant ruin is seen from: a little more than it is wide or high. */
+    private static double far(GreatRuinPlan plan) {
+        return 24.0D + Math.max(plan.shape().reach(), plan.shape().height()) * 1.3D;
+    }
+
+    /** From this far to the south, or to the north when it is less than 0, looking at the middle of its height. */
+    private static void greatView(Minecraft minecraft, GreatRuin ruin, String name, double away, double up, int settle) {
+        server(minecraft, player -> {
+            if (ruinAt != null) {
+                double look = Math.min(up, new GreatRuinPlan(ruin, ruin.shipped()).shape().height() / 2.5D);
+                player.setGameMode(GameType.SPECTATOR);
+                player.connection.teleport(ruinAt.getX() + 0.5D + away * 0.45D, ruinAt.getY() + up, ruinAt.getZ() + 0.5D + away * 0.9D,
+                        away > 0.0D ? 153.4F : -26.6F, (float) Math.toDegrees(Math.atan2(up - look, Math.abs(away))));
+            }
+        });
+        run(settle, () -> { });
+        shot(name);
+    }
+
+    /** The floor in the middle, from beside its signs. */
+    private static void greatCourt(Minecraft minecraft, String name) {
+        server(minecraft, player -> {
+            if (ruinAt != null) {
+                player.setGameMode(GameType.SPECTATOR);
+                player.connection.teleport(ruinAt.getX() + 0.5D, ruinAt.getY() + 3.0D, ruinAt.getZ() + 8.6D, 180.0F, 32.0F);
+            }
+        });
+        run(30, () -> { });
+        shot(name);
+    }
+
+    /** What its second sign says, done at once, and then a touch. */
+    private static void greatMend(ServerPlayer player, GreatRuin ruin) {
+        if (ruinAt == null) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(ruinAt);
+        player.setGameMode(GameType.CREATIVE);
+        player.connection.teleport(ruinAt.getX() + 2.5D, ruinAt.getY(), ruinAt.getZ() + 1.5D, 90.0F, 30.0F);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+        switch (ruin) {
+            case DOME -> anchor.drawing().markAt(GreatRuinPlan.ODD.spot(), Spot.SAME).ifPresent(odd -> anchor.setDrawing(anchor.drawing().without(odd)));
+            case MERIDIANS -> {
+                level.setBlockAndUpdate(ruinAt.offset(7, 0, 0), ModBlocks.PLACE_SIGIL.get().defaultBlockState());
+                ((PlaceSigilBlockEntity) level.getBlockEntity(ruinAt.offset(7, 0, 0))).write(new PlaceValue(GreatRuinPlan.LOST, new PlaceValue.Point(ruinAt.offset(7, 0, 0), level.dimension())));
+            }
+            case SUM -> ChalkItem.markLine(player, ruinAt.offset(GreatRuinPlan.CORNERS.getLast()), true);
+            case TOWERS -> ChalkScribe.write(player, ruinAt, GreatRuinPlan.stepping(), true);
+            case HOURGLASS -> {
+                BlockState line = Block.updateFromNeighbourShapes(ModBlocks.CHALK_GLYPH.get().defaultBlockState(), level, ruinAt.offset(GreatRuinPlan.GAP));
+                level.setBlockAndUpdate(ruinAt.offset(GreatRuinPlan.GAP), line);
+            }
+        }
+        level.addFreshEntity(new ItemEntity(level, ruinAt.getX() + 1.5D, ruinAt.getY(), ruinAt.getZ() - 0.5D, new ItemStack(Items.AMETHYST_SHARD, 16), 0.0D, 0.0D, 0.0D));
+        touch(level, ruinAt, player);
+    }
+
+    /** Each giant ruin on flat ground: from afar on both sides, its floor and signs, what a touch says, and after the repair. Then their manuscripts. */
+    private static void greatRuins(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        for (GreatRuin ruin : GreatRuin.values()) {
+            if (!wantedPart("giants", ruin.id())) {
+                continue;
+            }
+            String name = "giants-" + ruin.id();
+            BlockPos at = new BlockPos(240 * ruin.ordinal() + 40, -60, 400);
+            resize(minecraft, SIZES[0]);
+            GreatRuinPlan plan = new GreatRuinPlan(ruin, ruin.shipped());
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(3_000L);
+                ruinAt = at;
+                plan.place(level, at, plan.box(at), RandomSource.create(1L), List.of());
+            });
+            greatView(minecraft, ruin, name + "-far", far(plan), plan.shape().height() * 0.6D, 160);
+            greatView(minecraft, ruin, name + "-far-behind", -far(plan), plan.shape().height() * 0.6D, 100);
+            greatCourt(minecraft, name + "-court");
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                server(minecraft, player -> {
+                    player.setGameMode(GameType.SURVIVAL);
+                    player.connection.teleport(at.getX() + 0.5D, at.getY(), at.getZ() + GreatRuinPlan.CHEST.getZ() + 3.4D, 180.0F, 25.0F);
+                });
+                run(20, () -> { });
+                shot(name + "-signs-" + size[0]);
+            }
+            resize(minecraft, SIZES[0]);
+            server(minecraft, player -> touch(player.serverLevel(), at, player));
+            run(15, () -> { });
+            shot(name + "-touched");
+            run(4, () -> minecraft.gui.getChat().clearMessages(false));
+            server(minecraft, player -> greatMend(player, ruin));
+            run(12, () -> { });
+            shot(name + "-epiphany");
+            greatCourt(minecraft, name + "-mended");
+        }
+        if (wantedPart("giants", "manuscripts")) {
+            manuscripts(minecraft, "giants", List.of("inside_and_outside", "nameless_star", "half_of_a_half", "floor_for_floor", "what_fell_is_here"));
+        }
+    }
+
+    /** The nearest giant ruin of each kind in a world with its own land. */
+    private static void greatLand(Minecraft minecraft) {
+        resize(minecraft, SIZES[0]);
+        for (GreatRuin ruin : GreatRuin.values()) {
+            if (!wantedPart("giants", ruin.id())) {
+                continue;
+            }
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                level.setDayTime(3_000L);
+                ruinAt = null;
+                Holder<Structure> structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getHolderOrThrow(ResourceKey.create(Registries.STRUCTURE, MathMod.id("great_ruin_" + ruin.id())));
+                var found = level.getChunkSource().getGenerator().findNearestMapStructure(level, HolderSet.direct(structure), BlockPos.ZERO, 12, false);
+                if (found == null) {
+                    MathMod.LOGGER.info("Visual check: there is no {} near", ruin);
+                    return;
+                }
+                level.getChunk(found.getFirst()).getAllStarts().values().stream().flatMap(start -> start.getPieces().stream())
+                        .filter(GreatRuinPiece.class::isInstance).map(GreatRuinPiece.class::cast).findFirst().ifPresent(piece -> ruinAt = piece.origin());
+                MathMod.LOGGER.info("Visual check: {} at {} in {}", ruin, ruinAt, level.getBiome(ruinAt).getRegisteredName());
+            });
+            GreatRuinPlan plan = new GreatRuinPlan(ruin, ruin.shipped());
+            greatView(minecraft, ruin, "land-giant-" + ruin.id() + "-far", far(plan), plan.shape().height() * 1.6D, 500);
+            greatView(minecraft, ruin, "land-giant-" + ruin.id() + "-far-behind", -far(plan), plan.shape().height() * 1.6D, 300);
+            greatCourt(minecraft, "land-giant-" + ruin.id() + "-court");
+            server(minecraft, player -> greatMend(player, ruin));
+            run(12, () -> { });
+            shot("land-giant-" + ruin.id() + "-mended");
         }
     }
 
@@ -1160,6 +1310,7 @@ public final class VisualCheckHarness {
                 Map.entry("lore/well_at_noon", new int[]{0}),
                 Map.entry("lore/slice_by_slice", new int[]{0}),
                 Map.entry("lore/small_ruins", new int[]{0, 2}),
+                Map.entry("lore/great_ruins", new int[]{0, 2}),
                 Map.entry("lore/mathemagician", new int[]{0, 2, 4}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
                 Map.entry("programming/alchemical_effects", new int[]{12, 16}),

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:gatherers_of_means",
+  "title_key": "manuscript.mathmod.half_of_a_half.title",
+  "page_keys": [
+    "manuscript.mathmod.half_of_a_half.page.1",
+    "manuscript.mathmod.half_of_a_half.page.2",
+    "manuscript.mathmod.half_of_a_half.page.3"
+  ],
+  "icon": "minecraft:mud_bricks",
+  "rarity": "rare",
+  "patchouli_entry": "mathmod:lore/great_ruins"
+}

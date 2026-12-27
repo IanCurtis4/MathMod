@@ -252,6 +252,10 @@ the epiphany comes from making the ritual work: `four_witnesses`,
 `divided_string`, `well_at_noon`, `slice_by_slice`, `three_sides` and
 `fallen_wall`.
 
+Five more lie in the giant ruins (`docs/E11M_GREAT_RUINS.md`), also with three
+pages and no grants: `inside_and_outside`, `nameless_star`, `half_of_a_half`,
+`floor_for_floor` and `what_fell_is_here`.
+
 The future data-model slice adds three more lore-first records:
 
 - `mathmod:weighted_gathering`: a Gatherer Of Means conjecture about distributing an effect across weighted targets.

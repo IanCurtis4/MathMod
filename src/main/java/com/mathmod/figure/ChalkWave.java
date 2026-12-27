@@ -111,8 +111,8 @@ public final class ChalkWave {
                 : reached(level, anchor).isEmpty() ? Optional.of(words(End.NO_ANCHOR, 0)) : Optional.empty();
     }
 
-    /** An Anchor with a note has acted. */
-    public void goOn(ServerLevel level, RuneAnchorBlockEntity anchor) {
+    /** An Anchor with a note has acted. @return how many others the note is on its way to */
+    public int goOn(ServerLevel level, RuneAnchorBlockEntity anchor) {
         BlockPos pos = anchor.getBlockPos();
         seen.add(pos);
         List<BlockPos> wires = ChalkLine.beside(level, pos);
@@ -137,6 +137,7 @@ public final class ChalkWave {
         if (rehearsal ? end != End.WARNED : end != End.WARNED && end != End.ALL_ACTED) {
             person(level).ifPresent(player -> player.sendSystemMessage(words));
         }
+        return next.size();
     }
 
     private static Component words(End end, int warned) {

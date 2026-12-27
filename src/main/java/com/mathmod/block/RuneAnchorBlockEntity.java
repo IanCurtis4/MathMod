@@ -44,6 +44,7 @@ import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
+import com.mathmod.ritual.GreatRuinEpiphany;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
@@ -93,15 +94,15 @@ import java.util.function.Supplier;
 
 public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeaker {
     /** Stacks of offerings that an Anchor keeps, so that hoppers and networks can feed it. */
-    private static final int OFFERINGS = 5;
+    public static final int OFFERINGS = 5;
     /** Ticks between two proofs started by chalk triggers. */
     public static final int TRIGGER_REST_TICKS = 5;
     /** Ticks between two looks at the floor under the drawing, and between two beats of a ritual. */
     private static final int FLOOR_TICKS = CorrespondenceRitual.BEAT;
     /** A random tick picks one of the blocks of a section. */
     private static final int SECTION_BLOCKS = 4096;
-    private static final String PROGRAM_TAG = "program";
-    private static final String PROGRAM_PRESET_TAG = "program_preset";
+    public static final String PROGRAM_TAG = "program";
+    public static final String PROGRAM_PRESET_TAG = "program_preset";
     private static final String SIGNAL_POWER_TAG = "signal_power";
     private static final String SIGNAL_EXPIRES_AT_TAG = "signal_expires_at";
     private static final String ENVIRONMENTAL_REPORT_TAG = "environmental_report";
@@ -119,7 +120,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public static final String SHADOWS_TAG = "gnomon";
     public static final String LATHE_TAG = "lathe";
     public static final String CENTER_TAG = "network";
-    private static final String OFFERINGS_TAG = "offerings";
+    public static final String OFFERINGS_TAG = "offerings";
     private static final String WARD_TAG = "ward";
     private static final String CHAMBER_TAG = "chamber";
     private static final String DRILL_TAG = "drill";
@@ -574,8 +575,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         learn(level, toucher, result);
         refusal = result.success() || isRoll() ? null : result;
         told = null;
-        if (result.success() && starts && notes()) {
-            wave.goOn(level, this);
+        int woken = result.success() && starts && notes() ? wave.goOn(level, this) : 0;
+        if (toucher != null && result.success() && starts && great == null) {
+            GreatRuinEpiphany.reach(toucher, this, woken);
         }
         tellComparator();
         return result;

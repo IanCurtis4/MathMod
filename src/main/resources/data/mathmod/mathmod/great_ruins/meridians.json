@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "radius": 64,
+  "thickness": 3,
+  "standing": 60,
+  "blocks": {
+    "wall": "minecraft:smooth_sandstone",
+    "worn": "minecraft:cut_sandstone",
+    "cracked": "minecraft:sandstone",
+    "accent": "minecraft:orange_terracotta",
+    "floor": "minecraft:smooth_sandstone",
+    "sign": "minecraft:birch_sign",
+    "light": "minecraft:lantern"
+  },
+  "chest": "mathmod:chests/great_ruin/meridians",
+  "teaches": {
+    "grants": [
+      {
+        "kind": "rune",
+        "id": "mathmod:cyclic_element"
+      },
+      {
+        "kind": "rune",
+        "id": "mathmod:cyclic_rotate_y"
+      },
+      {
+        "kind": "theorem",
+        "id": "mathmod:quarter_turn"
+      }
+    ],
+    "figures": []
+  }
+}

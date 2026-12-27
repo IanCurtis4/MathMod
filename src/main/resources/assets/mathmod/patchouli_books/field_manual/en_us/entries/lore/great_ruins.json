@@ -1,0 +1,28 @@
+{
+  "name": "Giant Ruins",
+  "category": "mathmod:lore",
+  "icon": "minecraft:cracked_stone_bricks",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Seen From Afar",
+      "text": "From afar you see a shape that rises over the trees. Each tradition left its own: the $(thing)Dome$() in the taiga, the $(thing)Meridians$() in the desert, the $(thing)Sum$() in the savanna, the $(thing)Towers$() in the plains and the $(thing)Hourglass$() in the snow.$(br2)They are rare, and only new land has them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "In The Middle",
+      "text": "In the middle of each one are an Anchor, two signs and a chest. The chalk there has $(thing)a single mistake$(), and one gesture mends it. The left sign says what it was, and the right one says the gesture.$(br2)A touch before that spends nothing: the Anchor says what is missing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Five Gestures",
+      "text": "$(li)While you sneak, chalk $(thing)rubs out$() a symbol.$(li)In the air, white chalk gives a $(thing)name to a point$().$(li)On a line, chalk asks whether it is a $(thing)corner$().$(li)On the Anchor, white chalk opens the $(thing)window$() of its function.$(li)On the floor, white chalk $(thing)draws$() a line."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Five Epiphanies",
+      "text": "Whoever makes one of these work for the first time, in the ruin or at home, learns something:$(li)to count what is inside a circle$(li)to push toward a point with a name$(li)the Figure Sweep$(li)to push yourself with a Step$(li)an Anchor that tells another one"
+    }
+  ]
+}

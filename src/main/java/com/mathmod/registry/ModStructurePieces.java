@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.MathemagicianHousePiece;
 import com.mathmod.worldgen.SmallRuinPiece;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +19,9 @@ public final class ModStructurePieces {
 
     public static final DeferredHolder<StructurePieceType, StructurePieceType> SMALL_RUIN =
             STRUCTURE_PIECES.register("small_ruin", () -> SmallRuinPiece::new);
+
+    public static final DeferredHolder<StructurePieceType, StructurePieceType> GREAT_RUIN =
+            STRUCTURE_PIECES.register("great_ruin", () -> GreatRuinPiece::new);
 
     private ModStructurePieces() {
     }

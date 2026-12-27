@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "radius": 16,
+  "thickness": 2,
+  "standing": 75,
+  "blocks": {
+    "wall": "minecraft:mud_bricks",
+    "worn": "minecraft:packed_mud",
+    "cracked": "minecraft:terracotta",
+    "accent": "minecraft:stripped_acacia_wood",
+    "floor": "minecraft:mud_bricks",
+    "sign": "minecraft:acacia_sign",
+    "light": "minecraft:lantern"
+  },
+  "chest": "mathmod:chests/great_ruin/sum",
+  "teaches": {
+    "grants": [
+      {
+        "kind": "rune",
+        "id": "mathmod:number_sin"
+      },
+      {
+        "kind": "rune",
+        "id": "mathmod:number_cos"
+      },
+      {
+        "kind": "theorem",
+        "id": "mathmod:harmonic_step"
+      }
+    ],
+    "figures": []
+  }
+}

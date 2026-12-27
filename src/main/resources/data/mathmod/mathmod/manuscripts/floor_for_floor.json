@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "tradition": "mathmod:compounders_of_correspondence",
+  "title_key": "manuscript.mathmod.floor_for_floor.title",
+  "page_keys": [
+    "manuscript.mathmod.floor_for_floor.page.1",
+    "manuscript.mathmod.floor_for_floor.page.2",
+    "manuscript.mathmod.floor_for_floor.page.3"
+  ],
+  "icon": "minecraft:stone_bricks",
+  "rarity": "rare",
+  "patchouli_entry": "mathmod:lore/great_ruins"
+}

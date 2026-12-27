@@ -1,0 +1,28 @@
+{
+  "name": "Ruínas gigantes",
+  "category": "mathmod:lore",
+  "icon": "minecraft:cracked_stone_bricks",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Vistas de longe",
+      "text": "De longe se vê uma forma que passa das árvores. Cada tradição deixou a sua: a $(thing)Cúpula$() na taiga, os $(thing)Meridianos$() no deserto, a $(thing)Soma$() na savana, as $(thing)Torres$() na planície e a $(thing)Ampulheta$() na neve.$(br2)São raras e só aparecem em terreno novo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No centro",
+      "text": "No centro de cada uma há uma Âncora, duas placas e um baú. O giz ali tem $(thing)um erro só$(), e um gesto o conserta. A placa da esquerda diz o que era, e a da direita diz o gesto.$(br2)Tocar a Âncora antes do conserto não gasta nada: ela diz o que falta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cinco gestos",
+      "text": "$(li)Agachado, o giz $(thing)apaga$() um símbolo.$(li)No ar, o giz branco dá $(thing)nome a um ponto$().$(li)Em um traço, o giz pergunta se ele é um $(thing)canto$().$(li)Na Âncora, o giz branco abre a $(thing)janela$() da função.$(li)No chão, o giz branco $(thing)risca$() uma linha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cinco epifanias",
+      "text": "Quem faz um desenho destes funcionar pela primeira vez, na ruína ou em casa, aprende algo:$(li)contar o que está dentro de um círculo$(li)empurrar rumo a um ponto com nome$(li)a Varredura da figura$(li)empurrar a si mesmo com o Passo$(li)uma Âncora que avisa outra"
+    }
+  ]
+}

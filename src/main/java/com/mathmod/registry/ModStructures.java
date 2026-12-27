@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.worldgen.GreatRuinStructure;
 import com.mathmod.worldgen.MathemagicianHouseStructure;
 import com.mathmod.worldgen.MathemagicianVillageElement;
 import com.mathmod.worldgen.SmallRuinStructure;
@@ -20,6 +21,9 @@ public final class ModStructures {
 
     public static final DeferredHolder<StructureType<?>, StructureType<SmallRuinStructure>> SMALL_RUIN =
             STRUCTURE_TYPES.register("small_ruin", () -> () -> SmallRuinStructure.CODEC);
+
+    public static final DeferredHolder<StructureType<?>, StructureType<GreatRuinStructure>> GREAT_RUIN =
+            STRUCTURE_TYPES.register("great_ruin", () -> () -> GreatRuinStructure.CODEC);
 
     public static final DeferredRegister<StructurePoolElementType<?>> POOL_ELEMENTS =
             DeferredRegister.create(Registries.STRUCTURE_POOL_ELEMENT, MathMod.MOD_ID);

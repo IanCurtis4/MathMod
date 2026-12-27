@@ -29,7 +29,7 @@ import java.util.Locale;
  */
 public final class RitualEpiphany {
     /** Before the name of the ritual, in what a player remembers. */
-    private static final String PLACE = "place/";
+    static final String PLACE = "place/";
 
     private RitualEpiphany() {
     }
@@ -73,20 +73,25 @@ public final class RitualEpiphany {
      * somebody else made.
      */
     public static void reach(ServerPlayer player, BlockPos anchor, Ritual ritual) {
-        if (player instanceof FakePlayer || has(player, ritual)
+        teach(player, anchor, id(ritual), ritual == Ritual.GNOMON ? "solar_angle" : PLACE.replace('/', '.') + ritual.name().toLowerCase(Locale.ROOT), grants(ritual), shapes(ritual));
+    }
+
+    /** @param title the middle of the key of what the epiphany is called */
+    static void teach(ServerPlayer player, BlockPos anchor, NamespacedId id, String title, List<KnowledgeGrant> grants, List<Shape> shapes) {
+        if (player instanceof FakePlayer || KnowledgeService.get(player).knows(KnowledgeKind.EPIPHANY, id)
                 || player.level().getBlockEntity(anchor) instanceof RuneAnchorBlockEntity block && block.isShown()) {
             return;
         }
         PlayerKnowledge before = KnowledgeService.get(player);
         PlayerKnowledge known = before;
-        for (KnowledgeGrant grant : grants(ritual)) {
+        for (KnowledgeGrant grant : grants) {
             known = known.grant(grant.kind(), grant.id());
         }
         boolean news = !known.equals(before);
-        KnowledgeService.replace(player, known.grant(KnowledgeKind.EPIPHANY, id(ritual)));
-        List<Shape> learned = shapes(ritual).stream().filter(shape -> LearnedShapes.learn(player, shape)).toList();
-        Component title = Component.translatable("epiphany.mathmod." + (ritual == Ritual.GNOMON ? "solar_angle" : PLACE.replace('/', '.') + ritual.name().toLowerCase(Locale.ROOT)) + ".title");
-        player.sendSystemMessage(Component.translatable("knowledge.mathmod.epiphany." + (news ? "complete" : learned.isEmpty() ? "known" : "place"), title));
+        KnowledgeService.replace(player, known.grant(KnowledgeKind.EPIPHANY, id));
+        List<Shape> learned = shapes.stream().filter(shape -> LearnedShapes.learn(player, shape)).toList();
+        Component name = Component.translatable("epiphany.mathmod." + title + ".title");
+        player.sendSystemMessage(Component.translatable("knowledge.mathmod.epiphany." + (news ? "complete" : learned.isEmpty() ? "known" : "place"), name));
         learned.forEach(shape -> player.sendSystemMessage(Component.translatable("item.mathmod.instrument.learned", AnchorDrawing.name(shape))));
         player.level().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
     }

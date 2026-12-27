@@ -31,6 +31,7 @@ import com.mathmod.registry.ModStructurePieces;
 import com.mathmod.structure.StructureRuleReloadListener;
 import com.mathmod.acquisition.MathemagicianTrades;
 import com.mathmod.acquisition.RuinMapSettingsReloadListener;
+import com.mathmod.ruin.GreatRuinReloadListener;
 import com.mathmod.acquisition.RuinMaps;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.runes.MathModRuneBootstrap;
@@ -80,6 +81,8 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(RuinMapSettingsReloadListener::register);
         NeoForge.EVENT_BUS.addListener(RuinMapSettingsReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RuinMaps::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(GreatRuinReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(GreatRuinReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(VillageHouses::onServerAboutToStart);
         NeoForge.EVENT_BUS.addListener(KnowledgeEvents::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(KnowledgeEvents::onPlayerRespawn);

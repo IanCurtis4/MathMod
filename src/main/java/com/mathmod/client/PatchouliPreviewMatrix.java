@@ -33,6 +33,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "lore/well_at_noon", 2);
         addEntry(targets, "lore/slice_by_slice", 2);
         addEntry(targets, "lore/small_ruins", 3);
+        addEntry(targets, "lore/great_ruins", 4);
         addEntry(targets, "lore/runes_and_types", 2);
         addEntry(targets, "lore/rotated_horizon", 2);
         addEntry(targets, "lore/weighted_gathering", 2);

@@ -1,0 +1,10 @@
+{
+  "type": "mathmod:great_ruin",
+  "ruin": "dome",
+  "steepest_ground": 3,
+  "steepest_around": 12,
+  "biomes": "#mathmod:has_structure/great_ruin_dome",
+  "step": "surface_structures",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {}
+}

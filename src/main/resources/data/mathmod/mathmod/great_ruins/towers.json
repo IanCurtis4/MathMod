@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "radius": 22,
+  "height": 40,
+  "thickness": 2,
+  "standing": 50,
+  "blocks": {
+    "wall": "minecraft:stone_bricks",
+    "worn": "minecraft:mossy_stone_bricks",
+    "cracked": "minecraft:cracked_stone_bricks",
+    "accent": "minecraft:stripped_oak_wood",
+    "floor": "minecraft:stone_bricks",
+    "sign": "minecraft:oak_sign",
+    "light": "minecraft:lantern"
+  },
+  "chest": "mathmod:chests/great_ruin/towers",
+  "teaches": {
+    "grants": [
+      {
+        "kind": "rune",
+        "id": "mathmod:soul_bind_entities_plan"
+      },
+      {
+        "kind": "theorem",
+        "id": "mathmod:soul_constraint"
+      }
+    ],
+    "figures": []
+  }
+}
