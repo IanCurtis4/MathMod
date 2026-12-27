@@ -1,6 +1,7 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
@@ -115,6 +116,17 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     void glyph(String name, int x, int z, int pixel, int color, int light, float above) {
         int half = PlaceGlyph.SIZE * pixel / 2;
         PlaceGlyph.rows(name).forEach(row -> quad(x - half + row.x() * pixel, z - half + row.y() * pixel, row.length() * pixel, pixel, 0.5F, 0.5F, 0.5F, 0.5F, color, light, above));
+    }
+
+    /** Dark, so that chalk on it is told from the face of the Anchor. */
+    void plate(int light) {
+        quad(-PLATE_SIZE / 2, -PLATE_SIZE / 2, PLATE_SIZE, PLATE_SIZE, 0.5F, 0.5F, 0.5F, 0.5F, PLATE, light, 0.0F);
+    }
+
+    /** The drawing of a Cipher in one block, two pixels of the floor for each of its own. The one that is the Anchor is golden. */
+    void pixels(CipherPixels pixels, int light) {
+        pixels.runs().forEach(row -> quad(row.x() * 2 - CipherPixels.SIZE, row.y() * 2 - CipherPixels.SIZE, row.length() * 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, ChalkColor.WHITE.rgb(), light, SIGN_HEIGHT));
+        quad(-1, -1, 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, MathSemanticColors.GOLD, light, 2.0F * SIGN_HEIGHT);
     }
 
     /** The one in the middle is on top of the Anchor, on a dark plate. */

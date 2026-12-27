@@ -208,7 +208,7 @@ public final class ChalkWave {
         }
         told++;
         BlockPos pos = anchor.getBlockPos();
-        ProgramExecutionResult now = anchor.rehearse(level, player);
+        ProgramExecutionResult now = anchor.hides(player) ? ProgramExecutionResult.failure("cipher.mathmod.unknown") : anchor.rehearse(level, player);
         player.sendSystemMessage(Component.translatable(KEY + "rehearsal." + (now.success() ? "acts" : "stops"), told, way(player, pos),
                         now.success() && !now.messageKey().startsWith(KEY) ? Component.translatable(KEY + "rehearsal.ready") : ProgramMessageComponents.executionResult(now))
                 .withStyle(now.success() ? ChatFormatting.GRAY : ChatFormatting.GOLD));

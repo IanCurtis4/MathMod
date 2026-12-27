@@ -1,0 +1,274 @@
+package com.mathmod.client.screen;
+
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.CipherBook;
+import com.mathmod.cipher.CipherLimits;
+import com.mathmod.figure.AnchorCircle;
+import com.mathmod.item.ChalkItem;
+import com.mathmod.item.CipherScribe;
+import com.mathmod.network.ForgetCipherPayload;
+import com.mathmod.network.WriteCipherPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
+import net.minecraft.util.FormattedCharSequence;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.Optional;
+
+/** The Ciphers that a player knows. From the window of an Anchor they can be written there, and its circle can be kept. */
+public final class CiphersScreen extends Screen {
+    static final String KEY = "screen.mathmod.ciphers.";
+    private static final int MOST_WIDTH = 400;
+    private static final int MOST_HEIGHT = 232;
+    private static final int EDGE = 4;
+    private static final int MARGIN = 7;
+    private static final int TOP = 26;
+    private static final int GAP = 10;
+    private static final int LINE = 10;
+    private static final int TAB = 16;
+    private static final int BUTTON = 20;
+    private static final int ROW = 23;
+    private static final int PICTURE = 49;
+    private static final int LOOK_AGAIN_TICKS = 5;
+
+    /** The Anchor whose window this is a part of, or {@code null} for the Field Ledger. */
+    @Nullable
+    private final BlockPos anchor;
+    private final String inscribed;
+    private CipherBook book = CipherBook.NONE;
+    private String chosen;
+    /** A second press forgets for good. */
+    private boolean sure;
+    private int first;
+    private int ticks;
+    private int left;
+    private int top;
+    private int panelWidth;
+    private int panelHeight;
+    private int listWidth;
+    private int rightX;
+    private int rightWidth;
+    private MathButton keep;
+    private MathButton small;
+    private MathButton large;
+
+    private CiphersScreen(@Nullable BlockPos anchor, String inscribed, String chosen) {
+        super(Component.translatable(KEY + "title"));
+        this.anchor = anchor;
+        this.inscribed = inscribed;
+        this.chosen = chosen;
+    }
+
+    /** What the player knows, away from any Anchor. */
+    public static void open() {
+        open(null, "", "");
+    }
+
+    static void open(@Nullable BlockPos anchor, String inscribed, String chosen) {
+        Minecraft.getInstance().setScreen(new CiphersScreen(anchor, inscribed, chosen));
+    }
+
+    static Component text(String name, Object... arguments) {
+        return Component.translatable(KEY + name, arguments);
+    }
+
+    private Optional<RuneAnchorBlockEntity> entity() {
+        return anchor != null && minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity ? Optional.of(entity) : Optional.empty();
+    }
+
+    private Optional<Cipher> cipher() {
+        return book.byId(chosen);
+    }
+
+    @Override
+    protected void init() {
+        panelWidth = Math.min(MOST_WIDTH, width - 2 * EDGE);
+        panelHeight = Math.min(MOST_HEIGHT, height - 2 * EDGE);
+        left = (width - panelWidth) / 2;
+        top = (height - panelHeight) / 2;
+        listWidth = (panelWidth - 2 * MARGIN - GAP) * 42 / 100;
+        rightX = left + MARGIN + listWidth + GAP;
+        rightWidth = left + panelWidth - MARGIN - rightX;
+        book = CipherScribe.book(minecraft.player);
+        List<Cipher> known = book.ciphers();
+        if (cipher().isEmpty()) {
+            chosen = known.isEmpty() ? "" : known.getFirst().id();
+        }
+        first = Math.clamp(first, 0, Math.max(0, known.size() - rows()));
+        if (anchor != null) {
+            Component back = text("function");
+            int wide = font.width(back) + 14;
+            addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - wide, top + 6, wide, TAB, back, back,
+                    pressed -> ChalkFunctionScreen.open(anchor, inscribed), MathButton.Tone.NEUTRAL));
+            keep = addRenderableWidget(MathButton.action(left + MARGIN, bottom() - BUTTON, listWidth, text("keep"), pressed -> KeepCipherScreen.open(anchor, inscribed, null), MathButton.Tone.PRIMARY));
+        }
+        for (int i = first; i < Math.min(known.size(), first + rows()); i++) {
+            Cipher one = known.get(i);
+            addRenderableWidget(new CipherRow(left + MARGIN, listY() + (i - first) * ROW, listWidth - 3, ROW - 1, one, one.id().equals(chosen), () -> {
+                chosen = one.id();
+                sure = false;
+                rebuildWidgets();
+            }));
+        }
+        cipher().ifPresent(this::addActions);
+        settle();
+    }
+
+    private void addActions(Cipher cipher) {
+        int half = (rightWidth - 3) / 2;
+        int y = bottom() - BUTTON;
+        if (anchor != null) {
+            small = addRenderableWidget(MathButton.action(rightX, y, half, text("write.small"), pressed -> write(false), MathButton.Tone.PRIMARY));
+            large = addRenderableWidget(MathButton.action(rightX + rightWidth - half, y, half, text("write.large"), pressed -> write(true), MathButton.Tone.PRIMARY));
+            y -= BUTTON + 3;
+        }
+        addRenderableWidget(MathButton.action(rightX, y, half, text("change"), pressed -> KeepCipherScreen.open(anchor, inscribed, cipher), MathButton.Tone.NEUTRAL));
+        MathButton forget = addRenderableWidget(MathButton.action(rightX + rightWidth - half, y, half, text(sure ? "forget.sure" : "forget"), pressed -> {
+            if (sure) {
+                PacketDistributor.sendToServer(new ForgetCipherPayload(cipher.id()));
+            }
+            sure = !sure;
+            rebuildWidgets();
+        }, MathButton.Tone.DANGER));
+        forget.setTooltip(Tooltip.create(text("forget.hint")));
+    }
+
+    private void write(boolean inLarge) {
+        PacketDistributor.sendToServer(new WriteCipherPayload(anchor, chosen, inLarge));
+        onClose();
+    }
+
+    private int bottom() {
+        return top + panelHeight - MARGIN;
+    }
+
+    private int listY() {
+        return top + TOP;
+    }
+
+    private int rows() {
+        return (bottom() - (anchor == null ? 0 : BUTTON + 4) - listY()) / ROW;
+    }
+
+    /** What the floor allows now. */
+    private void settle() {
+        entity().ifPresent(entity -> {
+            boolean ready = CipherScribe.keepable(entity).isPresent();
+            keep.active = ready;
+            keep.setTooltip(Tooltip.create(text(ready ? "keep.hint" : entity.isProved() ? "keep.unreadable" : "keep.unproved")));
+            cipher().ifPresent(cipher -> {
+                settle(small, entity, cipher, false);
+                settle(large, entity, cipher, true);
+            });
+        });
+    }
+
+    private void settle(MathButton button, RuneAnchorBlockEntity entity, Cipher cipher, boolean inLarge) {
+        CipherScribe.Obstacle obstacle = CipherScribe.obstacle(minecraft.player, entity, cipher, inLarge).orElse(null);
+        int price = CipherScribe.price(minecraft.player, entity, cipher, inLarge);
+        button.active = obstacle == null || obstacle == CipherScribe.Obstacle.AS_CIRCLE;
+        button.setTooltip(Tooltip.create(button.active ? text(inLarge ? obstacle == null ? "write.large.hint" : "write.large.circle" : "write.small.hint", price)
+                : Component.translatable(obstacle.translationKey(), price)));
+    }
+
+    @Override
+    public void tick() {
+        if (anchor != null && (entity().isEmpty() || !ChalkItem.inscribes(ChalkItem.held(minecraft.player)) || !ChalkItem.reaches(minecraft.player, anchor))) {
+            onClose();
+        } else if (++ticks % LOOK_AGAIN_TICKS == 0) {
+            if (book.equals(CipherScribe.book(minecraft.player))) {
+                settle();
+            } else {
+                rebuildWidgets();
+            }
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (minecraft.options.keyInventory.matches(key, scanCode)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        int next = Math.clamp(first - (int) Math.signum(scrollY), 0, Math.max(0, book.ciphers().size() - rows()));
+        if (mouseX < rightX && next != first) {
+            first = next;
+            rebuildWidgets();
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        MathGuiTheme.fillChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.INK);
+        MathGuiTheme.outlineChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.GOLD);
+        graphics.drawString(font, getTitle(), left + MARGIN, top + 10, MathGuiTheme.GOLD, false);
+        int known = book.ciphers().size();
+        if (known == 0) {
+            lines(graphics, text("none"), left + MARGIN, listY() + 2, listWidth, 9, MathGuiTheme.MUTED);
+            lines(graphics, text("how"), rightX, listY() + 2, rightWidth, 14, MathGuiTheme.MUTED);
+        } else {
+            Component count = text("count", known, CipherLimits.current().most());
+            graphics.drawString(font, count, left + MARGIN + font.width(getTitle()) + 8, top + 10, MathGuiTheme.MUTED, false);
+        }
+        if (known > rows()) {
+            int high = rows() * ROW - 1;
+            int bar = Math.max(8, high * rows() / known);
+            int y = listY() + (high - bar) * first / (known - rows());
+            int x = left + MARGIN + listWidth;
+            graphics.fill(x - 2, listY(), x, listY() + high, MathGuiTheme.SCROLL_TRACK);
+            graphics.fill(x - 2, y, x, y + bar, MathGuiTheme.TEAL);
+        }
+        cipher().ifPresent(cipher -> drawChosen(graphics, cipher));
+    }
+
+    private void drawChosen(GuiGraphics graphics, Cipher cipher) {
+        int y = listY();
+        graphics.fill(rightX, y, rightX + PICTURE + 4, y + PICTURE + 4, MathGuiTheme.SURFACE);
+        CipherIcons.draw(graphics, cipher, rightX + 2 + PICTURE / 2, y + 2 + PICTURE / 2, PICTURE);
+        int x = rightX + PICTURE + 10;
+        int room = rightWidth - PICTURE - 10;
+        int after = lines(graphics, Component.literal(cipher.name()), x, y + 1, room, 2, MathGuiTheme.IVORY);
+        after = lines(graphics, text(cipher.drawn().isPresent() ? "drawn" : "built"), x, after + 1, room, 1, MathGuiTheme.TEAL);
+        if (!cipher.author().isEmpty()) {
+            lines(graphics, text("by", cipher.author()), x, after + 1, room, 2, MathGuiTheme.MUTED);
+        }
+        y += PICTURE + 9;
+        int end = bottom() - (anchor == null ? 1 : 2) * (BUTTON + 3);
+        for (Component line : AnchorCircle.told(cipher.reading(false))) {
+            int left = (end - y) / LINE;
+            if (left <= 0) {
+                break;
+            }
+            y = lines(graphics, line, rightX, y, rightWidth, left, MathGuiTheme.IVORY) + 1;
+        }
+    }
+
+    /** @return where the next line goes */
+    private int lines(GuiGraphics graphics, Component words, int x, int y, int room, int most, int color) {
+        for (FormattedCharSequence line : font.split((FormattedText) words, room).stream().limit(most).toList()) {
+            graphics.drawString(font, line, x, y, color, false);
+            y += LINE;
+        }
+        return y;
+    }
+}

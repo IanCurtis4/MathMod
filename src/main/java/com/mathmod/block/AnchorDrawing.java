@@ -99,7 +99,7 @@ public final class AnchorDrawing {
                 .filter(click -> click.pointer().within(ChalkDrawing.REACH))
                 .min(Comparator.comparingDouble(click -> click.pointer().distanceTo(Spot.CENTER)))
                 // A ready theorem only asks for corners, and a great figure has no other drawing.
-                .filter(click -> !click.anchor().hasProgram() && click.anchor().great().isEmpty() && Freehand.onBlock(click.anchor().drawing(), click.pointer()));
+                .filter(click -> !click.anchor().hasProgram() && !click.anchor().hasCipher() && click.anchor().great().isEmpty() && Freehand.onBlock(click.anchor().drawing(), click.pointer()));
     }
 
     /** Rubs out the symbols that stand on a block of a line, whichever Anchor they speak to. */

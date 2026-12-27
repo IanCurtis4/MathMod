@@ -1,6 +1,9 @@
 package com.mathmod.figure;
 
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.CipherFloor;
+import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -13,6 +16,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** A line of chalk blocks on the floor, each touching the next by a side or a corner. */
 public final class ChalkLine {
@@ -53,8 +57,10 @@ public final class ChalkLine {
                 .count() <= 1;
     }
 
-    /** The chalk beside a block, on its four sides. */
+    /** The chalk beside a block, on its four sides. With a large Cipher around it, also what is beside its pixels. */
     public static List<BlockPos> beside(ServerLevel level, BlockPos pos) {
-        return Direction.Plane.HORIZONTAL.stream().map(pos::relative).filter(side -> isChalk(level, side)).toList();
+        Stream<BlockPos> pixels = level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
+                ? anchor.written().flatMap(WrittenCipher::floor).stream().flatMap(floor -> floor.pixels().stream()).map(pixel -> CipherFloor.place(pos, pixel)) : Stream.empty();
+        return Stream.concat(Stream.of(pos), pixels).flatMap(block -> Direction.Plane.HORIZONTAL.stream().map(block::relative)).distinct().filter(side -> isChalk(level, side)).toList();
     }
 }

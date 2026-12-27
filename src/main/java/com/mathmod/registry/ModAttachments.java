@@ -1,5 +1,6 @@
 package com.mathmod.registry;
 
+import com.mathmod.cipher.CipherBook;
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonClock;
 import com.mathmod.item.LearnedShapes;
@@ -45,6 +46,17 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(LearnedShapes.CODEC)
+                    )
+                    .build());
+
+    /** The Ciphers that this player made or learned. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CipherBook>> CIPHERS =
+            ATTACHMENTS.register("ciphers", () -> AttachmentType.builder(() -> CipherBook.NONE)
+                    .serialize(CipherBook.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(CipherBook.CODEC)
                     )
                     .build());
 

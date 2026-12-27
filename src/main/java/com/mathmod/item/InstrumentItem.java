@@ -129,6 +129,9 @@ public class InstrumentItem extends Item {
         }
         RuneAnchorBlockEntity anchor = click.get().anchor();
         Spot pointer = click.get().pointer();
+        if (CipherScribe.refuses(player, anchor)) {
+            return;
+        }
         ChalkDrawing drawing = anchor.drawing();
         if (laid != null && !laid.anchor().equals(anchor.getBlockPos())) {
             laid = null;

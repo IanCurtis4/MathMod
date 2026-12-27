@@ -4,6 +4,7 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.CipherFloor;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
@@ -124,6 +125,16 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.CIPHER_PIXEL.get())) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                if (context.isSecondaryUseActive()) {
+                    level.destroyBlock(context.getClickedPos(), false, player);
+                } else if (!HeldButton.repeats(player)) {
+                    CipherFloor.anchorOf(level, context.getClickedPos()).ifPresent(anchor -> CipherScribe.say(serverPlayer, anchor));
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
         if (context.isSecondaryUseActive()) {
             if (guided(level, context, true)) {
@@ -170,7 +181,12 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.FAIL;
         }
-        InteractionResult drawn = place(new BlockPlaceContext(context));
+        BlockPlaceContext line = new BlockPlaceContext(context);
+        BlockPos at = line.getClickedPos();
+        InteractionResult drawn = place(line);
+        if (drawn.consumesAction() && player instanceof ServerPlayer serverPlayer) {
+            CipherScribe.lineDrawn(serverPlayer, at);
+        }
         if (!drawn.consumesAction() && !level.isClientSide && player != null) {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
         }
@@ -265,7 +281,7 @@ public class ChalkItem extends ItemNameBlockItem {
     /** Puts a symbol on a spot, for a player who chose it with chalk in the hand. */
     public static void drawSign(ServerPlayer player, BlockPos pos, Spot near, Sign sign, int dots, String matter) {
         RuneAnchorBlockEntity anchor = reached(player, pos, near);
-        if (anchor == null) {
+        if (anchor == null || CipherScribe.refuses(player, anchor)) {
             return;
         }
         ChalkDrawing drawing = anchor.drawing();
@@ -333,7 +349,7 @@ public class ChalkItem extends ItemNameBlockItem {
     public static void inscribe(ServerPlayer player, BlockPos pos, String theorem) {
         AnchorProgramPreset preset = AnchorProgramPreset.fromId(theorem).orElse(null);
         RuneAnchorBlockEntity anchor = preset == null ? null : reached(player, pos, Spot.CENTER);
-        if (anchor == null) {
+        if (anchor == null || CipherScribe.refuses(player, anchor)) {
             return;
         }
         if (!inscribes(held(player))) {
@@ -413,6 +429,14 @@ public class ChalkItem extends ItemNameBlockItem {
                 GreatDrawing.erase(player, anchor, null);
             } else {
                 tell(player, "great_middle");
+            }
+            return;
+        }
+        if (anchor.hasCipher() && !anchor.hasProgram()) {
+            if (player.isSecondaryUseActive()) {
+                CipherScribe.erase(player, anchor);
+            } else if (!HeldButton.repeats(player)) {
+                CipherScribe.say(player, anchor);
             }
             return;
         }

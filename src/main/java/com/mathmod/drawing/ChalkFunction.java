@@ -96,6 +96,22 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 reading.until(), reading.from(), reading.notice())) : Optional.empty();
     }
 
+    /** The function of a circle, with the colours of its chalk, which say what else can pay for it. Empty for one that cannot be read. */
+    public static Optional<ChalkFunction> dyed(CircleReading reading) {
+        return reading.found() ? Optional.of(new ChalkFunction(reading.phrases().stream().map(ChalkFunction::dyedPlaceless).toList(), reading.frames(),
+                reading.until(), reading.from(), reading.notice())) : Optional.empty();
+    }
+
+    private static Phrase dyedPlaceless(Phrase phrase) {
+        return new Phrase(phrase.kind(), Spot.CENTER, phrase.answers().stream()
+                .map(answer -> answer instanceof Answer.Inner inner ? new Answer.Inner(dyedPlaceless(inner.phrase())) : answer).toList(), phrase.becomes(), phrase.color());
+    }
+
+    /** The same one in white chalk. */
+    public ChalkFunction plain() {
+        return new ChalkFunction(phrases.stream().map(ChalkFunction::placeless).toList(), frames, until, from, notice);
+    }
+
     private static Phrase placeless(Phrase phrase) {
         return new Phrase(phrase.kind(), Spot.CENTER, phrase.answers().stream()
                 .map(answer -> answer instanceof Answer.Inner inner ? new Answer.Inner(placeless(inner.phrase())) : answer).toList(), phrase.becomes());

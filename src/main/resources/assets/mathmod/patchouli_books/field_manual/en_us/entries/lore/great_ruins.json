@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Five Gestures",
-      "text": "$(li)While you sneak, chalk $(thing)rubs out$() a symbol.$(li)In the air, white chalk gives a $(thing)name to a point$().$(li)On a line, chalk asks whether it is a $(thing)corner$().$(li)On the Anchor, white chalk opens the $(thing)window$() of its function.$(li)On the floor, white chalk $(thing)draws$() a line."
+      "text": "$(li)While you sneak, chalk $(thing)rubs out$() a symbol.$(li)In the air, white chalk gives a $(thing)name to a point$().$(li)On a line, chalk asks whether it is a $(thing)corner$(). By an Anchor without a theorem it shows symbols: take $(thing)Corner$().$(li)On the Anchor, white chalk opens the $(thing)window$() of its function.$(li)On the floor, white chalk $(thing)draws$() a line."
     },
     {
       "type": "patchouli:text",

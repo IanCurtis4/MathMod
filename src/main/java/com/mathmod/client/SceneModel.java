@@ -1,5 +1,6 @@
 package com.mathmod.client;
 
+import com.mathmod.registry.ModBlocks;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -168,7 +169,8 @@ public final class SceneModel implements AutoCloseable {
         int reach = place.reach();
         for (BlockPos pos : BlockPos.betweenClosed(scene.pos().offset(-reach, -1, -reach), scene.pos().offset(reach, place.high() - 1, reach))) {
             BlockState state = place.getBlockState(pos);
-            if (!state.isAir()) {
+            // The circle that a Cipher stands for is drawn here, and its pixels would hide it.
+            if (!state.isAir() && (extra != null || !state.is(ModBlocks.CIPHER_PIXEL.get()))) {
                 found.add(new Standing(pos.immutable(), state));
             }
         }

@@ -4,6 +4,7 @@ import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.RemainderSettingsReloadListener;
 import com.mathmod.errand.LooseItems;
 import com.mathmod.figure.ChalkWave;
+import com.mathmod.cipher.CipherReloadListener;
 import com.mathmod.figure.HandBonusReloadListener;
 import com.mathmod.integration.patchouli.FieldManualOpenScheduler;
 import com.mathmod.program.ConstructFlightManager;
@@ -97,6 +98,9 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(HandBonusReloadListener::register);
         NeoForge.EVENT_BUS.addListener(HandBonusReloadListener::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(HandBonusReloadListener::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(CipherReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(CipherReloadListener::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(CipherReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RemainderSettingsReloadListener::register);
         NeoForge.EVENT_BUS.addListener(RemainderSettingsReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(StructureRuleReloadListener::register);

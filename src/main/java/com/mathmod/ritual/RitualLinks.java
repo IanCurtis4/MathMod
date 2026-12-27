@@ -98,7 +98,7 @@ public final class RitualLinks {
             BlockPos place = GreatFigures.place(pos, figure, corner.index());
             Optional<Spot> spot = Optional.of(figure.corner(corner.index()));
             Component answer = GreatWords.answer(corner);
-            LibraryEntry entry = RitualLibrary.at(level, place).orElse(null);
+            LibraryEntry entry = RitualLibrary.at(player, place).orElse(null);
             if (corner.given().isEmpty()) {
                 links.add(new RitualLink(Role.EMPTY, Optional.empty(), new Mark(Spot.CENTER, Sign.PLACE, 0), GreatWords.asks(corner), answer, Mood.WAITS,
                         corner.question() == null ? Gives.NOTHING : corner.question().takes(), spot));
@@ -264,7 +264,7 @@ public final class RitualLinks {
         }
         Component way = other.getX() == pos.getX() && other.getZ() == pos.getZ() ? Component.translatable("screen.mathmod.ritual_scene.link.same_column")
                 : Journey.way(other.getX() - pos.getX(), other.getZ() - pos.getZ(), Math.round(Math.sqrt(other.distSqr(pos))));
-        LibraryEntry entry = RitualLibrary.at(level, other).orElse(null);
+        LibraryEntry entry = RitualLibrary.at(player, other).orElse(null);
         links.add(new RitualLink(role, entry != null && RitualScenes.mayLook(player, other) ? Optional.of(other) : Optional.empty(),
                 entry == null ? symbol : entry.symbol(), entry == null ? name : entry.name(), way, entry == null ? Mood.WAITS : entry.mood(), Gives.NOTHING, Optional.ofNullable(corner)));
     }

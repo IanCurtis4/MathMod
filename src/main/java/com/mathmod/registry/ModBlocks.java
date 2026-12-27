@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.CipherPixelBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
 import com.mathmod.block.GreatArcBlock;
@@ -99,6 +100,16 @@ public final class ModBlocks {
     );
 
     /** Stuck on the side of another block. */
+    public static final DeferredBlock<CipherPixelBlock> CIPHER_PIXEL = BLOCKS.register(
+            "cipher_pixel",
+            () -> new CipherPixelBlock(BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .instabreak()
+                    .randomTicks()
+                    .sound(SoundType.CALCITE)
+                    .pushReaction(PushReaction.DESTROY)
+                    .noLootTable())
+    );
     public static final DeferredBlock<PlaceSigilBlock> PLACE_SIGIL = BLOCKS.register(
             "place_sigil",
             () -> new PlaceSigilBlock(BlockBehaviour.Properties.of()

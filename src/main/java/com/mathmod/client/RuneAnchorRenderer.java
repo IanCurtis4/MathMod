@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.CipherLook;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
@@ -20,6 +21,7 @@ import com.mathmod.registry.ModDataComponents;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
@@ -85,6 +87,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         great.draw(anchor, level, player, instrument, pose, buffers, partialTick);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
         boolean guides = close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
+        anchor.cipherLook().filter(look -> !look.large()).ifPresent(look -> cipher(anchor, look, pose, buffers, level));
         if (anchor.drawing().isEmpty() && anchor.plan().isEmpty() && !guides) {
             baked.remove(anchor);
             return;
@@ -125,6 +128,34 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
         pose.popPose();
     }
+
+    /** The symbol on top of the Anchor: its pixels, or the whole circle as small as the block. */
+    private void cipher(RuneAnchorBlockEntity anchor, CipherLook look, PoseStack pose, MultiBufferSource buffers, Level level) {
+        int light = LevelRenderer.getLightColor(level, anchor.getBlockPos().above());
+        ChalkFloor.Light above = new ChalkFloor.Light(cell -> light, light);
+        pose.pushPose();
+        pose.translate(0.5D, 1.0D + ChalkFloor.HEIGHT, 0.5D);
+        ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), above);
+        floor.plate(light);
+        if (look.pixels().isPresent()) {
+            floor.pixels(look.pixels().get(), light);
+        } else {
+            float scale = (float) (0.42D / (look.circle().extent() + 0.5D));
+            pose.translate(0.0D, ChalkFloor.SIGN_HEIGHT, 0.0D);
+            // Flat, because the symbols in it lie a little over their lines.
+            pose.scale(scale, 0.2F, scale);
+            if (small == null || !small.drawing().equals(look.circle())) {
+                small = new Small(look.circle(), DrawnPixels.chalk(look.circle()));
+            }
+            ChalkFloor.draw(small.drawing(), small.chalk(), pose, buffers, above, items, level);
+        }
+        pose.popPose();
+    }
+
+    private record Small(ChalkDrawing drawing, List<DrawnPixels.Run> chalk) {
+    }
+
+    private Small small;
 
     private void hints(ChalkFloor floor, BlockPos anchor, Baked shown, LocalPlayer player, ItemStack instrument, LaidInstrument laid, Spot pointer) {
         InstrumentItem item = (InstrumentItem) instrument.getItem();

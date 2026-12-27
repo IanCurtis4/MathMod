@@ -4,6 +4,7 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Judgement;
@@ -20,6 +21,7 @@ import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.figure.AnchorFigure;
 import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
@@ -41,6 +43,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
+
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -66,16 +70,25 @@ public final class RitualLibrary {
 
     /** The nearest first. */
     public static List<LibraryEntry> of(ServerPlayer player) {
-        return around(player).stream().map(drawing -> entry(player.serverLevel(), drawing)).toList();
+        return around(player).stream().map(drawing -> entry(player.serverLevel(), drawing, player)).toList();
     }
 
     public static Optional<BlockPos> nearest(ServerPlayer player) {
         return around(player).stream().findFirst().map(BlockEntity::getBlockPos);
     }
 
-    /** What stands at a place that is loaded. */
+    /** What stands at a place that is loaded, whoever knows it. */
     public static Optional<LibraryEntry> at(ServerLevel level, BlockPos pos) {
-        return level.isLoaded(pos) ? Optional.ofNullable(level.getBlockEntity(pos)).filter(RitualLibrary::written).map(drawing -> entry(level, drawing)) : Optional.empty();
+        return at(level, pos, null);
+    }
+
+    /** The same, as one player knows it. */
+    public static Optional<LibraryEntry> at(ServerPlayer player, BlockPos pos) {
+        return at(player.serverLevel(), pos, player);
+    }
+
+    private static Optional<LibraryEntry> at(ServerLevel level, BlockPos pos, @Nullable ServerPlayer viewer) {
+        return level.isLoaded(pos) ? Optional.ofNullable(level.getBlockEntity(pos)).filter(RitualLibrary::written).map(drawing -> entry(level, drawing, viewer)) : Optional.empty();
     }
 
     private static List<BlockEntity> around(ServerPlayer player) {
@@ -99,18 +112,22 @@ public final class RitualLibrary {
 
     static boolean written(BlockEntity entity) {
         return switch (entity) {
-            case RuneAnchorBlockEntity anchor -> anchor.hasProgram() || anchor.drawing().hasChalk() || anchor.great().isPresent();
+            case RuneAnchorBlockEntity anchor -> anchor.hasProgram() || anchor.hasCipher() || anchor.drawing().hasChalk() || anchor.great().isPresent();
             case RitualSheetBlockEntity sheet -> sheet.errand().isPresent();
             case null, default -> false;
         };
     }
 
-    private static LibraryEntry entry(ServerLevel level, BlockEntity drawing) {
+    private static LibraryEntry entry(ServerLevel level, BlockEntity drawing, @Nullable ServerPlayer viewer) {
         if (drawing instanceof RitualSheetBlockEntity sheet) {
             return errands(level, sheet.getBlockPos(), true, List.of(sheet.errand().orElseThrow()), List.of(sheet.places()));
         }
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) drawing;
         BlockPos pos = anchor.getBlockPos();
+        if (viewer != null && anchor.hides(viewer)) {
+            return new LibraryEntry(pos, false, symbol(Sign.GAP), Component.translatable("cipher.mathmod.title"), List.of(), Does.DRAWING, List.of(Target.NOTHING),
+                    Mood.WAITS, anchor.cipherLine(viewer), List.of());
+        }
         NetworkReading network = anchor.network();
         if (anchor.hasProgram()) {
             Component name = anchor.programPreset().<Component>map(preset -> Component.translatable(preset.displayNameKey()))
@@ -178,12 +195,16 @@ public final class RitualLibrary {
             List<Target> targets = circle.phrases().stream().flatMap(phrase -> Target.of(phrase).stream()).distinct().toList();
             Sign symbol = first.kind() == Phrase.Kind.KEEP && first.state() != null ? first.state() : first.who();
             return new LibraryEntry(anchor.getBlockPos(), false, symbol == null ? symbol(anchor) : symbol(symbol),
-                    ritual.<Component>map(altar -> Component.translatable(altar.titleKey())).orElse(words.getFirst()), words,
+                    ritual.<Component>map(altar -> Component.translatable(altar.titleKey()))
+                            .or(() -> anchor.written().flatMap(WrittenCipher::cipher).map(cipher -> Component.literal(cipher.name()))).orElse(words.getFirst()), words,
                     Does.of(first), targets.isEmpty() ? List.of(Target.NOTHING) : targets, mood, state, List.of());
         }
         if (circle.slice().isPresent() && ritual.isPresent()) {
             return new LibraryEntry(anchor.getBlockPos(), false, symbol(Sign.FULL), Component.translatable(ritual.get().titleKey()), List.of(),
                     Does.SOLID, List.of(Target.BLOCKS), mood, state, List.of());
+        }
+        if (anchor.hasCipher()) {
+            return unread(anchor, Mood.STOPPED, anchor.missingPixel().<Component>map(pixel -> Component.translatable("cipher.mathmod.broken", AnchorFigure.place(pixel))).orElse(Component.translatable("cipher.mathmod.later")));
         }
         return unread(anchor, Mood.WAITS, AnchorDrawing.describe(anchor.said()));
     }

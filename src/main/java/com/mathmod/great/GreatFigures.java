@@ -3,6 +3,7 @@ package com.mathmod.great;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.DrawnPixels.Cell;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
@@ -106,8 +107,8 @@ public final class GreatFigures {
 
     /** Blocks around a corner that the lines leave free for what is drawn there. */
     public static double room(Level level, BlockPos middle, GreatFigure figure, int corner) {
-        return level.getBlockEntity(place(middle, figure, corner)) instanceof RuneAnchorBlockEntity anchor && anchor.drawing().hasChalk()
-                ? anchor.drawing().extent() + 0.5D : 0.0D;
+        return level.getBlockEntity(place(middle, figure, corner)) instanceof RuneAnchorBlockEntity anchor
+                ? anchor.drawing().hasChalk() ? anchor.drawing().extent() + 0.5D : anchor.cipherLook().filter(look -> look.large()).isPresent() ? CipherPixels.HALF + 1.0D : 0.0D : 0.0D;
     }
 
     /** The room of every corner. */

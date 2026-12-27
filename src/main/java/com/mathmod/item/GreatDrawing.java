@@ -67,7 +67,7 @@ final class GreatDrawing {
             tell(player, RULER, "great_level");
         } else if (!GreatFigure.fits(cell)) {
             tell(player, RULER, "great_radius", GreatFigure.MIN_RADIUS, GreatFigure.MAX_RADIUS, Math.round(radius));
-        } else if (middle.hasProgram() || middle.drawing().hasChalk()) {
+        } else if (middle.hasProgram() || middle.hasCipher() || middle.drawing().hasChalk()) {
             tell(player, RULER, "great_middle_used");
         } else if (middle.great().filter(figure -> !figure.traced().isEmpty()).isPresent()) {
             tell(player, RULER, "great_exists");

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "fewest_pixels": 8,
+  "least_difference": 4,
+  "most_known": 64,
+  "chalk_per_pixel": 1,
+  "chalk_small": 1
+}

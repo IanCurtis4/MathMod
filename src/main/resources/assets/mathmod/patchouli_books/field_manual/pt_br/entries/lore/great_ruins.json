@@ -17,7 +17,7 @@
     {
       "type": "patchouli:text",
       "title": "Cinco gestos",
-      "text": "$(li)Agachado, o giz $(thing)apaga$() um símbolo.$(li)No ar, o giz branco dá $(thing)nome a um ponto$().$(li)Em um traço, o giz pergunta se ele é um $(thing)canto$().$(li)Na Âncora, o giz branco abre a $(thing)janela$() da função.$(li)No chão, o giz branco $(thing)risca$() uma linha."
+      "text": "$(li)Agachado, o giz $(thing)apaga$() um símbolo.$(li)No ar, o giz branco dá $(thing)nome a um ponto$().$(li)Em um traço, o giz pergunta se ele é um $(thing)canto$(). Perto de uma Âncora sem teorema, ele abre os símbolos: ali é $(thing)Canto vazio$().$(li)Na Âncora, o giz branco abre a $(thing)janela$() da função.$(li)No chão, o giz branco $(thing)risca$() uma linha."
     },
     {
       "type": "patchouli:text",

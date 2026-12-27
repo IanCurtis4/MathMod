@@ -110,7 +110,8 @@ public final class RitualScenes {
 
     /** What the library lists, or the player can change. */
     public static boolean mayLook(ServerPlayer player, BlockPos pos) {
-        return reaches(player, pos) || RitualLibrary.lists(player, pos);
+        return (reaches(player, pos) || RitualLibrary.lists(player, pos))
+                && !(player.serverLevel().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor && anchor.hides(player));
     }
 
     /** From nearby, or through a board that lists it. */
@@ -148,7 +149,7 @@ public final class RitualScenes {
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
+        return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));

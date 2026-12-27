@@ -1,0 +1,27 @@
+{
+  "name": "Ciphers",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Cipher$() is a symbol that stands for a whole circle. It does the same, for the same price.$(br2)Only what has worked becomes one. Enact the circle once, use white chalk on its Anchor, open $(thing)Ciphers$() and choose $(thing)Keep as a Cipher$(). It is free, and it stays with you after death."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Two Kinds",
+      "text": "$(li)$(thing)Drawn$(): you paint 7 by 7 pixels. The middle one is the Anchor. Whoever has not learned it sees the symbol, and not what it does.$(li)$(thing)Built$(): the circle itself, in miniature. Whoever reads chalk understands it.$(br2)A symbol takes eight pixels, and four that differ from your others."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Writing",
+      "text": "$(li)$(thing)Small$(): on top of the Anchor, for one chalk.$(li)$(thing)Large$(): on the floor around it, one chalk for each pixel.$(br2)A large one can be drawn by hand too, block by block, with north at the top. Its force or time gains a dot. When little is missing, the chalk says which pixel is wrong."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Care",
+      "text": "A pixel rubbed out stops the spell, and the Anchor says which one. One chalk there mends it.$(br2)While you sneak, chalk on the Anchor erases the whole Cipher.$(br2)The $(item)Field Ledger$() keeps them all. To change or forget one changes none that is already written."
+    }
+  ]
+}

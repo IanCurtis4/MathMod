@@ -2,6 +2,7 @@ package com.mathmod.figure;
 
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.CipherFloor;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -123,6 +124,9 @@ public final class ChalkTrigger {
             for (Direction side : Direction.Plane.HORIZONTAL) {
                 if (isAnchor(level, pos.relative(side))) {
                     anchors.add(pos.relative(side));
+                } else if (level.hasChunkAt(pos.relative(side)) && level.getBlockState(pos.relative(side)).is(ModBlocks.CIPHER_PIXEL.get())) {
+                    // A line that ends at a large Cipher has reached its Anchor.
+                    CipherFloor.anchorOf(level, pos.relative(side)).ifPresent(anchor -> anchors.add(anchor.getBlockPos()));
                 }
             }
             if (level.getBlockState(pos).getValue(ChalkGlyphBlock.CORNER)) {

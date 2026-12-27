@@ -220,6 +220,7 @@ public final class ChalkFunctionScreen extends Screen {
         help.setTooltip(Tooltip.create(help.getMessage()));
         List<MathButton> buttons = new ArrayList<>();
         x = headerButton(buttons, x, "theorems", () -> SignPaletteScreen.open(anchor, inscribed, true));
+        x = headerButton(buttons, x, "ciphers", () -> CiphersScreen.open(anchor, inscribed, ""));
         x = headerButton(buttons, x, "values", () -> PlaceValuesScreen.open(anchor, inscribed));
         if (seen.hasChalk()) {
             headerButton(buttons, x, "signs", () -> SignPaletteScreen.open(anchor, inscribed, false));

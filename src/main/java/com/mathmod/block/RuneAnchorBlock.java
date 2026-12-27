@@ -1,5 +1,8 @@
 package com.mathmod.block;
 
+import com.mathmod.cipher.CipherFloor;
+import com.mathmod.cipher.WrittenCipher;
+import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
@@ -12,6 +15,7 @@ import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatWords;
 import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.CipherScribe;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.ProgramExecutionResult;
@@ -132,6 +136,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     popResource(level, pos, anchor.offerings().getStackInSlot(slot));
                 }
                 popResource(level, pos, anchor.chamber().seal(serverLevel, pos));
+                anchor.written().flatMap(WrittenCipher::floor).ifPresent(pixels -> CipherFloor.erase(serverLevel, pos, pixels));
                 anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
             }
             TriangulationNet.of(serverLevel).remove(pos);
@@ -197,7 +202,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if (anchor.drawing().hasChalk() || anchor.great().isPresent()) {
+                    if (anchor.drawing().hasChalk() || anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole() && !anchor.hides(serverPlayer)) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
                         List<Component> lines = describe(serverPlayer, anchor);
@@ -212,7 +217,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                             ProgramMessageComponents.executionResult(result),
                             !GreatDrill.shows(result)
                     ));
-                    if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
+                    if (!result.success() && !anchor.hasProgram() && anchor.missingPixel().isPresent()) {
+                        AnchorCircle.pointAt(serverPlayer, pos, anchor.missingPixel().get());
+                    } else if (!result.success() && anchor.program().filter(AnchorFigure::usedBy).isPresent()) {
                         AnchorFigure.pointAt(serverPlayer, pos, AnchorFigure.read(serverLevel, pos));
                     } else if (!anchor.hasProgram() && anchor.network().speaks()) {
                         AnchorCircle.pointAt(serverPlayer, pos, NetworkWords.trouble(anchor.network()));
@@ -227,6 +234,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
 
     /** What an Anchor and its drawing do, cost and lack. What has a place in the world is also shown there. */
     public static List<Component> describe(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (anchor.hides(player)) {
+            // What it lacks or refused would tell what it does.
+            return List.of(anchor.cipherLine(player));
+        }
         List<Component> lines = new ArrayList<>(describeDrawing(player, anchor));
         ServerLevel level = player.serverLevel();
         // A drawing that cannot be read says so by itself.
@@ -259,11 +270,16 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.network().speaks()) {
             return describeNetwork(player, anchor);
         }
+        if (!anchor.hasProgram() && anchor.missingPixel().isPresent()) {
+            AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.missingPixel().get());
+            return List.of(anchor.cipherLine(player), Component.translatable("cipher.mathmod.broken", AnchorFigure.place(anchor.missingPixel().get())));
+        }
         boolean reads = !anchor.hasProgram() && anchor.circle().speaks();
         List<Component> turned = anchor.lathe().describe(player, anchor);
         List<Component> lines = new ArrayList<>(reads ? AnchorCircle.describe(anchor.circle(), () -> anchor.price(player.serverLevel()))
                 : turned.isEmpty() ? List.of(theorem(anchor)) : turned);
         if (reads) {
+            cipherLine(player, anchor).ifPresent(lines::addFirst);
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             signal(anchor).ifPresent(lines::add);
             KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
@@ -290,6 +306,15 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         offerings(anchor).ifPresent(lines::add);
         return lines;
+    }
+
+    /** The name of the Cipher here, or of the one that this circle is in some size. */
+    private static Optional<Component> cipherLine(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (anchor.hasCipher()) {
+            return Optional.of(anchor.cipherLine(player));
+        }
+        return ChalkFunction.dyed(anchor.circle()).flatMap(function -> CipherScribe.book(player).ciphers().stream()
+                .filter(cipher -> cipher.drawn().isEmpty() && cipher.isLike(function)).findFirst()).map(cipher -> Component.translatable("cipher.mathmod.is_like", cipher.name()));
     }
 
     private static List<Component> describeNetwork(ServerPlayer player, RuneAnchorBlockEntity anchor) {

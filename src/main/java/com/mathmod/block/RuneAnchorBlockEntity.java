@@ -1,5 +1,10 @@
 package com.mathmod.block;
 
+import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.CipherFloor;
+import com.mathmod.cipher.CipherLook;
+import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.ChamberDrawing;
@@ -11,7 +16,9 @@ import com.mathmod.drawing.RollDrawing;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.RedstoneSpeaker;
+import com.mathmod.drawing.Spot;
 import com.mathmod.figure.AnchorCircle;
+import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkWave;
 import com.mathmod.figure.Freehand;
 import com.mathmod.figure.HandFloor;
@@ -32,6 +39,7 @@ import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.CorrespondenceRitual;
@@ -69,6 +77,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
@@ -134,6 +143,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String PERSON_TAG = "person";
     private static final String NAME_TAG = "name";
     private static final String WORKS_TAG = "told_to_work";
+    private static final String CIPHER_TAG = "cipher";
+    private static final String LOOK_TAG = "cipher_look";
+    private static final String PROVED_TAG = "proved";
 
     private ProgramGraph program;
     private String programPresetId = "";
@@ -152,6 +164,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The part of the drawing that turned to stone long ago: rain and chalk leave it as it is, and it is read like any other. */
     private ChalkDrawing ancient = ChalkDrawing.EMPTY;
     private boolean shown;
+    /** The symbol that stands here for a whole circle. There is no other drawing then. */
+    @Nullable
+    private WrittenCipher cipher;
+    /** False while a pixel of it is missing. */
+    private boolean cipherWhole = true;
+    /** What a client is told of it. */
+    @Nullable
+    private CipherLook cipherLook;
+    /** The circle has worked as it is now, so it may be kept as a Cipher. */
+    private boolean proved;
     /** The golden guide on the floor, which says nothing yet. */
     private ChalkPlan plan = ChalkPlan.NONE;
     /** The figure between Anchors that this one is the middle of. It has no other drawing then. */
@@ -401,7 +423,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public CircleReading circle() {
         look(false);
         if (circle == null) {
-            circle = hand != null ? hand.circle() : CircleReading.of(drawing);
+            circle = cipher != null ? cipher.reading(cipherWhole) : hand != null ? hand.circle() : CircleReading.of(drawing);
         }
         return circle;
     }
@@ -412,9 +434,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return Optional.ofNullable(hand);
     }
 
-    /** What is drawn around this Anchor as the reader gets it: each corner drawn by hand is where it is meant to be. */
+    /** What is drawn around this Anchor as the reader gets it: each corner drawn by hand is where it is meant to be. For a Cipher, its circle. */
     public ChalkDrawing said() {
-        return hand().map(Freehand::said).orElse(drawing);
+        look(false);
+        return cipher != null ? cipher.said(cipherWhole) : hand().map(Freehand::said).orElse(drawing);
     }
 
     /**
@@ -423,6 +446,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
      * @param now true to trust nothing
      */
     private void look(boolean now) {
+        if (cipher != null) {
+            lookAtPixels(now);
+            return;
+        }
         if (!asksHand || level == null || great != null) {
             return;
         }
@@ -447,6 +474,20 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         circle = null;
         network = null;
         handChanged |= !first && !(circle().equals(before) && network().equals(said));
+    }
+
+    private void lookAtPixels(boolean now) {
+        CipherPixels meant = cipher.floor().orElse(null);
+        if (meant == null || level == null || !now && level.getGameTime() >= lookedAt && level.getGameTime() - lookedAt < HAND_TICKS) {
+            return;
+        }
+        lookedAt = level.getGameTime();
+        boolean whole = CipherFloor.missing(level, worldPosition, meant).isEmpty();
+        if (whole != cipherWhole) {
+            cipherWhole = whole;
+            circle = null;
+            handChanged = true;
+        }
     }
 
     /** What the drawing around this Anchor says to a network of items. */
@@ -633,6 +674,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         // An altar that goes out has not acted.
         boolean starts = !ritual.lit() && !lathe.turns();
         ProgramExecutionResult result = enact(level, toucher);
+        if (result.success() && starts) {
+            prove(level);
+        }
         learn(level, toucher, result);
         refusal = result.success() || isRoll() ? null : result;
         told = null;
@@ -642,6 +686,27 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         tellComparator();
         return result;
+    }
+
+    /** Remembers that this circle works, until it says something else. The window of the chalk is told. */
+    private void prove(ServerLevel level) {
+        if (!proved && cipher == null && !hasProgram() && great == null && !isRoll() && !isChamber() && !network().speaks() && circle().found()) {
+            proved = true;
+            setChanged();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** True for a circle that has worked as it is now. */
+    public boolean isProved() {
+        return proved && cipher == null && !hasProgram() && great == null;
+    }
+
+    private void glow(ServerLevel level) {
+        AnchorCircle.glow(level, worldPosition, drawing);
+        if (cipher != null) {
+            CipherFloor.glow(level, worldPosition, cipher);
+        }
     }
 
     /** Whoever makes a ritual work finds out what it is about. The Gnomon and the Lathe know by themselves when they do. */
@@ -672,6 +737,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 setChanged();
             }
             return result;
+        }
+        if (cipher != null && !circle().speaks()) {
+            return cipherWhole ? ProgramExecutionResult.failure("cipher.mathmod.later") : ProgramExecutionResult.failure("cipher.mathmod.broken", AnchorFigure.place(missingPixel().orElse(Spot.CENTER)));
         }
         if (isRoll()) {
             return sign(level, toucher);
@@ -712,7 +780,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 })
                 .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
         if (result.success()) {
-            AnchorCircle.glow(level, worldPosition, drawing);
+            glow(level);
             shine(level);
             setChanged();
         }
@@ -851,7 +919,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** Tells the players around only when they would see a difference. */
     private void show(ServerLevel level) {
-        List<Gauge> now = RitualGauges.of(level, this, false).stream().map(Gauge::coarse)
+        // The corners of the circle of a Cipher are nowhere on the floor.
+        List<Gauge> now = cipher != null ? List.of() : RitualGauges.of(level, this, false).stream().map(Gauge::coarse)
                 .map(gauge -> hand == null ? gauge : gauge.at(hand.real(gauge.spot()))).toList();
         WardView seen = ward.view(level).orElse(null);
         if (!now.equals(gauges) || !Objects.equals(seen, wardView)) {
@@ -967,8 +1036,70 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
     }
 
+    // ---- the Cipher
+
+    /** The symbol that stands here for a whole circle, as whoever drew it knew it. Only the server knows it. */
+    public Optional<WrittenCipher> written() {
+        return Optional.ofNullable(cipher);
+    }
+
+    /** What everybody sees of it. */
+    public Optional<CipherLook> cipherLook() {
+        return cipher != null ? Optional.of(CipherLook.of(cipher)) : Optional.ofNullable(cipherLook);
+    }
+
+    public boolean hasCipher() {
+        return cipher != null || cipherLook != null;
+    }
+
+    /** False while a pixel of it is missing. */
+    public boolean isCipherWhole() {
+        look(false);
+        return cipherWhole;
+    }
+
+    /** The first pixel that is not on the floor. */
+    public Optional<Spot> missingPixel() {
+        return level == null || cipher == null ? Optional.empty() : cipher.floor().flatMap(meant -> CipherFloor.missing(level, worldPosition, meant)).map(CipherPixels.Pixel::spot);
+    }
+
+    /** @param next {@code null} for none. The pixels on the floor are not changed */
+    public void setCipher(@Nullable WrittenCipher next) {
+        cipher = next;
+        cipherWhole = true;
+        circle = null;
+        network = null;
+        plan = ChalkPlan.NONE;
+        gauges = List.of();
+        told = null;
+        look(true);
+        handChanged = false;
+        saysOther();
+        setChanged();
+        tellComparator();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** True for a player who sees a Cipher here and does not know what it does. Whoever reads chalk understands one that looks like its circle. */
+    public boolean hides(Player player) {
+        return !hasProgram() && cipher != null && cipher.cipher().filter(known -> known.drawn().isEmpty() || player.getData(ModAttachments.CIPHERS).knows(known)).isEmpty();
+    }
+
+    /** What the symbol is to a player, in one line. */
+    public Component cipherLine(Player player) {
+        if (cipher == null) {
+            return Component.empty();
+        }
+        Cipher known = cipher.cipher().orElse(null);
+        return known == null ? Component.translatable("cipher.mathmod.later") : hides(player) ? Component.translatable("cipher.mathmod.unknown")
+                : known.author().isEmpty() ? Component.translatable("cipher.mathmod.named", known.name()) : Component.translatable("cipher.mathmod.named_by", known.name(), known.author());
+    }
+
     /** The drawing says something else than it did. */
     private void saysOther() {
+        proved = false;
         forgetRitual();
         if (program == null) {
             refusal = null;
@@ -987,6 +1118,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             shine(level);
             setChanged();
             tellComparator();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
     }
 
@@ -1007,7 +1139,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
     static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
-        if (anchor.drawing.isEmpty() && anchor.great == null) {
+        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null) {
             return;
         }
         int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
@@ -1037,6 +1169,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (left != anchor.drawing) {
             anchor.setDrawing(left);
+        }
+        // Rain falls on the one on top of the Anchor as on any symbol there. The pixels on the floor are blocks of their own.
+        if (anchor.cipher != null && !anchor.cipher.large() && anchor.washedOff(level, anchor.cipher, () -> Set.of(new DrawnPixels.Cell(0, 0)))) {
+            anchor.setCipher(null);
         }
         anchor.look(true);
         anchor.settleHand(level);
@@ -1094,6 +1230,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
         tag.put(PLAN_TAG, AnchorDrawing.save(plan));
         saveAncient(tag);
+        if (cipher != null) {
+            tag.put(LOOK_TAG, CipherLook.of(cipher).save());
+        }
+        if (isProved()) {
+            tag.putBoolean(PROVED_TAG, true);
+        }
         if (great != null) {
             tag.put(GREAT_TAG, GreatFigures.save(great));
             if (wardView != null) {
@@ -1135,6 +1277,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         signal = TimedRedstoneSignal.off();
         environmentalReport = null;
         showDrawing(AnchorDrawing.load(tag.getList(DRAWING_TAG, Tag.TAG_COMPOUND)));
+        cipher = tag.contains(CIPHER_TAG) ? WrittenCipher.CODEC.parse(NbtOps.INSTANCE, tag.get(CIPHER_TAG)).result().orElse(null) : null;
+        cipherWhole = true;
+        cipherLook = tag.contains(LOOK_TAG) ? CipherLook.load(tag.getCompound(LOOK_TAG)) : null;
+        proved = tag.getBoolean(PROVED_TAG);
         ancient = AnchorDrawing.load(tag.getList(ANCIENT_TAG, Tag.TAG_COMPOUND));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
@@ -1213,6 +1359,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.put(DRILL_TAG, drill.save());
             tag.put(DESCENT_TAG, descent.save());
         }
+        if (cipher != null) {
+            WrittenCipher.CODEC.encodeStart(NbtOps.INSTANCE, cipher).result().ifPresent(saved -> tag.put(CIPHER_TAG, saved));
+        }
+        if (proved) {
+            tag.putBoolean(PROVED_TAG, true);
+        }
         if (great != null || !drawing.isEmpty()) {
             tag.put(CENTER_TAG, center.save());
         }
@@ -1234,6 +1386,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (!drawing.isEmpty()) {
             tag.put(DRAWING_TAG, AnchorDrawing.save(drawing));
             saveAncient(tag);
+        }
+        if (!drawing.isEmpty() || cipher != null) {
             tag.put(RITUAL_TAG, ritual.save());
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());

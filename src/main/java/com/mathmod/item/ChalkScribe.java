@@ -130,6 +130,9 @@ public final class ChalkScribe {
             ChalkItem.tell(player, "great_middle");
             return;
         }
+        if (CipherScribe.refuses(player, anchor)) {
+            return;
+        }
         if (!function.isSaidBy(function.over(anchor.drawing()))) {
             // No choice of the window leads here.
             return;

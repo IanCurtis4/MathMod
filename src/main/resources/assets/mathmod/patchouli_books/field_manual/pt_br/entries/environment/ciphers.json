@@ -1,0 +1,27 @@
+{
+  "name": "Cifras",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma $(thing)Cifra$() é um símbolo que vale por um círculo inteiro. Ela faz o mesmo que ele, pelo mesmo preço.$(br2)Só vira Cifra o que já funcionou. Realize o círculo uma vez, use giz branco na Âncora, abra $(thing)Cifras$() e escolha $(thing)Guardar como Cifra$(). É grátis, e fica com você depois da morte."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dois jeitos",
+      "text": "$(li)$(thing)Desenhada$(): você pinta 7 por 7 pixels. O do meio é a Âncora. Quem não a aprendeu vê o símbolo, e não o que ele faz.$(li)$(thing)Construída$(): o próprio círculo, em miniatura. Quem lê giz entende.$(br2)Um símbolo pede oito pixels, e quatro de diferença dos seus outros."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Escrever",
+      "text": "$(li)$(thing)Pequena$(): em cima da Âncora, por um giz.$(li)$(thing)Grande$(): no chão em volta, um giz por pixel.$(br2)A grande também se risca à mão, bloco a bloco, com o norte no alto. A força ou o tempo ganha um ponto. Se faltar pouco, o giz diz qual pixel está errado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cuidar",
+      "text": "Um pixel apagado para a magia, e a Âncora diz qual é. Um giz ali conserta.$(br2)Agachado, o giz na Âncora apaga a Cifra inteira.$(br2)O $(item)Caderno de campo$() guarda todas. Mudar ou esquecer uma não muda as que já estão riscadas."
+    }
+  ]
+}

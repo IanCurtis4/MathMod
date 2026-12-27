@@ -16,6 +16,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class FieldLedgerScreen extends AbstractContainerScreen<FieldLedgerMenu> {
+    private static final int TAB_GAP = 2;
+    private static final int TAB_EDGE = 7;
     private static final int PANEL_X = 12;
     private static final int PANEL_Y = 55;
     private static final int PANEL_BOTTOM = 12;
@@ -42,16 +44,28 @@ public final class FieldLedgerScreen extends AbstractContainerScreen<FieldLedger
         imageWidth = Math.min(380, Math.max(300, width - 24));
         imageHeight = Math.min(248, Math.max(220, height - 36));
         super.init();
-        int closeWidth = 28;
-        int tabWidth = Math.max(74, (imageWidth - 24 - closeWidth - 18) / 3);
-        int x = leftPos + 12;
-        addRenderableWidget(tabButton(x, LedgerTab.OVERVIEW, tabWidth));
-        x += tabWidth + 6;
-        addRenderableWidget(tabButton(x, LedgerTab.EPIPHANIES, tabWidth));
-        x += tabWidth + 6;
-        addRenderableWidget(tabButton(x, LedgerTab.DISCOVERIES, tabWidth));
+        int closeWidth = 16;
+        Component name = Component.translatable("screen.mathmod.field_ledger.tab.ciphers");
+        // Each tab is as wide as its name, and what is left over is shared out.
+        int room = imageWidth - 2 * TAB_EDGE - closeWidth - 4 * TAB_GAP - font.width(name);
+        for (LedgerTab target : LedgerTab.values()) {
+            room -= font.width(Component.translatable(target.translationKey));
+        }
+        int spare = room / (LedgerTab.values().length + 1);
+        int x = leftPos + TAB_EDGE;
+        for (LedgerTab target : LedgerTab.values()) {
+            int tabWidth = font.width(Component.translatable(target.translationKey)) + spare;
+            addRenderableWidget(tabButton(x, target, tabWidth));
+            x += tabWidth + TAB_GAP;
+        }
+        MathButton ciphers = MathButton.tab(x, topPos + 24, font.width(name) + spare, name, button -> {
+            onClose();
+            CiphersScreen.open();
+        }, () -> false);
+        ciphers.setTooltip(Tooltip.create(Component.translatable("screen.mathmod.field_ledger.ciphers.hint")));
+        addRenderableWidget(ciphers);
         MathButton close = MathButton.iconAction(
-                leftPos + imageWidth - closeWidth - 12,
+                leftPos + imageWidth - closeWidth - TAB_EDGE,
                 topPos + 24,
                 closeWidth,
                 Component.translatable("screen.mathmod.field_ledger.close"),

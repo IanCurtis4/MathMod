@@ -1,5 +1,6 @@
 package com.mathmod.guide;
 
+import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
@@ -50,8 +51,18 @@ public final class Lessons {
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
             "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center");
 
+    /** The symbol that the lesson about Ciphers gives to the circle that lifts. */
+    public static final List<String> ARROW = List.of(
+            "...#...",
+            "..###..",
+            ".#.#.#.",
+            "...#...",
+            "...#...",
+            "...#...",
+            ".......");
+
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -224,6 +235,20 @@ public final class Lessons {
                 .step(Tool.CHALK).markByHand(where, Sign.UP, 0).markByHand(much, Sign.IMPULSE, 4)
                 .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).label(new Place(much.x(), 0.8D, much.z()), "4 + 1")
                 .build();
+    }
+
+    /** A circle that has worked, and the same one as a symbol around another Anchor. */
+    private static Lesson cipher() {
+        Spot place = new Spot(1.0D, 1.0D);
+        LessonBuilder lesson = new LessonBuilder("cipher", Group.FIGURES)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.SELF, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D)
+                .step(Tool.CHALK).points(Spot.CENTER)
+                .step(Tool.BLOCKS).leaves(-8, 0)
+                .step(Tool.CHALK);
+        CipherPixels.parse(ARROW).getOrThrow().pixels().forEach(pixel -> lesson.put(pixel.x(), 0, pixel.z(), "mathmod:cipher_pixel"));
+        return lesson.step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).build();
     }
 
     // ---- circles that act once

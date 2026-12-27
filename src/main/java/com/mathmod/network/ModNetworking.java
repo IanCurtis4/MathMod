@@ -39,6 +39,10 @@ public final class ModNetworking {
         registrar.playToClient(OpenLinePayload.TYPE, OpenLinePayload.STREAM_CODEC, OpenLinePayload::handle);
         registrar.playToClient(DescentPayload.TYPE, DescentPayload.STREAM_CODEC, DescentPayload::handle);
         registrar.playToClient(GalleryPayload.TYPE, GalleryPayload.STREAM_CODEC, GalleryPayload::handle);
+        registrar.playToClient(CipherLimitsPayload.TYPE, CipherLimitsPayload.STREAM_CODEC, CipherLimitsPayload::handle);
+        registrar.playToServer(KeepCipherPayload.TYPE, KeepCipherPayload.STREAM_CODEC, KeepCipherPayload::handle);
+        registrar.playToServer(WriteCipherPayload.TYPE, WriteCipherPayload.STREAM_CODEC, WriteCipherPayload::handle);
+        registrar.playToServer(ForgetCipherPayload.TYPE, ForgetCipherPayload.STREAM_CODEC, ForgetCipherPayload::handle);
         registrar.playToClient(HandBonusPayload.TYPE, HandBonusPayload.STREAM_CODEC, HandBonusPayload::handle);
         registrar.playToClient(DimensionConstantsPayload.TYPE, DimensionConstantsPayload.STREAM_CODEC, DimensionConstantsPayload::handle);
     }

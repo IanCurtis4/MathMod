@@ -27,6 +27,7 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas* | Apaga o teorema |
 | Âncora com um círculo que ela lê | Abre a janela do giz, com o que está riscado | Apaga o símbolo do meio, e depois o teorema |
 | Âncora com desenho pela metade, de rede, de Rol ou de Câmara | Abre a paleta do meio, com os botões *Função* e *Teoremas prontos* | O mesmo |
+| Âncora com uma Cifra, ou um pixel dela | Diz qual é, ou o pixel que falta | Apaga a Cifra, ou o pixel |
 | Sigilo de um valor | Abre os valores do lugar | Apaga |
 | Ar | Abre os valores do lugar, com giz branco | O mesmo |
 
@@ -70,7 +71,7 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | 8. O que a limita | Cantos a até 8 blocos, 32 símbolos, e linhas que não se tocam |
 | 9. O que se edita por KubeJS ou datapack | O bônus, em `data/mathmod/mathmod/hand_drawing.json` (`bonus_dots`, de 0 a 8). Um arquivo com erro é recusado com aviso, e o último valor válido continua. O servidor conta o valor ao cliente |
 
-**Ficou de fora:** *Rumo a* um ponto (só a janela o escreve), uma figura menor no canto de uma figura de blocos, a Onda e as duas horas do Gnômon em um canto de blocos, e a Cifra grande à mão (parte 4).
+**Ficou de fora:** *Rumo a* um ponto (só a janela o escreve), uma figura menor no canto de uma figura de blocos, a Onda e as duas horas do Gnômon em um canto de blocos. A Cifra grande à mão está em `docs/CIFRAS.md`.
 
 Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` (olha os blocos), `HandBonus` e `HandBonusReloadListener` (o bônus).
 
@@ -107,7 +108,9 @@ Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` 
 | 7. O que diz para fora | A guia dourada, que todos veem, e o comparador, como hoje |
 | 8. O que a limita | 48 traços, 32 símbolos, 8 blocos de raio e três etapas |
 
-**Ficou de fora:** guardar a função como Cifra (parte 4), "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
+**Guardar a função como Cifra** está em `docs/CIFRAS.md`.
+
+**Ficou de fora:** "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
 
 Classes: `ChalkFunction` (a função e o que cabe em cada espaço), `FunctionLayout` (o lugar de cada peça), `ChalkPlan` (a guia), `ChalkScribe` (o servidor confere e risca), `ChalkFunctionScreen`, `FunctionWords` e `FunctionFloor` (a tela).
 

@@ -11,6 +11,7 @@ import com.mathmod.drawing.FormulaEdits;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.item.Matters;
+import com.mathmod.item.CipherScribe;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -33,6 +34,9 @@ public final class RitualEdits {
             return;
         }
         switch (player.serverLevel().getBlockEntity(pos)) {
+            case RuneAnchorBlockEntity anchor when CipherScribe.refuses(player, anchor) -> {
+                return;
+            }
             case RuneAnchorBlockEntity anchor when !anchor.hasProgram() && anchor.hand().isPresent() -> byHand(player, anchor, anchor.hand().get().real(wanted));
             case RuneAnchorBlockEntity anchor when !anchor.hasProgram() -> onFloor(player, anchor, wanted);
             case RitualSheetBlockEntity sheet -> dotted(sheet.drawing(), wanted).ifPresent(sheet::copy);
@@ -92,7 +96,7 @@ public final class RitualEdits {
 
     /** Plans another size for the outer circle. Its own size takes the plan back. */
     public static void reach(ServerPlayer player, BlockPos pos, int radius) {
-        if (!mayChange(player, pos) || !(player.serverLevel().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) || anchor.hasProgram()) {
+        if (!mayChange(player, pos) || !(player.serverLevel().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) || anchor.hasProgram() || CipherScribe.refuses(player, anchor)) {
             return;
         }
         if (anchor.hand().isPresent()) {

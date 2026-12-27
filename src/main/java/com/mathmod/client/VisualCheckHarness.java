@@ -1,5 +1,11 @@
 package com.mathmod.client;
 
+import com.mathmod.registry.ModAttachments;
+import com.mathmod.item.CipherScribe;
+import com.mathmod.client.screen.KeepCipherScreen;
+import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.CipherBook;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.place.PlaceValue;
@@ -349,6 +355,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("values")) {
             values(minecraft);
+        }
+        if (wanted("ciphers")) {
+            ciphers(minecraft);
         }
         if (wanted("readings")) {
             readings(minecraft);
@@ -1349,6 +1358,8 @@ public final class VisualCheckHarness {
 
     /** Presses the active widget with that name, as Enter would. */
     private static void pressWidget(Minecraft minecraft, String translationKey) {
+        // The server opens some screens, and after a slow frame its word may come later than a few ticks.
+        STEPS.add(() -> minecraft.screen != null && named(minecraft, translationKey).isPresent());
         run(10, () -> widget(minecraft, translationKey).keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
     }
 
@@ -1358,11 +1369,16 @@ public final class VisualCheckHarness {
     }
 
     private static AbstractWidget widget(Minecraft minecraft, String translationKey) {
+        return named(minecraft, translationKey).orElseThrow(() -> new IllegalStateException("No active widget named "
+                + Component.translatable(translationKey).getString()));
+    }
+
+    private static java.util.Optional<AbstractWidget> named(Minecraft minecraft, String translationKey) {
         String name = Component.translatable(translationKey).getString();
         return minecraft.screen.children().stream()
                 .filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
                 .filter(candidate -> candidate.active && candidate.getMessage().getString().equals(name))
-                .findFirst().orElseThrow(() -> new IllegalStateException("No active widget named " + name));
+                .findFirst();
     }
 
     private static void programmer(Minecraft minecraft) {
@@ -1412,6 +1428,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
+                Map.entry("environment/ciphers", new int[]{0, 2}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -2414,6 +2431,143 @@ public final class VisualCheckHarness {
         run(4, () -> minecraft.screen.mouseScrolled(minecraft.getWindow().getGuiScaledWidth() / 2.0D - 200.0D, minecraft.getWindow().getGuiScaledHeight() / 2.0D, 0.0D, -20.0D));
         shot("window-silent-end-1024");
         close(minecraft);
+    }
+
+    /** A circle that has worked is kept as a symbol, and the symbol is written small, large and as a miniature. */
+    private static void ciphers(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos first = STAGE.offset(0, 0, 10);
+        BlockPos large = first.offset(10, 0, 0);
+        BlockPos small = first.offset(8, 0, -5);
+        BlockPos built = first.offset(10, 0, -5);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        CipherPixels arrow = CipherPixels.parse(Lessons.ARROW).getOrThrow();
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE);
+            drawn(player.serverLevel(), first, Lessons.of("cipher").steps().get(2).after());
+            for (BlockPos pos : List.of(large, small, built)) {
+                drawn(player.serverLevel(), pos, ChalkDrawing.EMPTY);
+            }
+            player.getInventory().clearContent();
+        });
+        near(minecraft, first);
+        useItem(minecraft, first, chalk);
+        pressWidget(minecraft, "screen.mathmod.chalk_function.ciphers");
+        shot("ciphers-unproved-1024");
+        close(minecraft);
+        server(minecraft, player -> {
+            // Alone it only throws the player a little, and the camera must not move.
+            ItemEntity offering = new ItemEntity(player.serverLevel(), first.getX() + 0.5D, first.getY() + 1.0D, first.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64));
+            player.serverLevel().addFreshEntity(offering);
+            expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(first)).execute(player.serverLevel(), player).success(), "the circle works");
+            offering.discard();
+            player.setDeltaMovement(Vec3.ZERO);
+        });
+        for (int[] size : new int[][]{{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}}) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            near(minecraft, first);
+            useItem(minecraft, first, chalk);
+            shot("ciphers-window" + name);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.ciphers");
+            shot("ciphers-none" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.keep");
+            run(4, () -> ((KeepCipherScreen) minecraft.screen).paint(CipherPixels.EMPTY.with(1, 0, true).with(2, 0, true), "Erguer"));
+            shot("ciphers-few" + name);
+            run(4, () -> ((KeepCipherScreen) minecraft.screen).paint(arrow, "Erguer"));
+            shot("ciphers-arrow" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.tab.circle");
+            shot("ciphers-built" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        for (int i = 0; i < 2; i++) {
+            boolean paints = i == 0;
+            near(minecraft, first);
+            useItem(minecraft, first, chalk);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.ciphers");
+            pressWidget(minecraft, "screen.mathmod.ciphers.keep");
+            if (!paints) {
+                pressWidget(minecraft, "screen.mathmod.ciphers.tab.circle");
+            }
+            run(4, () -> ((KeepCipherScreen) minecraft.screen).paint(arrow, paints ? "Erguer" : "Salto em miniatura"));
+            pressWidget(minecraft, "screen.mathmod.ciphers.keep.do");
+            run(10, () -> expect(CipherScribe.book(minecraft.player).ciphers().size() == (paints ? 1 : 2), "the Cipher is kept"));
+            close(minecraft);
+        }
+        server(minecraft, player -> {
+            List<Cipher> known = CipherScribe.book(player).ciphers();
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk.copy());
+            player.connection.teleport(large.getX() + 0.5D, 203.0D, large.getZ() - 2.0D, 0.0F, 60.0F);
+            CipherScribe.write(player, large, known.get(0).id(), true);
+            CipherScribe.write(player, small, known.get(0).id(), false);
+            CipherScribe.write(player, built, known.get(1).id(), false);
+            expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(small)).hasCipher(), "the small one is written");
+            expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(large)).hasCipher(), "the large one is written");
+            expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(built)).hasCipher(), "the miniature is written");
+        });
+        stand(minecraft, new Vec3(large.getX() + 0.5D, 206.0D, large.getZ() + 6.0D), 180.0F, 52.0F);
+        shot("ciphers-world-large");
+        stand(minecraft, new Vec3(small.getX() + 1.5D, 201.0D, small.getZ() - 1.8D), 0.0F, 45.0F);
+        shot("ciphers-world-small");
+        near(minecraft, large);
+        useItem(minecraft, large, ItemStack.EMPTY);
+        shot("ciphers-world-touch");
+        server(minecraft, player -> RitualScenes.open(player, large));
+        run(40, () -> { });
+        shot("ciphers-scene-1024");
+        close(minecraft);
+        server(minecraft, player -> {
+            player.serverLevel().removeBlock(large.offset(0, 0, -3), false);
+            use(player.serverLevel(), player, large);
+        });
+        shot("ciphers-world-broken");
+        for (int[] size : new int[][]{{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}}) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            near(minecraft, first);
+            useItem(minecraft, first, chalk);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.ciphers");
+            shot("ciphers-list" + name);
+            close(minecraft);
+            useAir(minecraft, new ItemStack(ModItems.FIELD_LEDGER.get()));
+            shot("ciphers-notebook" + name);
+            pressWidget(minecraft, "screen.mathmod.field_ledger.tab.ciphers");
+            shot("ciphers-ledger" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            Cipher known = CipherScribe.book(player).ciphers().getFirst();
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(small);
+            expect(anchor.hides(player) && known.drawn().isPresent(), "a stranger is told nothing");
+        });
+        near(minecraft, small);
+        useItem(minecraft, small, ItemStack.EMPTY);
+        run(4, () -> { });
+        inspect(minecraft, small);
+        shot("ciphers-world-stranger");
+        close(minecraft);
+        Lesson lesson = Lessons.of("cipher");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static void scaled(Minecraft minecraft, int[] size) {
+        resize(minecraft, size);
+        run(6, () -> {
+            minecraft.options.guiScale().set(size[2]);
+            minecraft.resizeDisplay();
+        });
     }
 
     /** What a place knows by a name: a point kept from the floor, the list of them, a circle that goes to one, and what it says when the point is gone. */
