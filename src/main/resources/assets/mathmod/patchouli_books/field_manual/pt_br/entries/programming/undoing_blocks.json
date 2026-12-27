@@ -16,12 +16,12 @@
     {
       "type": "patchouli:text",
       "title": "O que ela recusa",
-      "text": "$(li)líquidos$(li)baús e tudo que guarda algo$(li)máquinas, trilhos e redstone$(li)portais e rocha-mãe$(li)portas, tochas e placas: tire à mão$(li)lugares protegidos ou longe demais$(li)blocos mais duros do que a constante $(thing)hardest$() diz$(li)mais de 128 blocos"
+      "text": "$(li)líquidos$(li)baús e tudo que guarda algo$(li)máquinas, trilhos e redstone$(li)portais e rocha-mãe$(li)portas, tochas e placas: tire à mão$(li)lugares protegidos ou longe demais$(li)blocos mais duros do que a constante $(thing)hardest$() diz$(li)blocos demais de uma vez"
     },
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "O preço vem do sólido que está escrito, e não do que há no lugar. Por isso você o sabe antes de lançar.$(br2)Cada 16 blocos de volume pedem 1 de espaço. A inércia cresce com o volume e com a dureza. A pedra tem dureza 1,5; a ardósia abissal, 3."
+      "text": "O preço vem do sólido que está escrito, e não do que há no lugar. Por isso você o sabe antes de lançar.$(br2)O espaço cresce com o volume. A inércia cresce com o volume e com a dureza. A pedra tem dureza 1,5; a ardósia abissal, 3."
     },
     {
       "type": "patchouli:text",

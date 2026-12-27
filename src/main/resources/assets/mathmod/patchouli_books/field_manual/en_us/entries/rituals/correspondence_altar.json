@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "What to build",
-      "text": "$(li)A Rune Anchor without a theorem, with the chalk circle around it.$(li)Four Witness Pedestals, a quarter turn from each other.$(li)The same catalyst on all four.$(li)A structure with four equal sides that weighs 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+      "text": "$(li)A Rune Anchor without a theorem, with the chalk circle around it.$(li)Four Witness Pedestals, a quarter turn from each other.$(li)The same catalyst on all four.$(li)A structure with four equal sides that weighs 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side. The dimension changes it."
     },
     {
       "type": "patchouli:multiblock",
@@ -89,12 +89,12 @@
     {
       "type": "patchouli:text",
       "title": "The area",
-      "text": "Each block of the outer circle counts as $(l)4$() in the world: a circle of radius 3 reaches 12 blocks. Without a circle, the altar reaches 32. The dimension changes the reach too.$(br2)The symbol $(thing)I$() is every player in the area. Of the creatures, the 8 nearest ones count.$(br2)Whoever leaves keeps the state only for the time written in the square."
+      "text": "Each block of the outer circle counts as $(l)4$() in the world: a circle of radius 3 reaches 12 blocks. Without a circle, the altar reaches 32. The dimension changes the reach too.$(br2)The symbol $(thing)I$() is every player in the area. Of the creatures, only the nearest ones count.$(br2)Whoever leaves keeps the state only for the time written in the square."
     },
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "The altar costs the same as the circle. Each payment lasts $(l)20 times$() the written time: 60 s become 20 min. That time only runs with someone the altar serves in the area.$(br2)It pays by itself with Remainder from a $(l:environment/remainder)Cistern$(/l) within 4 blocks. The Cistern counts as a block of the altar, so put it under the floor or build four.$(br2)Unpaid, it goes dark and waits."
+      "text": "The altar costs the same as the circle. Each payment lasts $(l)many times$() the written time: sneak and use the Anchor to read how many minutes. They only run with someone it serves in the area.$(br2)It pays by itself with Remainder from a $(l:environment/remainder)Cistern$(/l) within 4 blocks. It counts as a block of the altar: put it under the floor or build four.$(br2)Unpaid, it goes dark and waits."
     },
     {
       "type": "patchouli:text",

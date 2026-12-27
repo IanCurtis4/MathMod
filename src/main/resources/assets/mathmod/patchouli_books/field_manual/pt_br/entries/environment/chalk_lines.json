@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "O que a mão ganha",
-      "text": "$(li)Um empurrão conta 1 ponto a mais de força.$(li)Um estado conta 1 ponto a mais de tempo.$(br2)Nunca passa de 8, e o preço é o mesmo. O bônus fica no lugar: a janela e as cópias não o levam.$(br2)Se faltar um canto, a Âncora diz onde. Agachado, o giz tira o símbolo, depois o traço."
+      "text": "$(li)Um empurrão conta mais força.$(li)Um estado conta mais tempo.$(br2)Nunca passa de 8, e o preço é o mesmo. A Âncora diz quanto ganhou. A janela e as cópias não levam o bônus.$(br2)Se faltar um canto, a Âncora diz onde. Agachado, o giz tira o símbolo, depois o traço."
     },
     {
       "type": "patchouli:text",

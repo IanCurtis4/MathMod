@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.tables.Ranges;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,11 +26,18 @@ import java.util.Optional;
  */
 public record ProofFormula(Effect effect, Target target, Argument argument, double amount, int limit, int radius) {
     public static final int MIN_LIMIT = 16;
-    public static final int MAX_LIMIT = ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE;
     public static final int LIMIT_STEP = 16;
     public static final int MIN_RADIUS = 2;
-    public static final int MAX_RADIUS = (int) ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS;
     private static final String NUMBER = "mathmod:constant_number";
+
+    /** The most blocks here, on the step grid. */
+    public static int maxLimit() {
+        return Ranges.BLOCK_LIST.count() / LIMIT_STEP * LIMIT_STEP;
+    }
+
+    public static int maxRadius() {
+        return (int) Ranges.BLOCK_SEARCH.now();
+    }
 
     public enum Effect {
         PUSH, BLINK, MARK, HEAL;
@@ -73,15 +81,15 @@ public record ProofFormula(Effect effect, Target target, Argument argument, doub
 
     public static Range amountRange(Effect effect, Target target, Argument argument) {
         double maxPush = target == Target.NEARBY
-                ? ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH
-                : ProgramExecutionPolicy.MAX_PUSH_LENGTH;
+                ? Ranges.PUSH_CREATURES.now()
+                : Ranges.PUSH_SELF.now();
         return switch (argument) {
             case UP -> new Range(0.05D, maxPush, 0.05D);
             case LOOK -> new Range(0.05D, maxPush, 0.05D);
             case UP_AREA -> new Range(1.0D, 4.0D, 1.0D);
             case SIGHT -> new Range(1.0D, effect == Effect.BLINK
-                    ? ProgramExecutionPolicy.MAX_BLINK_RANGE : ProgramExecutionPolicy.MAX_RAYCAST_RANGE, 1.0D);
-            case HEALTH -> new Range(1.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT, 1.0D);
+                    ? Ranges.BLINK.now() : Ranges.RAYCAST.now(), 1.0D);
+            case HEALTH -> new Range(1.0D, Ranges.HEALING.now(), 1.0D);
             case ORE_MEAN -> new Range(0.0D, 0.0D, 1.0D);
         };
     }
@@ -95,7 +103,7 @@ public record ProofFormula(Effect effect, Target target, Argument argument, doub
             case HEALTH -> 6.0D;
             case ORE_MEAN -> 0.0D;
         };
-        return new ProofFormula(effect, target, argument, amount, MAX_LIMIT, MAX_RADIUS);
+        return new ProofFormula(effect, target, argument, amountRange(effect, target, argument).clamp(amount), maxLimit(), maxRadius());
     }
 
     /** False for a combination or number the desk never offers; the server refuses those. */
@@ -105,8 +113,8 @@ public record ProofFormula(Effect effect, Target target, Argument argument, doub
             return false;
         }
         return amountRange(effect, target, argument).clamp(amount) == amount
-                && limit >= MIN_LIMIT && limit <= MAX_LIMIT && limit % LIMIT_STEP == 0
-                && radius >= MIN_RADIUS && radius <= MAX_RADIUS;
+                && limit >= MIN_LIMIT && limit <= maxLimit() && limit % LIMIT_STEP == 0
+                && radius >= MIN_RADIUS && radius <= maxRadius();
     }
 
     public ProofFormula withAmount(double value) {
@@ -115,11 +123,11 @@ public record ProofFormula(Effect effect, Target target, Argument argument, doub
     }
 
     public ProofFormula withLimit(int value) {
-        return new ProofFormula(effect, target, argument, amount, Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, value)), radius);
+        return new ProofFormula(effect, target, argument, amount, Math.max(MIN_LIMIT, Math.min(maxLimit(), value)), radius);
     }
 
     public ProofFormula withRadius(int value) {
-        return new ProofFormula(effect, target, argument, amount, limit, Math.max(MIN_RADIUS, Math.min(MAX_RADIUS, value)));
+        return new ProofFormula(effect, target, argument, amount, limit, Math.max(MIN_RADIUS, Math.min(maxRadius(), value)));
     }
 
     /** The upward speed this formula writes, or 0 when it does not push upward. */

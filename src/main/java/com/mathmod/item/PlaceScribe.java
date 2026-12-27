@@ -9,6 +9,8 @@ import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -35,10 +37,6 @@ import java.util.Optional;
  * feet or the one in view. The place is worked out here again.
  */
 public final class PlaceScribe {
-    /** What one sigil costs, as one symbol does. */
-    public static final int CHALK = 1;
-    /** How far a point can be looked at, in blocks: as far as eight dots on a gaze. */
-    public static final double LOOK_REACH = ProgramExecutionPolicy.MAX_BLINK_RANGE;
     private static final String KEY = "item.mathmod.chalk.value_";
 
     /** What keeps a sigil from being drawn. */
@@ -70,7 +68,7 @@ public final class PlaceScribe {
             return Optional.of(player.blockPosition());
         }
         Vec3 eye = player.getEyePosition();
-        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(LOOK_REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        BlockHitResult hit = player.level().clip(new ClipContext(eye, eye.add(player.getLookAngle().scale(Ranges.BLINK.now())), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         return hit.getType() == HitResult.Type.BLOCK ? Optional.of(hit.getBlockPos().relative(hit.getDirection())) : Optional.empty();
     }
 
@@ -94,7 +92,7 @@ public final class PlaceScribe {
         List<PlaceValues.Known> known = PlaceValues.around(level, at);
         return known.stream().anyMatch(one -> PlaceGlyph.same(one.value().name(), name)) ? Optional.of(Obstacle.TAKEN)
                 : known.size() >= PlaceValues.MOST ? Optional.of(Obstacle.FULL)
-                : !player.hasInfiniteMaterials() && ChalkItem.held(player).getCount() < CHALK ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
+                : !player.hasInfiniteMaterials() && ChalkItem.held(player).getCount() < Prices.CHALK_PER_SIGIL.count() ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
     }
 
     public static void write(ServerPlayer player, boolean looking, String said) {
@@ -118,7 +116,7 @@ public final class PlaceScribe {
         }
         if (level.getBlockEntity(at) instanceof PlaceSigilBlockEntity sigil) {
             sigil.write(new PlaceValue(name, new PlaceValue.Point(at, level.dimension())));
-            ChalkItem.held(player).consume(CHALK, player);
+            ChalkItem.held(player).consume(Prices.CHALK_PER_SIGIL.count(), player);
             player.displayClientMessage(Component.translatable(KEY + "written", name), true);
             level.playSound(null, at, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
         }

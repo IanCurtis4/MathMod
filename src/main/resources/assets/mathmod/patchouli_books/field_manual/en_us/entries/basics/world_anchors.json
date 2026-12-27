@@ -35,7 +35,7 @@
     {
       "type": "patchouli:text",
       "title": "Kinetic Transducer",
-      "text": "This theorem observes entities within eight blocks, takes the mean magnitude of their velocities, and converts it into redstone power from 0 to 15.$(br2)The measurement is a snapshot: enacting the proof holds that result for ten seconds. Enact it again to sample anew."
+      "text": "This theorem observes entities around it, takes the mean magnitude of their velocities, and converts it into redstone power from 0 to 15.$(br2)The measurement is a snapshot: enacting the proof holds that result for some seconds. Enact it again to sample anew."
     },
     {
       "type": "patchouli:crafting",

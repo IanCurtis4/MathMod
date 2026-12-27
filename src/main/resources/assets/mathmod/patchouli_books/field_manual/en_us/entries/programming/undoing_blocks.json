@@ -16,12 +16,12 @@
     {
       "type": "patchouli:text",
       "title": "What It Refuses",
-      "text": "$(li)liquids$(li)chests and all that holds something$(li)machines, rails and redstone$(li)portals and bedrock$(li)doors, torches and signs: take them by hand$(li)places that are protected or too far away$(li)blocks harder than the constant $(thing)hardest$() says$(li)more than 128 blocks"
+      "text": "$(li)liquids$(li)chests and all that holds something$(li)machines, rails and redstone$(li)portals and bedrock$(li)doors, torches and signs: take them by hand$(li)places that are protected or too far away$(li)blocks harder than the constant $(thing)hardest$() says$(li)too many blocks at once"
     },
     {
       "type": "patchouli:text",
       "title": "The Price",
-      "text": "The price comes from the solid that is written, not from what stands there. So you know it before you cast.$(br2)Every 16 blocks of volume ask for 1 space. Inertia grows with volume and hardness. Stone has a hardness of 1.5, deepslate 3."
+      "text": "The price comes from the solid that is written, not from what stands there. So you know it before you cast.$(br2)Space grows with the volume. Inertia grows with volume and hardness. Stone has a hardness of 1.5, deepslate 3."
     },
     {
       "type": "patchouli:text",

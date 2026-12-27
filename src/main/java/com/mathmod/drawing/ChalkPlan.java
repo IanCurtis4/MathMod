@@ -1,5 +1,7 @@
 package com.mathmod.drawing;
 
+import com.mathmod.tables.Prices;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -78,7 +80,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
 
     /** Pieces of chalk that all of it takes. */
     public int chalk() {
-        return strokes.stream().mapToInt(Stroke::chalk).sum() + marks.size()
+        return strokes.stream().mapToInt(Stroke::chalk).sum() + marks.size() * Prices.CHALK_PER_SYMBOL.count()
                 + circle.map(resize -> new Stroke.Circle(Spot.CENTER, resize.to(), false).chalk()).orElse(0);
     }
 

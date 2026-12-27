@@ -5,6 +5,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Ranges;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -72,7 +73,7 @@ final class ValueBounds {
         }
         return switch (executorKey(region)) {
             case "sphere_region" -> {
-                double radius = upper(region, "radius", 0.0D, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+                double radius = upper(region, "radius", 0.0D, Ranges.REGION_RADIUS.now());
                 yield 4.0D / 3.0D * Math.PI * radius * radius * radius;
             }
             case "solid_of_revolution" -> {
@@ -88,14 +89,14 @@ final class ValueBounds {
     }
 
     private static double measure(ProgramNode node, String name, double fallback) {
-        return constant(node, name, fallback, -ProgramExecutionPolicy.MAX_REGION_RADIUS, ProgramExecutionPolicy.MAX_REGION_RADIUS);
+        return constant(node, name, fallback, -Ranges.REGION_RADIUS.now(), Ranges.REGION_RADIUS.now());
     }
 
     double rayRange(String nodeId, String input) {
         String ray = source(nodeId, input);
         return executorKey(ray).equals("raycast_block")
-                ? upper(ray, "range", 0.0D, ProgramExecutionPolicy.MAX_RAYCAST_RANGE)
-                : ProgramExecutionPolicy.MAX_RAYCAST_RANGE;
+                ? upper(ray, "range", 0.0D, Ranges.RAYCAST.now())
+                : Ranges.RAYCAST.now();
     }
 
     static double constant(ProgramNode node, String name, double fallback, double min, double max) {
@@ -112,7 +113,7 @@ final class ValueBounds {
     }
 
     private int listLimit(String nodeId, int depth) {
-        int max = ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE;
+        int max = Ranges.CREATURE_LIST.count();
         ProgramNode node = nodes.get(nodeId);
         if (node == null || depth > nodes.size()) {
             return max;

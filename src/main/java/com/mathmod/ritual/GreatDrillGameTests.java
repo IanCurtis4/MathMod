@@ -23,6 +23,9 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.tables.BalanceGameTests;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.LongDig;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -133,7 +136,7 @@ public final class GreatDrillGameTests {
         helper.runAfterDelay(GreatDrill.READ + 2, () -> {
             said(helper, rig.touch(), "drill.started");
             rig.beats(1);
-            helper.assertTrue(anchor.drill().digs() && rig.gone(rock) >= LongDig.MOST_IN_BEAT && anchor.drill().signal() == 1, "the second touch digs: " + rig.gone(rock));
+            helper.assertTrue(anchor.drill().digs() && rig.gone(rock) >= Ranges.DRILL_PACE.count() && anchor.drill().signal() == 1, "the second touch digs: " + rig.gone(rock));
             helper.assertTrue(rig.level.getBlockState(rig.middle).getValue(RuneAnchorBlock.LIT), "and the Anchor shines");
             helper.assertTrue(told(rig.level, rig.player, rig.middle).gauges().stream().anyMatch(gauge -> gauge.spot().same(Spot.CENTER) && gauge.kind() == Gauge.Kind.BUILT), "the screen tells how far it is");
             said(helper, rig.touch(), "drill.stopped");
@@ -143,6 +146,14 @@ public final class GreatDrillGameTests {
             rig.close();
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty")
+    public static void theDrillAsksForWhatItTells(GameTestHelper helper) {
+        BalanceGameTests.with("'archimedes_drill':{'blocks_per_payment':10,'points_per_payment':3}", "'drills':{}", () ->
+                helper.assertTrue(DrillPlan.price(101) == 33 && DrillPlan.payment().points() == 3, "eleven payments of three: " + DrillPlan.price(101)));
+        helper.assertTrue(DrillPlan.price(101) == 2 && DrillPlan.payment().points() == 1, "as before without the pack");
+        helper.succeed();
     }
 
     @GameTest(template = "empty", batch = BATCH + 2, timeoutTicks = 200)
@@ -201,7 +212,7 @@ public final class GreatDrillGameTests {
         rig.beats(2);
         helper.assertTrue(rig.gone(rock) == 10 && rig.waits().endsWith("dig.waits_full"), "a full chest stops it: " + rig.gone(rock) + ", " + rig.waits());
         barrel.clearContent();
-        rig.beats(LongDig.STACK / LongDig.MOST_IN_BEAT + 2);
+        rig.beats(Prices.ARCHIMEDES_BLOCKS.count() / Ranges.DRILL_PACE.count() + 2);
         int before = rig.gone(rock) - 10;
         helper.assertTrue(before > 0 && rig.stored(Items.COBBLESTONE) == before, "with room it goes on: " + before);
 

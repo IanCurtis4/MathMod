@@ -1,0 +1,120 @@
+package com.mathmod.tables;
+
+/**
+ * What magic costs, beyond the materials and the runes. The numbers are in {@code data/mathmod/mathmod/prices.json}, and a pack
+ * changes them there. Here is only how far: nothing may become free.
+ */
+public enum Prices implements Knob {
+    /** A push asks for energy by the square of its speed. */
+    SPEED_SQUARED_PER_ENERGY("effect_strength.speed_squared_per_energy", 0.05D, 1000.0D, false),
+    MOST_ENERGY("effect_strength.most_energy", 1, 1000, true),
+    /** No rune reads mass yet: every creature counts as 1 and every construct as this. */
+    CONSTRUCT_MASS("effect_strength.construct_mass", 0.1D, 1000.0D, false),
+    SECONDS_PER_DURATION("effect_strength.seconds_per_duration", 1.0D, 3600.0D, false),
+    MOST_DURATION("effect_strength.most_duration", 1, 1000, true),
+    HEALING_PER_VITALITY("effect_strength.healing_per_vitality", 0.5D, 1000.0D, false),
+    MOST_HEALING_VITALITY("effect_strength.most_healing_vitality", 1, 1000, true),
+    DAMAGE_PER_VITALITY("effect_strength.damage_per_vitality", 0.5D, 1000.0D, false),
+    MOST_DAMAGE_VITALITY("effect_strength.most_damage_vitality", 1, 1000, true),
+    CREATURES_PER_INFORMATION("effect_strength.creatures_per_information", 1.0D, 1000.0D, false),
+    BLOCKS_PER_INFORMATION("effect_strength.blocks_per_information", 1.0D, 1000.0D, false),
+    BLINK_BLOCKS_PER_SPACE("effect_strength.blink_blocks_per_space", 0.5D, 1000.0D, false),
+    MOST_BLINK_SPACE("effect_strength.most_blink_space", 1, 1000, true),
+    /** Taking away poison, Wither or Weakness has no strength to measure: this is for one target. */
+    CLEANSING_VITALITY("effect_strength.cleansing_vitality", 1, 1000, true),
+    /** Blocks of the written solid that one unit of space pays for. */
+    CARVED_BLOCKS_PER_SPACE("effect_strength.carved_blocks_per_space", 0.5D, 1000.0D, false),
+    /** Stone has 1.5, deepslate and ores have 3. */
+    HARDNESS_PER_INERTIA("effect_strength.hardness_per_inertia", 0.1D, 1000.0D, false),
+    /** How many times the price for one target is paid for two to four of them. */
+    TIMES_FOR_TWO_TARGETS("effect_strength.times_for_two_targets", 1, 100, true),
+    /** The same for five and more. Never less than for two, or splitting a group would pay more. */
+    TIMES_FOR_FIVE_TARGETS("effect_strength.times_for_five_targets", 1, 100, true),
+    /** A result that is so many times larger asks for one more precision. */
+    RESULT_GROWTH_PER_PRECISION("effect_strength.result_growth_per_precision", 1.1D, 1000.0D, false),
+    MOST_RESULT_PRECISION("effect_strength.most_result_precision", 1, 1000, true),
+
+    COOLDOWN_TICKS("talisman_cooldown.base_ticks", 5, 12000, true),
+    COOLDOWN_TICKS_PER_COMPLEXITY("talisman_cooldown.ticks_per_complexity", 0, 1000, true),
+
+    CATALYST_USES("catalysts.uses_per_unit", 1, 10000, true),
+
+    /** Two levels at most, so something is always left to pay. */
+    PARSIMONY_PERCENT("metamagic.parsimony_percent_per_level", 0, 45, true),
+    /** Requirements below this are left alone, so cheap proofs never become free. */
+    PARSIMONY_FROM("metamagic.parsimony_from", 2, 1000, true),
+    CONSERVATION_CHANCE("metamagic.conservation_chance_per_level", 0.0D, 0.9D, false),
+    MOST_CONSERVATION_CHANCE("metamagic.most_conservation_chance", 0.0D, 0.9D, false),
+
+    /** Blocks of a line. A line of any length takes at least one. */
+    BLOCKS_PER_CHALK("chalk.blocks_per_chalk", 0.5D, 64.0D, false),
+    CHALK_PER_SYMBOL("chalk.per_symbol", 1, 64, true),
+    /** The sigil that keeps a coordinate. */
+    CHALK_PER_SIGIL("chalk.per_sigil", 1, 64, true),
+
+    /** One payment on an altar lasts so many times what the same proof does on a talisman. */
+    ALTAR_TIMES("rituals.altar_lasts_times", 1, 1000, true),
+    PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),
+
+    LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),
+    LATHE_POINTS("lathe.points_per_payment", 1, 1000, true),
+
+    ARCHIMEDES_BLOCKS("archimedes_drill.blocks_per_payment", 1, 4096, true),
+    ARCHIMEDES_POINTS("archimedes_drill.points_per_payment", 1, 1000, true),
+
+    /** On the first sheet. A bet keeps the terms with which it began. */
+    RIEMANN_POINTS("riemann_drill.points_per_payment", 1, 1000, true),
+    RIEMANN_SECONDS("riemann_drill.seconds_between_payments", 1, 64, true),
+    /** How many payments of the sheet before each next one takes. More would be too many looks for Remainder in one second. */
+    RIEMANN_TIMES("riemann_drill.times_per_sheet", 1, 2, true),
+
+    HASTE_TIMES("network.haste_times", 1, 64, true),
+    /** What an item costs on a sheet, when on the floor it costs one. */
+    SHEET_TIMES("network.sheet_times", 1, 64, true),
+    /** In thousandths of a bucket: how much liquid costs as much as one item. */
+    LIQUID_PER_ITEM("network.liquid_per_item", 1, 8000, true),
+    /** The same for the energy of other mods. */
+    ENERGY_PER_ITEM("network.energy_per_item", 1, 64000, true);
+
+    private final String path;
+    private final double least;
+    private final double most;
+    private final boolean whole;
+
+    Prices(String path, double least, double most, boolean whole) {
+        this.path = path;
+        this.least = least;
+        this.most = most;
+        this.whole = whole;
+    }
+
+    /** What it is here, now. */
+    public double now() {
+        return Balance.now().price(this);
+    }
+
+    /** The same, for a number that is always whole. */
+    public int count() {
+        return (int) now();
+    }
+
+    @Override
+    public String path() {
+        return path;
+    }
+
+    @Override
+    public double least() {
+        return least;
+    }
+
+    @Override
+    public double most() {
+        return most;
+    }
+
+    @Override
+    public boolean whole() {
+        return whole;
+    }
+}

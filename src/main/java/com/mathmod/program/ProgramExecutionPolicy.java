@@ -15,34 +15,6 @@ import java.util.List;
 import java.util.Set;
 
 public final class ProgramExecutionPolicy {
-    public static final double MAX_PUSH_LENGTH = 1.5D;
-    public static final double MAX_RAYCAST_RANGE = 32.0D;
-    public static final double MAX_BLINK_RANGE = 16.0D;
-    public static final double MAX_SACRIFICE_RADIUS = 6.0D;
-    public static final int MAX_SPAWNED_ITEM_COUNT = 16;
-    public static final double MAX_ENTITY_PULSE_RADIUS = 6.0D;
-    public static final double MAX_ENTITY_PULSE_STRENGTH = 1.25D;
-    public static final double MAX_TARGET_QUERY_RADIUS = 8.0D;
-    public static final int MAX_TARGET_LIST_SIZE = 8;
-    public static final double MAX_ENTITY_LIST_PUSH_LENGTH = 1.0D;
-    /** With a Harmonic Choir. The game tells players of no speed above 3.9. */
-    public static final double MAX_SUNG_PUSH_LENGTH = 3.75D;
-    public static final double MAX_BLOCK_QUERY_RADIUS = 5.0D;
-    public static final int MAX_BLOCK_LIST_SIZE = 64;
-    public static final double MAX_REGION_RADIUS = 8.0D;
-    public static final double MAX_REGION_BOX_EXTENT = 16.0D;
-    public static final int MAX_REGION_SAMPLE_POINTS = 96;
-    public static final double MIN_REGION_SAMPLE_STEP = 0.5D;
-    public static final double MAX_REGION_SAMPLE_STEP = 4.0D;
-    public static final double MAX_HEAL_AMOUNT = 8.0D;
-    public static final int MAX_BENEFICIAL_EFFECT_DURATION_TICKS = 20 * 60;
-    public static final int MAX_HARMFUL_EFFECT_DURATION_TICKS = 20 * 15;
-    public static final int MAX_METAMAGIC_EFFECT_DURATION_TICKS = 20 * 180;
-    public static final int MAX_EFFECT_AMPLIFIER = 2;
-    public static final int MAX_DEFENSIVE_EFFECT_DURATION_TICKS = 20 * 30;
-    public static final int MAX_DEFENSIVE_EFFECT_AMPLIFIER = 1;
-    public static final int MAX_ANCHOR_SIGNAL_DURATION_TICKS = 20 * 30;
-
     private static final Set<String> SUPPORTED_EXECUTOR_KEYS = Set.of(
             "constant_number",
             "vector_from_numbers",

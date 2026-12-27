@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A chalk line from $(thing)I$() to $(thing)Gaze$() carries you 8 blocks at most. With three Anchors in a triangle, the same line carries you from one corner to another.$(br2)This is how a surveyor measures a distant place: without going there, from two points that are already known.$(br2)The whole net stays in the same dimension."
+      "text": "A chalk line from $(thing)I$() to $(thing)Gaze$() carries you a few blocks. With three Anchors in a triangle, the same line carries you from one corner to another.$(br2)This is how a surveyor measures a distant place: without going there, from two points that are already known.$(br2)The whole net stays in the same dimension."
     },
     {
       "type": "patchouli:text",
       "title": "What to build",
-      "text": "$(li)A Rune Anchor without a theorem, with the $(l:environment/circles)chalk line$(/l).$(li)Two Witness Pedestals facing each other, with the Anchor in the middle.$(li)The same catalyst on both. Any of them will do.$(li)A structure that half a turn leaves the same, weighing 8.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+      "text": "$(li)A Rune Anchor without a theorem, with the $(l:environment/circles)chalk line$(/l).$(li)Two Witness Pedestals facing each other, with the Anchor in the middle.$(li)The same catalyst on both. Any of them will do.$(li)A structure that half a turn leaves the same, weighing 8.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side. The dimension changes it."
     },
     {
       "type": "patchouli:multiblock",
@@ -80,7 +80,7 @@
     {
       "type": "patchouli:text",
       "title": "The triangle",
-      "text": "$(li)Three marked corners with the same catalyst. Another catalyst makes another net.$(li)Each angle of $(l)30°$() or more. A thin triangle measures badly.$(li)Each block that the line says counts as $(l)8$() in the world: 64 without dots on Gaze, 128 with all. Dimensions change it.$(br2)Height does not count. A fourth corner can make the net larger."
+      "text": "$(li)Three marked corners with the same catalyst. Another catalyst makes another net.$(li)Each angle of $(l)30°$() or more. A thin triangle measures badly.$(li)Each block that the line says counts as $(l)8$() in the world, and more dots on Gaze reach further. Dimensions change it.$(br2)Height does not count. A fourth corner can make the net larger."
     },
     {
       "type": "patchouli:text",
@@ -95,7 +95,7 @@
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "Marking costs the same as the line, with the Ender Pearl, only once.$(br2)Each trip costs just the points of the line: 3 without dots on Gaze, and 5 with all of them. The payment lies near the Anchor that you leave from, on the floor or in a $(l:environment/remainder)Cistern$(/l).$(br2)If the trip cannot happen, nothing is spent."
+      "text": "Marking costs the same as the line, with the Ender Pearl, only once.$(br2)Each trip costs just the points of the line. The screen of the Anchor says how many. The payment lies near the Anchor that you leave from, on the floor or in a $(l:environment/remainder)Cistern$(/l).$(br2)If the trip cannot happen, nothing is spent."
     },
     {
       "type": "patchouli:text",

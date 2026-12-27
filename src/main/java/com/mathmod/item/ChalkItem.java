@@ -28,6 +28,7 @@ import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -333,8 +334,8 @@ public class ChalkItem extends ItemNameBlockItem {
             return;
         }
         // Dots are only a touch of the same chalk.
-        if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign && before.matter().equals(mark.matter())).isEmpty()) {
-            held(player).consume(1, player);
+        if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign && before.matter().equals(mark.matter())).isEmpty() && !paySymbol(player, held(player))) {
+            return;
         }
         if (line != null && !player.level().getBlockState(line).getValue(ChalkGlyphBlock.CORNER)) {
             player.level().setBlockAndUpdate(line, player.level().getBlockState(line).setValue(ChalkGlyphBlock.CORNER, true));
@@ -523,5 +524,24 @@ public class ChalkItem extends ItemNameBlockItem {
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.chalk.tooltip.action.instrument")));
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.chalk.tooltip.action.sign")));
         lines.add(ItemTooltipStyles.destructiveAction(Component.translatable("item.mathmod.chalk.tooltip.action.erase_drawn")));
+    }
+
+    /** Takes the chalk for one symbol, from the hand first. False when there is too little, which it says. */
+    static boolean paySymbol(ServerPlayer player, ItemStack chalk) {
+        int price = Prices.CHALK_PER_SYMBOL.count();
+        if (player.hasInfiniteMaterials()) {
+            return true;
+        }
+        Item kind = chalk.getItem();
+        if (chalk.getCount() < price && player.getInventory().countItem(kind) < price) {
+            player.displayClientMessage(Component.translatable("item.mathmod.chalk.sign_no_chalk", price), true);
+            return false;
+        }
+        int more = price - Math.min(price, chalk.getCount());
+        chalk.shrink(price - more);
+        if (more > 0) {
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), more, player.inventoryMenu.getCraftSlots());
+        }
+        return true;
     }
 }

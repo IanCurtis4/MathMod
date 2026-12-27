@@ -2,6 +2,7 @@ package com.mathmod.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mathmod.MathMod;
+import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.RuneInspectorScreen;
@@ -2516,7 +2517,7 @@ public final class UiPreviewHarness {
             case 0 -> Component.translatable("item.mathmod.chalk.anchor_clear_empty");
             case 1 -> Component.translatable(AnchorProgramPreset.SACRIFICE_PULSE.saveMessageKey());
             case 2 -> Component.translatable("block.mathmod.rune_anchor.status", sacrificePulse);
-            case 3 -> Component.translatable("block.mathmod.rune_anchor.missing_sacrifice");
+            case 3 -> Component.translatable("block.mathmod.rune_anchor.missing_sacrifice", RemainderSettings.current().amethystPrice());
             case 4 -> Component.translatable("block.mathmod.rune_anchor.executed");
             case 5 -> Component.translatable("item.mathmod.chalk.anchor_cleared");
             case 6 -> Component.translatable("item.mathmod.chalk.anchor_clear_empty");

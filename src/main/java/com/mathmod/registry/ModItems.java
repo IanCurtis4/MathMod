@@ -14,6 +14,8 @@ import com.mathmod.item.RuneAnchorItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.tables.Fields;
+import com.mathmod.tables.Prices;
 import net.minecraft.world.item.Item;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -87,7 +89,7 @@ public final class ModItems {
 
     public static final DeferredItem<DescribedBlockItem> WITNESS_PRESS = ITEMS.register(
             "witness_press",
-            () -> new DescribedBlockItem(ModBlocks.WITNESS_PRESS.get(), new Item.Properties())
+            () -> new DescribedBlockItem(ModBlocks.WITNESS_PRESS.get(), new Item.Properties(), () -> new Object[]{Fields.plain(Prices.PRESS_TICKS.now() / 20.0D)})
     );
 
     public static final DeferredItem<FieldManuscriptItem> FIELD_MANUSCRIPT = ITEMS.register(

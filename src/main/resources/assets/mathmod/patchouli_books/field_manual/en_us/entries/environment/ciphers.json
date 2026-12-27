@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Two Kinds",
-      "text": "$(li)$(thing)Drawn$(): you paint 7 by 7 pixels. The middle one is the Anchor. Whoever has not learned it sees the symbol, and not what it does.$(li)$(thing)Built$(): the circle itself, in miniature. Whoever reads chalk understands it.$(br2)A symbol takes eight pixels, and four that differ from your others."
+      "text": "$(li)$(thing)Drawn$(): you paint 7 by 7 pixels. The middle one is the Anchor. Whoever has not learned it sees the symbol, and not what it does.$(li)$(thing)Built$(): the circle itself, in miniature. Whoever reads chalk understands it.$(br2)The screen says how many pixels it takes, and whether it is too much like another of yours."
     },
     {
       "type": "patchouli:text",

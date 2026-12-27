@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Dois jeitos",
-      "text": "$(li)$(thing)Desenhada$(): você pinta 7 por 7 pixels. O do meio é a Âncora. Quem não a aprendeu vê o símbolo, e não o que ele faz.$(li)$(thing)Construída$(): o próprio círculo, em miniatura. Quem lê giz entende.$(br2)Um símbolo pede oito pixels, e quatro de diferença dos seus outros."
+      "text": "$(li)$(thing)Desenhada$(): você pinta 7 por 7 pixels. O do meio é a Âncora. Quem não a aprendeu vê o símbolo, e não o que ele faz.$(li)$(thing)Construída$(): o próprio círculo, em miniatura. Quem lê giz entende.$(br2)A tela diz quantos pixels ele pede, e se está parecido demais com outro seu."
     },
     {
       "type": "patchouli:text",

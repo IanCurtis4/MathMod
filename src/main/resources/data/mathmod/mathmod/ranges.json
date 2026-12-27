@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "push": {
+    "self": 1.5,
+    "creatures": 1,
+    "sung": 3.75
+  },
+  "sight": {
+    "raycast": 32,
+    "blink": 16
+  },
+  "creatures": {
+    "search_radius": 8,
+    "list": 8,
+    "pulse_radius": 6,
+    "pulse_strength": 1.25
+  },
+  "blocks": {
+    "search_radius": 5,
+    "list": 64,
+    "changed_at_once": 128,
+    "hardest": 5
+  },
+  "regions": {
+    "radius": 8,
+    "box": 16,
+    "sample_points": 96,
+    "least_sample_step": 0.5,
+    "most_sample_step": 4
+  },
+  "effects": {
+    "healing": 8,
+    "beneficial_seconds": 60,
+    "harmful_seconds": 15,
+    "metamagic_seconds": 180,
+    "defensive_seconds": 30,
+    "level": 3,
+    "defensive_level": 2
+  },
+  "offerings": {
+    "radius": 6,
+    "items": 16
+  },
+  "signals": {
+    "most_seconds": 30,
+    "circle_seconds": 10
+  },
+  "great_figures": {
+    "least_radius": 12,
+    "most_radius": 24,
+    "least_arc_radius": 3,
+    "most_arc_radius": 8,
+    "reach": 128,
+    "ward_patience_seconds": 30
+  },
+  "lathe": {
+    "blocks_per_second": 64
+  },
+  "drills": {
+    "blocks_per_second": 16,
+    "sheets": 6,
+    "seconds_per_sheet": 64,
+    "decide_seconds": 30,
+    "grace_seconds": 30
+  },
+  "network": {
+    "errands": 64,
+    "counts_and_judgements": 64,
+    "inventories": 128,
+    "shared_inventories": 512,
+    "chambers": 8
+  }
+}

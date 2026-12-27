@@ -79,7 +79,7 @@
     {
       "type": "patchouli:text",
       "title": "O depósito",
-      "text": "A rede guarda os itens nos inventários que encostam na Âncora do Centro. O melhor lugar é embaixo dela, porque o que fica em volta conta na simetria.$(br2)Para usar outro baú da área, cole nele uma $(l:rituals/network_center#sheet)Folha$(/l) com a cópia do desenho do Centro. Cabem 128 inventários."
+      "text": "A rede guarda os itens nos inventários que encostam na Âncora do Centro. O melhor lugar é embaixo dela, porque o que fica em volta conta na simetria.$(br2)Para usar outro baú da área, cole nele uma $(l:rituals/network_center#sheet)Folha$(/l) com a cópia do desenho do Centro. A Âncora diz quantos cabem."
     },
     {
       "type": "patchouli:text",
@@ -100,7 +100,7 @@
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "$(li)Desenhos no chão: 1 Resto leva $(l)512$() itens.$(li)Folhas: 1 Resto leva $(l)256$().$(br2)O Resto sai de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos do Centro. Sem Resto, tudo espera, e nada se perde.$(br2)O que já foi pago fica guardado quando o Centro apaga."
+      "text": "Cada Resto leva muitos itens. Uma Folha leva menos do que um desenho no chão. Agachado, use a Âncora para ler os dois números.$(br2)O Resto sai de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos do Centro. Sem Resto, tudo espera, e nada se perde.$(br2)O que já foi pago fica guardado quando o Centro apaga."
     },
     {
       "type": "patchouli:text",

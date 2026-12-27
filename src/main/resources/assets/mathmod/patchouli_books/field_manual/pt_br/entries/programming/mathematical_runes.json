@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Magnitude e custo",
-      "text": "Resultados amostrados de magnitude até 1 não acrescentam custo. Acima disso, a exigência de precisão cresce como teto(log2(|resultado|)), até o limite de 8.$(br2)A conta é refeita pelo servidor sobre o grafo normalizado: alterar apenas a interface não reduz a evidência exigida."
+      "text": "Resultados amostrados de magnitude até 1 não acrescentam custo. Acima disso, cada vez que o resultado dobra, a exigência de precisão sobe um passo, até um limite. A tela de recursos mostra a conta.$(br2)A conta é refeita pelo servidor sobre o grafo normalizado: alterar apenas a interface não reduz a evidência exigida."
     },
     {
       "type": "patchouli:text",

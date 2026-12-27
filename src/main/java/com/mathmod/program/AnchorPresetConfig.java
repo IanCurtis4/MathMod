@@ -1,5 +1,7 @@
 package com.mathmod.program;
 
+import com.mathmod.tables.Ranges;
+
 public final class AnchorPresetConfig {
     public static final String DEFAULT_SACRIFICE_SELECTOR =
             "minecraft:amethyst_shard,#c:gems/amethyst,#forge:gems/amethyst";
@@ -52,17 +54,17 @@ public final class AnchorPresetConfig {
     public static synchronized void setAnchorSacrifice(String selector, int count, double radius) {
         sacrificeSelector = requireNonBlank(selector, "sacrifice selector");
         sacrificeCount = requireRange(count, 1, 64, "sacrifice count");
-        sacrificeRadius = requireRange(radius, 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS, "sacrifice radius");
+        sacrificeRadius = requireRange(radius, 0.25D, Ranges.OFFERING_RADIUS.now(), "sacrifice radius");
     }
 
     public static synchronized void setOfferingSparkDrop(String itemId, int count) {
         offeringItem = requireNonBlank(itemId, "offering item");
-        offeringCount = requireRange(count, 1, ProgramExecutionPolicy.MAX_SPAWNED_ITEM_COUNT, "offering count");
+        offeringCount = requireRange(count, 1, Ranges.OFFERING_ITEMS.count(), "offering count");
     }
 
     public static synchronized void setWardingPulse(double radius, double strength) {
-        wardRadius = requireRange(radius, 0.5D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS, "ward radius");
-        wardStrength = requireRange(strength, 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH, "ward strength");
+        wardRadius = requireRange(radius, 0.5D, Ranges.PULSE_RADIUS.now(), "ward radius");
+        wardStrength = requireRange(strength, 0.0D, Ranges.PULSE_STRENGTH.now(), "ward strength");
     }
 
     public static synchronized void resetForTests() {

@@ -2,6 +2,8 @@
 
 21/12/2026. Cobre E2.1 a E2.9 e E2.12.
 
+Desde 27/12/2026, os números desta página são o ponto de partida. Eles ficam em `prices.json` e `ranges.json`, e um pacote pode mudá-los: veja `docs/KUBEJS.md`.
+
 ## Regras
 
 | Item | Regra |

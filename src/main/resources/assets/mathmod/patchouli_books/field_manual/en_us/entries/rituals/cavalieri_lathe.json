@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "What to build",
-      "text": "$(li)A Rune Anchor without a theorem, with a drawing that has no symbols.$(li)A Stonecutter.$(li)A chest or barrel with the blocks to build with.$(li)A structure with its east equal to its west, weighing 16. The mould counts.$(br2)The area is 4 blocks to each side and 9 layers. It changes with the dimension: 8 in the Nether and 2 in the End."
+      "text": "$(li)A Rune Anchor without a theorem, with a drawing that has no symbols.$(li)A Stonecutter.$(li)A chest or barrel with the blocks to build with.$(li)A structure with its east equal to its west, weighing 16. The mould counts.$(br2)The area is 4 blocks to each side and 9 layers. It changes with the dimension."
     },
     {
       "type": "patchouli:multiblock",
@@ -113,12 +113,12 @@
     {
       "type": "patchouli:text",
       "title": "Turning",
-      "text": "Use the Anchor to turn, and again to stop. The Lathe puts up to 64 blocks a second, from the bottom up, with what is in the chest. If something is missing, it waits and tells you.$(br2)It only fills what is empty: it breaks nothing, stays out of water, and leaves the place of the structure free.$(br2)Sneak and use it to see the piece in the air, and all that it needs."
+      "text": "Use the Anchor to turn, and again to stop. The Lathe puts the blocks from the bottom up, with what is in the chest. If something is missing, it waits and tells you.$(br2)It only fills what is empty: it breaks nothing, stays out of water, and leaves the place of the structure free.$(br2)Sneak and use it to see the piece in the air, and all that it needs."
     },
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "Besides the blocks, every 64 of them cost $(l)4 points$() of Space: one amethyst, or 4 Remainder from a $(l:environment/remainder)Cistern$(/l). With chalk in the colour of Space, its materials pay too.$(br2)Nothing is lost by stopping. What was paid still counts when it turns again.$(br2)A piece has up to 32 blocks of radius and 64 of height."
+      "text": "Besides the blocks, the Lathe asks for Space every so many of them: amethyst, or Remainder from a $(l:environment/remainder)Cistern$(/l). Sneak and use the Anchor to read the price. With chalk in the colour of Space, its materials pay too.$(br2)Nothing is lost by stopping. What was paid still counts when it turns again.$(br2)A piece has up to 32 blocks of radius and 64 of height."
     },
     {
       "type": "patchouli:text",

@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "Three known places",
-      "text": "$(li)Overworld: range x1.$(li)Nether: range x2, and the aquatic aspect cannot be sustained.$(li)End: range x0.5.$(br2)A dimension nobody has measured follows the Overworld.$(br2)The area of an $(l:environment/altar)altar$(/l) follows the same number."
+      "text": "$(li)Overworld: the usual range.$(li)Nether: a longer range, and the aquatic aspect cannot be sustained.$(li)End: a shorter range.$(br2)The resources screen says the number. A dimension nobody has measured follows the Overworld.$(br2)The area of an $(l:environment/altar)altar$(/l) follows the same number."
     },
     {
       "type": "patchouli:text",
       "title": "Written reach",
-      "text": "A place multiplies the reach written in a proof: rays, searches and pulses. A search of 8 blocks finds creatures up to 16 blocks away in the Nether and up to 4 in the End.$(br2)The cost is the same everywhere, and the size of regions and solids does not grow."
+      "text": "A place multiplies the reach written in a proof: rays, searches and pulses. The same search finds creatures further away in the Nether, and only nearer ones in the End.$(br2)The cost is the same everywhere, and the size of regions and solids does not grow."
     },
     {
       "type": "patchouli:text",

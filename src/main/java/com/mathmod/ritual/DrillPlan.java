@@ -12,6 +12,8 @@ import com.mathmod.great.GreatVerb;
 import com.mathmod.great.GreatWords;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.LongDig;
 import com.mathmod.terrain.TerrainWork;
 import net.minecraft.core.BlockPos;
@@ -39,8 +41,10 @@ import java.util.stream.IntStream;
  */
 record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, OptionalInt level, Optional<Listing> sieve) {
     static final String KEY = GreatWords.KEY + "drill.";
-    /** One unit of Remainder, or a shard, for each {@link LongDig#STACK} blocks that go. */
-    static final CirclePrice PRICE = new CirclePrice(1, Map.of(), Map.of(), Map.of());
+    /** Units of Remainder, or shards, for each payment of the drill of Archimedes. */
+    static CirclePrice payment() {
+        return new CirclePrice(Prices.ARCHIMEDES_POINTS.count(), Map.of(), Map.of(), Map.of());
+    }
 
     /** Either a plan, or why there is none. */
     record Found(@Nullable DrillPlan plan, @Nullable ProgramExecutionResult refusal) {
@@ -122,7 +126,7 @@ record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, Opt
 
     /** Blocks in one second. */
     int pace() {
-        return level.isPresent() ? level.getAsInt() * LongDig.MOST_IN_BEAT / Mark.MOST_DOTS : LongDig.MOST_IN_BEAT;
+        return level.isPresent() ? (level.getAsInt() * Ranges.DRILL_PACE.count() + Mark.MOST_DOTS - 1) / Mark.MOST_DOTS : Ranges.DRILL_PACE.count();
     }
 
     boolean takes(BlockState state) {
@@ -131,11 +135,11 @@ record DrillPlan(Gallery gallery, BlockPos corner, @Nullable BlockPos chest, Opt
 
     /** @param where the last chest that was there, for the time when it is gone */
     LongDig.Order order(List<BlockPos> places, BlockPos where) {
-        return new LongDig.Order(places, TerrainWork.MOST_HARDNESS, chest == null ? where : chest, PRICE, this::takes, pace(), LongDig.AROUND);
+        return new LongDig.Order(places, Ranges.CARVED_HARDNESS.now(), chest == null ? where : chest, payment(), this::takes, pace(), LongDig.AROUND);
     }
 
     /** The most Remainder that so many blocks cost. */
     static int price(int blocks) {
-        return Math.ceilDiv(blocks, LongDig.STACK);
+        return Prices.ARCHIMEDES_POINTS.count() * Math.ceilDiv(blocks, Prices.ARCHIMEDES_BLOCKS.count());
     }
 }

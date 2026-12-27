@@ -11,17 +11,17 @@
     {
       "type": "patchouli:text",
       "title": "Liquids",
-      "text": "Alone, the symbol is any liquid. Hold the chalk and a full bucket to draw only that one.$(br2)A dot is $(l)1$() bucket, and a phrase carries up to 8 a second. A bucket costs as much as 8 items.$(br2)A tank that touches the Anchor, or that has a store Sheet, keeps them for the network."
+      "text": "Alone, the symbol is any liquid. Hold the chalk and a full bucket to draw only that one.$(br2)A dot is $(l)1$() bucket, and a phrase carries up to 8 a second. The Anchor says how much liquid costs as much as an item.$(br2)A tank that touches the Anchor, or that has a store Sheet, keeps them for the network."
     },
     {
       "type": "patchouli:text",
       "title": "Spark and Remainder",
-      "text": "$(li)$(thing)Spark$(): the energy of machines from other mods. A dot is 8000 FE, which cost as much as 8 items.$(li)$(thing)Remainder$(): goes from Cistern to Cistern. A dot is 8 of it.$(br2)A Sheet adds a battery or a Cistern to the store too. Spark never becomes Remainder."
+      "text": "$(li)$(thing)Spark$(): the energy of machines from other mods. A dot is 8000 FE.$(li)$(thing)Remainder$(): goes from Cistern to Cistern. A dot is 8 of it.$(br2)A Sheet adds a battery or a Cistern to the store too. Spark never becomes Remainder."
     },
     {
       "type": "patchouli:text",
       "title": "The flow",
-      "text": "A symbol in the middle of a drawing changes the speed of its phrases.$(li)$(thing)Time$(): once every so many seconds.$(li)$(thing)Impulse$(): so many times a second, for twice the price.$(li)$(l:rituals/network_logic)Seal$(/l): its value is the flow, and 0 waits.$(br2)At the Board, change its dots on a line."
+      "text": "A symbol in the middle of a drawing changes the speed of its phrases.$(li)$(thing)Time$(): once every so many seconds.$(li)$(thing)Impulse$(): so many times a second, for a higher price.$(li)$(l:rituals/network_logic)Seal$(/l): its value is the flow, and 0 waits.$(br2)At the Board, change its dots on a line."
     },
     {
       "type": "patchouli:text",
@@ -41,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Feeding blocks",
-      "text": "$(li)The $(l:lore/witnesses)Press$(/l) takes materials on every side and presses one a second.$(li)The Anchor keeps 5 stacks of offerings and pays with them.$(li)Only a Sheet reaches a Pedestal, and no hopper."
+      "text": "$(li)The $(l:lore/witnesses)Press$(/l) takes materials on every side and presses them by itself.$(li)The Anchor keeps 5 stacks of offerings and pays with them.$(li)Only a Sheet reaches a Pedestal, and no hopper."
     },
     {
       "type": "patchouli:text",

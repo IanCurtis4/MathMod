@@ -7,6 +7,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainWork;
 import com.mathmod.runes.ValidationIssue;
 
@@ -27,66 +28,62 @@ import java.util.Set;
  * only on doubles and uses no Minecraft classes, so it runs in plain unit tests; it covers constant
  * numbers, vectors built from numbers, vector scaling and basic number/vector arithmetic. Values that depend on observation are
  * reported after the cast through {@link ProgramExecutionResult#saturations()}. The bounds mirror
- * the ones the executor applies; both read {@link ProgramExecutionPolicy}.
+ * the ones the executor applies; both read {@link Ranges}.
  */
 public final class ProgramSaturationAnalyzer {
     public static final String MESSAGE_KEY = "validation.mathmod.saturation";
 
-    private static final double BENEFICIAL_SECONDS = ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS / 20.0D;
-    private static final double HARMFUL_SECONDS = ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS / 20.0D;
-    private static final double METAMAGIC_SECONDS = ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS / 20.0D;
-    private static final double DEFENSIVE_SECONDS = ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS / 20.0D;
-    private static final double EFFECT_LEVEL = ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER + 1.0D;
-    private static final double DEFENSIVE_LEVEL = ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER + 1.0D;
-
-    private static final Map<String, List<Envelope>> ENVELOPES = Map.ofEntries(
-            Map.entry("consume_nearby_item", List.of(
-                    Envelope.constant("count", 1.0D, 64.0D),
-                    Envelope.constant("radius", 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS))),
-            Map.entry("spawn_item", List.of(
-                    Envelope.constant("count", 1.0D, ProgramExecutionPolicy.MAX_SPAWNED_ITEM_COUNT))),
-            Map.entry("pulse_nearby_entities", List.of(
-                    Envelope.range("radius", Source.CONSTANT, 0.5D, RangeEnvelope.ENTITY_PULSE),
-                    Envelope.constant("strength", 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH))),
-            Map.entry("nearby_entities", targetQuery()),
-            Map.entry("sense_nearby_entities", targetQuery()),
-            Map.entry("nearest_entities", List.of(
-                    Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE))),
-            Map.entry("farthest_entities", List.of(
-                    Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE))),
-            Map.entry("nearby_blocks", List.of(
-                    Envelope.range("radius", Source.CONSTANT, 0.0D, RangeEnvelope.BLOCK_QUERY),
-                    Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE))),
-            Map.entry("sample_region", List.of(
-                    Envelope.constant("step", ProgramExecutionPolicy.MIN_REGION_SAMPLE_STEP, ProgramExecutionPolicy.MAX_REGION_SAMPLE_STEP),
-                    Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_REGION_SAMPLE_POINTS))),
-            Map.entry("sphere_region", List.of(
-                    Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
-            Map.entry("disintegrate_region", List.of(
-                    Envelope.constant("hardest", 0.0D, TerrainWork.MOST_HARDNESS))),
-            Map.entry("raycast_block", List.of(
-                    Envelope.range("range", Source.NUMBER, 0.0D, RangeEnvelope.RAYCAST))),
-            Map.entry("emit_anchor_redstone", List.of(
-                    Envelope.number("power", 0.0D, 15.0D),
-                    Envelope.number("duration", 0.05D, ProgramExecutionPolicy.MAX_ANCHOR_SIGNAL_DURATION_TICKS / 20.0D))),
-            Map.entry("push_self", List.of(
-                    Envelope.vectorLength("vector", ProgramExecutionPolicy.MAX_PUSH_LENGTH))),
-            Map.entry("push_entities_plan", List.of(
-                    Envelope.vectorLength("vector", ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH))),
-            Map.entry("heal_entities_plan", List.of(
-                    Envelope.number("amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT))),
-            Map.entry("resistance_entities_plan", defensive()),
-            Map.entry("absorption_entities_plan", defensive()),
-            Map.entry("speed_entities_plan", status(BENEFICIAL_SECONDS)),
-            Map.entry("invisibility_entities_plan", status(BENEFICIAL_SECONDS)),
-            Map.entry("night_vision_entities_plan", status(BENEFICIAL_SECONDS)),
-            Map.entry("vital_infusion_plan", status(BENEFICIAL_SECONDS)),
-            Map.entry("wither_entities_plan", status(HARMFUL_SECONDS)),
-            Map.entry("parsimony_plan", status(METAMAGIC_SECONDS)),
-            Map.entry("conservation_plan", status(METAMAGIC_SECONDS)),
-            Map.entry("soul_bind_entities_plan", List.of(
-                    Envelope.number("duration", 0.05D, HARMFUL_SECONDS)))
-    );
+    /** Read anew each time, because a pack may change the ranges. */
+    private static Map<String, List<Envelope>> envelopes() {
+        return Map.ofEntries(
+                Map.entry("consume_nearby_item", List.of(
+                        Envelope.constant("count", 1.0D, 64.0D),
+                        Envelope.constant("radius", 0.25D, Ranges.OFFERING_RADIUS.now()))),
+                Map.entry("spawn_item", List.of(
+                        Envelope.constant("count", 1.0D, Ranges.OFFERING_ITEMS.count()))),
+                Map.entry("pulse_nearby_entities", List.of(
+                        Envelope.range("radius", Source.CONSTANT, 0.5D, RangeEnvelope.ENTITY_PULSE),
+                        Envelope.constant("strength", 0.0D, Ranges.PULSE_STRENGTH.now()))),
+                Map.entry("nearby_entities", targetQuery()),
+                Map.entry("sense_nearby_entities", targetQuery()),
+                Map.entry("nearest_entities", List.of(
+                        Envelope.constant("limit", 1.0D, Ranges.CREATURE_LIST.count()))),
+                Map.entry("farthest_entities", List.of(
+                        Envelope.constant("limit", 1.0D, Ranges.CREATURE_LIST.count()))),
+                Map.entry("nearby_blocks", List.of(
+                        Envelope.range("radius", Source.CONSTANT, 0.0D, RangeEnvelope.BLOCK_QUERY),
+                        Envelope.constant("limit", 1.0D, Ranges.BLOCK_LIST.count()))),
+                Map.entry("sample_region", List.of(
+                        Envelope.constant("step", Ranges.REGION_STEP_LEAST.now(), Ranges.REGION_STEP_MOST.now()),
+                        Envelope.constant("limit", 1.0D, Ranges.REGION_SAMPLES.count()))),
+                Map.entry("sphere_region", List.of(
+                        Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
+                Map.entry("disintegrate_region", List.of(
+                        Envelope.constant("hardest", 0.0D, Ranges.CARVED_HARDNESS.now()))),
+                Map.entry("raycast_block", List.of(
+                        Envelope.range("range", Source.NUMBER, 0.0D, RangeEnvelope.RAYCAST))),
+                Map.entry("emit_anchor_redstone", List.of(
+                        Envelope.number("power", 0.0D, 15.0D),
+                        Envelope.number("duration", 0.05D, Ranges.SIGNAL_SECONDS.now()))),
+                Map.entry("push_self", List.of(
+                        Envelope.vectorLength("vector", Ranges.PUSH_SELF.now()))),
+                Map.entry("push_entities_plan", List.of(
+                        Envelope.vectorLength("vector", Ranges.PUSH_CREATURES.now()))),
+                Map.entry("heal_entities_plan", List.of(
+                        Envelope.number("amount", 0.0D, Ranges.HEALING.now()))),
+                Map.entry("resistance_entities_plan", defensive()),
+                Map.entry("absorption_entities_plan", defensive()),
+                Map.entry("speed_entities_plan", status(Ranges.BENEFICIAL_SECONDS)),
+                Map.entry("invisibility_entities_plan", status(Ranges.BENEFICIAL_SECONDS)),
+                Map.entry("night_vision_entities_plan", status(Ranges.BENEFICIAL_SECONDS)),
+                Map.entry("vital_infusion_plan", status(Ranges.BENEFICIAL_SECONDS)),
+                Map.entry("wither_entities_plan", status(Ranges.HARMFUL_SECONDS)),
+                Map.entry("parsimony_plan", status(Ranges.METAMAGIC_SECONDS)),
+                Map.entry("conservation_plan", status(Ranges.METAMAGIC_SECONDS)),
+                Map.entry("soul_bind_entities_plan", List.of(
+                        Envelope.number("duration", 0.05D, Ranges.HARMFUL_SECONDS.now())))
+        );
+    }
 
     private ProgramSaturationAnalyzer() {
     }
@@ -99,13 +96,14 @@ public final class ProgramSaturationAnalyzer {
     public static List<ProgramSaturation> predict(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
         Map<String, Map<String, String>> inputs = inputsByNode(graph);
         Map<String, ProgramNode> nodesById = nodesById(graph);
+        Map<String, List<Envelope>> known = envelopes();
         List<ProgramSaturation> saturations = new ArrayList<>();
         for (ProgramNode node : graph.nodes()) {
             Optional<RuneDefinition> definition = registry.find(node.runeId());
             if (definition.isEmpty()) {
                 continue;
             }
-            List<Envelope> envelopes = ENVELOPES.getOrDefault(definition.get().executorKey(), List.of());
+            List<Envelope> envelopes = known.getOrDefault(definition.get().executorKey(), List.of());
             for (Envelope envelope : envelopes) {
                 Optional<Double> requested = written(node, envelope, nodesById, inputs, registry);
                 requested.map(value -> envelope.asked(constants, value)).ifPresent(value -> {
@@ -124,10 +122,11 @@ public final class ProgramSaturationAnalyzer {
     static List<LocalReach> reaches(ProgramGraph graph, RuneRegistry registry, DimensionConstants constants) {
         Map<String, Map<String, String>> inputs = inputsByNode(graph);
         Map<String, ProgramNode> nodesById = nodesById(graph);
+        Map<String, List<Envelope>> known = envelopes();
         List<LocalReach> reaches = new ArrayList<>();
         for (ProgramNode node : graph.nodes()) {
             String executorKey = registry.find(node.runeId()).map(RuneDefinition::executorKey).orElse("");
-            for (Envelope envelope : ENVELOPES.getOrDefault(executorKey, List.of())) {
+            for (Envelope envelope : known.getOrDefault(executorKey, List.of())) {
                 if (envelope.scaled() == null || !envelope.scaled().scalesWritten()) {
                     continue;
                 }
@@ -330,21 +329,21 @@ public final class ProgramSaturationAnalyzer {
     private static List<Envelope> targetQuery() {
         return List.of(
                 Envelope.range("radius", Source.CONSTANT, 0.25D, RangeEnvelope.TARGET_QUERY),
-                Envelope.constant("limit", 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE)
+                Envelope.constant("limit", 1.0D, Ranges.CREATURE_LIST.count())
         );
     }
 
-    private static List<Envelope> status(double maxSeconds) {
+    private static List<Envelope> status(Ranges seconds) {
         return List.of(
-                Envelope.number("duration", 0.05D, maxSeconds),
-                Envelope.number("level", 1.0D, EFFECT_LEVEL)
+                Envelope.number("duration", 0.05D, seconds.now()),
+                Envelope.number("level", 1.0D, Ranges.EFFECT_LEVEL.now())
         );
     }
 
     private static List<Envelope> defensive() {
         return List.of(
-                Envelope.number("duration", 0.05D, DEFENSIVE_SECONDS),
-                Envelope.number("level", 1.0D, DEFENSIVE_LEVEL)
+                Envelope.number("duration", 0.05D, Ranges.DEFENSIVE_SECONDS.now()),
+                Envelope.number("level", 1.0D, Ranges.DEFENSIVE_LEVEL.now())
         );
     }
 

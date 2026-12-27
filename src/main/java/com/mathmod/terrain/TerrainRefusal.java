@@ -1,5 +1,7 @@
 package com.mathmod.terrain;
 
+import com.mathmod.tables.Ranges;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 
@@ -58,7 +60,7 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
     /** The block, if one is to blame, and its place. */
     public Object[] messageArguments() {
         if (why == Why.TOO_MANY) {
-            return new Object[]{TerrainWork.MOST};
+            return new Object[]{Ranges.CARVED_BLOCKS.count()};
         }
         if (pos == null || block != null && !seen) {
             return new Object[0];

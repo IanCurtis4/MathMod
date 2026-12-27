@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "effect_strength": {
+    "speed_squared_per_energy": 0.55,
+    "most_energy": 12,
+    "construct_mass": 2,
+    "seconds_per_duration": 30,
+    "most_duration": 8,
+    "healing_per_vitality": 2,
+    "most_healing_vitality": 4,
+    "damage_per_vitality": 8,
+    "most_damage_vitality": 8,
+    "creatures_per_information": 4,
+    "blocks_per_information": 32,
+    "blink_blocks_per_space": 4,
+    "most_blink_space": 4,
+    "cleansing_vitality": 2,
+    "carved_blocks_per_space": 16,
+    "hardness_per_inertia": 1.5,
+    "times_for_two_targets": 2,
+    "times_for_five_targets": 3,
+    "result_growth_per_precision": 2,
+    "most_result_precision": 8
+  },
+  "talisman_cooldown": {
+    "base_ticks": 10,
+    "ticks_per_complexity": 2
+  },
+  "catalysts": {
+    "uses_per_unit": 64
+  },
+  "metamagic": {
+    "parsimony_percent_per_level": 25,
+    "parsimony_from": 3,
+    "conservation_chance_per_level": 0.15,
+    "most_conservation_chance": 0.45
+  },
+  "chalk": {
+    "blocks_per_chalk": 8,
+    "per_symbol": 1,
+    "per_sigil": 1
+  },
+  "rituals": {
+    "altar_lasts_times": 20,
+    "witness_press_ticks": 20
+  },
+  "lathe": {
+    "blocks_per_payment": 64,
+    "points_per_payment": 4
+  },
+  "archimedes_drill": {
+    "blocks_per_payment": 64,
+    "points_per_payment": 1
+  },
+  "riemann_drill": {
+    "points_per_payment": 4,
+    "seconds_between_payments": 8,
+    "times_per_sheet": 2
+  },
+  "network": {
+    "haste_times": 2,
+    "sheet_times": 2,
+    "liquid_per_item": 125,
+    "energy_per_item": 1000
+  }
+}

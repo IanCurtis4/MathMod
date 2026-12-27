@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Em uma figura grande, cada canto é um desenho inteiro, com a própria Âncora.$(br2)No meio vai uma Âncora rúnica sem giz e sem teorema. A do primeiro canto fica a $(l)12 a 24$() blocos dela, na mesma altura.$(br2)O quadrado grande é a $(thing)Proteção$() ou, com uma Câmara em um canto, o $(l:rituals/chambers)Nexus$(/l). O triângulo é a $(l:rituals/drill)broca de Arquimedes$(/l) ou a $(l:rituals/descent)de Riemann$(/l)."
+      "text": "Cada canto é um desenho inteiro, com a própria Âncora.$(br2)No meio vai uma Âncora rúnica sem giz e sem teorema. A do primeiro canto fica longe dela, na mesma altura. O compasso diz se a distância serve.$(br2)O quadrado grande é a $(thing)Proteção$() ou, com uma Câmara em um canto, o $(l:rituals/chambers)Nexus$(/l). O triângulo é a $(l:rituals/drill)broca de Arquimedes$(/l) ou a $(l:rituals/descent)de Riemann$(/l)."
     },
     {
       "type": "patchouli:text",
       "title": "Abrir e traçar",
-      "text": "Escolha no compasso uma $(l:environment/constructions)figura aprendida$(/l). Use-o na Âncora do meio e depois na do canto. Nasce uma guia dourada, de graça, e caixas marcam os outros cantos.$(li)Trace cada lado com a régua, de canto a canto, ou com giz na guia.$(li)Só giz branco, 1 a cada 8 blocos.$(li)Agachado, o giz apaga um lado. Sem nenhum lado traçado, apaga a guia."
+      "text": "Escolha no compasso uma $(l:environment/constructions)figura aprendida$(/l). Use-o na Âncora do meio e depois na do canto. Nasce uma guia dourada, de graça, e caixas marcam os outros cantos.$(li)Trace cada lado com a régua, de canto a canto, ou com giz na guia.$(li)Só giz branco. A mira diz quantos.$(li)Agachado, o giz apaga um lado. Sem nenhum lado traçado, apaga a guia."
     },
     {
       "type": "patchouli:text",
@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "O arco em pé",
-      "text": "O arco diz até onde a magia vale. É um círculo sobre a Âncora do meio, de raio 3 a 8.$(li)Pouse o compasso na Âncora do meio e mire no ar acima dela. Use para deixar a guia.$(li)Ponha blocos inteiros e firmes nas caixas douradas. $(l)Metade do círculo basta.$()$(li)Use giz branco em um deles. Todos viram um arco só, 1 giz a cada 8 blocos."
+      "text": "O arco diz até onde a magia vale. É um círculo sobre a Âncora do meio.$(li)Pouse o compasso na Âncora do meio e mire no ar acima dela. Use para deixar a guia.$(li)Ponha blocos inteiros e firmes nas caixas douradas. $(l)Metade do círculo basta.$()$(li)Use giz branco em um deles. Todos viram um arco só."
     },
     {
       "type": "patchouli:text",
       "title": "A casca",
-      "text": "O arco gira em torno do eixo e fecha uma casca. $(thing)Raio da casca$(): raio do arco vezes raio da figura no chão, até 128 blocos.$(br2)Na tela, $(thing)Ensaio$() mostra a casca no lugar. Só você vê, e é de graça.$(br2)Quebrar uma parte do arco devolve os outros blocos. Agachado, o giz desfaz o arco e, de novo, apaga a guia."
+      "text": "O arco gira em torno do eixo e fecha uma casca. $(thing)Raio da casca$(): raio do arco vezes raio da figura no chão, até um limite.$(br2)Na tela, $(thing)Ensaio$() mostra a casca no lugar. Só você vê, e é de graça.$(br2)Quebrar uma parte do arco devolve os outros blocos. Agachado, o giz desfaz o arco e, de novo, apaga a guia."
     },
     {
       "type": "patchouli:text",
@@ -51,7 +51,7 @@
     {
       "type": "patchouli:text",
       "title": "Preço e conserto",
-      "text": "Por hora: (raio da casca dividido por 25) ao quadrado, em $(l:environment/remainder)Resto$(/l). São 4 com 50 blocos e 16 com 100.$(li)Só gasta com alguém do Rol dentro.$(li)Sem Cisterna no canto, paga com 1 ametista por vez, no meio.$(li)Sem Resto, escurece e espera.$(li)Se algo quebrar, a linha pisca por 30 segundos. Conserte antes que ela apague."
+      "text": "Por hora, em $(l:environment/remainder)Resto$(/l). Com o dobro do raio da casca, o preço é quatro vezes maior. Agachado, use a Âncora para lê-lo.$(li)Só gasta com alguém do Rol dentro.$(li)Sem Cisterna no canto, paga com 1 ametista por vez, no meio.$(li)Sem Resto, escurece e espera.$(li)Se algo quebrar, a linha pisca. Conserte antes que ela apague."
     }
   ]
 }

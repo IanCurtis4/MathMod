@@ -21,6 +21,7 @@ import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.BalanceGameTests;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -122,6 +123,26 @@ public final class CavalieriLatheGameTests {
             RitualGameTests.beats(level, anchor, LOOK);
             helper.assertTrue(anchor.lathe().roof() == 0, "without the dome, the mould may get higher");
         });
+    }
+
+    /** All in one tick, so no other Lathe sees these prices. */
+    @GameTest(template = "empty")
+    public static void theLatheTakesThePriceThatItTells(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        far(helper, 9, center -> BalanceGameTests.with("'lathe':{'blocks_per_payment':100,'points_per_payment':8}", "'lathe':{'blocks_per_second':50}", () -> {
+            RuneAnchorBlockEntity anchor = lathe(level, center, circles(2.0D));
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            store(level, center, DOME_BLOCKS);
+            ItemEntity shards = RitualGameTests.drop(level, center, Items.AMETHYST_SHARD, 64);
+            TranslatableContents price = anchor.lathe().describe(player, anchor).stream().map(line -> (TranslatableContents) line.getContents())
+                    .filter(line -> line.getKey().equals(KEY + "price")).findFirst().orElseThrow();
+            helper.assertTrue(price.getArgs()[0].equals(24) && price.getArgs()[1].equals(96) && price.getArgs()[2].equals(100), "twelve payments of two shards: " + List.of(price.getArgs()));
+            helper.assertTrue(anchor.execute(level, player).success(), "it turns");
+            anchor.beat(level);
+            helper.assertTrue(left(level, center) == DOME - 50, "fifty blocks a second: " + left(level, center));
+            finish(level, anchor);
+            helper.assertTrue(left(level, center) == 0 && shards.getItem().getCount() == 64 - 24, "it took what it told: " + shards.getItem().getCount());
+        }));
     }
 
     @GameTest(template = "empty")

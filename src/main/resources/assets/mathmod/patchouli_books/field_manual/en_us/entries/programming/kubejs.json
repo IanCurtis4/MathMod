@@ -47,6 +47,16 @@
       "type": "patchouli:text",
       "title": "Runes in files",
       "text": "The cost, grade, items and quantities of each rune go in data/<pack>/mathmod/runes/<name>.json.$(br2){\"schema_version\": 1, \"budget_cost\": 8, \"enabled\": false}$(br2)A rune that is turned off erases nothing: inscribed magic waits, charges nothing, and returns with the rune. A file wins over a script. If it has an error, the log names it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Prices and ranges",
+      "text": "Prices are in data/mathmod/mathmod/prices.json, and how far magic goes in ranges.json. An example of a price:$(br2){\"schema_version\": 1, \"lathe\": {\"points_per_payment\": 8}}$(br2)What you leave out stays as in the mod. A number beyond its limit refuses the file, and the log says which one."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trades",
+      "text": "The list of common trades of the Mathemagician is in data/mathmod/mathmod/mathemagician_trades.json, and the file of a pack takes its whole place.$(br2)Whoever already sells something goes on selling it. New levels and villagers use the new list."
     }
   ]
 }

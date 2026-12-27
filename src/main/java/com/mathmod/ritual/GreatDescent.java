@@ -14,6 +14,10 @@ import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.Balance;
+import com.mathmod.tables.Knob;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.LongDig;
 import com.mathmod.terrain.TerrainWork;
 import net.minecraft.core.BlockPos;
@@ -45,22 +49,65 @@ import java.util.UUID;
 public final class GreatDescent {
     private static final String KEY = GreatWords.KEY + "descent.";
     static final String LOOK = KEY + "look";
-    /** Beats of one turn, and so seconds for each sheet. */
-    static final int TURN = 64;
-    /** Beats between two payments. */
-    static final int PAYS = 8;
-    /** Units of one piece of a payment. The first sheet has one piece each time, and each other one twice as many as the one before. */
-    static final int PIECE = 4;
-    public static final int FIRST_PRICE = PIECE * TURN / PAYS;
-    /** Beats without payment after which the bet is lost. */
-    static final int GRACE = 30;
-    /** Beats to decide whether it goes deeper. After them it comes back by itself. */
-    static final int DECIDE = 30;
     /** The most blocks that it can carry, since the Anchor has to remember each of them. */
     static final int MOST_FOUND = 4_096;
     private static final int BACK_SIGNAL = 15;
     /** The way back is paid already. */
     private static final CirclePrice FREE = new CirclePrice(0, Map.of(), Map.of(), Map.of());
+
+    /**
+     * What a bet costs and how long it takes. It is kept from its start to its end, so that nobody who already pays gets another
+     * price after a pack changed it.
+     *
+     * @param points of one payment on the first sheet
+     * @param every  seconds between two payments
+     * @param times  how many payments of the sheet before each next one takes
+     * @param turn   seconds for each sheet
+     * @param grace  seconds without payment after which the bet is lost
+     * @param decide seconds to decide whether it goes deeper. After them it comes back by itself
+     */
+    record Terms(int points, int every, int times, int turn, int grace, int decide) {
+        static Terms now() {
+            return new Terms(Prices.RIEMANN_POINTS.count(), Prices.RIEMANN_SECONDS.count(), Prices.RIEMANN_TIMES.count(),
+                    Ranges.SHEET_SECONDS.count(), Ranges.GRACE_SECONDS.count(), Ranges.DECIDE_SECONDS.count());
+        }
+
+        /** A bet from before packs could change this has none, and began with those of the mod. */
+        private static Terms load(CompoundTag tag) {
+            return new Terms(number(tag, "points", Prices.RIEMANN_POINTS, Balance.own(Prices.RIEMANN_POINTS)), number(tag, "every", Prices.RIEMANN_SECONDS, Balance.own(Prices.RIEMANN_SECONDS)),
+                    number(tag, "times", Prices.RIEMANN_TIMES, Balance.own(Prices.RIEMANN_TIMES)), number(tag, "turn", Ranges.SHEET_SECONDS, Balance.own(Ranges.SHEET_SECONDS)),
+                    number(tag, "grace", Ranges.GRACE_SECONDS, Balance.own(Ranges.GRACE_SECONDS)), number(tag, "decide", Ranges.DECIDE_SECONDS, Balance.own(Ranges.DECIDE_SECONDS)));
+        }
+
+        private static int number(CompoundTag tag, String name, Knob knob, double own) {
+            return tag.contains(name) ? (int) Math.clamp(tag.getInt(name), knob.least(), knob.most()) : (int) own;
+        }
+
+        private CompoundTag save() {
+            CompoundTag tag = new CompoundTag();
+            tag.putInt("points", points);
+            tag.putInt("every", every);
+            tag.putInt("times", times);
+            tag.putInt("turn", turn);
+            tag.putInt("grace", grace);
+            tag.putInt("decide", decide);
+            return tag;
+        }
+
+        /** Payments at one time, on this sheet. @param sheet from 0 for the first one */
+        int pieces(int sheet) {
+            int pieces = 1;
+            for (int i = 0; i < sheet; i++) {
+                pieces *= times;
+            }
+            return pieces;
+        }
+
+        /** What the whole sheet costs. */
+        int price(int sheet) {
+            return points * pieces(sheet) * Math.ceilDiv(turn, every);
+        }
+    }
 
     enum State {
         STILL,
@@ -73,6 +120,9 @@ public final class GreatDescent {
     }
 
     private State state = State.STILL;
+    /** Those of the bet that runs, or {@code null} while there is none. */
+    @Nullable
+    private Terms terms;
     /** From 0 for the first one. */
     private int sheet;
     /** Beats of this turn that are done. */
@@ -136,14 +186,18 @@ public final class GreatDescent {
         return state == State.SINKS && owed == 0 && !unloaded || state == State.WAITS || state == State.RISES && dig.digs() && dig.waits().isEmpty();
     }
 
+    Terms terms() {
+        return terms == null ? Terms.now() : terms;
+    }
+
     /** @param sheet from 0 for the first one */
-    static int price(int sheet) {
-        return FIRST_PRICE << sheet;
+    int price(int sheet) {
+        return terms().price(sheet);
     }
 
     /** Sheets that fit between the Anchor and the bottom of the world. */
     private static int fits(ServerLevel level, BlockPos pos) {
-        return Descent.sheets(pos.getY() - level.getMinBuildHeight());
+        return Math.min(Ranges.SHEETS.count(), Descent.sheets(pos.getY() - level.getMinBuildHeight()));
     }
 
     private static DrillPlan.Found ready(ServerLevel level, RuneAnchorBlockEntity middle) {
@@ -233,6 +287,7 @@ public final class GreatDescent {
         plan = read.plan();
         chest = plan.chest();
         bettor = toucher.getUUID();
+        terms = Terms.now();
         sink(level, middle.getBlockPos(), 0);
         return said("started");
     }
@@ -259,6 +314,7 @@ public final class GreatDescent {
         owed = 0;
         waited = 0;
         bettor = null;
+        terms = null;
         plan = null;
         shownTo = null;
         unloaded = false;
@@ -320,7 +376,7 @@ public final class GreatDescent {
             return false;
         }
         if (state == State.WAITS) {
-            if (++waited >= DECIDE) {
+            if (++waited >= terms().decide()) {
                 comeBack(level, pos, player);
             }
             return true;
@@ -336,25 +392,25 @@ public final class GreatDescent {
             measured = descent;
             columns = descent.columns();
         }
-        List<Column> here = columns.stream().filter(column -> (int) (column.share() * TURN) == turned).toList();
+        List<Column> here = columns.stream().filter(column -> (int) (column.share() * terms().turn()) == turned).toList();
         unloaded = !here.stream().allMatch(column -> level.hasChunkAt(pos.offset(column.x(), 0, column.z())));
         if (unloaded) {
             // Nobody pays for a place that cannot be seen.
             return false;
         }
-        if (turned % PAYS == 0 && !asked) {
-            owed = player.getAbilities().instabuild ? 0 : 1 << sheet;
+        if (turned % terms().every() == 0 && !asked) {
+            owed = player.getAbilities().instabuild ? 0 : terms().pieces(sheet);
             asked = true;
         }
-        while (owed > 0 && CirclePayment.dig(level, pos, new CirclePrice(PIECE, Map.of(), Map.of(), Map.of())).success()) {
+        while (owed > 0 && CirclePayment.dig(level, pos, new CirclePrice(terms().points(), Map.of(), Map.of(), Map.of())).success()) {
             owed--;
-            spent += PIECE;
+            spent += terms().points();
         }
         if (owed > 0) {
             if (waited == 0) {
-                player.displayClientMessage(Component.translatable(KEY + "unpaid", owed * PIECE, GRACE), false);
+                player.displayClientMessage(Component.translatable(KEY + "unpaid", owed * terms().points(), terms().grace()), false);
             }
-            if (++waited >= GRACE) {
+            if (++waited >= terms().grace()) {
                 lose(level, pos, Component.translatable(KEY + "lost.unpaid"));
             }
             return true;
@@ -367,12 +423,12 @@ public final class GreatDescent {
                 BlockPos place = new BlockPos(pos.getX() + column.x(), y, pos.getZ() + column.z());
                 BlockState block = level.getBlockState(place);
                 // What is too hard to harvest is not promised either.
-                if (takes(block) && block.getDestroySpeed(level, place) <= TerrainWork.MOST_HARDNESS) {
+                if (takes(block) && block.getDestroySpeed(level, place) <= Ranges.CARVED_HARDNESS.now()) {
                     found.add(place);
                 }
             }
         }
-        if (++turned == TURN) {
+        if (++turned == terms().turn()) {
             decide(level, pos, player);
         }
         return true;
@@ -394,7 +450,7 @@ public final class GreatDescent {
             state = State.WAITS;
             waited = 0;
             shownTo = null;
-            player.displayClientMessage(Component.translatable(KEY + "offer", done, found.size(), price(done), DECIDE), false);
+            player.displayClientMessage(Component.translatable(KEY + "offer", done, found.size(), price(done), terms().decide()), false);
             level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.0F, 0.8F);
         }
     }
@@ -413,7 +469,7 @@ public final class GreatDescent {
         if (back.size() != found.size()) {
             back = List.copyOf(found.reversed());
         }
-        boolean save = dig.beat(level, pos, new LongDig.Order(back, TerrainWork.MOST_HARDNESS, chest, FREE, this::takes, LongDig.MOST_IN_BEAT, LongDig.AROUND_ALL));
+        boolean save = dig.beat(level, pos, new LongDig.Order(back, Ranges.CARVED_HARDNESS.now(), chest, FREE, this::takes, Ranges.DRILL_PACE.count(), LongDig.AROUND_ALL));
         if (dig.ended()) {
             clear();
             return true;
@@ -433,9 +489,9 @@ public final class GreatDescent {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(KEY + "way", Math.round(now.gallery().start()), Math.round(now.gallery().reach()), Descent.SHEET, fits(level, pos)));
         lines.add(Component.translatable(KEY + (now.sieve().isEmpty() ? "takes" : "takes_sieve")));
-        lines.add(Component.translatable(KEY + "price", FIRST_PRICE, price(1), price(2)));
+        lines.add(Component.translatable(KEY + "price", price(0), price(1), price(2), terms().times()));
         lines.add(now.store());
-        lines.add(Component.translatable(KEY + "risk", GRACE));
+        lines.add(Component.translatable(KEY + "risk", terms().grace()));
         lines.add(Component.translatable(KEY + "warning"));
         return lines;
     }
@@ -446,7 +502,7 @@ public final class GreatDescent {
         List<Component> lines = new ArrayList<>();
         line().ifPresent(lines::add);
         if (state == State.SINKS || state == State.WAITS) {
-            lines.add(Component.translatable(KEY + "progress", sheet + 1, 100 * turned / TURN, found.size(), spent));
+            lines.add(Component.translatable(KEY + "progress", sheet + 1, 100 * turned / terms().turn(), found.size(), spent));
         } else if (state == State.RISES) {
             lines.add(Component.translatable(KEY + "harvest", dig.taken(), found.size(), dig.left()));
         }
@@ -454,7 +510,7 @@ public final class GreatDescent {
             lines.add(ProgramMessageComponents.executionResult(read.refusal()));
         } else {
             lines.addAll(lines(level, middle.getBlockPos(), read.plan()));
-            lines.add(Component.translatable(KEY + "hands", DECIDE));
+            lines.add(Component.translatable(KEY + "hands", terms().decide()));
         }
         return lines;
     }
@@ -463,9 +519,9 @@ public final class GreatDescent {
     public Optional<Component> line() {
         return switch (state) {
             case STILL -> Optional.empty();
-            case SINKS -> Optional.of(owed > 0 ? Component.translatable(KEY + "state.unpaid", owed * PIECE, GRACE - waited)
+            case SINKS -> Optional.of(owed > 0 ? Component.translatable(KEY + "state.unpaid", owed * terms().points(), terms().grace() - waited)
                     : Component.translatable(KEY + (unloaded ? "state.unloaded" : "state.sinks"), sheet + 1));
-            case WAITS -> Optional.of(Component.translatable(KEY + "state.decide", price(sheet + 1), DECIDE - waited));
+            case WAITS -> Optional.of(Component.translatable(KEY + "state.decide", price(sheet + 1), terms().decide() - waited));
             case RISES -> Optional.of(!dig.digs() ? Component.translatable(KEY + "state.paused")
                     : dig.waits().<Component>map(why -> Component.translatable(DrillPlan.KEY + "state.waits", why)).orElseGet(() -> Component.translatable(KEY + "state.rises")));
         };
@@ -485,8 +541,9 @@ public final class GreatDescent {
             return List.of();
         }
         List<Gauge> gauges = new ArrayList<>();
+        int most = Math.max(sheet + 1, Ranges.SHEETS.count());
         gauges.add(state == State.RISES ? Gauge.of(Spot.CENTER, mood(), Gauge.Kind.BUILT, dig.passed(), Math.max(1, found.size()), dig.taken() + "/" + found.size())
-                : Gauge.of(Spot.CENTER, mood(), Gauge.Kind.BUILT, sheet * TURN + turned, Descent.MOST_SHEETS * TURN, sheet + 1 + "/" + Descent.MOST_SHEETS));
+                : Gauge.of(Spot.CENTER, mood(), Gauge.Kind.BUILT, sheet * terms().turn() + turned, most * terms().turn(), sheet + 1 + "/" + most));
         reading.corners().stream().filter(corner -> corner.question() != null && corner.given().isPresent()).forEach(corner -> gauges.add(Gauge.state(figure.corner(corner.index()), mood())));
         return gauges;
     }
@@ -499,6 +556,7 @@ public final class GreatDescent {
         if (!active()) {
             return tag;
         }
+        tag.put("terms", terms().save());
         tag.putInt("sheet", sheet);
         tag.putInt("turned", turned);
         tag.putInt("owed", owed);
@@ -524,9 +582,10 @@ public final class GreatDescent {
             return;
         }
         state = State.values()[kept];
+        terms = Terms.load(tag.getCompound("terms"));
         sheet = Math.clamp(tag.getInt("sheet"), 0, Descent.MOST_SHEETS - 1);
-        turned = Math.clamp(tag.getInt("turned"), 0, state == State.SINKS ? TURN - 1 : TURN);
-        owed = Math.clamp(tag.getInt("owed"), 0, 1 << sheet);
+        turned = Math.clamp(tag.getInt("turned"), 0, state == State.SINKS ? terms().turn() - 1 : terms().turn());
+        owed = Math.clamp(tag.getInt("owed"), 0, terms.pieces(sheet));
         asked = tag.getBoolean("asked");
         spent = Math.max(0, tag.getInt("spent"));
         waited = Math.max(0, tag.getInt("waited"));

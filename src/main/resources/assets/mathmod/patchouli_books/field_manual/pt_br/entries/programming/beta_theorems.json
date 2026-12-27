@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Leitura",
-      "text": "$(li)Raio: marca o ponto observado.$(li)Centroide mineral: marca a média dos blocos em #c:ores num raio de 5.$(li)Centroide vital: marca a média das criaturas próximas.$(br2)Centroides falham sem consumir o plano quando o conjunto consultado está vazio."
+      "text": "$(li)Raio: marca o ponto observado.$(li)Centroide mineral: marca a média dos blocos em #c:ores em volta.$(li)Centroide vital: marca a média das criaturas próximas.$(br2)Centroides falham sem consumir o plano quando o conjunto consultado está vazio."
     },
     {
       "type": "patchouli:text",

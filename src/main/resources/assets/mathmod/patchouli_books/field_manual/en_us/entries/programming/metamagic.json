@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "Parsimony",
-      "text": "Parsimony cuts attribute requirements of 3 or more by 25% per effect level, up to 50%. The result is rounded up. Requirements of 1 or 2 do not change.$(br2)It does not reduce fixed items, graph budget, or required tier."
+      "text": "Parsimony cuts a part of the larger attribute requirements, and more at level II. The result is rounded up. Small requirements do not change. The Table says how much it cuts, and from what amount.$(br2)It does not reduce fixed items, graph budget, or required tier."
     },
     {
       "type": "patchouli:text",
       "title": "Conservation",
-      "text": "Conservation gives each consumed item unit a 15% survival chance per effect level, capped at 45%. The player must still possess the complete planned cost before casting.$(br2)Catalysts do not roll: their wear is fixed at one unit every 64 uses."
+      "text": "Conservation gives each consumed item unit a chance to survive, larger at each level. The resources screen says it. The player must still possess the complete planned cost before casting.$(br2)Catalysts do not roll: their wear is fixed."
     },
     {
       "type": "patchouli:crafting",

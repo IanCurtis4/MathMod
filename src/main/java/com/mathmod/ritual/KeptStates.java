@@ -7,6 +7,7 @@ import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +34,7 @@ final class KeptStates {
     /** @param phrase one of the reading, that keeps a state */
     void give(ServerLevel level, BlockPos anchor, CircleReading reading, Phrase phrase, Collection<? extends LivingEntity> creatures) {
         long now = level.getGameTime();
-        absorbed.values().removeIf(tick -> now - tick > ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS);
+        absorbed.values().removeIf(tick -> now - tick > Ranges.DEFENSIVE_SECONDS.ticks());
         creatures.stream().filter(creature -> due(creature, phrase, now)).forEach(creature -> {
             ProgramExecutor.keep(reading.only(phrase), level, anchor, creature);
             if (phrase.state() == Sign.ABSORPTION) {

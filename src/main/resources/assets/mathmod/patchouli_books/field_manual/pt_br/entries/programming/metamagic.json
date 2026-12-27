@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "Parcimônia",
-      "text": "Parcimônia corta em 25% por nível do efeito, até 50%, os requisitos de atributo de 3 ou mais. O resultado é arredondado para cima. Requisitos de 1 ou 2 não mudam.$(br2)Ela não reduz itens fixos, orçamento do grafo ou tier exigido."
+      "text": "Parcimônia corta uma parte dos maiores requisitos de atributo, e mais no nível II. O resultado é arredondado para cima. Requisitos pequenos não mudam. A Mesa diz quanto ela corta, e a partir de quanto.$(br2)Ela não reduz itens fixos, orçamento do grafo ou tier exigido."
     },
     {
       "type": "patchouli:text",
       "title": "Conservação",
-      "text": "Conservação dá a cada unidade de item consumido 15% de chance de sobreviver por nível, até 45%. O jogador ainda precisa possuir o custo planejado completo antes de conjurar.$(br2)Catalisadores não fazem rolagem: o desgaste é fixo, uma unidade a cada 64 usos."
+      "text": "Conservação dá a cada unidade de item consumido uma chance de sobreviver, maior a cada nível. A tela de recursos diz qual. O jogador ainda precisa possuir o custo planejado completo antes de conjurar.$(br2)Catalisadores não fazem rolagem: o desgaste é fixo."
     },
     {
       "type": "patchouli:crafting",

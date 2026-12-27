@@ -146,7 +146,7 @@
     {
       "type": "patchouli:text",
       "title": "In other dimensions",
-      "text": "The area of the altar follows the reach of magic in each place:$(li)Overworld: 4 blocks.$(li)Nether: 8 blocks.$(li)End: 2 blocks.$(br2)Nothing else changes.$(br2)In the Nether, the symmetry is checked up to 8 blocks. In the End, the altar must be compact: heavy blocks such as obsidian help."
+      "text": "The area of the altar follows the reach of magic in each place:$(li)Overworld: 4 blocks to each side.$(li)Nether: further.$(li)End: nearer.$(br2)Nothing else changes.$(br2)In the Nether, the symmetry is checked further away too. In the End, the altar must be compact: heavy blocks such as obsidian help."
     },
     {
       "type": "patchouli:multiblock",

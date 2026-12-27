@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "Os três cantos",
-      "text": "$(li)$(thing)Para onde:$() uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado na Âncora. Só este canto não pode faltar.$(li)$(thing)Quantas folhas:$() um número, até 6. Ela desce até ali e volta sozinha. Vazio: você decide a cada folha.$(li)$(thing)O quê:$() uma lista de itens. Vazio: todos os minérios."
+      "text": "$(li)$(thing)Para onde:$() uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado na Âncora. Só este canto não pode faltar.$(li)$(thing)Quantas folhas:$() um número. Ela desce até ali e volta sozinha. Vazio: você decide a cada folha.$(li)$(thing)O quê:$() uma lista de itens. Vazio: todos os minérios."
     },
     {
       "type": "patchouli:text",
@@ -21,17 +21,17 @@
     {
       "type": "patchouli:text",
       "title": "A descida",
-      "text": "O primeiro toque só mostra a primeira folha, o preço, o baú e o risco. O segundo aposta.$(li)Cada folha tem 8 blocos de altura e leva cerca de 1 minuto.$(li)A primeira custa 32 de $(l:environment/remainder)Resto$(/l). Cada outra, o dobro da anterior.$(li)Sem Cisterna, paga 1 ametista a cada 4 de Resto."
+      "text": "O primeiro toque só mostra a primeira folha, o preço, o baú e o risco. O segundo aposta.$(li)Cada folha tem 8 blocos de altura. Descer leva tempo.$(li)Cada folha custa $(l:environment/remainder)Resto$(/l), e a de baixo costuma custar mais. O chat diz quanto.$(li)Sem Cisterna, paga com ametista."
     },
     {
       "type": "patchouli:text",
       "title": "Voltar ou descer",
-      "text": "No fim da folha, o chat diz quantos minérios ela achou, mas não onde.$(li)Toque na Âncora para descer mais.$(li)Espere 30 segundos, e ela volta.$(li)Na volta, os minérios vão para o baú, os mais fundos primeiro. Se o baú encher, ela espera. Nada mais se perde."
+      "text": "No fim da folha, o chat diz quantos minérios ela achou, mas não onde.$(li)Toque na Âncora para descer mais.$(li)Espere, e ela volta. O chat diz quanto tempo há.$(li)Na volta, os minérios vão para o baú, os mais fundos primeiro. Se o baú encher, ela espera. Nada mais se perde."
     },
     {
       "type": "patchouli:text",
       "title": "Como se perde",
-      "text": "Só na descida, e o mundo fica como estava:$(li)Falta Resto por 30 segundos.$(li)A figura, o mastro ou um canto quebra.$(li)Você desiste, com dois toques.$(br2)Se você sai do jogo ou da dimensão, ela espera. O que é protegido fica no lugar. Um comparador lê a folha, e 15 na volta."
+      "text": "Só na descida, e o mundo fica como estava:$(li)Falta Resto por tempo demais. O chat conta os segundos.$(li)A figura, o mastro ou um canto quebra.$(li)Você desiste, com dois toques.$(br2)Se você sai do jogo ou da dimensão, ela espera. O que é protegido fica no lugar. Um comparador lê a folha, e 15 na volta."
     }
   ]
 }

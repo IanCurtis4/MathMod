@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import com.mathmod.drawing.DrawnFigures.Figure;
+import com.mathmod.tables.Prices;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,7 +32,7 @@ public record Writing(List<Piece> pieces) {
     public record Piece(Tool tool, Shape shape, List<Stroke> strokes, Mark mark) {
         /** Pieces of chalk that it takes. */
         public int chalk() {
-            return mark != null ? 1 : strokes.stream().mapToInt(Stroke::chalk).sum();
+            return mark != null ? Prices.CHALK_PER_SYMBOL.count() : strokes.stream().mapToInt(Stroke::chalk).sum();
         }
 
         public double length() {

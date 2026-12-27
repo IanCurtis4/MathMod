@@ -13,6 +13,7 @@ import com.mathmod.network.GalleryPayload;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.Prices;
 import com.mathmod.terrain.LongDig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -213,7 +214,7 @@ public final class GreatDrill {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(KEY + "way", Math.round(gallery.length()), Math.round(gallery.start()), Math.round(gallery.reach()), Math.round(gallery.step())));
         lines.add(Component.translatable(KEY + (now.sieve().isEmpty() ? "blocks" : "blocks_sieve"), way.size()));
-        lines.add(Component.translatable(KEY + "price", DrillPlan.price(way.size()), LongDig.STACK));
+        lines.add(Component.translatable(KEY + "price", DrillPlan.price(way.size()), Prices.ARCHIMEDES_BLOCKS.count()));
         lines.add(now.store());
         lines.add(Component.translatable(KEY + (now.sieve().isEmpty() ? "warning" : "warning_sieve")));
         if (dig.goesOn(way)) {

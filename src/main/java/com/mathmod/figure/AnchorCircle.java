@@ -18,6 +18,7 @@ import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.PieceLinks;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -150,7 +151,7 @@ public final class AnchorCircle {
 
     private static Component carry(Phrase phrase) {
         Component blocks = PieceLinks.piece(Question.HOW_FAR,
-                ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS));
+                ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * Ranges.BLINK.now() / CircleProgram.DOTS));
         if (phrase.answer(Question.HOW_FAR) instanceof Answer.Gathered hours) {
             return words("carry_hours", blocks, words("hour." + hours.from()), words("hour." + hours.to()));
         }
@@ -212,8 +213,8 @@ public final class AnchorCircle {
         Component measured = words("measure." + measure, outer ? PieceLinks.piece(Question.WHAT, of) : of);
         int many = phrase.dots(Question.HOW_MANY, 0);
         if (many > 0) {
-            int most = phrase.who() == Sign.ORE ? ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE : ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE;
-            measured = words("measure.at_most", measured, outer ? number(Question.HOW_MANY, many * most / CircleProgram.DOTS) : many * most / CircleProgram.DOTS);
+            int most = CircleProgram.part(many, phrase.who() == Sign.ORE ? Ranges.BLOCK_LIST : Ranges.CREATURE_LIST);
+            measured = words("measure.at_most", measured, outer ? number(Question.HOW_MANY, most) : most);
         }
         int times = phrase.dots(Question.TIMES, 1);
         return times == 1 ? measured : words("measure.times", measured, outer ? number(Question.TIMES, times) : times);

@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import com.mathmod.tables.Ranges;
 
 /** Foresees what each ritual would do now. A ritual that the screen cannot show yet has {@link Effect#NONE}. */
 public final class RitualEffects {
@@ -112,7 +113,7 @@ public final class RitualEffects {
 
     /** As far as the senses of a circle reach here, and never past its own line. */
     static double until(CircleReading circle, DimensionConstants constants) {
-        double most = ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
+        double most = Ranges.CREATURE_SEARCH.now();
         double written = circle.until() > 0.0D ? Math.min(circle.until(), most) : most;
         double senses = Math.min(constants.asked(RangeEnvelope.TARGET_QUERY, written), constants.limit(RangeEnvelope.TARGET_QUERY));
         return circle.until() > 0.0D ? Math.min(senses, Math.min(written, constants.limit(RangeEnvelope.REGION_RADIUS))) : senses;
@@ -171,7 +172,7 @@ public final class RitualEffects {
                 ErrandReport report = center.isEmpty() ? ErrandReport.of(State.ASLEEP) : center.get().report(pos, i);
                 note = report.state().mood() == Mood.WORKS || report.state() == State.WAITS ? Optional.empty() : Optional.of(report.line());
             }
-            ErrandPost.Route route = new ErrandPost(pos, i, errand, places.apply(errand), 1).route(level, store);
+            ErrandPost.Route route = new ErrandPost(pos, i, errand, places.apply(errand), false).route(level, store);
             route.here().forEach(here -> sites.add(new Site(here, false)));
             for (BlockPos here : route.here()) {
                 for (Mark what : route.comes()) {

@@ -12,7 +12,11 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
@@ -21,7 +25,7 @@ import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/** Loads {@code data/<namespace>/mathmod/world_ciphers/<name>.json}. A refused file is logged, and the last valid one stays. */
+/** Loads {@code data/<namespace>/mathmod/world_ciphers/<name>.json}. A refused file is logged, and the last valid one stays, or that of the mod. */
 public final class WorldCipherReloadListener extends SimplePreparableReloadListener<Map<String, WorldCiphers.Read>> {
     static final String FOLDER = "mathmod/world_ciphers";
     private static final String END = ".json";
@@ -42,7 +46,7 @@ public final class WorldCipherReloadListener extends SimplePreparableReloadListe
         Map<String, WorldCiphers.Read> read = new TreeMap<>();
         resources.listResources(FOLDER, file -> file.getPath().endsWith(END)).forEach((file, resource) -> {
             String id = id(file);
-            read.put(id, read(id, resource));
+            read.put(id, read(id, file, resource));
         });
         return read;
     }
@@ -58,11 +62,24 @@ public final class WorldCipherReloadListener extends SimplePreparableReloadListe
         MathMod.LOGGER.info("Ciphers of the world in force: {}", WorldCiphers.all().stream().map(WorldCipher::id).toList());
     }
 
-    private static WorldCiphers.Read read(String id, Resource resource) {
+    static WorldCiphers.Read read(String id, ResourceLocation file, Resource resource) {
         try (Reader reader = resource.openAsReader()) {
             return new WorldCiphers.Read(WorldCipher.parse(id, JsonParser.parseReader(reader), PLACES), null);
         } catch (Exception exception) {
-            return new WorldCiphers.Read(null, exception.getMessage() + " (from " + resource.sourcePackId() + ")");
+            return new WorldCiphers.Read(null, exception.getMessage() + " (from " + resource.sourcePackId() + ")", shipped(id, file));
+        }
+    }
+
+    /** The one in the jar of the mod, which the file of a pack hides from the resource manager. */
+    private static WorldCipher shipped(String id, ResourceLocation file) {
+        if (!file.getNamespace().equals(MathMod.MOD_ID)) {
+            return null;
+        }
+        try (InputStream jar = WorldCipherReloadListener.class.getResourceAsStream("/data/" + MathMod.MOD_ID + "/" + file.getPath())) {
+            return jar == null ? null : WorldCipher.parse(id, JsonParser.parseReader(new InputStreamReader(jar, StandardCharsets.UTF_8)), PLACES);
+        } catch (IOException | RuntimeException exception) {
+            MathMod.LOGGER.error("The mod's own Cipher {} could not be read: {}", file, exception.getMessage());
+            return null;
         }
     }
 }

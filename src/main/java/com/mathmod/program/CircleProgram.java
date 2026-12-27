@@ -8,6 +8,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.tables.Ranges;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,8 +27,6 @@ public final class CircleProgram {
     public static final int DOTS = 8;
     public static final int USUAL_DOTS = 4;
     /** Blocks that eight dots on a gaze reach. */
-    public static final double GAZE_REACH = ProgramExecutionPolicy.MAX_BLINK_RANGE;
-    public static final double SIGNAL_SECONDS = 10.0D;
     private static final double EIGHTH_TURN = Math.PI / 4.0D;
     private static final int TICKS = 20;
 
@@ -68,7 +67,7 @@ public final class CircleProgram {
     // ---- line
 
     private String carry(Phrase phrase) {
-        String range = number(eighths(phrase, Question.HOW_FAR, GAZE_REACH));
+        String range = number(eighths(phrase, Question.HOW_FAR, Ranges.BLINK.now()));
         String hit = node("raycast_block", Map.of(), "player", self(), "range", range);
         return phrase.who() == Sign.SELF
                 ? node("blink_self_to_hit", Map.of(), "player", self(), "hit", hit)
@@ -96,7 +95,7 @@ public final class CircleProgram {
     }
 
     private String push(Phrase phrase) {
-        double most = phrase.who() == Sign.SELF ? ProgramExecutionPolicy.MAX_PUSH_LENGTH : ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH;
+        double most = phrase.who() == Sign.SELF ? Ranges.PUSH_SELF.now() : Ranges.PUSH_CREATURES.now();
         Sign where = phrase.where();
         String to = switch (where) {
             case GAZE -> node("look_vector", Map.of(), "player", self());
@@ -147,7 +146,7 @@ public final class CircleProgram {
         String entities = targets(phrase.who());
         return switch (phrase.state()) {
             case HEAL -> node("heal_entities_plan", Map.of(), "entities", entities,
-                    "amount", number(eighths(phrase, Question.LEVEL, ProgramExecutionPolicy.MAX_HEAL_AMOUNT)));
+                    "amount", number(eighths(phrase, Question.LEVEL, Ranges.HEALING.now())));
             case CLEANSE -> node("cleanse_entities_plan", Map.of(), "entities", entities);
             case SOUL_BIND -> node("soul_bind_entities_plan", Map.of(), "entities", entities, "anchor", here(), "duration", number(seconds(phrase)));
             default -> node(rune(phrase.state()), Map.of(), "entities", entities, "duration", number(seconds(phrase)), "level", number(level(phrase)));
@@ -176,10 +175,10 @@ public final class CircleProgram {
 
     public static double seconds(Phrase phrase) {
         int most = switch (phrase.state()) {
-            case RESISTANCE, ABSORPTION -> ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS;
-            case WITHERING, SOUL_BIND -> ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS;
-            case PARSIMONY, CONSERVATION -> ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS;
-            default -> ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS;
+            case RESISTANCE, ABSORPTION -> Ranges.DEFENSIVE_SECONDS.ticks();
+            case WITHERING, SOUL_BIND -> Ranges.HARMFUL_SECONDS.ticks();
+            case PARSIMONY, CONSERVATION -> Ranges.METAMAGIC_SECONDS.ticks();
+            default -> Ranges.BENEFICIAL_SECONDS.ticks();
         };
         return eighths(phrase, Question.HOW_LONG, (double) most / TICKS);
     }
@@ -194,7 +193,7 @@ public final class CircleProgram {
         String power = reading.phrases().stream().map(this::signal)
                 .reduce((one, other) -> node("number_add", Map.of(), "a", one, "b", other)).orElseThrow();
         String limited = node("number_clamp", Map.of(), "value", power, "min", number(0), "max", number(15));
-        return node("emit_anchor_redstone", Map.of(), "power", limited, "duration", number(SIGNAL_SECONDS));
+        return node("emit_anchor_redstone", Map.of(), "power", limited, "duration", number(Ranges.CIRCLE_SIGNAL_SECONDS.now()));
     }
 
     /** One for each thing, for each block between the Anchor and the place, or for each block a second. */
@@ -224,15 +223,15 @@ public final class CircleProgram {
     }
 
     private String counted(Phrase phrase) {
-        return creatures(phrase.who(), phrase.dots(Question.HOW_MANY, DOTS) * ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE / DOTS);
+        return creatures(phrase.who(), part(phrase.dots(Question.HOW_MANY, DOTS), Ranges.CREATURE_LIST));
     }
 
     private String ores(Phrase phrase) {
         String blocks = node("nearby_blocks", Map.of("selector", "#c:ores",
-                "radius", Double.toString(until(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS)),
-                "limit", Integer.toString(phrase.dots(Question.HOW_MANY, DOTS) * ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE / DOTS)), "center", here());
+                "radius", Double.toString(until(Ranges.BLOCK_SEARCH.now())),
+                "limit", Integer.toString(part(phrase.dots(Question.HOW_MANY, DOTS), Ranges.BLOCK_LIST))), "center", here());
         return reading.from() > 0.0D
-                ? node("filter_blocks_in_region", Map.of(), "blocks", blocks, "region", ring(until(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS)))
+                ? node("filter_blocks_in_region", Map.of(), "blocks", blocks, "region", ring(until(Ranges.BLOCK_SEARCH.now())))
                 : blocks;
     }
 
@@ -241,17 +240,17 @@ public final class CircleProgram {
     private String targets(Sign who) {
         return who == Sign.SELF
                 ? node("player_as_entity_list", Map.of(), "player", self())
-                : creatures(who, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
+                : creatures(who, Ranges.CREATURE_LIST.count());
     }
 
     private String creatures(Sign who, int limit) {
-        double until = until(ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS);
+        double until = until(Ranges.CREATURE_SEARCH.now());
         // The nearest ones may stand inside the inner circle, so they are only left out after the ring is known.
-        boolean late = reading.from() > 0.0D && limit < ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE;
+        boolean late = reading.from() > 0.0D && limit < Ranges.CREATURE_LIST.count();
         String entities = node("sense_nearby_entities", Map.of(
                 "predicate", who == Sign.FOES ? "hostile" : "non_player_living",
                 "radius", Double.toString(until),
-                "limit", Integer.toString(late ? ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE : limit)), "center", here());
+                "limit", Integer.toString(late ? Ranges.CREATURE_LIST.count() : limit)), "center", here());
         if (reading.until() > 0.0D) {
             entities = node("filter_entities_in_region", Map.of(), "entities", entities, "region", ring(until));
         }
@@ -315,5 +314,10 @@ public final class CircleProgram {
         }
         known.put(key, id);
         return id;
+    }
+
+    /** What so many dots say of a list. Never nothing, however short a pack made the list. */
+    public static int part(int dots, Ranges list) {
+        return Math.max(1, dots * list.count() / DOTS);
     }
 }

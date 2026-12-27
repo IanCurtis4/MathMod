@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import com.mathmod.tables.Prices;
 import com.mathmod.tables.TurnedOffRunes;
 
 public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanResourcesMenu> {
@@ -656,7 +657,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             }
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.ledger.modifier." + modifier.source().replace("mathmod:", ""),
-                    Math.round(modifier.value() * 100.0D)
+                    Math.round(modifier.value() * 100.0D), Prices.PARSIMONY_FROM.count()
             ), MUTED_COLOR);
         }
         int remainder = com.mathmod.program.CastRemainder.units(plan);
@@ -1412,7 +1413,7 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                 , material.consumed() ? MathGuiTheme.CORAL : MathGuiTheme.GREEN));
         tooltip.add(MathGuiTheme.tooltipSecondary(Component.translatable(material.consumed()
                         ? "screen.mathmod.talisman_resources.tooltip.lore_consumed"
-                        : "screen.mathmod.talisman_resources.tooltip.lore_catalyst")));
+                        : "screen.mathmod.talisman_resources.tooltip.lore_catalyst", Prices.CATALYST_USES.count())));
 
         if (material.attributes().isEmpty()) {
             tooltip.add(MathGuiTheme.tooltipSecondary(Component.translatable(

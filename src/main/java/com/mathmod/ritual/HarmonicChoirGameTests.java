@@ -19,6 +19,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -107,7 +108,7 @@ public final class HarmonicChoirGameTests {
             }
             helper.assertTrue(pig.getDeltaMovement().equals(Vec3.ZERO) && shards.getItem().getCount() == 64, "nothing happened and nothing was spent so far");
 
-            helper.assertTrue(anchor.execute(level).success() && near(pig.getDeltaMovement(), ProgramExecutionPolicy.MAX_SUNG_PUSH_LENGTH),
+            helper.assertTrue(anchor.execute(level).success() && near(pig.getDeltaMovement(), Ranges.PUSH_SUNG.now()),
                     "four times the wave is more than the limit: " + pig.getDeltaMovement());
         } finally {
             RitualGameTests.finish(level, center, shards, pig);
@@ -159,7 +160,7 @@ public final class HarmonicChoirGameTests {
 
             level.setBlockAndUpdate(StructureScan.at(center, VOICE), Blocks.AIR.defaultBlockState());
             ProgramExecutionResult once = anchor.execute(level);
-            helper.assertTrue(once.messageKey().equals(CIRCLE + "executed_amethyst") && near(pig.getDeltaMovement(), ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH),
+            helper.assertTrue(once.messageKey().equals(CIRCLE + "executed_amethyst") && near(pig.getDeltaMovement(), Ranges.PUSH_CREATURES.now()),
                     "three note blocks are no choir, and the circle pushes as always: " + once + pig.getDeltaMovement());
 
             StructureGameTests.build(level, center, manual("en_us"));

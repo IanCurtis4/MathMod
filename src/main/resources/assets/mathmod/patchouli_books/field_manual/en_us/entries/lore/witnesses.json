@@ -15,7 +15,7 @@
     {
       "type": "patchouli:text",
       "title": "What Remains",
-      "text": "A $(thing)catalyst$() wears slowly: every 64 uses spend one unit. It keeps a construction coherent, increases its available budget, or permits a more demanding relation.$(br2)The resource screen separates witnesses from catalysts. Hover a material there to read whether it is consumed or stabilizing the proof."
+      "text": "A $(thing)catalyst$() wears slowly: many uses spend one unit. It keeps a construction coherent, increases its available budget, or permits a more demanding relation.$(br2)The resource screen separates witnesses from catalysts. Hover a material there to read whether it is consumed or, when it stabilizes the proof, how many uses it lasts."
     },
     {
       "type": "patchouli:crafting",
@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "A Place for the Witness",
-      "text": "A catalyst on the pedestal serves the spells you cast within 4 blocks of it, without being in your inventory, and wears half as fast: one unit every 128 uses.$(br2)The pedestal needs a Demonstration Table or a Rune Anchor within 4 blocks. In the Nether the distance is 8; in the End, 2."
+      "text": "A catalyst on the pedestal serves the spells you cast within 4 blocks of it, without being in your inventory, and wears half as fast.$(br2)The pedestal needs a Demonstration Table or a Rune Anchor within 4 blocks. The dimension changes this distance."
     },
     {
       "type": "patchouli:crafting",

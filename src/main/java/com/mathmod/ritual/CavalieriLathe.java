@@ -13,6 +13,8 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -57,9 +59,6 @@ import java.util.stream.IntStream;
 public final class CavalieriLathe {
     /** What the blocks of the solid may lie in. */
     public static final TagKey<Block> STORES = TagKey.create(Registries.BLOCK, MathMod.id("lathe_stores"));
-    /** Blocks that one payment puts up, and the most in one beat. */
-    static final int STACK = 64;
-    private static final int STACK_POINTS = 4;
     private static final String KEY = Ritual.LATHE.key();
     private static final String PAID_TAG = "paid";
     private static final String MADE_TAG = "made";
@@ -288,7 +287,7 @@ public final class CavalieriLathe {
     }
 
     /**
-     * Puts up at most one stack of blocks, from the lowest slice that is not whole.
+     * Puts up at most as many blocks as {@link Ranges#LATHE_PACE} says, from the lowest slice that is not whole.
      *
      * @return what keeps it from going on, or {@code null}
      */
@@ -306,7 +305,7 @@ public final class CavalieriLathe {
                 if (!empty(level, pos)) {
                     continue;
                 }
-                if (put == STACK) {
+                if (put == Ranges.LATHE_PACE.count()) {
                     show(level, anchor, last);
                     return null;
                 }
@@ -328,7 +327,7 @@ public final class CavalieriLathe {
                     if (!payment.success()) {
                         return ProgramMessageComponents.executionResult(payment);
                     }
-                    paid = STACK;
+                    paid = Prices.LATHE_BLOCKS.count();
                 }
                 if (!put(level, pos, state, player)) {
                     return guarded(player);
@@ -492,8 +491,8 @@ public final class CavalieriLathe {
         open.items().forEach((block, count) -> blocks.put(BuiltInRegistries.ITEM.getKey(block.asItem()).toString(), count));
         lines.add(Component.translatable(KEY + "needs_blocks", ProgramMessageComponents.selectors(blocks)));
         CirclePrice price = price(slice);
-        int stacks = Math.ceilDiv(Math.max(0, open.blocks() - paid), STACK);
-        lines.add(Component.translatable(KEY + "price", CirclePayment.amethyst(price) * stacks, price.points() * stacks, STACK));
+        int stacks = Math.ceilDiv(Math.max(0, open.blocks() - paid), Prices.LATHE_BLOCKS.count());
+        lines.add(Component.translatable(KEY + "price", CirclePayment.amethyst(price) * stacks, price.points() * stacks, Prices.LATHE_BLOCKS.count()));
         lines.add(turner == null ? Component.translatable(KEY + "ready") : waits == null ? Component.translatable(KEY + "turning") : waits);
         return lines;
     }
@@ -523,11 +522,12 @@ public final class CavalieriLathe {
 
     // ---- numbers
 
-    /** What one stack of blocks costs. The space that the solid takes is what is paid for. */
+    /** What one payment is, for as many blocks as {@link Prices#LATHE_BLOCKS} says. The space that the solid takes is what is paid for. */
     static CirclePrice price(Slice slice) {
+        int points = Prices.LATHE_POINTS.count();
         Map<String, Integer> dyed = slice.color() == ChalkColor.WHITE ? Map.of()
-                : Map.of(slice.color().id(), slice.color() == ChalkColor.SPACE ? STACK_POINTS : 0);
-        return new CirclePrice(STACK_POINTS, Map.of(ProgramQuantities.SPACE, STACK_POINTS), dyed, Map.of());
+                : Map.of(slice.color().id(), slice.color() == ChalkColor.SPACE ? points : 0);
+        return new CirclePrice(points, Map.of(ProgramQuantities.SPACE, points), dyed, Map.of());
     }
 
     private static boolean creative(ServerPlayer player) {
@@ -548,7 +548,7 @@ public final class CavalieriLathe {
     }
 
     public void load(CompoundTag tag) {
-        paid = Math.clamp(tag.getInt(PAID_TAG), 0, STACK);
+        paid = Math.clamp(tag.getInt(PAID_TAG), 0, (int) Prices.LATHE_BLOCKS.most());
         made = tag.getInt(MADE_TAG);
         roof = Math.clamp(tag.getInt(ROOF_TAG), 0, StructureRule.MAX_HEIGHT);
         turner = tag.hasUUID(TURNER_TAG) ? tag.getUUID(TURNER_TAG) : null;

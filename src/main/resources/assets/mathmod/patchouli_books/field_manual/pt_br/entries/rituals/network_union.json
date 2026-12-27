@@ -11,17 +11,17 @@
     {
       "type": "patchouli:text",
       "title": "O triângulo",
-      "text": "$(li)Cada ponto do Olhar vale $(l)16$() blocos, até 128. Sem pontos, são 64.$(li)Nenhum ângulo pode ter menos de 30°.$(li)Os três Centros ficam acesos, com o mesmo catalisador. Outro catalisador é outra rede.$(br2)Agachado, use a Âncora para ver o triângulo, ou o que falta."
+      "text": "$(li)Cada ponto do Olhar leva a linha mais longe. A Âncora diz até onde.$(li)Nenhum ângulo pode ter menos de 30°.$(li)Os três Centros ficam acesos, com o mesmo catalisador. Outro catalisador é outra rede.$(br2)Agachado, use a Âncora para ver o triângulo, ou o que falta."
     },
     {
       "type": "patchouli:text",
       "title": "O que é de todos",
-      "text": "$(li)O depósito: cada área usa o que as outras guardam, até 512 inventários.$(li)Os $(l:rituals/network_logic)Sinetes$(/l): um nome vale em toda a rede.$(li)O Quadro: em qualquer área, mostra tudo.$(li)O Resto: sem Cisterna por perto, um Centro usa a de outro."
+      "text": "$(li)O depósito: cada área usa o que as outras guardam.$(li)Os $(l:rituals/network_logic)Sinetes$(/l): um nome vale em toda a rede.$(li)O Quadro: em qualquer área, mostra tudo.$(li)O Resto: sem Cisterna por perto, um Centro usa a de outro."
     },
     {
       "type": "patchouli:text",
       "title": "O que é de cada um",
-      "text": "Cada Centro faz só as frases da própria área, até 64. Um fio de giz também não sai dela.$(br2)Unir é grátis, e a distância não muda o preço.$(br2)Um quarto Centro entra quando fecha um triângulo com dois deles. Um Centro longe demais dos jogadores dorme, e o triângulo dele se abre."
+      "text": "Cada Centro faz só as frases da própria área. Um fio de giz também não sai dela.$(br2)Unir é grátis, e a distância não muda o preço.$(br2)Um quarto Centro entra quando fecha um triângulo com dois deles. Um Centro longe demais dos jogadores dorme, e o triângulo dele se abre."
     }
   ]
 }

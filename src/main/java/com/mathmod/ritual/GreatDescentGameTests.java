@@ -19,10 +19,14 @@ import com.mathmod.ritual.GreatDescent.State;
 import com.mathmod.ritual.GreatDrillGameTests.Rig;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
+import com.mathmod.tables.BalanceGameTests;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -84,7 +88,7 @@ public final class GreatDescentGameTests {
         for (String line : List.of("descent.way", "descent.takes", "descent.price", "drill.to_chest", "descent.risk", "descent.warning", "descent.hands")) {
             helper.assertTrue(key(words, line) != null, "it says before: " + line + ", " + words);
         }
-        helper.assertTrue(List.of(key(words, "descent.price").getArgs()).equals(List.of(32, 64, 128)), "twice as much for each sheet: " + words);
+        helper.assertTrue(List.of(key(words, "descent.price").getArgs()).equals(List.of(32, 64, 128, 2)), "twice as much for each sheet: " + words);
         RitualScene told = GreatDrillGameTests.told(rig.level, rig.player, rig.middle);
         helper.assertTrue(told.great().orElseThrow().profile().orElseThrow().dives() && told.words().stream().anyMatch(line -> line.toString().contains("descent.risk")), "the screen has them too");
 
@@ -116,18 +120,18 @@ public final class GreatDescentGameTests {
         plain.forEach(pos -> put(rig, pos, Blocks.OAK_PLANKS));
         put(rig, second.get(6).above(), Blocks.CHEST);
         start(rig);
-        rig.beats(GreatDescent.TURN);
+        rig.beats(Ranges.SHEET_SECONDS.count());
         helper.assertTrue(descent(rig).state() == State.WAITS && descent(rig).found().size() == 20 && descent(rig).spent() == 32, "a sheet for 32: " + descent(rig).line() + ", " + descent(rig).spent());
         helper.assertTrue(stands(rig, first) == 20 && rig.stored(null) == 0 && rig.cistern().amount() == GreatDrillGameTests.FUNDS - 32, "and nothing is taken yet");
         said(helper, rig.touch(), "descent.offer_short");
         rig.beats(2);
         rig.cistern().add(64);
         said(helper, rig.touch(), "descent.deeper");
-        rig.beats(GreatDescent.TURN / 2);
+        rig.beats(Ranges.SHEET_SECONDS.count() / 2);
         rig.cistern().add(64);
-        rig.beats(GreatDescent.TURN / 2);
+        rig.beats(Ranges.SHEET_SECONDS.count() / 2);
         helper.assertTrue(descent(rig).state() == State.WAITS && descent(rig).found().size() == 50 && descent(rig).spent() == 96 && descent(rig).signal() == 2, "the next one for 64: " + descent(rig).spent());
-        rig.beats(GreatDescent.DECIDE - 1);
+        rig.beats(Ranges.DECIDE_SECONDS.count() - 1);
         helper.assertTrue(descent(rig).state() == State.WAITS && stands(rig, first) == 20, "it leaves the time to decide");
         rig.beats(1);
         helper.assertTrue(descent(rig).state() == State.RISES && descent(rig).signal() == 15, "and then comes back by itself");
@@ -149,19 +153,19 @@ public final class GreatDescentGameTests {
         rig.cistern().take(rig.cistern().amount());
         rig.cistern().add(10);
         start(rig);
-        rig.beats(2 * GreatDescent.PAYS + 5);
+        rig.beats(2 * Prices.RIEMANN_SECONDS.count() + 5);
         helper.assertTrue(descent(rig).state() == State.SINKS && descent(rig).spent() == 8 && key(List.of(descent(rig).line().orElseThrow()), "descent.state.unpaid") != null, "it warns first: " + descent(rig).line());
         helper.assertTrue(!rig.level.getBlockState(rig.middle).getValue(RuneAnchorBlock.LIT), "and the Anchor is dark");
         rig.cistern().add(6);
-        rig.beats(GreatDescent.PAYS + 1);
+        rig.beats(Prices.RIEMANN_SECONDS.count() + 1);
         helper.assertTrue(descent(rig).state() == State.SINKS && descent(rig).spent() == 16, "in time it goes on: " + descent(rig).spent());
-        rig.beats(GreatDescent.PAYS + GreatDescent.GRACE + 2);
+        rig.beats(Prices.RIEMANN_SECONDS.count() + Ranges.GRACE_SECONDS.count() + 2);
         helper.assertTrue(!descent(rig).active() && descent(rig).found().isEmpty() && descent(rig).signal() == 0, "without any the bet is lost: " + descent(rig).line());
         rig.beats(5);
         helper.assertTrue(stands(rig, ore) == 40 && rig.stored(null) == 0 && rig.cistern().amount() == 0, "the ore stays, and what was spent is gone");
         rig.cistern().add(64);
         start(rig);
-        rig.beats(GreatDescent.TURN);
+        rig.beats(Ranges.SHEET_SECONDS.count());
         helper.assertTrue(descent(rig).spent() == 32 && descent(rig).found().size() == 40, "another bet begins anew");
         rig.close();
         helper.succeed();
@@ -190,7 +194,7 @@ public final class GreatDescentGameTests {
         rig.anchor.setGreat(GreatDrillGameTests.FIGURE);
         rig.raise();
         start(rig);
-        rig.beats(GreatDescent.TURN + GreatDescent.DECIDE + 1);
+        rig.beats(Ranges.SHEET_SECONDS.count() + Ranges.DECIDE_SECONDS.count() + 1);
         helper.assertTrue(descent(rig).state() == State.RISES && rig.stored(Items.RAW_IRON) == 16, "it comes back: " + rig.stored(Items.RAW_IRON));
         rig.level.destroyBlock(part, false);
         rig.beats(3);
@@ -216,7 +220,7 @@ public final class GreatDescentGameTests {
         IntStream.range(0, barrel.getContainerSize()).forEach(slot -> barrel.setItem(slot, new ItemStack(Items.DIRT, 64)));
         barrel.setItem(0, new ItemStack(Items.RAW_IRON, 54));
         start(rig);
-        rig.beats(GreatDescent.TURN + GreatDescent.DECIDE + 2);
+        rig.beats(Ranges.SHEET_SECONDS.count() + Ranges.DECIDE_SECONDS.count() + 2);
         helper.assertTrue(stands(rig, ore) == 50 && waits(rig).endsWith("dig.waits_full"), "a full chest stops it: " + stands(rig, ore) + ", " + waits(rig));
         // What was in it is not of the drill.
         barrel.clearContent();
@@ -243,7 +247,7 @@ public final class GreatDescentGameTests {
         NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, claim);
         try {
             start(rig);
-            rig.beats(GreatDescent.TURN + GreatDescent.DECIDE);
+            rig.beats(Ranges.SHEET_SECONDS.count() + Ranges.DECIDE_SECONDS.count());
             untilDone(helper, rig);
         } finally {
             NeoForge.EVENT_BUS.unregister(claim);
@@ -264,11 +268,11 @@ public final class GreatDescentGameTests {
         RuneAnchorBlockEntity before = rig.anchor;
         rig.saveAndLoad();
         helper.assertTrue(rig.anchor != before && descent(rig).state() == State.SINKS && found > 0 && descent(rig).found().size() == found && descent(rig).spent() == spent, "the new Anchor knows the bet: " + found);
-        rig.beats(GreatDescent.TURN - 35);
+        rig.beats(Ranges.SHEET_SECONDS.count() - 35);
         helper.assertTrue(descent(rig).state() == State.WAITS && descent(rig).found().size() == 50 && descent(rig).spent() == 32, "nothing is paid or found twice: " + descent(rig).found().size() + ", " + descent(rig).spent());
         rig.saveAndLoad();
         helper.assertTrue(descent(rig).state() == State.WAITS, "it still waits for an answer");
-        rig.beats(GreatDescent.DECIDE + 1);
+        rig.beats(Ranges.DECIDE_SECONDS.count() + 1);
         helper.assertTrue(rig.stored(Items.RAW_IRON) == 16, "and comes back: " + rig.stored(Items.RAW_IRON));
         rig.saveAndLoad();
         helper.assertTrue(descent(rig).state() == State.RISES && descent(rig).dig().taken() == 16, "with what it had");
@@ -323,9 +327,9 @@ public final class GreatDescentGameTests {
         back.setGameMode(GameType.SURVIVAL);
         rig.player = back;
         rig.home();
-        rig.beats(GreatDescent.TURN - 10);
+        rig.beats(Ranges.SHEET_SECONDS.count() - 10);
         said(helper, rig.anchor.execute(rig.level, other), "descent.not_yours");
-        rig.beats(GreatDescent.DECIDE);
+        rig.beats(Ranges.DECIDE_SECONDS.count());
         untilDone(helper, rig);
         helper.assertTrue(rig.stored(Items.RAW_IRON) == 20 && stands(rig, ore) == 0, "and goes on when they come back: " + rig.stored(null));
         rig.level.getServer().getPlayerList().remove(other);
@@ -359,10 +363,10 @@ public final class GreatDescentGameTests {
         helper.assertTrue(key(descent(rig).describe(rig.level, rig.anchor), "descent.takes_sieve") != null, "it says that a list rules");
         rig.cistern().add(64);
         start(rig);
-        rig.beats(GreatDescent.TURN);
+        rig.beats(Ranges.SHEET_SECONDS.count());
         helper.assertTrue(descent(rig).state() == State.SINKS && descent(rig).sheet() == 1, "the number answers for the player: " + descent(rig).line());
         rig.cistern().add(64);
-        rig.beats(GreatDescent.TURN);
+        rig.beats(Ranges.SHEET_SECONDS.count());
         helper.assertTrue(descent(rig).state() == State.RISES, "two creatures are two sheets: " + descent(rig).line());
         untilDone(helper, rig);
         helper.assertTrue(rig.stored(Items.RAW_IRON) == 20 && rig.stored(null) == 20 && stands(rig, gold) == 20 && stands(rig, deep) == 10, "only what is on the list: " + rig.stored(null));
@@ -382,6 +386,28 @@ public final class GreatDescentGameTests {
         rig.beats(200);
         helper.assertTrue(descent(rig).state() == State.SINKS && descent(rig).spent() <= 32 && far.stream().noneMatch(rig.level::hasChunkAt), "it waits, and loads nothing: " + descent(rig).line());
         helper.assertTrue(key(List.of(descent(rig).line().orElseThrow()), "descent.state.unloaded") != null, "and says why: " + descent(rig).line());
+        rig.close();
+        helper.succeed();
+    }
+
+    /** A pack that changes the price while somebody bets changes the next bet, not this one. */
+    @GameTest(template = "empty", batch = BATCH + 12, timeoutTicks = 200)
+    public static void aBetKeepsTheTermsItBeganWith(GameTestHelper helper) {
+        Rig rig = rig(helper);
+        BalanceGameTests.with("'riemann_drill':{'points_per_payment':2,'times_per_sheet':1}", "'drills':{'decide_seconds':40}", () -> {
+            TranslatableContents price = key(descent(rig).describe(rig.level, rig.anchor), "descent.price");
+            helper.assertTrue(price.getArgs()[0].equals(16) && price.getArgs()[1].equals(16), "the price of the pack is told: " + List.of(price.getArgs()));
+            start(rig);
+        });
+        rig.beats(Ranges.SHEET_SECONDS.count());
+        helper.assertTrue(descent(rig).state() == State.WAITS && descent(rig).spent() == 16, "and taken, with the pack gone: " + descent(rig).spent());
+        CompoundTag kept = descent(rig).save();
+        rig.saveAndLoad();
+        helper.assertTrue(descent(rig).terms().equals(new GreatDescent.Terms(2, 8, 1, 64, 30, 40)), "the disk knows them: " + descent(rig).terms());
+        // A world from before packs could change them.
+        kept.remove("terms");
+        descent(rig).load(kept);
+        helper.assertTrue(descent(rig).terms().equals(new GreatDescent.Terms(4, 8, 2, 64, 30, 30)) && descent(rig).price(1) == 64, "an older bet has those of the mod: " + descent(rig).terms());
         rig.close();
         helper.succeed();
     }

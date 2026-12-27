@@ -65,6 +65,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import com.mathmod.tables.Prices;
 import com.mathmod.tables.TurnedOffRunes;
 
 /**
@@ -716,8 +717,8 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     private ProofFormula.Range range() {
         return switch (selected) {
-            case FormulaComposer.LIMIT -> new ProofFormula.Range(ProofFormula.MIN_LIMIT, ProofFormula.MAX_LIMIT, ProofFormula.LIMIT_STEP);
-            case FormulaComposer.RADIUS -> new ProofFormula.Range(ProofFormula.MIN_RADIUS, ProofFormula.MAX_RADIUS, 1.0D);
+            case FormulaComposer.LIMIT -> new ProofFormula.Range(ProofFormula.MIN_LIMIT, ProofFormula.maxLimit(), ProofFormula.LIMIT_STEP);
+            case FormulaComposer.RADIUS -> new ProofFormula.Range(ProofFormula.MIN_RADIUS, ProofFormula.maxRadius(), 1.0D);
             default -> ProofFormula.amountRange(formula.effect(), formula.target(), formula.argument());
         };
     }
@@ -1485,10 +1486,10 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                         if (slot.item()) {
                             int served = onPedestals(snapshot.plan(), slot.source());
                             if (served < slot.amount()) {
-                                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + (consumed(slot.source()) ? "spent" : "kept"))));
+                                lines.add(MathGuiTheme.tooltipSecondary(consumed(slot.source()) ? Component.translatable(KEY + "spent") : Component.translatable(KEY + "kept", Prices.CATALYST_USES.count())));
                             }
                             if (served > 0) {
-                                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "pedestal", served)));
+                                lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "pedestal", served, 2 * Prices.CATALYST_USES.count())));
                             }
                         }
                         String source = slot.item() ? "item:" + slot.source() : slot.source();
@@ -1536,7 +1537,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
                 && !line.origin().equals(CostLedgerLine.RUNE_BUDGET));
         ledger.modifiers().stream().filter(modifier -> attributes && modifier.source().equals(CostLedgerModifier.PARSIMONY))
                 .forEach(modifier -> lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(
-                        "screen.mathmod.talisman_resources.ledger.modifier.parsimony", Math.round(modifier.value() * 100.0D)))));
+                        "screen.mathmod.talisman_resources.ledger.modifier.parsimony", Math.round(modifier.value() * 100.0D), Prices.PARSIMONY_FROM.count()))));
         return lines;
     }
 

@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Sensing",
-      "text": "$(li)Ray Marker: marks the observed point.$(li)Ore Centroid: marks the mean of #c:ores blocks within radius 5.$(li)Life Centroid: marks the mean of nearby creatures.$(br2)Centroid spells fail without committing the plan when the queried set is empty."
+      "text": "$(li)Ray Marker: marks the observed point.$(li)Ore Centroid: marks the mean of #c:ores blocks nearby.$(li)Life Centroid: marks the mean of nearby creatures.$(br2)Centroid spells fail without committing the plan when the queried set is empty."
     },
     {
       "type": "patchouli:text",

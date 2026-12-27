@@ -11,6 +11,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.program.ItemSelectors;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -36,9 +37,9 @@ import java.util.function.Predicate;
  * @param pos    the Anchor or the sheet that says it
  * @param index  which of the errands of its drawing it is
  * @param places what it means by "here"
- * @param weight how many times the price of a chalk circle each item costs
+ * @param sheet  true for one on a sheet, which costs more than chalk
  */
-public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace> places, int weight) {
+public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace> places, boolean sheet) {
     /** The most that one errand carries in one beat. */
     public static final int MOST_ITEMS = 64;
     private static final int STACK = 64;
@@ -127,9 +128,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return substance == null ? MOST_ITEMS : substance.stack();
     }
 
-    /** What each item costs here. Haste doubles it. */
+    /** What each item costs here. Haste and sheets make it more. */
     public int price() {
-        return errand.times() > 1 ? 2 * weight : weight;
+        return (errand.times() > 1 ? Prices.HASTE_TIMES.count() : 1) * (sheet ? Prices.SHEET_TIMES.count() : 1);
     }
 
     /**
@@ -241,7 +242,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         int moved = 0;
         ErrandReport worst = null;
         for (ItemPlace place : places) {
-            ErrandReport one = new ErrandPost(pos, index, errand, List.of(place), weight).once(level, store, values, 0, pace, purse, lost);
+            ErrandReport one = new ErrandPost(pos, index, errand, List.of(place), sheet).once(level, store, values, 0, pace, purse, lost);
             if (one.state() == State.CARRIED) {
                 moved += one.number();
                 if (moved >= left) {

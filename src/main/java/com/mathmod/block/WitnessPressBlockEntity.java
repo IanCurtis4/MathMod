@@ -4,6 +4,7 @@ import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModItems;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -20,7 +21,6 @@ import java.util.Map;
 /** Presses by itself what hoppers and networks put in, one item at a time. A player who presses by hand never waits for it. */
 public class WitnessPressBlockEntity extends BlockEntity {
     /** Ticks for one item. */
-    static final int WORK_TICKS = 20;
     private static final int INPUT = 0;
     private static final int OUTPUTS = 9;
     private static final String ITEMS_TAG = "items";
@@ -94,7 +94,7 @@ public class WitnessPressBlockEntity extends BlockEntity {
             press.worked = 0;
             return;
         }
-        if (++press.worked < WORK_TICKS) {
+        if (++press.worked < Prices.PRESS_TICKS.count()) {
             return;
         }
         press.worked = 0;

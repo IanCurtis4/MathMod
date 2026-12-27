@@ -6,6 +6,7 @@ import com.mathmod.errand.Carrier;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.LongDig.Order;
 import com.mathmod.terrain.TerrainGameTests.Site;
 import com.mathmod.terrain.TerrainRefusal.Why;
@@ -106,7 +107,7 @@ public final class LongDigGameTests {
             List<BlockPos> places = mine.rock(100);
             LongDig dig = mine.started();
             mine.beat(dig, places);
-            helper.assertTrue(mine.gone(places) == LongDig.MOST_IN_BEAT && mine.stored(Items.COBBLESTONE) == LongDig.MOST_IN_BEAT, "no more than 16 at once: " + mine.gone(places));
+            helper.assertTrue(mine.gone(places) == Ranges.DRILL_PACE.count() && mine.stored(Items.COBBLESTONE) == Ranges.DRILL_PACE.count(), "no more than 16 at once: " + mine.gone(places));
             helper.assertTrue(mine.cistern().amount() == 46, "the first 64 are paid: " + mine.cistern().amount());
             for (int beat = 0; beat < 6; beat++) {
                 mine.beat(dig, places);

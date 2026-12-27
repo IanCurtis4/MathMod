@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Uma linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você a no máximo 8 blocos. Com três Âncoras em triângulo, a mesma linha leva você de um canto ao outro.$(br2)É assim que um agrimensor mede um lugar distante: sem ir até lá, a partir de dois pontos que já conhece.$(br2)A rede fica toda na mesma dimensão."
+      "text": "Uma linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você a poucos blocos. Com três Âncoras em triângulo, a mesma linha leva você de um canto ao outro.$(br2)É assim que um agrimensor mede um lugar distante: sem ir até lá, a partir de dois pontos que já conhece.$(br2)A rede fica toda na mesma dimensão."
     },
     {
       "type": "patchouli:text",
       "title": "O que montar",
-      "text": "$(li)Uma Âncora rúnica sem teorema, com a $(l:environment/circles)linha de giz$(/l).$(li)Dois Pedestais de testemunho, um de frente para o outro, com a Âncora no meio.$(li)O mesmo catalisador nos dois. Qualquer um serve.$(li)Uma estrutura que meia-volta deixa igual, com peso 8.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado, 8 no Nether e 2 no End."
+      "text": "$(li)Uma Âncora rúnica sem teorema, com a $(l:environment/circles)linha de giz$(/l).$(li)Dois Pedestais de testemunho, um de frente para o outro, com a Âncora no meio.$(li)O mesmo catalisador nos dois. Qualquer um serve.$(li)Uma estrutura que meia-volta deixa igual, com peso 8.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado. A dimensão muda isso."
     },
     {
       "type": "patchouli:multiblock",
@@ -80,7 +80,7 @@
     {
       "type": "patchouli:text",
       "title": "O triângulo",
-      "text": "$(li)Três cantos marcados com o mesmo catalisador. Outro catalisador faz outra rede.$(li)Cada ângulo com $(l)30°$() ou mais. Triângulo fino mede mal.$(li)Cada bloco que a linha diz vale $(l)8$() no mundo: 64 sem pontos no Olhar, 128 com todos. A dimensão muda isso.$(br2)A altura não conta. Um quarto canto pode aumentar a rede."
+      "text": "$(li)Três cantos marcados com o mesmo catalisador. Outro catalisador faz outra rede.$(li)Cada ângulo com $(l)30°$() ou mais. Triângulo fino mede mal.$(li)Cada bloco que a linha diz vale $(l)8$() no mundo, e mais pontos no Olhar levam mais longe. A dimensão muda isso.$(br2)A altura não conta. Um quarto canto pode aumentar a rede."
     },
     {
       "type": "patchouli:text",
@@ -95,7 +95,7 @@
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "Marcar custa o mesmo que a linha, com a Pérola de Ender, uma vez só.$(br2)Cada viagem custa só os pontos da linha: 3 sem pontos no Olhar, e 5 com todos. O pagamento fica perto da Âncora de onde você sai, no chão ou em uma $(l:environment/remainder)Cisterna$(/l).$(br2)Se a viagem não puder acontecer, nada é cobrado."
+      "text": "Marcar custa o mesmo que a linha, com a Pérola de Ender, uma vez só.$(br2)Cada viagem custa só os pontos da linha. A tela da Âncora diz quantos. O pagamento fica perto da Âncora de onde você sai, no chão ou em uma $(l:environment/remainder)Cisterna$(/l).$(br2)Se a viagem não puder acontecer, nada é cobrado."
     },
     {
       "type": "patchouli:text",

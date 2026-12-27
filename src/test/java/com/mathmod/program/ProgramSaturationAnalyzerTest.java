@@ -7,6 +7,7 @@ import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.ValidationIssue;
 import com.mathmod.runes.ValidationResult;
+import com.mathmod.tables.Ranges;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -28,7 +29,7 @@ class ProgramSaturationAnalyzerTest {
         assertEquals("push", saturation.nodeId());
         assertEquals("vector_length", saturation.parameter());
         assertEquals(3.0D, saturation.requested(), 1.0E-9D);
-        assertEquals(ProgramExecutionPolicy.MAX_PUSH_LENGTH, saturation.applied(), 1.0E-9D);
+        assertEquals(Ranges.PUSH_SELF.now(), saturation.applied(), 1.0E-9D);
 
         ValidationResult result = ProgramExecutionPolicy.validateExecutable(graph, registry);
         assertTrue(result.valid(), result.issues().toString());
@@ -65,7 +66,7 @@ class ProgramSaturationAnalyzerTest {
 
         assertEquals(1, saturations.size());
         assertEquals("radius", saturations.getFirst().parameter());
-        assertEquals(ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS, saturations.getFirst().applied(), 1.0E-9D);
+        assertEquals(Ranges.CREATURE_SEARCH.now(), saturations.getFirst().applied(), 1.0E-9D);
     }
 
     @Test

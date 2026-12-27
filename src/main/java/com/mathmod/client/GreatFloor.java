@@ -192,6 +192,6 @@ final class GreatFloor {
             return Optional.empty();
         }
         Cell corner = new Cell(hit.getBlockPos().getX() - laid.anchor().getX(), hit.getBlockPos().getZ() - laid.anchor().getZ());
-        return GreatFigure.fits(corner) ? InstrumentItem.shape(instrument, player).map(shape -> new GreatFigure(shape, corner)) : Optional.empty();
+        return GreatFigure.drawable(corner) ? InstrumentItem.shape(instrument, player).map(shape -> new GreatFigure(shape, corner)) : Optional.empty();
     }
 }

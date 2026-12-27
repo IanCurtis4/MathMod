@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Measured Limits",
-      "text": "Restoration is capped at 8 health per cast. Beneficial effects last at most 60 seconds; hostile effects at most 15. Effect level is capped at III.$(br2)Hostile status plans and Soul Constraint ignore players. These are server rules, not suggestions."
+      "text": "Healing, duration and level have limits, and hostile effects last less. At the Demonstration Table, the slider of each value ends at its limit. Anything past it is lowered, and the talisman says so.$(br2)Hostile status plans and Soul Constraint ignore players. These are server rules, not suggestions."
     },
     {
       "type": "patchouli:text",
@@ -73,7 +73,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:homuncular_matrix",
       "title": "Homuncular Matrix",
-      "text": "Catalyst. A stable matrix for infusion and vitality. It is required as evidence, and one is spent every 64 uses."
+      "text": "Catalyst. A stable matrix for infusion and vitality. It is required as evidence, and it wears slowly."
     },
     {
       "type": "patchouli:text",
@@ -93,12 +93,12 @@
     {
       "type": "patchouli:text",
       "title": "Resistance Lemma",
-      "text": "Resistance grants a bounded Damage Resistance II interval to the caster. Its duration is a numerical input capped at 30 seconds. Vital Salt is consumed; the Homuncular Matrix only wears.$(br2)Resistance and Absorption cannot be renewed while active."
+      "text": "Resistance grants a bounded Damage Resistance II interval to the caster. Its duration is a numerical input with a cap. Vital Salt is consumed; the Homuncular Matrix only wears.$(br2)Resistance and Absorption cannot be renewed while active."
     },
     {
       "type": "patchouli:text",
       "title": "Absorption Mantle",
-      "text": "Absorption follows the same payment and target law, producing Absorption II for at most 30 seconds. The talisman reserves items before mutation and restores them if the target or effect check fails."
+      "text": "Absorption follows the same payment and target law, producing Absorption II for a limited time. The talisman reserves items before mutation and restores them if the target or effect check fails."
     }
   ]
 }

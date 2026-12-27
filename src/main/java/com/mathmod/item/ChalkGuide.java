@@ -54,7 +54,9 @@ final class ChalkGuide {
             if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(mark))) {
                 return;
             }
-            chalk.consume(1, player);
+            if (!ChalkItem.paySymbol(player, chalk)) {
+                return;
+            }
             draw(anchor, drawn.drawing(), player);
             return;
         }

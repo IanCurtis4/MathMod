@@ -4,6 +4,8 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainRefusal.Why;
 import com.mathmod.terrain.TerrainWork.Plan;
 import com.mathmod.terrain.TerrainWork.Receipt;
@@ -35,12 +37,8 @@ import java.util.function.Predicate;
  * builds there, stays.
  */
 public final class LongDig {
-    /** The most blocks that one beat takes. */
-    public static final int MOST_IN_BEAT = 16;
     /** The most places that one beat looks at, since most of a cave is air. */
     static final int MOST_LOOKS = 256;
-    /** Blocks that one payment takes. */
-    public static final int STACK = 64;
     /** Beats between two tries while something is missing. */
     static final int LOOK_BEATS = 5;
     private static final String KEY = "ritual.mathmod.dig.";
@@ -60,20 +58,20 @@ public final class LongDig {
      *
      * @param places in the order in which they go
      * @param chest  where the items go: a chest, or a Chamber. Anything that opens to a hopper
-     * @param price  of {@link #STACK} blocks
+     * @param price  of {@link Prices#ARCHIMEDES_BLOCKS} blocks
      * @param takes  the blocks that are meant. All others are passed over
-     * @param pace   blocks in one beat, up to {@link #MOST_IN_BEAT}
+     * @param pace   blocks in one beat, up to {@link Ranges#DRILL_PACE}
      * @param leaves why it leaves a block and goes on. For everything else it waits there
      */
     public record Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price, Predicate<BlockState> takes, int pace, Set<Why> leaves) {
         public Order {
             places = List.copyOf(places);
-            pace = Math.clamp(pace, 0, MOST_IN_BEAT);
+            pace = Math.clamp(pace, 0, Ranges.DRILL_PACE.count());
         }
 
         /** Everything, as fast as it goes. It waits before what may not go. */
         public Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price) {
-            this(places, hardest, chest, price, any -> true, MOST_IN_BEAT, Set.of());
+            this(places, hardest, chest, price, any -> true, Ranges.DRILL_PACE.count(), Set.of());
         }
     }
 
@@ -218,7 +216,7 @@ public final class LongDig {
                 if (!payment.success()) {
                     return ProgramMessageComponents.executionResult(payment);
                 }
-                paid = STACK;
+                paid = Prices.ARCHIMEDES_BLOCKS.count();
             }
             Receipt receipt = Harvest.take(level, player, plan, List.of(store), order.chest());
             if (!receipt.done() && receipt.refusal().filter(refusal -> refusal.why() == Why.PROTECTED && order.leaves().contains(Why.PROTECTED)).isPresent()) {
@@ -282,7 +280,7 @@ public final class LongDig {
         next = Math.max(0, tag.getInt(NEXT_TAG));
         taken = Math.max(0, tag.getInt(TAKEN_TAG));
         left = Math.max(0, tag.getInt(LEFT_TAG));
-        paid = Math.clamp(tag.getInt(PAID_TAG), 0, STACK);
+        paid = Math.clamp(tag.getInt(PAID_TAG), 0, (int) Prices.ARCHIMEDES_BLOCKS.most());
         waits = null;
     }
 }

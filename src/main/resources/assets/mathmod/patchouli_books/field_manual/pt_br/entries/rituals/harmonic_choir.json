@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "O que montar",
-      "text": "$(li)Uma Âncora rúnica sem teorema. No $(l:environment/circles)círculo$(/l), só triângulos, cada um com sua Onda.$(li)Quatro Blocos musicais, a um quarto de volta um do outro, com ar em cima.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado, 8 no Nether e 2 no End."
+      "text": "$(li)Uma Âncora rúnica sem teorema. No $(l:environment/circles)círculo$(/l), só triângulos, cada um com sua Onda.$(li)Quatro Blocos musicais, a um quarto de volta um do outro, com ar em cima.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado. A dimensão muda isso."
     },
     {
       "type": "patchouli:multiblock",
@@ -77,7 +77,7 @@
     {
       "type": "patchouli:text",
       "title": "Cantar",
-      "text": "Use a Âncora, ou pise em um $(l:environment/chalk_lines)gatilho de giz$(/l) ligado a ela. Os quatro blocos tocam, e o círculo age.$(br2)Sem o Coro, a força de um empurrão vai até 1,5, ou até 1 para criaturas. Com ele, vai até 3,75: uns 57 blocos para cima.$(br2)Quem o Coro lança só se machuca se cair abaixo de onde saiu. Criaturas não têm essa proteção."
+      "text": "Use a Âncora, ou pise em um $(l:environment/chalk_lines)gatilho de giz$(/l) ligado a ela. Os quatro blocos tocam, e o círculo age.$(br2)Sem o Coro, a força de um empurrão tem um limite baixo. Com ele, o limite é bem maior, e a tela da Âncora mostra até onde.$(br2)Quem o Coro lança só se machuca se cair abaixo de onde saiu. Criaturas não têm essa proteção."
     },
     {
       "type": "patchouli:text",
@@ -87,7 +87,7 @@
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "Cada uso custa o mesmo que o círculo, qualquer que seja o acorde. Um empurrão para cima custa:$(li)Em você: de 6 a 10 pontos.$(li)Em criaturas: de 14 a 23 pontos.$(br2)Se faltar algo, ou se não houver quem empurrar, nada é cobrado. Uma $(l:environment/remainder)Cisterna$(/l) conta como bloco da estrutura, então ponha-a embaixo do piso."
+      "text": "Cada uso custa o mesmo que o círculo, qualquer que seja o acorde. A tela da Âncora diz quanto. Empurrar criaturas custa mais do que empurrar você.$(br2)Se faltar algo, ou se não houver quem empurrar, nada é cobrado. Uma $(l:environment/remainder)Cisterna$(/l) conta como bloco da estrutura, então ponha-a embaixo do piso."
     }
   ]
 }

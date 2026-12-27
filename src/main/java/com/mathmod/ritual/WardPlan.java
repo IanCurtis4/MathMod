@@ -32,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import com.mathmod.tables.TurnedOffRunes;
+import com.mathmod.tables.Ranges;
 
 /**
  * What the corners of a Ward say together, read again on every beat.
@@ -188,7 +189,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
     /** Blocks in a tick that a push gives. */
     double strength(Phrase push) {
         int dots = level.orElseGet(() -> push.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
-        return Math.min(ProgramExecutionPolicy.MAX_SUNG_PUSH_LENGTH, dots * gain * ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH / CircleProgram.DOTS);
+        return Math.min(Ranges.PUSH_SUNG.now(), dots * gain * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS);
     }
 
     /** The same state with the dots that the corner of the level says. */

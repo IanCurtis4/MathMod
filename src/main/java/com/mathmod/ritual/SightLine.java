@@ -5,6 +5,7 @@ import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Sign;
 import com.mathmod.program.CircleProgram;
+import com.mathmod.tables.Ranges;
 
 import java.util.Optional;
 
@@ -26,7 +27,7 @@ public record SightLine(CircleReading reading) {
 
     /** The same for the line of a center of a network. */
     static double reach(int dots, double rangeScale) {
-        return Math.min(dots * CircleProgram.GAZE_REACH / CircleProgram.DOTS * REACH * rangeScale, MAX_REACH);
+        return Math.min(dots * Ranges.BLINK.now() / CircleProgram.DOTS * REACH * rangeScale, MAX_REACH);
     }
 
     static boolean carries(CircleReading reading) {
@@ -35,7 +36,7 @@ public record SightLine(CircleReading reading) {
 
     /** The blocks that the line itself says. */
     static double written(CircleReading reading) {
-        return phrase(reading).dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * CircleProgram.GAZE_REACH / CircleProgram.DOTS;
+        return phrase(reading).dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * Ranges.BLINK.now() / CircleProgram.DOTS;
     }
 
     static Phrase phrase(CircleReading reading) {

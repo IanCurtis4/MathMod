@@ -4,6 +4,8 @@ import com.mathmod.manuscript.ManuscriptDefinitions;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
+import com.mathmod.tables.TradeList;
+import com.mathmod.tables.TradeReloadListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.npc.VillagerTrades;
@@ -19,7 +21,8 @@ import java.util.Optional;
 
 /**
  * What the Mathemagician trades. Every level has one listing of its own and, from level 2, one manuscript:
- * the game picks two per level, so both always appear when there is a manuscript to sell.
+ * the game picks two per level, so both always appear when there is a manuscript to sell. The common ones are in a data file,
+ * and the game asks for all of them again after each reload.
  */
 public final class MathemagicianTrades {
     private MathemagicianTrades() {
@@ -29,56 +32,27 @@ public final class MathemagicianTrades {
         if (event.getType() != ModVillagers.MATHEMAGICIAN.get()) {
             return;
         }
-        listings(event, 1).add(new PaperBuyback());
         for (int level = 2; level <= 5; level++) {
             listings(event, level).add(new ManuscriptSale(level));
         }
-        listings(event, 1).add(sale(1, List.of(new ItemStack(ModItems.CHALK.get(), 2)), 12, 1));
-        listings(event, 2).add(new Goods(
-                new ItemCost(Items.AMETHYST_SHARD, 10), List.of(new ItemStack(Items.EMERALD)), 12, 10));
-        listings(event, 3).add(sale(1, ModItems.PREPARED_WITNESSES.values().stream()
-                .map(witness -> new ItemStack(witness.get(), 4)).toList(), 12, 10));
-        listings(event, 4).add(sale(2, List.of(
-                new ItemStack(ModItems.VITAL_SALT.get()),
-                new ItemStack(ModItems.MERCURIAL_DRAUGHT.get()),
-                new ItemStack(ModItems.UMBRAL_POWDER.get())), 12, 15));
-        listings(event, 5).add(sale(14, List.of(new ItemStack(ModItems.NOCTILUCENT_LENS.get())), 3, 30));
+        TradeList.now().exchanges().forEach(exchange -> listings(event, exchange.level()).add(new Goods(exchange)));
     }
 
     private static List<VillagerTrades.ItemListing> listings(VillagerTradesEvent event, int level) {
         return event.getTrades().computeIfAbsent(level, ignored -> new ArrayList<>());
     }
 
-    private static Goods sale(int emeralds, List<ItemStack> results, int maxUses, int villagerXp) {
-        return new Goods(new ItemCost(Items.EMERALD, emeralds), results, maxUses, villagerXp);
-    }
-
     /** A plain exchange. With more than one result, each villager settles on one of them. */
-    private record Goods(ItemCost cost, List<ItemStack> results, int maxUses, int villagerXp)
-            implements VillagerTrades.ItemListing {
+    private record Goods(TradeList.Exchange exchange) implements VillagerTrades.ItemListing {
         @Override
         public MerchantOffer getOffer(Entity trader, RandomSource random) {
-            if (!ManuscriptDefinitions.acquisitionConfig().effectiveTradesEnabled()) {
+            ManuscriptAcquisitionConfig config = ManuscriptDefinitions.acquisitionConfig();
+            if (!(exchange.withoutTrades() ? config.mathematicianProfessionEnabled() : config.effectiveTradesEnabled())) {
                 return null;
             }
-            return new MerchantOffer(
-                    cost, results.get(random.nextInt(results.size())).copy(), maxUses, villagerXp, 0.05F);
-        }
-    }
-
-    private static final class PaperBuyback implements VillagerTrades.ItemListing {
-        @Override
-        public MerchantOffer getOffer(Entity trader, RandomSource random) {
-            if (!ManuscriptDefinitions.acquisitionConfig().mathematicianProfessionEnabled()) {
-                return null;
-            }
-            return new MerchantOffer(
-                    new ItemCost(Items.PAPER, 24),
-                    new ItemStack(Items.EMERALD),
-                    16,
-                    2,
-                    0.05F
-            );
+            TradeList.Goods given = exchange.gives().get(random.nextInt(exchange.gives().size()));
+            return new MerchantOffer(new ItemCost(TradeReloadListener.item(exchange.asks()), exchange.asks().count()),
+                    new ItemStack(TradeReloadListener.item(given), given.count()), exchange.maxUses(), exchange.villagerXp(), (float) exchange.multiplier());
         }
     }
 

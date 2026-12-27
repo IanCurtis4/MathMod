@@ -6,6 +6,7 @@ import com.mathmod.drawing.DrawnPixels.Cell;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.tables.Ranges;
 
 import java.util.Collections;
 import java.util.List;
@@ -44,6 +45,12 @@ public record GreatFigure(Shape shape, Cell first, Set<Integer> traced) {
     public static boolean fits(Cell corner) {
         double radius = spot(corner).distanceTo(Spot.CENTER);
         return radius >= MIN_RADIUS && radius <= MAX_RADIUS;
+    }
+
+    /** True when somebody may draw one with this corner now. One that stands already only has to {@link #fits}. */
+    public static boolean drawable(Cell corner) {
+        double radius = spot(corner).distanceTo(Spot.CENTER);
+        return radius >= Ranges.FIGURE_LEAST.count() && radius <= Ranges.FIGURE_MOST.count();
     }
 
     private static Spot spot(Cell cell) {

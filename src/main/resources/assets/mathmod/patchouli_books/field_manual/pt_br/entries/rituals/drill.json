@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "O triângulo grande cava uma galeria em espiral, no nível da própria Âncora, e guarda o que tira.$(br2)Monte-o como toda $(l:rituals/great_figures)figura grande$(/l): três Âncoras de canto, de 12 a 24 blocos do meio, e os três lados traçados.$(br2)O chão diz $(thing)o quê$(). A ponta, em pé, diz de quanto em quanto."
+      "text": "O triângulo grande cava uma galeria em espiral, no nível da própria Âncora, e guarda o que tira.$(br2)Monte-o como toda $(l:rituals/great_figures)figura grande$(/l): três Âncoras de canto e os três lados traçados.$(br2)O chão diz $(thing)o quê$(). A ponta, em pé, diz de quanto em quanto."
     },
     {
       "type": "patchouli:text",
       "title": "Os três cantos",
-      "text": "$(li)$(thing)Para onde:$() uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado na Âncora. Só este canto não pode faltar.$(li)$(thing)Quantos por segundo:$() um número. Cada ponto vale 2 blocos. Vazio: 16. Zero: repouso.$(li)$(thing)O quê:$() uma lista de itens. Vazio: tudo."
+      "text": "$(li)$(thing)Para onde:$() uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado na Âncora. Só este canto não pode faltar.$(li)$(thing)Quantos por segundo:$() um número. Mais pontos, mais rápido. Vazio: tão rápido quanto pode. Zero: repouso.$(li)$(thing)O quê:$() uma lista de itens. Vazio: tudo."
     },
     {
       "type": "patchouli:text",
@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Preço e esperas",
-      "text": "1 de $(l:environment/remainder)Resto$(/l), ou 1 ametista, a cada 64 blocos tirados.$(li)Sem baú, sem espaço ou sem Resto, espera.$(li)Quem a acendeu precisa ficar no jogo, na mesma dimensão.$(li)Longe demais, espera alguém chegar perto.$(li)Se a figura ou a ponta quebra, para na hora.$(li)Um comparador lê de 1 a 15 do caminho."
+      "text": "Paga $(l:environment/remainder)Resto$(/l), ou ametista, de tantos em tantos blocos. O primeiro toque diz o preço.$(li)Sem baú, sem espaço ou sem Resto, espera.$(li)Quem a acendeu precisa ficar no jogo, na mesma dimensão.$(li)Longe demais, espera alguém chegar perto.$(li)Se a figura ou a ponta quebra, para na hora.$(li)Um comparador lê de 1 a 15 do caminho."
     }
   ]
 }

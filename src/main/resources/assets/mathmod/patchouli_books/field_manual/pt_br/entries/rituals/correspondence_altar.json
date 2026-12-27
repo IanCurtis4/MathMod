@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "O que montar",
-      "text": "$(li)Uma Âncora rúnica sem teorema, com o círculo de giz em volta.$(li)Quatro Pedestais de testemunho, a um quarto de volta um do outro.$(li)O mesmo catalisador nos quatro.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado, 8 no Nether e 2 no End."
+      "text": "$(li)Uma Âncora rúnica sem teorema, com o círculo de giz em volta.$(li)Quatro Pedestais de testemunho, a um quarto de volta um do outro.$(li)O mesmo catalisador nos quatro.$(li)Uma estrutura igual nos quatro lados, com peso 16.$(br2)A área é a dos outros $(l:environment/altar)altares$(/l): 4 blocos para cada lado. A dimensão muda isso."
     },
     {
       "type": "patchouli:multiblock",
@@ -89,12 +89,12 @@
     {
       "type": "patchouli:text",
       "title": "A área",
-      "text": "Cada bloco do círculo de fora vale $(l)4$() no mundo: um círculo de raio 3 alcança 12 blocos. Sem círculo, o altar alcança 32. A dimensão também muda o alcance.$(br2)O símbolo $(thing)eu$() é todo jogador na área. Das criaturas, contam as 8 mais próximas.$(br2)Quem sai fica com o estado só pelo tempo escrito no quadrado."
+      "text": "Cada bloco do círculo de fora vale $(l)4$() no mundo: um círculo de raio 3 alcança 12 blocos. Sem círculo, o altar alcança 32. A dimensão também muda o alcance.$(br2)O símbolo $(thing)eu$() é todo jogador na área. Das criaturas, contam só as mais próximas.$(br2)Quem sai fica com o estado só pelo tempo escrito no quadrado."
     },
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "O altar custa o mesmo que o círculo. Cada pagamento dura $(l)20 vezes$() o tempo escrito: 60 s viram 20 min. Esse tempo só corre com alguém que o altar sirva na área.$(br2)Ele paga sozinho com Resto de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos. A Cisterna conta como bloco do altar, então ponha-a embaixo do piso ou faça quatro.$(br2)Sem pagar, a Âncora escurece e espera."
+      "text": "O altar custa o mesmo que o círculo. Cada pagamento dura $(l)muitas vezes$() o tempo escrito. Agachado, a Âncora diz quantos minutos. Eles só correm com alguém que ele sirva na área.$(br2)Ele paga sozinho com Resto de uma $(l:environment/remainder)Cisterna$(/l) a até 4 blocos. Ela conta como bloco do altar: ponha-a embaixo do piso ou faça quatro.$(br2)Sem pagar, a Âncora escurece e espera."
     },
     {
       "type": "patchouli:text",

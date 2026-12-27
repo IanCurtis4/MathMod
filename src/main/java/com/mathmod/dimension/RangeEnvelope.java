@@ -1,6 +1,7 @@
 package com.mathmod.dimension;
 
 import com.mathmod.program.ProgramExecutionPolicy;
+import com.mathmod.tables.Ranges;
 
 import java.util.Locale;
 import java.util.Set;
@@ -10,25 +11,36 @@ import java.util.Set;
  * no profile can pass it, because larger searches cost server time.
  */
 public enum RangeEnvelope {
-    RAYCAST(ProgramExecutionPolicy.MAX_RAYCAST_RANGE, 64.0D, true, "raycast_block"),
-    BLINK(ProgramExecutionPolicy.MAX_BLINK_RANGE, 32.0D, false, "blink_self_to_hit"),
-    TARGET_QUERY(ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS, 16.0D, true, "nearby_entities", "sense_nearby_entities"),
-    ENTITY_PULSE(ProgramExecutionPolicy.MAX_ENTITY_PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
-    BLOCK_QUERY(ProgramExecutionPolicy.MAX_BLOCK_QUERY_RADIUS, 8.0D, true, "nearby_blocks"),
-    REGION_RADIUS(ProgramExecutionPolicy.MAX_REGION_RADIUS, 12.0D, false, "sphere_region", "solid_of_revolution"),
-    REGION_BOX(ProgramExecutionPolicy.MAX_REGION_BOX_EXTENT, 24.0D, false, "box_region"),
+    RAYCAST(Ranges.RAYCAST, 64.0D, true, "raycast_block"),
+    BLINK(Ranges.BLINK, 32.0D, false, "blink_self_to_hit"),
+    TARGET_QUERY(Ranges.CREATURE_SEARCH, 16.0D, true, "nearby_entities", "sense_nearby_entities"),
+    ENTITY_PULSE(Ranges.PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
+    BLOCK_QUERY(Ranges.BLOCK_SEARCH, 8.0D, true, "nearby_blocks"),
+    REGION_RADIUS(Ranges.REGION_RADIUS, 12.0D, false, "sphere_region", "solid_of_revolution"),
+    REGION_BOX(Ranges.REGION_BOX, 24.0D, false, "box_region"),
     /**
      * From a Gnomon or an Anchor to its Remainder Cistern, and from a Witness Pedestal to its caster
      * and to its table or Anchor. No rune uses it.
      */
     CISTERN(4.0D, 8.0D, false);
 
+    /** {@code null} for one that no pack changes. */
+    private final Ranges range;
     private final double base;
     private final double ceiling;
     private final boolean scalesWritten;
     private final Set<String> executorKeys;
 
     RangeEnvelope(double base, double ceiling, boolean scalesWritten, String... executorKeys) {
+        this(null, base, ceiling, scalesWritten, executorKeys);
+    }
+
+    RangeEnvelope(Ranges range, double ceiling, boolean scalesWritten, String... executorKeys) {
+        this(range, 0.0D, ceiling, scalesWritten, executorKeys);
+    }
+
+    RangeEnvelope(Ranges range, double base, double ceiling, boolean scalesWritten, String... executorKeys) {
+        this.range = range;
         this.base = base;
         this.ceiling = ceiling;
         this.scalesWritten = scalesWritten;
@@ -36,7 +48,7 @@ public enum RangeEnvelope {
     }
 
     public double base() {
-        return base;
+        return range == null ? base : range.now();
     }
 
     public double ceiling() {

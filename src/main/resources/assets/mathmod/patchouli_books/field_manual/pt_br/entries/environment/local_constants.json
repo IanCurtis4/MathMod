@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "Três lugares",
-      "text": "$(li)Superfície: alcance x1.$(li)Nether: alcance x2, e o aspecto aquático não se sustenta.$(li)End: alcance x0,5.$(br2)Uma dimensão que ninguém mediu segue a Superfície.$(br2)A área de um $(l:environment/altar)altar$(/l) segue o mesmo número."
+      "text": "$(li)Superfície: o alcance de costume.$(li)Nether: alcance maior, e o aspecto aquático não se sustenta.$(li)End: alcance menor.$(br2)A tela de recursos diz o número. Uma dimensão que ninguém mediu segue a Superfície.$(br2)A área de um $(l:environment/altar)altar$(/l) segue o mesmo número."
     },
     {
       "type": "patchouli:text",
       "title": "Alcance escrito",
-      "text": "O lugar multiplica o alcance escrito na prova: raios visuais, buscas e pulsos. Uma busca de 8 blocos acha criaturas a até 16 no Nether e a até 4 no End.$(br2)O custo é o mesmo em todo lugar, e o tamanho de regiões e sólidos não cresce."
+      "text": "O lugar multiplica o alcance escrito na prova: raios visuais, buscas e pulsos. A mesma busca acha criaturas mais longe no Nether e só mais perto no End.$(br2)O custo é o mesmo em todo lugar, e o tamanho de regiões e sólidos não cresce."
     },
     {
       "type": "patchouli:text",

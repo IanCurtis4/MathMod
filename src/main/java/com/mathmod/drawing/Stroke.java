@@ -1,5 +1,7 @@
 package com.mathmod.drawing;
 
+import com.mathmod.tables.Prices;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -9,9 +11,6 @@ import java.util.stream.Stream;
  * guide runs on past both of its ends. A guide leaves no chalk, so it is always white.
  */
 public sealed interface Stroke {
-    /** Blocks of stroke that one piece of chalk draws. */
-    double BLOCKS_PER_CHALK = 8.0D;
-
     boolean guide();
 
     ChalkColor color();
@@ -21,7 +20,7 @@ public sealed interface Stroke {
 
     /** Pieces of chalk that it takes. */
     default int chalk() {
-        return guide() ? 0 : (int) Math.ceil(length() / BLOCKS_PER_CHALK - Spot.SAME);
+        return guide() ? 0 : (int) Math.ceil(length() / Prices.BLOCKS_PER_CHALK.now() - Spot.SAME);
     }
 
     double distanceTo(Spot spot);

@@ -27,6 +27,7 @@ import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.Ranges;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -222,7 +223,7 @@ public final class GreatWardGameTests {
             anchor.beat(level);
             helper.assertTrue(anchor.wardView().orElseThrow().state() == State.WORKS, "and somebody repaired it: " + anchor.wardView());
             roll.setDrawing(ChalkDrawing.EMPTY);
-            IntStream.range(0, GreatWard.PATIENCE / CorrespondenceRitual.BEAT).forEach(beat -> anchor.beat(level));
+            IntStream.range(0, Ranges.WARD_PATIENCE.ticks() / CorrespondenceRitual.BEAT).forEach(beat -> anchor.beat(level));
             helper.assertTrue(anchor.ward().lit(), "it waits for half a minute");
             anchor.beat(level);
             helper.assertTrue(!anchor.ward().lit() && anchor.wardView().isEmpty(), "and then goes out");

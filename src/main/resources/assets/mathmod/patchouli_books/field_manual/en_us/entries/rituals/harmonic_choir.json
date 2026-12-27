@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "What to build",
-      "text": "$(li)A Rune Anchor without a theorem. In its $(l:environment/circles)circle$(/l), only triangles, each with its Wave.$(li)Four Note Blocks, a quarter turn apart, with air above.$(li)A structure with four equal sides, weighing 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side, 8 in the Nether and 2 in the End."
+      "text": "$(li)A Rune Anchor without a theorem. In its $(l:environment/circles)circle$(/l), only triangles, each with its Wave.$(li)Four Note Blocks, a quarter turn apart, with air above.$(li)A structure with four equal sides, weighing 16.$(br2)The area is that of the other $(l:environment/altar)altars$(/l): 4 blocks to each side. The dimension changes it."
     },
     {
       "type": "patchouli:multiblock",
@@ -77,7 +77,7 @@
     {
       "type": "patchouli:text",
       "title": "Singing",
-      "text": "Use the Anchor, or step on a $(l:environment/chalk_lines)chalk trigger$(/l) linked to it. The four blocks sound, and the circle acts.$(br2)Without the Choir, a push has a strength of 1.5 at most, or 1 for creatures. With it, up to 3.75: some 57 blocks up.$(br2)Whoever the Choir throws is only hurt by falling below where they started. Creatures are not safe."
+      "text": "Use the Anchor, or step on a $(l:environment/chalk_lines)chalk trigger$(/l) linked to it. The four blocks sound, and the circle acts.$(br2)Without the Choir, a push has a low limit. With it the limit is much higher, and the screen of the Anchor shows how far.$(br2)Whoever the Choir throws is only hurt by falling below where they started. Creatures are not safe."
     },
     {
       "type": "patchouli:text",
@@ -87,7 +87,7 @@
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "Each use costs the same as the circle, whatever the chord. A push upward costs:$(li)On you: 6 to 10 points.$(li)On creatures: 14 to 23 points.$(br2)If anything is missing, or there is nobody to push, nothing is spent. A $(l:environment/remainder)Cistern$(/l) counts as a block of the structure, so put it under the floor."
+      "text": "Each use costs the same as the circle, whatever the chord. The screen of the Anchor says how much. Pushing creatures costs more than pushing yourself.$(br2)If anything is missing, or there is nobody to push, nothing is spent. A $(l:environment/remainder)Cistern$(/l) counts as a block of the structure, so put it under the floor."
     }
   ]
 }

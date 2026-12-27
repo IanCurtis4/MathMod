@@ -1,6 +1,7 @@
 package com.mathmod.program;
 
 import com.mathmod.dimension.DimensionConstants;
+import com.mathmod.tables.Prices;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -18,11 +19,6 @@ public record CastModifiers(
         Map<String, Integer> pedestals
 ) {
     public static final int MAX_PARSIMONY_LEVEL = 2;
-    public static final int PARSIMONY_PERCENT_PER_LEVEL = 25;
-    /** Requirements below this are left alone, so cheap proofs never become free. */
-    public static final int PARSIMONY_MINIMUM_REQUIREMENT = 3;
-    public static final double CONSERVATION_CHANCE_PER_LEVEL = 0.15D;
-    public static final double MAX_CONSERVATION_CHANCE = 0.45D;
 
     public CastModifiers(int parsimonyLevel, double conservationChance) {
         this(parsimonyLevel, conservationChance, DimensionConstants.neutral(DimensionConstants.OVERWORLD));
@@ -34,7 +30,7 @@ public record CastModifiers(
 
     public CastModifiers {
         parsimonyLevel = Math.max(0, Math.min(MAX_PARSIMONY_LEVEL, parsimonyLevel));
-        conservationChance = Math.max(0.0D, Math.min(MAX_CONSERVATION_CHANCE, conservationChance));
+        conservationChance = Math.max(0.0D, Math.min(Prices.MOST_CONSERVATION_CHANCE.now(), conservationChance));
         pedestals = pedestals == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(pedestals));
     }
 
@@ -60,7 +56,7 @@ public record CastModifiers(
     }
 
     public int parsimonyPercent() {
-        return parsimonyLevel * PARSIMONY_PERCENT_PER_LEVEL;
+        return parsimonyLevel * Prices.PARSIMONY_PERCENT.count();
     }
 
     public Map<String, Integer> applyAttributeDiscount(Map<String, Integer> requirements) {
@@ -73,7 +69,7 @@ public record CastModifiers(
     }
 
     private int discounted(int amount) {
-        return amount < PARSIMONY_MINIMUM_REQUIREMENT
+        return amount < Prices.PARSIMONY_FROM.count()
                 ? amount
                 : Math.ceilDiv(amount * (100 - parsimonyPercent()), 100);
     }

@@ -35,7 +35,7 @@
     {
       "type": "patchouli:text",
       "title": "Transdutor cinético",
-      "text": "Este teorema observa entidades em oito blocos, calcula a média de seus módulos de velocidade e a converte em potência de redstone de 0 a 15.$(br2)A medida é instantânea: ao realizar a prova, a âncora mantém o resultado por dez segundos. Realize-a novamente para obter uma nova leitura."
+      "text": "Este teorema observa entidades em volta, calcula a média de seus módulos de velocidade e a converte em potência de redstone de 0 a 15.$(br2)A medida é instantânea: ao realizar a prova, a âncora mantém o resultado por alguns segundos. Realize-a novamente para obter uma nova leitura."
     },
     {
       "type": "patchouli:crafting",

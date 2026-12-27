@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.runes.BuiltInRunes;
 import com.mathmod.runes.ProgramValidator;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Ranges;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ class ProofFormulaTest {
         ProofFormula strong = new ProofFormula(ProofFormula.Effect.PUSH, ProofFormula.Target.NEARBY,
                 ProofFormula.Argument.UP, 1.5D, 64, 5).withAmount(1.5D);
 
-        assertEquals(ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH, strong.amount());
+        assertEquals(Ranges.PUSH_CREATURES.now(), strong.amount());
         assertTrue(strong.valid());
     }
 

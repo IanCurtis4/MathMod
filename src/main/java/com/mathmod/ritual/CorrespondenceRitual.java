@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import com.mathmod.tables.TurnedOffRunes;
+import com.mathmod.tables.Ranges;
 
 /**
  * What an Anchor remembers about the Altar of Correspondence around it. A lit altar keeps the states of its circle on
@@ -242,7 +243,7 @@ public final class CorrespondenceRitual {
             return found;
         }
         found.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
-        return found.subList(0, Math.min(found.size(), ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE));
+        return found.subList(0, Math.min(found.size(), Ranges.CREATURE_LIST.count()));
     }
 
     static boolean is(Sign who, LivingEntity creature) {

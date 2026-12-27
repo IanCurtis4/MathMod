@@ -3,6 +3,8 @@ package com.mathmod.great;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 
 import java.util.Comparator;
 import java.util.List;
@@ -48,8 +50,6 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn) {
     private static final double POLE_AIM = 3.0D;
     /** Pieces around the small circle of a tip. */
     private static final int TIP_CUTS = 12;
-    /** Blocks from the middle that no shell goes past. */
-    public static final int MAX_REACH = 128;
     /** The lowest place over the Anchor that a circle can be aimed at. */
     private static final double LOWEST_AIM = 0.5D;
     /** A circle this much larger than the largest one is still meant as that one. */
@@ -226,7 +226,7 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn) {
 
     /** How far the shell goes in the world: once more than the figure on the floor is wide, for each block of this circle. For a drill, how far it goes. */
     public double reach(GreatFigure figure) {
-        return drills() || dives() ? DRILL_REACH * figure.radius() : Math.min(MAX_REACH, radius * figure.radius());
+        return drills() || dives() ? DRILL_REACH * figure.radius() : Math.min(Ranges.GREAT_REACH.count(), radius * figure.radius());
     }
 
     public boolean stands() {
@@ -269,10 +269,10 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn) {
     /** Pieces of chalk for a part of it. */
     public int chalk(Drawn part) {
         if (dives()) {
-            return part == Drawn.NOTHING ? 0 : (int) Math.ceil((POLE_HEIGHT - 1.5D + Math.PI * 2.0D) / Stroke.BLOCKS_PER_CHALK);
+            return part == Drawn.NOTHING ? 0 : (int) Math.ceil((POLE_HEIGHT - 1.5D + Math.PI * 2.0D) / Prices.BLOCKS_PER_CHALK.now());
         }
         double length = (round() ? new Stroke.Circle(Spot.CENTER, radius, false).length() : drills() ? 2.0D * (radius - 1.0D + Math.PI * 2.0D) : 4.0D * radius + 2.0D * tall) * (part == Drawn.ALL ? 1.0D : 0.5D);
-        return part == Drawn.NOTHING ? 0 : (int) Math.ceil(length / Stroke.BLOCKS_PER_CHALK);
+        return part == Drawn.NOTHING ? 0 : (int) Math.ceil(length / Prices.BLOCKS_PER_CHALK.now());
     }
 
     /** The largest part whose blocks all stand, or nothing. */
@@ -299,8 +299,8 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn) {
             return Optional.empty();
         }
         double radius = (aim.across * aim.across + aim.up * aim.up) / (2.0D * aim.up);
-        return radius > MAX_RADIUS + SLACK ? Optional.empty()
-                : Optional.of(new GreatProfile(aim.alongX, (int) Math.clamp(Math.round(radius), MIN_RADIUS, MAX_RADIUS)));
+        return radius > Ranges.ARC_MOST.count() + SLACK ? Optional.empty()
+                : Optional.of(new GreatProfile(aim.alongX, (int) Math.clamp(Math.round(radius), Ranges.ARC_LEAST.count(), Ranges.ARC_MOST.count())));
     }
 
     /** The same for a rectangle with its upper corner at that place. */

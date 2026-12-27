@@ -4,6 +4,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.great.GreatProfile.Cell;
 import com.mathmod.great.GreatProfile.Drawn;
+import com.mathmod.tables.Ranges;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -59,7 +60,7 @@ class GreatProfileTest {
     @Test
     void theFigureOnTheFloorSaysHowManyTimesItGrows() {
         assertEquals(100.0D, new GreatProfile(true, 5).reach(FLOOR), 1.0E-9D);
-        assertEquals(GreatProfile.MAX_REACH, new GreatProfile(true, 8).reach(FLOOR), 1.0E-9D);
+        assertEquals(Ranges.GREAT_REACH.count(), new GreatProfile(true, 8).reach(FLOOR), 1.0E-9D);
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.mathmod.program;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.tables.Prices;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,8 +13,6 @@ import java.util.OptionalDouble;
 import java.util.Set;
 
 public final class ResultMagnitudeCosts {
-    private static final int MAX_PRECISION_SURCHARGE = 8;
-
     private ResultMagnitudeCosts() {
     }
 
@@ -203,8 +202,8 @@ public final class ResultMagnitudeCosts {
             return 0;
         }
         return Math.min(
-                MAX_PRECISION_SURCHARGE,
-                Math.max(1, (int) Math.ceil(Math.log(magnitude) / Math.log(2.0D)))
+                Prices.MOST_RESULT_PRECISION.count(),
+                Math.max(1, (int) Math.ceil(Math.log(magnitude) / Math.log(Prices.RESULT_GROWTH_PER_PRECISION.now())))
         );
     }
 }

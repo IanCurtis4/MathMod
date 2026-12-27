@@ -22,22 +22,22 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:remainder_cistern",
       "title": "Cisterna do Resto",
-      "text": "Guarda 64. Um comparador lê o nível. Quebrá-la perde o conteúdo."
+      "text": "Use-a para ver quanto guarda e quanto cabe. Um comparador lê o nível. Quebrá-la perde o conteúdo."
     },
     {
       "type": "patchouli:text",
       "title": "Onde montar",
-      "text": "Ponha a Cisterna no mesmo chunk do Gnômon, a até 4 blocos em cada direção. No Nether a distância é 8; no End, 2.$(br2)Use o Gnômon com a mão vazia para ver o ritmo e se ele achou uma Cisterna."
+      "text": "Ponha a Cisterna no mesmo chunk do Gnômon, a até 4 blocos em cada direção. A dimensão muda essa distância.$(br2)Use o Gnômon com a mão vazia para ver o ritmo e se ele achou uma Cisterna."
     },
     {
       "type": "patchouli:text",
       "title": "Mão lenta",
-      "text": "Quanto mais forte a ressonância, positiva ou negativa, mais rápido o trabalho: de 2,5 a 10 unidades por hora.$(br2)Um chunk trabalha em um só ritmo. Mais Gnômons nele, ou um novo no lugar do antigo, não o apressam. Sem espaço, só uma unidade pronta espera."
+      "text": "Quanto mais forte a ressonância, positiva ou negativa, mais rápido o trabalho. O Gnômon diz quantas unidades por hora.$(br2)Um chunk trabalha em um só ritmo. Mais Gnômons nele, ou um novo no lugar do antigo, não o apressam. Sem espaço, só uma unidade pronta espera."
     },
     {
       "type": "patchouli:text",
       "title": "Pagar uma Âncora",
-      "text": "Quando a prova pede ametista a uma Âncora e não há nenhuma por perto, a Âncora tira 4 de Resto por fragmento de uma Cisterna ao alcance.$(br2)Uma oferenda no chão sempre é usada primeiro. Talismãs não usam Resto."
+      "text": "Quando a prova pede ametista a uma Âncora e não há nenhuma por perto, a Âncora tira Resto de uma Cisterna ao alcance. Se faltar, ela diz quanto.$(br2)Uma oferenda no chão sempre é usada primeiro. Talismãs não usam Resto."
     },
     {
       "type": "patchouli:text",

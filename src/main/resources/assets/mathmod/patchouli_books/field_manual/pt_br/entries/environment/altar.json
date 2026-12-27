@@ -146,7 +146,7 @@
     {
       "type": "patchouli:text",
       "title": "Em outras dimensões",
-      "text": "A área do altar segue o alcance da magia em cada lugar:$(li)Superfície: 4 blocos.$(li)Nether: 8 blocos.$(li)End: 2 blocos.$(br2)O resto não muda.$(br2)No Nether, a simetria é conferida até 8 blocos. No End, o altar precisa ser compacto: blocos pesados, como obsidiana, ajudam."
+      "text": "A área do altar segue o alcance da magia em cada lugar:$(li)Superfície: 4 blocos para cada lado.$(li)Nether: mais longe.$(li)End: mais perto.$(br2)O resto não muda.$(br2)No Nether, a simetria também é conferida mais longe. No End, o altar precisa ser compacto: blocos pesados, como obsidiana, ajudam."
     },
     {
       "type": "patchouli:multiblock",

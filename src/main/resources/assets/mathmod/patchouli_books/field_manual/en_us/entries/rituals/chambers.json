@@ -11,12 +11,12 @@
     {
       "type": "patchouli:text",
       "title": "The arc of a Chamber",
-      "text": "Lay the instrument on the Anchor and aim at the air above it.$(li)$(thing)Compass:$() a circle of radius 3 to 8, which becomes a ball.$(li)$(thing)Ruler:$() a rectangle, and you aim at its upper corner. It becomes a column or a disc, with a radius of 2 to 8 and a height of 2 to 16.$(li)Half of the blocks are enough. White chalk on one of them joins all, as in $(l:rituals/great_figures)great figures$(/l)."
+      "text": "Lay the instrument on the Anchor and aim at the air above it.$(li)$(thing)Compass:$() a circle, which becomes a ball.$(li)$(thing)Ruler:$() a rectangle, and you aim at its upper corner. It becomes a column or a disc, with a radius of 2 to 8 and a height of 2 to 16.$(li)Half of the blocks are enough. White chalk on one of them joins all, as in $(l:rituals/great_figures)great figures$(/l)."
     },
     {
       "type": "patchouli:text",
       "title": "Volume, slices and shell",
-      "text": "$(li)$(thing)Volume$() is how much fits: 1728 items a block.$(li)$(thing)Height$() is the kinds: 8 a block. An item with a name or an enchantment counts as another kind.$(li)The $(thing)shell$() is the price: 1 $(l:environment/remainder)Remainder$(/l) an hour for every 50 blocks of surface.$(br2)Ball of radius 4: 463 thousand items, 64 kinds, 4 an hour. A thin column keeps many kinds. A disc keeps much of a few."
+      "text": "$(li)$(thing)Volume$() is how much fits.$(li)$(thing)Height$() is the kinds. An item with a name or an enchantment counts as another kind.$(li)The $(thing)shell$() is the price, in $(l:environment/remainder)Remainder$(/l) an hour.$(br2)While you aim the instrument, it tells the three numbers. A thin column keeps many kinds. A disc keeps much of a few."
     },
     {
       "type": "patchouli:text",
@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "The Nexus",
-      "text": "It is a larger network. In the great square, a corner with a Chamber says $(thing)where$(). The arc in the middle says how far the network goes, as in the Ward.$(br2)Use the middle Anchor to light it. The phrases, Sheets and lists of the area work as around a Center, without altar or witnesses. Up to 8 open Chambers join the store, the one on the corner first."
+      "text": "It is a larger network. In the great square, a corner with a Chamber says $(thing)where$(). The arc in the middle says how far the network goes, as in the Ward.$(br2)Use the middle Anchor to light it. The phrases, Sheets and lists of the area work as around a Center, without altar or witnesses. Open Chambers join the store, the one on the corner first. The Anchor says how many fit."
     },
     {
       "type": "patchouli:text",

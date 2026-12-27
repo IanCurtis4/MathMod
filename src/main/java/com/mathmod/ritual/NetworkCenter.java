@@ -31,6 +31,8 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.Survey.Corner;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Direction;
@@ -68,22 +70,10 @@ import java.util.stream.Stream;
 public final class NetworkCenter {
     /** Ticks between two beats. The errands are spread over them. */
     public static final int BEAT = CorrespondenceRitual.BEAT;
-    /** The most errands that one network runs. */
-    public static final int MOST_ERRANDS = 64;
-    /** The most counts and judgements in one network. They come on top of the errands. */
-    public static final int MOST_LOGIC = 64;
-    /** The most inventories in one store. */
-    public static final int MOST_PLACES = 128;
-    /** The most inventories that centers in triangles share. */
-    public static final int MOST_SHARED = 512;
-    /** The most Chambers in one area, with the one on the corner of a Nexus. */
-    public static final int MOST_CHAMBERS = 8;
     /** Beats between two looks at the altar and at what stands in the area. */
     private static final int LOOK_BEATS = 5;
     /** The most that players can ask of one errand. */
     public static final int MOST_ORDERED = 999;
-    /** What an item costs on a sheet, when on the floor it costs one. */
-    private static final int SHEET_WEIGHT = 2;
     private static final Errand.Result SIGNAL = new Errand.Result.Signal();
     private static final Errand.Result NOTE = new Errand.Result.Note();
     private static final String KEY = Ritual.NETWORK.key();
@@ -129,9 +119,9 @@ public final class NetworkCenter {
     /** The catalyst of the altar, or {@code null} before the first look. */
     @Nullable
     private String witness;
-    /** All that were found, the nearest first. Those after the first {@link #MOST_ERRANDS} do nothing. */
+    /** All that were found, the nearest first. Those after the first {@link Ranges#ERRANDS} do nothing. */
     private List<ErrandPost> posts = List.of();
-    /** Open Chambers in its area, also those past the first {@link #MOST_CHAMBERS}. */
+    /** Open Chambers in its area, also those past the first {@link Ranges#CHAMBERS}. */
     private int open;
     /** What its counts and judgements say. They are saved, because some of them remember. */
     private final NetworkValues values = new NetworkValues();
@@ -298,7 +288,7 @@ public final class NetworkCenter {
             think(level);
         }
         int before = credit;
-        for (int i = tick; i < Math.min(posts.size(), MOST_ERRANDS); i += BEAT) {
+        for (int i = tick; i < Math.min(posts.size(), Ranges.ERRANDS.count()); i += BEAT) {
             ErrandPost post = posts.get(i);
             if (beats % post.errand().period() == 0) {
                 run(level, anchor, post);
@@ -325,7 +315,7 @@ public final class NetworkCenter {
         if (!areas.equals(parts)) {
             parts = List.copyOf(areas);
             store = others.isEmpty() ? own
-                    : ItemStore.of(level, areas.stream().flatMap(area -> area.places().stream()).filter(place -> level.isLoaded(place.pos())).limit(MOST_SHARED).toList());
+                    : ItemStore.of(level, areas.stream().flatMap(area -> area.places().stream()).filter(place -> level.isLoaded(place.pos())).limit(Ranges.SHARED.count()).toList());
         }
         if (!others.isEmpty()) {
             TriangulationCorner.point(level, anchor, NetworkCenters.neighbors(level, corner));
@@ -458,7 +448,7 @@ public final class NetworkCenter {
                         } else if (sheet.errand().get().kind() == Errand.Kind.COUNT) {
                             logic.add(LogicPost.of(new PostId(pos, 0), sheet.errand().get(), sheet.places(), true));
                         } else {
-                            found.add(new ErrandPost(pos, 0, sheet.errand().get(), sheet.places(), SHEET_WEIGHT));
+                            found.add(new ErrandPost(pos, 0, sheet.errand().get(), sheet.places(), true));
                         }
                     } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !says(other.network())) {
                         List<Errand> errands = other.network().errands();
@@ -467,7 +457,7 @@ public final class NetworkCenter {
                             if (errands.get(i).kind() == Errand.Kind.COUNT) {
                                 logic.add(LogicPost.of(new PostId(pos, i), errands.get(i), here, false));
                             } else {
-                                found.add(new ErrandPost(pos, i, errands.get(i), here, 1));
+                                found.add(new ErrandPost(pos, i, errands.get(i), here, false));
                             }
                         }
                         other.network().judgement().ifPresent(judgement ->
@@ -489,13 +479,13 @@ public final class NetworkCenter {
         // The one on the corner is always among them, and what comes in goes to them before it goes to a chest.
         chambers.sort(Comparator.comparing((RuneAnchorBlockEntity chamber) -> nexus == null || !nexus.chamber().equals(chamber.getBlockPos()))
                 .thenComparingDouble(chamber -> chamber.getBlockPos().distSqr(anchor)).thenComparing(RuneAnchorBlockEntity::getBlockPos));
-        places.addAll(0, chambers.stream().limit(MOST_CHAMBERS).map(chamber -> new ItemPlace(chamber.getBlockPos(), Direction.UP)).toList());
+        places.addAll(0, chambers.stream().limit(Ranges.CHAMBERS.count()).map(chamber -> new ItemPlace(chamber.getBlockPos(), Direction.UP)).toList());
         open = chambers.size();
         own = ItemStore.of(level, places.stream()
-                .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(MOST_PLACES).toList());
+                .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(Ranges.PLACES.count()).toList());
         posts = List.copyOf(found);
         logic.sort(Comparator.comparingDouble((LogicPost post) -> post.pos().distSqr(anchor)).thenComparing(LogicPost::pos).thenComparingInt(post -> post.id().index()));
-        values.look(level, logic.stream().limit(MOST_LOGIC).toList());
+        values.look(level, logic.stream().limit(Ranges.LOGIC.count()).toList());
         Set<PostId> here = new HashSet<>();
         found.forEach(post -> here.add(post.id()));
         logic.forEach(post -> here.add(post.id()));
@@ -503,8 +493,8 @@ public final class NetworkCenter {
         // What is gone does not have to be remembered, but what is only far away does.
         off.removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
         orders.keySet().removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
-        found.stream().skip(MOST_ERRANDS).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
-        logic.stream().skip(MOST_LOGIC).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
+        found.stream().skip(Ranges.ERRANDS.count()).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
+        logic.stream().skip(Ranges.LOGIC.count()).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
     }
 
     public ItemStore store() {
@@ -565,13 +555,13 @@ public final class NetworkCenter {
         if (lit) {
             CorrespondenceRitual.ring(player, anchor, reach);
             lines.add(Component.translatable(KEY + "burns", reach));
-            lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS) + values.posts().size()));
+            lines.add(holds());
             Corner here = corner(player.serverLevel(), anchor, reading);
             if (here != null) {
                 lines.add(union(player, here));
             }
             lines.add(free ? Component.translatable(KEY + "free")
-                    : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
+                    : creditLine());
             return lines;
         }
         if (broken) {
@@ -601,11 +591,22 @@ public final class NetworkCenter {
         double reach = nexus == null ? middle.profile().map(profile -> profile.reach(middle.great().orElseThrow())).orElse(0.0D) : nexus.reach();
         CorrespondenceRitual.ring(player, middle.getBlockPos(), reach);
         lines.add(Component.translatable(NexusPlan.KEY + "burns", Math.round(reach)));
-        lines.add(Component.translatable(NexusPlan.KEY + (open > MOST_CHAMBERS ? "chambers_crowded" : "chambers"), Math.min(open, MOST_CHAMBERS), MOST_CHAMBERS));
-        lines.add(Component.translatable(KEY + "holds", store.places().size(), Math.min(posts.size(), MOST_ERRANDS) + values.posts().size()));
+        lines.add(Component.translatable(NexusPlan.KEY + (open > Ranges.CHAMBERS.count() ? "chambers_crowded" : "chambers"), Math.min(open, Ranges.CHAMBERS.count()), Ranges.CHAMBERS.count()));
+        lines.add(holds());
         lines.add(free ? Component.translatable(KEY + "free")
-                : Component.translatable(KEY + "credit", credit, RemainderSettings.current().itemsPerUnit()));
+                : creditLine());
         return lines;
+    }
+
+    /** What is in the network, and how much of it fits. */
+    private Component holds() {
+        return Component.translatable(KEY + "holds", store.places().size(), (others.isEmpty() ? Ranges.PLACES : Ranges.SHARED).count(),
+                Math.min(posts.size(), Ranges.ERRANDS.count()), Ranges.ERRANDS.count(), values.posts().size(), Ranges.LOGIC.count());
+    }
+
+    private Component creditLine() {
+        int items = RemainderSettings.current().itemsPerUnit();
+        return Component.translatable(KEY + "credit", credit, items, items / Prices.SHEET_TIMES.count(), Prices.LIQUID_PER_ITEM.count(), Prices.ENERGY_PER_ITEM.count());
     }
 
     /** One line about a Nexus for the library. Empty while it is out. */

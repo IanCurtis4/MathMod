@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "Limites medidos",
-      "text": "Restauração cura no máximo 8 pontos por conjuração. Efeitos benéficos duram até 60 segundos; hostis, até 15. O nível máximo é III.$(br2)Planos de estado hostis e Restrição da alma ignoram jogadores. São regras do servidor, não sugestões."
+      "text": "A cura, a duração e o nível de um efeito têm limites, e os hostis duram menos. Na Mesa de demonstração, a régua de cada valor termina no limite dele. O que passar disso é reduzido, e o talismã avisa.$(br2)Planos de estado hostis e Restrição da alma ignoram jogadores. São regras do servidor, não sugestões."
     },
     {
       "type": "patchouli:text",
@@ -73,7 +73,7 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:homuncular_matrix",
       "title": "Matriz homuncular",
-      "text": "Catalisador. Uma matriz estável para infusão e vitalidade. É exigida como evidência, e uma é gasta a cada 64 usos."
+      "text": "Catalisador. Uma matriz estável para infusão e vitalidade. É exigida como evidência, e se desgasta devagar."
     },
     {
       "type": "patchouli:text",
@@ -93,12 +93,12 @@
     {
       "type": "patchouli:text",
       "title": "Lema de resistência",
-      "text": "Resistência concede Resistência a dano II ao conjurador por um intervalo limitado. A duração é uma entrada numérica com teto de 30 segundos. O Sal Vital é consumido; a Matriz homuncular apenas se desgasta.$(br2)Resistência e Absorção não podem ser renovadas enquanto ativas."
+      "text": "Resistência concede Resistência a dano II ao conjurador por um intervalo limitado. A duração é uma entrada numérica com um teto. O Sal Vital é consumido; a Matriz homuncular apenas se desgasta.$(br2)Resistência e Absorção não podem ser renovadas enquanto ativas."
     },
     {
       "type": "patchouli:text",
       "title": "Manto de absorção",
-      "text": "A absorção segue a mesma lei de pagamento e alvo, produzindo Absorção II por no máximo 30 segundos. O talismã reserva os itens antes da mutação e os restaura se o alvo ou o efeito falhar."
+      "text": "A absorção segue a mesma lei de pagamento e alvo, produzindo Absorção II por um tempo limitado. O talismã reserva os itens antes da mutação e os restaura se o alvo ou o efeito falhar."
     }
   ]
 }

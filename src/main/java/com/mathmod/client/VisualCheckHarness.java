@@ -466,6 +466,9 @@ public final class VisualCheckHarness {
         if (wanted("tables")) {
             tables(minecraft);
         }
+        if (wanted("balance")) {
+            balance(minecraft);
+        }
         if (wanted("datapack")) {
             datapack(minecraft);
         }
@@ -1487,7 +1490,7 @@ public final class VisualCheckHarness {
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
                 Map.entry("basics/can_i_make_spell", new int[]{2, 6, 8}),
                 Map.entry("basics/current_state", new int[]{0}),
-                Map.entry("basics/world_anchors", new int[]{0, 6}),
+                Map.entry("basics/world_anchors", new int[]{0, 4, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
@@ -1506,11 +1509,13 @@ public final class VisualCheckHarness {
                 Map.entry("lore/great_ruins", new int[]{0, 2}),
                 Map.entry("lore/mathemagician", new int[]{0, 2, 4}),
                 Map.entry("lore/witnesses", new int[]{0, 2, 4}),
-                Map.entry("programming/alchemical_effects", new int[]{12, 16}),
+                Map.entry("programming/alchemical_effects", new int[]{2, 12, 16}),
+                Map.entry("programming/beta_theorems", new int[]{6}),
+                Map.entry("programming/mathematical_runes", new int[]{6}),
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
-                Map.entry("programming/kubejs", new int[]{0, 6, 8}),
+                Map.entry("programming/kubejs", new int[]{0, 6, 8, 10}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10, 12}),
@@ -6136,12 +6141,85 @@ public final class VisualCheckHarness {
         close(minecraft);
     }
 
+    /** Prices, ranges and trades: the same screens before a pack, with one, and without it again. */
+    private static void balance(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        server(minecraft, player -> {
+            clearing(player.serverLevel(), anchor);
+            bench(player.serverLevel(), anchor);
+            drawn(player.serverLevel(), anchor, ring(2.0D));
+            domeMould(player.serverLevel(), anchor);
+            fill(player.serverLevel(), anchor.offset(1, 0, 4), Items.DEEPSLATE_BRICKS, 416, Items.GLASS, 208);
+        });
+        run(120, () -> { });
+        balanceScreens(minecraft, anchor, "before");
+        tablePack(minecraft, Map.of(
+                "prices", "{\"schema_version\": 1, \"lathe\": {\"points_per_payment\": 8}, \"catalysts\": {\"uses_per_unit\": 32}, \"effect_strength\": {\"speed_squared_per_energy\": 0.1}}",
+                "ranges", "{\"schema_version\": 1, \"sight\": {\"blink\": 24}}",
+                "mathemagician_trades", "{\"schema_version\": 1, \"trades\": [{\"level\": 1, \"asks\": {\"item\": \"minecraft:emerald\"}, \"gives\": [{\"item\": \"mathmod:chalk\", \"count\": 4}], \"max_uses\": 12, \"villager_xp\": 1},"
+                        + " {\"level\": 2, \"asks\": {\"item\": \"minecraft:copper_ingot\", \"count\": 16}, \"gives\": [{\"item\": \"minecraft:emerald\"}], \"max_uses\": 12, \"villager_xp\": 10}]}"));
+        balanceScreens(minecraft, anchor, "pack");
+        tablePack(minecraft, Map.of());
+        balanceScreens(minecraft, anchor, "after");
+    }
+
+    private static void balanceScreens(Minecraft minecraft, BlockPos anchor, String name) {
+        resize(minecraft, SIZES[0]);
+        openDesk(minecraft);
+        run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:blink"));
+        run(8, () -> {
+            AbstractWidget reach = widget(minecraft, "screen.mathmod.proof_desk.title.amount.sight");
+            double x = reach.getX() + reach.getWidth() / 2.0D;
+            double y = reach.getY() + reach.getHeight() / 2.0D;
+            minecraft.screen.mouseClicked(x, y, 0);
+            minecraft.screen.mouseReleased(x, y, 0);
+        });
+        // As far as the range lets it go.
+        run(8, () -> {
+            AbstractWidget more = widget(minecraft, "screen.mathmod.proof_desk.more");
+            for (int i = 0; i < 40; i++) {
+                minecraft.screen.mouseScrolled(more.getX() + 4, more.getY() + 4, 0.0D, 1.0D);
+            }
+        });
+        shot("balance-" + name + "-blink");
+        run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:lift"));
+        // The mouse counts from its second move on.
+        hoverDesk(minecraft, 14, 13);
+        hoverDesk(minecraft, 131, -46);
+        shot("balance-" + name + "-catalyst");
+        close(minecraft);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.EMERALD, 64));
+            MerchantOffers offers = mathemagician(player.serverLevel(), 1).getOffers();
+            offers.addAll(mathemagician(player.serverLevel(), 2).getOffers());
+            Villager merchant = mathemagician(player.serverLevel(), 2);
+            merchant.setOffers(offers);
+            stage(player.serverLevel(), merchant, 0.5D, 180.0F);
+            merchant.setTradingPlayer(player);
+            merchant.openTradingScreen(player, merchant.getDisplayName(), 2);
+        });
+        STEPS.add(() -> minecraft.screen instanceof MerchantScreen && waited > 12);
+        shot("balance-" + name + "-trades");
+        close(minecraft);
+        server(minecraft, player -> player.serverLevel().getEntitiesOfClass(Villager.class, new AABB(STAGE).inflate(12.0D)).forEach(Villager::discard));
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 207.0D, anchor.getZ() - 9.5D), 0.0F, 36.0F);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.inventoryMenu.broadcastChanges();
+        });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        inspect(minecraft, anchor);
+        shot("balance-" + name + "-lathe");
+    }
+
     /** Writes these files of a pack, by their names without an end, and none of the others that it had. */
     private static void tablePack(Minecraft minecraft, Map<String, String> files) {
         server(minecraft, player -> {
             Path pack = player.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("tables-check");
             try {
-                for (String name : List.of("materials/feather", "materials/clay", "runes/push_self")) {
+                for (String name : List.of("materials/feather", "materials/clay", "runes/push_self", "prices", "ranges", "mathemagician_trades")) {
                     Path file = pack.resolve("data/mathmod/mathmod/" + name + ".json");
                     Files.createDirectories(file.getParent());
                     Files.deleteIfExists(file);

@@ -7,6 +7,7 @@ import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Prices;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -97,25 +98,25 @@ class MagnitudeCostsTest {
         for (int seconds = 1; seconds <= 400; seconds += 7) {
             for (int level = 1; level <= 6; level++) {
                 int now = cost(effect("parsimony_plan", 8, seconds, level)).get("duration");
-                assertTrue(now <= 3 * MagnitudeCosts.DURATION_CAP);
+                assertTrue(now <= 3 * Prices.MOST_DURATION.count());
                 if (level == 1) {
                     assertTrue(now >= duration, "duration must not fall at " + seconds);
                     duration = now;
                 }
             }
             int wither = cost(effect("wither_entities_plan", 8, seconds, 4)).get("vitality");
-            assertTrue(wither >= damage && wither <= MagnitudeCosts.DAMAGE_CAP);
+            assertTrue(wither >= damage && wither <= Prices.MOST_DAMAGE_VITALITY.count());
             damage = wither;
         }
         assertEquals(3 * 6, duration);
-        assertEquals(MagnitudeCosts.DAMAGE_CAP, damage);
+        assertEquals(Prices.MOST_DAMAGE_VITALITY.count(), damage);
         int healing = 0;
         for (double life = 0.5D; life <= 20.0D; life += 0.5D) {
             int now = cost(heal(life)).get("vitality");
             assertTrue(now >= healing);
             healing = now;
         }
-        assertEquals(MagnitudeCosts.HEALING_CAP, healing);
+        assertEquals(Prices.MOST_HEALING_VITALITY.count(), healing);
     }
 
     @Test
@@ -124,12 +125,12 @@ class MagnitudeCostsTest {
         int information = 0;
         for (int targets = 1; targets <= 12; targets++) {
             Map<String, Integer> cost = cost(entityPush(targets, 1.0D, 1));
-            assertTrue(cost.get("energy") >= energy && cost.get("energy") <= MagnitudeCosts.IMPULSE_CAP);
+            assertTrue(cost.get("energy") >= energy && cost.get("energy") <= Prices.MOST_ENERGY.count());
             assertTrue(cost.get("information") >= information && cost.get("information") <= 2);
             energy = cost.get("energy");
             information = cost.get("information");
         }
-        assertEquals(MagnitudeCosts.IMPULSE_CAP, energy);
+        assertEquals(Prices.MOST_ENERGY.count(), energy);
     }
 
     @Test

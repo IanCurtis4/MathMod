@@ -1,6 +1,7 @@
 package com.mathmod.terrain;
 
 import com.mathmod.MathMod;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainRefusal.Why;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,10 +36,6 @@ import java.util.function.Supplier;
  * and sand slides as if a player had done it, and only when the work is sure. Nothing here ever drops an item: {@link Harvest} gives them to a chest.
  */
 public final class TerrainWork {
-    /** Blocks that one work may change. */
-    public static final int MOST = 128;
-    /** The hardest block that any magic may take, whatever it writes. Obsidian is 50. */
-    public static final double MOST_HARDNESS = 5.0D;
     /** What a magic may take when it writes nothing else. */
     public static final double STONE_HARDNESS = 1.5D;
     /** Clients see the change, and neighbours hear nothing yet. */
@@ -103,7 +100,7 @@ public final class TerrainWork {
 
     /** @param after what stands in every place afterwards. Places where it stands already are passed over */
     public static Plan plan(ServerLevel level, ServerPlayer player, Collection<BlockPos> places, BlockState after, double hardest) {
-        double limit = Math.min(MOST_HARDNESS, hardest);
+        double limit = Math.min(Ranges.CARVED_HARDNESS.now(), hardest);
         List<BlockChange> changes = new ArrayList<>();
         for (BlockPos pos : new LinkedHashSet<>(places)) {
             Optional<TerrainRefusal> outside = TerrainRules.place(level, player, pos);
@@ -120,7 +117,7 @@ public final class TerrainWork {
                 return Plan.refused(refusal.get());
             }
             changes.add(change);
-            if (changes.size() > MOST) {
+            if (changes.size() > Ranges.CARVED_BLOCKS.count()) {
                 return Plan.refused(TerrainRefusal.of(Why.TOO_MANY));
             }
         }
@@ -257,7 +254,7 @@ public final class TerrainWork {
         List<BlockChange> back = new ArrayList<>();
         for (BlockChange change : receipt.changes().reversed()) {
             BlockChange undoing = new BlockChange(change.pos(), change.after(), change.before());
-            if (still(level, player, undoing, MOST_HARDNESS).isPresent()
+            if (still(level, player, undoing, Ranges.CARVED_HARDNESS.now()).isPresent()
                     || undoing.breaks() && CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, undoing.pos(), undoing.before()).isCanceled()
                     || !level.getBlockState(undoing.pos()).equals(undoing.before())) {
                 continue;

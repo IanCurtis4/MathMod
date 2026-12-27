@@ -6,12 +6,12 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "In a great figure, each corner is a whole drawing with an Anchor of its own.$(br2)In the middle goes an Anchor without chalk or theorem. The first corner is $(l)12 to 24$() blocks away, at its level.$(br2)The square is the $(thing)Ward$() or, with a Chamber on a corner, the $(l:rituals/chambers)Nexus$(/l). The triangle is the $(l:rituals/drill)drill of Archimedes$(/l) or $(l:rituals/descent)of Riemann$(/l)."
+      "text": "Each corner is a whole drawing with an Anchor of its own.$(br2)In the middle goes an Anchor without chalk or theorem. The first corner is far from it, at its level. The compass says if the distance fits.$(br2)The square is the $(thing)Ward$() or, with a Chamber on a corner, the $(l:rituals/chambers)Nexus$(/l). The triangle is the $(l:rituals/drill)drill of Archimedes$(/l) or $(l:rituals/descent)of Riemann$(/l)."
     },
     {
       "type": "patchouli:text",
       "title": "Open and trace",
-      "text": "Choose a $(l:environment/constructions)learned figure$(/l) on the compass. Use it on the middle Anchor and then on the one of the corner. A golden guide appears for free, and boxes mark the other corners.$(li)Trace each side with the ruler, from corner to corner, or with chalk on the guide.$(li)Only white chalk, 1 for every 8 blocks.$(li)Sneaking, chalk erases a side. With no side traced, it erases the guide."
+      "text": "Choose a $(l:environment/constructions)learned figure$(/l) on the compass. Use it on the middle Anchor and then on the one of the corner. A golden guide appears for free, and boxes mark the other corners.$(li)Trace each side with the ruler, from corner to corner, or with chalk on the guide.$(li)Only white chalk. The aim says how many.$(li)Sneaking, chalk erases a side. With no side traced, it erases the guide."
     },
     {
       "type": "patchouli:text",
@@ -26,12 +26,12 @@
     {
       "type": "patchouli:text",
       "title": "The upright arc",
-      "text": "The arc says how far the magic holds. It is a circle over the middle Anchor, with a radius of 3 to 8.$(li)Lay the compass on the middle Anchor and aim at the air above it. Use it to leave the guide.$(li)Put whole, firm blocks in the golden boxes. $(l)Half of the circle is enough.$()$(li)Use white chalk on one of them. All become one arc, 1 chalk for every 8 blocks."
+      "text": "The arc says how far the magic holds. It is a circle over the middle Anchor.$(li)Lay the compass on the middle Anchor and aim at the air above it. Use it to leave the guide.$(li)Put whole, firm blocks in the golden boxes. $(l)Half of the circle is enough.$()$(li)Use white chalk on one of them. All become one arc."
     },
     {
       "type": "patchouli:text",
       "title": "The shell",
-      "text": "The arc turns around the axis and closes a shell. $(thing)Radius of the shell$(): radius of the arc times radius of the figure on the floor, up to 128 blocks.$(br2)On the screen, $(thing)Rehearse$() shows the shell in place. Only you see it, and it is free.$(br2)Breaking a part of the arc gives the other blocks back. Sneaking, chalk takes the arc apart and, once more, erases the guide."
+      "text": "The arc turns around the axis and closes a shell. $(thing)Radius of the shell$(): radius of the arc times radius of the figure on the floor, up to a limit.$(br2)On the screen, $(thing)Rehearse$() shows the shell in place. Only you see it, and it is free.$(br2)Breaking a part of the arc gives the other blocks back. Sneaking, chalk takes the arc apart and, once more, erases the guide."
     },
     {
       "type": "patchouli:text",
@@ -51,7 +51,7 @@
     {
       "type": "patchouli:text",
       "title": "Price and repair",
-      "text": "For an hour: (radius of the shell divided by 25) squared, in $(l:environment/remainder)Remainder$(/l). That is 4 at 50 blocks and 16 at 100.$(li)It only spends with somebody of the Roll inside.$(li)Without a Cistern on the corner it takes 1 amethyst at a time, in the middle.$(li)Without Remainder it goes dark and waits.$(li)If something breaks, the line blinks for 30 seconds. Repair it before it goes out."
+      "text": "By the hour, in $(l:environment/remainder)Remainder$(/l). Twice the radius of the shell is four times the price. Sneak and use the Anchor to read it.$(li)It only spends with somebody of the Roll inside.$(li)Without a Cistern on the corner it takes 1 amethyst at a time, in the middle.$(li)Without Remainder it goes dark and waits.$(li)If something breaks, the line blinks. Repair it before it goes out."
     }
   ]
 }

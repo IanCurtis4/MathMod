@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Eratosthenes measured the world with two shadows. He saw what part of a turn lay between them, and took the way as many times as that part fits in the whole turn.$(br2)With a Gnomon, the Anchor does the same sum. The chalk line from $(thing)Me$() to $(thing)Gaze$() carries you over the horizon: from 64 to $(l)1024$() blocks."
+      "text": "Eratosthenes measured the world with two shadows. He saw what part of a turn lay between them, and took the way as many times as that part fits in the whole turn.$(br2)With a Gnomon, the Anchor does the same sum. The chalk line from $(thing)Me$() to $(thing)Gaze$() carries you over the horizon, hundreds of blocks away."
     },
     {
       "type": "patchouli:text",
@@ -78,7 +78,7 @@
     {
       "type": "patchouli:text",
       "title": "The sum",
-      "text": "$(li)1/8 of a turn between the hours: 8 times the line. That is 512 blocks without dots on the Gaze, and 1024 with all of them.$(li)1/4 of a turn: 4 times the line. That is 256 blocks, or 512 with all the dots.$(br2)Whoever touches the Anchor with the measure ready sees what a turn is, and learns the same as from $(l:lore/rotated_horizon)The Rotated Horizon$(/l)."
+      "text": "$(li)1/8 of a turn between the hours: 8 times the line.$(li)1/4 of a turn: 4 times the line.$(li)More dots on the Gaze, a longer line. The Anchor says how many blocks.$(br2)Whoever touches the Anchor with the measure ready sees what a turn is, and learns the same as from $(l:lore/rotated_horizon)The Rotated Horizon$(/l)."
     },
     {
       "type": "patchouli:text",
@@ -88,7 +88,7 @@
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "Measuring is free. Each trip costs an Ender Pearl and the price of the line, as many times as it fits in the turn:$(li)1/4 of a turn: 12 to 20 points.$(li)1/8 of a turn: 24 to 40 points.$(br2)The payment lies near the Anchor, on the floor or in a $(l:environment/remainder)Cistern$(/l). If the trip cannot happen, nothing is spent."
+      "text": "Measuring is free. Each trip costs an Ender Pearl and the price of the line, as many times as it fits in the turn. The screen of the Anchor says the price of the line.$(br2)The payment lies near the Anchor, on the floor or in a $(l:environment/remainder)Cistern$(/l). If the trip cannot happen, nothing is spent."
     }
   ]
 }

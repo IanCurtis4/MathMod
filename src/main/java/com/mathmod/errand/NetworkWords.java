@@ -24,6 +24,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.scene.PieceLinks;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -218,7 +219,7 @@ public final class NetworkWords {
         errand.block().ifPresent(block -> all.append(" ").append(words("at_blocks", tied(errand, errand.where(), matter(block)))));
         return switch (errand.pace()) {
             case Answer.Named named -> all.append(" ").append(words("pace.named", PieceLinks.piece(PieceLinks.MIDDLE, seal(named.seal()))));
-            case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", middle(errand.times())));
+            case Answer.Symbol ignored when errand.times() > 1 -> all.append(" ").append(words("pace.times", middle(errand.times()), Prices.HASTE_TIMES.count()));
             // A square already says how often it looks.
             case Answer.Symbol ignored when errand.kind() != Kind.STOCK && errand.period() > 1 -> all.append(" ").append(words("pace.period", middle(errand.period())));
             default -> all;

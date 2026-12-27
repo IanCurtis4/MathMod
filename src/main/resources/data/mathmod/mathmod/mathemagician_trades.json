@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "trades": [
+    {"level": 1, "asks": {"item": "minecraft:paper", "count": 24}, "gives": [{"item": "minecraft:emerald"}], "max_uses": 16, "villager_xp": 2, "without_trades": true},
+    {"level": 1, "asks": {"item": "minecraft:emerald"}, "gives": [{"item": "mathmod:chalk", "count": 2}], "max_uses": 12, "villager_xp": 1},
+    {"level": 2, "asks": {"item": "minecraft:amethyst_shard", "count": 10}, "gives": [{"item": "minecraft:emerald"}], "max_uses": 12, "villager_xp": 10},
+    {"level": 3, "asks": {"item": "minecraft:emerald"}, "gives": [
+      {"item": "mathmod:energy_witness", "count": 4},
+      {"item": "mathmod:inertia_witness", "count": 4},
+      {"item": "mathmod:space_witness", "count": 4},
+      {"item": "mathmod:duration_witness", "count": 4},
+      {"item": "mathmod:information_witness", "count": 4},
+      {"item": "mathmod:precision_witness", "count": 4},
+      {"item": "mathmod:stability_witness", "count": 4},
+      {"item": "mathmod:vitality_witness", "count": 4}
+    ], "max_uses": 12, "villager_xp": 10},
+    {"level": 4, "asks": {"item": "minecraft:emerald", "count": 2}, "gives": [
+      {"item": "mathmod:vital_salt"},
+      {"item": "mathmod:mercurial_draught"},
+      {"item": "mathmod:umbral_powder"}
+    ], "max_uses": 12, "villager_xp": 15},
+    {"level": 5, "asks": {"item": "minecraft:emerald", "count": 14}, "gives": [{"item": "mathmod:noctilucent_lens"}], "max_uses": 3, "villager_xp": 30}
+  ]
+}

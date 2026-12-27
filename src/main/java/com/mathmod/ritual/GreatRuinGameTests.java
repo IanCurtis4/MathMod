@@ -12,6 +12,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.ruin.GreatRuin;
 import com.mathmod.ruin.GreatRuinPlan;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -234,7 +235,7 @@ public final class GreatRuinGameTests {
             place.stands(7.0D, 0.0D);
             int chalk = place.player.getInventory().countItem(ModItems.CHALK.get());
             PlaceScribe.write(place.player, false, GreatRuinPlan.LOST);
-            place.check(place.player.getInventory().countItem(ModItems.CHALK.get()) == chalk - PlaceScribe.CHALK, "the sigil is on the floor");
+            place.check(place.player.getInventory().countItem(ModItems.CHALK.get()) == chalk - Prices.CHALK_PER_SIGIL.count(), "the sigil is on the floor");
             place.stands(2.0D, 1.0D);
         }).works().then(() -> place.check(place.player.getDeltaMovement().x > 0.1D || place.player.getX() > place.origin.getX() + 2.6D, "it pushes to the east, where the point is: " + place.player.getDeltaMovement())).finish();
     }

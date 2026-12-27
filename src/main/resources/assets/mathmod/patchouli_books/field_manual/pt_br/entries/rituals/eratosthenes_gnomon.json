@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Eratóstenes mediu o mundo com duas sombras. Viu que parte de uma volta havia entre elas, e multiplicou o caminho por quantas vezes ela cabe na volta inteira.$(br2)Com um Gnômon, a Âncora faz a mesma conta. A linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você por cima do horizonte: de 64 a $(l)1024$() blocos."
+      "text": "Eratóstenes mediu o mundo com duas sombras. Viu que parte de uma volta havia entre elas, e multiplicou o caminho por quantas vezes ela cabe na volta inteira.$(br2)Com um Gnômon, a Âncora faz a mesma conta. A linha de giz de $(thing)Eu$() até $(thing)Olhar$() leva você por cima do horizonte, centenas de blocos adiante."
     },
     {
       "type": "patchouli:text",
@@ -78,7 +78,7 @@
     {
       "type": "patchouli:text",
       "title": "A conta",
-      "text": "$(li)1/8 de volta entre as horas: 8 vezes a linha. São 512 blocos sem pontos no Olhar, e 1024 com todos.$(li)1/4 de volta: 4 vezes a linha. São 256 blocos, ou 512 com todos os pontos.$(br2)Quem toca a Âncora com a medida pronta entende o que é uma volta: aprende o mesmo que em $(l:lore/rotated_horizon)O horizonte rotacionado$(/l)."
+      "text": "$(li)1/8 de volta entre as horas: 8 vezes a linha.$(li)1/4 de volta: 4 vezes a linha.$(li)Mais pontos no Olhar, uma linha maior. A Âncora diz quantos blocos.$(br2)Quem toca a Âncora com a medida pronta entende o que é uma volta: aprende o mesmo que em $(l:lore/rotated_horizon)O horizonte rotacionado$(/l)."
     },
     {
       "type": "patchouli:text",
@@ -88,7 +88,7 @@
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "Medir é grátis. Cada viagem custa uma Pérola de Ender e o preço da linha, tantas vezes quanto ela cabe na volta:$(li)1/4 de volta: de 12 a 20 pontos.$(li)1/8 de volta: de 24 a 40 pontos.$(br2)O pagamento fica perto da Âncora, no chão ou em uma $(l:environment/remainder)Cisterna$(/l). Se a viagem não puder acontecer, nada é cobrado."
+      "text": "Medir é grátis. Cada viagem custa uma Pérola de Ender e o preço da linha, tantas vezes quanto ela cabe na volta. A tela da Âncora diz o preço da linha.$(br2)O pagamento fica perto da Âncora, no chão ou em uma $(l:environment/remainder)Cisterna$(/l). Se a viagem não puder acontecer, nada é cobrado."
     }
   ]
 }

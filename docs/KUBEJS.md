@@ -109,7 +109,7 @@ Player-facing surfaces resolve an attribute id through `attribute.mathmod.<id>`.
 
 ## Magnitude Costs
 
-A rune's declared requirements are a floor. The server adds more when the effect is strong: impulse, duration and level, healing, damage over time, search size, and blink distance. The rule follows the rune's `executorKey`, so a pack rune that runs `push_self` pays for speed like the built-in one. Scripts cannot turn it off or change its formula yet; see `docs/E2_BALANCE.md` for the values.
+A rune's declared requirements are a floor. The server adds more when the effect is strong: impulse, duration and level, healing, damage over time, search size, and blink distance. The rule follows the rune's `executorKey`, so a pack rune that runs `push_self` pays for speed like the built-in one. Its numbers are in `prices.json`; see "Preços, faixas e trocas em arquivo" below. The rule itself stays in the code.
 
 ## Rune Aspects
 
@@ -130,7 +130,7 @@ Call `aspect(id)` once per aspect. An unknown id throws while the startup script
 
 - `material(id, itemOrTag, budgetBonus, tier)`: registers a material definition for future crafting/budget systems.
 - `setMaterialTranslationKey(id, translationKey)`: assigns the client translation key used by the material catalog, tooltip, and narration.
-- `setMaterialTier(id, tier)`: changes a material tier. Built-in rune tiers use levels 1 through 4. Non-consumed materials lose one unit every 64 uses.
+- `setMaterialTier(id, tier)`: changes a material tier. Built-in rune tiers use levels 1 through 4. Non-consumed materials lose one unit every 64 uses, or as many as `prices.json` says.
 - `addMaterialAttribute(id, attribute, amount)`: adds an abstract attribute contribution to a registered material.
 - `setRuneBudget(runeId, budgetCost)`: changes the compile-time budget cost of an existing rune.
 - `setRuneTier(runeId, tier)`: changes the tier required by an existing rune.
@@ -312,3 +312,176 @@ Nada se apaga. O talismã, a Âncora e o círculo ficam como estão, não agem, 
 ### Classes
 
 `tables.MaterialEdit` e `tables.RuneEdit` (um arquivo de cada), `tables.MagicTables` (a junção e o que vale agora), `tables.MagicTablesReloadListener` (a leitura), `tables.ShippedMaterials` (os do mod), `tables.TurnedOffRunes` (a runa desligada), `network.MagicTablesPayload` e `network.PickMaterialPayload`. Testes: `MagicTablesTest`, `PricesStayTest` (todos os preços iguais aos de antes) e `MagicTablesGameTests`. Capturas: grupo `tables`.
+
+## Preços, faixas e trocas em arquivo
+
+Três arquivos dizem quanto a magia custa, até onde ela vai e o que o matemágico troca. Como na lista de materiais, basta o servidor ter o pacote: o jogador recebe os números ao entrar e a cada `/reload`, e volta aos próprios ao sair. O preço da tela e o preço cobrado saem do mesmo lugar.
+
+| Arquivo | Do que trata |
+| --- | --- |
+| `data/mathmod/mathmod/prices.json` | quanto cada coisa custa |
+| `data/mathmod/mathmod/ranges.json` | até onde cada coisa vai |
+| `data/mathmod/mathmod/mathemagician_trades.json` | as trocas comuns do matemágico |
+
+Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('mathmod:mathmod/prices', {schema_version: 1, lathe: {points_per_payment: 8}}))`.
+
+**Quem vence:** vale o arquivo do pacote de cima. Ele não se junta ao de outro pacote. O campo que ele não escreve fica com o valor do mod.
+
+**Quando há um erro:** o arquivo é recusado inteiro, com o nome, o campo e o motivo no log. Os últimos números válidos continuam; ao ligar o servidor, valem os do mod. `prices.json` e `ranges.json` são recusados cada um por si. Um campo que não existe, um texto no lugar de um número e um valor fora de *De* e *Até* são erros.
+
+**Outros preços já têm arquivo próprio:** o Resto, a Proteção, as Câmaras e a rede estão em `remainder.json`; as Cifras, em `ciphers.json`; o ganho da mão livre, em `hand_drawing.json`; os mapas de ruína, em `ruin_map.json`. O preço de uma Cifra vendida fica no arquivo dela, em `world_ciphers`.
+
+### Preços: `prices.json`
+
+| Campo | O que é | No mod | De | Até |
+| --- | --- | ---: | ---: | ---: |
+| `effect_strength.speed_squared_per_energy` | quadrado da velocidade que 1 de energia paga | 0,55 | 0,05 | 1000 |
+| `effect_strength.most_energy` | o máximo de energia de um empurrão | 12 | 1 | 1000 |
+| `effect_strength.construct_mass` | massa de um construto lançado (criatura vale 1) | 2 | 0,1 | 1000 |
+| `effect_strength.seconds_per_duration` | segundos de efeito por 1 de duração | 30 | 1 | 3600 |
+| `effect_strength.most_duration` | o máximo de duração | 8 | 1 | 1000 |
+| `effect_strength.healing_per_vitality` | vida curada por 1 de vitalidade | 2 | 0,5 | 1000 |
+| `effect_strength.most_healing_vitality` | o máximo de vitalidade de uma cura | 4 | 1 | 1000 |
+| `effect_strength.damage_per_vitality` | dano por tempo por 1 de vitalidade | 8 | 0,5 | 1000 |
+| `effect_strength.most_damage_vitality` | o máximo de vitalidade de um dano | 8 | 1 | 1000 |
+| `effect_strength.creatures_per_information` | criaturas da lista por 1 de informação | 4 | 1 | 1000 |
+| `effect_strength.blocks_per_information` | blocos da lista por 1 de informação | 32 | 1 | 1000 |
+| `effect_strength.blink_blocks_per_space` | blocos de Blink por 1 de espaço | 4 | 0,5 | 1000 |
+| `effect_strength.most_blink_space` | o máximo de espaço de um Blink | 4 | 1 | 1000 |
+| `effect_strength.cleansing_vitality` | vitalidade de uma purificação, por alvo | 2 | 1 | 1000 |
+| `effect_strength.carved_blocks_per_space` | blocos do sólido por 1 de espaço (Broca de Euclides) | 16 | 0,5 | 1000 |
+| `effect_strength.hardness_per_inertia` | dureza por 1 de inércia | 1,5 | 0,1 | 1000 |
+| `effect_strength.times_for_two_targets` | vezes o preço de um alvo, para 2 a 4 | 2 | 1 | 100 |
+| `effect_strength.times_for_five_targets` | o mesmo, para 5 ou mais. Nunca menos que o anterior | 3 | 1 | 100 |
+| `effect_strength.result_growth_per_precision` | quantas vezes o resultado cresce a cada 1 de precisão | 2 | 1,1 | 1000 |
+| `effect_strength.most_result_precision` | o máximo de precisão por resultado grande | 8 | 1 | 1000 |
+| `talisman_cooldown.base_ticks` | espera entre magias, em ticks (20 por segundo) | 10 | 5 | 12000 |
+| `talisman_cooldown.ticks_per_complexity` | ticks a mais por ponto de complexidade | 2 | 0 | 1000 |
+| `catalysts.uses_per_unit` | usos até gastar uma unidade. No pedestal, o dobro | 64 | 1 | 10000 |
+| `metamagic.parsimony_percent_per_level` | corte da Parcimônia por nível, em % | 25 | 0 | 45 |
+| `metamagic.parsimony_from` | a partir de que requisito ela corta | 3 | 2 | 1000 |
+| `metamagic.conservation_chance_per_level` | chance da Conservação por nível, de 0 a 1 | 0,15 | 0 | 0,9 |
+| `metamagic.most_conservation_chance` | a chance máxima | 0,45 | 0 | 0,9 |
+| `chalk.blocks_per_chalk` | blocos de linha por giz | 8 | 0,5 | 64 |
+| `chalk.per_symbol` | giz por símbolo | 1 | 1 | 64 |
+| `chalk.per_sigil` | giz por sigilo de coordenada | 1 | 1 | 64 |
+| `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
+| `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
+| `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
+| `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
+| `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
+| `archimedes_drill.points_per_payment` | Resto por pagamento | 1 | 1 | 1000 |
+| `riemann_drill.points_per_payment` | Resto por pagamento, na primeira folha | 4 | 1 | 1000 |
+| `riemann_drill.seconds_between_payments` | segundos entre dois pagamentos | 8 | 1 | 64 |
+| `riemann_drill.times_per_sheet` | vezes o preço da folha anterior | 2 | 1 | 2 |
+| `network.haste_times` | vezes o preço de uma frase com Impulso | 2 | 1 | 64 |
+| `network.sheet_times` | vezes o preço de uma Folha, comparada ao desenho no chão | 2 | 1 | 64 |
+| `network.liquid_per_item` | líquido que custa como um item, em milésimos de balde | 125 | 1 | 8000 |
+| `network.energy_per_item` | energia (FE) que custa como um item | 1000 | 1 | 64000 |
+
+### Faixas: `ranges.json`
+
+O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por segundo, tamanho de listas e a rede, já está no teto: um pacote só pode baixar.
+
+| Campo | O que é | No mod | De | Até |
+| --- | --- | ---: | ---: | ---: |
+| `push.self` | força em quem lança | 1,5 | 0,05 | 3,75 |
+| `push.creatures` | força em criaturas | 1 | 0,05 | 3,75 |
+| `push.sung` | força com o Coro Harmônico | 3,75 | 0,05 | 3,75 |
+| `sight.raycast` | alcance do Raio | 32 | 1 | 64 |
+| `sight.blink` | alcance do Blink | 16 | 1 | 32 |
+| `creatures.search_radius` | raio da busca de criaturas | 8 | 1 | 16 |
+| `creatures.list` | criaturas por busca | 8 | 1 | 8 |
+| `creatures.pulse_radius` | raio do pulso | 6 | 0,5 | 12 |
+| `creatures.pulse_strength` | força do pulso | 1,25 | 0,05 | 3,75 |
+| `blocks.search_radius` | raio da busca de blocos | 5 | 2 | 5 |
+| `blocks.list` | blocos por busca | 64 | 16 | 64 |
+| `blocks.changed_at_once` | blocos mudados por vez | 128 | 1 | 128 |
+| `blocks.hardest` | dureza máxima que uma broca tira | 5 | 0,5 | 50 |
+| `regions.radius` | raio de uma região | 8 | 1 | 8 |
+| `regions.box` | lado de uma caixa | 16 | 1 | 16 |
+| `regions.sample_points` | amostras por região | 96 | 1 | 96 |
+| `regions.least_sample_step` | menor passo entre amostras | 0,5 | 0,5 | 4 |
+| `regions.most_sample_step` | maior passo entre amostras | 4 | 0,5 | 4 |
+| `effects.healing` | vida curada por vez | 8 | 1 | 40 |
+| `effects.beneficial_seconds` | segundos de um efeito bom | 60 | 1 | 3600 |
+| `effects.harmful_seconds` | segundos de um efeito hostil | 15 | 1 | 120 |
+| `effects.metamagic_seconds` | segundos de Parcimônia e Conservação | 180 | 1 | 3600 |
+| `effects.defensive_seconds` | segundos de Resistência e Absorção | 30 | 1 | 600 |
+| `effects.level` | nível de um efeito | 3 | 1 | 5 |
+| `effects.defensive_level` | nível de Resistência e Absorção | 2 | 1 | 4 |
+| `offerings.radius` | distância de uma oferenda | 6 | 0,25 | 16 |
+| `offerings.items` | itens por oferenda conjurada | 16 | 1 | 16 |
+| `signals.most_seconds` | segundos de um sinal de redstone | 30 | 1 | 600 |
+| `signals.circle_seconds` | segundos do sinal de um círculo de giz | 10 | 1 | 600 |
+| `great_figures.least_radius` | menor figura grande, do meio ao canto | 12 | 12 | 24 |
+| `great_figures.most_radius` | maior figura grande | 24 | 12 | 24 |
+| `great_figures.least_arc_radius` | menor arco em pé | 3 | 3 | 8 |
+| `great_figures.most_arc_radius` | maior arco em pé | 8 | 3 | 8 |
+| `great_figures.reach` | alcance da Proteção e do Nexus | 128 | 16 | 128 |
+| `great_figures.ward_patience_seconds` | segundos para consertar a Proteção | 30 | 5 | 3600 |
+| `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
+| `drills.blocks_per_second` | blocos por segundo da broca de Arquimedes | 16 | 1 | 16 |
+| `drills.sheets` | folhas da broca de Riemann | 6 | 1 | 6 |
+| `drills.seconds_per_sheet` | segundos por folha | 64 | 64 | 3600 |
+| `drills.decide_seconds` | segundos para decidir descer | 30 | 5 | 3600 |
+| `drills.grace_seconds` | segundos sem Resto até perder a aposta | 30 | 5 | 3600 |
+| `network.errands` | frases por Centro | 64 | 1 | 64 |
+| `network.counts_and_judgements` | contas por Centro | 64 | 1 | 64 |
+| `network.inventories` | inventários por Centro | 128 | 1 | 128 |
+| `network.shared_inventories` | inventários de uma rede unida | 512 | 1 | 512 |
+| `network.chambers` | Câmaras por Nexus | 8 | 1 | 8 |
+
+Alguns pares têm ordem: `times_for_two_targets` não passa de `times_for_five_targets`; `push.creatures` não passa de `push.sung`; e o menor não passa do maior nas amostras, nos sinais, nas figuras e nos arcos.
+
+**O que já existe continua:**
+
+- Se um preço sobe, um talismã já inscrito passa a dever mais. Ele diz o que falta e não cobra nada até alguém escolher os materiais de novo, em *Preparar* ou nos Recursos.
+- Uma magia inscrita com um número acima da faixa nova ainda funciona. O número é reduzido, e o talismã avisa.
+- Uma figura grande ou um arco já de pé continua, mesmo fora do tamanho novo. A faixa só é conferida ao desenhar.
+- Uma aposta da broca de Riemann termina com o preço e os prazos com que começou.
+- Um catalisador já gasto além da duração nova perde uma unidade no próximo uso, e não mais.
+
+### Trocas: `mathemagician_trades.json`
+
+A lista do pacote vale no lugar da lista do mod, inteira. Uma lista vazia, `[]`, tira todas as trocas comuns. Manuscritos, Cifras e mapas não passam por aqui.
+
+| Campo | O que é |
+| --- | --- |
+| `level` | nível do aldeão, de 1 a 5 |
+| `asks` | o que ele pede: `{"item": "minecraft:emerald", "count": 2}`. Sem `count`, é 1 |
+| `gives` | o que ele dá: uma lista de 1 a 32. Com mais de um, cada aldeão fica com um deles |
+| `max_uses` | quantas vezes antes de repor |
+| `villager_xp` | quanto o aldeão aprende |
+| `price_multiplier` | quanto o preço reage à procura. Sem ele, 0,05 |
+| `without_trades` | `true` para valer mesmo com as trocas desligadas na configuração do servidor |
+
+São até 64 trocas, e o jogo sorteia duas por nível. Um item que não existe, ou uma pilha maior do que ele permite, recusa o arquivo. Um aldeão que já oferece algo continua a oferecê-lo; a lista nova vale para níveis e aldeões novos.
+
+### O que ficou fechado
+
+| O que | Por quê |
+| --- | --- |
+| subir listas, blocos por segundo, amostras, rede e folhas | é o que protege o servidor |
+| figuras fora de 12 a 24 e arcos fora de 3 a 8 | os desenhos, as telas e os mundos salvos contam com esse espaço |
+| metade do desgaste no pedestal | o talismã de quem joga já guarda meios usos |
+| tamanho de Câmaras, do Rol e das listas | os itens e nomes já salvos precisam caber |
+| quanto o chão multiplica (4 por bloco no altar, 8 na Triangulação) | é a leitura do desenho |
+| níveis de Parcimônia (2) | com mais, algo sairia de graça |
+| os números escritos nas magias prontas | são exemplos de prova, e o script de inicialização já muda os das Âncoras |
+
+### As nove perguntas
+
+1. **Onde se vê primeiro:** na Mesa de Prova, na tela de Recursos, na tela da Âncora e na troca com o matemágico.
+2. **Que tradição, que problema:** não se aplica. É configuração do servidor.
+3. **Como quebra:** um arquivo errado é recusado com aviso, e o jogo segue com os últimos números.
+4. **O que o lugar muda:** nada aqui. As constantes da dimensão continuam multiplicando o alcance.
+5. **O que a acorda:** ligar o servidor e `/reload`.
+6. **De onde vem o pagamento:** de onde já vinha. Só a quantia muda, e o que já foi pago continua valendo.
+7. **O que ela diz:** ao jogador, os números novos nas telas; ao dono do servidor, no log, cada número diferente do mod e o que foi recusado.
+8. **O que a impede:** os tetos fixos. Nenhum preço chega a zero.
+9. **Um modpack consegue mudar isto:** sim, é para isso.
+
+### Classes
+
+`tables.Prices` e `tables.Ranges` (os campos e os limites), `tables.Balance` (o que vale agora), `tables.BalanceReloadListener`, `tables.TradeList`, `tables.TradeReloadListener` e `network.BalancePayload`. Testes: `BalanceTest`, `TradeListTest`, `BalanceGameTests` e `WorldCipherGameTests`. Capturas: grupo `balance`.

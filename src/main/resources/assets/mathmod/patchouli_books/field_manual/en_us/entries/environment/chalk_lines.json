@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "What the hand gains",
-      "text": "$(li)A push counts 1 dot more of strength.$(li)A state counts 1 dot more of time.$(br2)It never goes past 8, and the price is the same. The bonus stays in its place: the window and copies do not take it.$(br2)If a corner is missing, the Anchor says where. Sneaking, chalk takes the symbol, then the line."
+      "text": "$(li)A push counts more strength.$(li)A state counts more time.$(br2)It never goes past 8, and the price is the same. The Anchor says how much it gained. The window and copies do not take the bonus.$(br2)If a corner is missing, the Anchor says where. Sneaking, chalk takes the symbol, then the line."
     },
     {
       "type": "patchouli:text",

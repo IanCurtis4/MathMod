@@ -26,6 +26,7 @@ import com.mathmod.field.SamplePoint;
 import com.mathmod.field.BuiltInFieldProviders;
 import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
+import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModMobEffects;
 import com.mathmod.ritual.AutomaticMagic;
@@ -598,28 +599,28 @@ public final class ProgramExecutor {
                 case "speed_entities_plan" -> statusEffectPlan(
                         node,
                         MobEffects.MOVEMENT_SPEED,
-                        ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
+                        Ranges.BENEFICIAL_SECONDS.ticks(),
                         true,
                         ParticleTypes.ELECTRIC_SPARK
                 );
                 case "invisibility_entities_plan" -> statusEffectPlan(
                         node,
                         MobEffects.INVISIBILITY,
-                        ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
+                        Ranges.BENEFICIAL_SECONDS.ticks(),
                         true,
                         ParticleTypes.POOF
                 );
                 case "night_vision_entities_plan" -> statusEffectPlan(
                         node,
                         MobEffects.NIGHT_VISION,
-                        ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
+                        Ranges.BENEFICIAL_SECONDS.ticks(),
                         true,
                         ParticleTypes.GLOW
                 );
                 case "wither_entities_plan" -> statusEffectPlan(
                         node,
                         MobEffects.WITHER,
-                        ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS,
+                        Ranges.HARMFUL_SECONDS.ticks(),
                         false,
                         ParticleTypes.SMOKE
                 );
@@ -627,21 +628,21 @@ public final class ProgramExecutor {
                 case "vital_infusion_plan" -> statusEffectPlan(
                         node,
                         ModMobEffects.VITAL_INFUSION,
-                        ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
+                        Ranges.BENEFICIAL_SECONDS.ticks(),
                         true,
                         ParticleTypes.WAX_ON
                 );
                 case "parsimony_plan" -> statusEffectPlan(
                         node,
                         ModMobEffects.PARSIMONY,
-                        ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS,
+                        Ranges.METAMAGIC_SECONDS.ticks(),
                         true,
                         ParticleTypes.ENCHANT
                 );
                 case "conservation_plan" -> statusEffectPlan(
                         node,
                         ModMobEffects.CONSERVATION,
-                        ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS,
+                        Ranges.METAMAGIC_SECONDS.ticks(),
                         true,
                         ParticleTypes.ELECTRIC_SPARK
                 );
@@ -835,10 +836,10 @@ public final class ProgramExecutor {
             if (caster == null) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_missing_player");
             }
-            double hardest = limitedFinite(node, "hardest", doubleConstant(node, "hardest", TerrainWork.STONE_HARDNESS), 0.0D, TerrainWork.MOST_HARDNESS);
+            double hardest = limitedFinite(node, "hardest", doubleConstant(node, "hardest", TerrainWork.STONE_HARDNESS), 0.0D, Ranges.CARVED_HARDNESS.now());
             RegionCandidatePlan solid = RegionCandidatePlanner.plan(regionInput(node, "region")).plan().orElse(null);
             if (solid == null) {
-                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_terrain_too_many", TerrainWork.MOST);
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_terrain_too_many", Ranges.CARVED_BLOCKS.count());
             }
             TerrainWork.Plan plan = TerrainWork.planRemoval(level, caster,
                     solid.positions().stream().map(cell -> new BlockPos(cell.x(), cell.y(), cell.z())).toList(), hardest);
@@ -912,10 +913,10 @@ public final class ProgramExecutor {
                     node,
                     "step",
                     doubleConstant(node, "step", 1.0D),
-                    ProgramExecutionPolicy.MIN_REGION_SAMPLE_STEP,
-                    ProgramExecutionPolicy.MAX_REGION_SAMPLE_STEP
+                    Ranges.REGION_STEP_LEAST.now(),
+                    Ranges.REGION_STEP_MOST.now()
             );
-            int limit = intConstant(node, "limit", 32, 1, ProgramExecutionPolicy.MAX_REGION_SAMPLE_POINTS);
+            int limit = intConstant(node, "limit", 32, 1, Ranges.REGION_SAMPLES.count());
             AABB bounds = region.bounds();
             ensureFiniteBounds(bounds);
 
@@ -945,7 +946,7 @@ public final class ProgramExecutor {
             Vec3 position = vectorInput(node, "position");
             String itemSelector = itemSelectorConstant(node, "item", AnchorPresetConfig.sacrificeSelector());
             int count = intConstant(node, "count", 1, 1, 64);
-            double radius = limited(node, "radius", doubleConstant(node, "radius", 2.5D), 0.25D, ProgramExecutionPolicy.MAX_SACRIFICE_RADIUS);
+            double radius = limited(node, "radius", doubleConstant(node, "radius", 2.5D), 0.25D, Ranges.OFFERING_RADIUS.now());
             validateItemSelector(itemSelector);
             if (preview) {
                 return position;
@@ -974,7 +975,7 @@ public final class ProgramExecutor {
             if (anchorPos != null && (payFromAnchor(itemSelector, count) || payWithRemainder(itemSelector, count))) {
                 return position;
             }
-            throw new ProgramExecutionException("block.mathmod.rune_anchor.missing_sacrifice");
+            throw new ProgramExecutionException("block.mathmod.rune_anchor.missing_sacrifice", count * RemainderSettings.current().amethystPrice());
         }
 
         /** From what hoppers and networks put in the Anchor. */
@@ -1010,7 +1011,7 @@ public final class ProgramExecutor {
         private Object spawnItem(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
             Item item = itemConstant(node, "item", "minecraft:glowstone_dust");
-            int count = intConstant(node, "count", 1, 1, ProgramExecutionPolicy.MAX_SPAWNED_ITEM_COUNT);
+            int count = intConstant(node, "count", 1, 1, Ranges.OFFERING_ITEMS.count());
             ItemEntity itemEntity = new ItemEntity(
                     level,
                     position.x,
@@ -1047,7 +1048,7 @@ public final class ProgramExecutor {
         private Object pulseNearbyEntities(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
             double radius = reach(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, RangeEnvelope.ENTITY_PULSE);
-            double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
+            double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, Ranges.PULSE_STRENGTH.now());
             AABB bounds = new AABB(
                     position.x - radius,
                     position.y - radius,
@@ -1115,7 +1116,7 @@ public final class ProgramExecutor {
             Vec3 center = vectorInput(node, "center");
             String predicate = node.constants().getOrDefault("predicate", "non_player_living");
             double radius = reach(node, "radius", doubleConstant(node, "radius", 4.0D), 0.25D, RangeEnvelope.TARGET_QUERY);
-            int limit = intConstant(node, "limit", 4, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
+            int limit = intConstant(node, "limit", 4, 1, Ranges.CREATURE_LIST.count());
             AABB bounds = new AABB(
                     center.x - radius,
                     center.y - radius,
@@ -1164,7 +1165,7 @@ public final class ProgramExecutor {
         private List<Entity> nearestEntities(ProgramNode node) {
             List<Entity> entities = entityListInput(node, "entities");
             Vec3 origin = vectorInput(node, "origin");
-            int limit = intConstant(node, "limit", ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
+            int limit = intConstant(node, "limit", Ranges.CREATURE_LIST.count(), 1, Ranges.CREATURE_LIST.count());
             if (entities.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
@@ -1174,7 +1175,7 @@ public final class ProgramExecutor {
         private List<Entity> farthestEntities(ProgramNode node) {
             List<Entity> entities = entityListInput(node, "entities");
             Vec3 origin = vectorInput(node, "origin");
-            int limit = intConstant(node, "limit", ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE, 1, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE);
+            int limit = intConstant(node, "limit", Ranges.CREATURE_LIST.count(), 1, Ranges.CREATURE_LIST.count());
             if (entities.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
@@ -1227,7 +1228,7 @@ public final class ProgramExecutor {
             Vec3 center = vectorInput(node, "center");
             String selector = node.constants().getOrDefault("selector", "any");
             double radius = reach(node, "radius", doubleConstant(node, "radius", 3.0D), 0.0D, RangeEnvelope.BLOCK_QUERY);
-            int limit = intConstant(node, "limit", 16, 1, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE);
+            int limit = intConstant(node, "limit", 16, 1, Ranges.BLOCK_LIST.count());
             int wholeRadius = (int) Math.ceil(radius);
             BlockPos centerPos = BlockPos.containing(center);
             BlockPos min = centerPos.offset(-wholeRadius, -wholeRadius, -wholeRadius);
@@ -1291,10 +1292,10 @@ public final class ProgramExecutor {
                     "duration",
                     numberInput(node, "duration"),
                     0.05D,
-                    ProgramExecutionPolicy.MAX_ANCHOR_SIGNAL_DURATION_TICKS / 20.0D
+                    Ranges.SIGNAL_SECONDS.now()
             );
             int durationTicks = Math.max(1, Math.min(
-                    ProgramExecutionPolicy.MAX_ANCHOR_SIGNAL_DURATION_TICKS,
+                    Ranges.SIGNAL_SECONDS.ticks(),
                     (int) Math.round(seconds * 20.0D)
             ));
             anchor.activateSignal(level, power, durationTicks);
@@ -1375,12 +1376,12 @@ public final class ProgramExecutor {
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
-            return new EntityPushEffectPlan(targets, pushed(node, vector, ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH), sung(node));
+            return new EntityPushEffectPlan(targets, pushed(node, vector, Ranges.PUSH_CREATURES.now()), sung(node));
         }
 
         /** A push within its limit, which is a higher one for a wave that a choir makes stronger. */
         private Vec3 pushed(ProgramNode node, Vec3 vector, double most) {
-            return sung(node) ? limitedLength(node, "vector_length", vector.scale(gain), ProgramExecutionPolicy.MAX_SUNG_PUSH_LENGTH)
+            return sung(node) ? limitedLength(node, "vector_length", vector.scale(gain), Ranges.PUSH_SUNG.now())
                     : limitedLength(node, "vector_length", vector, most);
         }
 
@@ -1401,7 +1402,7 @@ public final class ProgramExecutor {
                     "amount",
                     numberInput(node, "amount"),
                     0.0D,
-                    ProgramExecutionPolicy.MAX_HEAL_AMOUNT
+                    Ranges.HEALING.now()
             );
             if (targets.isEmpty() || amount <= 0.0D) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
@@ -1414,7 +1415,7 @@ public final class ProgramExecutor {
         }
 
         private EffectPlan defensiveStatusEffectPlan(ProgramNode node, Holder<MobEffect> effect, ParticleOptions particles) {
-            int duration = effectDurationTicks(node, ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS);
+            int duration = effectDurationTicks(node, Ranges.DEFENSIVE_SECONDS.ticks());
             int amplifier = defensiveEffectAmplifier(node);
             return new DefensiveStatusEffectPlan(defensiveTarget(entityListInput(node, "entities")), effect, duration, amplifier, particles, kept != null);
         }
@@ -1457,7 +1458,7 @@ public final class ProgramExecutor {
         private EffectPlan soulBindEntitiesPlan(ProgramNode node) {
             List<Entity> targets = entityListInput(node, "entities");
             Vec3 anchor = finiteVector(vectorInput(node, "anchor"));
-            int duration = effectDurationTicks(node, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS);
+            int duration = effectDurationTicks(node, Ranges.HARMFUL_SECONDS.ticks());
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
@@ -1475,10 +1476,10 @@ public final class ProgramExecutor {
                     "level",
                     numberInput(node, "level"),
                     1.0D,
-                    ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER + 1.0D
+                    Ranges.EFFECT_LEVEL.count()
             );
             return Math.max(0, Math.min(
-                    ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER,
+                    Ranges.EFFECT_LEVEL.count() - 1,
                     (int) Math.round(level) - 1
             ));
         }
@@ -1489,10 +1490,10 @@ public final class ProgramExecutor {
                     "level",
                     numberInput(node, "level"),
                     1.0D,
-                    ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER + 1.0D
+                    Ranges.DEFENSIVE_LEVEL.count()
             );
             return Math.max(0, Math.min(
-                    ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER,
+                    Ranges.DEFENSIVE_LEVEL.count() - 1,
                     (int) Math.round(level) - 1
             ));
         }
@@ -1660,7 +1661,7 @@ public final class ProgramExecutor {
             String thrown = "";
             List<BlockPos> gone = List.of();
             switch (definitionsByNode.get(output.id()).executorKey()) {
-                case "push_self" -> pushes.put(playerInput(output, "player"), pushed(output, vectorInput(output, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
+                case "push_self" -> pushes.put(playerInput(output, "player"), pushed(output, vectorInput(output, "vector"), Ranges.PUSH_SELF.now()));
                 case "execute_effect_plan" -> effectPlanInput(output, "plan").foresee(level, pushes, reached);
                 case "blink_self_to_hit" -> goal = Optional.of(blinkDestination(output, playerInput(output, "player")));
                 case "debug_marker" -> goal = Optional.of(vectorInput(output, "position"));
@@ -1763,7 +1764,7 @@ public final class ProgramExecutor {
 
         private Object pushSelf(ProgramNode node) {
             ServerPlayer player = playerInput(node, "player");
-            player.push(pushed(node, vectorInput(node, "vector"), ProgramExecutionPolicy.MAX_PUSH_LENGTH));
+            player.push(pushed(node, vectorInput(node, "vector"), Ranges.PUSH_SELF.now()));
             player.hurtMarked = true;
             player.hasImpulse = true;
             player.resetFallDistance();

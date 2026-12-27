@@ -17,6 +17,7 @@ import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.drawing.Mark;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -44,8 +45,6 @@ public final class GreatWard {
     static final String KEY = GreatWords.KEY + "ward.";
     /** Ticks between two looks at what touches the shell. */
     public static final int PUSH_TICKS = 2;
-    /** Ticks for somebody to put back what is gone. */
-    public static final int PATIENCE = 30 * 20;
     /** Beats between two tries to pay. */
     private static final int PAY_BEATS = 5;
     private static final int SPARK_TICKS = 10;
@@ -165,7 +164,7 @@ public final class GreatWard {
                 level.playSound(null, pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 1.0F, 0.5F);
             }
             broken += CorrespondenceRitual.BEAT;
-            if (broken > PATIENCE) {
+            if (broken > Ranges.WARD_PATIENCE.ticks()) {
                 goOut(level, pos);
                 return true;
             }
@@ -329,7 +328,7 @@ public final class GreatWard {
         State state = state(level);
         lines.add(stateLine(state));
         if (state == State.BROKEN) {
-            lines.add(Component.translatable(KEY + "broken_left", Math.max(0, PATIENCE - broken) / 20));
+            lines.add(Component.translatable(KEY + "broken_left", Math.max(0, Ranges.WARD_PATIENCE.ticks() - broken) / 20));
         }
         lines.add(Component.translatable(KEY + "inside", inside, plan.people().signatures().size()));
         if (automatic && !MathModServerConfig.automaticMagicOnPeople().allows(false, true)) {

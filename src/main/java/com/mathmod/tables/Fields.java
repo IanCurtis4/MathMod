@@ -13,7 +13,7 @@ import java.util.Set;
  *
  * @param at where this object is in the file, as {@code materials[0].}, or nothing for the file itself
  */
-record Fields(JsonObject json, String at) {
+public record Fields(JsonObject json, String at) {
     static final int MOST_AMOUNT = 1000;
     private static final int MOST_QUANTITIES = 16;
     private static final int LONGEST_TEXT = 256;
@@ -56,6 +56,27 @@ record Fields(JsonObject json, String at) {
             throw new IllegalArgumentException(name + " must be between " + least + " and " + most + ", got " + value);
         }
         return (int) number;
+    }
+
+    Double number(String field, double least, double most) {
+        if (!has(field)) {
+            return null;
+        }
+        JsonElement value = json.get(field);
+        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
+            throw new IllegalArgumentException(at + field + " must be a number");
+        }
+        double number = value.getAsDouble();
+        // Also refuses what is no number at all.
+        if (!(number >= least && number <= most)) {
+            throw new IllegalArgumentException(at + field + " must be between " + plain(least) + " and " + plain(most) + ", got " + value);
+        }
+        return number;
+    }
+
+    /** Without a point when there is nothing after it. */
+    public static String plain(double number) {
+        return number == Math.rint(number) ? Long.toString((long) number) : Double.toString(number);
     }
 
     Boolean yesOrNo(String field) {

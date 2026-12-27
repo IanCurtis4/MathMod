@@ -10,6 +10,8 @@ import com.mathmod.language.RuneTypeExpression;
 import com.mathmod.place.PlaceTypes;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.place.PlaceWords;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -112,7 +114,7 @@ public final class PlaceValuesScreen extends Screen {
         here.setTooltip(Tooltip.create(text("here.hint")));
         addRenderableWidget(here);
         MathButton view = MathButton.tab(x + columnWidth - half, y, half, TAB, text("look"), pressed -> turn(true), () -> looking);
-        view.setTooltip(Tooltip.create(text("look.hint", (int) PlaceScribe.LOOK_REACH)));
+        view.setTooltip(Tooltip.create(text("look.hint", (int) Ranges.BLINK.now())));
         addRenderableWidget(view);
         int label = font.width(text("name")) + 5;
         name = new EditBox(font, x + label, y + TAB + LINE + 8, columnWidth - label, 16, text("name"));
@@ -252,7 +254,7 @@ public final class PlaceValuesScreen extends Screen {
         } else {
             PlaceGlyphs.draw(graphics, kept, x + 2 + size / 2, y + 2 + size / 2, GLYPH, MathGuiTheme.IVORY);
         }
-        Component said = obstacle.<Component>map(what -> Component.translatable(what.translationKey(), kept)).orElseGet(() -> text("price", PlaceScribe.CHALK));
+        Component said = obstacle.<Component>map(what -> Component.translatable(what.translationKey(), kept)).orElseGet(() -> text("price", Prices.CHALK_PER_SIGIL.count()));
         int color = obstacle.isEmpty() || obstacle.get() == PlaceScribe.Obstacle.NO_NAME ? MathGuiTheme.MUTED : MathGuiTheme.CORAL_SOFT;
         lines(graphics, said, x + size + 10, y, columnWidth - size - 10, color);
     }

@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Magnitude and Cost",
-      "text": "Sampled results with magnitude up to 1 add no cost. Above that, precision grows as ceil(log2(|result|)), capped at 8.$(br2)The server recomputes this from the normalized graph: changing only the interface cannot reduce the required evidence."
+      "text": "Sampled results with magnitude up to 1 add no cost. Above that, each time the result doubles, the demand for precision goes up one step, up to a limit. The resources screen shows the sum.$(br2)The server recomputes this from the normalized graph: changing only the interface cannot reduce the required evidence."
     },
     {
       "type": "patchouli:text",

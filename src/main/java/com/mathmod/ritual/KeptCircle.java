@@ -4,6 +4,8 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 
 import java.util.Optional;
 
@@ -15,8 +17,6 @@ public record KeptCircle(CircleReading reading) {
     /** Blocks in the world for each block of the drawing. */
     public static final int REACH = 4;
     public static final double MAX_REACH = 64.0D;
-    /** How many times the written time one payment lasts. */
-    public static final int STRETCH = 20;
     private static final int TICKS = 20;
 
     /** Empty for a circle that an altar cannot keep, because a part of it happens at once. */
@@ -40,7 +40,7 @@ public record KeptCircle(CircleReading reading) {
     }
 
     private static double written(double until) {
-        return until > 0.0D ? Math.min(until, ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS) : ProgramExecutionPolicy.MAX_TARGET_QUERY_RADIUS;
+        return until > 0.0D ? Math.min(until, Ranges.CREATURE_SEARCH.now()) : Ranges.CREATURE_SEARCH.now();
     }
 
     /** How far any altar with this outer circle reaches. @param until the radius of the circle, or 0 without one */
@@ -55,7 +55,7 @@ public record KeptCircle(CircleReading reading) {
 
     /** Ticks that one payment lasts. The state that ends first decides. */
     public int period() {
-        return STRETCH * reading.phrases().stream().mapToInt(KeptCircle::ticks).min().orElseThrow();
+        return Prices.ALTAR_TIMES.count() * reading.phrases().stream().mapToInt(KeptCircle::ticks).min().orElseThrow();
     }
 
     /** Ticks that a state stays on a creature after each time that it is given. */

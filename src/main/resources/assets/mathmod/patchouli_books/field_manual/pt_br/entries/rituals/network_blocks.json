@@ -11,17 +11,17 @@
     {
       "type": "patchouli:text",
       "title": "Líquidos",
-      "text": "Sozinho, o símbolo vale para qualquer líquido. Segure o giz e um balde cheio para desenhar só aquele.$(br2)Um ponto é $(l)1$() balde, e uma frase leva até 8 por segundo. Um balde custa como 8 itens.$(br2)Um tanque que encosta na Âncora, ou com uma Folha de depósito, guarda para a rede."
+      "text": "Sozinho, o símbolo vale para qualquer líquido. Segure o giz e um balde cheio para desenhar só aquele.$(br2)Um ponto é $(l)1$() balde, e uma frase leva até 8 por segundo. A Âncora diz quanto líquido custa como um item.$(br2)Um tanque que encosta na Âncora, ou com uma Folha de depósito, guarda para a rede."
     },
     {
       "type": "patchouli:text",
       "title": "Faísca e Resto",
-      "text": "$(li)$(thing)Faísca$(): a energia das máquinas de outros mods. Um ponto é 8000 FE, que custam como 8 itens.$(li)$(thing)Resto$(): vai de uma Cisterna a outra. Um ponto é 8 de Resto.$(br2)Uma bateria e uma Cisterna também entram no depósito com uma Folha. A Faísca nunca vira Resto."
+      "text": "$(li)$(thing)Faísca$(): a energia das máquinas de outros mods. Um ponto é 8000 FE.$(li)$(thing)Resto$(): vai de uma Cisterna a outra. Um ponto é 8 de Resto.$(br2)Uma bateria e uma Cisterna também entram no depósito com uma Folha. A Faísca nunca vira Resto."
     },
     {
       "type": "patchouli:text",
       "title": "A vazão",
-      "text": "Um símbolo no meio do desenho muda a velocidade das frases dele.$(li)$(thing)Tempo$(): uma vez a cada tantos segundos.$(li)$(thing)Impulso$(): tantas vezes por segundo, pelo dobro do preço.$(li)$(l:rituals/network_logic)Sinete$(/l): o valor é a vazão, e 0 espera.$(br2)No Quadro, mude os pontos dele em uma linha."
+      "text": "Um símbolo no meio do desenho muda a velocidade das frases dele.$(li)$(thing)Tempo$(): uma vez a cada tantos segundos.$(li)$(thing)Impulso$(): tantas vezes por segundo, por um preço maior.$(li)$(l:rituals/network_logic)Sinete$(/l): o valor é a vazão, e 0 espera.$(br2)No Quadro, mude os pontos dele em uma linha."
     },
     {
       "type": "patchouli:text",
@@ -41,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Abastecer blocos",
-      "text": "$(li)A $(l:lore/witnesses)Prensa$(/l) aceita materiais por qualquer lado e prensa um por segundo.$(li)A Âncora guarda 5 pilhas de oferendas e paga com elas.$(li)Só uma Folha alcança um Pedestal, e nenhum funil."
+      "text": "$(li)A $(l:lore/witnesses)Prensa$(/l) aceita materiais por qualquer lado e os prensa sozinha.$(li)A Âncora guarda 5 pilhas de oferendas e paga com elas.$(li)Só uma Folha alcança um Pedestal, e nenhum funil."
     },
     {
       "type": "patchouli:text",

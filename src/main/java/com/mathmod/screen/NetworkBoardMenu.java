@@ -169,7 +169,7 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
 
     private static NetworkBoardPayload.Line line(NetworkCenter center, ErrandPost post) {
         ErrandReport report = center.report(post.pos(), post.index());
-        return new NetworkBoardPayload.Line(post.pos(), post.index(), post.weight() > 1, post.errand().what(),
+        return new NetworkBoardPayload.Line(post.pos(), post.index(), post.sheet(), post.errand().what(),
                 NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), ErrandPost.dial(post.errand()).map(ErrandPost::dots).orElse(0),
                 post.errand().kind() == Errand.Kind.MAKE ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
     }

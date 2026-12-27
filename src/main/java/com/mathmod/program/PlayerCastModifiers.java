@@ -2,6 +2,7 @@ package com.mathmod.program;
 
 import com.mathmod.block.WitnessPedestals;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,7 +16,7 @@ public final class PlayerCastModifiers {
         int conservationLevel = effectLevel(entity, ModMobEffects.CONSERVATION);
         return new CastModifiers(
                 parsimonyLevel,
-                conservationLevel * CastModifiers.CONSERVATION_CHANCE_PER_LEVEL,
+                conservationLevel * Prices.CONSERVATION_CHANCE.now(),
                 com.mathmod.dimension.DimensionConstantsServices.forLevel(entity.level()),
                 WitnessPedestals.catalysts(entity)
         );

@@ -6,6 +6,8 @@ import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainWork;
 
 import java.util.ArrayList;
@@ -28,22 +30,6 @@ import java.util.Optional;
  * that factor, applied after the cap. Impulse and damage keep their cap on the total.
  */
 final class MagnitudeCosts {
-    static final int IMPULSE_CAP = 12;
-    static final int DURATION_CAP = 8;
-    static final int HEALING_CAP = 4;
-    static final int DAMAGE_CAP = 8;
-    static final int BLINK_CAP = 4;
-    /** Hop (speed 0.35) stays at 1 energy, which is one feather. */
-    static final double IMPULSE_UNIT = 0.55D;
-    static final int DURATION_PERIOD_TICKS = 600;
-    /** No rune reads mass yet: every creature counts as 1 and every construct as 2. */
-    static final double CONSTRUCT_MASS = 2.0D;
-    /** Poison, Wither and Weakness removal has no strength to measure: this is its cost for one target. */
-    static final int CLEANSING_COST = 2;
-    /** Blocks of the written solid that one unit of space pays for. */
-    static final double BLOCKS_PER_SPACE = 16.0D;
-    /** Stone has 1.5, deepslate and ores have 3. */
-    static final double HARDNESS_BAND = 1.5D;
     private static final double PULSE_LIFT = 0.25D;
     private static final int MAX_LINE = 1_000_000;
 
@@ -75,13 +61,13 @@ final class MagnitudeCosts {
             if (definition.executorKey().equals("push_entities_plan")) {
                 // Pushes add up on the same target, so energy follows the square of the summed speed.
                 int targets = bounds.targets(node.id(), "entities");
-                double speed = Math.min(ProgramExecutionPolicy.MAX_ENTITY_LIST_PUSH_LENGTH, bounds.length(node.id(), "vector"));
+                double speed = Math.min(Ranges.PUSH_CREATURES.now(), bounds.length(node.id(), "vector"));
                 double own = Math.sqrt(targets) * speed * times;
                 double total = pushSoFar + own;
                 double energy = Math.max(impulse(own * own), impulse(total * total) - impulse(pushSoFar * pushSoFar));
                 energy = Math.max(energy, times * targetFactor(targets) * impulse(speed * speed));
                 pushSoFar = total;
-                demands.add(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP * times, energy), CostLedgerLine.IMPULSE, targets));
+                demands.add(new Demand(ProgramQuantities.ENERGY, Math.min(Prices.MOST_ENERGY.count() * times, energy), CostLedgerLine.IMPULSE, targets));
             }
             for (Demand demand : demands) {
                 int amount = (int) Math.min(MAX_LINE, demand.amount());
@@ -103,70 +89,71 @@ final class MagnitudeCosts {
         int targets = bounds.targets(id, "entities");
         return switch (executorKey) {
             case "push_self" -> {
-                double speed = Math.min(ProgramExecutionPolicy.MAX_PUSH_LENGTH, bounds.length(id, "vector"));
-                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP, impulse(speed * speed)), CostLedgerLine.IMPULSE));
+                double speed = Math.min(Ranges.PUSH_SELF.now(), bounds.length(id, "vector"));
+                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(Prices.MOST_ENERGY.count(), impulse(speed * speed)), CostLedgerLine.IMPULSE));
             }
             case "launch_construct" -> {
                 double speed = Math.min(ConstructPreviewModel.MAX_LAUNCH_SPEED, bounds.length(id, "velocity"));
                 yield List.of(new Demand(ProgramQuantities.ENERGY,
-                        Math.min(IMPULSE_CAP, impulse(CONSTRUCT_MASS * speed * speed)), CostLedgerLine.IMPULSE));
+                        Math.min(Prices.MOST_ENERGY.count(), impulse(Prices.CONSTRUCT_MASS.now() * speed * speed)), CostLedgerLine.IMPULSE));
             }
             case "pulse_nearby_entities" -> {
-                double strength = ValueBounds.constant(node, "strength", 0.8D, 0.0D, ProgramExecutionPolicy.MAX_ENTITY_PULSE_STRENGTH);
-                double energy = ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE * (strength * strength + PULSE_LIFT * PULSE_LIFT);
-                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(IMPULSE_CAP, impulse(energy)), CostLedgerLine.IMPULSE,
-                        ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE));
+                double strength = ValueBounds.constant(node, "strength", 0.8D, 0.0D, Ranges.PULSE_STRENGTH.now());
+                double energy = Ranges.CREATURE_LIST.count() * (strength * strength + PULSE_LIFT * PULSE_LIFT);
+                yield List.of(new Demand(ProgramQuantities.ENERGY, Math.min(Prices.MOST_ENERGY.count(), impulse(energy)), CostLedgerLine.IMPULSE,
+                        Ranges.CREATURE_LIST.count()));
             }
             case "nearby_entities", "sense_nearby_entities" -> List.of(new Demand(ProgramQuantities.INFORMATION,
-                    ceil(ValueBounds.constant(node, "limit", 4.0D, 1.0D, ProgramExecutionPolicy.MAX_TARGET_LIST_SIZE) / 4.0D),
+                    ceil(ValueBounds.constant(node, "limit", 4.0D, 1.0D, Ranges.CREATURE_LIST.count()) / Prices.CREATURES_PER_INFORMATION.now()),
                     CostLedgerLine.QUERY));
             case "nearby_blocks" -> List.of(new Demand(ProgramQuantities.INFORMATION,
-                    ceil(ValueBounds.constant(node, "limit", 16.0D, 1.0D, ProgramExecutionPolicy.MAX_BLOCK_LIST_SIZE) / 32.0D),
+                    ceil(ValueBounds.constant(node, "limit", 16.0D, 1.0D, Ranges.BLOCK_LIST.count()) / Prices.BLOCKS_PER_INFORMATION.now()),
                     CostLedgerLine.QUERY));
             case "blink_self_to_hit" -> List.of(new Demand(ProgramQuantities.SPACE,
-                    Math.min(BLINK_CAP, ceil(Math.min(ProgramExecutionPolicy.MAX_BLINK_RANGE, bounds.rayRange(id, "hit")) / 4.0D)),
+                    Math.min(Prices.MOST_BLINK_SPACE.count(), ceil(Math.min(Ranges.BLINK.now(), bounds.rayRange(id, "hit")) / Prices.BLINK_BLOCKS_PER_SPACE.now())),
                     CostLedgerLine.DISTANCE));
             case "disintegrate_region" -> {
                 // The written solid says the price, not what happens to stand there, so it is known before the cast.
-                double sixteenths = Math.max(1.0D, ceil(Math.min(TerrainWork.MOST, bounds.volume(id, "region")) / BLOCKS_PER_SPACE));
-                double band = Math.max(1.0D, ceil(ValueBounds.constant(node, "hardest", TerrainWork.STONE_HARDNESS, 0.0D, TerrainWork.MOST_HARDNESS) / HARDNESS_BAND));
+                double sixteenths = Math.max(1.0D, ceil(Math.min(Ranges.CARVED_BLOCKS.count(), bounds.volume(id, "region")) / Prices.CARVED_BLOCKS_PER_SPACE.now()));
+                double band = Math.max(1.0D, ceil(ValueBounds.constant(node, "hardest", TerrainWork.STONE_HARDNESS, 0.0D, Ranges.CARVED_HARDNESS.now()) / Prices.HARDNESS_PER_INERTIA.now()));
                 yield List.of(new Demand(ProgramQuantities.SPACE, sixteenths, CostLedgerLine.VOLUME),
                         new Demand(ProgramQuantities.INERTIA, sixteenths * band, CostLedgerLine.HARDNESS));
             }
             case "heal_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
-                    times * targetFactor(targets) * Math.min(HEALING_CAP, ceil(bounds.upper(id, "amount", 0.0D, ProgramExecutionPolicy.MAX_HEAL_AMOUNT) / 2.0D)),
+                    times * targetFactor(targets) * Math.min(Prices.MOST_HEALING_VITALITY.count(), ceil(bounds.upper(id, "amount", 0.0D, Ranges.HEALING.now()) / Prices.HEALING_PER_VITALITY.now())),
                     CostLedgerLine.HEALING, targets));
             case "cleanse_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
-                    CLEANSING_COST * targetFactor(targets), CostLedgerLine.TARGETS, targets));
+                    Prices.CLEANSING_VITALITY.count() * targetFactor(targets), CostLedgerLine.TARGETS, targets));
             case "resistance_entities_plan", "absorption_entities_plan" -> List.of(duration(bounds, id,
-                    ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_DURATION_TICKS,
-                    level(bounds, id, ProgramExecutionPolicy.MAX_DEFENSIVE_EFFECT_AMPLIFIER), targets));
+                    Ranges.DEFENSIVE_SECONDS.ticks(),
+                    level(bounds, id, Ranges.DEFENSIVE_LEVEL.count() - 1), targets));
             case "speed_entities_plan", "invisibility_entities_plan", "night_vision_entities_plan", "vital_infusion_plan" ->
-                    List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_BENEFICIAL_EFFECT_DURATION_TICKS,
-                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER), targets));
+                    List.of(duration(bounds, id, Ranges.BENEFICIAL_SECONDS.ticks(),
+                            level(bounds, id, Ranges.EFFECT_LEVEL.count() - 1), targets));
             case "parsimony_plan", "conservation_plan" ->
-                    List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_METAMAGIC_EFFECT_DURATION_TICKS,
-                            level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER), targets));
+                    List.of(duration(bounds, id, Ranges.METAMAGIC_SECONDS.ticks(),
+                            level(bounds, id, Ranges.EFFECT_LEVEL.count() - 1), targets));
             case "soul_bind_entities_plan" ->
-                    List.of(duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, 1, targets));
+                    List.of(duration(bounds, id, Ranges.HARMFUL_SECONDS.ticks(), 1, targets));
             case "wither_entities_plan" -> {
-                int level = level(bounds, id, ProgramExecutionPolicy.MAX_EFFECT_AMPLIFIER);
-                int ticks = ticks(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS);
+                int level = level(bounds, id, Ranges.EFFECT_LEVEL.count() - 1);
+                int ticks = ticks(bounds, id, Ranges.HARMFUL_SECONDS.ticks());
                 // Vanilla Wither hurts for 1 every 40 ticks, twice as often per extra level.
                 double each = (double) ticks / (40 >> (level - 1));
-                double vitality = Math.max(ceil(each * targets / 8.0D), targetFactor(targets) * ceil(each / 8.0D));
+                double perVitality = Prices.DAMAGE_PER_VITALITY.now();
+                double vitality = Math.max(ceil(each * targets / perVitality), targetFactor(targets) * ceil(each / perVitality));
                 yield List.of(
                         // Its damage already counts the targets, so its duration does not count them again.
-                        duration(bounds, id, ProgramExecutionPolicy.MAX_HARMFUL_EFFECT_DURATION_TICKS, level, 0),
-                        new Demand(ProgramQuantities.VITALITY, Math.min(DAMAGE_CAP, vitality), CostLedgerLine.DAMAGE, targets));
+                        duration(bounds, id, Ranges.HARMFUL_SECONDS.ticks(), level, 0),
+                        new Demand(ProgramQuantities.VITALITY, Math.min(Prices.MOST_DAMAGE_VITALITY.count(), vitality), CostLedgerLine.DAMAGE, targets));
             }
             default -> List.of();
         };
     }
 
     private static Demand duration(ValueBounds bounds, String nodeId, int maxTicks, int level, int targets) {
-        double periods = ceil((double) ticks(bounds, nodeId, maxTicks) / DURATION_PERIOD_TICKS);
-        return new Demand(ProgramQuantities.DURATION, Math.min(DURATION_CAP, periods * level) * targetFactor(targets),
+        double periods = ceil((double) ticks(bounds, nodeId, maxTicks) / (Prices.SECONDS_PER_DURATION.now() * 20.0D));
+        return new Demand(ProgramQuantities.DURATION, Math.min(Prices.MOST_DURATION.count(), periods * level) * targetFactor(targets),
                 CostLedgerLine.DURATION, targets);
     }
 
@@ -178,13 +165,13 @@ final class MagnitudeCosts {
         return (int) Math.round(bounds.upper(nodeId, "level", 1.0D, maxAmplifier + 1.0D));
     }
 
-    /** 1 for one target, 2 up to four, 3 up to eight. Splitting a group over several runes never pays less. */
+    /** 1 for one target, and more up to four and for all above. Splitting a group over several runes never pays less. */
     static int targetFactor(int targets) {
-        return targets <= 1 ? 1 : targets <= 4 ? 2 : 3;
+        return targets <= 1 ? 1 : targets <= 4 ? Prices.TIMES_FOR_TWO_TARGETS.count() : Prices.TIMES_FOR_FIVE_TARGETS.count();
     }
 
     private static double impulse(double massTimesSpeedSquared) {
-        return ceil(massTimesSpeedSquared / IMPULSE_UNIT);
+        return ceil(massTimesSpeedSquared / Prices.SPEED_SQUARED_PER_ENERGY.now());
     }
 
     /** Ignores rounding noise, so a value that lands on a band edge stays in the lower band. */

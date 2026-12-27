@@ -15,6 +15,7 @@ import com.mathmod.great.GreatFigures.Part;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -65,8 +66,8 @@ final class GreatDrawing {
             tell(player, RULER, "great_needs_shape");
         } else if (corner.getY() != laid.anchor().getY()) {
             tell(player, RULER, "great_level");
-        } else if (!GreatFigure.fits(cell)) {
-            tell(player, RULER, "great_radius", GreatFigure.MIN_RADIUS, GreatFigure.MAX_RADIUS, Math.round(radius));
+        } else if (!GreatFigure.drawable(cell)) {
+            tell(player, RULER, "great_radius", Ranges.FIGURE_LEAST.count(), Ranges.FIGURE_MOST.count(), Math.round(radius));
         } else if (middle.hasProgram() || middle.hasCipher() || middle.drawing().hasChalk()) {
             tell(player, RULER, "great_middle_used");
         } else if (middle.great().filter(figure -> !figure.traced().isEmpty()).isPresent()) {

@@ -79,7 +79,7 @@
     {
       "type": "patchouli:text",
       "title": "The store",
-      "text": "The network keeps items in the inventories that touch the Anchor of the Center. Below it is best, because what stands around it counts for the symmetry.$(br2)To use another chest of the area, stick a $(l:rituals/network_center#sheet)Sheet$(/l) on it with a copy of the drawing of the Center. There is room for 128 inventories."
+      "text": "The network keeps items in the inventories that touch the Anchor of the Center. Below it is best, because what stands around it counts for the symmetry.$(br2)To use another chest of the area, stick a $(l:rituals/network_center#sheet)Sheet$(/l) on it with a copy of the drawing of the Center. The Anchor says how many fit."
     },
     {
       "type": "patchouli:text",
@@ -100,7 +100,7 @@
     {
       "type": "patchouli:text",
       "title": "The price",
-      "text": "$(li)Drawings on the floor: 1 Remainder carries $(l)512$() items.$(li)Sheets: 1 Remainder carries $(l)256$().$(br2)The Remainder comes from a $(l:environment/remainder)Cistern$(/l) up to 4 blocks from the Center. Without it, everything waits and nothing is lost.$(br2)What is paid for stays when the Center goes out."
+      "text": "Each Remainder carries many items. A Sheet carries fewer than a drawing on the floor. Sneak and use the Anchor to read both numbers.$(br2)The Remainder comes from a $(l:environment/remainder)Cistern$(/l) up to 4 blocks from the Center. Without it, everything waits and nothing is lost.$(br2)What is paid for stays when the Center goes out."
     },
     {
       "type": "patchouli:text",

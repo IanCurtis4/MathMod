@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "O que ele troca",
-      "text": "$(li)$(thing)Nível 1$(): compra papel e vende giz rúnico.$(li)$(thing)Nível 2$(): compra ametista e vende uma $(l:environment/ciphers)Cifra$(/l).$(li)$(thing)Nível 3$(): vende testemunhos prontos de uma grandeza.$(li)$(thing)Nível 4$(): vende um material de Tier II.$(li)$(thing)Nível 5$(): vende a lente noctiluzente.$(br2)Ele nunca vende Resto nem materiais acima do Tier II."
+      "text": "$(li)$(thing)Nível 1$(): costuma comprar papel e vender giz rúnico.$(li)$(thing)Nível 2$(): ametista, e vende uma $(l:environment/ciphers)Cifra$(/l).$(li)$(thing)Nível 3$(): testemunhos prontos de uma grandeza.$(li)$(thing)Nível 4$(): um material de Tier II.$(li)$(thing)Nível 5$(): a lente noctiluzente.$(br2)A tela de troca mostra o que cada um pede. Resto, ele nunca vende."
     },
     {
       "type": "patchouli:text",
@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "O mapa da ruína",
-      "text": "A partir do $(thing)nível 3$(), ele procura a $(l:lore/small_ruins)ruína$(/l) mais próxima da tradição da terra dele e vende o mapa: 12 esmeraldas e uma bússola.$(br2)Cada mapa leva a uma ruína que nenhum outro mapa aponta. O X vermelho marca o lugar.$(br2)Se não houver ruína a até 3.072 blocos, ele diz isso e não vende mapa."
+      "text": "Depois de alguns níveis, ele procura a $(l:lore/small_ruins)ruína$(/l) mais próxima da tradição da terra dele e vende o mapa. A tela de troca diz o preço.$(br2)Cada mapa leva a uma ruína que nenhum outro mapa aponta. O X vermelho marca o lugar.$(br2)Se não houver ruína por perto, ele diz até onde procurou e não vende mapa."
     }
   ]
 }

@@ -13,6 +13,7 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.SpellEffects;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainRefusal.Why;
 import com.mathmod.terrain.TerrainWork.Plan;
 import com.mathmod.terrain.TerrainWork.Receipt;
@@ -309,9 +310,9 @@ public final class TerrainGameTests {
         try (Site site = new Site(helper)) {
             List<BlockPos> places = new ArrayList<>();
             BlockPos.betweenClosed(site.middle.offset(-3, 0, -3), site.middle.offset(3, 2, 3)).forEach(pos -> places.add(pos.immutable()));
-            List<BlockPos> most = places.subList(0, TerrainWork.MOST);
+            List<BlockPos> most = places.subList(0, Ranges.CARVED_BLOCKS.count());
             most.forEach(pos -> site.put(pos, Blocks.STONE));
-            BlockPos more = places.get(TerrainWork.MOST);
+            BlockPos more = places.get(Ranges.CARVED_BLOCKS.count());
             site.put(more, Blocks.STONE);
             helper.assertTrue(site.plan(places).refusal().orElseThrow().why() == Why.TOO_MANY && site.all(most, Blocks.STONE), "129 are too many, and none goes");
             Receipt receipt = TerrainWork.commit(site.level, site.player, site.plan(most));

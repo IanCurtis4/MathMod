@@ -1,0 +1,119 @@
+package com.mathmod.tables;
+
+/**
+ * How far and how strong magic goes at most. The numbers are in {@code data/mathmod/mathmod/ranges.json}, and a pack changes them
+ * there. Here is only how far. Nothing that keeps a server fast may go over what the mod ships: a pack can only lower it.
+ */
+public enum Ranges implements Knob {
+    /** The game tells players of no speed above 3.9. */
+    PUSH_SELF("push.self", 0.05D, 3.75D, false),
+    PUSH_CREATURES("push.creatures", 0.05D, 3.75D, false),
+    /** With a Harmonic Choir. */
+    PUSH_SUNG("push.sung", 0.05D, 3.75D, false),
+
+    RAYCAST("sight.raycast", 1.0D, 64.0D, false),
+    BLINK("sight.blink", 1.0D, 32.0D, false),
+
+    CREATURE_SEARCH("creatures.search_radius", 1.0D, 16.0D, false),
+    CREATURE_LIST("creatures.list", 1, 8, true),
+    PULSE_RADIUS("creatures.pulse_radius", 0.5D, 12.0D, false),
+    PULSE_STRENGTH("creatures.pulse_strength", 0.05D, 3.75D, false),
+
+    BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
+    /** The Proof Desk asks for 16 at least. */
+    BLOCK_LIST("blocks.list", 16, 64, true),
+    CARVED_BLOCKS("blocks.changed_at_once", 1, 128, true),
+    CARVED_HARDNESS("blocks.hardest", 0.5D, 50.0D, false),
+
+    REGION_RADIUS("regions.radius", 1.0D, 8.0D, false),
+    REGION_BOX("regions.box", 1.0D, 16.0D, false),
+    REGION_SAMPLES("regions.sample_points", 1, 96, true),
+    REGION_STEP_LEAST("regions.least_sample_step", 0.5D, 4.0D, false),
+    REGION_STEP_MOST("regions.most_sample_step", 0.5D, 4.0D, false),
+
+    HEALING("effects.healing", 1.0D, 40.0D, false),
+    BENEFICIAL_SECONDS("effects.beneficial_seconds", 1.0D, 3600.0D, false),
+    HARMFUL_SECONDS("effects.harmful_seconds", 1.0D, 120.0D, false),
+    METAMAGIC_SECONDS("effects.metamagic_seconds", 1.0D, 3600.0D, false),
+    DEFENSIVE_SECONDS("effects.defensive_seconds", 1.0D, 600.0D, false),
+    EFFECT_LEVEL("effects.level", 1, 5, true),
+    DEFENSIVE_LEVEL("effects.defensive_level", 1, 4, true),
+
+    OFFERING_RADIUS("offerings.radius", 0.25D, 16.0D, false),
+    OFFERING_ITEMS("offerings.items", 1, 16, true),
+
+    SIGNAL_SECONDS("signals.most_seconds", 1.0D, 600.0D, false),
+    CIRCLE_SIGNAL_SECONDS("signals.circle_seconds", 1.0D, 600.0D, false),
+
+    /** Only asked while somebody draws. A figure that stands already stays. */
+    FIGURE_LEAST("great_figures.least_radius", 12, 24, true),
+    FIGURE_MOST("great_figures.most_radius", 12, 24, true),
+    /** The same for the arc of blocks. */
+    ARC_LEAST("great_figures.least_arc_radius", 3, 8, true),
+    ARC_MOST("great_figures.most_arc_radius", 3, 8, true),
+    /** Of a Ward and a Nexus, in blocks. */
+    GREAT_REACH("great_figures.reach", 16, 128, true),
+    WARD_PATIENCE("great_figures.ward_patience_seconds", 5, 3600, true),
+
+    LATHE_PACE("lathe.blocks_per_second", 1, 64, true),
+
+    DRILL_PACE("drills.blocks_per_second", 1, 16, true),
+    SHEETS("drills.sheets", 1, 6, true),
+    /** Less would look at more blocks in one second. A bet keeps the terms with which it began. */
+    SHEET_SECONDS("drills.seconds_per_sheet", 64, 3600, true),
+    DECIDE_SECONDS("drills.decide_seconds", 5, 3600, true),
+    GRACE_SECONDS("drills.grace_seconds", 5, 3600, true),
+
+    ERRANDS("network.errands", 1, 64, true),
+    LOGIC("network.counts_and_judgements", 1, 64, true),
+    PLACES("network.inventories", 1, 128, true),
+    SHARED("network.shared_inventories", 1, 512, true),
+    CHAMBERS("network.chambers", 1, 8, true);
+
+    private final String path;
+    private final double least;
+    private final double most;
+    private final boolean whole;
+
+    Ranges(String path, double least, double most, boolean whole) {
+        this.path = path;
+        this.least = least;
+        this.most = most;
+        this.whole = whole;
+    }
+
+    /** What it is here, now. */
+    public double now() {
+        return Balance.now().range(this);
+    }
+
+    /** The same, for a number that is always whole. */
+    public int count() {
+        return (int) now();
+    }
+
+    /** For a number in seconds. */
+    public int ticks() {
+        return (int) Math.round(now() * 20.0D);
+    }
+
+    @Override
+    public String path() {
+        return path;
+    }
+
+    @Override
+    public double least() {
+        return least;
+    }
+
+    @Override
+    public double most() {
+        return most;
+    }
+
+    @Override
+    public boolean whole() {
+        return whole;
+    }
+}

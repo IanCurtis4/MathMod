@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "O que montar",
-      "text": "$(li)Uma Âncora rúnica sem teorema, com um desenho sem símbolos.$(li)Um Cortador de pedras.$(li)Um baú ou barril com os blocos da construção.$(li)Uma estrutura com o leste igual ao oeste e peso 16. O molde conta.$(br2)A área é de 4 blocos para cada lado e 9 camadas. Ela muda com a dimensão: 8 no Nether e 2 no End."
+      "text": "$(li)Uma Âncora rúnica sem teorema, com um desenho sem símbolos.$(li)Um Cortador de pedras.$(li)Um baú ou barril com os blocos da construção.$(li)Uma estrutura com o leste igual ao oeste e peso 16. O molde conta.$(br2)A área é de 4 blocos para cada lado e 9 camadas. Ela muda com a dimensão."
     },
     {
       "type": "patchouli:multiblock",
@@ -113,12 +113,12 @@
     {
       "type": "patchouli:text",
       "title": "Girar",
-      "text": "Use a Âncora para girar, e de novo para parar. O Torno põe até 64 blocos por segundo, de baixo para cima, com o que há no baú. Se faltar algo, ele espera e avisa.$(br2)Ele só preenche o vazio: não quebra nada, não entra na água e deixa livre o lugar onde a estrutura está.$(br2)Agachado, use-a para ver a peça no ar e tudo o que ela pede."
+      "text": "Use a Âncora para girar, e de novo para parar. O Torno põe os blocos de baixo para cima, com o que há no baú. Se faltar algo, ele espera e avisa.$(br2)Ele só preenche o vazio: não quebra nada, não entra na água e deixa livre o lugar onde a estrutura está.$(br2)Agachado, use-a para ver a peça no ar e tudo o que ela pede."
     },
     {
       "type": "patchouli:text",
       "title": "O preço",
-      "text": "Além dos blocos, cada 64 deles custam $(l)4 pontos$() de Espaço: uma ametista, ou 4 de Resto de uma $(l:environment/remainder)Cisterna$(/l). Com giz da cor do Espaço, os materiais dele também pagam.$(br2)Parar não perde nada. O que já foi pago vale quando ele voltar a girar.$(br2)A peça tem até 32 blocos de raio e 64 de altura."
+      "text": "Além dos blocos, o Torno pede Espaço de tantos em tantos: ametista, ou Resto de uma $(l:environment/remainder)Cisterna$(/l). Agachado, use a Âncora para ler o preço. Com giz da cor do Espaço, os materiais dele também pagam.$(br2)Parar não perde nada. O que já foi pago vale quando ele voltar a girar.$(br2)A peça tem até 32 blocos de raio e 64 de altura."
     },
     {
       "type": "patchouli:text",

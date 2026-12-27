@@ -19,6 +19,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.tables.Prices;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
@@ -65,7 +66,7 @@ public final class PlaceValueGameTests {
         PlaceScribe.write(player, false, "  casa ");
         helper.assertTrue(PlaceValues.around(level, center).equals(List.of(new PlaceValues.Known(center, new PlaceValue("casa", new PlaceValue.Point(center, level.dimension()))))),
                 "the point must be the block of the player: " + PlaceValues.around(level, center));
-        helper.assertTrue(chalk(player) == CHALK - PlaceScribe.CHALK, "for one chalk");
+        helper.assertTrue(chalk(player) == CHALK - Prices.CHALK_PER_SIGIL.count(), "for one chalk");
 
         look(player, center.offset(6, -1, 0));
         PlaceScribe.write(player, true, "mina");
