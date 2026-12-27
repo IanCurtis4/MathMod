@@ -51,10 +51,13 @@ record Billboard(float yaw, float pitch, float half, float pixel) {
     }
 
     /** Symbols side by side, some blocks above the pose. */
-    void row(PoseStack pose, MultiBufferSource buffers, List<Sign> signs, float above) {
+    void row(PoseStack pose, MultiBufferSource buffers, List<Mark> signs, float above, Level level) {
         pose.translate(0.0F, above + half, 0.0F);
         for (int i = 0; i < signs.size(); i++) {
-            sign(pose, buffers, signs.get(i), (i * 2 - signs.size() + 1) * half);
+            pose.pushPose();
+            pose.translate((i * 2 - signs.size() + 1) * half, 0.0F, 0.0F);
+            thing(pose, buffers, signs.get(i), level);
+            pose.popPose();
         }
     }
 

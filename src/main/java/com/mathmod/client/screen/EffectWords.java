@@ -1,6 +1,7 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.client.EffectModel;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.scene.Effect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -45,7 +46,7 @@ final class EffectWords {
                 lines.add(text("rise", blocks(flight[1])));
             }
         });
-        body.states().forEach(state -> lines.add(text("gets", Component.translatable(state.translationKey()))));
+        body.states().forEach(state -> lines.add(text("gets", NetworkWords.matter(state))));
         return lines;
     }
 

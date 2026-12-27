@@ -128,6 +128,7 @@ public final class NetworkWords {
             case Stage.Each each -> words("list.each." + id(each.function()) + (each.function() == Function.MISSING && each.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("held", number(each.held())));
             case Stage.Through through -> words("list.through", PieceLinks.piece("function", Component.literal(CipherText.name(through.copy()))));
+            case Stage.Reads reads -> words("list.reads", PieceLinks.piece("property", PropertyWords.name(reads.property())));
             case Stage.Act act -> words("list.act", PieceLinks.piece("function", Component.literal(CipherText.name(act.copy()))));
             case Stage.RollUp up -> words("list.roll_up." + id(up.function()) + (up.function() == Function.MISSING && up.gapFirst() ? "_from" : ""),
                     PieceLinks.piece("start", number(up.start())));
@@ -361,6 +362,9 @@ public final class NetworkWords {
     public static Component matter(Mark mark) {
         if (mark.sign() == Sign.TOWARD && !mark.matter().isEmpty()) {
             return Component.translatable(mark.sign().translationKey() + ".named", mark.matter());
+        }
+        if (mark.sign() == Sign.PROPERTY) {
+            return PropertyWords.name(mark.matter());
         }
         if (mark.sign() == Sign.CIPHER && !mark.matter().isEmpty()) {
             return Component.translatable("cipher.mathmod.named", CipherText.name(mark.matter()));

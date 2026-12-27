@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Foresees what a talisman would do if its holder cast it now. The holder learns nothing here that a cast would have to tell:
@@ -39,6 +40,8 @@ import java.util.Set;
  */
 public final class SpellEffects {
     private static final String RUNES = "mathmod:";
+    /** One rune for every property, which its node names. */
+    private static final String PROPERTY = RUNES + "write_property_plan";
     private static final Set<String> SEARCHES_CREATURES = Set.of("nearby_entities", "sense_nearby_entities");
     private static final String SEARCHES_BLOCKS = "nearby_blocks";
     /** The screen tells how many runes are too many, so this does not. */
@@ -130,8 +133,11 @@ public final class SpellEffects {
         return near.stream().filter(creature -> creature == caster || !creature.isInvisibleTo(caster) && caster.hasLineOfSight(creature))
                 .sorted(Comparator.comparingDouble(creature -> creature.distanceToSqr(caster))).map(creature -> {
                     boolean counts = seen.reached().contains(creature);
-                    List<Sign> states = Arrays.stream(Sign.values()).filter(sign -> sign.group() == Sign.Group.STATE
-                            && seen.given().getOrDefault(rune(sign), Set.of()).contains(creature)).toList();
+                    List<Mark> states = Arrays.stream(Sign.values()).filter(sign -> sign.group() == Sign.Group.STATE && sign != Sign.PROPERTY
+                            && seen.given().getOrDefault(rune(sign), Set.of()).contains(creature)).map(sign -> new Mark(Spot.CENTER, sign, 0)).collect(Collectors.toCollection(ArrayList::new));
+                    if (seen.given().getOrDefault(PROPERTY, Set.of()).contains(creature)) {
+                        graph.nodes().stream().filter(node -> node.runeId().equals(PROPERTY)).map(node -> new Mark(Spot.CENTER, Sign.PROPERTY, 0, node.constants().getOrDefault("property", ""))).forEach(states::add);
+                    }
                     Vec3 push = seen.pushes().get(creature);
                     Why why = counts ? Why.COUNTS : creature == caster && self ? Why.NOT_NOW : creature instanceof ServerPlayer ? Why.NO_PLAYERS : foes && !(creature instanceof Monster) ? Why.ONLY_FOES : Why.TOO_MANY;
                     return new Body(creature.getId(), why, push == null ? Vec3.ZERO : creature.getDeltaMovement().add(push), states);

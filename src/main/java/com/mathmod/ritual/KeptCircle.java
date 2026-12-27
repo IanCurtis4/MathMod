@@ -21,7 +21,7 @@ public record KeptCircle(CircleReading reading) {
 
     /** Empty for a circle that an altar cannot keep, because a part of it happens at once. */
     public static Optional<KeptCircle> of(CircleReading reading) {
-        return reading.found() && reading.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.KEEP && phrase.state().lasts())
+        return reading.found() && reading.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.KEEP && phrase.given().lasts())
                 ? Optional.of(new KeptCircle(reading)) : Optional.empty();
     }
 

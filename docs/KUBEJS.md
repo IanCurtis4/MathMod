@@ -19,7 +19,8 @@ execution during a cast, manuscript read, login, or knowledge migration.
 
 Materials and runes can also be changed with data files, from a data pack or a
 server script. That needs no restart, and every player gets the list of the
-server. See "Materiais e runas em arquivo" at the end of this document.
+server. See "Materiais e runas em arquivo" at the end of this document. The
+properties that chalk reads and writes are files too: see "Propriedades em arquivo".
 
 Use this from `kubejs/startup_scripts/mathmod.js`:
 
@@ -485,3 +486,44 @@ São até 64 trocas, e o jogo sorteia duas por nível. Um item que não existe, 
 ### Classes
 
 `tables.Prices` e `tables.Ranges` (os campos e os limites), `tables.Balance` (o que vale agora), `tables.BalanceReloadListener`, `tables.TradeList`, `tables.TradeReloadListener` e `network.BalancePayload`. Testes: `BalanceTest`, `TradeListTest`, `BalanceGameTests` e `WorldCipherGameTests`. Capturas: grupo `balance`.
+
+## Propriedades em arquivo
+
+Uma propriedade é algo que a magia lê e escreve em uma criatura ou em um bloco. `docs/VERBOS.md` diz como o giz as usa. Um arquivo novo cria uma, sem código, e vale para todos os jogadores depois de `/reload`.
+
+| Arquivo | Do que trata |
+| --- | --- |
+| `data/mathmod/mathmod/properties/<nome>.json` | uma do mod: `wound`, `fire`, `breath`, `growth` ou `crop` |
+| `data/<pacote>/mathmod/properties/<nome>.json` | a propriedade `<pacote>:<nome>` |
+
+Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('pack:mathmod/properties/feather', {...}))`. Um exemplo pronto está em `docs/examples/kubejs/mathmod_propriedades.js`.
+
+O arquivo de um pacote vale no lugar do arquivo do mod, inteiro.
+
+| Campo | O que é |
+| --- | --- |
+| `schema_version` | sempre 1 |
+| `way` | o jeito de ler e escrever, na tabela abaixo. Obrigatório |
+| `icon` | o item que serve de símbolo. Obrigatório |
+| `name` | uma chave de tradução, ou o próprio nome. Sem ele, a chave é `property.<pacote>.<nome>` |
+| `most` | quanto valem 8 pontos |
+| `price` | `{"quantity": "space", "per_point": 10}`: a grandeza que paga, uma das 8, e quanto cada ponto paga |
+| `enabled` | `false` desliga |
+
+| `way` | Lê | Escreve | `most` | Outros campos |
+| --- | --- | --- | --- | --- |
+| `effect` | 8 com o efeito, 0 sem ele | dá o efeito | segundos, até 600; até 120 se fere | `effect`; `most_level`, de 1 a 5; `harms` |
+| `wound` | a vida que falta | tira vida | vida, até 40 | |
+| `fire` | quanto ainda queima | põe fogo | segundos, até 120 | |
+| `air` | o ar | devolve ar | segundos, até 600 | |
+| `growth` | a idade | deixa um filhote mais velho | segundos, até 1200 | |
+| `attribute` | o valor do atributo | nada | o valor que se lê como 8 | `attribute`. Sem `price` |
+| `block_state` | o que o bloco mostra | a chave do bloco, se `writes` for `true` | não tem | `blocks`, um bloco ou uma tag com `#`; `state`; `writes`. Sem `price` |
+
+`writes` só vale para chaves, porque a rede não cobra por elas: `open`, `lit`, `powered`, `enabled`, `active`, `working`, `running`, `crafting`, `triggered`, `note`, `delay`, `mode`, `inverted` e `locked`.
+
+**Quando há um erro:** o arquivo é recusado inteiro, com o nome, o campo e o motivo no log, e a última versão válida continua. Um efeito, um atributo ou um item que não existe também é erro. São no máximo 256 propriedades.
+
+**O que fica fechado:** o que fere nunca alcança pessoas, e um efeito que o Minecraft chama de prejudicial fere mesmo com `harms: false`. Os tetos acima estão no código, e nada é de graça.
+
+**Se uma propriedade sai do servidor,** o que já foi desenhado ou guardado com ela fica, não age, não cobra, e diz qual falta.

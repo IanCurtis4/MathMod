@@ -7,6 +7,8 @@ import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModMobEffects;
+import com.mathmod.program.PropertyWork;
+import com.mathmod.tables.Property;
 import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -15,6 +17,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -48,10 +51,20 @@ final class KeptStates {
             Long last = absorbed.get(creature.getUUID());
             return last == null || now - last >= KeptCircle.ticks(phrase) - MARGIN;
         }
+        if (phrase.state() == Sign.PROPERTY) {
+            Property property = phrase.given().file().orElse(null);
+            Holder<MobEffect> given = property == null ? null : PropertyWork.effect(property).orElse(null);
+            // Fire is no effect, and burns on by itself.
+            return given != null ? due(creature.getEffect(given), MARGIN, phrase) : property != null && creature.getRemainingFireTicks() <= MARGIN;
+        }
         MobEffectInstance has = creature.getEffect(effect(phrase.state()));
         int margin = phrase.state() == Sign.NIGHT_SIGHT ? NIGHT_MARGIN : MARGIN;
+        return due(has, margin, phrase);
+    }
+
+    private static boolean due(@Nullable MobEffectInstance has, int margin, Phrase phrase) {
         return has == null || !has.isInfiniteDuration()
-                && (has.getDuration() <= margin || phrase.state().hasLevel() && has.getAmplifier() < CircleProgram.level(phrase) - 1);
+                && (has.getDuration() <= margin || phrase.given().hasLevel() && has.getAmplifier() < CircleProgram.level(phrase) - 1);
     }
 
     private static Holder<MobEffect> effect(Sign state) {

@@ -193,8 +193,8 @@ public final class RitualLibrary {
             List<Component> words = AnchorCircle.phrases(circle);
             Phrase first = circle.phrases().getFirst();
             List<Target> targets = circle.phrases().stream().flatMap(phrase -> Target.of(phrase).stream()).distinct().toList();
-            Sign symbol = first.kind() == Phrase.Kind.KEEP && first.state() != null ? first.state() : first.who();
-            return new LibraryEntry(anchor.getBlockPos(), false, symbol == null ? symbol(anchor) : symbol(symbol),
+            Mark symbol = first.kind() == Phrase.Kind.KEEP && first.state() != null ? first.givenMark() : first.who() == null ? symbol(anchor) : symbol(first.who());
+            return new LibraryEntry(anchor.getBlockPos(), false, symbol,
                     ritual.<Component>map(altar -> Component.translatable(altar.titleKey()))
                             .or(() -> anchor.written().flatMap(WrittenCipher::cipher).map(cipher -> Component.literal(cipher.name()))).orElse(words.getFirst()), words,
                     Does.of(first), targets.isEmpty() ? List.of(Target.NOTHING) : targets, mood, state, List.of());

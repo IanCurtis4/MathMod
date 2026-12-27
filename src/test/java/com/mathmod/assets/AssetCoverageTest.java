@@ -35,6 +35,8 @@ import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -230,12 +232,32 @@ class AssetCoverageTest {
         for (String part : Set.of("says", "says_until", "says_between", "price", "materials", "silent", "status_signal", "executed",
                 "executed_amethyst", "executed_remainder", "missing_payment", "missing_material", "too_long", "needs_player",
                 "quantities", "dyed", "not_asked_quantity", "executed_dyed", "executed_dyed_amethyst", "executed_dyed_remainder",
-                "carry", "carry_hours", "hour.1", "hour.2", "hour.3", "point", "push", "keep", "keep_plain", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
+                "carry", "carry_hours", "hour.1", "hour.2", "hour.3", "point", "push", "keep", "keep_plain", "write", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
                 "who.self", "who.creatures", "who.foes", "to.self", "to.creatures", "to.foes", "of.creatures", "of.foes", "of.ore",
                 "measure.place", "measure.distance", "measure.speed", "measure.speeds", "measure.count", "measure.at_most", "measure.times")) {
             assertBilingualKey(english, portuguese, key + part);
         }
         assertBilingualKey(english, portuguese, "item.mathmod.chalk.circle_reads");
+    }
+
+    @Test
+    void everythingAPropertySaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (Property property : PropertyTable.all()) {
+            assertBilingualKey(english, portuguese, property.name());
+        }
+        for (Property.Way way : Property.Way.values()) {
+            assertBilingualKey(english, portuguese, "property.mathmod.way." + way.id());
+            if (way != Property.Way.BLOCK_STATE) {
+                assertBilingualKey(english, portuguese, "property.mathmod.way." + way.id() + ".read");
+            }
+        }
+        for (String part : Set.of("property.mathmod.gone", "property.mathmod.nothing_to_change", "property.mathmod.harms", "property.mathmod.way.wound.amount",
+                "property.mathmod.way.air.amount", "property.mathmod.way.growth.amount", "screen.mathmod.sign_palette.properties",
+                "screen.mathmod.sign_palette.properties.gives", "screen.mathmod.sign_palette.properties.reads", "errand.mathmod.list.reads")) {
+            assertBilingualKey(english, portuguese, part);
+        }
     }
 
     @Test
@@ -301,7 +323,7 @@ class AssetCoverageTest {
                 "line", "piece", "done", "dots", "formula", "as_function", "choose", "corner", "planned", "blocks", "usual", "inner", "wire",
                 "no_dots", "some_dots", "only_dots", "asks.reach", "asks.middle", "asks.condition", "asks.outcome", "dots_hint", "guide_hint",
                 "both_hint", "fixed_hint", "sheet_hint", "no_floor", "figure.whole", "code.becomes", "code.pace", "figure.network.judge",
-                "code.network.judge", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge",
+                "code.network.judge", "figure.network.reads", "code.network.reads", "code.circle.push_within", "code.circle.keep_within", "code.circle.measure_within", "gauge",
                 "effect", "writing", "watch", "effect_hint", "writing_hint", "effect_none", "effect.not_now", "effect.cut", "effect.unlit",
                 "effect.site.store", "effect.site.target", "effect.flight", "effect.rise", "effect.gets", "library", "too_far",
                 "link.missing", "link.same_column", "link.enter", "link.far", "link.pick", "back_to")) {

@@ -1,7 +1,9 @@
 package com.mathmod.program;
 
 import com.mathmod.MathMod;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.registry.ModItems;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Effect;
@@ -126,9 +128,9 @@ public final class ProofDeskGameTests {
             helper.assertTrue(whole.note().isPresent() && body(whole, player).why() == Effect.Why.NOT_NOW, "a caster in full health needs nothing: " + whole);
             player.setHealth(4.0F);
             Effect heal = SpellEffects.of(player, theorem("restoration_equation"));
-            helper.assertTrue(heal.act() == Effect.Act.GIVE && body(heal, player).states().equals(List.of(Sign.HEAL)), "the caster is healed: " + heal);
+            helper.assertTrue(heal.act() == Effect.Act.GIVE && body(heal, player).states().equals(List.of(new Mark(Spot.CENTER, Sign.HEAL, 0))), "the caster is healed: " + heal);
             Effect veil = SpellEffects.of(player, theorem("alchemical_mantle"));
-            helper.assertTrue(body(veil, player).states().equals(List.of(Sign.SWIFTNESS, Sign.NIGHT_SIGHT)), "both states show: " + veil);
+            helper.assertTrue(body(veil, player).states().equals(List.of(new Mark(Spot.CENTER, Sign.SWIFTNESS, 0), new Mark(Spot.CENTER, Sign.NIGHT_SIGHT, 0))), "both states show: " + veil);
 
             Effect blink = SpellEffects.of(player, ProgramPresets.blink());
             helper.assertTrue(blink.act() == Effect.Act.BLINK && blink.note().isEmpty()

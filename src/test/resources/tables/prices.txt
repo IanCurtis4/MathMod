@@ -123,6 +123,7 @@ rune mathmod:average_position budget=2 grade=2 enabled=true materials=[] quantit
 rune mathmod:emit_anchor_redstone budget=3 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=duration, amount=1]] declared=[continuity] executor=emit_anchor_redstone purity=EFFECT
 rune mathmod:push_entities_plan budget=5 grade=2 enabled=true materials=[1x minecraft:amethyst_shard] quantities=[AttributeRequirement[attribute=energy, amount=2]] declared=[force] executor=push_entities_plan purity=PLAN
 rune mathmod:push_entities_from_plan budget=5 grade=2 enabled=true materials=[1x minecraft:amethyst_shard] quantities=[AttributeRequirement[attribute=energy, amount=2]] declared=[force] executor=push_entities_from_plan purity=PLAN
+rune mathmod:write_property_plan budget=6 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=write_property_plan purity=PLAN
 rune mathmod:player_as_entity_list budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=player_as_entity_list purity=PURE
 rune mathmod:heal_entities_plan budget=6 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[restoration] executor=heal_entities_plan purity=PLAN
 rune mathmod:cleanse_entities_plan budget=6 grade=2 enabled=true materials=[1x mathmod:vital_salt] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[restoration] executor=cleanse_entities_plan purity=PLAN

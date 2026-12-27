@@ -1,6 +1,7 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.MathMod;
+import com.mathmod.client.MatterIcons;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
@@ -146,7 +147,7 @@ final class FunctionFloor {
             PlaceGlyphs.draw(graphics, mark.matter(), 0, 0, 2, MathGuiTheme.IVORY);
         } else if (mark.sign() == Sign.CIPHER) {
             CipherIcons.copy(graphics, mark.matter(), 0, 0);
-        } else {
+        } else if (!MatterIcons.draw(graphics, mark, -8, -8)) {
             mark.sign().texture().ifPresent(texture -> {
                 int width = mark.sign().width() * mark.sign().floorScale();
                 int height = mark.sign().height() * mark.sign().floorScale();

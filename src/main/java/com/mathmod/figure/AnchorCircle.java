@@ -11,6 +11,8 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.PropertyWords;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.CircleProgram;
@@ -18,6 +20,7 @@ import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.PieceLinks;
+import com.mathmod.tables.Property;
 import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -192,7 +195,14 @@ public final class AnchorCircle {
         Sign state = phrase.state();
         Component seconds = PieceLinks.piece(Question.HOW_LONG, phrase.cipher(Question.HOW_LONG).isEmpty() ? ProgramMessageComponents.number(CircleProgram.seconds(phrase)) : called(phrase, Question.HOW_LONG));
         Component level = phrase.cipher(Question.LEVEL).isEmpty() ? null : PieceLinks.piece(Question.LEVEL, called(phrase, Question.LEVEL));
-        Component name = PieceLinks.piece(Question.STATE, name(state));
+        Component name = PieceLinks.piece(Question.STATE, NetworkWords.matter(phrase.givenMark()));
+        Property property = phrase.given().file().orElse(null);
+        if (property != null && !property.lasts()) {
+            return words("write", name, who(phrase, "to."), level != null ? level : PieceLinks.piece(Question.LEVEL, PropertyWords.amount(property, property.level(phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS)))));
+        }
+        if (property != null && !property.hasLevel()) {
+            return words("keep_plain", name, who(phrase, "to."), seconds);
+        }
         return switch (state) {
             case HEAL -> words("heal", who(phrase, "who."), level != null ? level : number(Question.LEVEL, phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS)));
             case CLEANSE -> words("cleanse", who(phrase, "who."));

@@ -147,7 +147,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
                     || !(phrase.answer(Question.HOW_MUCH) instanceof Answer.Usual || phrase.answer(Question.HOW_MUCH) instanceof Answer.Symbol))) {
                 throw new Refused("plain_push");
             }
-            if (phrase.kind() == Phrase.Kind.KEEP && !phrase.state().lasts()) {
+            if (phrase.kind() == Phrase.Kind.KEEP && !phrase.given().lasts()) {
                 throw new Refused("at_once");
             }
         }
@@ -194,7 +194,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
 
     /** The same state with the dots that the corner of the level says. */
     Phrase atLevel(Phrase state) {
-        if (level.isEmpty() || !state.state().hasLevel()) {
+        if (level.isEmpty() || !state.given().hasLevel()) {
             return state;
         }
         List<Answer> answers = new ArrayList<>(state.answers());

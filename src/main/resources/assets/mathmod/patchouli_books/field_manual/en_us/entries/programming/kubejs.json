@@ -55,6 +55,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Properties",
+      "text": "In data/<pack>/mathmod/properties/<name>.json a property is made, without code:$(br2){\"schema_version\": 1, \"way\": \"effect\", \"effect\": \"minecraft:slow_falling\", \"icon\": \"minecraft:feather\", \"most\": 40, \"price\": {\"quantity\": \"space\", \"per_point\": 10}}$(br2)It shows up with the chalk. The log tells of a mistake."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Trades",
       "text": "The list of common trades of the Mathemagician is in data/mathmod/mathmod/mathemagician_trades.json, and the file of a pack takes its whole place.$(br2)Whoever already sells something goes on selling it. New levels and villagers use the new list."
     }

@@ -8,6 +8,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.tables.Property;
 import com.mathmod.tables.Ranges;
 
 import java.util.ArrayList;
@@ -179,6 +180,11 @@ public final class CircleProgram {
 
     private String state(Phrase phrase) {
         String entities = targets(who(phrase));
+        if (phrase.state() == Sign.PROPERTY) {
+            Property property = phrase.given().file().orElse(null);
+            return node("write_property_plan", Map.of("property", phrase.given().property()), "entities", entities,
+                    "level", number(property == null ? 0.0D : property.level(phrase.dots(Question.LEVEL, USUAL_DOTS))), "duration", number(seconds(phrase)));
+        }
         return switch (phrase.state()) {
             case HEAL -> node("heal_entities_plan", Map.of(), "entities", entities,
                     "amount", number(eighths(phrase, Question.LEVEL, Ranges.HEALING.now())));
@@ -205,10 +211,16 @@ public final class CircleProgram {
 
     /** More than half of the dots is the second level. */
     public static int level(Phrase phrase) {
+        if (phrase.state() == Sign.PROPERTY) {
+            return phrase.given().file().map(property -> (int) property.level(phrase.dots(Question.LEVEL, USUAL_DOTS))).orElse(1);
+        }
         return phrase.dots(Question.LEVEL, USUAL_DOTS) > DOTS / 2 ? 2 : 1;
     }
 
     public static double seconds(Phrase phrase) {
+        if (phrase.state() == Sign.PROPERTY) {
+            return phrase.given().file().filter(Property::lasts).map(property -> property.seconds(phrase.dots(Question.HOW_LONG, USUAL_DOTS))).orElse(0.0D);
+        }
         int most = switch (phrase.state()) {
             case RESISTANCE, ABSORPTION -> Ranges.DEFENSIVE_SECONDS.ticks();
             case WITHERING, SOUL_BIND -> Ranges.HARMFUL_SECONDS.ticks();

@@ -38,6 +38,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Propriedades",
+      "text": "No quadrado, o canto do estado também aceita uma $(thing)propriedade$(): algo que se escreve em uma criatura. Use giz nele e abra $(thing)Propriedades$().$(li)Ferimento e Fogo ferem, e nunca valem em pessoas.$(li)Fôlego devolve ar.$(li)Crescimento deixa um filhote mais velho.$(br2)Se ninguém mudaria, nada se gasta."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Molduras",
       "text": "Uma moldura gira a direção em uma parte da volta: o hexágono, um sexto, e a estrela de cinco pontas, dois quintos. Duas molduras somam os giros.$(br2)O Passo começa no norte e só anda com uma moldura. Para cima não gira."
     },

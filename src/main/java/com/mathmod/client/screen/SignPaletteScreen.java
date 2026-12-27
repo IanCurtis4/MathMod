@@ -14,6 +14,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.PropertyWords;
 import com.mathmod.figure.Freehand;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
@@ -24,6 +25,8 @@ import com.mathmod.network.InscribeAnchorPayload;
 import com.mathmod.network.MarkLinePayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -67,6 +70,8 @@ public final class SignPaletteScreen extends Screen {
     private static final int CIPHERS = AnchorProgramPreset.values().length;
     /** The block itself and its widest groups. More have no room. */
     private static final int MOST_BLOCKS = 3;
+    /** States of the mod in the row, before the one that opens the others. */
+    private static final int MORE = (int) Arrays.stream(Sign.values()).filter(sign -> sign.group() == Sign.Group.STATE && sign != Sign.PROPERTY).count();
     /** The dots on the tile of the symbol that has nothing else. */
     private static final int SAMPLE_DOTS = 5;
 
@@ -83,8 +88,8 @@ public final class SignPaletteScreen extends Screen {
         FUNCTION(RIGHT + 104, 0, 3),
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
         SITE(RIGHT + 62, 2), MATTER(LEFT, 3), SKY(RIGHT + 102, 3), STATE(LEFT, 4),
-        /** After the last state. */
-        IF_NONE(RIGHT + 122, 4);
+        /** After the last state and the properties. */
+        IF_NONE(RIGHT + 142, 4);
 
         private final int x;
         private final int y;
@@ -119,6 +124,8 @@ public final class SignPaletteScreen extends Screen {
     private boolean theorems;
     /** The Ciphers that take each bead of a list are open instead of the symbols. */
     private boolean ciphers;
+    /** The properties that files of this server describe are open instead of the symbols. */
+    private boolean properties;
     private int first;
 
     private SignPaletteScreen(BlockPos anchor, Spot spot, String inscribed) {
@@ -131,6 +138,7 @@ public final class SignPaletteScreen extends Screen {
     public static void open(BlockPos anchor, Spot spot, String inscribed) {
         SignPaletteScreen screen = new SignPaletteScreen(anchor, spot, inscribed);
         screen.theorems = !screen.takesSigns();
+        screen.properties = screen.drawn().filter(mark -> mark.sign() == Sign.PROPERTY).isPresent();
         screen.ciphers = screen.drawn().filter(mark -> mark.sign() == Sign.CIPHER).isPresent();
         screen.waiting = screen.drawn().filter(screen::asksForDots).orElse(null);
         Minecraft.getInstance().setScreen(screen);
@@ -157,7 +165,7 @@ public final class SignPaletteScreen extends Screen {
 
     @Override
     public Component getTitle() {
-        return theorems ? Component.translatable(KEY + "theorems") : ciphers ? Component.translatable(KEY + "ciphers.title") : super.getTitle();
+        return theorems ? Component.translatable(KEY + "theorems") : ciphers ? Component.translatable(KEY + "ciphers.title") : properties ? Component.translatable(KEY + "properties") : super.getTitle();
     }
 
     /** The symbol that stands on the spot now. */
@@ -176,6 +184,8 @@ public final class SignPaletteScreen extends Screen {
             addTheorems();
         } else if (ciphers) {
             addCiphers();
+        } else if (properties) {
+            addProperties();
         } else {
             addSigns();
         }
@@ -244,10 +254,35 @@ public final class SignPaletteScreen extends Screen {
         }
     }
 
+    /** Beside the line of a list they are read, and anywhere else they are given. */
+    private boolean reads() {
+        return Minecraft.getInstance().level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Listing.source(entity.drawing()).isPresent();
+    }
+
+    private List<Property> known() {
+        return reads() ? PropertyTable.ofCreatures() : PropertyTable.given();
+    }
+
+    private void addProperties() {
+        List<Property> known = known();
+        first = Math.clamp(first, 0, Math.max(0, known.size() - CIPHERS));
+        for (int i = first; i < Math.min(known.size(), first + CIPHERS); i++) {
+            Mark mark = new Mark(spot, Sign.PROPERTY, 0, known.get(i).id());
+            addRenderableWidget(new ChoiceRow(left + LEFT + TILE, top + TOP + (i - first) * THEOREM_ROW, WIDTH - 2 * LEFT - TILE, PropertyWords.name(known.get(i)),
+                    reads() ? PropertyWords.reads(known.get(i)) : PropertyWords.does(known.get(i)), () -> drawn().filter(before -> isSame(before, mark)).isPresent(), () -> draw(mark)));
+        }
+        if (takesSigns()) {
+            addRenderableWidget(MathButton.action(left + WIDTH - 30 - 72, top + 5, 70, Component.translatable(KEY + "signs"), pressed -> {
+                properties = false;
+                rebuildWidgets();
+            }, MathButton.Tone.PRIMARY));
+        }
+    }
+
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int next = first - (int) Math.signum(scrollY);
-        if (!ciphers || next < 0 || next > functions().size() - CIPHERS) {
+        if (!ciphers && !properties || next < 0 || next > (ciphers ? functions().size() : known().size()) - CIPHERS) {
             return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
         first = next;
@@ -291,7 +326,7 @@ public final class SignPaletteScreen extends Screen {
     private void addSigns() {
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER).toList();
+                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.PROPERTY).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,
@@ -303,6 +338,14 @@ public final class SignPaletteScreen extends Screen {
             }
         }
         addMatter();
+        // After the last state, because these are more of them.
+        Tile more = new Tile(left + Place.STATE.x + TILE * MORE, top + Place.STATE.y + NAME, Sign.PROPERTY, 0, Component.translatable(KEY + "properties"), () -> {
+            properties = true;
+            first = 0;
+            rebuildWidgets();
+        }, () -> false);
+        more.setTooltip(Tooltip.create(Component.empty().append(more.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(Component.translatable(Sign.PROPERTY.hintKey())))));
+        addRenderableWidget(more);
         for (int i = 0; i <= Mark.MOST_DOTS; i++) {
             int many = i;
             Tile tile = new Tile(left + LEFT + i * TILE, top + DOTS_ROW + NAME, Sign.AMOUNT, i,
@@ -405,7 +448,7 @@ public final class SignPaletteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int many = key - GLFW.GLFW_KEY_0;
-        if (!theorems && !ciphers && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
+        if (!theorems && !ciphers && !properties && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
             draw(new Mark(spot, waiting.sign(), many, waiting.matter()));
             return true;
         }
@@ -444,10 +487,20 @@ public final class SignPaletteScreen extends Screen {
             }
             return;
         }
+        if (properties) {
+            List<Property> known = known();
+            for (int i = first; i < Math.min(known.size(), first + CIPHERS); i++) {
+                FormulaPanel.symbol(graphics, new Mark(Spot.CENTER, Sign.PROPERTY, 0, known.get(i).id()), left + LEFT + TILE / 2 - 2, top + TOP + (i - first) * THEOREM_ROW + ChoiceRow.HEIGHT / 2, 0);
+            }
+            graphics.drawString(font, Component.translatable(KEY + (reads() ? "properties.reads" : "properties.gives")), left + LEFT, top + UNDER_THEOREMS, MathGuiTheme.MUTED, false);
+            return;
+        }
         // One panel for the functions, whose second row would seem to go on from the turns.
         MathGuiTheme.fillChamfered(graphics, left + Place.FUNCTION.x - 3, top + Place.FUNCTION.y - 3, Place.FUNCTION.across * TILE + 4, 2 * ROW, MathGuiTheme.SURFACE_RAISED);
         for (Place place : Place.values()) {
-            graphics.drawString(font, Component.translatable(place.group().translationKey()), left + place.x, top + place.y, MathGuiTheme.TEAL, false);
+            Component name = Component.translatable(place.group().translationKey());
+            // The last group has one tile, and its name may be longer than that.
+            graphics.drawString(font, name, left + Math.min(place.x, WIDTH - LEFT + 3 - font.width(name)), top + place.y, MathGuiTheme.TEAL, false);
         }
         Component below = waiting == null ? Component.translatable(KEY + "choose")
                 : Component.translatable(KEY + (waiting.sign().group() == Sign.Group.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));

@@ -3,6 +3,8 @@ package com.mathmod.item;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.network.DrawSignPayload;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -108,6 +110,9 @@ public final class Matters {
             // Only the window writes these, because it knows what the place and the player know.
             return false;
         }
+        if (sign == Sign.PROPERTY) {
+            return PropertyTable.find(matter).filter(property -> !property.ofBlocks()).isPresent();
+        }
         if (sign != Sign.LIQUID) {
             return !sign.names() || known(matter, sign == Sign.BLOCK);
         }
@@ -132,6 +137,9 @@ public final class Matters {
 
     /** The items that a symbol names, to show them. Empty for any other symbol. */
     public static List<Item> shown(Mark mark) {
+        if (mark.sign() == Sign.PROPERTY) {
+            return PropertyTable.find(mark.matter()).map(Property::icon).map(ResourceLocation::tryParse).flatMap(BuiltInRegistries.ITEM::getOptional).stream().toList();
+        }
         ResourceLocation id = id(mark.matter());
         if (mark.sign() == Sign.BLOCK && id != null) {
             // Some blocks, as the wall kind of a torch, have the item of another one.

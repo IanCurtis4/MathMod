@@ -443,7 +443,7 @@ São os mesmos da fórmula, na Mesa de Prova. Nenhum é um símbolo comum da mat
 | Volta | Do começo à meia volta, de oitavo em oitavo |
 | Medida | Lugar, Velocidade, Juntar, Partir |
 | Vira | Marca, Sinal, Recado |
-| Estado | Os 12 estados que uma magia mantém |
+| Estado | Os 12 estados que uma magia mantém, ou uma *propriedade* de um arquivo de dados (`docs/VERBOS.md`) |
 
 - **Pontos:** os de "Quanto" e o Olhar levam de 0 a 8 pontos em volta. Cada um é um oitavo do máximo, e nenhum ponto é o valor de costume. Na paleta, as teclas de 0 a 8 também escolhem.
 - **Anéis:** o símbolo ganha um anel, e os traços param antes dele. Quem responde "Quem" ganha dois, porque é por ali que a leitura começa. Um círculo traçado em volta do símbolo faz o papel do anel. As voltas não têm anel: elas marcam um círculo.

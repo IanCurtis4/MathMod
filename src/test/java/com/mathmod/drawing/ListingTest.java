@@ -99,6 +99,36 @@ class ListingTest {
         assertEquals(Problem.NO_LIST, trouble());
     }
 
+    /** A property on the line is asked of each creature, whatever it was worth before. */
+    @Test
+    void aPropertyOnTheLineIsReadOfEachCreature() {
+        people(Sign.FOES);
+        Spot on = new Spot(0.0D, -5.0D);
+        draw(drawing.mark(new Mark(on, Sign.PROPERTY, 0, "mathmod:fire")));
+        rolls(-2.0D, false, Sign.GREATEST, Sign.COIL, 0);
+        Listing list = read();
+        assertEquals(List.of(new Stage.Reads("mathmod:fire"), new Stage.RollUp(Function.GREATEST, 0, false)), list.stages());
+        assertEquals("network.reads", Formula.of(drawing).clauses().get(1).kind());
+        List<Bead> beads = List.of(new Bead("ann", 2), new Bead("bob", 8), new Bead("cy", 6));
+        Listing.Run run = list.run(beads, (what, thing) -> true, (copy, value) -> value, (property, thing) -> property.equals("mathmod:fire") && thing.equals("cy") ? 40 : 1);
+        assertEquals(List.of(List.of(2, 8, 6), List.of(1, 1, 8), List.of(8)), run.beads());
+
+        drawing = drawing.without(drawing.markAt(on, Spot.SAME).orElseThrow());
+        ChalkDrawing without = drawing;
+        for (String gone : List.of("pack:gone", "mathmod:crop")) {
+            drawing = without;
+            draw(drawing.mark(new Mark(on, Sign.PROPERTY, 0, gone)));
+            assertEquals(Problem.UNKNOWN_PROPERTY, trouble(), gone);
+        }
+        drawing = without;
+        draw(drawing.mark(new Mark(on, Sign.PROPERTY, 0, "mathmod:fire")));
+        people(Sign.ANYTHING);
+        assertEquals(Problem.READS_CREATURES, trouble());
+        drawing = without;
+        draw(drawing.mark(new Mark(new Spot(3.0D, -5.0D), Sign.PROPERTY, 0, "mathmod:fire")));
+        assertEquals(Problem.LOOSE_SIGN, trouble());
+    }
+
     /** Half a list says what comes next, and not that nobody can read its symbol. */
     @Test
     void aLineWithoutASymbolOnTheAnchorAsksForIt() {
@@ -301,7 +331,7 @@ class ListingTest {
         assertEquals(List.of(new Stage.Through(copy), new Stage.RollUp(Function.GREATEST, 0, false)), list.stages());
         List<Bead> beads = IntStream.of(0, 1, 3, 5).mapToObj(value -> new Bead(value, value)).toList();
         Listing.Run run = list.run(beads, (what, thing) -> true, (text, value) -> CipherText.function(text).orElseThrow()
-                .of(value, filled -> Math.min(8, 2 * filled.function().phrases().getFirst().dots(Phrase.Question.TIMES, 1))));
+                .of(value, filled -> Math.min(8, 2 * filled.function().phrases().getFirst().dots(Phrase.Question.TIMES, 1))), (property, thing) -> 0);
         assertEquals(List.of(List.of(0, 1, 3, 5), List.of(0, 2, 6, 8), List.of(8)), run.beads());
         assertEquals("network.through", Formula.of(drawing).clauses().get(1).kind());
     }
@@ -331,7 +361,7 @@ class ListingTest {
         assertEquals(CipherText.open(acts(Sign.HEAL, true)), list.act().orElseThrow());
         assertEquals("network.act", Formula.of(drawing).clauses().get(2).kind());
         List<Bead> beads = List.of(new Bead("ann", 2), new Bead("bob", 8), new Bead("cy", 6));
-        assertEquals(List.of(new Bead("ann", 6), new Bead("bob", 0), new Bead("cy", 2)), list.arriving(beads, (what, thing) -> true, (copy, value) -> value));
+        assertEquals(List.of(new Bead("ann", 6), new Bead("bob", 0), new Bead("cy", 2)), list.arriving(beads, (what, thing) -> true, (copy, value) -> value, (property, thing) -> 0));
     }
 
     @Test

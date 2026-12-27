@@ -92,6 +92,10 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
         record Act(String copy) implements Stage {
         }
 
+        /** From here on each creature is worth what a property of it is. @param property the id of it */
+        record Reads(String property) implements Stage {
+        }
+
         /** The same with a coil in place of the number: it holds what came out for the bead before. */
         record RollUp(Function function, int start, boolean gapFirst) implements Stage {
             int of(int rolled, int bead) {
@@ -143,30 +147,36 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
         int of(String copy, int value);
     }
 
+    /** How much of a property a thing has, from 0 to 8. */
+    @FunctionalInterface
+    public interface Reader {
+        int of(String property, Object thing);
+    }
+
     /** One without Ciphers. */
     public Run run(List<Bead> listed, BiPredicate<Mark, Object> is) {
-        return run(listed, is, (copy, value) -> value);
+        return run(listed, is, (copy, value) -> value, (property, thing) -> 0);
     }
 
     /** @param is whether a thing is what the symbol of a sieve names */
-    public Run run(List<Bead> listed, BiPredicate<Mark, Object> is, Through through) {
+    public Run run(List<Bead> listed, BiPredicate<Mark, Object> is, Through through, Reader reader) {
         List<Bead> beads = listed.stream().limit(MOST_BEADS).toList();
         List<List<Integer>> after = new ArrayList<>(List.of(values(beads)));
         int steps = 0;
         for (Stage stage : stages) {
             steps += beads.size();
             // One value of no beads is no value, and nothing after it can make one.
-            beads = beads.isEmpty() && otherwise.isPresent() ? beads : next(stage, beads, is, through);
+            beads = beads.isEmpty() && otherwise.isPresent() ? beads : next(stage, beads, is, through, reader);
             after.add(values(beads));
         }
         return new Run(List.copyOf(after), beads.isEmpty() ? otherwise.orElse(0) : beads.getFirst().value(), steps, beads.isEmpty() && otherwise.orElse(1) == 0);
     }
 
     /** What comes to the end of the line, whatever stands there. */
-    public List<Bead> arriving(List<Bead> listed, BiPredicate<Mark, Object> is, Through through) {
+    public List<Bead> arriving(List<Bead> listed, BiPredicate<Mark, Object> is, Through through, Reader reader) {
         List<Bead> beads = listed.stream().limit(MOST_BEADS).toList();
         for (Stage stage : stages) {
-            beads = next(stage, beads, is, through);
+            beads = next(stage, beads, is, through, reader);
         }
         return beads;
     }
@@ -176,12 +186,13 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result, Opt
         return stages.isEmpty() || !(stages.getLast() instanceof Stage.Act act) ? Optional.empty() : Optional.of(act.copy());
     }
 
-    private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is, Through through) {
+    private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is, Through through, Reader reader) {
         return switch (stage) {
             case Stage.Sieve sieve -> beads.stream().filter(bead -> sieve.keeps().sign() == Sign.AMOUNT
                     ? bead.value() >= sieve.keeps().dots() : is.test(sieve.keeps(), bead.thing())).toList();
             case Stage.Each each -> beads.stream().map(bead -> new Bead(bead.thing(), each.of(bead.value()))).toList();
             case Stage.Through each -> beads.stream().map(bead -> new Bead(bead.thing(), Math.clamp(through.of(each.copy(), bead.value()), 0, Judgement.YES))).toList();
+            case Stage.Reads reads -> beads.stream().map(bead -> new Bead(bead.thing(), Math.clamp(reader.of(reads.property(), bead.thing()), 0, Judgement.YES))).toList();
             case Stage.Act ignored -> beads;
             case Stage.RollUp up -> {
                 int rolled = up.start();

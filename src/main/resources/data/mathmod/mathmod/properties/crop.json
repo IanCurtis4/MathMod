@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "way": "block_state",
+  "icon": "minecraft:wheat",
+  "blocks": "#minecraft:crops",
+  "state": "age",
+  "writes": false
+}

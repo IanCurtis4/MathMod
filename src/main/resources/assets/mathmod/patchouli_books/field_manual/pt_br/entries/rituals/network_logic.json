@@ -81,6 +81,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Propriedades na lista",
+      "text": "Uma conta de criatura vale a vida dela. Para valer outra coisa, use giz em um ponto da linha e abra $(thing)Propriedades$(). Dali em diante, cada uma vale o que tem de Fogo, de Fôlego ou de Crescimento.$(br2)Um pentágono com $(thing)Trabalhando$() em uma plantação diz o quanto ela já cresceu. O 8 é madura."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Talvez",
       "text": "Uma lista vazia dá um número: 0, ou 8 com $(thing)O menor$(). Com o símbolo $(thing)Talvez$() em cima da linha, ela responde $(l)nada$(): o sinal apaga, e a frase que usa o Sinete espera.$(br2)Com pontos no Talvez, a resposta é esse número. Em um canto de $(l:rituals/great_figures)Proteção$(/l), ele guarda um nível para a casa vazia.$(br2)O Juízo e o fio leem nada como 0."
     }

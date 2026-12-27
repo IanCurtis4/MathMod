@@ -294,7 +294,7 @@ public final class GuideModel implements SceneModel.Extra {
             if (way > 0.0D && !actor.gets().isEmpty()) {
                 pose.translate(0.0F, standing.body().getBbHeight(), 0.0F);
                 signs.face(pose);
-                signs.row(pose, buffers, actor.gets(), standing.body().getBbWidth());
+                signs.row(pose, buffers, actor.gets(), standing.body().getBbWidth(), standing.body().level());
             }
             pose.popPose();
         }

@@ -6,6 +6,7 @@ import com.mathmod.drawing.Listing.Function;
 import com.mathmod.drawing.Listing.Stage;
 import com.mathmod.drawing.NetworkReading.Problem;
 import com.mathmod.drawing.NetworkReading.Unreadable;
+import com.mathmod.tables.PropertyTable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -85,6 +86,7 @@ final class ListingReader {
         // What an act is worth is a count, which is never missing.
         maybe = acts ? null : unread.stream().filter(mark -> mark.sign() == Sign.MAYBE && line.distanceTo(mark.spot()) < Spot.SAME && between(line.share(mark.spot()))).findFirst().orElse(null);
         unread.remove(maybe);
+        reads(source);
         if (!unread.isEmpty()) {
             throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
         }
@@ -218,6 +220,23 @@ final class ListingReader {
         List<Formula.Piece> pieces = new ArrayList<>(List.of(piece("function", center)));
         answers.forEach(gap -> pieces.add(piece("gap", gap.spot())));
         return new Met(share, center, new Stage.Act(acting.matter()), new Formula.Clause("network.act", pieces));
+    }
+
+    /** The symbol of a property on the line itself. */
+    private void reads(Mark source) {
+        for (Mark mark : List.copyOf(unread)) {
+            if (mark.sign() != Sign.PROPERTY || line.distanceTo(mark.spot()) >= Spot.SAME || !between(line.share(mark.spot()))) {
+                continue;
+            }
+            if (source.sign().group() == Sign.Group.MATTER) {
+                throw new Unreadable(Problem.READS_CREATURES, mark.spot(), null);
+            }
+            if (PropertyTable.find(mark.matter()).filter(property -> !property.ofBlocks()).isEmpty()) {
+                throw new Unreadable(Problem.UNKNOWN_PROPERTY, mark.spot(), null);
+            }
+            unread.remove(mark);
+            met.add(new Met(line.share(mark.spot()), mark.spot(), new Stage.Reads(mark.matter()), new Formula.Clause("network.reads", List.of(piece("property", mark.spot())))));
+        }
     }
 
     private void cuts() {

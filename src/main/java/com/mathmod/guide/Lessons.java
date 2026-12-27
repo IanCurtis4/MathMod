@@ -80,7 +80,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), state(), line(), measure(), chain(),
+            jump(), sweep(), state(), property(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), list(), people(), maybe(), union());
@@ -127,7 +127,7 @@ public final class Lessons {
             return of(switch (circle.phrases().getFirst().kind()) {
                 case CARRY -> "line";
                 case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
-                case KEEP -> "state";
+                case KEEP -> circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
             });
         }
@@ -382,6 +382,17 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.SELF, 0).mark(corner(4, 3.0D, 1), Sign.SWIFTNESS, 0)
                 .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4).mark(corner(4, 3.0D, 3), Sign.TIME, 4)
                 .step(Tool.HAND).stands(Body.PLAYER, new Spot(1.5D, -1.5D), Sign.SWIFTNESS)
+                .build();
+    }
+
+    /** Four of eight dots, and the time of a square stays empty, because growing is done at once. */
+    private static Lesson property() {
+        Mark growth = new Mark(Spot.CENTER, Sign.PROPERTY, 0, "mathmod:growth");
+        return new LessonBuilder("property", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.CREATURES, 0).mark(corner(4, 3.0D, 1), growth.sign(), 0, growth.matter())
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4)
+                .step(Tool.HAND).stands(Body.PIG, new Spot(1.5D, -1.5D), growth).stands(Body.PIG, new Spot(-2.0D, 1.0D), growth)
                 .build();
     }
 

@@ -477,6 +477,45 @@ public final class ListStepsGameTests {
                 .finish();
     }
 
+    /** The symbol of a property stands on the line, and what comes after it sees only that. */
+    @GameTest(template = "empty", timeoutTicks = 1200)
+    public static void aListReadsAPropertyOfEach(GameTestHelper helper) {
+        Place place = new Place(helper, 5);
+        BlockPos list = place.center.offset(16, 0, -10);
+        List<Zombie> zombies = new ArrayList<>();
+        place.places(list).uses(list, ModItems.RULER.get(), 0, 0, 0, -7).lifts().signs(list, 0, -7, Sign.FOES, 0).signs(list, 0, 0, Sign.SIGNAL, 0)
+                .uses(list, ModItems.SET_SQUARE.get(), 0, -2, 0, -3, -1, -3, -2, 0).uses(list, ModItems.DRAWING_COMPASS.get(), -2, -3, 0, -3)
+                .signs(list, -2, -3, Sign.GREATEST, 0).signs(list, -2, -1, Sign.COIL, 0).signs(list, -4, -3, Sign.GAP, 0)
+                .then(() -> {
+                    ChalkItem.drawSign(place.player, list, new Spot(0.0D, -5.0D), Sign.PROPERTY, 0, "mathmod:nothing_like_it");
+                    helper.assertTrue(place.anchor(list).drawing().markAt(new Spot(0.0D, -5.0D), Spot.SAME).isEmpty(), "what no file tells about is not drawn");
+                })
+                .signs(list, 0, -5, Sign.PROPERTY, 0, () -> "mathmod:fire").dust(list)
+                .then(() -> {
+                    helper.assertTrue(problem(place, list) == null, "it can be read: " + place.anchor(list).network());
+                    for (int i = 0; i < 3; i++) {
+                        // The sun does not burn this one.
+                        Zombie zombie = EntityType.HUSK.create(place.level);
+                        zombie.setNoAi(true);
+                        zombie.setNoGravity(true);
+                        zombie.moveTo(list.getX() + 3.5D + i, list.getY(), list.getZ() + 3.5D);
+                        place.level.addFreshEntity(zombie);
+                        zombies.add(zombie);
+                    }
+                })
+                .wait(() -> {
+                    helper.assertTrue(place.bright(list) == 0, "no one burns: " + place.bright(list));
+                    helper.assertTrue(says(words(place, list), "errand.mathmod.list.reads"), "it says what it reads: " + words(place, list));
+                    // Longer than the most, so it still reads as all of it when the network looks.
+                    zombies.get(1).setRemainingFireTicks(2000);
+                })
+                .wait(() -> {
+                    helper.assertTrue(place.bright(list) == 15, "one of them burns as long as fire gets: " + place.bright(list));
+                    zombies.forEach(Zombie::discard);
+                })
+                .finish();
+    }
+
     private static List<Component> described(Place place, BlockPos pos) {
         return EachCast.of(place.level, pos, place.anchor(pos).acting().orElseThrow(), NetworkCenters.of(place.level, pos).orElseThrow().lists().orElseThrow(), place.player).describe();
     }

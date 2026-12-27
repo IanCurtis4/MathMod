@@ -102,6 +102,7 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 - **O 0 continua 0,** e a Cifra nem conta. Ninguém risca zero pontos.
 - **Ela conta em volta da Âncora da lista,** com o próprio círculo. Valores iguais são contados uma vez só por leitura.
 - **Entra uma cópia, com o Vão aberto.** É o único lugar em que uma cópia guarda um Vão.
+- **Antes dela, a linha pode ler uma propriedade** de cada criatura, como o fogo ou o ar (`docs/VERBOS.md`). Sem isso, o valor é a vida.
 - **O servidor procura a Cifra no Caderno de quem risca.** O jogo do jogador só manda qual é. Quem não a conhece não lê o que a lista diz.
 
 ## Agir em cada um
@@ -246,7 +247,7 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 - Mudar uma Cifra que outra pessoa criou e passá-la com o próprio nome.
 - Uma Cifra que alguém desaprende para sempre: apagar do Caderno não impede ler outra Folha.
 - Uma rede de itens como Cifra.
-- Uma Cifra que age em cada bloco ou item de uma lista: vem com os Verbos.
+- Uma Cifra que age em cada bloco ou item de uma lista: vem com outra parte dos Verbos.
 - *Rumo* e *Para longe* medidos de um ponto com nome em vez da Âncora.
 
 ## Classes

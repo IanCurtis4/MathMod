@@ -14,7 +14,9 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
+import com.mathmod.errand.PropertyWords;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.tables.PropertyTable;
 import net.minecraft.network.chat.Component;
 
 import java.util.ArrayList;
@@ -103,7 +105,7 @@ final class FunctionWords {
             case Answer.Inner inner -> text("measured");
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
             case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
-                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
+                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : symbol.sign() == Sign.PROPERTY ? PropertyWords.name(symbol.matter()) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
         };
     }
 
@@ -136,6 +138,9 @@ final class FunctionWords {
         if (choice.sign() == Sign.CIPHER) {
             return Component.literal(CipherText.name(choice.matter()));
         }
+        if (choice.sign() == Sign.PROPERTY) {
+            return PropertyWords.name(choice.matter());
+        }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")
                     : slot.question() == Question.HOW_MUCH && choice.sign() == Sign.COUNT ? text("measured") : Component.translatable(choice.sign().translationKey());
@@ -155,6 +160,9 @@ final class FunctionWords {
         }
         if (choice.sign() == Sign.CIPHER) {
             return text(slot.ask() == Ask.CALL ? "call.hint" : "counted.hint");
+        }
+        if (choice.sign() == Sign.PROPERTY) {
+            return PropertyTable.find(choice.matter()).map(PropertyWords::does).orElseGet(() -> Component.translatable("property.mathmod.gone"));
         }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.hint") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours.hint")

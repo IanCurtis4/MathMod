@@ -10,6 +10,7 @@ import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
+import com.mathmod.tables.PropertyTable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayDeque;
@@ -114,10 +115,11 @@ class ChalkFunctionTest {
                 much.forEach(how -> all.add(phrase(Kind.PUSH, null, symbol(who), where, how)));
             }
             for (Sign state : Sign.values()) {
-                if (state.group() == Sign.Group.STATE) {
+                for (Answer.Symbol given : state == Sign.PROPERTY ? PropertyTable.all().stream().map(property -> new Answer.Symbol(state, 0, property.id())).toList()
+                        : state.group() == Sign.Group.STATE ? List.of(new Answer.Symbol(state, 0)) : List.<Answer.Symbol>of()) {
                     for (Answer level : with(dotted(dots, Sign.AMOUNT, Sign.IMPULSE), USUAL)) {
                         for (Answer time : with(dotted(dots, Sign.AMOUNT, Sign.TIME), USUAL)) {
-                            all.add(phrase(Kind.KEEP, null, symbol(who), symbol(state), level, time));
+                            all.add(phrase(Kind.KEEP, null, symbol(who), given, level, time));
                         }
                     }
                 }
@@ -138,9 +140,9 @@ class ChalkFunctionTest {
                 case Answer.Inner inner -> measures(inner.phrase());
                 default -> true;
             };
-            case KEEP -> !(phrase.state().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
-                    && (phrase.state().hasLevel() || phrase.answer(Question.LEVEL) instanceof Answer.Usual)
-                    && (phrase.state().lasts() || phrase.answer(Question.HOW_LONG) instanceof Answer.Usual);
+            case KEEP -> phrase.given().known() && !(phrase.given().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
+                    && (phrase.given().hasLevel() || phrase.answer(Question.LEVEL) instanceof Answer.Usual)
+                    && (phrase.given().lasts() || phrase.answer(Question.HOW_LONG) instanceof Answer.Usual);
             case MEASURE -> measures(phrase);
         };
     }

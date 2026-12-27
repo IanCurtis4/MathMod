@@ -1,9 +1,12 @@
 package com.mathmod.drawing;
 
+import com.mathmod.tables.PropertyTable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /** What can change in a drawing while it still says the same kind of thing. Each answer is tried out by reading the result. */
 public final class FormulaEdits {
@@ -36,7 +39,7 @@ public final class FormulaEdits {
             return List.of();
         }
         return Arrays.stream(Sign.values()).filter(sign -> sign != Sign.TOWARD && sign != Sign.CIPHER)
-                .map(sign -> new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER || sign == Sign.BLOCK ? ANY_THING : ""))
+                .flatMap(sign -> sign == Sign.PROPERTY ? PropertyTable.ofCreatures().stream().map(property -> new Mark(spot, sign, 0, property.id())) : Stream.of(new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER || sign == Sign.BLOCK ? ANY_THING : "")))
                 .filter(mark -> fits(drawing, mark)).toList();
     }
 

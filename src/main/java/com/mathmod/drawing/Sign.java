@@ -90,7 +90,9 @@ public enum Sign {
     SOUL_BIND(Group.STATE, "runes/soul_bind_entities_plan", 16, 16),
     INFUSION(Group.STATE, "runes/vital_infusion_plan", 16, 16),
     PARSIMONY(Group.STATE, "runes/parsimony_plan", 16, 16),
-    CONSERVATION(Group.STATE, "runes/conservation_plan", 16, 16);
+    CONSERVATION(Group.STATE, "runes/conservation_plan", 16, 16),
+    /** One that a file describes. The {@link Mark} says which, and {@link Phrase#given} what it does. On the line of a list it is read. */
+    PROPERTY(Group.STATE, "formula/property", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {
@@ -160,7 +162,7 @@ public enum Sign {
         return group == Group.FUNCTION || group == Group.IF_NONE;
     }
 
-    /** States that only work on others. */
+    /** States that only work on others. Of {@link #PROPERTY} only {@link Phrase#given} knows this and what follows. */
     public boolean harms() {
         return this == WITHERING || this == SOUL_BIND;
     }
@@ -182,7 +184,7 @@ public enum Sign {
 
     /** The symbol names something that the game has, which it shows in its own place. */
     public boolean names() {
-        return this == MATTER || this == LIQUID || this == BLOCK || this == TOWARD || this == CIPHER;
+        return this == MATTER || this == LIQUID || this == BLOCK || this == TOWARD || this == CIPHER || this == PROPERTY;
     }
 
     /** False for what happens at once. */
@@ -200,7 +202,7 @@ public enum Sign {
 
     /** What it means. The states share one text, because their names say it. */
     public String hintKey() {
-        return group == Group.STATE ? "chalk_sign.mathmod.state.hint" : translationKey() + ".hint";
+        return group == Group.STATE && this != PROPERTY ? "chalk_sign.mathmod.state.hint" : translationKey() + ".hint";
     }
 
     public static Optional<Sign> fromId(String id) {

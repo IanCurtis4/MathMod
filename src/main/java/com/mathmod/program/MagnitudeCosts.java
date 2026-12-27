@@ -7,6 +7,8 @@ import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.runes.RuneDefinition;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.tables.Prices;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainWork;
 
@@ -147,6 +149,15 @@ final class MagnitudeCosts {
                         // Its damage already counts the targets, so its duration does not count them again.
                         duration(bounds, id, Ranges.HARMFUL_SECONDS.ticks(), level, 0),
                         new Demand(ProgramQuantities.VITALITY, Math.min(Prices.MOST_DAMAGE_VITALITY.count(), vitality), CostLedgerLine.DAMAGE, targets));
+            }
+            case "write_property_plan" -> {
+                Property property = PropertyTable.find(node.constants().getOrDefault("property", "")).orElse(null);
+                if (property == null || !property.writes() || property.ofBlocks()) {
+                    yield List.of();
+                }
+                double points = property.points(bounds.upper(id, "level", 0.0D, property.lasts() ? property.mostLevel() : property.most()), bounds.upper(id, "duration", 0.0D, property.most()));
+                yield List.of(new Demand(property.quantity(), points * times * targetFactor(targets),
+                        property.lasts() ? CostLedgerLine.DURATION : property.way() == Property.Way.WOUND ? CostLedgerLine.DAMAGE : CostLedgerLine.PROPERTY, targets));
             }
             default -> List.of();
         };

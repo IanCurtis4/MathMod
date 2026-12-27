@@ -6,6 +6,7 @@ import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Effect.Act;
@@ -380,7 +381,7 @@ public final class EffectModel implements AutoCloseable {
             if (touched(body, entity, share)) {
                 pose.translate(0.0F, entity.getBbHeight(), 0.0F);
                 signs.face(pose);
-                signs.row(pose, buffers, body.states(), entity.getBbWidth());
+                signs.row(pose, buffers, body.states(), entity.getBbWidth(), level);
             }
             pose.popPose();
         }
@@ -430,7 +431,7 @@ public final class EffectModel implements AutoCloseable {
             pose.pushPose();
             translate(pose, Vec3.atCenterOf(site.pos()));
             signs.face(pose);
-            signs.row(pose, buffers, List.of(Sign.FLAG), 0.5F);
+            signs.row(pose, buffers, List.of(new Mark(Spot.CENTER, Sign.FLAG, 0)), 0.5F, level);
             pose.popPose();
         }
     }

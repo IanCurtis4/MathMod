@@ -27,6 +27,8 @@ import com.mathmod.field.SamplePoint;
 import com.mathmod.field.BuiltInFieldProviders;
 import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
 import com.mathmod.registry.ModMobEffects;
@@ -626,6 +628,7 @@ public final class ProgramExecutor {
                 case "emit_anchor_redstone" -> emitAnchorRedstone(node);
                 case "push_entities_plan" -> pushEntitiesPlan(node);
                 case "push_entities_from_plan" -> pushEntitiesFromPlan(node);
+                case "write_property_plan" -> writePropertyPlan(node);
                 case "player_as_entity_list" -> List.of(playerInput(node, "player"));
                 case "heal_entities_plan" -> healEntitiesPlan(node);
                 case "cleanse_entities_plan" -> cleanseEntitiesPlan(node);
@@ -1478,6 +1481,18 @@ public final class ProgramExecutor {
             return new EntityHealEffectPlan(targets, (float) amount);
         }
 
+        private EffectPlan writePropertyPlan(ProgramNode node) {
+            Property property = PropertyTable.find(node.constants().getOrDefault("property", "")).filter(found -> found.writes() && !found.ofBlocks())
+                    .orElseThrow(() -> new ProgramExecutionException("property.mathmod.gone"));
+            List<Entity> targets = entityListInput(node, "entities");
+            double level = numberInput(node, "level");
+            double seconds = numberInput(node, "duration");
+            if (targets.isEmpty() || !Double.isFinite(level) || !Double.isFinite(seconds) || (property.lasts() ? seconds : level) <= 0.0D) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
+            }
+            return new PropertyPlan(targets, property, level, seconds);
+        }
+
         private EffectPlan cleanseEntitiesPlan(ProgramNode node) {
             return new CleansingEffectPlan(defensiveTarget(entityListInput(node, "entities")));
         }
@@ -2317,6 +2332,39 @@ public final class ProgramExecutor {
                             0.02D
                     );
                     affected++;
+                }
+                return affected > 0;
+            }
+        }
+
+        /** Whoever it would not change now is left alone. */
+        private record PropertyPlan(List<Entity> targets, Property property, double level, double seconds) implements EffectPlan {
+            private boolean changes(Entity target) {
+                return target instanceof LivingEntity creature && PropertyWork.changes(property, creature, level, seconds);
+            }
+
+            @Override
+            public void foresee(ServerLevel world, Map<Entity, Vec3> pushes, Set<Entity> reached) {
+                targets.stream().filter(this::changes).forEach(reached::add);
+            }
+
+            @Override
+            public void check(ServerLevel world, Predicate<Entity> roomier) {
+                requireSome(targets, target -> !property.harms() || !(target instanceof ServerPlayer));
+                if (targets.stream().noneMatch(this::changes)) {
+                    throw new ProgramExecutionException("property.mathmod.nothing_to_change");
+                }
+            }
+
+            @Override
+            public boolean execute(ServerLevel world) {
+                int affected = 0;
+                for (Entity entity : targets) {
+                    if (entity instanceof LivingEntity creature && PropertyWork.write(property, creature, level, seconds)) {
+                        world.sendParticles(property.harms() ? ParticleTypes.CRIT : ParticleTypes.HAPPY_VILLAGER, creature.getX(), creature.getY() + creature.getBbHeight() * 0.6D, creature.getZ(),
+                                8, 0.25D, 0.3D, 0.25D, 0.02D);
+                        affected++;
+                    }
                 }
                 return affected > 0;
             }

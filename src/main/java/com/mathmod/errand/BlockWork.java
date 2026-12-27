@@ -40,6 +40,10 @@ public final class BlockWork {
     /** 8 for a block at work, 0 for one that rests, and nothing for one that does not show it. */
     static OptionalInt works(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        OptionalInt told = BlockProperties.read(state);
+        if (told.isPresent()) {
+            return told;
+        }
         if (level.getBlockEntity(pos) instanceof BrewingStandBlockEntity stand) {
             CompoundTag saved = stand.saveWithoutMetadata(level.registryAccess());
             return OptionalInt.of(saved.getShort("BrewTime") > 0 ? Judgement.YES : 0);
@@ -58,7 +62,7 @@ public final class BlockWork {
 
     /** Whether a block is one that {@link #change} changes. */
     static boolean obeys(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity || level.getBlockState(pos).is(OBEYS);
+        return level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity || level.getBlockState(pos).is(OBEYS) || BlockProperties.writes(level.getBlockState(pos));
     }
 
     /** Opens, lights or tunes a block, or closes it and puts it out with 0. */
@@ -78,6 +82,13 @@ public final class BlockWork {
         if (state.getBlock() instanceof DoorBlock door) {
             if (door.isOpen(state) != value > 0) {
                 door.setOpen(null, level, state, pos, value > 0);
+            }
+            return;
+        }
+        Optional<BlockState> written = BlockProperties.written(state, value);
+        if (written.isPresent()) {
+            if (written.get() != state) {
+                level.setBlockAndUpdate(pos, written.get());
             }
             return;
         }

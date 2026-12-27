@@ -55,6 +55,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Propriedades",
+      "text": "Em data/<pacote>/mathmod/properties/<nome>.json nasce uma propriedade, sem código:$(br2){\"schema_version\": 1, \"way\": \"effect\", \"effect\": \"minecraft:slow_falling\", \"icon\": \"minecraft:feather\", \"most\": 40, \"price\": {\"quantity\": \"space\", \"per_point\": 10}}$(br2)Ela aparece no giz. O log diz se há erro."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Trocas do matemágico",
       "text": "A lista de trocas comuns fica em data/mathmod/mathmod/mathemagician_trades.json, e o arquivo do pacote vale no lugar dela inteira.$(br2)Quem já vende algo continua a vendê-lo. Níveis e aldeões novos usam a lista nova."
     }

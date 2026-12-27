@@ -67,7 +67,7 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
     }
 
     private boolean gapsFit() {
-        return gaps.stream().distinct().count() == gaps.size() && Gap.of(function.plain()).containsAll(gaps);
+        return gaps.stream().distinct().count() == gaps.size() && Gap.of(function.plain().withoutFiles()).containsAll(gaps);
     }
 
     /** With other answers in its gaps, in their order. What does not go in changes nothing. */
@@ -117,14 +117,14 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
      * Defensive alchemy stays out, because its proof cannot be joined to others.
      */
     public boolean actsOnEach() {
-        return acts() && gaps.size() <= 1 && gaps.stream().allMatch(Gap::isNumber) && reading(false).phrases().stream()
+        return acts() && gaps.size() <= 1 && gaps.stream().allMatch(Gap::isNumber) && reading(false).found() && reading(false).phrases().stream()
                 .allMatch(phrase -> phrase.kind() == Phrase.Kind.PUSH || phrase.kind() == Phrase.Kind.KEEP && !phrase.state().defends());
     }
 
     /** False when a state in it is not for those who signed a Roll, or only for them. @param people true for a list of people */
     public boolean suits(boolean people) {
         return reading(false).phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP)
-                .noneMatch(phrase -> people ? phrase.state().harms() : phrase.state().needsSelf());
+                .noneMatch(phrase -> people ? phrase.given().harms() : phrase.state().needsSelf());
     }
 
     /** Its circle, as ruler and compass draw it in white. */

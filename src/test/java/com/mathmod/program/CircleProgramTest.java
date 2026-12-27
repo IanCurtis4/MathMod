@@ -13,6 +13,8 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneRegistry;
 import com.mathmod.runes.ValidationResult;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -44,9 +46,12 @@ class CircleProgramTest {
                 }
             }
             for (Sign state : Sign.values()) {
-                if (state.group() == Sign.Group.STATE) {
+                if (state.group() == Sign.Group.STATE && state != Sign.PROPERTY) {
                     all.add(phrase(Kind.KEEP, sign(who), sign(state), NOTHING, NOTHING));
                 }
+            }
+            for (Property property : PropertyTable.given()) {
+                all.add(phrase(Kind.KEEP, sign(who), new Answer.Symbol(Sign.PROPERTY, 0, property.id()), NOTHING, NOTHING));
             }
         }
         for (Sign who : List.of(Sign.SELF, Sign.FLAG)) {
@@ -129,6 +134,20 @@ class CircleProgramTest {
         assertEquals(2, CircleProgram.level(swift));
         assertEquals(22.5D, CircleProgram.seconds(swift), 1.0E-9D);
         assertEquals(7.5D, CircleProgram.seconds(phrase(Kind.KEEP, sign(Sign.FOES), sign(Sign.WITHERING), NOTHING, NOTHING)), 1.0E-9D);
+    }
+
+    /** The file says what the dots are worth, and the figure what they are. */
+    @Test
+    void aPropertyIsWrittenAsItsFileSays() {
+        Phrase wounds = phrase(Kind.KEEP, sign(Sign.FOES), new Answer.Symbol(Sign.PROPERTY, 0, "mathmod:wound"), dots(Sign.AMOUNT, 6), NOTHING);
+        ProgramGraph graph = assertRuns(new CircleReading(List.of(wounds), List.of(), 4.0D, 0.0D, null));
+        ProgramNode writes = runes(graph, "write_property_plan").getFirst();
+        assertEquals(Map.of("property", "mathmod:wound"), writes.constants());
+        Map<String, Integer> price = ProgramCosts.attributeRequirementsFor(graph, runes);
+        assertTrue(price.get("vitality") >= 3, "6 health at 2 for each point, and more for many: " + price);
+        Phrase burns = phrase(Kind.KEEP, sign(Sign.FOES), new Answer.Symbol(Sign.PROPERTY, 0, "mathmod:fire"), NOTHING, dots(Sign.TIME, 8));
+        assertEquals(15.0D, CircleProgram.seconds(burns), 1.0E-9D);
+        assertTrue(assertRuns(new CircleReading(List.of(burns), List.of(), 4.0D, 0.0D, null)).nodes().size() > 3);
     }
 
     @Test

@@ -81,6 +81,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Properties on a list",
+      "text": "The bead of a creature is worth its health. To make it worth something else, use chalk on a spot of the line and open $(thing)Properties$(). From there on, each one is worth how much Fire, Breath or Growth it has.$(br2)A pentagon with $(thing)Working$() at a crop says how grown it is. An 8 is ripe."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Maybe",
       "text": "An empty list gives a number: 0, or 8 with $(thing)The least$(). With the symbol $(thing)Maybe$() on the line, it answers $(l)nothing$(): the signal goes out, and an errand that uses the Seal waits.$(br2)With dots on Maybe, the answer is that number. On a corner of a $(l:rituals/great_figures)Ward$(/l), it keeps a level for an empty house.$(br2)A judgement and a wire read nothing as 0."
     }

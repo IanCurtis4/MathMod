@@ -43,7 +43,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "programming/alchemical_effects", 18);
         addEntry(targets, "programming/coordinate_frames", 3);
         addEntry(targets, "programming/custom_programmer", 8);
-        addEntry(targets, "programming/kubejs", 11);
+        addEntry(targets, "programming/kubejs", 12);
         addEntry(targets, "programming/mathematical_runes", 10);
         addEntry(targets, "programming/metamagic", 10);
         addEntry(targets, "programming/movement_raycast", 2);
@@ -64,7 +64,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/chalk_window", 6);
         addEntry(targets, "environment/ciphers", 11);
         addEntry(targets, "environment/constructions", 12);
-        addEntry(targets, "environment/circles", 14);
+        addEntry(targets, "environment/circles", 15);
         addEntry(targets, "environment/dyed_chalk", 6);
         addEntry(targets, "environment/altar", 8);
         addEntry(targets, "rituals/ritual_scene", 14);
@@ -74,7 +74,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/eratosthenes_gnomon", 8);
         addEntry(targets, "rituals/cavalieri_lathe", 8);
         addEntry(targets, "rituals/network_center", 10);
-        addEntry(targets, "rituals/network_logic", 15);
+        addEntry(targets, "rituals/network_logic", 17);
         addEntry(targets, "rituals/network_recipes", 5);
         addEntry(targets, "rituals/network_blocks", 9);
         addEntry(targets, "rituals/magic_house", 5);

@@ -838,6 +838,18 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PLAN)
                 .build());
 
+        // Which property it is stands in the node, and the file of that says what it costs.
+        registry.register(builtIn("mathmod:write_property_plan")
+                .tier(RuneTier.REFINED)
+                .input("entities", RuneType.ENTITY_LIST)
+                .input("level", RuneType.NUMBER)
+                .input("duration", RuneType.NUMBER)
+                .output(RuneType.EFFECT_PLAN)
+                .budgetCost(6)
+                .executorKey("write_property_plan")
+                .purity(RunePurity.PLAN)
+                .build());
+
         registry.register(builtIn("mathmod:player_as_entity_list")
                 .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)

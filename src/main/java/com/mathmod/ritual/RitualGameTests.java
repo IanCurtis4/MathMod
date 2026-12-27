@@ -251,7 +251,7 @@ public final class RitualGameTests {
             ServerPlayer viewer = player(helper, center.offset(-2, 0, 0));
             Effect effect = RitualEffects.of(viewer, anchor);
             helper.assertTrue(effect.act() == Effect.Act.KEEP && effect.until() == OUTER * KeptCircle.REACH && effect.bodies().size() == 2
-                    && effect.bodies().stream().anyMatch(body -> body.entity() == last.getId() && body.counts() && body.states().equals(List.of(Sign.SWIFTNESS)))
+                    && effect.bodies().stream().anyMatch(body -> body.entity() == last.getId() && body.counts() && body.states().equals(List.of(new Mark(Spot.CENTER, Sign.SWIFTNESS, 0))))
                     && effect.bodies().stream().anyMatch(body -> body.entity() == viewer.getId() && body.why() == Effect.Why.NO_PLAYERS), "who would get it: " + effect);
             last.discard();
             viewer.discard();
@@ -452,6 +452,42 @@ public final class RitualGameTests {
         });
     }
 
+    /** Fire goes on and is given again in time. Growing happens at once, so an altar does not keep it. */
+    @GameTest(template = "empty")
+    public static void theAltarKeepsAPropertyThatLasts(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 231, property(Sign.CREATURES, "mathmod:fire"));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        Pig pig = pig(level, center.offset(2, 0, 0));
+        try {
+            hold(level, center, Items.QUARTZ);
+            helper.assertTrue(anchor.execute(level, player).success() && anchor.ritual().lit(), "an altar keeps fire");
+            beat(level, anchor);
+            int burns = pig.getRemainingFireTicks();
+            helper.assertTrue(burns > CorrespondenceRitual.BEAT && !player.isOnFire(), "the pig burns, and the player does not: " + burns);
+            pig.setRemainingFireTicks(burns - 1);
+            beat(level, anchor);
+            helper.assertTrue(pig.getRemainingFireTicks() == burns - 1, "not given again while it lasts: " + pig.getRemainingFireTicks());
+            pig.setRemainingFireTicks(1);
+            beat(level, anchor);
+            helper.assertTrue(pig.getRemainingFireTicks() == burns, "and given again before it ends: " + pig.getRemainingFireTicks());
+            anchor.execute(level, player);
+
+            anchor.setDrawing(property(Sign.CREATURES, "mathmod:growth"));
+            pig.setAge(-10_000);
+            // Without the altar the circle is as small as it is drawn.
+            pig.moveTo(center.getX() + 1.5D, center.getY(), center.getZ() + 0.5D);
+            ProgramExecutionResult grown = anchor.execute(level, player);
+            helper.assertTrue(grown.success() && pig.getAge() > -10_000 && !anchor.ritual().lit(),
+                    "growing happens once, with or without an altar: " + grown + ", " + pig.getAge() + ", " + anchor.ritual().lit());
+        } finally {
+            finish(level, center, offering, pig, player);
+        }
+        helper.succeed();
+    }
+
     /** The server turns a rune off while the altar burns: it stays lit, takes nothing, gives nothing, and goes on afterwards. */
     @GameTest(template = "empty")
     public static void aRuneTurnedOffHoldsTheAltar(GameTestHelper helper) {
@@ -512,6 +548,10 @@ public final class RitualGameTests {
             drawing = drawing.line(corner(side), corner(side + 1), false).drawing();
         }
         return drawing.mark(new Mark(corner(0), who, 0)).drawing().mark(new Mark(corner(1), state, 0)).drawing();
+    }
+
+    private static ChalkDrawing property(Sign who, String property) {
+        return square(who, Sign.SWIFTNESS).without(new Mark(corner(1), Sign.SWIFTNESS, 0)).mark(new Mark(corner(1), Sign.PROPERTY, 0, property)).drawing();
     }
 
     private static Spot corner(int side) {

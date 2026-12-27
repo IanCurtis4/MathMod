@@ -87,10 +87,13 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
      * @param push   how fast it would go, in blocks a tick, or zero without a push
      * @param states what it gets
      */
-    public record Body(int entity, Why why, Vec3 push, List<Sign> states) {
+    public record Body(int entity, Why why, Vec3 push, List<Mark> states) {
         private static final StreamCodec<RegistryFriendlyByteBuf, Body> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Body::entity, NeoForgeStreamCodecs.enumCodec(Why.class), Body::why, VECTOR, Body::push,
-                NeoForgeStreamCodecs.<RegistryFriendlyByteBuf, Sign>enumCodec(Sign.class).apply(ByteBufCodecs.list(MOST)), Body::states, Body::new);
+                StreamCodec.<RegistryFriendlyByteBuf, Mark>of((buffer, state) -> {
+                    buffer.writeEnum(state.sign());
+                    buffer.writeUtf(state.matter());
+                }, buffer -> new Mark(Spot.CENTER, buffer.readEnum(Sign.class), 0, buffer.readUtf())).apply(ByteBufCodecs.list(MOST)), Body::states, Body::new);
 
         public Body {
             states = List.copyOf(states);

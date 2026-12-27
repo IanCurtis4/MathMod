@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "way": "fire",
+  "icon": "minecraft:blaze_powder",
+  "most": 15,
+  "price": {"quantity": "energy", "per_point": 5}
+}

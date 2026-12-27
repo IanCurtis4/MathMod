@@ -50,7 +50,7 @@ public record HandBonus(int dots) {
             case PUSH -> phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Symbol || phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Usual
                     ? Phrase.Question.HOW_MUCH : null;
             // These two happen at once.
-            case KEEP -> phrase.state() == Sign.HEAL || phrase.state() == Sign.CLEANSE ? null : Phrase.Question.HOW_LONG;
+            case KEEP -> !phrase.given().lasts() ? null : Phrase.Question.HOW_LONG;
             default -> null;
         };
     }

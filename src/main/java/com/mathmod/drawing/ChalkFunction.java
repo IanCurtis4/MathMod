@@ -7,6 +7,7 @@ import com.mathmod.drawing.CircleReading.Notice;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.tables.PropertyTable;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -128,6 +129,16 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     /** The same one in white chalk. */
     public ChalkFunction plain() {
         return new ChalkFunction(phrases.stream().map(ChalkFunction::placeless).toList(), frames, until, from, notice, call);
+    }
+
+    /**
+     * The same one with a state of the mod in the place of each property. A saved one is checked like this, because the file of a
+     * property may be gone or say something else by now, and nobody loses a Cipher for that.
+     */
+    public ChalkFunction withoutFiles() {
+        return new ChalkFunction(phrases.stream().map(phrase -> phrase.kind() != Kind.KEEP || phrase.state() != Sign.PROPERTY ? phrase : new Phrase(phrase.kind(), phrase.center(),
+                phrase.answers().stream().map(answer -> answer instanceof Answer.Symbol symbol && symbol.sign() == Sign.PROPERTY ? new Answer.Symbol(Sign.SWIFTNESS, 0) : answer).toList(),
+                phrase.becomes(), phrase.color(), phrase.byHand())).toList(), frames, until, from, notice, call);
     }
 
     private static Phrase placeless(Phrase phrase) {
@@ -296,6 +307,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 counted(slot, now, ciphers, choices);
                 continue;
             }
+            if (sign == Sign.PROPERTY) {
+                properties(slot, now, choices);
+                continue;
+            }
             boolean chosen = switch (now) {
                 case Answer.Symbol symbol -> symbol.sign() == sign;
                 case Answer.Gathered gathered -> sign == (slot.question() == Question.HOW_FAR ? Sign.TIME : Sign.WAVE);
@@ -315,6 +330,16 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
         points.stream().filter(name -> !PlaceGlyph.same(name, there)).forEach(name -> choices.add(new Choice(Sign.TOWARD, 0, null, null, false, name,
                 settled(slot, Sign.TOWARD, new Answer.Symbol(Sign.TOWARD, 0, name)))));
+    }
+
+    /** One for each property that a file of this server describes. */
+    private void properties(Slot slot, Answer now, List<Choice> choices) {
+        if (slot.question() != Question.STATE) {
+            return;
+        }
+        String there = now instanceof Answer.Symbol symbol && symbol.sign() == Sign.PROPERTY ? symbol.matter() : "";
+        PropertyTable.given().forEach(property -> choices.add(new Choice(Sign.PROPERTY, 0, null, null, property.id().equals(there), property.id(),
+                property.id().equals(there) ? this : settled(slot, Sign.PROPERTY, new Answer.Symbol(Sign.PROPERTY, 0, property.id())))));
     }
 
     /** One for each Cipher that counts, and the one that stands there, also when the player forgot it. */
@@ -362,9 +387,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         ChalkFunction next = with(slot, answer);
         Phrase phrase = next.phrase(slot);
         if (slot.question() == Question.STATE) {
-            Sign who = sign.needsSelf() ? Sign.SELF : sign.harms() && phrase.who() == Sign.SELF ? Sign.CREATURES : phrase.who();
+            Phrase.Given given = phrase.given();
+            Sign who = sign.needsSelf() ? Sign.SELF : given.harms() && phrase.who() == Sign.SELF ? Sign.CREATURES : phrase.who();
             phrase = with(with(with(phrase, Question.WHO, new Answer.Symbol(who, 0)),
-                    Question.LEVEL, sign.hasLevel() ? phrase.answer(Question.LEVEL) : USUAL), Question.HOW_LONG, sign.lasts() ? phrase.answer(Question.HOW_LONG) : USUAL);
+                    Question.LEVEL, given.hasLevel() ? phrase.answer(Question.LEVEL) : USUAL), Question.HOW_LONG, given.lasts() ? phrase.answer(Question.HOW_LONG) : USUAL);
             next = next.with(slot, phrase);
         } else if (slot.question() == Question.MEASURE) {
             phrase = with(phrase, Question.TOGETHER, USUAL);

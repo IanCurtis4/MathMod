@@ -1,7 +1,11 @@
 package com.mathmod.drawing;
 
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
+
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -55,6 +59,37 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
          * from one to the other. For a gaze they are two hours of the sun.
          */
         record Gathered(int dots, int from, int to) implements Answer {
+        }
+    }
+
+    /**
+     * What a square gives, and what is true of it: the symbol knows that itself, or the file of the property does.
+     *
+     * @param property the id of the property, for {@link Sign#PROPERTY}
+     */
+    public record Given(Sign sign, String property) {
+        /** Empty for a symbol of the mod, and for a property that this server does not have. */
+        public Optional<Property> file() {
+            return sign == Sign.PROPERTY ? PropertyTable.find(property) : Optional.empty();
+        }
+
+        /** False for a property that is not there, or that can only be read. */
+        public boolean known() {
+            return sign != Sign.PROPERTY || file().filter(property -> property.writes() && !property.ofBlocks()).isPresent();
+        }
+
+        /** It only works on others. */
+        public boolean harms() {
+            return sign.harms() || file().filter(Property::harms).isPresent();
+        }
+
+        public boolean hasLevel() {
+            return sign == Sign.PROPERTY ? file().filter(Property::hasLevel).isPresent() : sign.hasLevel();
+        }
+
+        /** False for what happens at once. */
+        public boolean lasts() {
+            return sign == Sign.PROPERTY ? file().filter(Property::lasts).isPresent() : sign.lasts();
         }
     }
 
@@ -120,6 +155,16 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
 
     public Sign state() {
         return sign(Question.STATE, null);
+    }
+
+    /** The state, with what is true of it. */
+    public Given given() {
+        return new Given(state(), answer(Question.STATE) instanceof Answer.Symbol symbol ? symbol.matter() : "");
+    }
+
+    /** The state as a symbol, to show it. */
+    public Mark givenMark() {
+        return new Mark(Spot.CENTER, state(), 0, given().property());
     }
 
     /** A measure that becomes a mark is a place, and any other one is a count. */

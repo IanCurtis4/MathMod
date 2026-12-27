@@ -39,6 +39,7 @@ import com.mathmod.acquisition.RuinMaps;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.tables.BalanceReloadListener;
+import com.mathmod.tables.PropertyReloadListener;
 import com.mathmod.tables.MagicTablesReloadListener;
 import com.mathmod.tables.TradeReloadListener;
 import com.mathmod.worldgen.VillageHouses;
@@ -94,6 +95,9 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(BalanceReloadListener::register);
         NeoForge.EVENT_BUS.addListener(BalanceReloadListener::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(BalanceReloadListener::onServerStopped);
+        NeoForge.EVENT_BUS.addListener(PropertyReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(PropertyReloadListener::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(PropertyReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(TradeReloadListener::register);
         NeoForge.EVENT_BUS.addListener(TradeReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GreatRuinReloadListener::register);

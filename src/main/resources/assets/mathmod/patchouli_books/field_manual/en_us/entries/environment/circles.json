@@ -38,6 +38,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Properties",
+      "text": "In a square, the corner of the state also takes a $(thing)property$(): something that is written in a creature. Use chalk on it and open $(thing)Properties$().$(li)Wound and Fire harm, and never work on people.$(li)Breath gives air back.$(li)Growth makes a young one older.$(br2)If nobody would change, nothing is spent."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Frames",
       "text": "A frame turns the direction by a part of a full turn: a hexagon by one sixth, a five-pointed star by two fifths. Two frames add their turns.$(br2)The Step starts at north and only walks inside a frame. Up does not turn."
     },

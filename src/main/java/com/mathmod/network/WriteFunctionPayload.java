@@ -16,6 +16,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.item.ChalkScribe;
+import com.mathmod.tables.Property;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
@@ -79,6 +80,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                         buffer.writeUtf(symbol.matter(), PlaceGlyph.MOST_LETTERS);
                     } else if (symbol.sign() == Sign.CIPHER) {
                         buffer.writeUtf(symbol.matter(), CipherText.MOST_LETTERS);
+                    } else if (symbol.sign() == Sign.PROPERTY) {
+                        buffer.writeUtf(symbol.matter(), Property.LONGEST_ID);
                     }
                 }
                 case Answer.Inner inner -> {
@@ -106,7 +109,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                 case SYMBOL -> {
                     Sign sign = buffer.readEnum(Sign.class);
                     int dots = between(buffer.readVarInt(), 0, Mark.MOST_DOTS);
-                    yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : sign == Sign.CIPHER ? buffer.readUtf(CipherText.MOST_LETTERS) : "");
+                    yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : sign == Sign.CIPHER ? buffer.readUtf(CipherText.MOST_LETTERS)
+                            : sign == Sign.PROPERTY ? buffer.readUtf(Property.LONGEST_ID) : "");
                 }
                 case INNER -> {
                     if (!outer) {

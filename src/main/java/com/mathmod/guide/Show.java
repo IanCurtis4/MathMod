@@ -1,5 +1,6 @@
 package com.mathmod.guide;
 
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 
@@ -24,7 +25,7 @@ public record Show(double until, List<Actor> actors, List<Trip> trips, List<Dial
      * @param jumps true for one that is gone from one place and there in the other
      * @param gets  the states that it gets
      */
-    public record Actor(Body body, Spot from, Spot to, double rise, boolean jumps, List<Sign> gets) {
+    public record Actor(Body body, Spot from, Spot to, double rise, boolean jumps, List<Mark> gets) {
         public Actor {
             gets = List.copyOf(gets);
         }

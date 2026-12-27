@@ -1,5 +1,6 @@
 package com.mathmod.client;
 
+import com.google.gson.JsonParser;
 import com.mathmod.great.Roll;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
@@ -19,6 +20,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.errand.PropertyWords;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.client.screen.PlaceValuesScreen;
@@ -114,8 +116,13 @@ import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.SmallRuinPiece;
+import java.util.Collection;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -383,6 +390,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("acting")) {
             acting(minecraft);
+        }
+        if (wanted("properties")) {
+            properties(minecraft);
         }
         if (wanted("passed")) {
             passed(minecraft);
@@ -1501,7 +1511,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
+                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -1531,7 +1541,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
+                Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_senses", new int[]{0, 2, 4, 6}),
@@ -2979,6 +2989,145 @@ public final class VisualCheckHarness {
             player.setGameMode(GameType.SURVIVAL);
             player.setHealth(20.0F);
             player.getFoodData().setFoodLevel(20);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** What a file tells about creatures: read on the line of a list, and written by a square. One of the files is of a pack. */
+    private static void properties(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos young = STAGE.offset(-12, 0, 10);
+        BlockPos empty = STAGE.offset(-20, 0, 10);
+        BlockPos foes = STAGE.offset(12, 0, 10);
+        Lesson lesson = Lessons.of("property");
+        Spot east = corner(4, 3.0D, 0.0D, 1);
+        Spot line = new Spot(0.0D, -5.0D);
+        ChalkDrawing list = ChalkDrawing.EMPTY.line(Spot.CENTER, new Spot(0.0D, -7.0D), false).drawing().circle(new Spot(-2.0D, -3.0D), new Spot(0.0D, -3.0D), false).drawing()
+                .mark(new Mark(new Spot(0.0D, -7.0D), Sign.FOES, 0)).drawing().mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing()
+                .mark(new Mark(new Spot(-2.0D, -3.0D), Sign.GREATEST, 0)).drawing().mark(new Mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0)).drawing()
+                .mark(new Mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0)).drawing();
+        Cipher breath = new Cipher("breath", "Folego", "", CipherPixels.parse(Lessons.FORK).result(), List.of(), new ChalkFunction(List.of(new Phrase(Phrase.Kind.KEEP, Spot.CENTER,
+                List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Symbol(Sign.PROPERTY, 0, "mathmod:breath"), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), null)), List.of(), 0.0D, 0.0D, Optional.empty()));
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        List<LivingEntity> creatures = new ArrayList<>();
+        Collection<Property> shipped = PropertyTable.all();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.getServer().setDifficulty(Difficulty.EASY, true);
+            tiles(level);
+            List<Property> more = new ArrayList<>(shipped);
+            more.add(Property.parse("pack:feather", JsonParser.parseString("{'schema_version': 1, 'way': 'effect', 'effect': 'minecraft:slow_falling', 'name': 'Pluma', 'icon': 'minecraft:feather', 'most': 60, 'price': {'quantity': 'space', 'per_point': 10}}")));
+            more.add(Property.parse("pack:speed", JsonParser.parseString("{'schema_version': 1, 'way': 'attribute', 'attribute': 'minecraft:generic.movement_speed', 'name': 'Ligeireza', 'icon': 'minecraft:rabbit_foot', 'most': 0.5}")));
+            PropertyTable.publish(more);
+            player.getInventory().clearContent();
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(breath));
+            correspondence(level, center);
+            drawn(level, center, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            drawn(level, empty, polygon(ChalkDrawing.EMPTY, 4, 3.0D, 0.0D).mark(new Mark(corner(4, 3.0D, 0.0D, 0), Sign.CREATURES, 0)).drawing());
+            drawn(level, young, lesson.steps().getLast().after());
+            drawn(level, foes, list);
+            witnesses(level, center, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(center)).execute(level);
+            for (int i = 0; i < 3; i++) {
+                Husk husk = EntityType.HUSK.create(level);
+                husk.setNoAi(true);
+                husk.setBaby(false);
+                husk.setSilent(true);
+                husk.moveTo(foes.getX() + 2.5D + i, foes.getY(), foes.getZ() + 2.5D, 180.0F, 0.0F);
+                level.addFreshEntity(husk);
+                creatures.add(husk);
+                Pig pig = EntityType.PIG.create(level);
+                pig.setNoAi(true);
+                pig.setAge(i == 2 ? 0 : -6000);
+                pig.moveTo(young.getX() - 0.5D + i, young.getY(), young.getZ() + 1.5D, 180.0F, 0.0F);
+                level.addFreshEntity(pig);
+                creatures.add(pig);
+            }
+        });
+        int[][] sizes = {{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}};
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            aim(minecraft, empty, new Spot(4.5D, 0.0D), east, chalk);
+            useInstrument(minecraft, empty, east);
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            shot("properties-palette" + name);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.properties");
+            shot("properties-given" + name);
+            close(minecraft);
+            aim(minecraft, foes, new Spot(1.5D, -5.0D), line, chalk);
+            useInstrument(minecraft, foes, line);
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            shot("properties-line" + name);
+            pressWidget(minecraft, "screen.mathmod.sign_palette.properties");
+            shot("properties-read" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> drawn(player.serverLevel(), foes, list.mark(new Mark(line, Sign.PROPERTY, 0, "mathmod:fire")).drawing()));
+        for (int[] size : SIZES) {
+            wardScene(minecraft, young, "properties-young", size);
+            wardScene(minecraft, foes, "properties-foes", size);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, young, "properties-young");
+        actingWords(minecraft, foes, "properties-foes");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, young);
+            useItem(minecraft, young, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            shot("properties-window-" + size[0]);
+            slot(minecraft, PropertyWords.name(PropertyTable.find("mathmod:growth").orElseThrow()));
+            shot("properties-choices-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+        stand(minecraft, new Vec3(young.getX() + 0.5D, 203.5D, young.getZ() - 4.5D), 0.0F, 38.0F);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("properties-young-before");
+        useAnchor(minecraft, young);
+        shot("properties-young-unpaid");
+        server(minecraft, player -> shardsBeside(player.serverLevel(), young));
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        useAnchor(minecraft, young);
+        shot("properties-young-after");
+        useAnchor(minecraft, young);
+        shot("properties-young-nobody");
+        server(minecraft, player -> creatures.stream().filter(Husk.class::isInstance).findFirst().orElseThrow().setRemainingFireTicks(2000));
+        stand(minecraft, new Vec3(foes.getX() + 0.5D, 205.0D, foes.getZ() - 10.5D), 0.0F, 35.0F);
+        run(40, () -> { });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("properties-foes-burn");
+        // Beside the table that the desk needs.
+        stand(minecraft, new Vec3(0.5D, 200.0D, 0.5D), 0.0F, 20.0F);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            openDesk(minecraft);
+            pressWidget(minecraft, "screen.mathmod.ciphers.title");
+            slot(minecraft, Component.literal("Folego"));
+            pressWidget(minecraft, "screen.mathmod.ciphers.carry");
+            run(20, () -> expect(minecraft.screen instanceof ProofDeskScreen && ProgramStorage.get(minecraft.player.getMainHandItem()).isPresent(), "the talisman has it"));
+            shot("properties-inscribed-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            creatures.forEach(LivingEntity::discard);
+            PropertyTable.publish(shipped);
+            player.serverLevel().getServer().setDifficulty(Difficulty.PEACEFUL, true);
+            player.getInventory().clearContent();
         });
         for (int[] size : SIZES) {
             resize(minecraft, size);

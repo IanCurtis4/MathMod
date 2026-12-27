@@ -11,10 +11,10 @@ import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
-import com.mathmod.drawing.PlaceGlyph;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.tables.Property;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -51,7 +51,7 @@ final class FunctionCodec {
     static final MapCodec<Answer.Symbol> SYMBOL = RecordCodecBuilder.mapCodec(symbol -> symbol.group(
             SIGN.fieldOf("symbol").forGetter(Answer.Symbol::sign),
             DOTS.optionalFieldOf("dots", 0).forGetter(Answer.Symbol::dots),
-            Codec.string(0, PlaceGlyph.MOST_LETTERS).optionalFieldOf("name", "").forGetter(said -> said.sign() == Sign.CIPHER ? "" : said.matter()),
+            Codec.string(0, Property.LONGEST_ID).optionalFieldOf("name", "").forGetter(said -> said.sign() == Sign.CIPHER ? "" : said.matter()),
             COPY.optionalFieldOf("cipher").forGetter(said -> said.sign() == Sign.CIPHER ? Optional.of(said.matter()) : Optional.empty())
     ).apply(symbol, (sign, dots, name, copy) -> new Answer.Symbol(sign, dots, copy.orElse(name))));
     private static final MapCodec<Answer.Gathered> GATHERED = RecordCodecBuilder.mapCodec(gathered -> gathered.group(
@@ -72,7 +72,7 @@ final class FunctionCodec {
                     COPY.optionalFieldOf("cipher", "").forGetter(ChalkFunction::call)).apply(circle, ChalkFunction::new)))
             : unknown(type));
     /** Only what the reader of chalk allows. */
-    static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().fits() ? DataResult.success(function)
+    static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().withoutFiles().fits() ? DataResult.success(function)
             : DataResult.error(() -> "Chalk cannot say this function"));
 
     private FunctionCodec() {

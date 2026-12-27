@@ -6,8 +6,8 @@ import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Listing.Bead;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
-import com.mathmod.drawing.Sign;
 import com.mathmod.errand.Beads;
 import com.mathmod.program.ProgramExecutor.Foresight;
 import com.mathmod.ritual.AutomaticMagic;
@@ -204,7 +204,7 @@ public final class EachCast {
     }
 
     /** The states that everybody gets, for a picture of it. */
-    public List<Sign> states() {
-        return targets.isEmpty() ? List.of() : targets.getFirst().circle().phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP).map(Phrase::state).toList();
+    public List<Mark> states() {
+        return targets.isEmpty() ? List.of() : targets.getFirst().circle().phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP).map(Phrase::givenMark).toList();
     }
 }

@@ -1,6 +1,7 @@
 package com.mathmod.errand;
 
 import com.mathmod.program.CipherValues;
+import com.mathmod.program.PropertyWork;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Judgement;
@@ -52,13 +53,17 @@ public final class Beads {
         Map<Integer, Map<String, Integer>> counted = new HashMap<>();
         return list.run(beads, (what, thing) -> thing instanceof Item item && ErrandPost.matter(what).test(new ItemStack(item)),
                 (copy, value) -> counted.computeIfAbsent(value, ignored -> new HashMap<>()).computeIfAbsent(copy, text -> CipherText.function(text)
-                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, (ServerLevel) level, from))).orElse(0)));
+                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, (ServerLevel) level, from))).orElse(0)), Beads::read);
+    }
+
+    private static int read(String property, Object thing) {
+        return thing instanceof LivingEntity creature ? PropertyWork.read(property, creature) : 0;
     }
 
     /** Who comes to a Cipher that acts at the end of the line, in order, with the value that fills its gap. */
     public static List<Bead> arriving(ServerLevel level, Listing list, BlockPos from, Area area) {
         return list.arriving(living(level, list.source().sign(), from, area), (what, thing) -> false, (copy, value) -> CipherText.function(copy)
-                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, level, from))).orElse(0))
+                        .map(cipher -> cipher.of(value, filled -> CipherValues.of(filled, level, from))).orElse(0), Beads::read)
                 .stream().filter(bead -> bead.thing() instanceof LivingEntity).toList();
     }
 

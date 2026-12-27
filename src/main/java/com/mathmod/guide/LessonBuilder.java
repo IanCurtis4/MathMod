@@ -17,6 +17,7 @@ import com.mathmod.guide.Step.Act;
 import com.mathmod.guide.Step.Put;
 import com.mathmod.guide.Step.Tool;
 import com.mathmod.structure.Cell;
+import java.util.Arrays;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -261,6 +262,11 @@ final class LessonBuilder {
     }
 
     LessonBuilder stands(Show.Body body, Spot at, Sign... gets) {
+        actors.add(new Actor(body, at, at, 0.0D, false, Arrays.stream(gets).map(sign -> new Mark(Spot.CENTER, sign, 0)).toList()));
+        return this;
+    }
+
+    LessonBuilder stands(Show.Body body, Spot at, Mark gets) {
         actors.add(new Actor(body, at, at, 0.0D, false, List.of(gets)));
         return this;
     }

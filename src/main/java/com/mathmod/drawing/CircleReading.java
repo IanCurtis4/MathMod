@@ -45,6 +45,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         EMPTY_CORNER,
         /** A state that would do nothing to those the figure names. */
         WRONG_TARGET,
+        /** This server has no such property, or it can only be read. */
+        UNKNOWN_PROPERTY,
         /** A step has no figure around it to walk on. */
         NO_FRAME,
         TOO_MANY_CIRCLES,
@@ -374,14 +376,18 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private static void checkState(Phrase phrase, List<Spot> corners) {
             Sign state = phrase.state();
+            Phrase.Given given = phrase.given();
+            if (!given.known()) {
+                throw new Unreadable(Problem.UNKNOWN_PROPERTY, corners.get(1), null);
+            }
             boolean self = phrase.who() == Sign.SELF;
-            if (state.harms() && self || state.needsSelf() && !self) {
+            if (given.harms() && self || state.needsSelf() && !self) {
                 throw new Unreadable(Problem.WRONG_TARGET, corners.get(1), null);
             }
-            if (!state.hasLevel()) {
+            if (!given.hasLevel()) {
                 leaveEmpty(phrase, corners, Phrase.Question.LEVEL);
             }
-            if (!state.lasts()) {
+            if (!given.lasts()) {
                 leaveEmpty(phrase, corners, Phrase.Question.HOW_LONG);
             }
         }

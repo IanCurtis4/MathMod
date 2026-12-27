@@ -86,10 +86,10 @@ public final class RitualEffects {
         List<Phrase> phrases = circle.reading().phrases();
         List<List<LivingEntity>> served = phrases.stream().map(phrase -> CorrespondenceRitual.served(level, anchor, circle, phrase)).toList();
         List<Body> bodies = around(viewer, anchor, circle.until(scale)).stream().map(creature -> {
-            List<Sign> states = new ArrayList<>();
+            List<Mark> states = new ArrayList<>();
             for (int i = 0; i < phrases.size(); i++) {
                 if (served.get(i).contains(creature)) {
-                    states.add(phrases.get(i).state());
+                    states.add(phrases.get(i).givenMark());
                 }
             }
             return new Body(creature.getId(), states.isEmpty() ? why(phrases, creature, anchor, circle.from(scale)) : Why.COUNTS, Vec3.ZERO, states);
@@ -118,8 +118,8 @@ public final class RitualEffects {
         seen.reached().stream().filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).filter(creature -> !near.contains(creature)).forEach(near::add);
         List<Body> bodies = near.stream().map(creature -> {
             boolean counts = seen.reached().contains(creature);
-            List<Sign> states = !counts ? List.of() : circle.phrases().stream()
-                    .filter(phrase -> phrase.kind() == Phrase.Kind.KEEP && CorrespondenceRitual.is(phrase.who(), creature)).map(Phrase::state).toList();
+            List<Mark> states = !counts ? List.of() : circle.phrases().stream()
+                    .filter(phrase -> phrase.kind() == Phrase.Kind.KEEP && CorrespondenceRitual.is(phrase.who(), creature)).map(Phrase::givenMark).toList();
             return new Body(creature.getId(), counts ? Why.COUNTS : why(circle.phrases(), creature, pos, circle.from()),
                     seen.pushes().containsKey(creature) ? creature.getDeltaMovement().add(seen.pushes().get(creature)) : Vec3.ZERO, states);
         }).toList();

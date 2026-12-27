@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "way": "air",
+  "icon": "minecraft:nautilus_shell",
+  "most": 15,
+  "price": {"quantity": "vitality", "per_point": 5}
+}

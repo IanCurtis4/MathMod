@@ -34,9 +34,9 @@ class KubeJsManuscriptDocumentationTest {
     }
 
     @Test
-    void bilingualPatchouliEntryExplainsTheSameElevenPageContract() throws Exception {
-        assertEquals(11, pageCount(EN_ENTRY));
-        assertEquals(11, pageCount(PT_ENTRY));
+    void bilingualPatchouliEntryExplainsTheSameTwelvePageContract() throws Exception {
+        assertEquals(12, pageCount(EN_ENTRY));
+        assertEquals(12, pageCount(PT_ENTRY));
         assertTrue(Files.readString(EN_ENTRY).contains("manuscriptAlias"));
         assertTrue(Files.readString(PT_ENTRY).contains("manuscriptAlias"));
     }

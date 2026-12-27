@@ -18,6 +18,8 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneInput;
 import com.mathmod.runes.RuneRegistry;
+import com.mathmod.tables.Property;
+import com.mathmod.tables.PropertyTable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -170,6 +172,8 @@ public final class FormulaComposer {
             case "heal_entities_plan" -> equality(effectBody(ProofFormula.Effect.HEAL, density),
                     effectKey(ProofFormula.Effect.HEAL), take(nodeId), target(input(nodeId, "entities")),
                     argument(input(nodeId, "amount")));
+            case "write_property_plan" -> PropertyTable.find(node.constants().getOrDefault("property", "")).filter(property -> !property.lasts()).isPresent()
+                    ? equality(runeIcon(node), runeKey(node), take(nodeId), target(input(nodeId, "entities")), argument(input(nodeId, "level"))) : status(nodeId);
             default -> inputs(nodeId).containsKey("entities")
                     ? status(nodeId)
                     : equality(runeIcon(node), runeKey(node), take(nodeId), null, arguments(nodeId, depth + 1));
@@ -507,7 +511,8 @@ public final class FormulaComposer {
     }
 
     private static String runeKey(ProgramNode node) {
-        return "rune." + node.runeId().replace(':', '.');
+        Optional<Property> property = PropertyTable.find(node.constants().getOrDefault("property", ""));
+        return property.isPresent() ? property.get().name() : "rune." + node.runeId().replace(':', '.');
     }
 
     /** At most two decimals, without trailing zeros. */

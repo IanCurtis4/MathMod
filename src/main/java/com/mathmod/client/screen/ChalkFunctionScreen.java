@@ -485,6 +485,8 @@ public final class ChalkFunctionScreen extends Screen {
             PlaceGlyphs.draw(graphics, choice.matter(), x, y, 2, MathGuiTheme.IVORY);
         } else if (choice.sign() == Sign.CIPHER) {
             CipherIcons.copy(graphics, choice.matter(), x, y);
+        } else if (choice.sign() == Sign.PROPERTY) {
+            FormulaPanel.symbol(graphics, new Mark(Spot.CENTER, Sign.PROPERTY, 0, choice.matter()), x, y, 0);
         } else if (choice.sign() != null && choice.sign() != Sign.AMOUNT) {
             SignPaletteScreen.draw(graphics, choice.sign(), x, y);
         } else if (choice.sign() == Sign.AMOUNT) {
