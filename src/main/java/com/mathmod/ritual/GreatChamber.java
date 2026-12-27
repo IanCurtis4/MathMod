@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
@@ -9,10 +10,12 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.great.ChamberSize;
 import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.Roll;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.ChamberVault.Contents;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
@@ -44,6 +47,8 @@ public final class GreatChamber {
     /** Beats between two tries to pay. */
     private static final int PAY_BEATS = 5;
     private static final int SIGNALS = 15;
+    /** The level of the game for whoever takes care of a server. */
+    private static final int OPERATOR = 2;
     private static final String LIT_TAG = "lit";
     private static final String FREE_TAG = "free";
     private static final String PAID_TAG = "paid";
@@ -123,6 +128,10 @@ public final class GreatChamber {
     /** Opens it, or closes it. */
     public ProgramExecutionResult touch(ServerLevel level, RuneAnchorBlockEntity anchor, @Nullable ServerPlayer toucher) {
         BlockPos pos = anchor.getBlockPos();
+        Contents before = contents(level, pos).orElse(null);
+        if (!allows(level, pos, before, toucher)) {
+            return notYours(before, toucher);
+        }
         if (lit) {
             lit = false;
             free = false;
@@ -146,6 +155,7 @@ public final class GreatChamber {
         if (contents(level, pos).isEmpty()) {
             number = ChamberVault.get(level).create(level, pos);
         }
+        own(level, pos, toucher);
         lit = true;
         free = creative;
         unpaid = false;
@@ -154,6 +164,38 @@ public final class GreatChamber {
         changed(level, anchor);
         ChamberSize size = size(profile);
         return new ProgramExecutionResult(true, KEY + "opened", List.of(ChamberWords.number(size.items()), size.kinds(), ChamberWords.hourly(size.perHour())), Map.of(), Map.of());
+    }
+
+    // ---- whose it is
+
+    /** Operators can always help. Nobody, as redstone, is not the owner. */
+    private static boolean allows(ServerLevel level, BlockPos pos, @Nullable Contents contents, @Nullable ServerPlayer person) {
+        ChamberRule rule = MathModServerConfig.chamberOpensFor();
+        Roll.Signature owner = contents == null ? null : contents.owner().orElse(null);
+        if (owner == null || rule.allows(false, false)) {
+            return true;
+        }
+        if (AutomaticMagic.is(person)) {
+            return false;
+        }
+        return person.hasPermissions(OPERATOR) || rule.allows(owner.id().equals(person.getUUID()),
+                AutomaticMagic.rolls(level, pos).stream().anyMatch(roll -> roll.owns(owner.id()) && roll.has(person.getUUID())));
+    }
+
+    private static ProgramExecutionResult notYours(Contents contents, @Nullable ServerPlayer person) {
+        String name = contents.owner().orElseThrow().name();
+        return ProgramExecutionResult.failure(KEY + (AutomaticMagic.is(person) ? "needs_hand" : rule("not_yours")), name);
+    }
+
+    /** What is said where only the owner may, and where a signature is enough too. */
+    private static String rule(String key) {
+        return MathModServerConfig.chamberOpensFor() == ChamberRule.OWNER ? key : key + ".signed";
+    }
+
+    private void own(ServerLevel level, BlockPos pos, @Nullable ServerPlayer person) {
+        if (!AutomaticMagic.is(person)) {
+            contents(level, pos).ifPresent(contents -> contents.own(new Roll.Signature(person.getUUID(), person.getGameProfile().getName())));
+        }
     }
 
     /** What it lacks to be opened, or {@code null}. */
@@ -187,6 +229,12 @@ public final class GreatChamber {
             tell(player, Component.translatable(KEY + problem));
             return false;
         }
+        for (Contents one : contents(level, pos).map(there -> List.of(there, sealed)).orElse(List.of(sealed))) {
+            if (!allows(level, pos, one, player)) {
+                tell(player, ProgramMessageComponents.executionResult(notYours(one, player)));
+                return false;
+            }
+        }
         ChamberSize size = size(profile);
         if (!sealed.fits(size)) {
             tell(player, Component.translatable(KEY + "too_small", ChamberWords.number(sealed.count()), sealed.used(), ChamberWords.number(size.items()), size.kinds()));
@@ -195,6 +243,7 @@ public final class GreatChamber {
         int next = SealedChamberItem.number(stack);
         vault.settle(level, pos, next, number);
         number = next;
+        own(level, pos, player);
         level.playSound(null, pos, SoundEvents.VAULT_INSERT_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
         changed(level, anchor);
         tell(player, Component.translatable(KEY + "unsealed", ChamberWords.number(sealed.count()), sealed.used()));
@@ -361,6 +410,9 @@ public final class GreatChamber {
         }
         if (number > 0) {
             lines.add(Component.translatable(KEY + "number", number));
+        }
+        if (!MathModServerConfig.chamberOpensFor().allows(false, false)) {
+            contents(level, pos).flatMap(Contents::owner).ifPresent(owner -> lines.add(Component.translatable(KEY + rule("owner"), owner.name())));
         }
         return lines;
     }

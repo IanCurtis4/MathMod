@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.great.ChamberSize;
+import com.mathmod.great.Roll;
 import com.mathmod.item.SealedChamberItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -33,6 +34,8 @@ public final class ChamberVault extends SavedData {
     private static final String NUMBER_TAG = "number";
     private static final String DIMENSION_TAG = "dimension";
     private static final String POS_TAG = "pos";
+    private static final String OWNER_TAG = "owner";
+    private static final String OWNER_NAME_TAG = "owner_name";
     private static final String KINDS_TAG = "kinds";
     private static final String ITEM_TAG = "item";
     private static final String COUNT_TAG = "count";
@@ -46,6 +49,9 @@ public final class ChamberVault extends SavedData {
         /** Where it stands, or {@code null} while it is sealed. Only there can it be opened, so one number is never in two places. */
         @Nullable
         private GlobalPos home;
+        /** Whose it is, or {@code null} for one that no hand has opened since Chambers have owners. */
+        @Nullable
+        private Roll.Signature owner;
         private final List<ItemStack> slots = new ArrayList<>();
         /** Kinds of a mod that is not there now. They take room, and come back with it. */
         private final List<CompoundTag> unknown = new ArrayList<>();
@@ -55,6 +61,18 @@ public final class ChamberVault extends SavedData {
 
         private Contents(@Nullable GlobalPos home) {
             this.home = home;
+        }
+
+        Optional<Roll.Signature> owner() {
+            return Optional.ofNullable(owner);
+        }
+
+        /** Does nothing when it is somebody's already. */
+        void own(Roll.Signature person) {
+            if (owner == null) {
+                owner = person;
+                setDirty();
+            }
         }
 
         public boolean sealed() {
@@ -200,6 +218,10 @@ public final class ChamberVault extends SavedData {
                 saved.putString(DIMENSION_TAG, contents.home.dimension().location().toString());
                 saved.putLong(POS_TAG, contents.home.pos().asLong());
             }
+            if (contents.owner != null) {
+                saved.putUUID(OWNER_TAG, contents.owner.id());
+                saved.putString(OWNER_NAME_TAG, contents.owner.name());
+            }
             ListTag kinds = new ListTag();
             contents.slots.stream().filter(stack -> !stack.isEmpty()).forEach(stack -> {
                 CompoundTag kind = new CompoundTag();
@@ -223,6 +245,9 @@ public final class ChamberVault extends SavedData {
             ResourceLocation dimension = saved.contains(DIMENSION_TAG) ? ResourceLocation.tryParse(saved.getString(DIMENSION_TAG)) : null;
             Contents contents = vault.new Contents(dimension == null ? null
                     : GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension), BlockPos.of(saved.getLong(POS_TAG))));
+            if (saved.hasUUID(OWNER_TAG)) {
+                contents.owner = new Roll.Signature(saved.getUUID(OWNER_TAG), saved.getString(OWNER_NAME_TAG));
+            }
             for (Tag kept : saved.getList(KINDS_TAG, Tag.TAG_COMPOUND)) {
                 CompoundTag kind = (CompoundTag) kept;
                 int count = kind.getInt(COUNT_TAG);

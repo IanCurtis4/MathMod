@@ -105,6 +105,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModVillagers;
+import com.mathmod.ritual.ChamberRule;
 import com.mathmod.ritual.PeopleRule;
 import com.mathmod.ruin.Ruin;
 import com.mathmod.ruin.GreatRuin;
@@ -4635,7 +4636,17 @@ public final class VisualCheckHarness {
         STEPS.add(() -> waited > 60);
         shot("chamber-solid");
         run(1, ShellRehearsal::stop);
+        ModConfigSpec.EnumValue<ChamberRule> opens = MathModServerConfig.SPEC.getValues().get("great_rituals.chamberOpensFor");
+        for (ChamberRule rule : List.of(ChamberRule.OWNER, ChamberRule.OWNER_OR_SIGNATURE)) {
+            server(minecraft, player -> opens.set(rule));
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                actingWords(minecraft, pos, "chamber-" + rule.name().toLowerCase(Locale.ROOT) + "-" + size[0]);
+            }
+        }
+        resize(minecraft, SIZES[0]);
         server(minecraft, player -> {
+            opens.set(ChamberRule.USUAL);
             ServerLevel level = player.serverLevel();
             level.destroyBlock(GreatArcs.place(pos, box, new GreatProfile.Cell(-3, 4)), false);
         });

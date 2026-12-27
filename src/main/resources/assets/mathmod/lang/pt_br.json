@@ -3360,5 +3360,10 @@
   "command.mathmod.theorem.copy.hint": "Cole em um arquivo .json, na pasta %s do seu pacote.",
   "ritual_table.mathmod.off": "O servidor desligou este ritual: %s. Nada foi gasto.",
   "ritual_table.mathmod.off.here": "O servidor desligou este ritual: %s. O que está aceso espera, sem gastar nada.",
-  "guide.mathmod.screen.turned_off": "Este servidor desligou este ritual. A lição mostra como ele é, mas aqui ele não age."
+  "guide.mathmod.screen.turned_off": "Este servidor desligou este ritual. A lição mostra como ele é, mas aqui ele não age.",
+  "great.mathmod.chamber.not_yours": "Esta Câmara é de %s. Neste servidor, só essa pessoa a abre e fecha.",
+  "great.mathmod.chamber.not_yours.signed": "Esta Câmara é de %s. Neste servidor, ela só abre e fecha para essa pessoa e para quem assinou um Rol dela, ligado por giz à Âncora.",
+  "great.mathmod.chamber.needs_hand": "Esta Câmara é de %s. Neste servidor, só a mão de quem pode a abre e fecha.",
+  "great.mathmod.chamber.owner": "É de %s. Só essa pessoa a abre e fecha.",
+  "great.mathmod.chamber.owner.signed": "É de %s. Também abre e fecha para quem assinou um Rol dessa pessoa, ligado por giz."
 }

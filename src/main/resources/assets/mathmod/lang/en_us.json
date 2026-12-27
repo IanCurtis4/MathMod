@@ -3360,5 +3360,10 @@
   "command.mathmod.theorem.copy.hint": "Paste it into a .json file, in the folder %s of your pack.",
   "ritual_table.mathmod.off": "The server turned this ritual off: %s. Nothing was spent.",
   "ritual_table.mathmod.off.here": "The server turned this ritual off: %s. What is lit waits, and nothing is spent.",
-  "guide.mathmod.screen.turned_off": "This server turned this ritual off. The lesson shows what it is like, but it does nothing here."
+  "guide.mathmod.screen.turned_off": "This server turned this ritual off. The lesson shows what it is like, but it does nothing here.",
+  "great.mathmod.chamber.not_yours": "This Chamber belongs to %s. On this server, only they open and close it.",
+  "great.mathmod.chamber.not_yours.signed": "This Chamber belongs to %s. On this server, it opens and closes only for them and for those who signed a Roll of theirs, joined to the Anchor by chalk.",
+  "great.mathmod.chamber.needs_hand": "This Chamber belongs to %s. On this server, only the hand of somebody who may opens and closes it.",
+  "great.mathmod.chamber.owner": "It belongs to %s. Only they open and close it.",
+  "great.mathmod.chamber.owner.signed": "It belongs to %s. It also opens and closes for those who signed a Roll of theirs, joined by chalk."
 }

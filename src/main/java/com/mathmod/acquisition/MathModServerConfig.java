@@ -1,6 +1,7 @@
 package com.mathmod.acquisition;
 
 import com.mathmod.MathMod;
+import com.mathmod.ritual.ChamberRule;
 import com.mathmod.ritual.PeopleRule;
 import com.mathmod.manuscript.ManuscriptDefinitions;
 import net.neoforged.fml.config.ModConfig;
@@ -20,6 +21,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.IntValue VILLAGE_LOOT_CHANCE_DENOMINATOR;
 
     private static final ModConfigSpec.BooleanValue WARD_PUSHES_OUTSIDERS;
+    private static final ModConfigSpec.EnumValue<ChamberRule> CHAMBER_OPENS_FOR;
     private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
 
     static {
@@ -39,6 +41,14 @@ public final class MathModServerConfig {
         builder.push("great_rituals");
         WARD_PUSHES_OUTSIDERS = builder.comment("True when the shell of a Ward also pushes players who did not sign its Roll.")
                 .define("wardPushesOutsiders", false);
+        CHAMBER_OPENS_FOR = builder.comment(
+                        "Who may open and close the Chamber of somebody, and take what is sealed in it to another one. It belongs to whoever opened it first with a hand.",
+                        "ANYONE: everybody, as with a chest.",
+                        "OWNER_OR_SIGNATURE: its owner, and those who signed a Roll of the owner that chalk joins to its Anchor.",
+                        "OWNER: only its owner.",
+                        "With the last two, redstone, networks and other magic that nobody started do not open it either, or a lever would be enough.",
+                        "Operators always may. Nothing here stops a hopper at a Chamber that is open, or somebody who breaks its Anchor: that is up to a mod that protects land.")
+                .defineEnum("chamberOpensFor", ChamberRule.USUAL);
         builder.pop();
         builder.push("automatic_magic");
         AUTOMATIC_MAGIC_ON_PEOPLE = builder.comment(
@@ -60,6 +70,10 @@ public final class MathModServerConfig {
 
     public static boolean wardPushesOutsiders() {
         return SPEC.isLoaded() && WARD_PUSHES_OUTSIDERS.get();
+    }
+
+    public static ChamberRule chamberOpensFor() {
+        return SPEC.isLoaded() ? CHAMBER_OPENS_FOR.get() : ChamberRule.USUAL;
     }
 
     /** Without the profession, nobody would live in the house. */

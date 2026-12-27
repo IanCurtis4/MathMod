@@ -227,6 +227,20 @@ Volume é capacidade, fatias são tipos, casca é preço.
 - **Onde ficam os itens:** em um arquivo do mundo (`mathmod_chambers`), cada Câmara com um número. Tipos de um mod que saiu esperam por ele.
 - **Quebrar a Âncora** de uma Câmara com itens deixa cair uma Câmara selada. O item só leva o número. Usado em outra Câmara pronta e vazia, passa tudo para ela, se couber. Não some no chão, não queima e não entra em outro recipiente.
 - **Comparador:** 0 vazia ou trancada, e de 1 a 15 conforme enche.
+- **Quem abre e fecha** é escolha do servidor, desde 27/12/2026. A opção é `great_rituals.chamberOpensFor`, em `mathmod-server.toml`:
+
+| Valor | Quem abre e fecha a Câmara de alguém |
+| --- | --- |
+| `ANYONE`, o padrão | Qualquer pessoa, como um baú |
+| `OWNER_OR_SIGNATURE` | Quem é dono, e quem assinou um Rol dessa pessoa, ligado por giz à Âncora |
+| `OWNER` | Só quem é dono |
+
+  - **Dono** é quem a abriu primeiro com a mão. Vai junto com os itens, também na Câmara selada: quem a carrega não a abre em outro lugar sem poder. Uma Câmara de antes desta opção é de quem a abrir primeiro.
+  - **O Rol de outra pessoa não vale,** nem se quem é dono o assinou.
+  - **Sem uma mão, ela não abre** nos dois valores de baixo. Redstone, rede ou Recado bastariam para passar pela tranca. Trancada por falta de Resto, continua a abrir sozinha.
+  - **Quem administra** o servidor sempre pode.
+  - **O que a opção não impede:** um funil encostado em uma Câmara aberta, e alguém que quebra a Âncora. Isso é de um mod que protege terreno.
+  - A tela diz de quem ela é só onde a opção limita alguém.
 
 ### O Nexus
 
@@ -264,7 +278,7 @@ Volume é capacidade, fatias são tipos, casca é preço.
 5. **O que a acorda:** a mão, o Juízo de uma rede ao lado da Âncora, ou desde a E11½ um gatilho e o Recado de outra magia, que só abrem.
 6. **Quem paga sem ninguém perto:** a Cisterna, que um Gnômon enche. Sem ela, a Câmara se tranca e guarda tudo.
 7. **O que diz para fora:** a luz, o comparador, a tela, a biblioteca, e contagens e listas da rede.
-8. **O que a limita:** o preço da casca, os tipos por altura e as 8 Câmaras por rede. Não mexe com pessoas. Qualquer um pode abrir, como um baú.
+8. **O que a limita:** o preço da casca, os tipos por altura e as 8 Câmaras por rede. Não mexe com pessoas. Quem pode abrir é escolha do servidor; o padrão é qualquer um, como um baú.
 
 ### Classes
 

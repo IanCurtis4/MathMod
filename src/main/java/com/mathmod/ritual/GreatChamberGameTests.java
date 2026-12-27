@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
@@ -39,6 +40,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Clearable;
@@ -54,6 +56,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -219,6 +222,97 @@ public final class GreatChamberGameTests {
         player.getAbilities().instabuild = false;
         clear(level, pos, player);
         helper.succeed();
+    }
+
+    /** Under each rule of the server: its owner, a stranger, somebody who signed, and nobody. All in one tick, so that no other test meets another rule. */
+    @GameTest(template = "empty", batch = BATCH + 4)
+    public static void theServerSaysWhoOpensAChamber(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = middle(helper);
+        BlockPos other = pos.east(12);
+        ServerPlayer owner = RitualGameTests.player(helper, pos);
+        ServerPlayer stranger = RitualGameTests.player(helper, pos);
+        owner.getAbilities().instabuild = true;
+        stranger.getAbilities().instabuild = true;
+        ModConfigSpec.EnumValue<ChamberRule> option = MathModServerConfig.SPEC.getValues().get("great_rituals.chamberOpensFor");
+        try {
+            helper.assertTrue(MathModServerConfig.chamberOpensFor() == ChamberRule.ANYONE, "the usual rule");
+            RuneAnchorBlockEntity anchor = drawn(level, pos, drawing("chamber"));
+            raise(level, anchor, SMALL, owner);
+            said(helper, anchor.execute(level, null), "chamber.no_payment");
+            said(helper, anchor.execute(level, owner), "chamber.opened");
+            anchor.items().insertItem(0, new ItemStack(Items.COAL, 5), false);
+            said(helper, anchor.execute(level, stranger), "chamber.closed");
+            said(helper, anchor.execute(level, stranger), "chamber.opened");
+            helper.assertTrue(!says(anchor, stranger, "owner"), "where anybody may, nothing is said of it");
+
+            option.set(ChamberRule.OWNER);
+            said(helper, anchor.execute(level, stranger), "chamber.not_yours");
+            said(helper, anchor.execute(level, null), "chamber.needs_hand");
+            helper.assertTrue(anchor.chamber().open(level, anchor) && anchor.items().getStackInSlot(0).getCount() == 5, "it stays as it was, and hoppers reach it");
+            helper.assertTrue(says(anchor, stranger, "owner") && anchor.execute(level, stranger).messageArguments().contains(owner.getGameProfile().getName()), "it says whose it is: " + RuneAnchorBlock.describe(stranger, anchor));
+            said(helper, anchor.execute(level, owner), "chamber.closed");
+            said(helper, anchor.execute(level, stranger), "chamber.not_yours");
+            said(helper, anchor.execute(level, null), "chamber.needs_hand");
+
+            // The Roll of a stranger opens nothing, and that of the owner does where a signature is enough.
+            option.set(ChamberRule.OWNER_OR_SIGNATURE);
+            BlockPos.betweenClosed(pos.offset(1, 0, 0), pos.offset(5, 0, 0)).forEach(chalk -> put(level, chalk, ModBlocks.CHALK_GLYPH.get()));
+            RuneAnchorBlockEntity roll = drawn(level, pos.east(6), drawing("roll"));
+            helper.assertTrue(roll.execute(level, stranger).success() && roll.roll().owns(stranger.getUUID()), "a stranger starts a Roll");
+            said(helper, anchor.execute(level, stranger), "chamber.not_yours.signed");
+            helper.assertTrue(roll.execute(level, owner).success() && roll.roll().has(owner.getUUID()), "and the owner of the Chamber signs it");
+            said(helper, anchor.execute(level, stranger), "chamber.not_yours.signed");
+            put(level, pos.east(6), Blocks.AIR);
+            roll = drawn(level, pos.east(6), drawing("roll"));
+            helper.assertTrue(roll.execute(level, owner).success() && roll.execute(level, stranger).success() && roll.roll().owns(owner.getUUID()), "now it is the Roll of the owner");
+            helper.assertTrue(says(anchor, stranger, "owner.signed"), "it says that a signature is enough");
+            said(helper, anchor.execute(level, stranger), "chamber.opened");
+            said(helper, anchor.execute(level, stranger), "chamber.closed");
+            said(helper, anchor.execute(level, null), "chamber.needs_hand");
+            option.set(ChamberRule.OWNER);
+            said(helper, anchor.execute(level, stranger), "chamber.not_yours");
+
+            // It is kept with what is in it, so it goes with the sealed item too.
+            ChamberVault vault = ChamberVault.load(ChamberVault.get(level).save(new CompoundTag(), level.registryAccess()), level.registryAccess());
+            helper.assertTrue(vault.at(level, pos, anchor.chamber().number()).orElseThrow().owner().orElseThrow().id().equals(owner.getUUID()), "its owner is saved");
+            ItemStack sealed = anchor.chamber().seal(level, pos);
+            RuneAnchorBlockEntity next = drawn(level, other, drawing("chamber"));
+            raise(level, next, SMALL, stranger);
+            use(stranger, sealed.copy(), other);
+            helper.assertTrue(stranger.getMainHandItem().getCount() == 1 && next.chamber().number() == 0, "a stranger does not open what is sealed");
+            said(helper, next.execute(level, stranger), "chamber.opened");
+            use(owner, sealed.copy(), other);
+            helper.assertTrue(next.items().getSlots() > 0 && next.items().getStackInSlot(0).isEmpty(), "and the owner does not take the place of a stranger");
+            said(helper, next.execute(level, owner), "chamber.not_yours");
+            option.set(ChamberRule.ANYONE);
+            use(stranger, sealed.copy(), other);
+            helper.assertTrue(next.items().getStackInSlot(0).getCount() == 5, "where anybody may, it goes in");
+            option.set(ChamberRule.OWNER);
+            said(helper, next.execute(level, stranger), "chamber.not_yours");
+            said(helper, next.execute(level, owner), "chamber.closed");
+
+            // One from before there were owners belongs to the first hand.
+            vault = ChamberVault.get(level);
+            int old = vault.create(level, pos);
+            CompoundTag tag = anchor.chamber().save();
+            tag.putInt("number", old);
+            anchor.chamber().load(tag);
+            helper.assertTrue(vault.at(level, pos, old).orElseThrow().owner().isEmpty(), "nobody owns it");
+            said(helper, anchor.execute(level, stranger), "chamber.opened");
+            said(helper, anchor.execute(level, owner), "chamber.not_yours");
+        } finally {
+            option.set(ChamberRule.USUAL);
+        }
+        owner.getAbilities().instabuild = false;
+        stranger.getAbilities().instabuild = false;
+        clear(level, pos, owner);
+        RitualGameTests.finish(level, pos, stranger);
+        helper.succeed();
+    }
+
+    private static boolean says(RuneAnchorBlockEntity anchor, ServerPlayer reader, String key) {
+        return RuneAnchorBlock.describe(reader, anchor).stream().anyMatch(line -> line.getContents() instanceof TranslatableContents said && said.getKey().equals("great.mathmod.chamber." + key));
     }
 
     /** Iron comes in, coal does not, and eight of the iron go where the corner of the goals keeps them. */
