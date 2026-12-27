@@ -10,6 +10,7 @@ import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.Gap;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.item.CipherScribe;
+import com.mathmod.item.CipherTalisman;
 import com.mathmod.client.screen.KeepCipherScreen;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
@@ -89,7 +90,10 @@ import com.mathmod.network.RitualReachPayload;
 import com.mathmod.network.RitualTagPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.InscriptionCost;
+import com.mathmod.program.ItemSelectors;
+import com.mathmod.program.PlayerProgramCosts;
 import com.mathmod.program.ProgramPresets;
+import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.program.TalismanPreset;
 import com.mathmod.registry.ModBlocks;
@@ -443,6 +447,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("spells")) {
             spells(minecraft);
+        }
+        if (wanted("casting")) {
+            casting(minecraft);
         }
         if (wanted("terrain")) {
             terrain(minecraft);
@@ -1318,6 +1325,35 @@ public final class VisualCheckHarness {
             meadow(player.serverLevel());
         });
         run(20, () -> { });
+    }
+
+    /** A talisman that pushes and cures: what it says to somebody in full health, and to somebody who is hurt. */
+    private static void casting(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        Phrase push = new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), null);
+        Phrase cure = new Phrase(Phrase.Kind.KEEP, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Symbol(Sign.HEAL, 0), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), null);
+        ChalkFunction both = new ChalkFunction(List.of(push, cure), List.of(), 0.0D, 0.0D, Optional.empty());
+        server(minecraft, player -> meadow(player.serverLevel()));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            stand(minecraft, new Vec3(0.5D, 200.0D, 8.5D), 0.0F, 12.0F);
+            for (boolean hurt : new boolean[]{false, true}) {
+                run(20, () -> { });
+                server(minecraft, player -> {
+                    player.getInventory().clearContent();
+                    ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+                    CipherTalisman.inscribe(player, talisman, new Cipher("casting", "Teste", "Ada", Optional.empty(), List.of(), both));
+                    player.setItemInHand(InteractionHand.MAIN_HAND, talisman);
+                    ProgramStorage.get(talisman).ifPresent(graph -> PlayerProgramCosts.planFor(player, graph, ProgramResources.get(talisman)).lines()
+                            .forEach(line -> player.getInventory().add(new ItemStack(ItemSelectors.exactItem(line.selector()), line.quantity() * 2))));
+                    player.setHealth(hurt ? 8.0F : player.getMaxHealth());
+                    ProgrammedTalismanItem.castAndReport(talisman, player);
+                });
+                shot("casting-" + (hurt ? "hurt-" : "whole-") + size[0]);
+            }
+        }
+        server(minecraft, player -> player.getInventory().clearContent());
+        resize(minecraft, SIZES[0]);
     }
 
     /** The Euclidean Bore: its price, its model, the tunnel that it digs, and why it digs none. */

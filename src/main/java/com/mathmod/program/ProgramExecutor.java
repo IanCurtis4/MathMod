@@ -40,7 +40,6 @@ import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
 import com.mathmod.runes.RuneDefinition;
-import com.mathmod.runes.ValidationResult;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
@@ -54,6 +53,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.effect.MobEffect;
@@ -81,6 +81,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.DoubleSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class ProgramExecutor {
@@ -100,14 +101,10 @@ public final class ProgramExecutor {
     private static ProgramExecutionResult execute(ProgramGraph graph, List<ResourceSelection> resources, ServerPlayer caster) {
         CastModifiers modifiers = PlayerCastModifiers.snapshot(caster);
         ProgramCostPlan plan = PlayerProgramCosts.planFor(caster, graph, resources, modifiers);
-        ValidationResult validation = ProgramStorage.validateExecutable(graph, plan.budgetBonus());
-        if (!validation.valid()) {
-            return ProgramExecutionResult.failure("item.mathmod.programmed_talisman.execute_invalid");
-        }
-
-        Optional<ProgramExecutionResult> forbidden = forbiddenBy(modifiers.constants(), graph);
-        if (forbidden.isPresent()) {
-            return forbidden.get();
+        Optional<ProgramExecutionResult> refusal = CastCheck.refusal(new CastCheck.Cast(
+                graph, modifiers.constants(), plan.budgetBonus(), "item.mathmod.programmed_talisman.execute_invalid"));
+        if (refusal.isPresent()) {
+            return refusal.get();
         }
         if (!plan.success()) {
             return ProgramExecutionResult.failure(ProgramCostResult.failure(plan));
@@ -117,7 +114,7 @@ public final class ProgramExecutor {
         }
 
         try {
-            new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), true).checkBlink();
+            new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, modifiers.constants(), true).checkOutput();
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
         }
@@ -153,23 +150,18 @@ public final class ProgramExecutor {
     }
 
     public static ProgramExecutionResult executeFromAnchor(ProgramGraph graph, ServerLevel level, Vec3 origin) {
-        ValidationResult validation = ProgramStorage.validateExecutable(graph);
-        if (!validation.valid()) {
-            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.execute_invalid");
+        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        Optional<ProgramExecutionResult> refusal = CastCheck.refusal(new CastCheck.Cast(graph, constants, 0, "block.mathmod.rune_anchor.execute_invalid"));
+        if (refusal.isPresent()) {
+            return refusal.get();
         }
         if (P9EffectPolicy.usesDefensiveAlchemy(graph, MathModRuneBootstrap.registry())) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.execute_p9_player_only");
         }
 
-        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
-        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
-        if (forbidden.isPresent()) {
-            return forbidden.get();
-        }
-
         BlockPos anchorPos = BlockPos.containing(origin);
         try {
-            new Runtime(graph, level, null, origin, anchorPos, constants, true).checkPlan();
+            new Runtime(graph, level, null, origin, anchorPos, constants, true).checkOutput();
             Runtime runtime = new Runtime(graph, level, null, origin, anchorPos, constants, false);
             runtime.evaluate(graph.outputNodeId());
             if (runtime.remainderSpent > 0) {
@@ -273,9 +265,9 @@ public final class ProgramExecutor {
     /** What a talisman would do in this hand now. Whether its cost could be paid does not matter here. */
     public static Foresight foresee(ProgramGraph graph, ServerPlayer caster) {
         DimensionConstants constants = PlayerCastModifiers.snapshot(caster).constants();
-        Optional<ProgramExecutionResult> forbidden = forbiddenBy(constants, graph);
-        if (forbidden.isPresent()) {
-            return Foresight.none(forbidden.get());
+        Optional<ProgramExecutionResult> refusal = CastCheck.refusal(CastCheck.Cast.unpaid(graph, constants));
+        if (refusal.isPresent()) {
+            return Foresight.none(refusal.get());
         }
         try {
             Runtime runtime = new Runtime(graph, caster.serverLevel(), caster, caster.position(), null, constants, true);
@@ -320,10 +312,7 @@ public final class ProgramExecutor {
 
     /** Why this circle can do nothing in this place, whoever is around. Empty when it can. */
     public static Optional<ProgramExecutionResult> refusal(CircleReading circle, ServerLevel level) {
-        ProgramGraph graph = CircleProgram.of(circle);
-        return ProgramStorage.validateExecutable(graph).valid()
-                ? forbiddenBy(DimensionConstantsServices.forLevel(level), graph)
-                : Optional.of(ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.too_long"));
+        return CastCheck.refusal(new CastCheck.Cast(CircleProgram.of(circle), DimensionConstantsServices.forLevel(level), 0, "block.mathmod.rune_anchor.circle.too_long"));
     }
 
     /**
@@ -352,14 +341,6 @@ public final class ProgramExecutor {
             // As a mean of nothing.
             return 0.0D;
         }
-    }
-
-    /** Checked before any payment, so a forbidden proof spends nothing and starts no cooldown. */
-    private static Optional<ProgramExecutionResult> forbiddenBy(DimensionConstants constants, ProgramGraph graph) {
-        return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked ->
-                ProgramExecutionResult.failure(
-                        "item.mathmod.programmed_talisman.execute_dimension_blocked",
-                        ProgramMessageComponents.blockedArguments(blocked, constants.dimensionId())));
     }
 
     private static boolean hasFillMaterialConflict(ProgramGraph graph, ProgramCostPlan plan) {
@@ -1517,7 +1498,10 @@ public final class ProgramExecutor {
         }
 
         private Object executeEffectPlan(ProgramNode node) {
-            effectPlanInput(node, "plan").execute(level);
+            // Nothing happened yet when none of its parts did anything, so all of it can still be given back.
+            if (!effectPlanInput(node, "plan").execute(level)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
+            }
             return Unit.INSTANCE;
         }
 
@@ -1662,7 +1646,7 @@ public final class ProgramExecutor {
         private void checkPlan() {
             RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
             if (output != null && output.executorKey().equals("execute_effect_plan")) {
-                effectPlanInput(nodesById.get(graph.outputNodeId()), "plan").check(level);
+                effectPlanInput(nodesById.get(graph.outputNodeId()), "plan").check(level, target -> false);
             }
         }
 
@@ -1704,12 +1688,19 @@ public final class ProgramExecutor {
             return given;
         }
 
-        /** Works out everything the last step needs. Only the last step of a proof changes the world. */
+        /**
+         * The rehearsal of the whole proof: works out everything the last step needs, and asks whether that step can act. Only
+         * the last step changes the world, and the only thing taken before it is an offering.
+         */
         private void checkOutput() {
             ProgramNode output = nodesById.get(graph.outputNodeId());
             graph.edges().stream().filter(edge -> edge.toNodeId().equals(output.id())).forEach(edge -> evaluate(edge.fromNodeId()));
             checkPlan();
             checkBlink();
+            RuneDefinition definition = definitionsByNode.get(output.id());
+            if (definition != null && definition.executorKey().equals("spawn_item")) {
+                itemConstant(output, "item", "minecraft:glowstone_dust");
+            }
         }
 
         /** Runs before any payment or effect; a blink is always the last step of its proof. */
@@ -2078,11 +2069,20 @@ public final class ProgramExecutor {
         }
 
         private interface EffectPlan {
-            /** Throws when it would change nothing. Asked before any payment. */
-            default void check(ServerLevel level) {
+            /**
+             * Throws when it would change nothing. Asked before any payment, and of every part before the first one acts.
+             *
+             * @param roomier who will have more health to fill by then, because of the parts before this one
+             */
+            void check(ServerLevel level, Predicate<Entity> roomier);
+
+            /** True when it raises how much health this one can have. */
+            default boolean makesRoom(Entity target) {
+                return false;
             }
 
-            void execute(ServerLevel level);
+            /** Never throws, since another part may have acted before. @return whether it did something */
+            boolean execute(ServerLevel level);
 
             /** Says who gets something, and who gets which push. */
             void foresee(ServerLevel level, Map<Entity, Vec3> pushes, Set<Entity> reached);
@@ -2096,7 +2096,12 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void execute(ServerLevel level) {
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
+                requireSome(targets, target -> true);
+            }
+
+            @Override
+            public boolean execute(ServerLevel level) {
                 int affected = 0;
                 for (Entity entity : targets) {
                     if (!(entity instanceof LivingEntity livingEntity) || !livingEntity.isAlive()) {
@@ -2124,10 +2129,7 @@ public final class ProgramExecutor {
                     affected++;
                 }
 
-                if (affected == 0) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
-                }
-                if (!targets.isEmpty()) {
+                if (affected > 0) {
                     Entity first = targets.get(0);
                     level.playSound(
                             null,
@@ -2140,6 +2142,7 @@ public final class ProgramExecutor {
                             1.4F
                     );
                 }
+                return affected > 0;
             }
         }
 
@@ -2150,13 +2153,16 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void check(ServerLevel level) {
-                requireAffected((int) targets.stream().filter(entity -> entity instanceof LivingEntity livingEntity
-                        && livingEntity.isAlive() && livingEntity.getHealth() < livingEntity.getMaxHealth()).count());
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
+                requireSome(targets, target -> true);
+                if (targets.stream().noneMatch(entity -> entity instanceof LivingEntity livingEntity
+                        && livingEntity.isAlive() && (livingEntity.getHealth() < livingEntity.getMaxHealth() || roomier.test(entity)))) {
+                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_nobody_hurt");
+                }
             }
 
             @Override
-            public void execute(ServerLevel level) {
+            public boolean execute(ServerLevel level) {
                 int affected = 0;
                 for (Entity entity : targets) {
                     if (!(entity instanceof LivingEntity livingEntity) || !livingEntity.isAlive()) {
@@ -2180,7 +2186,7 @@ public final class ProgramExecutor {
                     );
                     affected++;
                 }
-                requireAffected(affected);
+                return affected > 0;
             }
         }
 
@@ -2198,7 +2204,23 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void execute(ServerLevel level) {
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
+                requireSome(targets, target -> affectPlayers || !(target instanceof ServerPlayer));
+            }
+
+            @Override
+            public boolean makesRoom(Entity target) {
+                if (!targets.contains(target) || !(target instanceof LivingEntity living) || !affectPlayers && target instanceof ServerPlayer
+                        || living.hasEffect(effect) && living.getEffect(effect).getAmplifier() >= amplifier) {
+                    return false;
+                }
+                boolean[] more = {false};
+                effect.value().createModifiers(amplifier, (attribute, modifier) -> more[0] |= attribute.is(Attributes.MAX_HEALTH) && modifier.amount() > 0.0D);
+                return more[0];
+            }
+
+            @Override
+            public boolean execute(ServerLevel level) {
                 int affected = 0;
                 for (Entity entity : targets) {
                     if (!(entity instanceof LivingEntity livingEntity)
@@ -2227,18 +2249,18 @@ public final class ProgramExecutor {
                     );
                     affected++;
                 }
-                requireAffected(affected);
+                return affected > 0;
             }
         }
 
         private record DefensiveTarget(java.util.UUID entityId, java.util.UUID casterId) {
             private LivingEntity resolve(ServerLevel level) {
-                Entity entity = level.getEntity(entityId);
-                if (!(entity instanceof LivingEntity livingEntity) || !livingEntity.isAlive()
-                        || livingEntity instanceof ServerPlayer player && !player.getUUID().equals(casterId)) {
-                    throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target");
-                }
-                return livingEntity;
+                return find(level).orElseThrow(() -> new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_bad_target"));
+            }
+
+            private Optional<LivingEntity> find(ServerLevel level) {
+                return level.getEntity(entityId) instanceof LivingEntity living && living.isAlive()
+                        && !(living instanceof ServerPlayer player && !player.getUUID().equals(casterId)) ? Optional.of(living) : Optional.empty();
             }
         }
 
@@ -2251,22 +2273,25 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void check(ServerLevel level) {
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
                 if (CLEANSED.stream().noneMatch(target.resolve(level)::hasEffect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_p9_no_effect");
                 }
             }
 
             @Override
-            public void execute(ServerLevel level) {
-                check(level);
-                LivingEntity livingEntity = target.resolve(level);
+            public boolean execute(ServerLevel level) {
+                LivingEntity livingEntity = target.find(level).orElse(null);
+                if (livingEntity == null || CLEANSED.stream().noneMatch(livingEntity::hasEffect)) {
+                    return false;
+                }
                 CLEANSED.forEach(livingEntity::removeEffect);
                 level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                         livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() * 0.6D, livingEntity.getZ(),
                         10, 0.25D, 0.3D, 0.25D, 0.02D);
                 level.playSound(null, livingEntity.getX(), livingEntity.getY(), livingEntity.getZ(),
                         SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 1.65F);
+                return true;
             }
         }
 
@@ -2284,20 +2309,23 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void check(ServerLevel level) {
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
                 if (!renews && target.resolve(level).hasEffect(effect)) {
                     throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_effect_active");
                 }
             }
 
             @Override
-            public void execute(ServerLevel level) {
-                check(level);
-                LivingEntity livingEntity = target.resolve(level);
+            public boolean execute(ServerLevel level) {
+                LivingEntity livingEntity = target.find(level).orElse(null);
+                if (livingEntity == null) {
+                    return false;
+                }
                 livingEntity.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true, true));
                 level.sendParticles(particles,
                         livingEntity.getX(), livingEntity.getY() + livingEntity.getBbHeight() * 0.6D, livingEntity.getZ(),
                         10, 0.25D, 0.3D, 0.25D, 0.02D);
+                return true;
             }
         }
 
@@ -2308,7 +2336,12 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void execute(ServerLevel level) {
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
+                requireSome(targets, target -> !(target instanceof ServerPlayer));
+            }
+
+            @Override
+            public boolean execute(ServerLevel level) {
                 int affected = 0;
                 for (Entity entity : targets) {
                     if (!(entity instanceof LivingEntity livingEntity)
@@ -2338,7 +2371,7 @@ public final class ProgramExecutor {
                     );
                     affected++;
                 }
-                requireAffected(affected);
+                return affected > 0;
             }
         }
 
@@ -2349,20 +2382,31 @@ public final class ProgramExecutor {
             }
 
             @Override
-            public void check(ServerLevel level) {
-                plans.forEach(plan -> plan.check(level));
+            public void check(ServerLevel level, Predicate<Entity> roomier) {
+                Predicate<Entity> before = roomier;
+                for (EffectPlan plan : plans) {
+                    plan.check(level, before);
+                    before = before.or(plan::makesRoom);
+                }
             }
 
             @Override
-            public void execute(ServerLevel level) {
+            public boolean makesRoom(Entity target) {
+                return plans.stream().anyMatch(plan -> plan.makesRoom(target));
+            }
+
+            @Override
+            public boolean execute(ServerLevel level) {
+                boolean acted = false;
                 for (EffectPlan plan : plans) {
-                    plan.execute(level);
+                    acted |= plan.execute(level);
                 }
+                return acted;
             }
         }
 
-        private static void requireAffected(int affected) {
-            if (affected == 0) {
+        private static void requireSome(List<Entity> targets, Predicate<Entity> reaches) {
+            if (targets.stream().noneMatch(target -> target instanceof LivingEntity living && living.isAlive() && reaches.test(target))) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
         }

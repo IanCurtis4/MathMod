@@ -3237,5 +3237,6 @@
   "manuscript.mathmod.what_fell_is_here.title": "What Fell Is Here",
   "manuscript.mathmod.what_fell_is_here.page.1": "A field note on a sum that comes out right even after the fall.",
   "manuscript.mathmod.what_fell_is_here.page.2": "Count the blocks missing at the top, and those of the heap beside it. The numbers are the same. The Keepers said that nothing is lost: what goes through the waist on one side shows up on the other.",
-  "manuscript.mathmod.what_fell_is_here.page.3": "Two Anchors share a task. The one in the middle acts and sends a note along the chalk, and the other one answers. With a hole in the line, the note does not pass. Draw the missing block with white chalk, drop amethyst and touch the middle one."
+  "manuscript.mathmod.what_fell_is_here.page.3": "Two Anchors share a task. The one in the middle acts and sends a note along the chalk, and the other one answers. With a hole in the line, the note does not pass. Draw the missing block with white chalk, drop amethyst and touch the middle one.",
+  "item.mathmod.programmed_talisman.execute_nobody_hurt": "Nobody here is hurt: no magic, and nothing is charged."
 }

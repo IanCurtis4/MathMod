@@ -110,6 +110,7 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 - **As regras são as do talismã, e nenhuma mudou:** só runas que a pessoa sabe, o grau da mão ou da Mesa, o limite de runas do Laboratório, os materiais e o descanso. Na mão, só vai a magia do primeiro grau.
 - **Quem lança fica no lugar da Âncora.** O círculo da Cifra é medido em volta dele.
 - **O que precisa de um lugar é recusado, com o motivo:** o que mede ou dá sinal, uma Nota, uma Cifra que conta dentro dela e o rumo a um ponto com nome.
+- **Tudo ou nada.** A magia inteira é conferida antes do primeiro ato e do pagamento. Se uma parte não tem o que fazer agora, como curar quem está com a vida cheia, nada acontece, nada é cobrado e o jogo diz por quê. Os círculos do chão já eram assim. A conferência fica em `program/CastCheck` e no ensaio de `ProgramExecutor`.
 - **É escolha nossa:** copiar é grátis, como inscrever na Mesa, e a cópia não muda se a Cifra mudar depois.
 
 ## Passar adiante
