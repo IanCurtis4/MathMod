@@ -9,6 +9,7 @@ import com.mathmod.manuscript.TraditionDefinition;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import com.mathmod.tables.MagicTables;
 
 public final class KubeJsCompat {
     private static KubeJsRuneRegistrationApi api;
@@ -30,12 +31,15 @@ public final class KubeJsCompat {
         return api;
     }
 
-    public static synchronized void configure(Consumer<KubeJsRuneRegistrationApi> configuration) {
-        if (api != null) {
+    public static void configure(Consumer<KubeJsRuneRegistrationApi> configuration) {
+        synchronized (KubeJsCompat.class) {
+            if (api == null) {
+                PENDING_CONFIGURATIONS.add(configuration);
+                return;
+            }
             configuration.accept(api);
-        } else {
-            PENDING_CONFIGURATIONS.add(configuration);
         }
+        MagicTables.declaredAgain();
     }
 
     public static synchronized KubeJsRuneRegistrationApi api() {

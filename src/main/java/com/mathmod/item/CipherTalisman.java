@@ -25,6 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * A Cipher that goes along with its owner. The talisman casts it around the caster, and keeps its own rules: the runes that the
@@ -50,6 +51,10 @@ public final class CipherTalisman {
                 .filter(requirement -> !requirement.isSatisfiedBy(KnowledgeService.get(player))).findFirst();
         if (missing.isPresent()) {
             return Optional.of(Component.translatable("knowledge.mathmod.construction.locked", Component.translatable(missing.get().titleTranslationKey())));
+        }
+        Optional<Component> off = TurnedOffRunes.warning(graph);
+        if (off.isPresent()) {
+            return off;
         }
         ValidationResult result = ProgramStorage.validateExecutable(graph);
         return result.valid() ? Optional.empty() : Optional.of(text("budget", result.budgetUsed(), graph.budgetLimit()));

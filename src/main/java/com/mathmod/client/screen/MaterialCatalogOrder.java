@@ -25,16 +25,4 @@ final class MaterialCatalogOrder {
         });
         return List.copyOf(ordered);
     }
-
-    static int canonicalIndex(
-            List<RuneMaterialDefinition> canonical,
-            RuneMaterialDefinition selected
-    ) {
-        for (int index = 0; index < canonical.size(); index++) {
-            if (canonical.get(index).id().equals(selected.id())) {
-                return index;
-            }
-        }
-        return -1;
-    }
 }

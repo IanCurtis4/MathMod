@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:vital_salt",
+  "quantities": {
+    "restoration": 3,
+    "vitality": 1
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

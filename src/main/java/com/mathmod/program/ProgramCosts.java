@@ -1,6 +1,5 @@
 package com.mathmod.program;
 
-import com.mathmod.kubejs.KubeJsCompat;
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.runes.MaterialRequirement;
 import com.mathmod.runes.MathModRuneBootstrap;
@@ -11,7 +10,6 @@ import com.mathmod.runes.RuneTier;
 import com.mathmod.runes.ValidationResult;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
+import com.mathmod.tables.MagicTables;
 
 public final class ProgramCosts {
     private ProgramCosts() {
@@ -310,14 +309,7 @@ public final class ProgramCosts {
     }
 
     private static List<RuneMaterialDefinition> validMaterials() {
-        MathModRuneBootstrap.bootstrap();
-        Collection<RuneMaterialDefinition> materials;
-        try {
-            materials = KubeJsCompat.api().materials();
-        } catch (IllegalStateException exception) {
-            materials = KubeJsCompat.createApi(MathModRuneBootstrap.registry()).materials();
-        }
-        return materials.stream()
+        return MagicTables.materials().stream()
                 .filter(material -> {
                     return isValidSelectorSyntax(material.itemOrTag());
                 })

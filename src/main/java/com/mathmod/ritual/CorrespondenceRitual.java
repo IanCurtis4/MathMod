@@ -11,6 +11,7 @@ import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -34,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * What an Anchor remembers about the Altar of Correspondence around it. A lit altar keeps the states of its circle on
@@ -65,6 +67,8 @@ public final class CorrespondenceRitual {
     private boolean broken;
     /** True while the altar waits for a payment that it could not make. */
     private boolean unpaid;
+    /** The server turned one of its runes off. Not saved. */
+    private boolean off;
 
     // Not saved.
     private int beats;
@@ -79,7 +83,7 @@ public final class CorrespondenceRitual {
 
     /** True while the altar is at work, or would be if somebody came. */
     public boolean shines() {
-        return lit && !unpaid;
+        return lit && !unpaid && !off;
     }
 
     public boolean free() {
@@ -170,6 +174,12 @@ public final class CorrespondenceRitual {
             goOut(level, anchor, true);
             return true;
         }
+        // It stays lit, takes nothing and gives nothing, until the server has the rune again.
+        off = TurnedOffRunes.refusal(circle.reading()).isPresent();
+        if (off) {
+            found = Map.of();
+            return false;
+        }
         Map<Phrase, List<LivingEntity>> served = new LinkedHashMap<>();
         List<Roll> rolls = automatic ? AutomaticMagic.rolls(level, anchor) : List.of();
         circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase).stream()
@@ -252,6 +262,7 @@ public final class CorrespondenceRitual {
         long reach = Math.round(circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale()));
         if (lit) {
             ring(player, anchor, circle);
+            TurnedOffRunes.refusal(circle.reading()).map(ProgramMessageComponents::executionResult).ifPresent(lines::add);
             lines.add(free ? Component.translatable(KEY + "burns_free", reach)
                     : paid > 0 ? Component.translatable(KEY + "burns", reach, minutes(paid))
                     : Component.translatable(KEY + "unpaid", reach));

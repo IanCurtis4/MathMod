@@ -22,6 +22,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -34,6 +35,7 @@ import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.structure.Symmetry;
+import com.mathmod.tables.MagicTablesGameTests;
 import io.netty.buffer.Unpooled;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
@@ -67,6 +69,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.List;
+import java.util.Map;
 
 /** Altars of Correspondence around a real Anchor: what lights them, what they keep and pay, and what puts them out. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -447,6 +450,39 @@ public final class RitualGameTests {
             helper.assertTrue(served && lit, "the Anchor must keep the state while the world runs: served " + served + ", lit " + lit);
             helper.succeed();
         });
+    }
+
+    /** The server turns a rune off while the altar burns: it stays lit, takes nothing, gives nothing, and goes on afterwards. */
+    @GameTest(template = "empty")
+    public static void aRuneTurnedOffHoldsTheAltar(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 246, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        String off = "{'schema_version':1,'enabled':false}";
+        String rune = CircleProgram.of(anchor.circle()).nodes().getLast().runeId();
+        try {
+            hold(level, center, Items.QUARTZ);
+            MagicTablesGameTests.with(Map.of(), Map.of(rune, off), () -> {
+                ProgramExecutionResult refused = anchor.execute(level, player);
+                helper.assertTrue(refused.messageKey().equals("rune_table.mathmod.turned_off") && offering.getItem().getCount() == 64 && !anchor.ritual().lit(),
+                        "it does not light and costs nothing: " + refused);
+            });
+            helper.assertTrue(anchor.execute(level, player).success(), "the rune is back, so it lights");
+            int paid = anchor.ritual().paid();
+            int left = offering.getItem().getCount();
+            MagicTablesGameTests.with(Map.of(), Map.of(rune, off), () -> {
+                beats(level, anchor, 3);
+                helper.assertTrue(anchor.ritual().lit() && !anchor.ritual().shines() && anchor.ritual().paid() == paid && offering.getItem().getCount() == left
+                        && !player.hasEffect(MobEffects.MOVEMENT_SPEED), "it waits: " + anchor.ritual().paid());
+            });
+            beat(level, anchor);
+            helper.assertTrue(anchor.ritual().shines() && anchor.ritual().paid() < paid && player.hasEffect(MobEffects.MOVEMENT_SPEED), "and goes on by itself");
+        } finally {
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

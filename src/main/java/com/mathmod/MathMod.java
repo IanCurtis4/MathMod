@@ -38,6 +38,7 @@ import com.mathmod.ruin.GreatRuinReloadListener;
 import com.mathmod.acquisition.RuinMaps;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.runes.MathModRuneBootstrap;
+import com.mathmod.tables.MagicTablesReloadListener;
 import com.mathmod.worldgen.VillageHouses;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
@@ -84,6 +85,10 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(RuinMapSettingsReloadListener::register);
         NeoForge.EVENT_BUS.addListener(RuinMapSettingsReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(RuinMaps::onServerStopped);
+        // Before the ones that ask whether a rune exists.
+        NeoForge.EVENT_BUS.addListener(MagicTablesReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(MagicTablesReloadListener::onDatapackSync);
+        NeoForge.EVENT_BUS.addListener(MagicTablesReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(GreatRuinReloadListener::register);
         NeoForge.EVENT_BUS.addListener(GreatRuinReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(VillageHouses::onServerAboutToStart);

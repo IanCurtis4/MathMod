@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "item": "#c:dusts/arcane_essence,#forge:dusts/arcane_essence,#c:gems/source,#forge:gems/source",
+  "quantities": {
+    "arcane": 3,
+    "information": 1,
+    "spatial": 2
+  },
+  "budget_bonus": 8,
+  "grade": 3,
+  "consumed": true,
+  "name_key": "material.mathmod.arcane_essence",
+  "enabled": true
+}

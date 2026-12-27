@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "item": "minecraft:feather",
+  "quantities": {
+    "motion": 1
+  },
+  "budget_bonus": 1,
+  "grade": 1,
+  "consumed": true,
+  "enabled": true
+}

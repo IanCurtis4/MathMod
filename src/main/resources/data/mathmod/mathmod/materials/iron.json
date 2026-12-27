@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "minecraft:iron_ingot",
+  "quantities": {
+    "force": 1,
+    "mechanical": 1
+  },
+  "budget_bonus": 2,
+  "grade": 1,
+  "consumed": true,
+  "enabled": true
+}

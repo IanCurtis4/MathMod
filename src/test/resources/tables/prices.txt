@@ -1,0 +1,175 @@
+material feather item=minecraft:feather budget=1 grade=1 consumed=true declared={motion=1} pays={energy=1} key=null
+material redstone item=minecraft:redstone budget=2 grade=1 consumed=true declared={duration=1, information=1, mechanical=1} pays={duration=1, inertia=1, information=1} key=null
+material iron item=minecraft:iron_ingot budget=2 grade=1 consumed=true declared={force=1, mechanical=1} pays={energy=1, inertia=1} key=null
+material amethyst item=minecraft:amethyst_shard budget=2 grade=2 consumed=true declared={arcane=1, force=2, precision=1} pays={energy=2, precision=1, stability=1} key=null
+material ender_pearl item=minecraft:ender_pearl budget=4 grade=2 consumed=true declared={spatial=3} pays={space=3} key=null
+material diamond item=minecraft:diamond budget=4 grade=2 consumed=true declared={precision=2, stability=1} pays={precision=2, stability=1} key=null
+material quartz item=minecraft:quartz budget=2 grade=2 consumed=false declared={precision=1, resonance=2} pays={information=2, precision=1} key=null
+material copper item=minecraft:copper_ingot budget=2 grade=2 consumed=true declared={continuity=2, mechanical=1} pays={duration=2, inertia=1} key=null
+material lapis item=minecraft:lapis_lazuli budget=2 grade=2 consumed=false declared={information=1, symmetry=2} pays={information=1, space=2} key=null
+material prismarine item=minecraft:prismarine_crystals budget=2 grade=2 consumed=false declared={orientation=2, spatial=1} pays={space=3} key=null
+material vital_salt item=mathmod:vital_salt budget=4 grade=2 consumed=true declared={restoration=3, vitality=1} pays={vitality=4} key=null
+material mercurial_draught item=mathmod:mercurial_draught budget=4 grade=2 consumed=true declared={haste=3, transmutation=1} pays={energy=4} key=null
+material umbral_powder item=mathmod:umbral_powder budget=4 grade=2 consumed=true declared={concealment=3, decay=1} pays={vitality=4} key=null
+material noctilucent_lens item=mathmod:noctilucent_lens budget=4 grade=2 consumed=false declared={precision=1, sight=3} pays={information=3, precision=1} key=null
+material grave_salt item=mathmod:grave_salt budget=4 grade=2 consumed=true declared={decay=3, soul=1} pays={vitality=4} key=null
+material binding_resin item=mathmod:binding_resin budget=6 grade=3 consumed=true declared={binding=3, soul=2, stability=1} pays={stability=4, vitality=2} key=null
+material homuncular_matrix item=mathmod:homuncular_matrix budget=8 grade=3 consumed=false declared={infusion=3, stability=2, vitality=3} pays={stability=2, vitality=6} key=null
+material axiomatic_ink item=mathmod:axiomatic_ink budget=10 grade=4 consumed=true declared={economy=3, metamagic=3} pays={stability=6} key=null
+material recursive_seal item=mathmod:recursive_seal budget=12 grade=4 consumed=false declared={conservation=3, metamagic=3, stability=2} pays={stability=8} key=null
+material tin item=#c:ingots/tin,#forge:ingots/tin budget=2 grade=1 consumed=true declared={mechanical=1, precision=1} pays={inertia=1, precision=1} key=material.mathmod.tin
+material bronze item=#c:ingots/bronze,#forge:ingots/bronze budget=4 grade=2 consumed=true declared={mechanical=2, stability=1} pays={inertia=2, stability=1} key=material.mathmod.bronze
+material steel item=#c:ingots/steel,#forge:ingots/steel budget=6 grade=2 consumed=true declared={force=2, mechanical=2, stability=2} pays={energy=2, inertia=2, stability=2} key=material.mathmod.steel
+material osmium item=#c:ingots/osmium,#forge:ingots/osmium budget=6 grade=2 consumed=true declared={precision=1, spatial=1, stability=2} pays={precision=1, space=1, stability=2} key=material.mathmod.osmium
+material arcane_essence item=#c:dusts/arcane_essence,#forge:dusts/arcane_essence,#c:gems/source,#forge:gems/source budget=8 grade=3 consumed=true declared={arcane=3, information=1, spatial=2} pays={information=1, space=2, stability=3} key=material.mathmod.arcane_essence
+material allthemodium item=#c:ingots/allthemodium,#forge:ingots/allthemodium budget=16 grade=4 consumed=false declared={arcane=4, force=4, precision=2, spatial=4, stability=4} pays={energy=4, precision=2, space=4, stability=8} key=material.mathmod.allthemodium
+material energy_witness item=mathmod:energy_witness budget=0 grade=1 consumed=true declared={energy=1} pays={energy=1} key=null
+material inertia_witness item=mathmod:inertia_witness budget=0 grade=1 consumed=true declared={inertia=1} pays={inertia=1} key=null
+material space_witness item=mathmod:space_witness budget=0 grade=1 consumed=true declared={space=1} pays={space=1} key=null
+material duration_witness item=mathmod:duration_witness budget=0 grade=1 consumed=true declared={duration=1} pays={duration=1} key=null
+material information_witness item=mathmod:information_witness budget=0 grade=1 consumed=true declared={information=1} pays={information=1} key=null
+material precision_witness item=mathmod:precision_witness budget=0 grade=1 consumed=true declared={precision=1} pays={precision=1} key=null
+material stability_witness item=mathmod:stability_witness budget=0 grade=1 consumed=true declared={stability=1} pays={stability=1} key=null
+material vitality_witness item=mathmod:vitality_witness budget=0 grade=1 consumed=true declared={vitality=1} pays={vitality=1} key=null
+rune mathmod:constant_number budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=constant_number purity=PURE
+rune mathmod:vector_from_numbers budget=3 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_from_numbers purity=PURE
+rune mathmod:self_player budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=self_player purity=OBSERVATION
+rune mathmod:player_position budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=player_position purity=OBSERVATION
+rune mathmod:look_vector budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=look_vector purity=OBSERVATION
+rune mathmod:player_frame budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=player_frame purity=OBSERVATION
+rune mathmod:transform_local_vector budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=transform_local_vector purity=PURE
+rune mathmod:scale_vector budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=scale_vector purity=PURE
+rune mathmod:number_add budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_add purity=PURE
+rune mathmod:number_subtract budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_subtract purity=PURE
+rune mathmod:number_multiply budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_multiply purity=PURE
+rune mathmod:number_divide budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_divide purity=PURE
+rune mathmod:number_clamp budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_clamp purity=PURE
+rune mathmod:number_round budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_round purity=PURE
+rune mathmod:number_abs budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_abs purity=PURE
+rune mathmod:number_at_least budget=1 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[information] executor=number_at_least purity=PURE
+rune mathmod:number_atan2 budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_atan2 purity=PURE
+rune mathmod:number_exp budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_exp purity=PURE
+rune mathmod:number_lerp budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_lerp purity=PURE
+rune mathmod:number_log budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_log purity=PURE
+rune mathmod:number_max budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_max purity=PURE
+rune mathmod:number_min budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=number_min purity=PURE
+rune mathmod:number_power budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_power purity=PURE
+rune mathmod:number_select budget=1 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_select purity=PURE
+rune mathmod:number_sqrt budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=number_sqrt purity=PURE
+rune mathmod:number_sin budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[resonance] executor=number_sin purity=PURE
+rune mathmod:number_cos budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[resonance] executor=number_cos purity=PURE
+rune mathmod:finite_difference budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=duration, amount=1], AttributeRequirement[attribute=precision, amount=1]] declared=[continuity, precision] executor=finite_difference purity=PURE
+rune mathmod:simpson_integral budget=3 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=2]] declared=[precision] executor=simpson_integral purity=PURE
+rune mathmod:living_density_field budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1], AttributeRequirement[attribute=space, amount=1]] declared=[information, spatial] executor=living_density_field purity=OBSERVATION
+rune mathmod:environmental_field budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1], AttributeRequirement[attribute=space, amount=1]] declared=[information, spatial] executor=environmental_field purity=OBSERVATION
+rune mathmod:project_environmental_channel budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1], AttributeRequirement[attribute=precision, amount=1]] declared=[information, precision] executor=project_environmental_channel purity=OBSERVATION
+rune mathmod:field_gradient budget=5 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=2], AttributeRequirement[attribute=space, amount=2], AttributeRequirement[attribute=precision, amount=1]] declared=[information, precision, spatial] executor=field_gradient purity=OBSERVATION
+rune mathmod:dimensional_survey budget=11 grade=4 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=3], AttributeRequirement[attribute=space, amount=2], AttributeRequirement[attribute=precision, amount=1]] declared=[information, precision, spatial] executor=dimensional_survey purity=EFFECT
+rune mathmod:vector_add budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_add purity=PURE
+rune mathmod:vector_subtract budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_subtract purity=PURE
+rune mathmod:vector_normalize budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_normalize purity=PURE
+rune mathmod:vector_length budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_length purity=PURE
+rune mathmod:vector_dot budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_dot purity=PURE
+rune mathmod:vector_cross budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[orientation] executor=vector_cross purity=PURE
+rune mathmod:vector_project budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[orientation] executor=vector_project purity=PURE
+rune mathmod:vector_reflect budget=2 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[orientation] executor=vector_reflect purity=PURE
+rune mathmod:vector_distance budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=vector_distance purity=PURE
+rune mathmod:cyclic_element budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[symmetry] executor=cyclic_element purity=PURE
+rune mathmod:cyclic_compose budget=1 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[symmetry] executor=cyclic_compose purity=PURE
+rune mathmod:cyclic_inverse budget=1 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[symmetry] executor=cyclic_inverse purity=PURE
+rune mathmod:cyclic_rotate_y budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=2]] declared=[orientation, symmetry] executor=cyclic_rotate_y purity=PURE
+rune mathmod:figure_turn budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[symmetry] executor=figure_turn purity=OBSERVATION
+rune mathmod:figure_radius budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[spatial] executor=figure_radius purity=OBSERVATION
+rune mathmod:sphere_region budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=sphere_region purity=PURE
+rune mathmod:box_region budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=box_region purity=PURE
+rune mathmod:region_union budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_union purity=PURE
+rune mathmod:region_intersection budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_intersection purity=PURE
+rune mathmod:region_difference budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_difference purity=PURE
+rune mathmod:solid_of_revolution budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=2], AttributeRequirement[attribute=precision, amount=1]] declared=[precision, spatial] executor=solid_of_revolution purity=PURE
+rune mathmod:fill_region budget=6 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=3], AttributeRequirement[attribute=stability, amount=2]] declared=[spatial, stability] executor=fill_region purity=EFFECT
+rune mathmod:disintegrate_region budget=8 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=2]] declared=[stability] executor=disintegrate_region purity=EFFECT
+rune mathmod:materialize_construct budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=2]] declared=[spatial] executor=materialize_construct purity=EFFECT
+rune mathmod:compress_construct budget=3 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=2]] declared=[precision] executor=compress_construct purity=EFFECT
+rune mathmod:spin_construct budget=3 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=2]] declared=[orientation] executor=spin_construct purity=EFFECT
+rune mathmod:launch_construct budget=7 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=energy, amount=2], AttributeRequirement[attribute=space, amount=2]] declared=[motion, spatial] executor=launch_construct purity=EFFECT
+rune mathmod:region_contains budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_contains purity=PURE
+rune mathmod:sample_region budget=4 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=sample_region purity=PURE
+rune mathmod:raycast_block budget=4 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=raycast_block purity=OBSERVATION
+rune mathmod:ray_hit_position budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=ray_hit_position purity=PURE
+rune mathmod:blink_self_to_hit budget=7 grade=1 enabled=true materials=[1x minecraft:ender_pearl] quantities=[AttributeRequirement[attribute=space, amount=2]] declared=[spatial] executor=blink_self_to_hit purity=EFFECT
+rune mathmod:push_self budget=5 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=energy, amount=1]] declared=[motion] executor=push_self purity=EFFECT
+rune mathmod:anchor_origin budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=anchor_origin purity=OBSERVATION
+rune mathmod:consume_nearby_item budget=4 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=consume_nearby_item purity=EFFECT
+rune mathmod:spawn_item budget=5 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=1]] declared=[arcane] executor=spawn_item purity=EFFECT
+rune mathmod:pulse_nearby_entities budget=6 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=energy, amount=1]] declared=[force] executor=pulse_nearby_entities purity=EFFECT
+rune mathmod:nearby_entities budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[information] executor=nearby_entities purity=OBSERVATION
+rune mathmod:sense_nearby_entities budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[information] executor=sense_nearby_entities purity=OBSERVATION
+rune mathmod:filter_entities budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=filter_entities purity=OBSERVATION
+rune mathmod:filter_entities_in_region budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=filter_entities_in_region purity=OBSERVATION
+rune mathmod:nearest_entities budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=nearest_entities purity=OBSERVATION
+rune mathmod:farthest_entities budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=farthest_entities purity=OBSERVATION
+rune mathmod:entity_positions budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=entity_positions purity=OBSERVATION
+rune mathmod:entity_velocities budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[information] executor=entity_velocities purity=OBSERVATION
+rune mathmod:vector_lengths budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=vector_lengths purity=PURE
+rune mathmod:sum_numbers budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=sum_numbers purity=PURE
+rune mathmod:mean_number budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=mean_number purity=PURE
+rune mathmod:max_number budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=max_number purity=PURE
+rune mathmod:count_entities budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=count_entities purity=PURE
+rune mathmod:nearby_blocks budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=1]] declared=[information] executor=nearby_blocks purity=OBSERVATION
+rune mathmod:block_positions budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=block_positions purity=PURE
+rune mathmod:filter_blocks_in_region budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=filter_blocks_in_region purity=PURE
+rune mathmod:count_blocks budget=1 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=count_blocks purity=PURE
+rune mathmod:average_position budget=2 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=average_position purity=PURE
+rune mathmod:emit_anchor_redstone budget=3 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=duration, amount=1]] declared=[continuity] executor=emit_anchor_redstone purity=EFFECT
+rune mathmod:push_entities_plan budget=5 grade=2 enabled=true materials=[1x minecraft:amethyst_shard] quantities=[AttributeRequirement[attribute=energy, amount=2]] declared=[force] executor=push_entities_plan purity=EFFECT
+rune mathmod:player_as_entity_list budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=player_as_entity_list purity=PURE
+rune mathmod:heal_entities_plan budget=6 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[restoration] executor=heal_entities_plan purity=EFFECT
+rune mathmod:cleanse_entities_plan budget=6 grade=2 enabled=true materials=[1x mathmod:vital_salt] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[restoration] executor=cleanse_entities_plan purity=EFFECT
+rune mathmod:resistance_entities_plan budget=9 grade=3 enabled=true materials=[1x mathmod:vital_salt, 1x mathmod:homuncular_matrix] quantities=[AttributeRequirement[attribute=vitality, amount=3], AttributeRequirement[attribute=stability, amount=2]] declared=[stability, vitality] executor=resistance_entities_plan purity=EFFECT
+rune mathmod:absorption_entities_plan budget=9 grade=3 enabled=true materials=[1x mathmod:vital_salt, 1x mathmod:homuncular_matrix] quantities=[AttributeRequirement[attribute=vitality, amount=4], AttributeRequirement[attribute=stability, amount=2]] declared=[stability, vitality] executor=absorption_entities_plan purity=EFFECT
+rune mathmod:speed_entities_plan budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=energy, amount=2]] declared=[haste] executor=speed_entities_plan purity=EFFECT
+rune mathmod:invisibility_entities_plan budget=7 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[concealment] executor=invisibility_entities_plan purity=EFFECT
+rune mathmod:night_vision_entities_plan budget=5 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=information, amount=2]] declared=[sight] executor=night_vision_entities_plan purity=EFFECT
+rune mathmod:wither_entities_plan budget=8 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=vitality, amount=2]] declared=[decay] executor=wither_entities_plan purity=EFFECT
+rune mathmod:soul_bind_entities_plan budget=9 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=2], AttributeRequirement[attribute=vitality, amount=1]] declared=[binding, soul] executor=soul_bind_entities_plan purity=EFFECT
+rune mathmod:vital_infusion_plan budget=9 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=vitality, amount=4]] declared=[infusion, vitality] executor=vital_infusion_plan purity=EFFECT
+rune mathmod:parsimony_plan budget=10 grade=4 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=8]] declared=[economy, metamagic] executor=parsimony_plan purity=EFFECT
+rune mathmod:conservation_plan budget=10 grade=4 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=8]] declared=[conservation, metamagic] executor=conservation_plan purity=EFFECT
+rune mathmod:combine_effect_plans budget=2 grade=3 enabled=true materials=[] quantities=[AttributeRequirement[attribute=stability, amount=1]] declared=[stability] executor=combine_effect_plans purity=EFFECT
+rune mathmod:execute_effect_plan budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=execute_effect_plan purity=EFFECT
+rune mathmod:debug_marker budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=debug_marker purity=EFFECT
+theorem mathmod:hop budget=12/17 grade=1 fixed={} asks={energy=1} prepared=[ResourceSelection[materialId=feather, quantity=1]]
+theorem mathmod:dash budget=11/18 grade=1 fixed={} asks={energy=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:arc_leap budget=19/26 grade=1 fixed={} asks={energy=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:recoil budget=11/17 grade=1 fixed={} asks={energy=1} prepared=[ResourceSelection[materialId=feather, quantity=1]]
+theorem mathmod:right_angle budget=16/17 grade=1 fixed={} asks={energy=1} prepared=[ResourceSelection[materialId=feather, quantity=1]]
+theorem mathmod:planar_dash budget=16/18 grade=1 fixed={} asks={energy=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:oblique_leap budget=16/17 grade=1 fixed={} asks={energy=1} prepared=[ResourceSelection[materialId=feather, quantity=1]]
+theorem mathmod:harmonic_step budget=19/28 grade=2 fixed={} asks={energy=2, information=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:orthogonal_step budget=19/27 grade=1 fixed={} asks={energy=1, space=1} prepared=[ResourceSelection[materialId=feather, quantity=1], ResourceSelection[materialId=prismarine, quantity=1]]
+theorem mathmod:quarter_turn budget=17/27 grade=2 fixed={} asks={energy=1, space=3} prepared=[ResourceSelection[materialId=feather, quantity=1], ResourceSelection[materialId=prismarine, quantity=1]]
+theorem mathmod:quadrature_leap budget=23/30 grade=2 fixed={} asks={energy=1, information=3, precision=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=noctilucent_lens, quantity=1]]
+theorem mathmod:blink budget=13/22 grade=1 fixed={minecraft:ender_pearl=1} asks={precision=1, space=3} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:ray_marker budget=9/18 grade=1 fixed={} asks={precision=1} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:ore_centroid budget=12/26 grade=2 fixed={} asks={information=2} prepared=[ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:life_centroid budget=13/26 grade=2 fixed={} asks={information=2} prepared=[ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:lift budget=22/30 grade=2 fixed={minecraft:amethyst_shard=1} asks={energy=3, information=2} prepared=[ResourceSelection[materialId=iron, quantity=1], ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:hostile_lift budget=21/30 grade=2 fixed={minecraft:amethyst_shard=1} asks={energy=3, information=2} prepared=[ResourceSelection[materialId=iron, quantity=1], ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:vector_wave budget=21/30 grade=2 fixed={minecraft:amethyst_shard=1} asks={energy=4, information=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:horizon_ward budget=21/28 grade=2 fixed={minecraft:amethyst_shard=1} asks={energy=2, information=2} prepared=[ResourceSelection[materialId=quartz, quantity=1]]
+theorem mathmod:restoration_equation budget=10/28 grade=2 fixed={} asks={vitality=3} prepared=[ResourceSelection[materialId=vital_salt, quantity=1]]
+theorem mathmod:cleansing_proposition budget=9/28 grade=2 fixed={mathmod:vital_salt=1} asks={vitality=2} prepared=[]
+theorem mathmod:resistance_lemma budget=14/38 grade=3 fixed={mathmod:homuncular_matrix=1, mathmod:vital_salt=1} asks={duration=2, stability=2, vitality=3} prepared=[ResourceSelection[materialId=copper, quantity=1]]
+theorem mathmod:absorption_mantle budget=14/38 grade=3 fixed={mathmod:homuncular_matrix=1, mathmod:vital_salt=1} asks={duration=2, stability=2, vitality=4} prepared=[ResourceSelection[materialId=copper, quantity=1]]
+theorem mathmod:factored_leap budget=21/26 grade=1 fixed={} asks={energy=2} prepared=[ResourceSelection[materialId=amethyst, quantity=1]]
+theorem mathmod:mercurial_step budget=10/30 grade=2 fixed={} asks={duration=2, energy=2} prepared=[ResourceSelection[materialId=copper, quantity=1], ResourceSelection[materialId=mercurial_draught, quantity=1]]
+theorem mathmod:umbral_veil budget=12/30 grade=2 fixed={} asks={duration=1, vitality=2} prepared=[ResourceSelection[materialId=redstone, quantity=1], ResourceSelection[materialId=umbral_powder, quantity=1]]
+theorem mathmod:noctilucent_sight budget=10/30 grade=2 fixed={} asks={duration=2, information=2} prepared=[ResourceSelection[materialId=copper, quantity=1], ResourceSelection[materialId=noctilucent_lens, quantity=1]]
+theorem mathmod:withering_corollary budget=20/36 grade=3 fixed={} asks={duration=2, information=2, vitality=4} prepared=[ResourceSelection[materialId=homuncular_matrix, quantity=1], ResourceSelection[materialId=redstone, quantity=2]]
+theorem mathmod:soul_constraint budget=20/34 grade=3 fixed={} asks={duration=2, information=2, stability=2, vitality=1} prepared=[ResourceSelection[materialId=binding_resin, quantity=1], ResourceSelection[materialId=redstone, quantity=2]]
+theorem mathmod:vital_infusion budget=14/34 grade=3 fixed={} asks={duration=1, vitality=4} prepared=[ResourceSelection[materialId=homuncular_matrix, quantity=1], ResourceSelection[materialId=redstone, quantity=1]]
+theorem mathmod:alchemical_mantle budget=19/40 grade=3 fixed={} asks={duration=4, energy=2, information=2, stability=1} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=binding_resin, quantity=1], ResourceSelection[materialId=copper, quantity=2], ResourceSelection[materialId=noctilucent_lens, quantity=1]]
+theorem mathmod:axiom_of_parsimony budget=15/40 grade=4 fixed={} asks={duration=4, stability=8} prepared=[ResourceSelection[materialId=copper, quantity=2], ResourceSelection[materialId=recursive_seal, quantity=1]]
+theorem mathmod:conservation_lemma budget=15/40 grade=4 fixed={} asks={duration=4, stability=8} prepared=[ResourceSelection[materialId=copper, quantity=2], ResourceSelection[materialId=recursive_seal, quantity=1]]
+theorem mathmod:cavalieri_projectile budget=38/56 grade=2 fixed={} asks={energy=6, precision=3, space=8} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=diamond, quantity=1], ResourceSelection[materialId=mercurial_draught, quantity=1], ResourceSelection[materialId=prismarine, quantity=3]]
+theorem mathmod:euclidean_bore budget=22/58 grade=3 fixed={} asks={inertia=6, precision=2, space=5, stability=2} prepared=[ResourceSelection[materialId=binding_resin, quantity=1], ResourceSelection[materialId=diamond, quantity=1], ResourceSelection[materialId=iron, quantity=6], ResourceSelection[materialId=prismarine, quantity=2]]

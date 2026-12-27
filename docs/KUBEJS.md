@@ -17,6 +17,10 @@ The future API will accept declarative ids, requirements, grants, material
 selectors, counters, and caps. It will not accept arbitrary JavaScript
 execution during a cast, manuscript read, login, or knowledge migration.
 
+Materials and runes can also be changed with data files, from a data pack or a
+server script. That needs no restart, and every player gets the list of the
+server. See "Materiais e runas em arquivo" at the end of this document.
+
 Use this from `kubejs/startup_scripts/mathmod.js`:
 
 ```js
@@ -95,7 +99,7 @@ Requirements and material contributions are measured in 8 quantities. Use these 
 | `stability` | `binding`, `conservation`, `economy`, `metamagic`, `arcane` |
 | `vitality` | `restoration`, `infusion`, `decay`, `soul`, `concealment` |
 
-Aliases are read when a script declares them, and names that share a quantity are added together: a material with `restoration` 3 and `vitality` 1 contributes `vitality` 4. Calling `addMaterialAttribute` again with the same name still replaces that name's amount. Built-in materials are declared with the older names, so `addMaterialAttribute('ender_pearl', 'spatial', 5)` replaces the pearl's 3, while `'space'` adds to it.
+Aliases are read when a script declares them, and names that share a quantity are added together: a material with `restoration` 3 and `vitality` 1 contributes `vitality` 4. Calling `addMaterialAttribute` again with the same name still replaces that name's amount. Built-in materials are declared with the older names, also in their files, so `addMaterialAttribute('ender_pearl', 'spatial', 5)` replaces the pearl's 3, while `'space'` adds to it.
 
 A name outside this table does not fail. It stays a pack attribute that only matches the same name, counts as magnitude in the Cost Ledger, and is labelled `(pack)` on screen so it is not mistaken for a quantity.
 
@@ -233,3 +237,78 @@ MathMod registers these defaults through the same material API available to pack
 Packs may replace these selectors with tags or cross-mod items, change their values, or change consumption. Prefer attribute requirements on alchemical runes over fixed item requirements so alternate material systems remain viable.
 
 KubeJS still does not choose potion effects, attribute ids, durations, target policies, or callbacks. The alchemical executor keys refer to bounded Java implementations documented in `docs/ALCHEMICAL_EFFECTS.md`.
+
+## Materiais e runas em arquivo
+
+Um servidor muda, desliga ou cria materiais e runas com arquivos de dados. Basta o servidor ter o pacote: cada jogador recebe a lista ao entrar e a cada `/reload`, e as telas dele mostram os preços do servidor. Ao sair, ele volta à lista própria.
+
+| Arquivo | Do que trata |
+| --- | --- |
+| `data/mathmod/mathmod/materials/<nome>.json` | o material `<nome>` do mod |
+| `data/<pacote>/mathmod/materials/<nome>.json` | o material `<pacote>:<nome>` |
+| `data/mathmod/mathmod/runes/<nome>.json` | a runa `mathmod:<nome>` |
+| `data/<pacote>/mathmod/runes/<nome>.json` | a runa `<pacote>:<nome>` |
+
+Os materiais do mod estão em arquivos desse mesmo formato, dentro do `.jar`: servem de exemplo. Com o KubeJS, use `ServerEvents.generateData('after_mods', event => event.json('mathmod:mathmod/materials/feather', {...}))`.
+
+**Quem vence:** o arquivo vence o script de inicialização, e o script vence o mod. Os arquivos do próprio mod são a base: nunca apagam o que um script mudou.
+
+**O que fica de fora do arquivo fica como estava.** Só `schema_version` é obrigatório. Para desligar algo, basta `{"schema_version": 1, "enabled": false}`.
+
+### Campos de um material
+
+| Campo | O que é |
+| --- | --- |
+| `schema_version` | sempre 1 |
+| `item` | um item, uma tag com `#`, ou vários separados por vírgula. Obrigatório em material novo |
+| `quantities` | pontos por grandeza, de 1 a 1000. Troca a lista inteira |
+| `budget_bonus` | quanto aumenta o limite da prova, de 0 a 1000 |
+| `grade` | o Grau, de 1 a 4 |
+| `consumed` | `true` se gasta. Em material novo sem este campo, só o Grau 4 não gasta |
+| `name_key` | a chave de tradução do nome |
+| `enabled` | `false` tira o material da lista |
+
+Material novo precisa de `item` e de `quantities` ou `budget_bonus`.
+
+### Campos de uma runa
+
+| Campo | O que é |
+| --- | --- |
+| `schema_version` | sempre 1 |
+| `budget_cost` | quanto ela ocupa na prova, de 0 a 128 |
+| `grade` | o Grau, de 1 a 4 |
+| `materials` | itens fixos: `[{"item": "minecraft:slime_ball", "count": 2}]`. Troca a lista inteira |
+| `quantities` | pontos por grandeza. Troca a lista inteira |
+| `enabled` | `false` desliga a runa |
+| `executor` | só em runa nova, e obrigatório: o que ela faz, entre o que as runas do mod já fazem |
+| `inputs`, `output`, `aspects` | só em runa nova, e opcionais. As entradas e a saída têm de ser as da runa do mod que faz o mesmo; os aspectos se somam aos dela |
+
+Uma runa nova usa um `<pacote>` próprio e não leva código. O que uma magia forte cobra a mais (`docs/E2_BALANCE.md`) continua valendo: `quantities` é o mínimo.
+
+### Quando há um erro
+
+O arquivo errado é recusado inteiro, com o nome dele, o campo e o motivo no log. O último valor válido continua; ao ligar o servidor, vale o do script ou o do mod. Um campo que não existe também é erro, e `tier` recebe o aviso de que o nome é `grade`. Um item que não existe é erro; uma tag vazia não é.
+
+São no máximo 512 arquivos de cada tipo. A lista enviada ao jogador cabe em 512 KB; se passar disso, os arquivos são recusados juntos e os últimos válidos continuam.
+
+As 8 grandezas são fechadas. Outro nome é aceito, como nos scripts, mas só paga o que pede o mesmo nome, e o log avisa.
+
+### Runa desligada em magia que já existe
+
+Nada se apaga. O talismã, a Âncora e o círculo ficam como estão, não agem, não cobram, e dizem qual runa o servidor desligou. Um altar aceso espera: não gasta o que já foi pago e volta sozinho. As brocas grandes, a rede de itens e o Torno não usam runas, então desligar uma runa não os para.
+
+### As nove perguntas
+
+1. **Onde se vê primeiro:** na tela de Recursos do talismã e na Mesa de Prova, com os preços do servidor.
+2. **Que tradição, que problema:** não se aplica. É configuração do servidor.
+3. **Como quebra:** um arquivo errado é recusado com aviso, e nada muda no jogo.
+4. **O que o lugar muda:** nada. A lista vale em todas as dimensões; as constantes de cada uma continuam por cima.
+5. **O que a acorda:** ligar o servidor e `/reload`.
+6. **Quem paga:** quem lança a magia, com os preços novos. O que já foi pago continua valendo.
+7. **O que ela diz:** ao jogador, qual runa está desligada; ao dono do servidor, quantos materiais e runas valem e o que foi recusado.
+8. **O que a impede:** o limite de arquivos e de tamanho, e o teto da prova, que segue no código.
+9. **Um modpack consegue mudar isto:** sim, é para isso. Ficam fechados as 8 grandezas, o que cada runa faz e a cobrança extra das magias fortes.
+
+### Classes
+
+`tables.MaterialEdit` e `tables.RuneEdit` (um arquivo de cada), `tables.MagicTables` (a junção e o que vale agora), `tables.MagicTablesReloadListener` (a leitura), `tables.ShippedMaterials` (os do mod), `tables.TurnedOffRunes` (a runa desligada), `network.MagicTablesPayload` e `network.PickMaterialPayload`. Testes: `MagicTablesTest`, `PricesStayTest` (todos os preços iguais aos de antes) e `MagicTablesGameTests`. Capturas: grupo `tables`.

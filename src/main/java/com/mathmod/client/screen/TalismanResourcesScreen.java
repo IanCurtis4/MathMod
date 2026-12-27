@@ -2,6 +2,7 @@ package com.mathmod.client.screen;
 
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.network.OpenResourceHelpPayload;
+import com.mathmod.network.PickMaterialPayload;
 import com.mathmod.program.CastCooldown;
 import com.mathmod.program.PlayerProgramCosts;
 import com.mathmod.registry.ModAttachments;
@@ -37,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import com.mathmod.tables.TurnedOffRunes;
 
 public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanResourcesMenu> {
     private static final int TEXT_COLOR = MathGuiTheme.IVORY;
@@ -538,7 +540,11 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
             if (forbidden.isPresent()) {
                 addWrapped(lines, forbidden.get(), BAD_COLOR);
             }
-            if (forbidden.isEmpty() || !costPlan.success()) {
+            var turnedOff = TurnedOffRunes.warning(graph.orElseThrow());
+            if (turnedOff.isPresent()) {
+                addWrapped(lines, turnedOff.get(), BAD_COLOR);
+            }
+            if (forbidden.isEmpty() && turnedOff.isEmpty() || !costPlan.success()) {
                 addWrapped(lines, Component.translatable(costPlan.success()
                         ? "screen.mathmod.talisman_resources.ready"
                         : "screen.mathmod.talisman_resources.missing"), costPlan.success() ? GOOD_COLOR : BAD_COLOR);
@@ -1187,38 +1193,22 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
         setFocused(navigator);
     }
 
-    private void addMaterial(int index) {
+    private void pick(String material, boolean more) {
         disarmClearResources();
-        if (minecraft != null && minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(
-                    menu.containerId,
-                    TalismanResourcesMenu.ADD_RESOURCE_BUTTON_BASE + index
-            );
-        }
+        PacketDistributor.sendToServer(new PickMaterialPayload(menu.containerId, material, more));
     }
 
     private void addDisplayedMaterial(int displayedIndex) {
         List<RuneMaterialDefinition> displayed = displayedMaterials();
-        if (displayedIndex < 0 || displayedIndex >= displayed.size()) {
-            return;
-        }
-        List<RuneMaterialDefinition> canonical = ProgramResources.materials();
-        int canonicalIndex = MaterialCatalogOrder.canonicalIndex(
-                canonical,
-                displayed.get(displayedIndex)
-        );
-        if (canonicalIndex >= 0) {
-            addMaterial(canonicalIndex);
+        if (displayedIndex >= 0 && displayedIndex < displayed.size()) {
+            pick(displayed.get(displayedIndex).id(), true);
         }
     }
 
     private void removeAddedMaterial(int index) {
-        disarmClearResources();
-        if (minecraft != null && minecraft.gameMode != null) {
-            minecraft.gameMode.handleInventoryButtonClick(
-                    menu.containerId,
-                    TalismanResourcesMenu.REMOVE_RESOURCE_BUTTON_BASE + index
-            );
+        List<ResourceSelection> selections = currentSelections();
+        if (index >= 0 && index < selections.size()) {
+            pick(selections.get(index).materialId(), false);
         }
     }
 

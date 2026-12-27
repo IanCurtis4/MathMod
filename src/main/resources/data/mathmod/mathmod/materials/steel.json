@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "item": "#c:ingots/steel,#forge:ingots/steel",
+  "quantities": {
+    "force": 2,
+    "mechanical": 2,
+    "stability": 2
+  },
+  "budget_bonus": 6,
+  "grade": 2,
+  "consumed": true,
+  "name_key": "material.mathmod.steel",
+  "enabled": true
+}

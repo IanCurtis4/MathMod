@@ -75,6 +75,11 @@ public final class RuneRegistry {
         return builtInExecutorOwner(executorKey).map(RuneDefinition::aspects).orElse(Set.of());
     }
 
+    /** The rune of the mod that does what this executor does. */
+    public synchronized Optional<RuneDefinition> builtInExecutor(String executorKey) {
+        return builtInExecutorOwner(executorKey);
+    }
+
     private Optional<RuneDefinition> builtInExecutorOwner(String executorKey) {
         if (executorKey == null || executorKey.isBlank()) {
             return Optional.empty();
@@ -98,7 +103,7 @@ public final class RuneRegistry {
         return generation;
     }
 
-    /** Internal complete publication seam for a future authoritative loader. */
+    /** Puts a whole new list in force at once. */
     synchronized void publishComplete(Map<String, RuneDefinition> candidate) {
         Map<String, RuneDefinition> validated = validateComplete(candidate);
         if (definitions.equals(validated)) {

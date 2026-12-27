@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "item": "#c:ingots/allthemodium,#forge:ingots/allthemodium",
+  "quantities": {
+    "arcane": 4,
+    "force": 4,
+    "precision": 2,
+    "spatial": 4,
+    "stability": 4
+  },
+  "budget_bonus": 16,
+  "grade": 4,
+  "consumed": false,
+  "name_key": "material.mathmod.allthemodium",
+  "enabled": true
+}

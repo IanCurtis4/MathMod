@@ -65,6 +65,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * The Proof Desk: one screen where a spell is a horizontal formula made of icons and own glyphs,
@@ -448,7 +449,7 @@ public final class ProofDeskScreen extends AbstractContainerScreen<RuneProgramme
 
     private Optional<Component> forbiddenHere() {
         return graph == null || snapshot.plan() == null ? Optional.empty()
-                : ProgramMessageComponents.dimensionWarning(graph, snapshot.plan().modifiers().constants());
+                : TurnedOffRunes.warning(graph).or(() -> ProgramMessageComponents.dimensionWarning(graph, snapshot.plan().modifiers().constants()));
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.mathmod.screen;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.program.ProgramResources;
+import com.mathmod.program.ResourceSelection;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModMenus;
 import net.minecraft.core.BlockPos;
@@ -19,8 +20,6 @@ import org.jetbrains.annotations.Nullable;
 public class TalismanResourcesMenu extends AbstractContainerMenu {
     public static final int PROGRAMMER_BUTTON = 0;
     public static final int CLEAR_RESOURCES_BUTTON = 1;
-    public static final int ADD_RESOURCE_BUTTON_BASE = 100;
-    public static final int REMOVE_RESOURCE_BUTTON_BASE = 1000;
 
     private final InteractionHand hand;
     /** The table the Proof Desk was opened at. Known to the server only. */
@@ -61,21 +60,31 @@ public class TalismanResourcesMenu extends AbstractContainerMenu {
             syncHeldStack(player, stack);
             return true;
         }
-        if (id >= REMOVE_RESOURCE_BUTTON_BASE) {
-            ProgramResources.removeAt(stack, id - REMOVE_RESOURCE_BUTTON_BASE);
-            syncHeldStack(player, stack);
-            return true;
-        }
-        if (id >= ADD_RESOURCE_BUTTON_BASE) {
-            int index = id - ADD_RESOURCE_BUTTON_BASE;
-            var materials = ProgramResources.materials();
-            if (index >= 0 && index < materials.size()) {
-                ProgramResources.add(stack, materials.get(index).id());
-                syncHeldStack(player, stack);
-                return true;
-            }
-        }
         return false;
+    }
+
+    /**
+     * One more or one less of a material, by its id. What the server does not have cannot be added, but it can be taken off.
+     */
+    public boolean pick(Player player, String material, boolean more) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (!stack.is(ModItems.PROGRAMMED_TALISMAN.get())) {
+            return false;
+        }
+        if (more) {
+            if (ProgramResources.material(material).isEmpty()) {
+                return false;
+            }
+            ProgramResources.add(stack, material);
+        } else {
+            int index = ProgramResources.get(stack).stream().map(ResourceSelection::materialId).toList().indexOf(material);
+            if (index < 0) {
+                return false;
+            }
+            ProgramResources.removeAt(stack, index);
+        }
+        syncHeldStack(player, stack);
+        return true;
     }
 
     private void syncHeldStack(Player player, ItemStack stack) {

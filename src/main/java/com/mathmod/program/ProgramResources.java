@@ -1,6 +1,5 @@
 package com.mathmod.program;
 
-import com.mathmod.kubejs.KubeJsCompat;
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.runes.MathModRuneBootstrap;
@@ -18,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import com.mathmod.tables.MagicTables;
 
 public final class ProgramResources {
     private ProgramResources() {
@@ -61,16 +61,7 @@ public final class ProgramResources {
     }
 
     public static List<RuneMaterialDefinition> materials() {
-        MathModRuneBootstrap.bootstrap();
-        try {
-            return KubeJsCompat.api().materials().stream()
-                    .sorted(Comparator.comparing(RuneMaterialDefinition::id))
-                    .toList();
-        } catch (IllegalStateException exception) {
-            return KubeJsCompat.createApi(MathModRuneBootstrap.registry()).materials().stream()
-                .sorted(Comparator.comparing(RuneMaterialDefinition::id))
-                .toList();
-        }
+        return MagicTables.materials().stream().sorted(Comparator.comparing(RuneMaterialDefinition::id)).toList();
     }
 
     public static Optional<RuneMaterialDefinition> material(String id) {

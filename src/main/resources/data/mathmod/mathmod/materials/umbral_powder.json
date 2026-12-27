@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:umbral_powder",
+  "quantities": {
+    "concealment": 3,
+    "decay": 1
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

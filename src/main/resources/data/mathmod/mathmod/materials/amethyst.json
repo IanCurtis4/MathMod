@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "item": "minecraft:amethyst_shard",
+  "quantities": {
+    "arcane": 1,
+    "force": 2,
+    "precision": 1
+  },
+  "budget_bonus": 2,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

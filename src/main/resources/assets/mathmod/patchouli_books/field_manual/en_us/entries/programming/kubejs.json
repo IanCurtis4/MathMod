@@ -37,6 +37,16 @@
       "type": "patchouli:text",
       "title": "Stable Names",
       "text": "Use namespaced ids such as example:constant_fields. A manuscript may point to a theorem or Patchouli entry, but the reader record remains data only.$(br2)Aliases migrate an old id to a new id: MathMod.manuscriptAlias(1, 'example:old_constant_fields', 'example:constant_fields'). Duplicate ids and invalid references are rejected during reload."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Materials in files",
+      "text": "A data pack changes, turns off or adds materials, and every player's screens show the list of the server.$(br2)The file goes in data/<pack>/mathmod/materials/<name>.json. Only schema_version is required: what you leave out stays as it was.$(br2){\"schema_version\": 1, \"grade\": 2, \"quantities\": {\"energy\": 3}}"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Runes in files",
+      "text": "The cost, grade, items and quantities of each rune go in data/<pack>/mathmod/runes/<name>.json.$(br2){\"schema_version\": 1, \"budget_cost\": 8, \"enabled\": false}$(br2)A rune that is turned off erases nothing: inscribed magic waits, charges nothing, and returns with the rune. A file wins over a script. If it has an error, the log names it."
     }
   ]
 }

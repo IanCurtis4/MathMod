@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:binding_resin",
+  "quantities": {
+    "binding": 3,
+    "soul": 2,
+    "stability": 1
+  },
+  "budget_bonus": 6,
+  "grade": 3,
+  "consumed": true,
+  "enabled": true
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "minecraft:prismarine_crystals",
+  "quantities": {
+    "orientation": 2,
+    "spatial": 1
+  },
+  "budget_bonus": 2,
+  "grade": 2,
+  "consumed": false,
+  "enabled": true
+}

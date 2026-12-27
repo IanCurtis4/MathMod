@@ -67,6 +67,7 @@ import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
+import com.mathmod.tables.TurnedOffRunes;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -780,6 +781,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return AnchorCircle.refusal(circle().trouble());
         }
         CircleReading now = now(level).orElse(null);
+        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(now == null ? circle() : now);
+        if (off.isPresent()) {
+            return off.get();
+        }
         if (now == null) {
             return countsNothing(level);
         }
@@ -866,6 +871,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return AnchorCircle.refusal(circle().trouble());
         }
         CircleReading now = now(level).orElse(null);
+        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(now == null ? circle() : now);
+        if (off.isPresent()) {
+            return off.get();
+        }
         if (now == null) {
             return countsNothing(level);
         }

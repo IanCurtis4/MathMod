@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:noctilucent_lens",
+  "quantities": {
+    "precision": 1,
+    "sight": 3
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": false,
+  "enabled": true
+}

@@ -35,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * An Anchor beside a Gnomon under the open sky. It marks where the shadow ends at the two hours of its line. Between them the
@@ -242,6 +243,12 @@ public final class EratosthenesGnomon {
         if (altar == null || !player.position().closerThan(trip.from(), WAIT_DISTANCE)) {
             trip = null;
             player.displayClientMessage(Component.translatable(KEY + "stayed"), true);
+            return;
+        }
+        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(line.reading());
+        if (off.isPresent()) {
+            trip = null;
+            player.displayClientMessage(ProgramMessageComponents.executionResult(off.get()), true);
             return;
         }
         Vec3 way = Vec3.atCenterOf(trip.goal()).subtract(Vec3.atCenterOf(anchor)).multiply(1.0D, 0.0D, 1.0D).normalize();

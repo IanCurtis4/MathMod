@@ -37,6 +37,16 @@
       "type": "patchouli:text",
       "title": "Nomes estáveis",
       "text": "Use ids com namespace, como example:constant_fields. Um manuscrito pode apontar para um teorema ou entrada Patchouli, mas o registro do leitor continua sendo apenas dado.$(br2)Aliases migram um id antigo para um novo: MathMod.manuscriptAlias(1, 'example:old_constant_fields', 'example:constant_fields'). Ids duplicados e referências inválidas são rejeitados durante o reload."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Materiais em arquivo",
+      "text": "Um pacote de dados muda, desliga ou cria materiais, e as telas de todos os jogadores mostram a lista do servidor.$(br2)O arquivo fica em data/<pacote>/mathmod/materials/<nome>.json. Só schema_version é obrigatório: o que você não escreve fica como estava.$(br2){\"schema_version\": 1, \"grade\": 2, \"quantities\": {\"energy\": 3}}"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Runas em arquivo",
+      "text": "Em data/<pacote>/mathmod/runes/<nome>.json ficam o custo, o Grau, os itens e as grandezas de cada runa.$(br2){\"schema_version\": 1, \"budget_cost\": 8, \"enabled\": false}$(br2)Uma runa desligada não apaga nada: a magia inscrita espera, não cobra, e volta quando a runa voltar. O arquivo vence o script."
     }
   ]
 }

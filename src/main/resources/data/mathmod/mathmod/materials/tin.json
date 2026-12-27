@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "item": "#c:ingots/tin,#forge:ingots/tin",
+  "quantities": {
+    "mechanical": 1,
+    "precision": 1
+  },
+  "budget_bonus": 2,
+  "grade": 1,
+  "consumed": true,
+  "name_key": "material.mathmod.tin",
+  "enabled": true
+}

@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * Ciphers that say how much. Each counts by its own circles and figures around the same Anchor, at the moment in which the
@@ -29,8 +30,11 @@ public final class CipherValues {
         return CipherText.copies(circle.phrases()).findAny().isPresent();
     }
 
-    /** From 0 to 8, without what is left of a dot. */
+    /** From 0 to 8, without what is left of a dot. A Cipher with a rune that the server turned off counts nothing. */
     public static int of(Cipher cipher, ServerLevel level, BlockPos anchor) {
+        if (TurnedOffRunes.refusal(cipher.reading(false)).isPresent()) {
+            return 0;
+        }
         return (int) Math.clamp(Math.floor(ProgramExecutor.measured(cipher.reading(false), level, anchor)), 0.0D, Mark.MOST_DOTS);
     }
 

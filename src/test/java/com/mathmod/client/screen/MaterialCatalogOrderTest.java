@@ -39,18 +39,6 @@ class MaterialCatalogOrderTest {
         );
     }
 
-    @Test
-    void displayedChoiceMapsBackToTheCanonicalServerIndex() {
-        List<RuneMaterialDefinition> canonical = List.of(
-                material("allthemodium"),
-                material("arcane_essence"),
-                material("steel")
-        );
-
-        assertEquals(2, MaterialCatalogOrder.canonicalIndex(canonical, material("steel")));
-        assertEquals(-1, MaterialCatalogOrder.canonicalIndex(canonical, material("missing")));
-    }
-
     private static RuneMaterialDefinition material(String id) {
         return new RuneMaterialDefinition(id, "#pack:" + id, 1, 1, true, Map.of());
     }

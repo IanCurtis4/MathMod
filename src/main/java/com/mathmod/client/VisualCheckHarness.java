@@ -463,6 +463,9 @@ public final class VisualCheckHarness {
         if (wanted("villager")) {
             villager(minecraft);
         }
+        if (wanted("tables")) {
+            tables(minecraft);
+        }
         if (wanted("datapack")) {
             datapack(minecraft);
         }
@@ -1507,7 +1510,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
-                Map.entry("programming/kubejs", new int[]{0}),
+                Map.entry("programming/kubejs", new int[]{0, 6, 8}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10, 12}),
@@ -6103,6 +6106,56 @@ public final class VisualCheckHarness {
         shot("datapack-cistern-after");
         use(minecraft, gnomon);
         shot("datapack-gnomon-after");
+    }
+
+    /** Inscribed before any pack was there. */
+    private static ItemStack writtenBefore;
+
+    /** A pack that changes prices and materials: the screens before it, with it, and with a rune turned off. */
+    private static void tables(Minecraft minecraft) {
+        run(1, () -> writtenBefore = talisman(ProgramPresets.hop()));
+        tableScreens(minecraft, "before");
+        tablePack(minecraft, Map.of("materials/feather", "{\"schema_version\": 1, \"enabled\": false}",
+                "materials/clay", "{\"schema_version\": 1, \"item\": \"minecraft:clay_ball\", \"quantities\": {\"energy\": 6}, \"budget_bonus\": 4, \"grade\": 2, \"name_key\": \"item.minecraft.clay_ball\"}",
+                "runes/push_self", "{\"schema_version\": 1, \"budget_cost\": 12, \"grade\": 2, \"quantities\": {\"energy\": 5}, \"materials\": [{\"item\": \"minecraft:slime_ball\", \"count\": 2}]}"));
+        tableScreens(minecraft, "pack");
+        tablePack(minecraft, Map.of("runes/push_self", "{\"schema_version\": 1, \"enabled\": false}"));
+        tableScreens(minecraft, "off");
+        server(minecraft, player -> ProgrammedTalismanItem.castAndReport(writtenBefore.copy(), player));
+        shot("tables-off-cast");
+        tablePack(minecraft, Map.of());
+        tableScreens(minecraft, "after");
+    }
+
+    private static void tableScreens(Minecraft minecraft, String name) {
+        resourcesScene(minecraft, "tables-" + name, Level.OVERWORLD, () -> writtenBefore.copy());
+        resize(minecraft, SIZES[0]);
+        openDesk(minecraft);
+        run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:hop"));
+        shot("tables-" + name + "-desk");
+        close(minecraft);
+    }
+
+    /** Writes these files of a pack, by their names without an end, and none of the others that it had. */
+    private static void tablePack(Minecraft minecraft, Map<String, String> files) {
+        server(minecraft, player -> {
+            Path pack = player.getServer().getWorldPath(LevelResource.DATAPACK_DIR).resolve("tables-check");
+            try {
+                for (String name : List.of("materials/feather", "materials/clay", "runes/push_self")) {
+                    Path file = pack.resolve("data/mathmod/mathmod/" + name + ".json");
+                    Files.createDirectories(file.getParent());
+                    Files.deleteIfExists(file);
+                    if (files.containsKey(name)) {
+                        Files.writeString(file, files.get(name));
+                    }
+                }
+                Files.writeString(pack.resolve("pack.mcmeta"), "{\"pack\": {\"pack_format\": 48, \"description\": \"Tables check\"}}");
+            } catch (IOException exception) {
+                throw new UncheckedIOException(exception);
+            }
+            player.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2), "reload");
+        });
+        run(200, () -> { });
     }
 
     private static Villager mathemagician(ServerLevel level, int villagerLevel) {

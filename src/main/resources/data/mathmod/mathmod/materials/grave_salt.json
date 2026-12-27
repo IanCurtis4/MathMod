@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:grave_salt",
+  "quantities": {
+    "decay": 3,
+    "soul": 1
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:inertia_witness",
+  "quantities": {
+    "inertia": 1
+  },
+  "budget_bonus": 0,
+  "grade": 1,
+  "consumed": true,
+  "enabled": true
+}

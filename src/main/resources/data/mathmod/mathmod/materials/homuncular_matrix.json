@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:homuncular_matrix",
+  "quantities": {
+    "infusion": 3,
+    "stability": 2,
+    "vitality": 3
+  },
+  "budget_bonus": 8,
+  "grade": 3,
+  "consumed": false,
+  "enabled": true
+}

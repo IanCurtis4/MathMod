@@ -3259,5 +3259,8 @@
   "guide.mathmod.maybe.5": "Lay redstone dust. In an empty house all of it lights, as if everybody were well.",
   "guide.mathmod.maybe.6": "Chalk on the line, 2 blocks from the Anchor: If none, Maybe, no dots. Now an empty house answers nothing, and the dust goes out.",
   "guide.mathmod.maybe.7": "Somebody who signed comes home. There is a bead, and the value is the health of the most hurt again.",
-  "guide.mathmod.maybe.8": "With dots on Maybe, an empty house answers that number. It suits the level of a Ward."
+  "guide.mathmod.maybe.8": "With dots on Maybe, an empty house answers that number. It suits the level of a Ward.",
+  "rune_table.mathmod.turned_off": "Rune turned off by the server: %s. Nothing spent.",
+  "rune_table.mathmod.turned_off.screen": "The server turned the rune %s off. This magic does not act for now.",
+  "rune_table.mathmod.missing": "This server does not have the rune %s."
 }

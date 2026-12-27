@@ -3259,5 +3259,8 @@
   "guide.mathmod.maybe.5": "Ponha pó de redstone. Com a casa vazia ele acende todo, como se todos estivessem bem.",
   "guide.mathmod.maybe.6": "Giz na linha, a 2 blocos da Âncora: Se faltar, Talvez, sem pontos. Agora a casa vazia responde nada, e o pó apaga.",
   "guide.mathmod.maybe.7": "Alguém que assinou chega. Há uma conta, e o valor volta a ser a vida de quem está pior.",
-  "guide.mathmod.maybe.8": "Com pontos no Talvez, a casa vazia responde esse número. Serve para o nível de uma Proteção."
+  "guide.mathmod.maybe.8": "Com pontos no Talvez, a casa vazia responde esse número. Serve para o nível de uma Proteção.",
+  "rune_table.mathmod.turned_off": "Runa desligada pelo servidor: %s. Nada foi gasto.",
+  "rune_table.mathmod.turned_off.screen": "O servidor desligou a runa %s. Esta magia não age por enquanto.",
+  "rune_table.mathmod.missing": "Este servidor não tem a runa %s."
 }

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:axiomatic_ink",
+  "quantities": {
+    "economy": 3,
+    "metamagic": 3
+  },
+  "budget_bonus": 10,
+  "grade": 4,
+  "consumed": true,
+  "enabled": true
+}

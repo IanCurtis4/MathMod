@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "minecraft:diamond",
+  "quantities": {
+    "precision": 2,
+    "stability": 1
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

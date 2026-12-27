@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "item": "#c:ingots/osmium,#forge:ingots/osmium",
+  "quantities": {
+    "precision": 1,
+    "spatial": 1,
+    "stability": 2
+  },
+  "budget_bonus": 6,
+  "grade": 2,
+  "consumed": true,
+  "name_key": "material.mathmod.osmium",
+  "enabled": true
+}

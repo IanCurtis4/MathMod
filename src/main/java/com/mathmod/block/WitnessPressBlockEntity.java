@@ -75,7 +75,7 @@ public class WitnessPressBlockEntity extends BlockEntity {
     }
 
     /** What one of these items becomes, by quantity. Empty for what the Press refuses. */
-    static Map<String, Integer> witnesses(ItemStack stack) {
+    public static Map<String, Integer> witnesses(ItemStack stack) {
         return ProgramResources.materialsMatching(stack).stream().map(PreparedWitnesses::press)
                 .filter(witnesses -> !witnesses.isEmpty()).findFirst().orElse(Map.of());
     }

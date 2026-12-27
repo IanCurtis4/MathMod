@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "item": "mathmod:mercurial_draught",
+  "quantities": {
+    "haste": 3,
+    "transmutation": 1
+  },
+  "budget_bonus": 4,
+  "grade": 2,
+  "consumed": true,
+  "enabled": true
+}

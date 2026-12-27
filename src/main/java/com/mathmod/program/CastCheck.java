@@ -4,6 +4,7 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramValidator;
+import com.mathmod.tables.TurnedOffRunes;
 
 import java.util.List;
 import java.util.Optional;
@@ -31,7 +32,7 @@ final class CastCheck {
     }
 
     /** The first one that has something to say is what the player reads, so the clearer ones come first. */
-    private static final List<Function<Cast, Optional<ProgramExecutionResult>>> REASONS = List.of(CastCheck::invalid, CastCheck::forbidden);
+    private static final List<Function<Cast, Optional<ProgramExecutionResult>>> REASONS = List.of(CastCheck::turnedOff, CastCheck::invalid, CastCheck::forbidden);
 
     private CastCheck() {
     }
@@ -39,6 +40,11 @@ final class CastCheck {
     /** Why this proof does not run in this place, whoever is around. Empty when it does. */
     static Optional<ProgramExecutionResult> refusal(Cast cast) {
         return REASONS.stream().map(reason -> reason.apply(cast)).flatMap(Optional::stream).findFirst();
+    }
+
+    /** Before {@link #invalid}, which would refuse it too, but without the name of the rune. */
+    private static Optional<ProgramExecutionResult> turnedOff(Cast cast) {
+        return TurnedOffRunes.refusal(cast.graph());
     }
 
     private static Optional<ProgramExecutionResult> invalid(Cast cast) {

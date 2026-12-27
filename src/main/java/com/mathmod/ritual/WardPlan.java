@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import com.mathmod.tables.TurnedOffRunes;
 
 /**
  * What the corners of a Ward say together, read again on every beat.
@@ -118,7 +119,8 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
             throw new Refused("nobody_signed");
         }
         for (Phrase phrase : circle.phrases()) {
-            Optional<ProgramExecutionResult> refusal = ProgramExecutor.refusal(circle.only(phrase), level);
+            CircleReading one = circle.only(phrase);
+            Optional<ProgramExecutionResult> refusal = ProgramExecutor.refusal(one, level);
             if (refusal.isPresent()) {
                 throw new Refused(refusal.get());
             }
@@ -171,6 +173,9 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
         }
         if (drawn.circle().phrases().getFirst().becomes() != Sign.SIGNAL) {
             return OptionalInt.empty();
+        }
+        if (TurnedOffRunes.refusal(drawn.circle()).isPresent()) {
+            return OptionalInt.of(0);
         }
         return OptionalInt.of((int) Math.clamp(Math.floor(ProgramExecutor.measured(drawn.circle(), level, drawn.getBlockPos())), 0.0D, CircleProgram.DOTS));
     }
