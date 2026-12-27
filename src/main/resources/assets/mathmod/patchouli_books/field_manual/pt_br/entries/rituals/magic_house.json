@@ -1,0 +1,32 @@
+{
+  "name": "Uma casa só com magia",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:iron_door",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma casa inteira pode trabalhar sozinha, sem redstone e sem funil. Quem manda é um $(l:rituals/network_center)Centro$(/l) aceso, que alcança 16 blocos com um círculo de raio 4.$(br2)Quase tudo o que a casa faz é uma $(thing)Folha de ritual$() presa no bloco que trabalha. Desenhe uma vez, copie e cole em outra casa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Guardar e fazer",
+      "text": "$(li)Baús com a Folha “tudo, na rede”, e um $(thing)Quadro$() na parede para achar tudo.$(li)Fornalha com três Folhas: minério em cima, carvão ao lado, e embaixo o que sai. Deixe um bloco livre sob ela.$(li)Bancada com um $(l:rituals/network_recipes)hexágono$(/l) em cada lado: pão, tábuas, gravetos, tochas.$(li)Um círculo que $(l:rituals/network_senses)apanha do chão$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Porta, luz e guarda",
+      "text": "$(li)Um Rol assinado, e na porta de ferro a Folha que o sente.$(li)Em cada lâmpada de cobre, a Folha da noite.$(li)Do lado de fora, uma Âncora que joga $(thing)hostis$() para cima. Na Âncora, a Folha da lâmpada, com $(thing)Hostis$() e $(thing)Aqui$() no pentágono: ela acorda quando um chega.$(br2)Um $(l:rituals/correspondence_altar)Altar$(/l) dá força ou pressa a quem está em casa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem paga",
+      "text": "Um $(l:environment/remainder)Gnômon$(/l) enche uma Cisterna no piso, a até 4 blocos do Centro, no mesmo chunk.$(br2)O Altar e a guarda pagam das próprias Cisternas, embaixo deles. Uma Folha “sempre tantos de Resto aqui” sob cada uma as mantém cheias.$(br2)A rede gasta pouco. O Altar e a guarda gastam mais do que um Gnômon faz: guarde Resto antes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ainda é seu",
+      "text": "Plantar e colher ainda são trabalho de mãos. A rede faz o pão, mas não planta o trigo.$(br2)Na $(thing)neve$(), algumas aldeias têm uma casa menor assim: Quadro, fornalha que se alimenta e uma lâmpada que conhece a noite."
+    }
+  ]
+}

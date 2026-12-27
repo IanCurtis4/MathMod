@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -76,6 +77,23 @@ class GreatRuinRuleTest {
     })
     void aBadFileIsRefused(String json) {
         assertThrows(IllegalArgumentException.class, () -> parse(GreatRuin.DOME, json));
+    }
+
+    /** Whoever writes the file reads the range of that ruin, not one that is wider than it. */
+    @ParameterizedTest
+    @CsvSource({
+            "TOWERS, radius, 99, between 18 and 32",
+            "HOURGLASS, radius, 99, between 13 and 24",
+            "HOURGLASS, height, 20, between 39 and 80",
+            "MERIDIANS, radius, 99, between 24 and 80",
+            "DOME, radius, 99, between 16 and DOME",
+            "DOME, height, 20, between 22 and 80",
+            "TOWERS, height, 99, between 16 and 80",
+            "SUM, radius, 99, must be 16"
+    })
+    void theWarningNamesTheRangeOfThatRuin(GreatRuin ruin, String field, int value, String range) {
+        String why = assertThrows(IllegalArgumentException.class, () -> parse(ruin, "{\"schema_version\": 1, \"" + field + "\": " + value + "}")).getMessage();
+        assertTrue(why.startsWith(field) && why.contains(range.replace("DOME", String.valueOf(ruin.shipped().height() - 6))), why);
     }
 
     @Test

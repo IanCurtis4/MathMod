@@ -15,6 +15,7 @@ import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.core.component.DataComponents;
 import com.mathmod.worldgen.VillageHouses;
 import com.mathmod.worldgen.MathemagicianVillageElement;
+import com.mathmod.ruin.ProofHouse;
 import com.mathmod.ruin.SanctuaryPlan;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.MathMod;
@@ -398,6 +399,9 @@ public final class VisualCheckHarness {
         if (wanted("giants")) {
             greatRuins(minecraft);
         }
+        if (wanted("house")) {
+            house(minecraft);
+        }
         if (wanted("guide")) {
             guide(minecraft);
         }
@@ -510,8 +514,18 @@ public final class VisualCheckHarness {
                         stands != null && stands.getBlockState().getValue(RuneAnchorBlock.LIT),
                         level.getEntitiesOfClass(Villager.class, new AABB(houseAt.getPosition()).inflate(80.0D)).stream().map(villager -> villager.getVillagerData().getProfession().name()).toList());
             });
-            houseView(minecraft, "village-" + village + "-inside", 40, new Vec3(3.4D, 3.3D, 6.4D), new Vec3(2.6D, 1.2D, 2.0D));
+            houseView(minecraft, "village-" + village + "-inside", 40, new Vec3(1.6D, 3.3D, 6.4D), new Vec3(2.6D, 1.2D, 2.0D));
+            if (village.equals("snowy")) {
+                houseView(minecraft, "village-snowy-works", 40, new Vec3(1.6D, 3.3D, 2.4D), new Vec3(3.4D, 1.9D, 6.5D));
+                houseView(minecraft, "village-snowy-board", 40, new Vec3(3.2D, 2.7D, 5.0D), new Vec3(4.4D, 2.3D, 2.0D));
+            }
             map(minecraft, village);
+            if (village.equals("snowy")) {
+                // Last, because whoever sleeps sells nothing.
+                server(minecraft, player -> player.serverLevel().setDayTime(18_000L));
+                houseView(minecraft, "village-snowy-night", 80, new Vec3(3.5D, 4.0D, -6.5D), new Vec3(3.0D, 2.0D, 1.0D));
+                server(minecraft, player -> player.serverLevel().setDayTime(3_000L));
+            }
         }
     }
 
@@ -856,6 +870,99 @@ public final class VisualCheckHarness {
         }
         level.addFreshEntity(new ItemEntity(level, ruinAt.getX() + 1.5D, ruinAt.getY(), ruinAt.getZ() - 0.5D, new ItemStack(Items.AMETHYST_SHARD, 16), 0.0D, 0.0D, 0.0D));
         touch(level, ruinAt, player);
+    }
+
+    /** Where the Center of the {@link ProofHouse} stands. */
+    private static final BlockPos HOUSE = new BlockPos(ProofHouse.IN_CHUNK, 200, ProofHouse.IN_CHUNK - 400);
+
+    /** The house that only magic runs: from outside, each of its works, the board, the door, the night, and without its roof. */
+    private static void house(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SPECTATOR);
+            player.getInventory().clearContent();
+            player.serverLevel().setDayTime(3_000L);
+            player.connection.teleport(HOUSE.getX(), HOUSE.getY() + 12.0D, HOUSE.getZ(), 0.0F, 0.0F);
+        });
+        run(100, () -> { });
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            ProofHouse.plan().build(level, HOUSE);
+            ProofHouse.cistern(level, HOUSE.offset(ProofHouse.CISTERN)).add(64);
+            Container chest = (Container) level.getBlockEntity(HOUSE.offset(ProofHouse.CHEST));
+            List<ItemStack> kept = List.of(new ItemStack(Items.RAW_IRON, 12), new ItemStack(Items.COAL, 40), new ItemStack(Items.OAK_LOG, 16), new ItemStack(Items.WHEAT, 24));
+            for (int slot = 0; slot < kept.size(); slot++) {
+                chest.setItem(slot, kept.get(slot));
+            }
+            player.setGameMode(GameType.SURVIVAL);
+            player.setInvulnerable(true);
+            for (BlockPos touched : List.of(ProofHouse.CENTER, ProofHouse.ROLL)) {
+                ProofHouse.anchor(level, HOUSE.offset(touched)).execute(level, player);
+            }
+            player.setGameMode(GameType.SPECTATOR);
+        });
+        run(200, () -> { });
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SURVIVAL);
+            ProofHouse.anchor(player.serverLevel(), HOUSE.offset(ProofHouse.ALTAR)).execute(player.serverLevel(), player);
+            player.setGameMode(GameType.SPECTATOR);
+        });
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        homeView(minecraft, "house-outside", 60, new Vec3(-20.0D, 7.0D, 22.0D), new Vec3(0.0D, 1.0D, 6.0D));
+        homeView(minecraft, "house-center", 40, new Vec3(-5.5D, 3.5D, 7.0D), new Vec3(1.0D, 0.5D, 0.0D));
+        homeView(minecraft, "house-altar", 40, new Vec3(14.0D, 3.8D, 7.5D), new Vec3(9.5D, 0.5D, 0.0D));
+        homeView(minecraft, "house-remainder", 40, new Vec3(5.4D, 2.6D, 6.6D), new Vec3(5.0D, 0.0D, 1.0D));
+        homeView(minecraft, "house-kitchen", 40, new Vec3(3.6D, 2.6D, 7.6D), new Vec3(4.2D, 0.9D, 12.5D));
+        homeView(minecraft, "house-gather", 40, new Vec3(6.0D, 3.6D, 6.0D), new Vec3(10.0D, 0.0D, 9.5D));
+        homeView(minecraft, "house-guard", 40, new Vec3(-14.5D, 3.6D, 14.0D), new Vec3(-9.5D, 0.5D, 9.0D));
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.connection.teleport(HOUSE.getX() + 4.5D, HOUSE.getY(), HOUSE.getZ() - 3.0D, 180.0F, 0.0F);
+        });
+        run(30, () -> { });
+        server(minecraft, player -> {
+            BlockPos board = HOUSE.offset(ProofHouse.BOARD);
+            player.serverLevel().getBlockState(board).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(board), Direction.SOUTH, board, false));
+        });
+        STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 25);
+        shot("house-board");
+        run(4, () -> ((NetworkBoardScreen) minecraft.screen).showErrands());
+        run(20, () -> { });
+        shot("house-board-errands");
+        close(minecraft);
+        // From inside, first with nobody near and then with somebody who signed.
+        homeView(minecraft, "house-door-closed", 60, new Vec3(-1.5D, 1.62D, 9.5D), new Vec3(-6.5D, 1.2D, 9.5D));
+        server(minecraft, player -> {
+            player.setGameMode(GameType.SURVIVAL);
+            player.connection.teleport(HOUSE.getX() - 3.5D, HOUSE.getY(), HOUSE.getZ() + 9.5D, 90.0F, 8.0F);
+        });
+        run(60, () -> { });
+        shot("house-door-open");
+        server(minecraft, player -> player.serverLevel().setDayTime(18_000L));
+        homeView(minecraft, "house-night", 80, new Vec3(-5.0D, 4.0D, 6.0D), new Vec3(8.0D, 1.0D, 9.0D));
+        homeView(minecraft, "house-night-outside", 40, new Vec3(-20.0D, 7.0D, 22.0D), new Vec3(0.0D, 1.0D, 6.0D));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setDayTime(3_000L);
+            BlockPos.betweenClosed(HOUSE.offset(ProofHouse.LOW).atY(HOUSE.getY() + ProofHouse.HIGH.getY()), HOUSE.offset(ProofHouse.HIGH))
+                    .forEach(pos -> level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS));
+        });
+        homeView(minecraft, "house-above", 60, new Vec3(4.5D, 25.0D, 14.0D), new Vec3(4.5D, 0.0D, 3.5D));
+        server(minecraft, player -> player.setGameMode(GameType.SURVIVAL));
+        goTo(minecraft, Level.OVERWORLD);
+    }
+
+    /** Looks from one place of the house to another, both counted from its Center. */
+    private static void homeView(Minecraft minecraft, String name, int settle, Vec3 from, Vec3 to) {
+        server(minecraft, player -> {
+            Vec3 eye = from.add(Vec3.atLowerCornerOf(HOUSE));
+            Vec3 way = to.subtract(from);
+            player.setGameMode(GameType.SPECTATOR);
+            player.connection.teleport(eye.x, eye.y - player.getEyeHeight(), eye.z, (float) Math.toDegrees(Math.atan2(-way.x, way.z)), (float) -Math.toDegrees(Math.atan2(way.y, way.horizontalDistance())));
+        });
+        run(settle, () -> { });
+        shot(name);
     }
 
     /** Each giant ruin on flat ground: from afar on both sides, its floor and signs, what a touch says, and after the repair. Then their manuscripts. */
@@ -1332,6 +1439,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_senses", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
+                Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/drill", new int[]{0, 2, 4}),

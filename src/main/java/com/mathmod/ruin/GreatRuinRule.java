@@ -65,25 +65,32 @@ public record GreatRuinRule(int radius, int height, int thickness, int standing,
             throw new IllegalArgumentException("schema_version must be 1");
         }
         GreatRuinRule shipped = ruin.shipped();
-        int radius = between("radius", whole(json, "radius", shipped.radius), 8, MAX_REACH);
+        // Each check names the range of this ruin, which is what somebody who writes the file needs to know.
+        int radius = whole(json, "radius", shipped.radius);
         int height = switch (ruin) {
-            case MERIDIANS -> follows(json, radius);
-            case SUM -> follows(json, 4 * radius - 1);
-            default -> whole(json, "height", shipped.height);
-        };
-        between("height", height, 16, MAX_HEIGHT);
-        switch (ruin) {
-            case DOME -> between("radius", radius, 16, Math.min(MAX_REACH, height - 6));
-            case MERIDIANS -> between("radius", radius, 24, MAX_REACH);
+            case MERIDIANS -> follows(json, between("radius", radius, 24, MAX_REACH));
             case SUM -> {
                 if (radius != 16) {
                     throw new IllegalArgumentException("radius must be 16, so that every cube is made of whole blocks and the floor fits in the first one");
                 }
+                yield follows(json, 4 * radius - 1);
             }
-            case TOWERS -> between("radius", radius, 18, 32);
+            default -> whole(json, "height", shipped.height);
+        };
+        switch (ruin) {
+            case DOME -> {
+                between("height", height, 22, MAX_HEIGHT);
+                between("radius", radius, 16, Math.min(MAX_REACH, height - 6));
+            }
+            case TOWERS -> {
+                between("radius", radius, 18, 32);
+                between("height", height, 16, MAX_HEIGHT);
+            }
             case HOURGLASS -> {
                 between("radius", radius, 13, 24);
                 between("height", height, 3 * radius, MAX_HEIGHT);
+            }
+            case MERIDIANS, SUM -> {
             }
         }
         Blocks blocks = shipped.blocks;

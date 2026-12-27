@@ -1,0 +1,32 @@
+{
+  "name": "A house of magic alone",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:iron_door",
+  "sortnum": 15,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A whole house can work by itself, without redstone and without hoppers. A lit $(l:rituals/network_center)Center$(/l) is in charge, and reaches 16 blocks with a circle of radius 4.$(br2)Almost all that the house does is a $(thing)Ritual Sheet$() on the block that works. Draw it once, copy it, and stick it in another house."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Keep and make",
+      "text": "$(li)Chests with the Sheet “anything, network”, and a $(thing)Board$() on the wall to find it all.$(li)A furnace with three Sheets: ore on top, coal on a side, and below it what comes out. Leave a free block under it.$(li)A table with a $(l:rituals/network_recipes)hexagon$(/l) on each side: bread, planks, sticks, torches.$(li)A circle that $(l:rituals/network_senses)picks things up$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Door, light and guard",
+      "text": "$(li)A signed Roll, and on the iron door the Sheet that feels it.$(li)On each copper bulb, the Sheet of the night.$(li)Outside, an Anchor that throws $(thing)foes$() into the air. On the Anchor, the Sheet of the lamp, with $(thing)Foes$() and $(thing)Here$() in its pentagon: it wakes when one comes.$(br2)An $(l:rituals/correspondence_altar)Altar$(/l) gives strength or speed to those at home."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who pays",
+      "text": "A $(l:environment/remainder)Gnomon$(/l) fills a Cistern in the floor, up to 4 blocks from the Center, in the same chunk.$(br2)The Altar and the guard pay from Cisterns of their own, below them. A Sheet “always so much Remainder here” under each one keeps them full.$(br2)The network spends little. The Altar and the guard spend more than one Gnomon makes: save Remainder first."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is still yours",
+      "text": "To plant and to harvest is still work for hands. The network bakes the bread, but does not sow the wheat.$(br2)In the $(thing)snow$(), some villages have a smaller house like this: a Board, a furnace that feeds itself, and a lamp that knows the night."
+    }
+  ]
+}

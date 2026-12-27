@@ -29,7 +29,7 @@ import java.util.Optional;
 
 /** The drawing on a sheet, which the network around it reads. Clients get it too, to show the figure. */
 public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeaker {
-    private static final String DRAWING_TAG = "drawing";
+    public static final String DRAWING_TAG = "drawing";
     private static final String SIGNAL_TAG = "signal";
     private static final String UNTIL_TAG = "signal_until";
 

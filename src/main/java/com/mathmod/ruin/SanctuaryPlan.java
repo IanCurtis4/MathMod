@@ -2,8 +2,11 @@ package com.mathmod.ruin;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Sign;
 import com.mathmod.guide.Lessons;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.CavalieriLathe;
@@ -15,6 +18,7 @@ import com.mathmod.ritual.Piece;
 import com.mathmod.ruin.RuinPlan.Put;
 import com.mathmod.structure.Cell;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -62,9 +66,15 @@ public final class SanctuaryPlan {
     /** Where the Mathemagician starts. */
     public static final BlockPos RESIDENT = new BlockPos(3, 1, 4);
     public static final BlockPos TABLE = new BlockPos(4, 1, 2);
-    /** Only beside the center of a network. */
-    public static final BlockPos CISTERN = new BlockPos(1, 1, 0);
+    /** Only for the center of a network, counted from the Anchor: in the floor, as far as an Anchor reaches for one. It never turns. */
+    public static final BlockPos CISTERN = new BlockPos(0, -1, -4);
+    /** The house beside a network has these: what the network does is in the house, where people live. */
+    public static final BlockPos FURNACE = new BlockPos(3, 2, 6);
+    public static final BlockPos SUPPLIES = new BlockPos(2, 1, 6);
+    public static final BlockPos BOARD = new BlockPos(4, 2, 2);
+    public static final BlockPos LAMP = new BlockPos(0, 2, 0);
     private static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house"));
+    private static final ResourceKey<LootTable> ORE = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house_supplies"));
     /** Safety, not balance: how far it goes down where the ground is lower. */
     private static final int FOUNDATION = 8;
     private static final int YARD = 4;
@@ -104,9 +114,15 @@ public final class SanctuaryPlan {
         house = House.of(tradition);
         house();
         yard();
+        if (tradition == Ruin.NETWORK) {
+            works();
+        }
         standing.putAll(tradition == Ruin.LATHE ? lathe() : RuinPlan.standing(tradition, lesson(tradition)));
         if (tradition == Ruin.CORRESPONDENCE || tradition == Ruin.NETWORK) {
             shelter();
+        }
+        if (tradition == Ruin.NETWORK) {
+            stand(CISTERN.getX(), CISTERN.getY(), CISTERN.getZ(), "mathmod:remainder_cistern[fill=1]");
         }
         if (tradition == Ruin.CHOIR) {
             standing.put(BlockPos.ZERO, new Put(RuinPlan.state("mathmod:rune_anchor"), "", Lessons.smallSong(), ""));
@@ -209,9 +225,27 @@ public final class SanctuaryPlan {
                 floor.add(new BlockPos(x, 0, z));
             }
         }
-        if (tradition == Ruin.NETWORK) {
-            turning.put(CISTERN, new Put(RuinPlan.state("mathmod:remainder_cistern[fill=1]"), "", null, ""));
-        }
+    }
+
+    /** The Center of the yard reaches into the house: a board on the wall, a furnace that feeds itself, and a lamp that knows the night. */
+    private void works() {
+        turn(BOARD.getX(), BOARD.getY(), BOARD.getZ(), "mathmod:network_board[facing=south]");
+        turn(SUPPLIES.getX(), SUPPLIES.getY(), SUPPLIES.getZ(), "minecraft:barrel[facing=up]");
+        sheet(SUPPLIES, Direction.NORTH, HouseDrawings.store());
+        sheet(new BlockPos(4, 1, 6), Direction.NORTH, HouseDrawings.store());
+        // The furnace stands where the window was, on nothing, because its ingots only come out below.
+        turn(3, 2, 7, house.wall());
+        turn(4, 2, 7, "minecraft:glass_pane[east=true,west=true]");
+        turn(FURNACE.getX(), FURNACE.getY(), FURNACE.getZ(), "minecraft:furnace[facing=north]");
+        sheet(FURNACE, Direction.UP, HouseDrawings.carry(HouseDrawings.matter("#c:raw_materials"), Sign.HERE));
+        sheet(FURNACE, Direction.NORTH, HouseDrawings.keep(HouseDrawings.matter("minecraft:coal"), 1));
+        sheet(FURNACE, Direction.DOWN, HouseDrawings.carry(HouseDrawings.sign(Sign.ANYTHING), Sign.NETWORK));
+        turn(LAMP.getX(), LAMP.getY(), LAMP.getZ(), "minecraft:copper_bulb");
+        sheet(LAMP, Direction.EAST, HouseDrawings.lesson("night"));
+    }
+
+    private void sheet(BlockPos carrier, Direction side, ChalkDrawing drawing) {
+        turning.put(carrier.relative(side), new Put(ModBlocks.RITUAL_SHEET.get().defaultBlockState().setValue(RitualSheetBlock.FACING, side), "", drawing, ""));
     }
 
     // ---- the sanctuary
@@ -334,7 +368,7 @@ public final class SanctuaryPlan {
             }
             BlockEntity entity = level.getBlockEntity(pos);
             CompoundTag tag = RuinPlan.tag(put, put.says().equals("door") ? KEY : key(tradition), level.registryAccess());
-            if (put.drawing() != null) {
+            if (put.drawing() != null && entity instanceof RuneAnchorBlockEntity) {
                 remembers(tag, CircleReading.of(put.drawing()));
             }
             if (entity != null && !tag.isEmpty()) {
@@ -347,7 +381,7 @@ public final class SanctuaryPlan {
                 if (pos.equals(anchor.offset(-1, 0, YARD))) {
                     container.setItem(0, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(tradition.accent)), PLANKS));
                 } else if (!pos.equals(anchor.offset(1, 0, YARD))) {
-                    container.setLootTable(LOOT, random.nextLong());
+                    container.setLootTable(put.state().is(Blocks.BARREL) ? ORE : LOOT, random.nextLong());
                 }
             }
         });

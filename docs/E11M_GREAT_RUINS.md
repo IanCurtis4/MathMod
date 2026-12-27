@@ -57,7 +57,7 @@ Os nomes das ruínas são `dome`, `meridians`, `sum`, `towers` e `hourglass`. To
 | Campo de `great_ruins` | Valores |
 |---|---|
 | `radius` | Cúpula: 16 até a altura menos 6. Meridianos: 24 a 80. Soma: só 16. Torres: 18 a 32. Ampulheta: 13 a 24 |
-| `height` | 16 a 80. Nos Meridianos e na Soma vem do raio, e o campo é recusado. Na Ampulheta, pelo menos três raios |
+| `height` | 16 a 80; na Cúpula, a partir de 22. Nos Meridianos e na Soma vem do raio, e o campo é recusado. Na Ampulheta, pelo menos três raios |
 | `thickness` | 1 a 4 |
 | `standing` | 50 a 100, em centésimos |
 | `blocks` | `wall`, `worn`, `cracked`, `accent`, `floor`: blocos inteiros, firmes, que não caem nem guardam itens. `sign`: uma placa de chão. `light`: um bloco que dá luz, para os quatro pontos em volta do giz |
@@ -78,6 +78,17 @@ Os nomes das ruínas são `dome`, `meridians`, `sum`, `towers` e `hourglass`. To
 - **Uma pessoa sozinha basta.** A Cúpula conta minério, e há três blocos de carvão no piso. Na Soma, o teorema lança tudo menos pessoas, e um suporte de armadura espera no triângulo. Na Ampulheta, a segunda Âncora ainda guarda 8 ametistas, porque o que se joga perto da primeira não chega a ela.
 - **Sem mapa:** o matemágico vende só mapas das ruínas pequenas.
 
+### Quando a mudança vale
+
+Testado com o KubeJS em um servidor dedicado, em 26/12/2026. Só muda terreno que ainda não nasceu.
+
+| O que muda | Quando vale |
+|---|---|
+| Raridade (`structure_set`) | Ao reabrir o mundo. O `/reload` não basta |
+| Biomas, blocos, tamanho, baú e a regra da epifania | Com `/reload` |
+
+Blocos, tamanho, baú e biomas foram testados nas Torres. **Não verificado:** alguém recebendo a epifania mudada, e as outras quatro ruínas.
+
 ## As nove perguntas
 
 1. **Onde se vê primeiro:** de longe, andando em terreno novo.
@@ -92,8 +103,8 @@ Os nomes das ruínas são `dome`, `meridians`, `sum`, `towers` e `hourglass`. To
 
 ## Limites conhecidos
 
-- **Biomas, raridade e geração de mundo ainda não foram testados com o KubeJS.**
-- Um arquivo ruim em `worldgen/` impede o mundo de abrir. É assim com todo arquivo desse tipo no jogo. Por isso quase tudo está em `great_ruins`.
+- **Um arquivo ruim em `worldgen/structure_set` ou `worldgen/structure` impede o servidor de abrir.** O `/reload` não avisa: o erro só aparece na próxima partida. O mundo não é alterado e volta a abrir depois da correção. É assim com todo arquivo desse tipo no jogo. Por isso quase tudo está em `great_ruins`.
+- **Uma etiqueta de bioma com um nome que não existe:** o servidor abre, com aviso, e aquela ruína para de nascer até a correção e um `/reload`.
 - As quatro lanternas só iluminam o centro. No resto da Cúpula, da Soma e das Torres há sombra, e monstros podem nascer ali.
 - Árvores crescem depois da ruína e podem atravessar uma parede.
 - Uma ruína não é protegida: qualquer pessoa pode levar os blocos.

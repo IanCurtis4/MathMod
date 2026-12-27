@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "In a Village",
-      "text": "Some new villages have the $(thing)house of a mathemagician$(). Beside it stands a whole ritual: Altar on plains, Gnomon in the desert, Choir in the savanna, Lathe in the taiga, Network Center in the snow.$(br2)Use it, look, copy. The epiphany comes when $(l)you$() make your own.$(br2)Old villages stay as they are: put a $(thing)Demonstration Table$() near somebody without a job."
+      "text": "Some new villages have the $(thing)house of a mathemagician$(). Beside it, a ritual: Altar on plains, Gnomon in the desert, Choir in the savanna, Lathe in the taiga, Network Center in the snow, in a $(l:rituals/magic_house)working house$(/l).$(br2)Use it, look, copy. The epiphany comes when $(l)you$() make your own.$(br2)In old villages, put a $(thing)Demonstration Table$() near a jobless villager."
     },
     {
       "type": "patchouli:text",

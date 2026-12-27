@@ -91,6 +91,17 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everyRuneHasANameInBothLanguages() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        RuneRegistry registry = new RuneRegistry();
+        BuiltInRunes.registerAll(registry);
+        for (RuneDefinition definition : registry.definitions()) {
+            assertBilingualKey(english, portuguese, "rune.mathmod." + definition.id().substring("mathmod:".length()));
+        }
+    }
+
+    @Test
     void everythingAGreatFigureSaysIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");

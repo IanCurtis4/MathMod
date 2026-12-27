@@ -2,7 +2,10 @@ package com.mathmod.ruin;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
+import com.mathmod.block.RitualSheetBlock;
+import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SheetDrawing;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -455,7 +458,9 @@ public final class RuinPlan {
     /** What a block remembers from the start. @param key the start of the keys of what its signs say */
     static CompoundTag tag(Put put, String key, HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        if (put.drawing() != null) {
+        if (put.state().getBlock() instanceof RitualSheetBlock) {
+            tag.put(RitualSheetBlockEntity.DRAWING_TAG, SheetDrawing.save(put.drawing()).copyTag());
+        } else if (put.drawing() != null) {
             ListTag chalk = AnchorDrawing.save(put.drawing());
             tag.put(RuneAnchorBlockEntity.DRAWING_TAG, chalk);
             tag.put(RuneAnchorBlockEntity.ANCIENT_TAG, chalk.copy());

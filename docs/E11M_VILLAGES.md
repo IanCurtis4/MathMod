@@ -12,7 +12,7 @@ Algumas aldeias novas têm a casa do matemágico: Mesa de demonstração, duas c
 | Deserto | Medidores | Gnômon de Eratóstenes | As duas horas já medidas |
 | Savana | Coletores | Coro Harmônico | Afinado |
 | Taiga | Construtores | Torno de Cavalieri | Molde pronto, uma fatia feita e outra por fazer, com 64 tábuas no baú |
-| Neve | Guardiões | Centro da rede e Cisterna, sob um telhado | Aceso, com 8 de Resto na Cisterna |
+| Neve | Guardiões | Centro da rede e Cisterna, sob um telhado | Aceso, com 8 de Resto na Cisterna. A casa usa a rede: `E11M_HOUSE.md` |
 
 - **A Triangulação não aparece em aldeia.** Ela é de duas tradições e fica entre elas. O mapa do deserto e o da taiga podem levar à ruína dela.
 - **Quem usa paga o preço normal.** A exceção é o primeiro pagamento do Altar. O tempo dele só corre quando há alguém por perto.
@@ -82,6 +82,7 @@ Os pesos são diferentes porque as ruas de cada terra deixam espaços diferentes
 | `worldgen/template_pool/village/*/houses.json` | `weight`: quanto a casa pesa na lista de cada aldeia | equilíbrio |
 | `mathmod/ruin_map.json` | Nível, esmeraldas, usos, experiência e alcance do mapa | equilíbrio |
 | `loot_table/chests/mathemagician_house.json` | O baú da casa | equilíbrio |
+| `loot_table/chests/mathemagician_house_supplies.json` | O barril da casa da neve | equilíbrio |
 | `mathemagicianInVillages`, no arquivo do servidor | Desliga a casa nas aldeias novas | escolha do servidor |
 | `RuinSearch.NANOS_PER_TICK` | 2 ms por tick para a busca | segurança, no código |
 | `RuinMapSettings.MAX_SEARCH` | O alcance nunca passa de 4.096 blocos | segurança, no código |
@@ -95,7 +96,7 @@ O peso novo vale quando o mundo abre outra vez, e só para aldeias ainda não ge
 - **O giz do santuário é o antigo**, cor de osso, para a chuva não o lavar.
 - **O Altar e o Centro têm telhado.** O documento pede para o Altar. O Centro fica na neve, que cobriria o giz.
 - **O desenho do Coro é menor que o da lição**, para caber entre os blocos musicais e longe da casa.
-- **O Quadro, a fornalha que se alimenta e a porta que obedece**, que o documento cita para esta casa, são da parte 7, a casa-prova.
+- **O Quadro e a fornalha que se alimenta**, que o documento cita para esta casa, estão na da neve, desde a parte 7. A porta que obedece ficou na casa-prova (`docs/E11M_HOUSE.md`).
 - **O morador não lança magias nem entrega epifanias.** O documento diz isso.
 - **A casa avulsa antiga** (`mathemagicianHouseEnabled`) continua como era, desligada.
 

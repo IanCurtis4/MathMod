@@ -47,6 +47,16 @@ class VillageAssetTest {
         }
     }
 
+    /** Enough to see the furnace work, and nothing that the land does not give anyway. */
+    @Test
+    void theSuppliesOfTheHouseAreOreAndCoal() throws Exception {
+        for (JsonElement pool : json(DATA.resolve("loot_table/chests/mathemagician_house_supplies.json")).getAsJsonArray("pools")) {
+            for (JsonElement entry : pool.getAsJsonObject().getAsJsonArray("entries")) {
+                assertTrue(Set.of("minecraft:raw_iron", "minecraft:coal").contains(entry.getAsJsonObject().get("name").getAsString()), entry.toString());
+            }
+        }
+    }
+
     @Test
     void everySignSpeaksBothLanguages() throws Exception {
         for (String locale : List.of("pt_br", "en_us")) {

@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Clearable;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.block.JigsawBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -237,13 +239,21 @@ public final class SanctuaryGameTests {
     public static void sanctuaryOfTheCenter(GameTestHelper helper) {
         visit(helper, Ruin.NETWORK, Rotation.CLOCKWISE_90, place -> {
             place.check(place.block().center().lit(), "the center is lit");
-            BlockPos cistern = place.at(SanctuaryPlan.CISTERN);
-            place.check(place.level().getBlockEntity(cistern) instanceof RemainderCisternBlockEntity filled && filled.amount() == 8, "with something in its Cistern");
+            BlockPos cistern = place.anchor().offset(SanctuaryPlan.CISTERN);
+            place.check(place.level().getBlockEntity(cistern) instanceof RemainderCisternBlockEntity filled && filled.amount() >= 7, "with something in its Cistern");
             ServerPlayer who = place.visitor();
             place.touches(who);
             place.touches(who);
             place.check(place.block().center().lit() && !RitualEpiphany.has(who, Ritual.NETWORK), "an example teaches nobody by itself");
-        }, place -> { });
+        }, place -> {
+            // The house works for its resident: the ore of the barrel burns, and the Cistern paid for the way.
+            ServerLevel level = place.level();
+            BlockPos furnace = place.at(SanctuaryPlan.FURNACE);
+            place.check(level.getBlockState(furnace).getValue(BlockStateProperties.LIT) && ((Container) level.getBlockEntity(furnace)).countItem(Items.RAW_IRON) >= 3, "the furnace feeds itself: " + level.getBlockState(furnace));
+            place.check(level.getBlockEntity(place.anchor().offset(SanctuaryPlan.CISTERN)) instanceof RemainderCisternBlockEntity filled && filled.amount() == 7, "and the Cistern pays for it");
+            place.check(NetworkCenters.of(level, place.at(SanctuaryPlan.BOARD)).filter(center -> center == place.block().center()).isPresent(), "the board on the wall belongs to this network");
+            place.check(level.getBlockState(place.at(SanctuaryPlan.LAMP)).is(Blocks.COPPER_BULB) && place.block().center().posts().size() == 4, "three sheets on the furnace and one on the lamp: " + place.block().center().posts().size());
+        });
     }
 
     /** Whoever takes an example apart gets normal blocks, and an Anchor that teaches like any other. */

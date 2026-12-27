@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Na aldeia",
-      "text": "Algumas aldeias novas têm a $(thing)casa do matemágico$(). Ao lado dela há um ritual inteiro: Altar na planície, Gnômon no deserto, Coro na savana, Torno na taiga e Centro da rede na neve.$(br2)Use, olhe, copie. A epifania vem quando $(l)você$() faz o seu.$(br2)Aldeia antiga não muda: ponha uma $(thing)Mesa de demonstração$() perto de quem não tem profissão."
+      "text": "Algumas aldeias novas têm a $(thing)casa do matemágico$(). Ao lado dela, um ritual: Altar na planície, Gnômon no deserto, Coro na savana, Torno na taiga e Centro da rede na neve, em uma $(l:rituals/magic_house)casa que trabalha$(/l).$(br2)Use, olhe, copie. A epifania vem quando $(l)você$() faz o seu.$(br2)Em aldeia antiga, ponha uma $(thing)Mesa de demonstração$() perto de quem não tem profissão."
     },
     {
       "type": "patchouli:text",
