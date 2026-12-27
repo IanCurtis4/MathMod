@@ -60,7 +60,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/correspondence", 6);
         addEntry(targets, "environment/local_constants", 5);
         addEntry(targets, "environment/remainder", 7);
-        addEntry(targets, "environment/chalk_lines", 16);
+        addEntry(targets, "environment/chalk_lines", 18);
         addEntry(targets, "environment/chalk_window", 6);
         addEntry(targets, "environment/constructions", 12);
         addEntry(targets, "environment/circles", 14);

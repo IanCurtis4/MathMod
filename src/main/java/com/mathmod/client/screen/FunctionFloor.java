@@ -45,7 +45,9 @@ final class FunctionFloor {
         blocks = Math.clamp((int) Math.ceil(extent + 1.0D), LEAST_BLOCKS, DrawnPixels.CELLS);
         scale = size / (double) ((2 * blocks + 1) * DrawnPixels.BLOCK);
         ChalkPlan plan = work.plan();
-        List<Stroke> kept = floor.strokes().stream().filter(stroke -> !stroke.guide() && !work.leftover().strokes().contains(stroke)
+        // Blocks are no strokes, so the floor alone would show a figure drawn by hand without its lines.
+        boolean byHand = work.obstacle().filter(ChalkScribe.Obstacle.BY_HAND::equals).isPresent();
+        List<Stroke> kept = (byHand ? work.target() : floor).strokes().stream().filter(stroke -> !stroke.guide() && !work.leftover().strokes().contains(stroke)
                 && plan.circle().filter(resize -> stroke instanceof Stroke.Circle circle && circle.center().same(Spot.CENTER) && Math.abs(circle.radius() - resize.from()) < Spot.SAME).isEmpty()).toList();
         List<Mark> there = work.target().marks().stream().filter(mark -> !plan.marks().contains(mark)).toList();
         List<Stroke> planned = new ArrayList<>(plan.strokes());

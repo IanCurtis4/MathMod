@@ -3,6 +3,7 @@ package com.mathmod.figure;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Trouble;
+import com.mathmod.drawing.HandBonus;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -72,6 +73,9 @@ public final class AnchorCircle {
                 ? words("says_until", reach(circle.until()))
                 : words("says_between", blocks(circle.from()), reach(circle.until())));
         lines.addAll(phrases(circle));
+        // Once, however many figures a hand drew.
+        circle.phrases().stream().filter(HandBonus::gains).findFirst().ifPresent(phrase ->
+                lines.add(words(phrase.kind() == Phrase.Kind.PUSH ? "by_hand_push" : "by_hand_keep", HandBonus.current().dots())));
         circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
         return lines;
     }

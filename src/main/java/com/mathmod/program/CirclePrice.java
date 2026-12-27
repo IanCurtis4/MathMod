@@ -42,7 +42,9 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
     }
 
     /** @param amethystPrice the points that one amethyst shard pays */
-    static CirclePrice of(CircleReading circle, RuneRegistry runes, int amethystPrice) {
+    static CirclePrice of(CircleReading said, RuneRegistry runes, int amethystPrice) {
+        // What a hand adds is a gift.
+        CircleReading circle = said.plain();
         ProgramGraph graph = CircleProgram.of(circle);
         Map<String, Integer> quantities = ProgramCosts.attributeRequirementsFor(graph, runes);
         Map<String, Integer> dyed = new LinkedHashMap<>();

@@ -37,6 +37,7 @@ import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RitualSceneScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
+import com.mathmod.client.screen.SignPaletteScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
@@ -85,6 +86,7 @@ import com.mathmod.ruin.RuinPlan;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.scene.RitualLink.Role;
+import com.mathmod.scene.RitualScenes;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.worldgen.GreatRuinPiece;
@@ -180,6 +182,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -337,6 +340,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("signs")) {
             signs(minecraft);
+        }
+        if (wanted("hand")) {
+            hand(minecraft);
         }
         if (wanted("window")) {
             window(minecraft);
@@ -1404,7 +1410,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/current_state", new int[]{0}),
                 Map.entry("basics/world_anchors", new int[]{0, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
@@ -2216,6 +2222,94 @@ public final class VisualCheckHarness {
         });
         shot("signs-chalk-tooltip");
         close(minecraft);
+    }
+
+    /** A triangle and a square drawn block by block: the palette on a line, a corner that is missing, what the Anchor says, its screen, the window, and the lesson. */
+    private static void hand(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos triangle = STAGE.offset(0, 0, 10);
+        BlockPos square = STAGE.offset(-14, 0, 10);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        BlockPos who = triangle.offset(0, 0, -4);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            byHand(level, triangle, new int[][]{{0, -4}, {3, 2}, {-3, 2}}, Sign.SELF, Sign.UP, Sign.IMPULSE);
+            byHand(level, square, new int[][]{{1, -4}, {4, 1}, {-1, 4}, {-4, -1}}, Sign.SELF, Sign.SWIFTNESS, Sign.AMOUNT, Sign.TIME);
+            player.getInventory().clearContent();
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, triangle);
+            server(minecraft, player -> useChalk(player, who));
+            run(10, () -> expect(minecraft.screen instanceof SignPaletteScreen, "chalk on the line opens the palette"));
+            shot("hand-palette-" + size[0]);
+            close(minecraft);
+            inspect(minecraft, triangle);
+            shot("hand-says-" + size[0]);
+            useItem(minecraft, triangle, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "a figure drawn by hand opens the window"));
+            shot("hand-window-" + size[0]);
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.open(player, triangle));
+            run(30, () -> { });
+            shot("hand-screen-" + size[0]);
+            close(minecraft);
+            inspect(minecraft, square);
+            shot("hand-square-says-" + size[0]);
+        }
+        resize(minecraft, SIZES[0]);
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        above(minecraft, triangle);
+        shot("hand-triangle");
+        above(minecraft, square);
+        shot("hand-square");
+        near(minecraft, triangle);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            ChalkItem.markLine(player, triangle.offset(-3, 0, 2), false);
+            use(level, player, triangle);
+        });
+        shot("hand-missing-corner");
+        useItem(minecraft, triangle, chalk);
+        shot("hand-half-made");
+        close(minecraft);
+        Lesson lesson = Lessons.of("hand");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+    }
+
+    private static void use(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false));
+    }
+
+    /** Lines of blocks from corner to corner, with a symbol on each. */
+    private static void byHand(ServerLevel level, BlockPos anchor, int[][] corners, Sign... signs) {
+        ChalkDrawing marks = ChalkDrawing.EMPTY;
+        Set<BlockPos> line = new HashSet<>();
+        for (int i = 0; i < corners.length; i++) {
+            Spot from = new Spot(corners[i][0], corners[i][1]);
+            Spot to = new Spot(corners[(i + 1) % corners.length][0], corners[(i + 1) % corners.length][1]);
+            int blocks = (int) Math.max(Math.abs(to.x() - from.x()), Math.abs(to.z() - from.z()));
+            for (int block = 0; block < blocks; block++) {
+                Spot at = from.toward(to, (double) block / blocks);
+                line.add(anchor.offset((int) Math.round(at.x()), 0, (int) Math.round(at.z())));
+            }
+            marks = marks.mark(new Mark(from, signs[i], signs[i] == Sign.IMPULSE || signs[i] == Sign.AMOUNT || signs[i] == Sign.TIME ? 4 : 0)).drawing();
+        }
+        line.forEach(pos -> level.setBlockAndUpdate(pos, ModBlocks.CHALK_GLYPH.get().defaultBlockState()));
+        line.forEach(pos -> level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(level.getBlockState(pos), level, pos)));
+        for (int[] corner : corners) {
+            BlockPos pos = anchor.offset(corner[0], 0, corner[1]);
+            level.setBlockAndUpdate(pos, level.getBlockState(pos).setValue(ChalkGlyphBlock.CORNER, true));
+        }
+        drawn(level, anchor, marks);
     }
 
     /** The chalk window: a function built from nothing, its guide, its chalk, what is in the way, and drawings made by hand. */

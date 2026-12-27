@@ -7,13 +7,17 @@ import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.NetworkReading;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.RollDrawing;
 import com.mathmod.drawing.Spot;
+import com.mathmod.figure.ChalkFigure.Cell;
+import com.mathmod.figure.Freehand;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -37,12 +41,32 @@ class LessonsTest {
                     ChalkDrawing drawing = step.at(time).writing().done();
                     List<Spot> spots = act.piece().mark() == null ? drawing.spots() : drawing.markSpots();
                     for (Spot click : act.clicks()) {
-                        assertTrue(spots.stream().anyMatch(click::same), () -> lesson.id() + " clicks on nothing at " + click);
+                        // Chalk also goes on a line of blocks that is there by now.
+                        boolean onBlock = act.piece().mark() != null && lesson.steps().stream().flatMap(any -> any.puts().stream()).anyMatch(put ->
+                                put.block().startsWith("mathmod:chalk_glyph") && click.same(new Spot(put.cell().x(), put.cell().z())));
+                        assertTrue(onBlock || spots.stream().anyMatch(click::same), () -> lesson.id() + " clicks on nothing at " + click);
                     }
                     time += act.piece().ticks();
                 }
             }
         }
+    }
+
+    /** The blocks of the lesson are read as the Anchor reads them. */
+    @Test
+    void theFigureDrawnByHandPushesWithItsBonus() {
+        Lesson lesson = Lessons.of("hand");
+        Map<Cell, String> floor = new HashMap<>();
+        lesson.steps().forEach(step -> step.puts().forEach(put -> floor.put(new Cell(put.cell().x(), put.cell().z()), put.block())));
+        Set<Cell> corners = new HashSet<>();
+        floor.forEach((cell, block) -> {
+            if (block.contains("corner=true")) {
+                corners.add(cell);
+            }
+        });
+        Freehand hand = Freehand.read(lesson.steps().getLast().after(), floor.keySet(), corners, corners).orElseThrow();
+        assertTrue(hand.circle().found() && corners.size() == 3, () -> "" + hand.trouble());
+        assertEquals(5, hand.circle().phrases().getFirst().dots(Phrase.Question.HOW_MUCH, 4));
     }
 
     @Test

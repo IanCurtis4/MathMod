@@ -22,7 +22,7 @@ public final class SheetDrawing {
         return CustomData.of(tag);
     }
 
-    static ChalkDrawing load(CustomData copy) {
+    public static ChalkDrawing load(CustomData copy) {
         return AnchorDrawing.load(copy.copyTag().getList(CHALK_TAG, Tag.TAG_COMPOUND));
     }
 

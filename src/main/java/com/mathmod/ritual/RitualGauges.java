@@ -61,7 +61,7 @@ public final class RitualGauges {
         }
         List<Gauge> gauges = new ArrayList<>();
         if (anchor.network().found()) {
-            Formula formula = Formula.of(anchor.drawing());
+            Formula formula = Formula.of(anchor.said());
             if (NetworkCenter.says(anchor.network())) {
                 center(level, anchor, formula, closely, gauges);
             } else {
@@ -89,7 +89,7 @@ public final class RitualGauges {
                     Kind.BUILT, part, 100, part + "%")));
             return;
         }
-        Formula formula = Formula.of(anchor.drawing());
+        Formula formula = Formula.of(anchor.said());
         Optional<KeptCircle> kept = KeptCircle.of(anchor.circle());
         if (kept.isPresent()) {
             if (anchor.ritual().lit()) {

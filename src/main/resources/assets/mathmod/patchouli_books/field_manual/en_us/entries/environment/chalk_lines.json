@@ -46,6 +46,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Symbols by hand",
+      "text": "A figure of blocks writes magic too. Draw a closed line around the Anchor and use chalk on each corner: the palette puts the symbol there.$(br2)The symbols are those of circles, clockwise. A closed line without corners is a circle, and its radius is the mean one.$(br2)A straight line, a triangle, a square, a pentagon and a star all work."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What the hand gains",
+      "text": "$(li)A push counts 1 dot more of strength.$(li)A state counts 1 dot more of time.$(br2)It never goes past 8, and the price is the same. The bonus stays in its place: the window and copies do not take it.$(br2)If a corner is missing, the Anchor says where. Sneaking, chalk takes the symbol, then the line."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Trigger line",
       "text": "Use redstone dust on a line: it becomes a trigger. When a creature steps on it, the joined Anchor enacts its proof.$(br2)The line must touch a side of the Anchor or make a figure around it. The step travels up to 32 blocks of line."
     },

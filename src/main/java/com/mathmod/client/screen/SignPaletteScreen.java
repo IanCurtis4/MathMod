@@ -1,6 +1,7 @@
 package com.mathmod.client.screen;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.client.MatterIcons;
 import com.mathmod.drawing.Judgement;
@@ -9,13 +10,16 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.figure.Freehand;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.Matters;
 import com.mathmod.network.DrawSignPayload;
 import com.mathmod.network.InscribeAnchorPayload;
+import com.mathmod.network.MarkLinePayload;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.registry.ModBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -129,7 +133,7 @@ public final class SignPaletteScreen extends Screen {
 
     /** An empty corner needs to know what a symbol is, and a drawing that says something what it says. */
     private Lesson lesson() {
-        return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && !entity.drawing().marks().isEmpty()
+        return onLine() ? Lessons.of("hand") : minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && !entity.drawing().marks().isEmpty()
                 ? Lessons.like("", entity.drawing()) : Lessons.of("symbols");
     }
 
@@ -173,10 +177,35 @@ public final class SignPaletteScreen extends Screen {
             function.setTooltip(Tooltip.create(Component.translatable(KEY + "function.hint")));
             addRenderableWidget(function);
         }
+        if (onLine() && !theorems) {
+            // A line drawn by hand is also a corner without a symbol, or only a line.
+            addLineButton(0, "empty_corner", true);
+            addLineButton(1, "plain_line", false);
+        }
         MathButton guide = MathButton.iconAction(left + WIDTH - 26, top + 7, 14, 16, Component.translatable("guide.mathmod.screen.open"), Component.literal("?"),
                 pressed -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL);
         guide.setTooltip(Tooltip.create(guide.getMessage()));
         addRenderableWidget(guide);
+    }
+
+    private BlockPos line() {
+        return anchor.offset((int) Math.round(spot.x()), 0, (int) Math.round(spot.z()));
+    }
+
+    /** True for a symbol on a line drawn block by block. */
+    private boolean onLine() {
+        return minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity && Freehand.onBlock(entity.drawing(), spot)
+                && minecraft.level.getBlockState(line()).is(ModBlocks.CHALK_GLYPH.get());
+    }
+
+    private void addLineButton(int index, String name, boolean corner) {
+        MathButton button = MathButton.action(left + WIDTH - 30 - (2 - index) * 82, top + 5, 80, Component.translatable(KEY + name), pressed -> {
+            PacketDistributor.sendToServer(new MarkLinePayload(line(), corner));
+            onClose();
+        }, MathButton.Tone.PRIMARY);
+        button.setTooltip(Tooltip.create(Component.translatable(KEY + name + ".hint")));
+        button.active = drawn().isPresent() || minecraft.level.getBlockState(line()).getValue(ChalkGlyphBlock.CORNER) != corner;
+        addRenderableWidget(button);
     }
 
     private void addTheorems() {

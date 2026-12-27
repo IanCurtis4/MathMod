@@ -269,7 +269,7 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         Mark next = new Mark(mark.spot(), mark.sign(), dots, mark.matter());
         BlockEntity entity = level.getBlockEntity(post.pos());
         if (entity instanceof RuneAnchorBlockEntity anchor) {
-            ChalkDrawing.Drawn drawn = anchor.drawing().mark(next);
+            ChalkDrawing.Drawn drawn = anchor.drawing().mark(anchor.hand().map(hand -> hand.real(next)).orElse(next));
             if (drawn.problem() == null) {
                 anchor.setDrawing(drawn.drawing());
             }

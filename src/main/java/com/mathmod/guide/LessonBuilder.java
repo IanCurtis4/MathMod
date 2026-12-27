@@ -19,7 +19,10 @@ import com.mathmod.guide.Step.Tool;
 import com.mathmod.structure.Cell;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.StringJoiner;
 import java.util.stream.Stream;
 
 /** Writes a lesson with the same instruments as a player, so that a drawing that nobody could make is no lesson. */
@@ -32,6 +35,8 @@ final class LessonBuilder {
     private final List<Step> steps = new ArrayList<>();
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
     private Tool tool;
+    /** The blocks of the last line drawn by hand. */
+    private Set<Cell> hand = Set.of();
     private ChalkDrawing before;
     private final List<Act> acts = new ArrayList<>();
     private final List<Spot> points = new ArrayList<>();
@@ -139,6 +144,45 @@ final class LessonBuilder {
         acts.add(new Act(List.of(spot), new Writing.Piece(Writing.Tool.CHALK, null, List.of(), mark)));
         drawing = drawn.drawing();
         return this;
+    }
+
+    /**
+     * Straight lines of chalk blocks, from each of these to the next and back to the first one.
+     */
+    LessonBuilder byHand(Spot... corners) {
+        Set<Cell> line = new LinkedHashSet<>();
+        for (int i = 0; i < corners.length; i++) {
+            Spot from = corners[i];
+            Spot to = corners[(i + 1) % corners.length];
+            int blocks = (int) Math.max(Math.abs(to.x() - from.x()), Math.abs(to.z() - from.z()));
+            for (int block = 0; block < blocks; block++) {
+                Spot at = from.toward(to, (double) block / blocks);
+                line.add(new Cell((int) Math.round(at.x()), 0, (int) Math.round(at.z())));
+            }
+        }
+        line.forEach(cell -> put(cell.x(), 0, cell.z(), chalk(line, cell, false)));
+        hand = line;
+        return this;
+    }
+
+    /** A symbol on one of those lines, whose block becomes a corner. */
+    LessonBuilder markByHand(Spot spot, Sign sign, int dots) {
+        Cell cell = new Cell((int) spot.x(), 0, (int) spot.z());
+        return mark(spot, sign, dots).turn(cell.x(), 0, cell.z(), chalk(hand, cell, true));
+    }
+
+    /** Joined as the block joins itself. */
+    private static String chalk(Set<Cell> line, Cell cell, boolean corner) {
+        StringJoiner state = new StringJoiner(",", "mathmod:chalk_glyph[", "]");
+        for (int x = -1; x <= 1; x++) {
+            for (int z = -1; z <= 1; z++) {
+                boolean around = x != 0 && z != 0 && (line.contains(new Cell(cell.x() + x, 0, cell.z())) || line.contains(new Cell(cell.x(), 0, cell.z() + z)));
+                if ((x != 0 || z != 0) && !around && line.contains(new Cell(cell.x() + x, 0, cell.z() + z))) {
+                    state.add((z < 0 ? "north" : z > 0 ? "south" : "") + (x != 0 && z != 0 ? "_" : "") + (x < 0 ? "west" : x > 0 ? "east" : "") + "=true");
+                }
+            }
+        }
+        return state.add("corner=" + corner).toString();
     }
 
     // ---- places

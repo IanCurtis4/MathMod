@@ -11,6 +11,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.figure.Freehand;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -91,6 +92,38 @@ public final class AnchorDrawing {
                 .map(spot -> new Click(click.anchor(), spot)));
     }
 
+    /** The place for a symbol on a line of blocks, for the nearest Anchor whose drawing a hand can go on with. */
+    public static Optional<Click> handSpot(Level level, BlockPos line) {
+        return anchors(level, line, REACH).stream()
+                .map(anchor -> new Click(anchor, spot(anchor, line)))
+                .filter(click -> click.pointer().within(ChalkDrawing.REACH))
+                .min(Comparator.comparingDouble(click -> click.pointer().distanceTo(Spot.CENTER)))
+                // A ready theorem only asks for corners, and a great figure has no other drawing.
+                .filter(click -> !click.anchor().hasProgram() && click.anchor().great().isEmpty() && Freehand.onBlock(click.anchor().drawing(), click.pointer()));
+    }
+
+    /** Rubs out the symbols that stand on a block of a line, whichever Anchor they speak to. */
+    public static boolean forgetSigns(Level level, BlockPos line) {
+        boolean any = false;
+        for (RuneAnchorBlockEntity anchor : anchors(level, line, REACH)) {
+            Mark mark = anchor.drawing().markAt(spot(anchor, line), Spot.SAME).filter(found -> Freehand.onBlock(anchor.drawing(), found)).orElse(null);
+            if (mark != null) {
+                anchor.setDrawing(anchor.drawing().without(mark));
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    private static Spot spot(RuneAnchorBlockEntity anchor, BlockPos line) {
+        return new Spot(line.getX() - anchor.getBlockPos().getX(), line.getZ() - anchor.getBlockPos().getZ());
+    }
+
+    /** The other Anchors whose drawings can touch the one of this Anchor. */
+    public static List<RuneAnchorBlockEntity> others(Level level, BlockPos anchor) {
+        return anchors(level, anchor, 2 * (REACH + 1)).stream().filter(other -> !other.getBlockPos().equals(anchor)).toList();
+    }
+
     /** @param reach blocks along each axis at which an Anchor still counts. A few more may come along */
     private static List<RuneAnchorBlockEntity> anchors(Level level, BlockPos pos, int reach) {
         List<RuneAnchorBlockEntity> anchors = new ArrayList<>();
@@ -124,7 +157,7 @@ public final class AnchorDrawing {
     /** True when some of these blocks have chalk of the drawing of another Anchor, or are another Anchor. */
     public static boolean touchesOthers(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
         Set<BlockPos> floor = cells.stream().map(cell -> anchor.offset(cell.x(), 0, cell.z())).collect(Collectors.toSet());
-        return anchors(level, anchor, 2 * (REACH + 1)).stream().filter(other -> !other.getBlockPos().equals(anchor)).anyMatch(other -> {
+        return others(level, anchor).stream().anyMatch(other -> {
             BlockPos middle = other.getBlockPos();
             return floor.contains(middle) || Stream.concat(
                     other.drawing().strokes().stream().filter(stroke -> !stroke.guide()).flatMap(stroke -> DrawnPixels.cells(stroke).stream()),

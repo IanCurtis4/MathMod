@@ -139,7 +139,7 @@ public final class ChalkFunctionScreen extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null && minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity) {
             ChalkDrawing floor = entity.drawing();
-            ChalkFunction function = ChalkFunction.of(entity.plan().traced(floor)).or(() -> ChalkFunction.of(floor)).orElse(ChalkFunction.FIRST);
+            ChalkFunction function = ChalkFunction.of(entity.plan().traced(floor)).or(() -> ChalkFunction.of(entity.said())).orElse(ChalkFunction.FIRST);
             minecraft.setScreen(new ChalkFunctionScreen(anchor, inscribed, function));
         }
     }
@@ -348,9 +348,14 @@ public final class ChalkFunctionScreen extends Screen {
             flow.slot(slot);
         }
         int y = flow.y + CHIP + PARAGRAPH + 2;
-        CircleReading said = CircleReading.of(work.target());
+        boolean byHand = entity().hand().isPresent();
+        // The words of the hand, with its bonus, only while the window says the same.
+        CircleReading said = work.obstacle().filter(ChalkScribe.Obstacle.BY_HAND::equals).isPresent() ? entity().circle() : CircleReading.of(work.target());
         for (Component line : AnchorCircle.told(said)) {
             y = paragraph(line, y, MathGuiTheme.GOLD);
+        }
+        if (byHand) {
+            y = paragraph(text("by_hand"), y, MathGuiTheme.CORAL_SOFT);
         }
         if (!function.gaps().isEmpty()) {
             y = paragraph(text("open", String.join(", ", function.gaps().stream().map(gap -> FunctionWords.value(function, gap).getString()).toList())), y, MathGuiTheme.MUTED);

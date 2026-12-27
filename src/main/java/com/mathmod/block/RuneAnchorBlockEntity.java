@@ -13,6 +13,8 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.RedstoneSpeaker;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.ChalkWave;
+import com.mathmod.figure.Freehand;
+import com.mathmod.figure.HandFloor;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -97,6 +99,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public static final int OFFERINGS = 5;
     /** Ticks between two proofs started by chalk triggers. */
     public static final int TRIGGER_REST_TICKS = 5;
+    /** Ticks between two looks at lines of blocks, whoever asks. */
+    private static final int HAND_TICKS = 5;
     /** Ticks between two looks at the floor under the drawing, and between two beats of a ritual. */
     private static final int FLOOR_TICKS = CorrespondenceRitual.BEAT;
     /** A random tick picks one of the blocks of a section. */
@@ -176,6 +180,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private CircleReading circle;
     /** What it says to a network, when it is about matter. */
     private NetworkReading network;
+    /** The lines of blocks that have symbols of this drawing, as they were at the last look. Not saved. */
+    @Nullable
+    private HandFloor handFloor;
+    /** What those lines are meant to be, or {@code null} when none has a symbol. */
+    @Nullable
+    private Freehand hand;
+    private boolean asksHand;
+    private long lookedAt;
+    /** The lines say something else since the last beat. */
+    private boolean handChanged;
     /** The blocks under each chalk stroke and symbol of the drawing. */
     private final Map<Object, List<DrawnPixels.Cell>> floor = new IdentityHashMap<>();
     private final CorrespondenceRitual ritual = new CorrespondenceRitual();
@@ -385,16 +399,61 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What the chalk circle around this Anchor says. */
     public CircleReading circle() {
+        look(false);
         if (circle == null) {
-            circle = CircleReading.of(drawing);
+            circle = hand != null ? hand.circle() : CircleReading.of(drawing);
         }
         return circle;
     }
 
+    /** The lines of blocks with symbols of this drawing, as the exact drawing that they stand for. Empty without them. */
+    public Optional<Freehand> hand() {
+        look(false);
+        return Optional.ofNullable(hand);
+    }
+
+    /** What is drawn around this Anchor as the reader gets it: each corner drawn by hand is where it is meant to be. */
+    public ChalkDrawing said() {
+        return hand().map(Freehand::said).orElse(drawing);
+    }
+
+    /**
+     * Looks at the lines of blocks again. Nothing tells an Anchor about them, so what is older than a moment is not trusted.
+     *
+     * @param now true to trust nothing
+     */
+    private void look(boolean now) {
+        if (!asksHand || level == null || great != null) {
+            return;
+        }
+        long time = level.getGameTime();
+        if (!now && handFloor != null && time >= lookedAt && time - lookedAt < HAND_TICKS) {
+            return;
+        }
+        // Half a line at the edge of what is loaded would look like an open one, and put out a ritual.
+        if (!level.hasChunksAt(worldPosition.offset(-Freehand.REACH, 0, -Freehand.REACH), worldPosition.offset(Freehand.REACH, 0, Freehand.REACH))) {
+            return;
+        }
+        lookedAt = time;
+        HandFloor next = HandFloor.of(level, worldPosition, drawing);
+        if (next.equals(handFloor)) {
+            return;
+        }
+        boolean first = handFloor == null;
+        CircleReading before = circle;
+        NetworkReading said = network;
+        handFloor = next;
+        hand = next.read(drawing).orElse(null);
+        circle = null;
+        network = null;
+        handChanged |= !first && !(circle().equals(before) && network().equals(said));
+    }
+
     /** What the drawing around this Anchor says to a network of items. */
     public NetworkReading network() {
+        look(false);
         if (network == null) {
-            network = NetworkReading.of(drawing);
+            network = hand != null ? hand.network() : NetworkReading.of(drawing);
         }
         return network;
     }
@@ -569,6 +628,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** @param wave what this belongs to, which goes on when the circle has a note */
     private ProgramExecutionResult execute(ServerLevel level, @Nullable ServerPlayer toucher, ChalkWave wave) {
+        look(true);
+        settleHand(level);
         // An altar that goes out has not acted.
         boolean starts = !ritual.lit() && !lathe.turns();
         ProgramExecutionResult result = enact(level, toucher);
@@ -790,7 +851,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** Tells the players around only when they would see a difference. */
     private void show(ServerLevel level) {
-        List<Gauge> now = RitualGauges.of(level, this, false).stream().map(Gauge::coarse).toList();
+        List<Gauge> now = RitualGauges.of(level, this, false).stream().map(Gauge::coarse)
+                .map(gauge -> hand == null ? gauge : gauge.at(hand.real(gauge.spot()))).toList();
         WardView seen = ward.view(level).orElse(null);
         if (!now.equals(gauges) || !Objects.equals(seen, wardView)) {
             gauges = now;
@@ -896,13 +958,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             shine(serverLevel);
         }
         if (!circle().equals(before) || !network().equals(said)) {
-            forgetRitual();
-            if (program == null) {
-                refusal = null;
-            }
-            if (level instanceof ServerLevel serverLevel) {
-                NetworkCenters.changed(serverLevel, worldPosition);
-            }
+            saysOther();
         }
         setChanged();
         tellComparator();
@@ -911,8 +967,35 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
     }
 
+    /** The drawing says something else than it did. */
+    private void saysOther() {
+        forgetRitual();
+        if (program == null) {
+            refusal = null;
+        }
+        if (level instanceof ServerLevel serverLevel) {
+            NetworkCenters.changed(serverLevel, worldPosition);
+        }
+    }
+
+    /** A line of blocks changed what the drawing says, which ends its ritual as chalk of ruler and compass would. */
+    private void settleHand(ServerLevel level) {
+        if (handChanged) {
+            handChanged = false;
+            saysOther();
+            told = null;
+            shine(level);
+            setChanged();
+            tellComparator();
+        }
+    }
+
     private void showDrawing(ChalkDrawing next) {
         drawing = next;
+        asksHand = HandFloor.asks(next);
+        handFloor = null;
+        hand = null;
+        handChanged = false;
         plan = plan.kept(next);
         gauges = List.of();
         told = null;
@@ -955,6 +1038,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (left != anchor.drawing) {
             anchor.setDrawing(left);
         }
+        anchor.look(true);
+        anchor.settleHand(level);
         anchor.beat(level);
     }
 

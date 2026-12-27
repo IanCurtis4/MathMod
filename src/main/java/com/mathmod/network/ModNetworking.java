@@ -39,6 +39,7 @@ public final class ModNetworking {
         registrar.playToClient(OpenLinePayload.TYPE, OpenLinePayload.STREAM_CODEC, OpenLinePayload::handle);
         registrar.playToClient(DescentPayload.TYPE, DescentPayload.STREAM_CODEC, DescentPayload::handle);
         registrar.playToClient(GalleryPayload.TYPE, GalleryPayload.STREAM_CODEC, GalleryPayload::handle);
+        registrar.playToClient(HandBonusPayload.TYPE, HandBonusPayload.STREAM_CODEC, HandBonusPayload::handle);
         registrar.playToClient(DimensionConstantsPayload.TYPE, DimensionConstantsPayload.STREAM_CODEC, DimensionConstantsPayload::handle);
     }
 }

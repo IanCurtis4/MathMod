@@ -83,7 +83,7 @@ public class RitualSheetItem extends BlockItem {
             return Component.translatable("item.mathmod.ritual_sheet.floor_only");
         }
         ItemStack copy = stack.copyWithCount(1);
-        copy.set(ModDataComponents.SHEET_DRAWING.get(), SheetDrawing.save(anchor.drawing()));
+        copy.set(ModDataComponents.SHEET_DRAWING.get(), SheetDrawing.save(anchor.said()));
         if (!ItemStack.isSameItemSameComponents(copy, stack)) {
             stack.consume(1, player);
             player.getInventory().placeItemBackInInventory(copy);

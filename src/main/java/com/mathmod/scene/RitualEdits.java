@@ -33,6 +33,7 @@ public final class RitualEdits {
             return;
         }
         switch (player.serverLevel().getBlockEntity(pos)) {
+            case RuneAnchorBlockEntity anchor when !anchor.hasProgram() && anchor.hand().isPresent() -> byHand(player, anchor, anchor.hand().get().real(wanted));
             case RuneAnchorBlockEntity anchor when !anchor.hasProgram() -> onFloor(player, anchor, wanted);
             case RitualSheetBlockEntity sheet -> dotted(sheet.drawing(), wanted).ifPresent(sheet::copy);
             case null, default -> {
@@ -40,6 +41,15 @@ public final class RitualEdits {
             }
         }
         RitualScenes.send(player, pos, false);
+    }
+
+    /** A guide shows where ruler and compass go, so on lines of blocks only the dots change from here. */
+    private static void byHand(ServerPlayer player, RuneAnchorBlockEntity anchor, Mark wanted) {
+        if (anchor.drawing().markAt(wanted.spot(), Spot.SAME).filter(mark -> alike(mark, wanted)).isPresent()) {
+            dotted(anchor.drawing(), wanted).ifPresent(anchor::setDrawing);
+        } else {
+            player.displayClientMessage(Component.translatable(KEY + "by_hand"), true);
+        }
     }
 
     private static void onFloor(ServerPlayer player, RuneAnchorBlockEntity anchor, Mark wanted) {
@@ -83,6 +93,11 @@ public final class RitualEdits {
     /** Plans another size for the outer circle. Its own size takes the plan back. */
     public static void reach(ServerPlayer player, BlockPos pos, int radius) {
         if (!mayChange(player, pos) || !(player.serverLevel().getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) || anchor.hasProgram()) {
+            return;
+        }
+        if (anchor.hand().isPresent()) {
+            player.displayClientMessage(Component.translatable(KEY + "by_hand"), true);
+            RitualScenes.send(player, pos, false);
             return;
         }
         ChalkDrawing drawing = anchor.drawing();

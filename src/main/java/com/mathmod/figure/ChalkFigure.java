@@ -79,7 +79,7 @@ public record ChalkFigure(int corners, int step, double radius) {
         return best;
     }
 
-    private static Reading readGroup(Set<Cell> group, List<Cell> marked) {
+    static Reading readGroup(Set<Cell> group, List<Cell> marked) {
         int count = marked.size();
         if (count > MAX_CORNERS) {
             return new Reading(null, Problem.TOO_MANY_CORNERS, null);
@@ -116,14 +116,7 @@ public record ChalkFigure(int corners, int step, double radius) {
     /** The corner farthest from its even place, or null when all of them are within the tolerance. */
     private static Cell worstCorner(List<Cell> ring, double radius) {
         double turn = Math.PI * 2.0D / ring.size();
-        double sin = 0.0D;
-        double cos = 0.0D;
-        for (int i = 0; i < ring.size(); i++) {
-            double offset = Math.atan2(ring.get(i).z, ring.get(i).x) - i * turn;
-            sin += Math.sin(offset);
-            cos += Math.cos(offset);
-        }
-        double phase = Math.atan2(sin, cos);
+        double phase = phase(ring);
         Cell worst = null;
         double error = TOLERANCE;
         for (int i = 0; i < ring.size(); i++) {
@@ -135,6 +128,18 @@ public record ChalkFigure(int corners, int step, double radius) {
             }
         }
         return worst;
+    }
+
+    /** The turn of the first corner of an even figure that lies as near to all of these as it can. From the east to the south. */
+    static double phase(List<Cell> ring) {
+        double sin = 0.0D;
+        double cos = 0.0D;
+        for (int i = 0; i < ring.size(); i++) {
+            double offset = Math.atan2(ring.get(i).z, ring.get(i).x) - Math.PI * 2.0D * i / ring.size();
+            sin += Math.sin(offset);
+            cos += Math.cos(offset);
+        }
+        return Math.atan2(sin, cos);
     }
 
     private static Attempt join(Set<Cell> group, List<Cell> ring, int step, double radius) {
@@ -189,7 +194,7 @@ public record ChalkFigure(int corners, int step, double radius) {
         return false;
     }
 
-    private static List<Set<Cell>> groups(Set<Cell> drawn) {
+    static List<Set<Cell>> groups(Set<Cell> drawn) {
         List<Set<Cell>> groups = new ArrayList<>();
         Set<Cell> left = new HashSet<>(drawn);
         while (!left.isEmpty()) {

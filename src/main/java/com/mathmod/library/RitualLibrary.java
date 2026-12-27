@@ -185,7 +185,7 @@ public final class RitualLibrary {
             return new LibraryEntry(anchor.getBlockPos(), false, symbol(Sign.FULL), Component.translatable(ritual.get().titleKey()), List.of(),
                     Does.SOLID, List.of(Target.BLOCKS), mood, state, List.of());
         }
-        return unread(anchor, Mood.WAITS, AnchorDrawing.describe(anchor.drawing()));
+        return unread(anchor, Mood.WAITS, AnchorDrawing.describe(anchor.said()));
     }
 
     /** Chalk that no ritual reads. */

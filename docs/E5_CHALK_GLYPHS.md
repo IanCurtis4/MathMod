@@ -21,7 +21,8 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | Giz em | Usar | Agachar e usar |
 |---|---|---|
 | Chão livre | Risca | Nada |
-| Traço de bloco a bloco | Pergunta: *Canto* ou *Só linha* | Apaga |
+| Traço de bloco a bloco, perto de uma Âncora | Abre a paleta de símbolos, com *Canto vazio* e *Só linha* | Apaga o símbolo, e depois o traço |
+| Traço longe de uma Âncora, ou em volta de uma com teorema | Pergunta: *Canto* ou *Só linha* | Apaga |
 | Ponto de um desenho | Abre a paleta de símbolos | Apaga |
 | Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas* | Apaga o teorema |
 | Âncora com um círculo que ela lê | Abre a janela do giz, com o que está riscado | Apaga o símbolo do meio, e depois o teorema |
@@ -35,6 +36,43 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 - **O servidor confere cada resposta:** o teorema existe, há giz na mão, o lugar está ao alcance e a pessoa pode construir ali.
 - **Guias douradas, figuras grandes e arcos** continuam com o gesto de antes: riscar por cima traça.
 - **Um teorema inscrito ainda cala o desenho em volta.** A tela avisa.
+
+### Mão livre (27/12/2026)
+
+É a parte 2 da proposta das Cifras. A linha riscada bloco a bloco aceita os mesmos símbolos dos desenhos exatos.
+
+| No chão, em volta da Âncora | O que diz |
+|---|---|
+| Linha fechada com 3, 4, 5, 6 ou 8 cantos marcados | Uma figura, com até 1 bloco de folga em cada canto |
+| Linhas retas que pulam cantos | Uma estrela |
+| Linha fechada sem nenhum canto | Um círculo. O raio é a média, e nenhum bloco pode ficar a mais de 1 dela |
+| Linha com dois símbolos, sem fechar | A reta de *levar* |
+
+- **Um leitor só.** `Freehand` troca os blocos pelo desenho exato que eles representam, e quem lê continua sendo o `CircleReading` (e o `NetworkReading`, na rede). Um símbolo vale o mesmo nos dois.
+- **Quem diz quantos cantos há são os cantos marcados e os símbolos,** nunca o formato. Um hexágono pequeno e um círculo cobrem quase os mesmos blocos. Pôr um símbolo já marca o canto. *Canto vazio* marca sem símbolo.
+- **Nada se adivinha.** Se os cantos marcados formam melhor uma figura com um a mais, a Âncora diz onde falta marcar. Os outros avisos: cantos de menos ou de mais, longe demais, fora do lugar, linha aberta, traço sobrando e linha sem canto que não é redonda.
+- **O bônus:** 1 ponto a mais no *quanto* de um empurrão ou no *tempo* de um estado. Nunca passa de 8 e não muda o preço. Curar e limpar agem na hora, então não ganham nada. Onda e medida no *quanto* também não: ali a força não é um número de pontos.
+- **Só vale no lugar.** A Folha copiada e a janela escrevem sem o bônus.
+- **A janela** abre com o que foi feito à mão, diz o bônus na frase e avisa que refazer por ela o perde. Para mudar a função, é preciso antes apagar os símbolos da mão, como todo giz que sobra. Na tela do ritual, só os pontos mudam.
+- **Mundos que já existem não mudam.** Um traço só fala depois de receber um símbolo, e nenhum tinha. Em volta de uma Âncora com teorema, os cantos continuam dando só tamanho e giro.
+- **A linha é da Âncora mais próxima.** Quebrar o bloco leva o símbolo junto. Traços, guias e círculos exatos convivem com os da mão.
+- **Só giz branco risca blocos.** Os símbolos podem ser de qualquer cor.
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | No primeiro traço perto de uma Âncora, ao usar o giz de novo nele |
+| 2. Tradição, e para quê | Todas. É a magia de quem ainda não tem instrumentos, e de quem quer o ponto a mais |
+| 3. Como quebra | Um bloco apagado abre a linha. A Âncora diz depois de qual canto |
+| 4. O que o lugar muda | O chão firme decide se cabe. A chuva lava traço e símbolo |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
+| 6. Quem paga sem ninguém | Riscar pede uma pessoa: 1 giz por bloco e 1 por símbolo. Depois, o círculo paga como sempre |
+| 7. O que diz para fora | O comparador e a tela, como os outros desenhos |
+| 8. O que a limita | Cantos a até 8 blocos, 32 símbolos, e linhas que não se tocam |
+| 9. O que se edita por KubeJS ou datapack | O bônus, em `data/mathmod/mathmod/hand_drawing.json` (`bonus_dots`, de 0 a 8). Um arquivo com erro é recusado com aviso, e o último valor válido continua. O servidor conta o valor ao cliente |
+
+**Ficou de fora:** *Rumo a* um ponto (só a janela o escreve), uma figura menor no canto de uma figura de blocos, a Onda e as duas horas do Gnômon em um canto de blocos, e a Cifra grande à mão (parte 4).
+
+Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` (olha os blocos), `HandBonus` e `HandBonusReloadListener` (o bônus).
 
 ### A janela do giz (26/12/2026)
 

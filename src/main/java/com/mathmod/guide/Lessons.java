@@ -51,7 +51,7 @@ public final class Lessons {
             "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center");
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -209,6 +209,20 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(corner(3, 3.0D, 1), Sign.UP, 0)
                 .step(Tool.CHALK).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
                 .step(Tool.HAND).points(corner(3, 3.0D, 0), corner(3, 3.0D, 1), corner(3, 3.0D, 2))
+                .build();
+    }
+
+    /** One block after another, with a symbol on each corner and no instrument. */
+    private static Lesson hand() {
+        Spot who = new Spot(0.0D, -4.0D);
+        Spot where = new Spot(3.0D, 2.0D);
+        Spot much = new Spot(-3.0D, 2.0D);
+        Spot place = new Spot(1.0D, 0.0D);
+        return new LessonBuilder("hand", Group.FIGURES)
+                .step(Tool.CHALK).byHand(who, where, much)
+                .step(Tool.CHALK).markByHand(who, Sign.SELF, 0)
+                .step(Tool.CHALK).markByHand(where, Sign.UP, 0).markByHand(much, Sign.IMPULSE, 4)
+                .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).label(new Place(much.x(), 0.8D, much.z()), "4 + 1")
                 .build();
     }
 

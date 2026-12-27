@@ -184,6 +184,9 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean movedByPiston) {
         if (level instanceof ServerLevel serverLevel && !next.is(this)) {
+            if (state.getValue(CORNER)) {
+                AnchorDrawing.forgetSigns(level, pos);
+            }
             NetworkCenters.changed(serverLevel, pos);
         }
         super.onRemove(state, level, pos, next, movedByPiston);

@@ -148,7 +148,7 @@ public final class RitualScenes {
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (!anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.drawing(), anchor.plan(), !anchor.hasProgram(),
+        return new RitualScene(pos, false, Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));

@@ -273,7 +273,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {
-                lines.add(AnchorDrawing.describe(anchor.drawing()));
+                lines.add(AnchorDrawing.describe(anchor.said()));
             }
             if (!anchor.drawing().marks().isEmpty()) {
                 lines.add(AnchorDrawing.describeMarks(anchor.drawing()));

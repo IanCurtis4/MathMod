@@ -71,7 +71,7 @@ public final class RitualLinks {
             if (NetworkCenter.says(network)) {
                 found.center(anchor, network);
             } else if (network.found() || network.judgement().isPresent()) {
-                found.phrase(anchor.drawing(), network.errands(), network.judgement());
+                found.phrase(anchor.said(), network.errands(), network.judgement());
             } else {
                 found.corner(anchor);
             }

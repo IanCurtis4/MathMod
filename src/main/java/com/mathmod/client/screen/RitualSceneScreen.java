@@ -11,10 +11,12 @@ import com.mathmod.great.GreatShell;
 import com.mathmod.great.GreatVerb;
 import com.mathmod.client.SceneModel;
 import com.mathmod.drawing.ChamberDrawing;
+import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Writing;
+import com.mathmod.figure.Freehand;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
@@ -45,6 +47,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.IntStream;
 import javax.annotation.Nullable;
@@ -110,6 +113,9 @@ public final class RitualSceneScreen extends Screen {
     private boolean effectPlays;
     private RitualScene scene;
     private Writing writing;
+    /** The lines of blocks that say what the scene says, as the client sees them, or {@code null} without any. */
+    @Nullable
+    private ByHand byHand;
     /** Ticks since the first stroke. */
     private double time;
     private boolean plays;
@@ -158,9 +164,31 @@ public final class RitualSceneScreen extends Screen {
         this.scene = scene;
         this.before = before;
         name = scene.title();
-        writing = Writing.of(scene.drawing());
+        byHand = byHand(minecraft);
+        writing = Writing.of(placed().drawing());
         time = writing.ticks();
-        model = new SceneModel(minecraft.level, scene);
+        model = new SceneModel(minecraft.level, placed());
+    }
+
+    /** @param floor the drawing without those lines, and with each symbol on its block */
+    private record ByHand(Freehand read, ChalkDrawing floor) {
+    }
+
+    @Nullable
+    private ByHand byHand(Minecraft minecraft) {
+        return !scene.sheet() && scene.speaks() && scene.great().isEmpty() && minecraft.level.getBlockEntity(scene.pos()) instanceof RuneAnchorBlockEntity anchor
+                ? anchor.hand().filter(hand -> hand.said().equals(scene.drawing())).map(hand -> new ByHand(hand, anchor.drawing())).orElse(null) : null;
+    }
+
+    /** What the models show. The words, and what a click asks for, are about the drawing that the lines stand for. */
+    private RitualScene placed() {
+        return byHand == null ? scene : scene.onFloor(byHand.read(), byHand.floor());
+    }
+
+    private void write() {
+        writing = Writing.of(placed().drawing());
+        time = writing.ticks();
+        plays = false;
     }
 
     /** A scene that the server sent. News about a screen that is closed by now do not open it again. */
@@ -263,7 +291,7 @@ public final class RitualSceneScreen extends Screen {
     private void state(List<Gauge> gauges) {
         if (!gauges.equals(scene.gauges())) {
             scene = scene.with(gauges);
-            model.show(gauges);
+            model.show(placed().gauges());
             formula.show(gauges);
         }
     }
@@ -286,7 +314,7 @@ public final class RitualSceneScreen extends Screen {
             boolean other = shows != scene.effect().shows();
             scene = scene.with(next.effect());
             if (effect != null && shows) {
-                effect.show(scene);
+                effect.show(placed());
             } else if (effect != null) {
                 turn();
             }
@@ -300,15 +328,15 @@ public final class RitualSceneScreen extends Screen {
         if (name.equals(scene.title())) {
             name = next.title();
         }
-        if (!next.drawing().equals(scene.drawing())) {
-            writing = Writing.of(next.drawing());
-            time = writing.ticks();
-            plays = false;
-        }
+        boolean other = !next.drawing().equals(scene.drawing());
         scene = next;
-        model.show(next);
+        byHand = byHand(minecraft);
+        if (other) {
+            write();
+        }
+        model.show(placed());
         if (effect != null) {
-            effect.show(next);
+            effect.show(placed());
         }
         formula.show(next);
         scroll = Math.clamp(scroll, 0, mostScroll());
@@ -446,7 +474,7 @@ public final class RitualSceneScreen extends Screen {
             effect = null;
             return;
         }
-        effect = new EffectModel(minecraft.level, scene);
+        effect = new EffectModel(minecraft.level, placed());
         effectTime = 0.0D;
         effectPlays = true;
         plays = false;
@@ -627,7 +655,7 @@ public final class RitualSceneScreen extends Screen {
         int count = writing.pieces().size();
         if (piece >= count) {
             return scene.great().filter(great -> !great.figure().closed()).<Component>map(great -> text("great_part", count, great.figure().corners(), writing.chalk()))
-                    .orElseGet(() -> text("done", count, writing.chalk()));
+                    .orElseGet(() -> byHand != null ? text("done_by_hand", count) : text("done", count, writing.chalk()));
         }
         Writing.Piece now = writing.pieces().get(piece);
         Component what = now.mark() != null ? FormulaPanel.name(now.mark())
@@ -637,6 +665,17 @@ public final class RitualSceneScreen extends Screen {
 
     @Override
     public void tick() {
+        // The blocks and the chalk reach the client apart from the scene.
+        ByHand now = byHand(minecraft);
+        if (!Objects.equals(now, byHand)) {
+            byHand = now;
+            write();
+            label();
+            model.show(placed());
+            if (effect != null) {
+                effect.show(placed());
+            }
+        }
         if (effect != null) {
             effect.tick();
             if (effectPlays && ++effectTime >= EFFECT_TICKS + END_TICKS) {
@@ -674,11 +713,16 @@ public final class RitualSceneScreen extends Screen {
 
     /** The symbol of the model under the pointer. */
     public Optional<Mark> symbolAt(double x, double y) {
-        return effect == null && overModel(x, y) ? model.markAt(x, y) : Optional.empty();
+        return effect == null && overModel(x, y) ? model.markAt(x, y).map(mark -> byHand == null ? mark : new Mark(byHand.read().meant(mark.spot()), mark.sign(), mark.dots(), mark.matter())) : Optional.empty();
     }
 
     private Optional<Spot> cornerAt(double x, double y) {
-        return effect == null && overModel(x, y) ? model.spotAt(x, y, formula.spots()) : Optional.empty();
+        return effect == null && overModel(x, y) ? model.spotAt(x, y, formula.spots().stream().map(this::real).toList()).map(spot -> byHand == null ? spot : byHand.read().meant(spot)) : Optional.empty();
+    }
+
+    @Nullable
+    private Spot real(@Nullable Spot spot) {
+        return byHand == null || spot == null ? spot : byHand.read().real(spot);
     }
 
     private boolean overPage(double x, double y) {
@@ -930,8 +974,9 @@ public final class RitualSceneScreen extends Screen {
         double now = plays ? Math.min(writing.ticks(), time + partialTick) : time;
         Spot corner = held == Held.NOTHING ? cornerAt(mouseX, mouseY).or(() -> Optional.ofNullable(lit).map(Mark::spot)).orElse(null) : null;
         boolean over = overWords(mouseX, mouseY);
+        SceneModel.Lit pointed = formula.lit(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D, corner);
         model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now),
-                formula.lit(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D, corner), partialTick);
+                new SceneModel.Lit(real(pointed.hovered()), real(pointed.chosen()), pointed.reach()), partialTick);
         time(graphics, mouseX, mouseY, caption(), writing.pieces().isEmpty() ? 1.0D : now / writing.ticks(),
                 IntStream.range(0, writing.pieces().size()).mapToObj(piece -> writing.start(piece) / writing.ticks()).toList());
         if (lit != null) {

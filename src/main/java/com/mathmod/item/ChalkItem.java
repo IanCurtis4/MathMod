@@ -14,6 +14,8 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
+import com.mathmod.figure.ChalkLine;
+import com.mathmod.figure.Freehand;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
@@ -25,6 +27,7 @@ import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -129,8 +132,12 @@ public class ChalkItem extends ItemNameBlockItem {
             if (!onLine) {
                 return eraseDrawn(level, context) ? InteractionResult.sidedSuccess(level.isClientSide) : InteractionResult.FAIL;
             }
-            if (!level.isClientSide) {
-                level.destroyBlock(context.getClickedPos(), false, player);
+            if (player instanceof ServerPlayer serverPlayer) {
+                if (signed(level, context.getClickedPos())) {
+                    markLine(serverPlayer, context.getClickedPos(), true);
+                } else {
+                    level.destroyBlock(context.getClickedPos(), false, player);
+                }
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -143,7 +150,9 @@ public class ChalkItem extends ItemNameBlockItem {
                 return InteractionResult.FAIL;
             }
             if (player instanceof ServerPlayer serverPlayer) {
-                PacketDistributor.sendToPlayer(serverPlayer, new OpenLinePayload(context.getClickedPos()));
+                PacketDistributor.sendToPlayer(serverPlayer, AnchorDrawing.handSpot(level, context.getClickedPos())
+                        .<CustomPacketPayload>map(place -> new OpenSignsPayload(place.anchor().getBlockPos(), place.pointer(), ""))
+                        .orElseGet(() -> new OpenLinePayload(context.getClickedPos())));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
@@ -260,7 +269,13 @@ public class ChalkItem extends ItemNameBlockItem {
             return;
         }
         ChalkDrawing drawing = anchor.drawing();
-        Spot spot = ChalkDrawing.nearest(drawing.markSpots(), near, AnchorDrawing.TOUCH).orElse(null);
+        BlockPos line = handLine(player, anchor, near);
+        if (line != null && (anchor.hasProgram() || anchor.great().isPresent())) {
+            tell(player, "sign_lost");
+            return;
+        }
+        Spot spot = line != null ? new Spot(line.getX() - pos.getX(), line.getZ() - pos.getZ())
+                : ChalkDrawing.nearest(drawing.markSpots(), near, AnchorDrawing.TOUCH).orElse(null);
         if (spot == null) {
             tell(player, "sign_lost");
             return;
@@ -288,6 +303,9 @@ public class ChalkItem extends ItemNameBlockItem {
         if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign && before.matter().equals(mark.matter())).isEmpty()) {
             held(player).consume(1, player);
         }
+        if (line != null && !player.level().getBlockState(line).getValue(ChalkGlyphBlock.CORNER)) {
+            player.level().setBlockAndUpdate(line, player.level().getBlockState(line).setValue(ChalkGlyphBlock.CORNER, true));
+        }
         anchor.setDrawing(drawn.drawing());
         if (anchor.isChamber()) {
             tell(player, "chamber_reads");
@@ -298,6 +316,17 @@ public class ChalkItem extends ItemNameBlockItem {
         }
         player.level().playSound(null, pos.offset((int) Math.round(spot.x()), 0, (int) Math.round(spot.z())),
                 SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
+    }
+
+    /** The block of a line that a symbol goes on, or {@code null} when the spot belongs to ruler and compass. */
+    private static BlockPos handLine(ServerPlayer player, RuneAnchorBlockEntity anchor, Spot near) {
+        BlockPos pos = anchor.getBlockPos().offset((int) Math.round(near.x()), 0, (int) Math.round(near.z()));
+        return Freehand.onBlock(anchor.drawing(), near) && ChalkLine.isChalk(player.serverLevel(), pos) ? pos : null;
+    }
+
+    /** True for a corner of a line with a symbol of the Anchor that a hand would write to. */
+    private static boolean signed(Level level, BlockPos line) {
+        return AnchorDrawing.handSpot(level, line).filter(place -> place.anchor().drawing().markAt(place.pointer(), Spot.SAME).isPresent()).isPresent();
     }
 
     /** Inscribes the theorem that a player chose from the list of an Anchor. An unknown one does nothing. */
@@ -317,14 +346,20 @@ public class ChalkItem extends ItemNameBlockItem {
         }
     }
 
-    /** Makes a line drawn block by block a corner, or a plain line again, for a player who chose it with chalk in the hand. */
+    /** Makes a line drawn block by block a corner without a symbol, or a plain line again, for a player who chose it with chalk in the hand. */
     public static void markLine(ServerPlayer player, BlockPos pos, boolean corner) {
         if (!mayChalk(player, pos)) {
             return;
         }
         ServerLevel level = player.serverLevel();
         BlockState line = level.getBlockState(pos);
-        if (!line.is(ModBlocks.CHALK_GLYPH.get()) || line.getValue(ChalkGlyphBlock.CORNER) == corner) {
+        if (!line.is(ModBlocks.CHALK_GLYPH.get())) {
+            return;
+        }
+        if (AnchorDrawing.forgetSigns(level, pos)) {
+            level.playSound(null, pos, SoundEvents.CALCITE_BREAK, SoundSource.BLOCKS, 0.6F, 1.4F);
+        }
+        if (line.getValue(ChalkGlyphBlock.CORNER) == corner) {
             return;
         }
         level.setBlockAndUpdate(pos, line.setValue(ChalkGlyphBlock.CORNER, corner));
@@ -406,7 +441,7 @@ public class ChalkItem extends ItemNameBlockItem {
     }
 
     private static boolean opensFunction(RuneAnchorBlockEntity anchor) {
-        return !anchor.drawing().hasChalk() || anchor.plan().whole() || ChalkFunction.of(anchor.drawing()).isPresent();
+        return !anchor.drawing().hasChalk() || anchor.plan().whole() || ChalkFunction.of(anchor.said()).isPresent();
     }
 
     @Override

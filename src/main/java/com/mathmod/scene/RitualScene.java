@@ -7,6 +7,7 @@ import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.Formula;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
+import com.mathmod.figure.Freehand;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -130,6 +131,11 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
 
     public RitualScene with(Effect next) {
         return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links, great);
+    }
+
+    /** For a model of the place: the chalk and the news where they are on the floor, and no exact line over the blocks. */
+    public RitualScene onFloor(Freehand hand, ChalkDrawing floor) {
+        return with(floor).with(gauges.stream().map(gauge -> gauge.at(hand.real(gauge.spot()))).toList());
     }
 
     private RitualScene with(ChalkDrawing chalk) {

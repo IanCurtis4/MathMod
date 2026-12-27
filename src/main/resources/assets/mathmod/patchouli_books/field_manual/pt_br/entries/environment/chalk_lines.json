@@ -27,7 +27,7 @@
     {
       "type": "patchouli:text",
       "title": "Formar uma figura",
-      "text": "Risque uma figura em volta de uma Âncora, na mesma altura. Depois, use o giz outra vez no traço de cada canto e escolha $(l)Canto$(): ele ganha um ponto. Isso não gasta giz.$(br2)A figura tem de 3 a 8 cantos bem repartidos, menos 7, até 8 blocos da Âncora. Um bloco de erro é aceito. Os lados podem ser retos ou curvos."
+      "text": "Risque uma figura em volta de uma Âncora, na mesma altura. Depois, use o giz outra vez no traço de cada canto e escolha $(l)Canto$(), ou $(l)Canto vazio$() sem teorema: ele ganha um ponto. Isso não gasta giz.$(br2)A figura tem de 3 a 8 cantos bem repartidos, menos 7, até 8 blocos da Âncora. Um bloco de erro é aceito. Os lados podem ser retos ou curvos."
     },
     {
       "type": "patchouli:text",
@@ -43,6 +43,16 @@
       "type": "patchouli:text",
       "title": "Quando a figura falha",
       "text": "Agache e use a Âncora com a mão vazia para ler a figura.$(br2)Se ela falha, a Âncora diz o motivo e onde está o bloco, contando a partir dela. Faíscas mostram o lugar.$(br2)Duas figuras não podem se tocar.$(br2)Uma prova sem figura ou sem alvo não gasta a oferenda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Símbolos à mão",
+      "text": "Uma figura de blocos também escreve magia. Risque uma linha fechada em volta da Âncora e use o giz em cada canto: a paleta põe o símbolo.$(br2)Os símbolos são os dos círculos, no sentido do relógio. Uma linha fechada sem canto é um círculo, e o raio dele é a média.$(br2)Reta, triângulo, quadrado, pentágono e estrela valem."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a mão ganha",
+      "text": "$(li)Um empurrão conta 1 ponto a mais de força.$(li)Um estado conta 1 ponto a mais de tempo.$(br2)Nunca passa de 8, e o preço é o mesmo. O bônus fica no lugar: a janela e as cópias não o levam.$(br2)Se faltar um canto, a Âncora diz onde. Agachado, o giz tira o símbolo, depois o traço."
     },
     {
       "type": "patchouli:text",

@@ -45,7 +45,9 @@ public final class ChalkScribe {
         OTHERS,
         /** The sigil of a value is in the way. */
         ON_VALUE,
-        NO_CHALK;
+        NO_CHALK,
+        /** Blocks say it already, and better. */
+        BY_HAND;
 
         public String translationKey() {
             return KEY + "write_" + name().toLowerCase(Locale.ROOT);
@@ -76,6 +78,9 @@ public final class ChalkScribe {
 
     /** The window asks this too, for what the client knows of the floor. */
     public static Work work(Player player, RuneAnchorBlockEntity anchor, ChalkFunction function) {
+        if (anchor.hand().isPresent() && ChalkFunction.of(anchor.said()).filter(function::equals).isPresent()) {
+            return new Work(anchor.said(), ChalkPlan.NONE, ChalkDrawing.EMPTY, Optional.of(Obstacle.BY_HAND), "");
+        }
         ChalkDrawing floor = anchor.drawing();
         ChalkDrawing target = function.over(floor);
         ChalkPlan plan = ChalkPlan.toward(floor, target);
@@ -133,7 +138,7 @@ public final class ChalkScribe {
         if (!chalk) {
             anchor.setPlan(work.plan());
             boolean waits = work.obstacle().filter(Obstacle.LEFTOVER::equals).isPresent();
-            player.displayClientMessage(Component.translatable(KEY + (waits ? "guide_waits" : work.plan().isEmpty() ? "write_already" : "guide_drawn"), work.count()), true);
+            player.displayClientMessage(Component.translatable(KEY + (waits ? "guide_waits" : work.obstacle().filter(Obstacle.BY_HAND::equals).isPresent() ? "write_by_hand" : work.plan().isEmpty() ? "write_already" : "guide_drawn"), work.count()), true);
             return;
         }
         if (work.obstacle().isPresent()) {

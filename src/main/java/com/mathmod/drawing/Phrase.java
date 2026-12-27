@@ -9,8 +9,9 @@ import java.util.Set;
  *
  * @param becomes what a measure turns into. Only a measure around the Anchor has it, and {@code null} is no symbol there
  * @param color the chalk of the figure, which says what else can pay for it
+ * @param byHand true for a figure that was drawn block by block. {@link HandBonus} says what that is worth
  */
-public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color) {
+public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color, boolean byHand) {
     /** What a corner asks. */
     public enum Question { WHO, WHAT, WHERE, HOW_FAR, HOW_MUCH, STATE, LEVEL, HOW_LONG, MEASURE, TOGETHER, HOW_MANY, TIMES }
 
@@ -61,9 +62,19 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         answers = List.copyOf(answers);
     }
 
+    /** With ruler and compass. */
+    public Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color) {
+        this(kind, center, answers, becomes, color, false);
+    }
+
     /** In white chalk. */
     public Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes) {
         this(kind, center, answers, becomes, ChalkColor.WHITE);
+    }
+
+    /** The same phrase as ruler and compass would write it. */
+    public Phrase plain() {
+        return byHand ? new Phrase(kind, center, answers, becomes, color) : this;
     }
 
     /** The dyed chalk of the figure and of the smaller ones on its corners. */
@@ -121,13 +132,13 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return kind == Kind.PUSH && answer(Question.HOW_MUCH) instanceof Answer.Gathered;
     }
 
-    /** The dots of the corner, or {@code usual} without any. */
+    /** The dots of the corner, or {@code usual} without any, and what the hand adds. */
     public int dots(Question question, int usual) {
         int dots = switch (answer(question)) {
             case Answer.Symbol symbol -> symbol.dots();
             case Answer.Gathered gathered -> gathered.dots();
             default -> 0;
         };
-        return dots > 0 ? dots : usual;
+        return HandBonus.counted(this, question, dots > 0 ? dots : usual);
     }
 }

@@ -23,6 +23,11 @@ import java.util.Optional;
  * @param value a few letters that need no translation, or nothing
  */
 public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
+    /** The same news about another place. */
+    public Gauge at(Spot place) {
+        return new Gauge(place, mood, kind, part, value);
+    }
+
     public static final int WHOLE = -1;
     /** The most that one drawing can have. */
     public static final int MOST = 32;

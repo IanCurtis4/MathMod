@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -43,6 +44,20 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         /** A step has no figure around it to walk on. */
         NO_FRAME,
         TOO_MANY_CIRCLES,
+        /** A line drawn block by block goes around the Anchor, and has fewer corners than its symbols need. */
+        HAND_FEW_CORNERS,
+        /** One corner of such a figure is not marked, and the spot says where it would be. */
+        HAND_CORNER_MISSING,
+        HAND_MANY_CORNERS,
+        HAND_TOO_LARGE,
+        /** A corner that is not at an even angle or distance. */
+        HAND_UNEVEN,
+        /** A corner that is not joined to the next one. */
+        HAND_OPEN,
+        /** A block that belongs to no side. */
+        HAND_STRAY,
+        /** A closed line without corners that is not as far from the Anchor everywhere. */
+        HAND_NOT_ROUND,
         /** A wave without two circles that say where it starts and ends. */
         NO_LIMITS,
         /** A gaze whose turns are no two hours of the day. As the sun rises and sets, a shadow has no end to measure. */
@@ -95,8 +110,19 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return new CircleReading(List.of(phrase), frames, until, from, null);
     }
 
+    /** The same words as ruler and compass would write them, which is what is paid for. */
+    public CircleReading plain() {
+        return phrases.stream().noneMatch(Phrase::byHand) ? this
+                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice);
+    }
+
     public static CircleReading of(ChalkDrawing drawing) {
-        return new Reader(drawing).read();
+        return of(drawing, List.of());
+    }
+
+    /** @param byHand the corners of the figures that were drawn block by block */
+    public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand) {
+        return new Reader(drawing, byHand).read();
     }
 
     /**
@@ -111,19 +137,21 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        Reader reader = new Reader(drawing);
+        Reader reader = new Reader(drawing, List.of());
         return reader.read().found() ? reader.clauses : List.of();
     }
 
     private static final class Reader {
         private final ChalkDrawing drawing;
+        private final Collection<Spot> byHand;
         private final List<Mark> unread;
         /** Where the outer phrases stand, and the smaller ones by the corner that they stand on. */
         private final List<Formula.Clause> clauses = new ArrayList<>();
         private final Map<Spot, Formula.Clause> inners = new HashMap<>();
 
-        private Reader(ChalkDrawing drawing) {
+        private Reader(ChalkDrawing drawing, Collection<Spot> byHand) {
             this.drawing = drawing;
+            this.byHand = byHand;
             this.unread = new ArrayList<>(drawing.marks());
         }
 
@@ -272,7 +300,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
             }
             Phrase phrase = new Phrase(kind, figure.center(), answers, kind == Phrase.Kind.MEASURE && outer ? becomes() : null,
-                    DrawnFigures.color(drawing, figure));
+                    DrawnFigures.color(drawing, figure), byHand.stream().anyMatch(starts.getFirst()::same));
             if (kind == Phrase.Kind.KEEP) {
                 checkState(phrase, corners);
             } else if (kind == Phrase.Kind.MEASURE) {
