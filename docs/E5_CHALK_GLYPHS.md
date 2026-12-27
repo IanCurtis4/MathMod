@@ -84,7 +84,8 @@ Um lugar pode saber um valor por um nome. Hoje o valor é um **Ponto**: três n�
 3. *Riscar o sigilo* gasta 1 giz. O desenho sai do nome: o mesmo nome dá sempre o mesmo desenho.
 
 - **O ponto é o lugar do sigilo.** Com *Olhar*, é o bloco vazio encostado na face que está na mira.
-- **O sigilo pede** um bloco vazio sobre chão firme, fora do desenho de uma Âncora. A chuva não o lava.
+- **O sigilo pede** um bloco vazio sobre chão firme, fora do desenho de uma Âncora e dos lados em giz de uma figura grande. A chuva não o lava.
+- **Nada risca por cima de um sigilo.** Régua, compasso, símbolos, a janela, a guia dourada e os lados de uma figura grande recusam, brilham no lugar, dizem onde ele está e não gastam giz. Uma guia passa por cima, porque não deixa giz: é o caso do esquadro, e da régua e do compasso com a pessoa agachada.
 - **Onde vale:** a até 64 blocos do sigilo, em linha reta, só no que está carregado, como o Acervo. Um lugar sabe até 64 valores, os mais próximos.
 - **Um nome por lugar.** A tela recusa um nome que o lugar já sabe. Se dois sigilos iguais ficarem ao alcance da mesma Âncora, vale o mais próximo dela.
 - **O tipo e o valor:** o símbolo cheio é um valor, e o contorno é o tipo. O tipo se guarda como árvore, com os tipos que a linguagem já tem (`RuneTypeExpression`): Ponto é a folha `block_pos`, e uma função é um galho. O que está atrás do nome diz de que espécie é, e hoje só existe `point`. Um sigilo de um tipo que esta versão não conhece fica como está e não diz nada.

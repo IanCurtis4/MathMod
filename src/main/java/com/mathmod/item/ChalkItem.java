@@ -12,6 +12,8 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.figure.AnchorCircle;
+import com.mathmod.figure.AnchorFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenLinePayload;
@@ -43,6 +45,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -278,6 +281,9 @@ public class ChalkItem extends ItemNameBlockItem {
             tell(player, "sign_no_floor");
             return;
         }
+        if (crossesValue(player, pos, DrawnPixels.cells(mark))) {
+            return;
+        }
         // Dots are only a touch of the same chalk.
         if (drawing.markAt(spot, Spot.SAME).filter(before -> before.sign() == sign && before.matter().equals(mark.matter())).isEmpty()) {
             held(player).consume(1, player);
@@ -341,6 +347,20 @@ public class ChalkItem extends ItemNameBlockItem {
     private static boolean mayChalk(ServerPlayer player, BlockPos place) {
         return !held(player).isEmpty() && player.getAbilities().mayBuild && reaches(player, place)
                 && player.level().isLoaded(place) && player.level().mayInteract(player, place);
+    }
+
+    /** Refuses chalk that would go over the sigil of a value, and shows the player where that is. */
+    static boolean crossesValue(Player player, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
+        DrawnPixels.Cell cell = AnchorDrawing.valueUnder(player.level(), anchor, cells).orElse(null);
+        if (cell == null) {
+            return false;
+        }
+        Spot spot = new Spot(cell.x(), cell.z());
+        if (player instanceof ServerPlayer serverPlayer) {
+            AnchorCircle.pointAt(serverPlayer, anchor, spot);
+        }
+        player.displayClientMessage(Component.translatable("item.mathmod.chalk.crosses_value", AnchorFigure.place(spot)), true);
+        return true;
     }
 
     static void tell(Player player, String message) {

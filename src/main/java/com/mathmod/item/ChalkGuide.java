@@ -51,6 +51,9 @@ final class ChalkGuide {
                 tell(player, drawn.problem() == ChalkDrawing.Problem.TOO_CLOSE ? "sign_too_close" : "sign_no_floor");
                 return;
             }
+            if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(mark))) {
+                return;
+            }
             chalk.consume(1, player);
             draw(anchor, drawn.drawing(), player);
             return;
@@ -63,6 +66,8 @@ final class ChalkGuide {
         int price = stroke.chalk();
         if (drawn.problem() != null || !AnchorDrawing.carries(player.level(), pos, DrawnPixels.cells(stroke))) {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_floor" : "draw_hint");
+        } else if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(stroke))) {
+            return;
         } else if (!player.hasInfiniteMaterials() && player.getInventory().countItem(kind) < price) {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_chalk" : "guide_no_chalk_line", price);
         } else {

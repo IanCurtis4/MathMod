@@ -10,7 +10,6 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.place.PlaceValues;
-import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,6 +43,8 @@ public final class ChalkScribe {
         FORGOTTEN,
         /** The drawing of another Anchor is in the way. */
         OTHERS,
+        /** The sigil of a value is in the way. */
+        ON_VALUE,
         NO_CHALK;
 
         public String translationKey() {
@@ -106,8 +107,8 @@ public final class ChalkScribe {
             cells.addAll(DrawnPixels.cells(mark));
         }
         return !AnchorDrawing.carries(level, pos, cells) || cells.stream().anyMatch(cell -> !level.mayInteract(player, pos.offset(cell.x(), 0, cell.z()))) ? Optional.of(Obstacle.NO_FLOOR)
-                : AnchorDrawing.touchesOthers(level, pos, cells)
-                || cells.stream().anyMatch(cell -> level.getBlockState(pos.offset(cell.x(), 0, cell.z())).is(ModBlocks.PLACE_SIGIL.get())) ? Optional.of(Obstacle.OTHERS) : Optional.empty();
+                : AnchorDrawing.touchesOthers(level, pos, cells) ? Optional.of(Obstacle.OTHERS)
+                : AnchorDrawing.valueUnder(level, pos, cells).isPresent() ? Optional.of(Obstacle.ON_VALUE) : Optional.empty();
     }
 
     /** @param chalk true to draw it, false for only the golden guide, which is free */

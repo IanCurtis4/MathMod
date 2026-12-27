@@ -175,6 +175,9 @@ public class InstrumentItem extends Item {
             tell(player, "no_floor");
             return;
         }
+        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.crossesValue(player, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
+            return;
+        }
         ChalkItem chalk = chalk(player);
         if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
             tell(player, "no_chalk", price, chalk.getDescription());

@@ -4,6 +4,7 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.PlaceGlyph;
+import com.mathmod.great.GreatFigures;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.program.ProgramExecutionPolicy;
@@ -51,7 +52,7 @@ public final class PlaceScribe {
         NO_VIEW,
         /** Something stands there, or the floor is not firm, or it may not be changed. */
         NO_FLOOR,
-        /** The drawing of an Anchor is there. */
+        /** The drawing of an Anchor is there, or a side between two of them. */
         OTHERS,
         NO_CHALK;
 
@@ -87,7 +88,7 @@ public final class PlaceScribe {
                 || level.isOutsideBuildHeight(at) || !level.getWorldBorder().isWithinBounds(at) || !level.mayInteract(player, at)) {
             return Optional.of(Obstacle.NO_FLOOR);
         }
-        if (AnchorDrawing.touchesOthers(level, at, List.of(new DrawnPixels.Cell(0, 0)))) {
+        if (AnchorDrawing.touchesOthers(level, at, List.of(new DrawnPixels.Cell(0, 0))) || GreatFigures.chalkAt(level, at)) {
             return Optional.of(Obstacle.OTHERS);
         }
         List<PlaceValues.Known> known = PlaceValues.around(level, at);

@@ -286,6 +286,9 @@ final class GreatDrawing {
             tell(player, RULER, "great_no_floor");
             return false;
         }
+        if (ChalkItem.crossesValue(player, pos, figure.floor(side.index()))) {
+            return false;
+        }
         ChalkItem chalk = ModItems.CHALK.get();
         int price = figure.side(side.index()).chalk();
         if (!player.hasInfiniteMaterials()) {

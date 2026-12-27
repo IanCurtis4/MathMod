@@ -88,6 +88,15 @@ public final class GreatFigures {
         return Optional.empty();
     }
 
+    /** True for a block that a side in chalk goes over. A guide leaves it free. */
+    public static boolean chalkAt(Level level, BlockPos pos) {
+        return middles(level, pos).stream().anyMatch(middle -> {
+            GreatFigure figure = middle.great().orElseThrow();
+            Cell cell = new Cell(pos.getX() - middle.getBlockPos().getX(), pos.getZ() - middle.getBlockPos().getZ());
+            return figure.traced().stream().anyMatch(side -> figure.floor(side).contains(cell));
+        });
+    }
+
     /** True where the whole drawing of a corner stands for the line. */
     private static boolean covered(Level level, RuneAnchorBlockEntity middle, Spot pointer) {
         GreatFigure figure = middle.great().orElseThrow();

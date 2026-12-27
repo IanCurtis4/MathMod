@@ -12,6 +12,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -130,6 +131,14 @@ public final class AnchorDrawing {
                     other.drawing().marks().stream().flatMap(mark -> DrawnPixels.cells(mark).stream()))
                     .anyMatch(cell -> floor.contains(middle.offset(cell.x(), 0, cell.z())));
         });
+    }
+
+    /** The sigil of a value that some of these blocks would draw over. Without it the place would forget the value, so chalk goes around. */
+    public static Optional<DrawnPixels.Cell> valueUnder(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
+        return cells.stream().filter(cell -> {
+            BlockPos pos = anchor.offset(cell.x(), 0, cell.z());
+            return level.isLoaded(pos) && level.getBlockState(pos).is(ModBlocks.PLACE_SIGIL.get());
+        }).findFirst();
     }
 
     /** True when a circle of this size around the Anchor would lie on good floor. */
