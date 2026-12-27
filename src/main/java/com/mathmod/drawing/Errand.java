@@ -126,6 +126,21 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return kind == Kind.CARRY && what().sign() == Sign.MATTER && !what().group() && block().isPresent();
     }
 
+    /** True for a hexagon that is made of blocks, which become something else where they stand. */
+    public boolean turns() {
+        return from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
+    }
+
+    /** What it is made of, when the drawing says so. */
+    public Optional<Mark> from() {
+        return kind == Kind.MAKE && answer(Question.FROM) instanceof Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
+    }
+
+    /** True for what somebody has to start by hand, because it changes the ground. */
+    public boolean byHand() {
+        return harvests() || turns();
+    }
+
     /** True for a count of living things. */
     public boolean ofLiving() {
         return kind == Kind.COUNT && what().sign().group() == Sign.Group.WHO;

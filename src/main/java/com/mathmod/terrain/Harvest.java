@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +70,7 @@ public final class Harvest {
 
     /** @param chest the place of the store, to name it when it is full */
     static Receipt take(ServerLevel level, ServerPlayer player, Plan plan, List<IItemHandler> store, BlockPos chest) {
-        return take(level, player, plan, store, TerrainRefusal.at(Why.FULL, chest), ItemStack.EMPTY);
+        return take(level, player, plan, store, TerrainRefusal.at(Why.FULL, chest), ItemStack.EMPTY, null);
     }
 
     /**
@@ -77,8 +78,10 @@ public final class Harvest {
      * @param store  where the items go
      * @param full   what to say when they do not fit
      * @param filler what the plan leaves there. One of it comes out of the store. Empty for a hole
+     * @param left   {@code null} for a harvest. Otherwise the block became what the plan leaves there, and gives only this
      */
-    static Receipt take(ServerLevel level, ServerPlayer player, Plan plan, List<IItemHandler> store, TerrainRefusal full, ItemStack filler) {
+    static Receipt take(ServerLevel level, ServerPlayer player, Plan plan, List<IItemHandler> store, TerrainRefusal full, ItemStack filler,
+                        @Nullable ItemStack left) {
         if (plan.refusal().isPresent()) {
             return Receipt.refused(plan.refusal().get());
         }
@@ -86,7 +89,7 @@ public final class Harvest {
         ItemStack tool = tool(change.before()).orElseThrow();
         Gift[] got = new Gift[1];
         Receipt receipt = TerrainWork.commit(level, player, plan, TerrainWork.WORLD, () -> {
-            got[0] = gift(level, player, change, tool);
+            got[0] = left == null ? gift(level, player, change, tool) : new Gift(left.isEmpty() ? List.of() : List.of(left.copy()), 0);
             if (got[0] == null) {
                 return Optional.of(TerrainRefusal.at(Why.CHANGED, change.pos()));
             }
@@ -101,7 +104,7 @@ public final class Harvest {
             Carrier.put(store, out);
             return Optional.of(full);
         });
-        if (receipt.done()) {
+        if (receipt.done() && left == null) {
             // Silverfish still come out of their stone. Experience has no floor to lie on, so it goes to who asked for the work.
             change.before().spawnAfterBreak(level, change.pos(), tool, false);
             if (got[0].experience() > 0) {

@@ -22,23 +22,13 @@ import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -51,10 +41,9 @@ import java.util.function.Consumer;
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BlockHaulGameTests {
-    private static final int HEIGHT = 200;
     /** South of the places of the other tests. */
     private static final int SOUTH = 160 * 270;
-    private static final int FUNDS = 40;
+    private static final int FUNDS = GroundWorkRig.FUNDS;
     private static final Mark ORES = new Mark(Spot.CENTER, Sign.BLOCK, 0, "#c:ores");
     private static final Mark HERE = new Mark(Spot.CENTER, Sign.HERE, 0);
     private static final Mark NETWORK = new Mark(Spot.CENTER, Sign.NETWORK, 0);
@@ -65,7 +54,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulShowsItsBlocksBeforeItTakesThem(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 0);
+        GroundWorkRig rig = rig(helper, 0);
         rig.then(0, () -> {
             List<BlockPos> vein = rig.vein();
             RuneAnchorBlockEntity anchor = rig.anchor;
@@ -95,7 +84,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulFollowsAVeinToItsEnd(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 1);
+        GroundWorkRig rig = rig(helper, 1);
         rig.then(0, () -> {
             List<BlockPos> vein = rig.vein();
             BlockPos far = rig.center.offset(0, 0, 13);
@@ -115,7 +104,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulPutsStoneInTheirPlace(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 2);
+        GroundWorkRig rig = rig(helper, 2);
         rig.then(0, () -> {
             List<BlockPos> vein = rig.vein();
             BlockPos coal = rig.center.offset(-7, 1, 0);
@@ -144,7 +133,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulWaitsForItsChestAndForRoom(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 3);
+        GroundWorkRig rig = rig(helper, 3);
         rig.then(0, () -> {
             List<BlockPos> vein = rig.vein();
             for (int slot = 0; slot < rig.barrel().getContainerSize(); slot++) {
@@ -172,7 +161,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulBringsThemToTheNetwork(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 4);
+        GroundWorkRig rig = rig(helper, 4);
         rig.then(0, () -> {
             JsonObject manual = StructureGameTests.sample("rituals/network_center", "en_us", 0);
             // Without its circle, which would end the network before the other Anchor.
@@ -204,7 +193,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulLeavesWhatMayNotGo(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 5);
+        GroundWorkRig rig = rig(helper, 5);
         rig.then(0, () -> {
             BlockPos chest = rig.center.offset(6, 1, 0);
             rig.put(chest, Blocks.CHEST);
@@ -238,7 +227,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulStopsWithItsDrawing(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 6);
+        GroundWorkRig rig = rig(helper, 6);
         rig.then(0, () -> {
             RitualGameTests.off(RitualSwitch.BLOCK_HAUL, () -> RitualGameTests.refused(helper, rig.anchor, rig.player, RitualSwitch.BLOCK_HAUL));
             rig.says(rig.touch(), "none");
@@ -258,7 +247,7 @@ public final class BlockHaulGameTests {
 
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aHaulWaitsForWhoStartedItAndIsSaved(GameTestHelper helper) {
-        Rig rig = new Rig(helper, 7);
+        GroundWorkRig rig = rig(helper, 7);
         rig.then(0, () -> {
             List<BlockPos> vein = rig.vein();
             rig.start();
@@ -279,6 +268,11 @@ public final class BlockHaulGameTests {
         }).done();
     }
 
+    /** It takes ores to the barrel under it. */
+    private static GroundWorkRig rig(GameTestHelper helper, int number) {
+        return new GroundWorkRig(helper, BlockHaul.KEY, SOUTH + 160 * number, lines(ORES, HERE, null, null));
+    }
+
     /** One or two lines inside of a circle that reaches 12 blocks. */
     private static ChalkDrawing lines(Mark what, Mark where, Mark filler, Mark place) {
         ChalkDrawing drawing = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -3.0D), false).drawing().line(new Spot(-2.0D, -2.0D), new Spot(2.0D, -2.0D), false).drawing();
@@ -292,143 +286,5 @@ public final class BlockHaulGameTests {
             throw new IllegalStateException(mark + " at " + spot + ": " + drawn.problem());
         }
         return drawn.drawing();
-    }
-
-    /** An Anchor on a floor of its own, that takes ores to the barrel under it. */
-    private static final class Rig {
-        private final GameTestHelper helper;
-        private final ServerLevel level;
-        private final BlockPos center;
-        private final GameTestSequence steps;
-        private ServerPlayer player;
-        private RuneAnchorBlockEntity anchor;
-
-        private Rig(GameTestHelper helper, int number) {
-            this.helper = helper;
-            level = helper.getLevel();
-            BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-            center = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, ((origin.getZ() + SOUTH + 160 * number) & ~15) + 8);
-            hold(true);
-            steps = helper.startSequence()
-                    .thenWaitUntil(() -> chunks().forEach(chunk -> helper.assertTrue(level.isPositionEntityTicking(chunk.getMiddleBlockPosition(HEIGHT)), "the chunks are still loading")))
-                    .thenExecute(() -> {
-                        BlockPos.betweenClosed(center.offset(-5, -1, -5), center.offset(5, -1, 5)).forEach(pos -> put(pos, Blocks.STONE_BRICKS));
-                        put(center, ModBlocks.RUNE_ANCHOR.get());
-                        put(center.below(), Blocks.BARREL);
-                        put(center.below(2), ModBlocks.REMAINDER_CISTERN.get());
-                        cistern().add(FUNDS);
-                        anchor = (RuneAnchorBlockEntity) level.getBlockEntity(center);
-                        anchor.setDrawing(lines(ORES, HERE, null, null));
-                        player = RitualGameTests.player(helper, center);
-                        player.setNoGravity(true);
-                    });
-        }
-
-        private List<ChunkPos> chunks() {
-            return ChunkPos.rangeClosed(new ChunkPos(center), 1).toList();
-        }
-
-        private void hold(boolean loaded) {
-            chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, loaded));
-        }
-
-        private Rig then(int ticks, Runnable next) {
-            steps.thenExecuteAfter(ticks, next);
-            return this;
-        }
-
-        private void done() {
-            steps.thenExecute(() -> {
-                BlockPos.betweenClosed(center.offset(-14, -4, -14), center.offset(14, 6, 14)).forEach(pos -> {
-                    Clearable.tryClear(level.getBlockEntity(pos));
-                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-                });
-                RitualGameTests.finish(level, center, player);
-                level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(24.0D)).forEach(ItemEntity::discard);
-                hold(false);
-            }).thenSucceed();
-        }
-
-        private void put(BlockPos pos, Block block) {
-            level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        }
-
-        /** Three ores in a row inside of stone. Only the first one can be seen. */
-        private List<BlockPos> vein() {
-            BlockPos first = center.offset(6, 1, 0);
-            BlockPos.betweenClosed(first.offset(0, -1, -1), first.offset(3, 1, 1)).forEach(pos -> put(pos, Blocks.STONE));
-            List<BlockPos> vein = List.of(first, first.east(), first.east(2));
-            vein.forEach(pos -> put(pos, Blocks.IRON_ORE));
-            return vein;
-        }
-
-        private int left(List<BlockPos> vein) {
-            return count(Blocks.IRON_ORE, vein);
-        }
-
-        private int count(Block block, List<BlockPos> places) {
-            return (int) places.stream().filter(pos -> level.getBlockState(pos).is(block)).count();
-        }
-
-        private Container barrel() {
-            return (Container) level.getBlockEntity(center.below());
-        }
-
-        private RemainderCisternBlockEntity cistern() {
-            return (RemainderCisternBlockEntity) level.getBlockEntity(center.below(2));
-        }
-
-        /** @param item {@code null} for all */
-        private int stored(Item item) {
-            int found = 0;
-            for (int slot = 0; barrel() != null && slot < barrel().getContainerSize(); slot++) {
-                ItemStack stack = barrel().getItem(slot);
-                found += item == null || stack.is(item) ? stack.getCount() : 0;
-            }
-            return found;
-        }
-
-        private int lying() {
-            return level.getEntitiesOfClass(ItemEntity.class, new AABB(center).inflate(24.0D)).size();
-        }
-
-        private ProgramExecutionResult touch() {
-            return anchor.execute(level, player);
-        }
-
-        /** Without the time that a person needs to read. */
-        private void start() {
-            says(anchor.haul().start(level, anchor, player), "started");
-        }
-
-        private void beats(int beats) {
-            for (int beat = 0; beat < beats; beat++) {
-                anchor.beat(level);
-            }
-        }
-
-        private void untilDone() {
-            for (int beat = 0; beat < 200 && anchor.haul().digs(); beat++) {
-                beats(1);
-            }
-            check(!anchor.haul().digs(), "it comes to its end: " + anchor.haul().line());
-        }
-
-        private String waits() {
-            return anchor.haul().dig().waits().map(why -> ((TranslatableContents) why.getContents()).getKey()).orElse("");
-        }
-
-        private void says(ProgramExecutionResult result, String key) {
-            check(result.messageKey().equals(BlockHaul.KEY + key), "it has to say " + key + ": " + result);
-        }
-
-        private TranslatableContents key(List<Component> words, String key) {
-            return words.stream().map(Component::getContents).filter(TranslatableContents.class::isInstance).map(TranslatableContents.class::cast)
-                    .filter(line -> line.getKey().equals(BlockHaul.KEY + key)).findFirst().orElse(null);
-        }
-
-        private void check(boolean right, String why) {
-            helper.assertTrue(right, why);
-        }
     }
 }

@@ -81,6 +81,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/network_senses", 7);
         addEntry(targets, "rituals/network_union", 4);
         addEntry(targets, "rituals/block_haul", 6);
+        addEntry(targets, "rituals/block_turn", 6);
         addEntry(targets, "rituals/great_figures", 10);
         addEntry(targets, "rituals/chambers", 8);
         addEntry(targets, "rituals/drill", 6);

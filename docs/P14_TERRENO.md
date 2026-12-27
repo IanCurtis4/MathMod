@@ -136,6 +136,13 @@ Esperando, ela tenta de novo a cada 5 segundos, e só avisa quando o motivo muda
 - A experiência do minério vai direto para quem começou. As traças saem da pedra infestada, como no jogo.
 - Não gasta ferramenta nem fome, e não conta nas estatísticas.
 
+## Trocar sem colher
+
+Transformar blocos (quarta parte de `docs/VERBOS.md`) usa o mesmo trabalho longo, e muda duas coisas:
+
+- **O que o bloco dá não vem da ferramenta, e sim da receita.** Um bloco fica no lugar, e só a sobra vai ao baú. O `BreakEvent` ainda pergunta aos mods de proteção.
+- **Além do pagamento há uma taxa** (`Toll`), conferida antes e cobrada com o bloco. Hoje só o fogo da fornalha a usa.
+
 ## Escolhas da P14-B
 
 - **Só a base.** Dar a colheita à Broca de Euclides, ou fazer o Torno escavar, muda magias prontas. Fica para quem decide.

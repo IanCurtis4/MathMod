@@ -35,7 +35,8 @@ import java.util.function.Predicate;
 /**
  * P14-B, experimental: a dig that is too long for one tick. It goes from place to place in a fixed order, a few blocks in each
  * beat, and each block is whole by itself: paid, taken and in the chest. An Anchor keeps it, calls {@link #beat} once a second,
- * and saves it. The drill of Archimedes is made of it, and so is what a small drawing carries to a chest.
+ * and saves it. The drill of Archimedes is made of it, and so is what a small
+ * drawing carries to a chest, or turns into other blocks where they stand.
  *
  * <p>It remembers how many places it has passed, and never goes back to them. So what falls into the dug part, or what somebody
  * builds there, stays.
@@ -89,8 +90,47 @@ public final class LongDig {
         }
     }
 
-    /** What stands in the place of a block that is gone. @param item one of these comes out of the store for each */
-    public record Filling(ItemStack item, BlockState state) {
+    /**
+     * What stands in the place of a block afterwards.
+     *
+     * @param item one of these comes out of the store for each
+     * @param left {@code null} when the old block is harvested. Otherwise the old block itself becomes the new one, and this is all
+     *             that the store gets, if anything
+     */
+    public record Filling(ItemStack item, BlockState state, @Nullable ItemStack left) {
+        /** Another block, out of the store. */
+        public Filling(ItemStack item, BlockState state) {
+            this(item, state, null);
+        }
+
+        /** The same block, turned into another one. */
+        public static Filling turned(BlockState state, ItemStack left) {
+            return new Filling(ItemStack.EMPTY, state, left);
+        }
+
+        private boolean stores() {
+            return left == null || !left.isEmpty();
+        }
+    }
+
+    /** Something that each block costs beside the price of so many. */
+    public interface Toll {
+        Toll NONE = new Toll() {
+            @Override
+            public Optional<Component> lacks(ServerLevel level, BlockState block) {
+                return Optional.empty();
+            }
+
+            @Override
+            public void spend(BlockState block) {
+            }
+        };
+
+        /** Asked before a block. @return what is missing */
+        Optional<Component> lacks(ServerLevel level, BlockState block);
+
+        /** Told after it. */
+        void spend(BlockState block);
     }
 
     /**
@@ -104,9 +144,10 @@ public final class LongDig {
      * @param fills  what stands there afterwards. Nothing for a hole
      * @param again  true when somebody looks for more places after these. Then other places go on with the same count, and at
      *               their end it says nothing and is still lit
+     * @param toll   nobody who builds for free is asked for it
      */
     public record Order(List<BlockPos> places, double hardest, Store store, CirclePrice price, int blocks, Predicate<BlockState> takes, int pace, Set<Why> leaves,
-                        Function<BlockState, Optional<Filling>> fills, boolean again) {
+                        Function<BlockState, Optional<Filling>> fills, boolean again, Toll toll) {
         public Order {
             places = List.copyOf(places);
             pace = Math.clamp(pace, 0, MOST_PACE);
@@ -114,7 +155,7 @@ public final class LongDig {
 
         /** To one chest, for the price of the drill of Archimedes, and it leaves holes. */
         public Order(List<BlockPos> places, double hardest, BlockPos chest, CirclePrice price, Predicate<BlockState> takes, int pace, Set<Why> leaves) {
-            this(places, hardest, new Chest(chest), price, Prices.ARCHIMEDES_BLOCKS.count(), takes, Math.min(pace, Ranges.DRILL_PACE.count()), leaves, any -> Optional.empty(), false);
+            this(places, hardest, new Chest(chest), price, Prices.ARCHIMEDES_BLOCKS.count(), takes, Math.min(pace, Ranges.DRILL_PACE.count()), leaves, any -> Optional.empty(), false, Toll.NONE);
         }
 
         /** Everything, as fast as it goes. It waits before what may not go. */
@@ -272,13 +313,18 @@ public final class LongDig {
             if (plan.refusal().isPresent()) {
                 return refused(player, plan.refusal().get());
             }
-            List<IItemHandler> store = order.store().open(level);
-            if (store.isEmpty()) {
+            boolean stores = filling == null || filling.stores();
+            List<IItemHandler> store = stores ? order.store().open(level) : List.of();
+            if (stores && store.isEmpty()) {
                 return order.store().missing(level);
             }
             ItemStack filler = filling == null ? ItemStack.EMPTY : filling.item();
-            if (filling != null && Carrier.count(store, stack -> ItemStack.isSameItemSameComponents(stack, filler)) == 0) {
+            if (!filler.isEmpty() && Carrier.count(store, stack -> ItemStack.isSameItemSameComponents(stack, filler)) == 0) {
                 return refused(player, Harvest.noFiller(filler, pos));
+            }
+            Optional<Component> lacks = free ? Optional.empty() : order.toll().lacks(level, there);
+            if (lacks.isPresent()) {
+                return lacks.get();
             }
             if (!free && paid == 0) {
                 ProgramExecutionResult payment = CirclePayment.dig(level, anchor, order.price());
@@ -287,7 +333,7 @@ public final class LongDig {
                 }
                 paid = order.blocks();
             }
-            Receipt receipt = Harvest.take(level, player, plan, store, order.store().full(), filler);
+            Receipt receipt = Harvest.take(level, player, plan, store, order.store().full(), filler, filling == null ? null : filling.left());
             if (!receipt.done() && receipt.refusal().filter(refusal -> refusal.why() == Why.PROTECTED && order.leaves().contains(Why.PROTECTED)).isPresent()) {
                 // Other mods were asked, so this counts as one block of the beat.
                 next++;
@@ -301,7 +347,10 @@ public final class LongDig {
             gone.addAll(receipt.changes());
             next++;
             taken++;
-            paid -= free ? 0 : 1;
+            if (!free) {
+                paid--;
+                order.toll().spend(there);
+            }
         }
         if (next == order.places().size() && order.again()) {
             // Another list follows, even if it is the same one.
@@ -354,7 +403,7 @@ public final class LongDig {
         next = Math.max(0, tag.getInt(NEXT_TAG));
         taken = Math.max(0, tag.getInt(TAKEN_TAG));
         left = Math.max(0, tag.getInt(LEFT_TAG));
-        paid = Math.clamp(tag.getInt(PAID_TAG), 0, (int) Math.max(Prices.ARCHIMEDES_BLOCKS.most(), Prices.HAUL_BLOCKS.most()));
+        paid = Math.clamp(tag.getInt(PAID_TAG), 0, (int) Math.max(Prices.ARCHIMEDES_BLOCKS.most(), Math.max(Prices.HAUL_BLOCKS.most(), Prices.TURN_BLOCKS.most())));
         waits = null;
     }
 }

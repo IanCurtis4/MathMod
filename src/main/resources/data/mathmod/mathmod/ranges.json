@@ -21,7 +21,9 @@
     "changed_at_once": 128,
     "hardest": 5,
     "haul_reach": 16,
-    "hauled_per_second": 16
+    "hauled_per_second": 16,
+    "turn_reach": 16,
+    "turned_per_second": 16
   },
   "regions": {
     "radius": 8,

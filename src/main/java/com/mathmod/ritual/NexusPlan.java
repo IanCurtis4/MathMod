@@ -82,7 +82,7 @@ record NexusPlan(double reach, BlockPos chamber, Optional<BlockPos> goals, Optio
 
     /** True for a drawing that makes something, or keeps so many of it somewhere. */
     private static boolean goals(RuneAnchorBlockEntity drawn) {
-        return drawn.network().found() && drawn.network().errands().stream().anyMatch(errand -> errand.kind() == Errand.Kind.MAKE || errand.kind() == Errand.Kind.STOCK && !errand.stores());
+        return drawn.network().found() && drawn.network().errands().stream().anyMatch(errand -> errand.kind() == Errand.Kind.MAKE && !errand.turns() || errand.kind() == Errand.Kind.STOCK && !errand.stores());
     }
 
     /** What is listed goes in when every sieve for items lets it through. Numbers, functions and cuts are about values, so they do not matter here. */

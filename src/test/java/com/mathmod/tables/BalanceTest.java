@@ -69,6 +69,8 @@ class BalanceTest {
             block_haul.blocks_per_payment 64
             block_haul.points_per_payment 1
             block_haul.points_per_payment_with_filling 5
+            block_turn.blocks_per_payment 64
+            block_turn.points_per_payment 4
             riemann_drill.points_per_payment 4
             riemann_drill.seconds_between_payments 8
             riemann_drill.times_per_sheet 2
@@ -93,6 +95,8 @@ class BalanceTest {
             blocks.hardest 5
             blocks.haul_reach 16
             blocks.hauled_per_second 16
+            blocks.turn_reach 16
+            blocks.turned_per_second 16
             regions.radius 8
             regions.box 16
             regions.sample_points 96
@@ -130,7 +134,7 @@ class BalanceTest {
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */
     private static final List<Ranges> ONLY_LOWER = List.of(Ranges.CREATURE_LIST, Ranges.BLOCK_SEARCH, Ranges.BLOCK_LIST, Ranges.CARVED_BLOCKS, Ranges.REGION_RADIUS,
             Ranges.REGION_BOX, Ranges.REGION_SAMPLES, Ranges.REGION_STEP_MOST, Ranges.OFFERING_ITEMS, Ranges.FIGURE_MOST, Ranges.ARC_MOST, Ranges.GREAT_REACH, Ranges.LATHE_PACE,
-            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS);
+            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS);
 
     @AfterEach
     void backToTheMod() {

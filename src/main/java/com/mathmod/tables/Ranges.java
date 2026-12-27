@@ -27,6 +27,9 @@ public enum Ranges implements Knob {
     /** How far a drawing takes blocks from, whatever its circle says. */
     HAUL_REACH("blocks.haul_reach", 1, 16, true),
     HAUL_PACE("blocks.hauled_per_second", 1, 16, true),
+    /** How far a drawing turns blocks into others. */
+    TURN_REACH("blocks.turn_reach", 1, 16, true),
+    TURN_PACE("blocks.turned_per_second", 1, 16, true),
 
     REGION_RADIUS("regions.radius", 1.0D, 8.0D, false),
     REGION_BOX("regions.box", 1.0D, 16.0D, false),

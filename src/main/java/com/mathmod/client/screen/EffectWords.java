@@ -28,9 +28,9 @@ final class EffectWords {
     }
 
     /** What a creature or a block has to do with the magic. */
-    static List<Component> about(EffectModel model, Object lit) {
+    static List<Component> about(Effect now, EffectModel model, Object lit) {
         if (lit instanceof Effect.Site site) {
-            return List.of(Minecraft.getInstance().level.getBlockState(site.pos()).getBlock().getName(), text(site.store() ? "site.store" : "site.target"));
+            return List.of(Minecraft.getInstance().level.getBlockState(site.pos()).getBlock().getName(), text(!site.store() ? "site.target" : now.act() == Effect.Act.TURN ? "site.bench" : "site.store"));
         }
         Effect.Body body = (Effect.Body) lit;
         Entity entity = model.entity(body);

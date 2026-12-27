@@ -86,6 +86,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NO_RING,
         /** What takes blocks out of the ground goes only with a line that puts one kind of item in their place. */
         HARVEST_ALONE,
+        /** What turns blocks into others goes with nothing else. */
+        TURN_ALONE,
         /** There is no list left here, only one value. */
         ONE_VALUE,
         /** Nobody could tell which one the beads meet first. */
@@ -113,6 +115,11 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     /** The figure that takes blocks out of the ground. No network does it: somebody starts it, and it ends. */
     public Optional<Errand> harvest() {
         return errands.stream().filter(Errand::harvests).findFirst();
+    }
+
+    /** The hexagon that turns blocks into others where they stand. Like a harvest it is started by somebody, and ends. */
+    public Optional<Errand> turning() {
+        return errands.stream().filter(Errand::turns).findFirst();
     }
 
     /** The line that says what stands afterwards where some of those blocks stood. */
@@ -247,6 +254,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 throw new Unreadable(Problem.ALONE, Spot.CENTER, null);
             }
             checkHarvest(errands);
+            if (errands.size() > 1 && errands.stream().anyMatch(Errand::turns)) {
+                throw new Unreadable(Problem.TURN_ALONE, errands.stream().filter(errand -> !errand.turns()).findFirst().orElse(errands.getLast()).center(), null);
+            }
             return pace == null ? errands : errands.stream().map(errand -> paced(errand, pace)).toList();
         }
 
@@ -274,9 +284,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
 
         private static Errand paced(Errand errand, Answer pace) {
-            // The store does nothing by itself, a harvest has a corner for its pace, and a block that already is so gains nothing from
+            // The store does nothing by itself, what changes the ground has a corner for its pace, and a block that already is so gains nothing from
             // being told again.
-            if (errand.stores() || errand.harvests() || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
+            if (errand.stores() || errand.byHand() || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
                 throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
             }
             Errand paced = errand.at(pace);
@@ -370,7 +380,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 pieces.add(Formula.Piece.of(kind.questions().get(i), corner, symbol(corner),
                         inners.entrySet().stream().filter(entry -> entry.getKey().same(corner)).map(Map.Entry::getValue).findFirst()));
             }
-            return Formula.Clause.of("network", kind, pieces);
+            // What a hexagon is made of may be blocks, and then it is told in another way.
+            boolean turns = kind == Kind.MAKE && symbol(corners.get(kind.questions().indexOf(Question.FROM))).filter(mark -> mark.sign() == Sign.BLOCK).isPresent();
+            return turns ? new Formula.Clause("network.turn", pieces) : Formula.Clause.of("network", kind, pieces);
         }
 
         /** What comes out and what goes in are opposite corners. The place is two corners after what comes out. */
@@ -481,7 +493,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 case WHAT -> named(kind, sign) || starts(kind, sign) && (sign.group() != Sign.Group.WHO && sign.group() != Sign.Group.SKY
                         // Who is there and what the sky does can only be counted.
                         || kind == Kind.COUNT && sign != Sign.SELF && sign != Sign.ORE);
-                case MADE, FROM -> sign == Sign.MATTER;
+                case MADE -> sign == Sign.MATTER;
+                case FROM -> sign == Sign.MATTER || sign == Sign.BLOCK;
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
                 case HOW_OFTEN -> sign == Sign.TIME || sign == Sign.AMOUNT;
@@ -556,8 +569,14 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                         throw new Unreadable(Problem.WRONG_SIGN, corners.getFirst(), Question.MADE);
                     }
                     require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
-                    if (errand.answer(Question.FROM) instanceof Answer.Usual) {
+                    if (errand.answer(Question.FROM) instanceof Answer.Usual || errand.turns()) {
                         leaveEmpty(errand, corners, Question.OF_EACH);
+                    }
+                    if (errand.turns()) {
+                        // It goes on to the last block in sight, and its dots are a pace, as in a harvest.
+                        leaveEmpty(errand, corners, Question.UNTIL);
+                        require(errand, corners, Question.AT_ONCE, errand.answer(Question.AT_ONCE) instanceof Answer.Usual
+                                || errand.answer(Question.AT_ONCE) instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.AMOUNT);
                     }
                 }
             }

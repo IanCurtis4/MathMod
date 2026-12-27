@@ -67,6 +67,9 @@ public enum Prices implements Knob {
     /** Instead of the other, when a second line puts something where the blocks stood. */
     HAUL_FILLING_POINTS("block_haul.points_per_payment_with_filling", 1, 1000, true),
 
+    TURN_BLOCKS("block_turn.blocks_per_payment", 1, 4096, true),
+    TURN_POINTS("block_turn.points_per_payment", 1, 1000, true),
+
     /** On the first sheet. A bet keeps the terms with which it began. */
     RIEMANN_POINTS("riemann_drill.points_per_payment", 1, 1000, true),
     RIEMANN_SECONDS("riemann_drill.seconds_between_payments", 1, 64, true),

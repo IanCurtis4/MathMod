@@ -61,8 +61,8 @@ public final class RitualEffects {
             return NetworkCenters.of(level, anchor.getBlockPos()).flatMap(NetworkCenter::lists)
                     .map(area -> each(EachCast.of(level, anchor.getBlockPos(), anchor.acting().get(), area, viewer))).orElse(Effect.NONE);
         }
-        if (anchor.isHaul()) {
-            return anchor.haul().effect(level, anchor);
+        if (anchor.isGroundWork()) {
+            return anchor.ground().effect(level, anchor);
         }
         if (anchor.network().found()) {
             return NetworkCenter.says(anchor.network()) ? center(level, anchor) : errands(level, anchor.getBlockPos(), anchor.network().errands(),

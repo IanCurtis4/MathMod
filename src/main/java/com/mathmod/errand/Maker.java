@@ -152,7 +152,7 @@ record Maker(Level level, ItemStore store, Item made, @Nullable Mark from, int a
         return first == null ? List.of() : first;
     }
 
-    private static RecipeType<?> heat(AbstractFurnaceBlockEntity furnace) {
+    static RecipeType<?> heat(AbstractFurnaceBlockEntity furnace) {
         return furnace instanceof BlastFurnaceBlockEntity ? RecipeType.BLASTING : furnace instanceof SmokerBlockEntity ? RecipeType.SMOKING : RecipeType.SMELTING;
     }
 
@@ -405,12 +405,16 @@ record Maker(Level level, ItemStore store, Item made, @Nullable Mark from, int a
 
     /** The recipes of a kind that make the item, of the right thing. */
     private List<Recipe<?>> recipes(RecipeType<?> type) {
+        return recipes(level, type, made).stream().filter(recipe -> from == null || recipe.getIngredients().stream().anyMatch(this::takesFrom)).toList();
+    }
+
+    /** The recipes of a kind that make the item. */
+    static List<Recipe<?>> recipes(Level level, RecipeType<?> type, Item made) {
         Collection<RecipeHolder<?>> all = level.getRecipeManager().getRecipes();
         return KNOWN.computeIfAbsent(all, any -> new HashMap<>()).computeIfAbsent(new Key(type, made), key -> all.stream()
                         .filter(holder -> holder.value().getType() == type && !holder.value().isSpecial() && !holder.value().getIngredients().isEmpty()
                                 && holder.value().getResultItem(level.registryAccess()).is(made))
-                        .sorted(Comparator.comparing(RecipeHolder::id)).<Recipe<?>>map(RecipeHolder::value).toList())
-                .stream().filter(recipe -> from == null || recipe.getIngredients().stream().anyMatch(this::takesFrom)).toList();
+                        .sorted(Comparator.comparing(RecipeHolder::id)).<Recipe<?>>map(RecipeHolder::value).toList());
     }
 
     private boolean takesFrom(Ingredient ingredient) {

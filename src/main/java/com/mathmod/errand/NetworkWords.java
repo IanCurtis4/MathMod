@@ -60,9 +60,9 @@ public final class NetworkWords {
         if (reading.trouble() != null) {
             return List.of(refusal(reading.trouble()));
         }
-        if (reading.harvest().isPresent()) {
+        if (reading.harvest().or(reading::turning).isPresent()) {
             // How it goes only its Anchor knows.
-            return harvest(reading);
+            return byHand(reading);
         }
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < reading.errands().size(); i++) {
@@ -112,21 +112,23 @@ public final class NetworkWords {
         return lines;
     }
 
-    /** What a drawing takes out of the ground, and what it leaves there. */
-    public static List<Component> harvest(NetworkReading reading) {
+    /** What a drawing takes out of the ground, and what it leaves there. Or which blocks it turns into which. */
+    public static List<Component> byHand(NetworkReading reading) {
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < reading.errands().size(); i++) {
             Errand errand = reading.errands().get(i);
-            lines.add(PieceLinks.figure(i, errand.harvests() ? errand(errand)
+            lines.add(PieceLinks.figure(i, errand.byHand() ? errand(errand)
                     : words("take.filling", tied(errand, Question.WHAT, matter(errand.what())), tied(errand, Question.WHERE_TO, matter(errand.block().orElseThrow())))));
         }
         return lines;
     }
 
     /** How many blocks in one second. */
-    public static int pace(Errand harvest) {
-        int most = Ranges.HAUL_PACE.count();
-        return harvest.kind() == Kind.CARRY ? most : Math.ceilDiv(harvest.amount(Question.HOW_MANY).dots() * most, Mark.MOST_DOTS);
+    public static int pace(Errand byHand) {
+        int most = (byHand.turns() ? Ranges.TURN_PACE : Ranges.HAUL_PACE).count();
+        Question question = byHand.turns() ? Question.AT_ONCE : Question.HOW_MANY;
+        return byHand.kind() == Kind.CARRY || byHand.turns() && byHand.answer(question) instanceof Answer.Usual ? most
+                : Math.ceilDiv(byHand.amount(question).dots() * most, Mark.MOST_DOTS);
     }
 
     /** The values on the line now, the first ones of a long list. */
@@ -236,6 +238,12 @@ public final class NetworkWords {
             Component pace = Component.literal(Integer.toString(pace(errand)));
             return words("take" + way, what, errand.kind() == Kind.MOVE ? tied(errand, Question.HOW_MANY, pace) : pace);
         }
+        if (errand.turns()) {
+            MutableComponent all = words("turn", tied(errand, Question.FROM, matter(errand.from().orElseThrow())), what,
+                    tied(errand, Question.AT_ONCE, Component.literal(Integer.toString(pace(errand)))));
+            errand.block().ifPresent(bench -> all.append(" ").append(words("turn.bench", tied(errand, Question.WHERE, matter(bench)))));
+            return all;
+        }
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words(errand.gathers() ? "gather" : "move" + way, what, amount(errand, Question.HOW_MANY)));
@@ -323,6 +331,9 @@ public final class NetworkWords {
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
         if (errand.harvests()) {
             return words("brief.take" + way, what);
+        }
+        if (errand.turns()) {
+            return words("brief.turn", matter(errand.from().orElseThrow()), what);
         }
         if (errand.writes()) {
             return words(errand.what().sign() == Sign.SIGNAL ? "brief.signal" : "brief.block", value(errand));

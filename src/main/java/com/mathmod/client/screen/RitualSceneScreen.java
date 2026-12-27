@@ -966,7 +966,7 @@ public final class RitualSceneScreen extends Screen {
             effect.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, share, pointed, partialTick);
             time(graphics, mouseX, mouseY, EffectWords.caption(scene.effect(), effect, share(0.0F), ""), share, scene.effect().act().phases());
             if (pointed != null) {
-                setTooltipForNextRenderPass(EffectWords.about(effect, pointed).stream().map(Component::getVisualOrderText).toList());
+                setTooltipForNextRenderPass(EffectWords.about(scene.effect(), effect, pointed).stream().map(Component::getVisualOrderText).toList());
             }
             return;
         }

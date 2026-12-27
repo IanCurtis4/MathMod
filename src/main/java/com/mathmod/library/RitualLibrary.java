@@ -168,11 +168,12 @@ public final class RitualLibrary {
         if (network.list().isPresent()) {
             return list(level, pos, network.list().get());
         }
-        if (anchor.isHaul()) {
-            Errand harvest = network.harvest().orElseThrow();
-            Mood mood = anchor.haul().mood();
-            return new LibraryEntry(pos, false, new Mark(Spot.CENTER, Sign.BLOCK, 0, harvest.what().matter()), NetworkWords.brief(harvest), NetworkWords.harvest(network), Does.CARRY,
-                    List.of(Target.BLOCKS), mood, anchor.haul().line().orElseGet(() -> state("touch")), List.of());
+        if (anchor.isGroundWork()) {
+            Errand work = network.harvest().or(network::turning).orElseThrow();
+            Mood mood = anchor.ground().mood();
+            Mark blocks = work.harvests() ? work.what() : work.from().orElseThrow();
+            return new LibraryEntry(pos, false, new Mark(Spot.CENTER, Sign.BLOCK, 0, blocks.matter()), NetworkWords.brief(work), NetworkWords.byHand(network), work.harvests() ? Does.CARRY : Does.MAKE,
+                    List.of(Target.BLOCKS), mood, anchor.ground().line().orElseGet(() -> state("touch")), List.of());
         }
         if (network.found()) {
             return errands(level, pos, false, network.errands(), network.errands().stream()

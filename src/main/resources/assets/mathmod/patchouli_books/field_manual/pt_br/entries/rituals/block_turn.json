@@ -1,0 +1,37 @@
+{
+  "name": "Transformar blocos",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:stonecutter",
+  "sortnum": 17,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um hexágono fabrica com itens. Com $(thing)Bloco$() no canto do que entra, ele trabalha no que já está de pé: cada bloco vira outro, no mesmo lugar. É $(thing)Transformar$(), um dos cinco verbos.$(br2)Só valem receitas do jogo que pedem uma coisa só. Sem receita, nada acontece."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O desenho",
+      "text": "$(li)Compasso: um círculo em volta da Âncora diz até onde.$(li)Dentro dele, um hexágono.$(li)Em um canto: o item do bloco que sai.$(li)No canto oposto: $(thing)Bloco$(), com o que vai mudar. Vale um tipo só, ou um grupo.$(li)Encoste na Âncora quem tem a receita: bancada de trabalho, cortador de pedras ou fornalha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os outros cantos",
+      "text": "No sentido do relógio, depois do que sai:$(br2)$(li)A pressa, de 1 a 8 pontos. Vazio, vai na pressa toda.$(li)Onde está a bancada. Vazio, encostada na Âncora. Com $(thing)Bloco$(), qualquer uma daquele tipo dentro do círculo.$(br2)Os dois últimos cantos ficam vazios."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fogo e sobras",
+      "text": "Uma fornalha queima o próprio combustível, tanto quanto gastaria com itens. Sem ele, a magia espera.$(br2)Se a receita faz mais de um, um fica no lugar e o resto vai para um baú encostado na Âncora, ou para a rede. Um tronco vira uma tábua de pé e três guardadas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Começar e parar",
+      "text": "O primeiro toque só mostra: quantos blocos, o que viram e o preço. O segundo começa, e mais um para.$(br2)Quem começa trabalha em seu nome, como em $(l:rituals/block_haul)Levar blocos$(/l), e precisa ficar no jogo e nesta dimensão. Redstone não começa o trabalho."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ela deixa",
+      "text": "$(li)O que ninguém poderia ver.$(li)Baús, máquinas, portas e líquidos.$(li)Lugares protegidos.$(li)O chão embaixo do próprio desenho.$(br2)Cuidado: não há como desfazer. Ela não sabe o que alguém construiu, e uma casa de pedra dentro do círculo muda junto."
+    }
+  ]
+}

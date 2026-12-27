@@ -84,7 +84,9 @@ public record Gauge(Spot spot, Mood mood, Kind kind, int part, String value) {
         /** How much of a solid stands. */
         BUILT,
         /** Blocks that went to a chest since it began. */
-        TAKEN
+        TAKEN,
+        /** Blocks that became others since it began. */
+        TURNED
     }
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Gauge> STREAM_CODEC = StreamCodec.composite(

@@ -47,6 +47,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.correspondence.title", "correspondence"), Map.entry("ritual.mathmod.network.title", "center"),
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
+            Map.entry("ritual.mathmod.block_turn.title", "turn"),
             Map.entry("ritual.mathmod.lathe.title", "lathe"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
@@ -89,7 +90,7 @@ public final class Lessons {
             jump(), sweep(), state(), property(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -142,7 +143,7 @@ public final class Lessons {
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
     private static String felt(Errand errand) {
-        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
+        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.turns() ? "turn" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
                 : errand.answers().stream().filter(Errand.Answer.Inner.class::isInstance).map(inner -> felt(((Errand.Answer.Inner) inner).count())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
@@ -782,6 +783,27 @@ public final class Lessons {
         for (int i = 0; i < 3; i++) {
             Place ore = new Place(i - 1.0D, 1.5D, -6.0D);
             lesson.turn(i - 1, 1, -6, "minecraft:cobblestone").trip(gifts[i], ore, chest).tripBack("minecraft:cobblestone", chest, ore);
+        }
+        return lesson.build();
+    }
+
+    /** A wall that becomes another one where it stands, by the recipe of the bench beside the Anchor. */
+    private static Lesson turn() {
+        Spot made = corner(6, 3.0D, 0);
+        Spot from = corner(6, 3.0D, 3);
+        LessonBuilder lesson = new LessonBuilder("turn", Group.NETWORK)
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < 9; i++) {
+            lesson.put(i % 3 - 1, i / 3, -6, "minecraft:stone");
+        }
+        lesson.step(Tool.BLOCKS).put(1, 0, 0, "minecraft:stonecutter[facing=south]")
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(4.0D))
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(made, Sign.MATTER, 0, "minecraft:stone_bricks")
+                .step(Tool.CHALK).mark(from, Sign.BLOCK, 0, "minecraft:stone")
+                .step(Tool.HAND);
+        for (int i = 0; i < 9; i++) {
+            lesson.turn(i % 3 - 1, i / 3, -6, "minecraft:stone_bricks");
         }
         return lesson.build();
     }

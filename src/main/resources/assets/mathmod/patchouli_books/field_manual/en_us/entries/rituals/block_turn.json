@@ -1,0 +1,37 @@
+{
+  "name": "Turning Blocks",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:stonecutter",
+  "sortnum": 17,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A hexagon makes things out of items. With $(thing)Block$() on the corner of what goes in, it works on what already stands: each block becomes another one, in the same place. This is $(thing)Transform$(), one of the five verbs.$(br2)Only recipes of the game that take a single thing count. Without a recipe nothing happens."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Drawing",
+      "text": "$(li)Compass: a circle around the Anchor says how far.$(li)Inside of it, a hexagon.$(li)On one corner: the item of the block that comes out.$(li)On the opposite corner: $(thing)Block$(), with what is to change. One kind, or a group.$(li)Put beside the Anchor what knows the recipe: a crafting table, a stonecutter or a furnace."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Other Corners",
+      "text": "Clockwise, after what comes out:$(br2)$(li)How fast, from 1 to 8 dots. Empty, as fast as it goes.$(li)Where the bench is. Empty, beside the Anchor. With $(thing)Block$(), any of that kind inside of the circle.$(br2)The last two corners stay empty."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fire and Leftovers",
+      "text": "A furnace burns its own fuel, as much as it would for items. Without it the magic waits.$(br2)If a recipe makes more than one, one stands there and the others go to a chest that touches the Anchor, or to the network. A log becomes one plank block that stands and three that are stored."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Start and Stop",
+      "text": "The first touch only shows: how many blocks, what they become and the price. The second starts it, and one more stops it.$(br2)Whoever starts it works in their own name, as in $(l:rituals/block_haul)Taking Blocks$(/l), and has to stay in the game and in this dimension. Redstone does not start it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What It Leaves",
+      "text": "$(li)What nobody could see.$(li)Chests, machines, doors and liquids.$(li)Protected places.$(li)The floor under its own drawing.$(br2)Careful: this cannot be undone. It does not know what somebody built, and a house of stone inside of the circle changes too."
+    }
+  ]
+}

@@ -67,8 +67,8 @@ public final class RitualGauges {
         List<Gauge> gauges = new ArrayList<>();
         if (anchor.network().found()) {
             Formula formula = Formula.of(anchor.said());
-            if (anchor.isHaul()) {
-                gauges.addAll(anchor.haul().gauges(anchor));
+            if (anchor.isGroundWork()) {
+                gauges.addAll(anchor.ground().gauges(anchor));
             } else if (NetworkCenter.says(anchor.network())) {
                 center(level, anchor, formula, closely, gauges);
             } else {

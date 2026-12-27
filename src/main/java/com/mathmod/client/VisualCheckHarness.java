@@ -455,6 +455,9 @@ public final class VisualCheckHarness {
         if (wanted("haul")) {
             haul(minecraft);
         }
+        if (wanted("turn")) {
+            turn(minecraft);
+        }
         if (wanted("senses")) {
             senses(minecraft);
         }
@@ -1556,6 +1559,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_senses", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
                 Map.entry("rituals/block_haul", new int[]{0, 2, 4}),
+                Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -5237,6 +5241,69 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(Lessons.of("haul")));
             for (int step = 0; step < Lessons.of("haul").steps().size(); step++) {
                 step(minecraft, step, 1.0D, "haul-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A wall that becomes another one where it stands: by a stonecutter, and by a furnace that runs out of fuel. */
+    private static void turn(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        ChalkDrawing taught = Lessons.of("turn").steps().getLast().after();
+        for (boolean burns : new boolean[]{false, true}) {
+            String name = burns ? "turn-fire" : "turn";
+            Block wall = burns ? Blocks.COBBLESTONE : Blocks.STONE;
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                Clearable.tryClear(level.getBlockEntity(anchor.east()));
+                tiles(level);
+                player.getInventory().clearContent();
+                BlockPos.betweenClosed(anchor.offset(-4, 0, 6), anchor.offset(4, 2, 6)).forEach(pos -> level.setBlockAndUpdate(pos, wall.defaultBlockState()));
+                drawn(level, anchor, !burns ? taught : new ChalkDrawing(taught.strokes(), taught.marks().stream().map(mark -> new Mark(mark.spot(), mark.sign(), mark.dots(),
+                        mark.sign() == Sign.BLOCK ? "minecraft:cobblestone" : "minecraft:stone")).toList()));
+                level.setBlockAndUpdate(anchor.east(), (burns ? Blocks.FURNACE : Blocks.STONECUTTER).defaultBlockState());
+                level.setBlockAndUpdate(anchor.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+                ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.west())).add(20);
+                if (burns) {
+                    ((Container) level.getBlockEntity(anchor.east())).setItem(1, new ItemStack(Items.COAL, 2));
+                }
+            });
+            for (int[] size : SIZES) {
+                wardScene(minecraft, anchor, name, size);
+            }
+            resize(minecraft, SIZES[0]);
+            effect(minecraft, anchor, name, 0.3D, 0.9D);
+            stand(minecraft, new Vec3(anchor.getX() + 0.5D, 204.0D, anchor.getZ() - 5.5D), 0.0F, 25.0F);
+            run(20, () -> minecraft.gui.getChat().clearMessages(false));
+            Consumer<ServerPlayer> touch = player -> player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
+            server(minecraft, touch);
+            run(6, () -> { });
+            shot(name + "-look");
+            run(35, () -> { });
+            server(minecraft, touch);
+            run(burns ? 50 : 24, () -> { });
+            shot(name + "-works");
+            wardScene(minecraft, anchor, name + "-works", SIZES[0]);
+            server(minecraft, player -> RitualScenes.open(player, anchor));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+            shot(name + "-function");
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.openLibrary(player));
+            STEPS.add(() -> minecraft.screen != null && waited > 25);
+            shot(name + "-library");
+            close(minecraft);
+            stand(minecraft, new Vec3(anchor.getX() + 0.5D, 204.0D, anchor.getZ() - 5.5D), 0.0F, 25.0F);
+            run(60, () -> { });
+            shot(name + "-done");
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(Lessons.of("turn")));
+            for (int step = 0; step < Lessons.of("turn").steps().size(); step++) {
+                step(minecraft, step, 1.0D, "turn-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

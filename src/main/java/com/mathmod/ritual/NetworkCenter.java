@@ -459,7 +459,7 @@ public final class NetworkCenter {
                         } else {
                             found.add(new ErrandPost(pos, 0, sheet.errand().get(), sheet.places(), true));
                         }
-                    } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !other.isHaul() && !says(other.network())) {
+                    } else if (entity instanceof RuneAnchorBlockEntity other && !other.hasProgram() && !other.isGroundWork() && !says(other.network())) {
                         List<Errand> errands = other.network().errands();
                         for (int i = 0; i < errands.size(); i++) {
                             List<ItemPlace> here = BlockPlaces.of(level, pos, errands.get(i), ItemPlace.around(pos), other.network().until());

@@ -43,6 +43,8 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
         CARRY,
         STOCK,
         MAKE,
+        /** Blocks that become others, by the recipe of a bench. */
+        TURN,
         /** The center of a network. */
         STORE,
         /** Opens, lights or tunes blocks. */
@@ -63,7 +65,7 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
                 case PUSH -> List.of(0.0D, 0.25D, 0.8D);
                 case KEEP, GIVE -> List.of(0.0D, 0.4D, 0.75D);
                 case CARRY, STOCK, MAKE -> List.of(0.0D, 0.3D, 0.7D);
-                case STORE, CHANGE -> List.of(0.0D, 0.5D);
+                case STORE, CHANGE, TURN -> List.of(0.0D, 0.5D);
                 case BLINK, MARK, UNDO -> List.of(0.0D, 0.4D);
                 case THROW -> List.of(0.0D, 0.3D, 0.55D);
             };

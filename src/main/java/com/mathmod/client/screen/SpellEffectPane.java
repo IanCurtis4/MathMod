@@ -220,7 +220,7 @@ final class SpellEffectPane {
         }
         bar().render(graphics, share, effect.act().phases());
         if (pointed != null) {
-            return EffectWords.about(model, pointed).stream().map(Component::getVisualOrderText).toList();
+            return EffectWords.about(effect, model, pointed).stream().map(Component::getVisualOrderText).toList();
         }
         return words.size() > room && contains(mouseX, mouseY) && mouseY >= top && mouseY < top + room * LINE ? words : List.of();
     }

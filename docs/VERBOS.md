@@ -175,5 +175,80 @@ A pessoa pode mudar qualquer uma.
 
 ### Classes
 
-- `drawing/NetworkReading` e `Errand` (a leitura), `ritual/BlockHaul` (o trabalho, guardado pela Âncora), `terrain/LongDig` e `Harvest` (cada bloco), `errand/BlockPlaces` (a busca).
+- `drawing/NetworkReading` e `Errand` (a leitura), `ritual/GroundWork` (os dois toques, a espera e o que se salva, comum às partes 3 e 4), `ritual/BlockHaul` (o trabalho, guardado pela Âncora), `terrain/LongDig` e `Harvest` (cada bloco), `errand/BlockPlaces` (a busca).
 - Testes: `NetworkReadingTest` e `BlockHaulGameTests`. Capturas: grupo `haul`.
+
+## Quarta parte: transformar blocos no lugar
+
+Um hexágono fabrica com itens. Com o símbolo de **Bloco** no canto do que entra, ele trabalha no que já está de pé: a parede de pedra vira tijolos de pedra sem ninguém a desmontar. Quem sabe a receita é uma bancada do jogo.
+
+**Verbo:** Transformar.
+
+### O desenho
+
+Os cantos são os mesmos do hexágono de itens, no sentido do relógio:
+
+- **O que sai:** o item do bloco novo.
+- **A pressa:** pontos, de 1 a 8. São oitavos de 16 blocos por segundo. Vazio, vai na pressa toda.
+- **Onde:** vazio ou *Aqui*, uma bancada encostada na Âncora. Com *Bloco*, qualquer uma daquele tipo dentro do círculo.
+- **O que entra:** *Bloco*, com um tipo ou um grupo. É ele que separa esta frase da de itens.
+- Os dois últimos cantos, *quantos de cada* e *até quanto*, ficam vazios.
+- **Até onde:** o círculo em volta da Âncora, como ao levar blocos.
+- Um hexágono de blocos não aceita outra frase na mesma Âncora.
+
+### O que acontece
+
+1. O primeiro toque só mostra: quantos blocos, o que viram, quem tem a receita, o preço, o fogo que há, o que sobra e um aviso.
+2. O segundo toque começa. Outro para, e qualquer pessoa pode parar.
+3. Cada bloco é um passo inteiro: pago, queimado, trocado e a sobra guardada. Se falta uma dessas coisas, nada muda.
+4. Ela faz os blocos que estavam à vista quando começou, e acaba. Vidro deixa ver mais areia, e ninguém pediu essa.
+
+### As bancadas
+
+| Bancada | O que vale |
+| --- | --- |
+| Bancada de trabalho | receitas de uma coisa só, como tronco em tábuas |
+| Cortador de pedras | todas as dele |
+| Fornalha, alto-forno e defumador | as deles, com o combustível que está neles |
+
+- **Fogo:** o mesmo que a fornalha gastaria com itens. Um carvão faz 8 blocos. O que sobra de um carvão fica guardado para os próximos.
+- **Sobra:** um bloco fica no lugar, e o resto vai a um baú encostado na Âncora, ou à rede. Um tronco dá 4 tábuas: 1 de pé e 3 guardadas. A sobra nunca vai para uma fornalha.
+- **Posição:** o que os dois blocos têm em comum continua, como o lado de uma escada ou de um pilar.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **Só receitas do jogo.** Nada nasce de graça, e um pacote de receitas vale aqui sem nada a mais.
+- **Só receitas de uma coisa só,** porque um bloco de pé é uma coisa só. As de 4 ou 9 iguais ficaram de fora.
+- **Só o que alguém poderia ver, só a mão começa, e não há Folha,** pelos motivos da terceira parte.
+- **Não há como desfazer.** O primeiro toque avisa.
+- **Nada de experiência,** ao contrário da fornalha.
+- **Uma laje dupla é recusada** quando uma das duas se perderia.
+- **Preço:** 4 de Resto a cada 64 blocos. É um palpite.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Transformar blocos* do guia e no manual. Nenhuma ruína ensina isto ainda |
+| 2. Tradição, e para quê | Compositores de correspondências: cada bloco tem o seu par. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Espera e diz por quê: sem bancada, sem combustível, sem baú, baú cheio, sem pagamento. Desenho mudado para tudo |
+| 4. O que o lugar muda | O alcance segue a dimensão. A bancada decide o que é possível |
+| 5. O que a acorda | Só a mão |
+| 6. Quem paga sem ninguém | A Cisterna e a fornalha, mas quem começou precisa estar no jogo |
+| 7. O que diz para fora | A Âncora brilha, a tela conta os blocos, e o Acervo mostra o estado |
+| 8. O que a limita | 16 blocos por segundo, 16 blocos de alcance, dureza 5, a receita, o fogo, o preço e a proteção |
+| 9. O que se edita | Receitas, preço, alcance, pressa e dureza em arquivo, e um interruptor: `block_turn` |
+
+### O que ficou de fora
+
+- Receitas de várias coisas, e máquinas de outros mods como bancada.
+- Plantas, água e gelo: não têm receita.
+- Uma ruína que ensine isto.
+- Servidor com duas pessoas, mods de proteção de verdade e receitas de outros mods.
+
+### Classes
+
+- `drawing/NetworkReading.turning` (a leitura), `ritual/BlockTurn` (o trabalho) sobre `ritual/GroundWork`, `errand/BlockBench` (a bancada, a receita e o fogo), `terrain/LongDig` (`Filling.turned` e `Toll`).
+- Testes: `NetworkReadingTest` e `BlockTurnGameTests`. Capturas: grupo `turn`.

@@ -324,6 +324,48 @@ class NetworkReadingTest {
     }
 
     @Test
+    void aHexagonOfBlocksTurnsThem() {
+        Mark bricks = item("minecraft:stone_bricks");
+        Mark stones = new Mark(Spot.CENTER, Sign.BLOCK, 0, "#c:stones");
+        polygon(6, bricks, null, null, stones, null, null);
+        assertTrue(only().turns() && only().byHand() && !only().harvests());
+        assertEquals("minecraft:stone_bricks", only().what().matter());
+        assertEquals(Sign.HERE, only().place(), "the bench touches the Anchor");
+        assertTrue(NetworkReading.of(drawing).turning().isPresent() && NetworkReading.of(drawing).harvest().isEmpty());
+        assertEquals("network.turn", Formula.of(drawing).clauses().getFirst().kind());
+
+        for (int turn = 0; turn < 6; turn++) {
+            Mark[] marks = new Mark[6];
+            marks[turn] = bricks;
+            marks[(turn + 1) % 6] = dots(Sign.AMOUNT, 2);
+            marks[(turn + 2) % 6] = FURNACES;
+            marks[(turn + 3) % 6] = stones;
+            polygon(6, marks);
+            assertEquals(new Amount(Unit.EIGHTHS_OF_A_STACK, 2), only().amount(Question.AT_ONCE), "turned " + turn);
+            assertEquals(FURNACES.matter(), only().block().orElseThrow().matter(), "a bench farther away");
+        }
+        polygon(6, IRON, null, sign(Sign.HERE), item("minecraft:raw_iron"), null, null);
+        assertFalse(only().turns(), "items are for a machine, as always");
+        assertEquals("network.make", Formula.of(drawing).clauses().getFirst().kind());
+
+        assertTrouble(Problem.NOT_ASKED, 6, 4, bricks, null, null, stones, dots(Sign.AMOUNT, 1), null);
+        assertTrouble(Problem.NOT_ASKED, 6, 5, bricks, null, null, stones, null, dots(Sign.AMOUNT, 1));
+        assertTrouble(Problem.WRONG_SIGN, 6, 1, bricks, dots(Sign.COUNT, 1), null, stones, null, null);
+        assertTrouble(Problem.WRONG_SIGN, 6, 2, bricks, null, sign(Sign.NETWORK), stones, null, null);
+        assertTrouble(Problem.NO_START, 6, 0, null, null, null, stones, null, null);
+        for (Mark middle : List.of(sign(Sign.TIME), dots(Sign.IMPULSE, 2))) {
+            polygon(6, bricks, null, null, stones, null, null);
+            mark(Spot.CENTER, middle);
+            assertEquals(Problem.NOT_ASKED, trouble().problem());
+        }
+        polygon(6, bricks, null, null, stones, null, null);
+        accept(drawing.line(new Spot(-2.0D, 0.0D), new Spot(2.0D, 0.0D), false));
+        mark(new Spot(-2.0D, 0.0D), IRON);
+        mark(new Spot(2.0D, 0.0D), sign(Sign.HERE));
+        assertEquals(Problem.TURN_ALONE, trouble().problem());
+    }
+
+    @Test
     void theOtherCirclesAreNotForANetwork() {
         polygon(3, sign(Sign.SELF), sign(Sign.UP), null);
         assertFalse(NetworkReading.of(drawing).speaks());
