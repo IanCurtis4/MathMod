@@ -42,6 +42,16 @@
       "type": "patchouli:text",
       "title": "Cuidar",
       "text": "Um pixel apagado para a magia, e a Âncora diz qual é. Um giz ali conserta.$(br2)Agachado, o giz na Âncora apaga a Cifra inteira.$(br2)O $(item)Caderno de campo$() guarda todas. Mudar ou esquecer uma não muda as que já estão riscadas."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Passar adiante",
+      "text": "Use uma $(l:rituals/network_center#sheet)Folha$(/l) em branco no ar e escolha uma Cifra sua. Ou use a Folha em uma Cifra escrita que você conhece.$(br2)Quem usa essa Folha aprende a Cifra, e a Folha se gasta. A cópia diz quem criou.$(br2)Se a pessoa já a conhece, ou se o nome ou o desenho choca com outra dela, a Folha fica."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No mundo",
+      "text": "Cada tradição abreviou o que mais repetia.$(li)Fazer funcionar um ritual, como o de uma ruína consertada, ensina a Cifra dele, uma vez a cada pessoa.$(li)O $(l:lore/mathemagician)matemágico$(/l) vende, a partir do nível 2, a Folha de uma da terra dele.$(br2)Ver uma Cifra riscada não ensina. É preciso ler a Folha."
     }
   ]
 }

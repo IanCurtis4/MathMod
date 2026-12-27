@@ -21,6 +21,8 @@ import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.CipherLimits;
 import com.mathmod.cipher.CipherLook;
 import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.SheetCipher;
+import com.mathmod.cipher.WorldCiphers;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.Phrase.Answer;
@@ -30,12 +32,17 @@ import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.guide.Lessons;
+import com.mathmod.knowledge.KnowledgeKind;
+import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.ritual.Ritual;
+import com.mathmod.ritual.RitualEpiphany;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -443,6 +450,156 @@ public final class CipherGameTests {
         helper.assertTrue(!menu.inscribeCipher(player, count.id()) && !menu.inscribeCipher(player, "nobody") && ProgramStorage.get(player.getMainHandItem()).isEmpty(), "the desk refuses it");
         helper.assertTrue(menu.inscribeCipher(player, lift.id()) && ProgramStorage.get(player.getMainHandItem()).equals(Optional.of(CipherTalisman.graph(lift))), "and takes one that needs none");
         finish(helper, center);
+    }
+
+    /** What the sheet is for: one player uses a Cipher that another one made. */
+    @GameTest(template = "empty", batch = BATCH + 13)
+    public static void cipherGoesFromOnePlayerToAnother(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer maker = player(helper, center);
+        ServerPlayer reader = player(helper, center);
+        Cipher lift = learned(maker, ARROW);
+        CipherScribe.write(maker, center, lift.id(), true);
+        ItemEntity offering = drop(level, center);
+        int shards = CirclePayment.amethyst(CirclePayment.price(anchor.circle()));
+        Vec3 lifted = enacted(helper, anchor, maker, offering, shards);
+
+        // Seeing it teaches nothing, and nobody writes or copies what they do not know.
+        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 2));
+        use(reader, center, false);
+        CipherSheets.write(reader, InteractionHand.MAIN_HAND, lift.id());
+        helper.assertTrue(CipherScribe.book(reader).ciphers().isEmpty() && sheets(reader).isEmpty() && reader.getMainHandItem().getCount() == 2, "a stranger copies nothing: " + reader.getInventory().items);
+
+        maker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 3));
+        CipherSheets.write(maker, InteractionHand.MAIN_HAND, "nobody");
+        CipherSheets.write(maker, InteractionHand.OFF_HAND, lift.id());
+        helper.assertTrue(sheets(maker).isEmpty() && maker.getMainHandItem().getCount() == 3, "only a blank sheet in that hand takes one that the player knows");
+        CipherSheets.write(maker, InteractionHand.MAIN_HAND, lift.id());
+        use(maker, center, false);
+        helper.assertTrue(sheets(maker).size() == 1 && sheets(maker).getFirst().getCount() == 2,
+                "the window and the Anchor give the same copy: " + maker.getInventory().items);
+        helper.assertTrue(maker.getMainHandItem().getCount() == 1 && CipherScribe.book(maker).byId(lift.id()).isPresent(), "each takes one sheet, and its writer still knows it");
+
+        ItemStack copy = sheets(maker).getFirst().copyWithCount(2);
+        ItemStack saved = ItemStack.parse(level.registryAccess(), copy.save(level.registryAccess())).orElseThrow();
+        helper.assertTrue(ItemStack.isSameItemSameComponents(copy, saved), "a sheet is saved with its Cipher");
+        reader.setItemInHand(InteractionHand.MAIN_HAND, saved);
+        // On a block that has no use for it, as in the air.
+        use(reader, center.offset(3, -1, 3), false);
+        helper.assertTrue(CipherScribe.book(reader).ciphers().isEmpty() && level.isEmptyBlock(center.offset(3, 0, 3)), "it does not stick to a block");
+        reader.gameMode.useItem(reader, level, reader.getMainHandItem(), InteractionHand.MAIN_HAND);
+        Cipher learned = CipherScribe.book(reader).byId(lift.id()).orElse(null);
+        helper.assertTrue(lift.equals(learned) && learned.author().equals(maker.getGameProfile().getName()) && reader.getMainHandItem().getCount() == 1, "whoever reads it knows it, and who made it: " + learned);
+        reader.gameMode.useItem(reader, level, reader.getMainHandItem(), InteractionHand.MAIN_HAND);
+        helper.assertTrue(reader.getMainHandItem().getCount() == 1 && CipherScribe.book(reader).ciphers().size() == 1, "reading it again spends nothing");
+
+        maker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        use(maker, center, true);
+        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        CipherScribe.write(reader, center, lift.id(), true);
+        helper.assertTrue(anchor.hasCipher() && !anchor.hides(reader) && enacted(helper, anchor, reader, offering, shards).distanceTo(lifted) < 0.0001D, "it lifts the other player as much, for the same price");
+        finish(helper, center, offering);
+    }
+
+    /** When it cannot be learned, the game says why and the sheet stays. */
+    @GameTest(template = "empty", batch = BATCH + 14)
+    public static void cipherOnASheetStaysWhenItClashes(GameTestHelper helper) {
+        BlockPos center = floor(helper);
+        ServerPlayer maker = player(helper, center);
+        Cipher lift = learned(maker, ARROW);
+        ItemStack sheet = CipherSheets.sheet(lift, false).orElseThrow();
+        List<Cipher> others = List.of(new Cipher("name", "erguer", "", Optional.of(FORK), List.of(), count()), new Cipher("drawing", "Outra", "", Optional.of(ARROW.with(3, 3, true)), List.of(), count()));
+        for (Cipher other : others) {
+            ServerPlayer reader = player(helper, center);
+            reader.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(other));
+            reads(reader, sheet);
+            helper.assertTrue(reader.getMainHandItem().getCount() == 1 && CipherScribe.book(reader).ciphers().equals(List.of(other)), "it clashes with " + other.name());
+        }
+        ServerPlayer same = player(helper, center);
+        Cipher own = new Cipher("own", "Minha", "", lift.drawn(), List.of(), lift.function());
+        same.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(own));
+        reads(same, sheet);
+        helper.assertTrue(same.getMainHandItem().getCount() == 1 && CipherScribe.book(same).ciphers().equals(List.of(own)), "the same drawing and the same magic is known already");
+
+        CipherLimits before = CipherLimits.current();
+        ServerPlayer full = player(helper, center);
+        try {
+            CipherLimits.publish(new CipherLimits(before.fewestPixels(), before.leastDifference(), 1, before.chalkPerPixel(), before.chalkSmall(), before.mostGaps(), before.chalkFill()));
+            full.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(new Cipher("one", "Uma", "", Optional.of(FORK), List.of(), count())));
+            reads(full, sheet);
+            helper.assertTrue(full.getMainHandItem().getCount() == 1 && CipherScribe.book(full).ciphers().size() == 1, "there is no room");
+        } finally {
+            CipherLimits.publish(before);
+        }
+        reads(full, sheet);
+        helper.assertTrue(full.getMainHandItem().isEmpty() && CipherScribe.book(full).ciphers().size() == 2, "with room it is learned");
+
+        SheetCipher written = CipherSheets.on(sheet).orElseThrow();
+        ItemStack later = sheet.copy();
+        later.set(ModDataComponents.SHEET_CIPHER.get(), new SheetCipher(written.text().replace("\"circle\"", "\"itself\""), false));
+        ServerPlayer reader = player(helper, center);
+        reads(reader, later);
+        helper.assertTrue(reader.getMainHandItem().getCount() == 1 && CipherScribe.book(reader).ciphers().isEmpty(), "one of a later version stays as it is");
+        finish(helper, center);
+    }
+
+    /** What is inside goes along, and a point is only its name. */
+    @GameTest(template = "empty", batch = BATCH + 15)
+    public static void cipherOnASheetBringsTheOneInsideOfIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer maker = player(helper, center);
+        ServerPlayer reader = player(helper, center);
+        Cipher count = learned(maker, "Contar", FORK, count());
+        Cipher whole = learned(maker, "Conforme", null, push(new Answer.Symbol(Sign.CIPHER, 0, CipherText.of(count))));
+        reads(reader, CipherSheets.sheet(whole, false).orElseThrow());
+        helper.assertTrue(CipherScribe.book(reader).ciphers().equals(List.of(whole)), "it does not teach the one inside by itself: " + CipherScribe.book(reader).ciphers());
+        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        CipherScribe.write(reader, center, count.id(), false);
+        helper.assertTrue(!anchor.hasCipher(), "so that one cannot be written");
+        CipherScribe.write(reader, center, whole.id(), true);
+        helper.assertTrue(anchor.circle().found() && !anchor.hides(reader), "and the whole circle can: " + anchor.drawing());
+        ServerPlayer stranger = player(helper, center);
+        helper.assertTrue(anchor.hides(stranger), "for a stranger it is still a secret");
+        finish(helper, center);
+    }
+
+    /** A ritual that works teaches the Cipher of its ruin once, also to whoever had its epiphany before. */
+    @GameTest(template = "empty", batch = BATCH + 16)
+    public static void cipherOfARitualIsTaughtOnce(GameTestHelper helper) {
+        BlockPos center = floor(helper);
+        ServerPlayer player = player(helper, center);
+        KnowledgeService.replace(player, KnowledgeService.get(player).grant(KnowledgeKind.EPIPHANY, RitualEpiphany.id(Ritual.LATHE)));
+        RitualEpiphany.reach(player, center, Ritual.LATHE);
+        List<Cipher> known = CipherScribe.book(player).ciphers();
+        helper.assertTrue(known.size() == 1 && known.getFirst().id().equals("mathmod:rampart") && known.getFirst().name().equals("Rampart"), "it is in the book, in the language of the player: " + known);
+        CipherScribe.forget(player, "mathmod:rampart");
+        RitualEpiphany.reach(player, center, Ritual.LATHE);
+        helper.assertTrue(CipherScribe.book(player).ciphers().isEmpty() && sheets(player).isEmpty(), "only once");
+
+        Cipher taken = new Cipher("taken", "Rampart", "", Optional.of(FORK), List.of(), count());
+        ServerPlayer other = player(helper, center);
+        other.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(taken));
+        RitualEpiphany.reach(other, center, Ritual.LATHE);
+        helper.assertTrue(CipherScribe.book(other).ciphers().equals(List.of(taken)) && sheets(other).size() == 1, "without room it comes on a sheet: " + other.getInventory().items);
+        CipherScribe.forget(other, taken.id());
+        reads(other, sheets(other).getFirst().split(1));
+        helper.assertTrue(CipherScribe.book(other).byId("mathmod:rampart").isPresent() && other.getMainHandItem().isEmpty(), "and is read later");
+        helper.assertTrue(WorldCiphers.byId("mathmod:rampart").orElseThrow().told(known.getFirst(), "pt_br").name().equals("Baluarte"), "each language has its name");
+        finish(helper, center);
+    }
+
+    private static void reads(ServerPlayer player, ItemStack sheet) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, sheet.copy());
+        player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+    }
+
+    /** The sheets with a Cipher that a player has. */
+    private static List<ItemStack> sheets(ServerPlayer player) {
+        return player.getInventory().items.stream().filter(stack -> CipherSheets.on(stack).isPresent()).toList();
     }
 
     private static ItemEntity moved(ItemEntity offering, RuneAnchorBlockEntity to) {

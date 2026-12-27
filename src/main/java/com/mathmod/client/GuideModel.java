@@ -65,8 +65,9 @@ public final class GuideModel implements SceneModel.Extra {
     private static final double TRIP_BACK = 0.6D;
     /** Far enough from the player for its name not to show. */
     private static final double AWAY = 1_000.0D;
-    /** Blocks from the floor to the tool, and from the floor to one over the Anchor. */
+    /** Blocks from the floor to the tool, to one over a head, and to one over the Anchor. */
     private static final double TOOL_HEIGHT = 1.0D;
+    private static final double OVER_A_HEAD = 2.8D;
     private static final double OVER_ANCHOR = 2.0D;
     /** The pale square under an item on the floor, in pixels. */
     private static final int PLATE = 14;
@@ -254,9 +255,9 @@ public final class GuideModel implements SceneModel.Extra {
         }
         buffers.endBatch();
         tool().ifPresent(item -> moment.tip().or(() -> step.acts().isEmpty() && step.puts().isEmpty() && step.tool() == Step.Tool.SHEET
-                ? Optional.of(Spot.CENTER) : Optional.empty()).ifPresent(tip -> {
+                ? Optional.of(step.points().isEmpty() ? Spot.CENTER : step.points().getFirst()) : Optional.empty()).ifPresent(tip -> {
                     pose.pushPose();
-                    pose.translate(tip.x() + 0.5D, tip.same(Spot.CENTER) ? OVER_ANCHOR : TOOL_HEIGHT, tip.z() + 0.5D);
+                    pose.translate(tip.x() + 0.5D, tip.same(Spot.CENTER) ? OVER_ANCHOR : step.tool() == Step.Tool.SHEET ? OVER_A_HEAD : TOOL_HEIGHT, tip.z() + 0.5D);
                     signs.face(pose);
                     signs.thing(pose, buffers, named(item), level);
                     pose.popPose();

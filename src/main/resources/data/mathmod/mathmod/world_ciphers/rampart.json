@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "name": {
+    "en_us": "Rampart",
+    "pt_br": "Baluarte"
+  },
+  "author": {
+    "en_us": "Boundary Builders",
+    "pt_br": "Construtores de limites"
+  },
+  "look": {
+    "type": "drawn",
+    "pixels": [
+      "#.#.#.#",
+      "#.#.#.#",
+      "#######",
+      "...#...",
+      "...#...",
+      "..###..",
+      "......."
+    ]
+  },
+  "function": {
+    "type": "circle",
+    "phrases": [
+      {
+        "does": "keep",
+        "answers": {
+          "who": {
+            "type": "symbol",
+            "symbol": "creatures"
+          },
+          "state": {
+            "type": "symbol",
+            "symbol": "resistance"
+          }
+        }
+      }
+    ],
+    "until": 6.0
+  },
+  "taught_by": [
+    "lathe"
+  ],
+  "sold": {
+    "villager_level": 2,
+    "emeralds": 8,
+    "max_uses": 3,
+    "villager_xp": 10
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "name": {
+    "en_us": "Vigor",
+    "pt_br": "Vigor"
+  },
+  "author": {
+    "en_us": "Compounders of Correspondence",
+    "pt_br": "Compositores de correspondências"
+  },
+  "look": {
+    "type": "drawn",
+    "pixels": [
+      "..#.#..",
+      ".#####.",
+      ".#.#.#.",
+      "...#...",
+      ".#.#.#.",
+      ".#####.",
+      "..#.#.."
+    ]
+  },
+  "function": {
+    "type": "circle",
+    "phrases": [
+      {
+        "does": "keep",
+        "answers": {
+          "who": {
+            "type": "symbol",
+            "symbol": "creatures"
+          },
+          "state": {
+            "type": "symbol",
+            "symbol": "heal"
+          }
+        }
+      }
+    ],
+    "until": 5.0
+  },
+  "taught_by": [
+    "correspondence"
+  ],
+  "sold": {
+    "villager_level": 2,
+    "emeralds": 8,
+    "max_uses": 3,
+    "villager_xp": 10
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "name": {
+    "en_us": "Stride",
+    "pt_br": "Passada"
+  },
+  "author": {
+    "en_us": "Horizon Measurers",
+    "pt_br": "Medidores de horizonte"
+  },
+  "look": {
+    "type": "drawn",
+    "pixels": [
+      "#......",
+      ".#.....",
+      "..#....",
+      "...#...",
+      "..#....",
+      ".#.....",
+      "#.#####"
+    ]
+  },
+  "gaps": [
+    {
+      "phrase": 0,
+      "question": "how_much",
+      "type": {
+        "kind": "value",
+        "rune_type": "number"
+      }
+    }
+  ],
+  "function": {
+    "type": "circle",
+    "phrases": [
+      {
+        "does": "push",
+        "answers": {
+          "who": {
+            "type": "symbol",
+            "symbol": "self"
+          },
+          "where": {
+            "type": "symbol",
+            "symbol": "gaze"
+          },
+          "how_much": {
+            "type": "symbol",
+            "symbol": "impulse",
+            "dots": 4
+          }
+        }
+      }
+    ]
+  },
+  "taught_by": [
+    "gnomon"
+  ],
+  "sold": {
+    "villager_level": 2,
+    "emeralds": 8,
+    "max_uses": 3,
+    "villager_xp": 10
+  }
+}

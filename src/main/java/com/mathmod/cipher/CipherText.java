@@ -55,9 +55,11 @@ public final class CipherText {
 
     /** With gaps or without them. */
     public static Optional<Cipher> any(String text) {
-        if (text.isEmpty() || text.length() > MOST_LETTERS) {
-            return Optional.empty();
-        }
+        return text.isEmpty() || text.length() > MOST_LETTERS ? Optional.empty() : known(text);
+    }
+
+    /** Of any length. */
+    static Optional<Cipher> known(String text) {
         synchronized (READ) {
             Optional<Cipher> known = READ.get(text);
             if (known != null) {

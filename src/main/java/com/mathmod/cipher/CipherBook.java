@@ -86,6 +86,22 @@ public record CipherBook(List<KeptCipher> kept) {
         return others.stream().filter(cipher -> PlaceGlyph.same(cipher.name(), name)).findFirst().map(cipher -> new Problem(Refusal.TAKEN, cipher.name()));
     }
 
+    /** What keeps the copy of somebody else out. How it looks was judged when it was made. */
+    public Optional<Problem> clash(Cipher cipher, CipherLimits limits) {
+        if (kept.size() >= limits.most()) {
+            return Optional.of(new Problem(Refusal.FULL, Integer.toString(limits.most())));
+        }
+        for (Cipher own : ciphers()) {
+            if (cipher.drawn().isPresent() && own.drawn().filter(drawn -> drawn.difference(cipher.drawn().get()) < limits.leastDifference()).isPresent()) {
+                return Optional.of(new Problem(Refusal.TOO_ALIKE, own.name()));
+            }
+            if (PlaceGlyph.same(own.name(), cipher.name())) {
+                return Optional.of(new Problem(Refusal.TAKEN, own.name()));
+            }
+        }
+        return Optional.empty();
+    }
+
     /** With one more, or with one in the place of the one that has its id. */
     public CipherBook with(Cipher cipher) {
         List<KeptCipher> next = new ArrayList<>(kept);
@@ -111,5 +127,15 @@ public record CipherBook(List<KeptCipher> kept) {
     /** True for whoever is told what a Cipher does: its owner, or one who learned a copy, or knows the same by the same symbol. */
     public boolean knows(Cipher cipher) {
         return byId(cipher.id()).isPresent() || ciphers().stream().anyMatch(own -> own.drawn().equals(cipher.drawn()) && own.function().equals(cipher.function()));
+    }
+
+    /** True for this very copy, or for one that has it inside. Whoever learns a Cipher has the copies inside of it. */
+    public boolean holds(Cipher cipher) {
+        String text = CipherText.of(cipher);
+        return ciphers().stream().anyMatch(own -> holds(own, text));
+    }
+
+    private static boolean holds(Cipher whole, String text) {
+        return CipherText.of(whole).equals(text) || CipherText.inside(whole.function()).anyMatch(inside -> holds(inside, text));
     }
 }

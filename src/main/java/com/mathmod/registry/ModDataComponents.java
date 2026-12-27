@@ -7,6 +7,7 @@ import com.mathmod.program.ResourceSelection;
 import com.mathmod.program.ScopedSourceEnvelope;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramGraphStreamCodecs;
+import com.mathmod.cipher.SheetCipher;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
@@ -105,6 +106,13 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("sheet_drawing", builder -> builder
                     .persistent(CustomData.CODEC)
                     .networkSynchronized(CustomData.STREAM_CODEC)
+                    .cacheEncoding());
+
+    /** The Cipher that a ritual sheet teaches. Such a sheet has no drawing. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SheetCipher>> SHEET_CIPHER =
+            DATA_COMPONENTS.registerComponentType("sheet_cipher", builder -> builder
+                    .persistent(SheetCipher.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(SheetCipher.CODEC))
                     .cacheEncoding());
 
     private ModDataComponents() {

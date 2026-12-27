@@ -10,8 +10,10 @@ import com.mathmod.cipher.CipherLimits;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CipherScribe;
+import com.mathmod.item.CipherSheets;
 import com.mathmod.network.ForgetCipherPayload;
 import com.mathmod.network.WriteCipherPayload;
+import com.mathmod.network.WriteSheetPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -20,11 +22,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 /** The Ciphers that a player knows. From the window of an Anchor they can be written there, and its circle can be kept. */
@@ -50,6 +54,11 @@ public final class CiphersScreen extends Screen {
     /** The Proof Desk whose talisman gets one, or {@code null}. */
     @Nullable
     private final RuneProgrammerMenu desk;
+    /** The hand with the blank sheet that takes one, or {@code null}. */
+    @Nullable
+    private final InteractionHand hand;
+    /** What the sheet is for. Each use of a sheet that works has a tab here. */
+    private SheetUse use = SheetUse.CIPHER;
     private CipherBook book = CipherBook.NONE;
     private String chosen;
     /** A second press forgets for good. */
@@ -67,8 +76,17 @@ public final class CiphersScreen extends Screen {
     private MathButton small;
     private MathButton large;
 
-    private CiphersScreen(@Nullable BlockPos anchor, String inscribed, String chosen, @Nullable RuneProgrammerMenu desk) {
-        super(Component.translatable(KEY + "title"));
+    private enum SheetUse {
+        CIPHER, PHRASE;
+
+        private Component text(String part) {
+            return CiphersScreen.text("sheet." + name().toLowerCase(Locale.ROOT) + part);
+        }
+    }
+
+    private CiphersScreen(@Nullable BlockPos anchor, String inscribed, String chosen, @Nullable RuneProgrammerMenu desk, @Nullable InteractionHand hand) {
+        super(Component.translatable(KEY + (hand == null ? "title" : "sheet.title")));
+        this.hand = hand;
         this.anchor = anchor;
         this.inscribed = inscribed;
         this.chosen = chosen;
@@ -81,12 +99,17 @@ public final class CiphersScreen extends Screen {
     }
 
     static void open(@Nullable BlockPos anchor, String inscribed, String chosen) {
-        Minecraft.getInstance().setScreen(new CiphersScreen(anchor, inscribed, chosen, null));
+        Minecraft.getInstance().setScreen(new CiphersScreen(anchor, inscribed, chosen, null, null));
     }
 
     /** From the Proof Desk, which stays open on the server. */
     static void open(RuneProgrammerMenu desk) {
-        Minecraft.getInstance().setScreen(new CiphersScreen(null, "", "", desk));
+        Minecraft.getInstance().setScreen(new CiphersScreen(null, "", "", desk, null));
+    }
+
+    /** For the blank sheet in that hand. */
+    public static void open(InteractionHand hand) {
+        Minecraft.getInstance().setScreen(new CiphersScreen(null, "", "", null, hand));
     }
 
     static Component text(String name, Object... arguments) {
@@ -128,6 +151,22 @@ public final class CiphersScreen extends Screen {
             int wide = font.width(back) + 14;
             addRenderableWidget(MathButton.iconAction(left + panelWidth - MARGIN - wide, top + 6, wide, TAB, back, back, pressed -> onClose(), MathButton.Tone.NEUTRAL));
         }
+        if (hand != null) {
+            int x = left + panelWidth - MARGIN;
+            for (SheetUse one : List.of(SheetUse.PHRASE, SheetUse.CIPHER)) {
+                Component name = one.text("");
+                int wide = font.width(name) + 14;
+                x -= wide;
+                addRenderableWidget(MathButton.tab(x, top + 6, wide, TAB, name, pressed -> {
+                    use = one;
+                    rebuildWidgets();
+                }, () -> use == one));
+                x -= 3;
+            }
+            if (use != SheetUse.CIPHER) {
+                return;
+            }
+        }
         for (int i = first; i < Math.min(known.size(), first + rows()); i++) {
             Cipher one = known.get(i);
             addRenderableWidget(new CipherRow(left + MARGIN, listY() + (i - first) * ROW, listWidth - 3, ROW - 1, one, one.id().equals(chosen), () -> {
@@ -151,6 +190,14 @@ public final class CiphersScreen extends Screen {
             Component refusal = refusal(cipher);
             carry.active = refusal == null;
             carry.setTooltip(Tooltip.create(refusal == null ? text("carry.hint") : refusal));
+            return;
+        }
+        if (hand != null) {
+            MathButton write = addRenderableWidget(MathButton.action(rightX, y, rightWidth, text("sheet.write"), pressed -> {
+                PacketDistributor.sendToServer(new WriteSheetPayload(hand == InteractionHand.OFF_HAND, cipher.id()));
+                onClose();
+            }, MathButton.Tone.PRIMARY));
+            write.setTooltip(Tooltip.create(text("sheet.write.hint")));
             return;
         }
         if (anchor != null) {
@@ -231,6 +278,8 @@ public final class CiphersScreen extends Screen {
     public void tick() {
         if (anchor != null && (entity().isEmpty() || !ChalkItem.inscribes(ChalkItem.held(minecraft.player)) || !ChalkItem.reaches(minecraft.player, anchor))) {
             onClose();
+        } else if (hand != null && !CipherSheets.isBlank(minecraft.player.getItemInHand(hand))) {
+            onClose();
         } else if (++ticks % LOOK_AGAIN_TICKS == 0) {
             if (book.equals(CipherScribe.book(minecraft.player))) {
                 settle();
@@ -270,11 +319,15 @@ public final class CiphersScreen extends Screen {
         MathGuiTheme.fillChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.INK);
         MathGuiTheme.outlineChamfered(graphics, left, top, panelWidth, panelHeight, MathGuiTheme.GOLD);
         graphics.drawString(font, getTitle(), left + MARGIN, top + 10, MathGuiTheme.GOLD, false);
+        if (use != SheetUse.CIPHER) {
+            lines(graphics, use.text(".how"), left + MARGIN, listY() + 6, panelWidth - 2 * MARGIN, 16, MathGuiTheme.IVORY);
+            return;
+        }
         int known = book.ciphers().size();
         if (known == 0) {
             lines(graphics, text("none"), left + MARGIN, listY() + 2, listWidth, 9, MathGuiTheme.MUTED);
             lines(graphics, text("how"), rightX, listY() + 2, rightWidth, 14, MathGuiTheme.MUTED);
-        } else {
+        } else if (hand == null) {
             Component count = text("count", known, CipherLimits.current().most());
             graphics.drawString(font, count, left + MARGIN + font.width(getTitle()) + 8, top + 10, MathGuiTheme.MUTED, false);
         }

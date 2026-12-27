@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "name": {
+    "en_us": "Thrift",
+    "pt_br": "Economia"
+  },
+  "author": {
+    "en_us": "Keepers of the Remainder",
+    "pt_br": "Guardiões do remanescente"
+  },
+  "look": {
+    "type": "drawn",
+    "pixels": [
+      "#######",
+      ".#...#.",
+      "..#.#..",
+      "...#...",
+      "...#...",
+      "..###..",
+      ".#####."
+    ]
+  },
+  "function": {
+    "type": "circle",
+    "phrases": [
+      {
+        "does": "keep",
+        "answers": {
+          "who": {
+            "type": "symbol",
+            "symbol": "self"
+          },
+          "state": {
+            "type": "symbol",
+            "symbol": "parsimony"
+          }
+        }
+      }
+    ]
+  },
+  "taught_by": [
+    "network"
+  ],
+  "sold": {
+    "villager_level": 2,
+    "emeralds": 8,
+    "max_uses": 3,
+    "villager_xp": 10
+  }
+}

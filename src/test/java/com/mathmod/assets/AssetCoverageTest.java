@@ -383,7 +383,7 @@ class AssetCoverageTest {
                 "broken", "burns", "holds", "credit", "free", "joined", "alone", "too_far", "too_thin")) {
             assertBilingualKey(english, portuguese, "ritual.mathmod.network." + part);
         }
-        for (String part : Set.of("blank", "one_only", "nothing", "copied", "tooltip.stick", "tooltip.blank", "tooltip.copy")) {
+        for (String part : Set.of("one_only", "nothing", "named", "copied", "tooltip.stick", "tooltip.blank", "tooltip.copy", "tooltip.choose", "tooltip.cipher", "tooltip.author", "tooltip.read")) {
             assertBilingualKey(english, portuguese, "item.mathmod.ritual_sheet." + part);
         }
         for (String text : Set.of("block.mathmod.ritual_sheet", "item.mathmod.chalk.sign_no_item",

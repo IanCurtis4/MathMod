@@ -29,7 +29,7 @@ import java.util.Optional;
  */
 public record Cipher(String id, String name, String author, Optional<CipherPixels> drawn, List<Gap> gaps, ChalkFunction function) {
     public static final int VERSION = 1;
-    private static final int MOST_LETTERS_OF_ID = 64;
+    static final int MOST_LETTERS_OF_ID = 64;
     private static final Codec<String> NAME = Codec.STRING.comapFlatMap(name -> PlaceGlyph.clean(name).equals(name) && !name.isEmpty()
             ? DataResult.success(name) : DataResult.error(() -> "Not a name of a Cipher: " + name), name -> name);
 
@@ -59,6 +59,11 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
     /** The same one under another name and symbol. */
     public Cipher looking(String next, Optional<CipherPixels> pixels, List<Gap> open) {
         return new Cipher(id, next, author, pixels, open, function);
+    }
+
+    /** The same one in the words of a language. */
+    public Cipher called(String next, String maker) {
+        return new Cipher(id, next, maker, drawn, gaps, function);
     }
 
     private boolean gapsFit() {

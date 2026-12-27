@@ -3,6 +3,7 @@ package com.mathmod.ritual;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.item.CipherSheets;
 import com.mathmod.drawing.Shape;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.DiscoveryDefinition;
@@ -78,10 +79,17 @@ public final class RitualEpiphany {
 
     /** @param title the middle of the key of what the epiphany is called */
     static void teach(ServerPlayer player, BlockPos anchor, NamespacedId id, String title, List<KnowledgeGrant> grants, List<Shape> shapes) {
-        if (player instanceof FakePlayer || KnowledgeService.get(player).knows(KnowledgeKind.EPIPHANY, id)
-                || player.level().getBlockEntity(anchor) instanceof RuneAnchorBlockEntity block && block.isShown()) {
+        if (player instanceof FakePlayer || player.level().getBlockEntity(anchor) instanceof RuneAnchorBlockEntity block && block.isShown()) {
             return;
         }
+        if (!KnowledgeService.get(player).knows(KnowledgeKind.EPIPHANY, id)) {
+            find(player, id, title, grants, shapes);
+        }
+        // By itself, because whoever had the epiphany before there were Ciphers learns one too.
+        CipherSheets.teach(player, id.path().substring(PLACE.length()));
+    }
+
+    private static void find(ServerPlayer player, NamespacedId id, String title, List<KnowledgeGrant> grants, List<Shape> shapes) {
         PlayerKnowledge before = KnowledgeService.get(player);
         PlayerKnowledge known = before;
         for (KnowledgeGrant grant : grants) {

@@ -81,6 +81,7 @@ Os pesos são diferentes porque as ruas de cada terra deixam espaços diferentes
 |---|---|---|
 | `worldgen/template_pool/village/*/houses.json` | `weight`: quanto a casa pesa na lista de cada aldeia | equilíbrio |
 | `mathmod/ruin_map.json` | Nível, esmeraldas, usos, experiência e alcance do mapa | equilíbrio |
+| `mathmod/world_ciphers/*.json` | A Cifra que o matemágico vende: nível, esmeraldas, usos e experiência (`docs/CIFRAS.md`) | equilíbrio |
 | `loot_table/chests/mathemagician_house.json` | O baú da casa | equilíbrio |
 | `loot_table/chests/mathemagician_house_supplies.json` | O barril da casa da neve | equilíbrio |
 | `mathemagicianInVillages`, no arquivo do servidor | Desliga a casa nas aldeias novas | escolha do servidor |

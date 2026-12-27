@@ -42,7 +42,7 @@ public final class MathemagicianOfferReconciler {
         }
     }
 
-    static void reconcile(Villager villager) {
+    public static void reconcile(Villager villager) {
         if (villager.getVillagerData().getProfession() != ModVillagers.MATHEMAGICIAN.get()
                 || villager.getTradingPlayer() != null
                 || !ManuscriptDefinitions.acquisitionConfig().effectiveTradesEnabled()) {
@@ -73,6 +73,7 @@ public final class MathemagicianOfferReconciler {
                 activeOfferIds
         );
         plan.additions().forEach(candidate -> offers.add(MathemagicianTrades.createManuscriptOffer(candidate)));
+        CipherSales.reconcile(villager);
     }
 
     private static NamespacedId markedCandidateId(MerchantOffer offer) {

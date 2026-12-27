@@ -1,6 +1,12 @@
 package com.mathmod.acquisition;
 
 import com.mathmod.MathMod;
+import com.mathmod.cipher.Cipher;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.item.CipherSheets;
+import net.minecraft.world.item.trading.ItemCost;
+import java.util.Map;
+import java.util.Optional;
 import com.mathmod.manuscript.ManuscriptDefinitions;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
@@ -115,6 +121,46 @@ public final class MathemagicianGameTests {
             for (int level = 1; level <= 5; level++) {
                 helper.assertTrue(villager(helper, level).getOffers().isEmpty(), "a disabled profession must not trade");
             }
+        } finally {
+            ManuscriptDefinitions.refreshAcquisitionConfig(before);
+        }
+        helper.succeed();
+    }
+
+    /** Also a villager who was there before there were Ciphers to sell. */
+    @GameTest(template = "empty")
+    public static void aVillagerSellsACipherOfTheirLand(GameTestHelper helper) {
+        ManuscriptAcquisitionConfig before = ManuscriptDefinitions.acquisitionConfig();
+        try {
+            configure(before, true, true);
+            Map<VillagerType, Set<String>> lands = Map.of(VillagerType.PLAINS, Set.of("mathmod:vigor"), VillagerType.SAVANNA, Set.of("mathmod:census"),
+                    VillagerType.DESERT, Set.of("mathmod:stride", "mathmod:tide"), VillagerType.TAIGA, Set.of("mathmod:rampart", "mathmod:tide"), VillagerType.SNOW, Set.of("mathmod:thrift"));
+            lands.forEach((land, ciphers) -> {
+                Set<String> sold = new HashSet<>();
+                for (int i = 0; i < 40; i++) {
+                    Villager villager = villager(helper, 2);
+                    villager.setVillagerData(villager.getVillagerData().setType(land));
+                    int goods = villager.getOffers().size();
+                    MathemagicianOfferReconciler.reconcile(villager);
+                    MathemagicianOfferReconciler.reconcile(villager);
+                    List<MerchantOffer> offers = villager.getOffers().stream().filter(CipherSales::is).toList();
+                    helper.assertTrue(offers.size() == 1 && villager.getOffers().size() > goods, "one Cipher, and the rest stays: " + offers.size());
+                    helper.assertTrue(exchanges(offers.getFirst(), Items.EMERALD, 8, ModItems.RITUAL_SHEET.get(), 1), "for eight emeralds");
+                    sold.add(CipherSheets.on(offers.getFirst().getResult()).orElseThrow().cipher().orElseThrow().id());
+                }
+                helper.assertTrue(sold.equals(ciphers), "of the land " + land + ": " + sold);
+            });
+            Villager apprentice = villager(helper, 1);
+            MathemagicianOfferReconciler.reconcile(apprentice);
+            helper.assertTrue(apprentice.getOffers().stream().noneMatch(CipherSales::is), "not from the first level on");
+
+            // One that the data does not have any more is no longer sold.
+            Villager villager = villager(helper, 2);
+            Cipher gone = new Cipher("mathmod:gone", "Gone", "", Optional.empty(), List.of(), ChalkFunction.FIRST);
+            villager.getOffers().add(new MerchantOffer(new ItemCost(Items.EMERALD, 8), CipherSheets.sheet(gone, true).orElseThrow(), 3, 10, 0.05F));
+            MathemagicianOfferReconciler.reconcile(villager);
+            helper.assertTrue(villager.getOffers().stream().filter(CipherSales::is).map(offer -> CipherSheets.on(offer.getResult()).orElseThrow().cipher().orElseThrow().id()).toList()
+                    .equals(List.of("mathmod:vigor")), "a good one takes its place");
         } finally {
             ManuscriptDefinitions.refreshAcquisitionConfig(before);
         }

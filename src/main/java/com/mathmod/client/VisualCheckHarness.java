@@ -33,6 +33,10 @@ import com.mathmod.ruin.ProofHouse;
 import com.mathmod.ruin.SanctuaryPlan;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.MathMod;
+import com.mathmod.client.screen.CiphersScreen;
+import com.mathmod.acquisition.MathemagicianOfferReconciler;
+import com.mathmod.cipher.WorldCiphers;
+import com.mathmod.item.CipherSheets;
 import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
@@ -369,6 +373,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("carried")) {
             carried(minecraft);
+        }
+        if (wanted("passed")) {
+            passed(minecraft);
         }
         if (wanted("fitting")) {
             fitting(minecraft);
@@ -1442,7 +1449,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
-                Map.entry("environment/ciphers", new int[]{0, 2, 4, 6}),
+                Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -2815,6 +2822,100 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** A Cipher from one player to another: the window of a blank sheet, the sheet, what a villager sells, what a reader is told, and the lesson. */
+    private static void passed(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        Lesson lesson = Lessons.of("pass");
+        ChalkFunction lift = ChalkFunction.of(Lessons.of("cipher").steps().get(2).after()).orElseThrow();
+        Cipher lifts = new Cipher("lifts", "Erguer", "Hipátia", CipherPixels.parse(Lessons.ARROW).result(), List.of(), lift);
+        int[][] sizes = {{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}};
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                player.setData(ModAttachments.CIPHERS, CipherBook.NONE);
+            });
+            sheetWindow(minecraft);
+            shot("passed-none" + name);
+            close(minecraft);
+            server(minecraft, player -> player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(lifts).with(told("mathmod:tide", player))));
+            sheetWindow(minecraft);
+            slot(minecraft, Component.literal("Erguer"));
+            shot("passed-window" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.sheet.phrase");
+            shot("passed-phrase" + name);
+            pressWidget(minecraft, "screen.mathmod.ciphers.sheet.cipher");
+            slot(minecraft, Component.literal("Erguer"));
+            pressWidget(minecraft, "screen.mathmod.ciphers.sheet.write");
+            run(20, () -> expect(minecraft.screen == null, "the window closes when the sheet is written"));
+            shot("passed-written" + name);
+            server(minecraft, player -> {
+                expect(player.getInventory().items.stream().filter(stack -> CipherSheets.on(stack).isPresent()).count() == 1, "one sheet has it");
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, new ItemStack(ModItems.RITUAL_SHEET.get()));
+                player.getInventory().setItem(1, CipherSheets.sheet(lifts, false).orElseThrow());
+                player.getInventory().setItem(2, CipherSheets.sheet(WorldCiphers.byId("mathmod:vigor").orElseThrow().cipher(), true).orElseThrow());
+            });
+            run(6, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            for (int slot = 0; slot < 3; slot++) {
+                int column = slot;
+                run(8, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 16 + column * 18, screen.getGuiTop() + 150);
+                });
+                shot("passed-tooltip-" + List.of("blank", "player", "world").get(slot) + name);
+            }
+            close(minecraft);
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                player.getInventory().add(new ItemStack(Items.EMERALD, 64));
+                ServerLevel level = player.serverLevel();
+                Villager merchant = mathemagician(level, 2);
+                MathemagicianOfferReconciler.reconcile(merchant);
+                stage(level, merchant, 0.5D, 180.0F);
+                merchant.setTradingPlayer(player);
+                merchant.openTradingScreen(player, merchant.getDisplayName(), 2);
+            });
+            STEPS.add(() -> minecraft.screen instanceof MerchantScreen && waited > 12);
+            shot("passed-trades" + name);
+            close(minecraft);
+            server(minecraft, player -> {
+                player.serverLevel().getEntitiesOfClass(Villager.class, new AABB(STAGE).inflate(12.0D)).forEach(Villager::discard);
+                player.setData(ModAttachments.CIPHERS, CipherBook.NONE);
+                player.getInventory().clearContent();
+                player.setItemInHand(InteractionHand.MAIN_HAND, CipherSheets.sheet(lifts, false).orElseThrow().copyWithCount(2));
+                player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            });
+            shot("passed-learned" + name);
+            server(minecraft, player -> player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND));
+            shot("passed-known" + name);
+        }
+        resize(minecraft, SIZES[0]);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static Cipher told(String id, ServerPlayer player) {
+        return WorldCiphers.byId(id).map(known -> known.told(known.cipher(), player.clientInformation().language())).orElseThrow();
+    }
+
+    /** As a player does: a blank sheet, used in the air. */
+    private static void sheetWindow(Minecraft minecraft) {
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 3)));
+        // The window closes by itself while the client does not know of the sheet in the hand.
+        STEPS.add(() -> CipherSheets.isBlank(minecraft.player.getMainHandItem()));
+        server(minecraft, player -> player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND));
+        STEPS.add(() -> minecraft.screen instanceof CiphersScreen && waited > 12);
     }
 
     /** Opens or closes a gap, by its question and its type. */

@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "name": {
+    "en_us": "Census",
+    "pt_br": "Censo"
+  },
+  "author": {
+    "en_us": "Gatherers of Means",
+    "pt_br": "Coletores de médias"
+  },
+  "look": {
+    "type": "drawn",
+    "pixels": [
+      "#..#..#",
+      "#..#..#",
+      "#..#..#",
+      "#..#..#",
+      "#..#..#",
+      ".......",
+      "#######"
+    ]
+  },
+  "gaps": [
+    {
+      "phrase": 0,
+      "question": "times",
+      "type": {
+        "kind": "value",
+        "rune_type": "number"
+      }
+    }
+  ],
+  "function": {
+    "type": "circle",
+    "phrases": [
+      {
+        "does": "measure",
+        "answers": {
+          "what": {
+            "type": "symbol",
+            "symbol": "creatures"
+          },
+          "measure": {
+            "type": "symbol",
+            "symbol": "count"
+          }
+        },
+        "becomes": "signal"
+      }
+    ],
+    "until": 6.0
+  },
+  "taught_by": [
+    "choir"
+  ],
+  "sold": {
+    "villager_level": 2,
+    "emeralds": 8,
+    "max_uses": 3,
+    "villager_xp": 10
+  }
+}

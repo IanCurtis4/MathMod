@@ -1,12 +1,14 @@
 package com.mathmod.client;
 
 import com.mathmod.MathMod;
+import com.mathmod.client.screen.CipherPictureTooltip;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
 import com.mathmod.client.screen.TalismanResourcesScreen;
 import com.mathmod.client.screen.FieldLedgerScreen;
 import com.mathmod.client.screen.ManuscriptReaderScreen;
 import com.mathmod.client.screen.NetworkBoardScreen;
+import com.mathmod.item.CipherPicture;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModMenus;
@@ -20,6 +22,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 @EventBusSubscriber(modid = MathMod.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -48,6 +51,11 @@ public final class MathModClient {
     @SubscribeEvent
     public static void bendArcs(ModelEvent.ModifyBakingResult event) {
         event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(ModBlocks.GREAT_ARC.get().defaultBlockState()), (place, plain) -> new GreatArcModel(plain));
+    }
+
+    @SubscribeEvent
+    public static void registerTooltips(RegisterClientTooltipComponentFactoriesEvent event) {
+        event.register(CipherPicture.class, CipherPictureTooltip::new);
     }
 
     /** The Proof Desk. The previews of the older screen still open it directly. */

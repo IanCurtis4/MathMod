@@ -77,7 +77,7 @@ public final class Lessons {
     private static final String COUNT_NAME = "Contar";
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), pass(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -307,6 +307,23 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(most, Sign.GREATEST, 0).mark(new Spot(-2.0D, -1.0D), Sign.COIL, 0).mark(new Spot(-4.0D, -3.0D), Sign.GAP, 0).clearGuides();
         return dust(lesson.step(Tool.BLOCKS), 11).stands(Body.PIG, new Spot(-3.0D, 2.0D)).stands(Body.PIG, new Spot(3.0D, 2.0D))
                 .dial(metals, 100, "3 2 1").dial(each, 100, "6 4 2").dial(Spot.CENTER, 75, "6").build();
+    }
+
+    /** Two people and a sheet between them. */
+    private static Lesson pass() {
+        Spot one = new Spot(-1.0D, 4.0D);
+        Spot other = new Spot(2.0D, 4.0D);
+        List<CipherPixels.Pixel> arrow = CipherPixels.parse(ARROW).getOrThrow().pixels();
+        LessonBuilder lesson = new LessonBuilder("pass", Group.FIGURES).step(Tool.CHALK);
+        arrow.forEach(pixel -> lesson.put(pixel.x(), 0, pixel.z(), "mathmod:cipher_pixel"));
+        lesson.step(Tool.SHEET).points(Spot.CENTER)
+                .step(Tool.SHEET).points(one).stands(Body.PLAYER, one)
+                .step(Tool.SHEET).points(other).stands(Body.PLAYER, one).stands(Body.PLAYER, other)
+                .trip("mathmod:ritual_sheet", new Place(one.x(), 1.2D, one.z()), new Place(other.x(), 1.2D, other.z()))
+                .step(Tool.CHALK).put(8, 0, 0, "mathmod:rune_anchor").stands(Body.PLAYER, new Spot(8.0D, 4.0D));
+        arrow.forEach(pixel -> lesson.put(8 + pixel.x(), 0, pixel.z(), "mathmod:cipher_pixel"));
+        Spot place = new Spot(9.0D, 1.0D);
+        return lesson.step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).build();
     }
 
     // ---- circles that act once

@@ -1123,7 +1123,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     }
 
     private static boolean hides(Cipher inside, CipherBook book) {
-        return !book.knows(inside) && (inside.drawn().isPresent() || hidesInside(inside.function(), book));
+        return !book.knows(inside) && !book.holds(inside) && (inside.drawn().isPresent() || hidesInside(inside.function(), book));
     }
 
     /** What the symbol is to a player, in one line. */

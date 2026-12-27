@@ -42,6 +42,16 @@
       "type": "patchouli:text",
       "title": "Care",
       "text": "A pixel rubbed out stops the spell, and the Anchor says which one. One chalk there mends it.$(br2)While you sneak, chalk on the Anchor erases the whole Cipher.$(br2)The $(item)Field Ledger$() keeps them all. To change or forget one changes none that is already written."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pass it on",
+      "text": "Use a blank $(l:rituals/network_center#sheet)sheet$(/l) in the air and choose a Cipher of yours. Or use the sheet on a written Cipher that you know.$(br2)Whoever uses that sheet learns the Cipher, and the sheet is spent. The copy says who made it.$(br2)If they know it already, or its name or drawing clashes with one of theirs, the sheet stays."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "In the world",
+      "text": "Each tradition shortened what it repeated most.$(li)Making a ritual work, such as that of a mended ruin, teaches its Cipher, once to each person.$(li)From level 2 on, the $(l:lore/mathemagician)Mathemagician$(/l) sells the sheet of one of their land.$(br2)Seeing a Cipher on the floor does not teach it. The sheet has to be read."
     }
   ]
 }

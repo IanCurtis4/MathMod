@@ -112,6 +112,45 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 - **O que precisa de um lugar é recusado, com o motivo:** o que mede ou dá sinal, uma Nota, uma Cifra que conta dentro dela e o rumo a um ponto com nome.
 - **É escolha nossa:** copiar é grátis, como inscrever na Mesa, e a cópia não muda se a Cifra mudar depois.
 
+## Passar adiante
+
+Uma Folha ritual em branco leva uma coisa só: uma frase da rede, como antes, ou uma Cifra.
+
+- **Escrever, de dois jeitos:** usar a Folha no ar e escolher na janela *Na Folha*, ou usá-la em uma Cifra escrita que a pessoa conhece. Gasta uma Folha, e quem escreve continua a conhecer a Cifra.
+- **A janela pergunta o quê.** Cada uso que funciona tem uma aba (`CiphersScreen.SheetUse`): *Cifra* e *Frase da rede*. A Folha dobrada, quando existir, entra como mais uma. Hoje ela não aparece.
+- **Ler:** usar a Folha escrita. Quem lê aprende a Cifra, e a Folha se gasta. A cópia guarda o nome de quem criou.
+- **Ver não ensina.** Quem não conhece uma Cifra riscada não a copia, e a dica da Folha mostra o nome, o desenho e quem criou, mas não o que ela faz.
+- **A Folha fica, e o jogo diz por quê,** quando a pessoa já conhece a Cifra, já tem o máximo, ou tem outra com o mesmo nome ou um desenho parecido demais.
+- **A Folha escrita brilha e leva o nome da Cifra,** para não ser confundida com uma em branco.
+- **O servidor confere tudo.** O jogo do jogador só manda qual Cifra vai na Folha da mão. O que a pessoa conhece e o que a Folha diz são lidos no servidor.
+
+### Escolhas nossas
+
+- **O que vai dentro:** a Folha ensina só a Cifra de fora. As de dentro vão junto, para ela funcionar, mas não entram sozinhas no Caderno. Quem a aprendeu pode riscá-la como círculo, com as de dentro.
+- **Um ponto com nome vai só como nome.** Ele vale onde o lugar conhece um ponto com esse nome.
+- **Os Vãos vão abertos.** As respostas que estão na Âncora não vão.
+- **É a mesma Cifra.** Ela guarda a identidade e o autor em cada cópia. Quem já a conhece não a aprende de novo.
+- **Escrever custa só a Folha.** Nem giz, nem ametista.
+- **O que uma cópia não esconde:** um jogo modificado pode ler o conteúdo de uma Folha que a pessoa tem na mão. Aprender continua a gastar a Folha.
+
+### Cifras do mundo
+
+Cada tradição abreviou o que mais repetia. São seis, uma por ruína pequena:
+
+| Cifra | Ruína e ritual | Tradição | O que faz |
+|---|---|---|---|
+| Vigor | Altar de Correspondência | Compositores | Cura as criaturas em volta |
+| Censo | Coro Harmônico | Coletores | Conta criaturas e dá sinal, com um Vão de Número |
+| Passada | Gnômon | Medidores | Empurra quem usa para onde olha, com um Vão de Número |
+| Maré | Triangulação | Medidores | Ergue as criaturas em volta, com um Vão de Número |
+| Baluarte | Torno | Construtores | Dá resistência às criaturas em volta |
+| Economia | Centro da rede | Guardiões | Dá parcimônia a quem usa |
+
+- **Uma ruína consertada ensina a dela,** quando o ritual funciona, junto com a epifania. Um ritual feito em casa também ensina, pela mesma regra da epifania. Os exemplos das aldeias não ensinam.
+- **Uma vez por pessoa.** Quem já tinha a epifania aprende na próxima vez que o ritual funcionar. Se não couber no Caderno, ela vem em uma Folha.
+- **O matemágico vende uma,** das ruínas da terra dele, a partir do nível 2, por 8 esmeraldas. Cada morador fica com a sua. Os que já estavam no mundo passam a vender também, sem perder as outras trocas.
+- **O nome é o do idioma de quem aprende.** Depois ele fica como está.
+
 ## Como se guarda
 
 Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
@@ -138,23 +177,41 @@ Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
 
 Um arquivo com erro é recusado com aviso, e os últimos valores válidos continuam. O servidor conta os valores ao cliente. São pontos de partida, até alguém jogar.
 
+`data/<pacote>/mathmod/world_ciphers/<nome>.json`, um arquivo por Cifra do mundo:
+
+| Campo | O que é |
+|---|---|
+| `schema_version` | 1 |
+| `name`, `author` | Um texto por idioma. `en_us` é obrigatório; os outros são livres |
+| `look` | O desenho, em sete linhas de sete letras: `#` é um pixel |
+| `gaps`, `function` | O mesmo formato de uma Cifra guardada. Só o que um círculo já sabe fazer é aceito |
+| `taught_by` | Quem a ensina: `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe` ou uma ruína gigante. Pode faltar |
+| `sold` | `villager_level`, `emeralds`, `max_uses` e `villager_xp`. Sem ele, ninguém a vende. Sem `taught_by`, todos os matemágicos podem vendê-la |
+
+- Um arquivo com erro é recusado com aviso, e a última Cifra válida dele continua.
+- Duas Cifras do mundo com o mesmo nome ou desenhos parecidos demais não entram juntas: a segunda é recusada.
+- Um arquivo retirado para a venda. Quem já aprendeu a Cifra continua com ela.
+- O nome na dica da Folha vem de `cipher.world.<pacote>.<nome>`, no idioma do jogo. Sem essa chave, aparece o de `en_us`.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | No botão *Cifras* da janela do giz. Depois, no quintal de quem riscou uma: um símbolo que o visitante não sabe ler |
-| 2. Tradição, e para quê | Todas. Guardar uma magia que deu certo e levá-la para outro lugar sem refazer a figura |
+| 1. Onde se vê primeiro | No botão *Cifras* da janela do giz. Depois, no quintal de quem riscou uma: um símbolo que o visitante não sabe ler. Também em uma ruína que voltou a funcionar e nas trocas do matemágico |
+| 2. Tradição, e para quê | Todas. Guardar uma magia que deu certo, levá-la para outro lugar sem refazer a figura e dá-la a outra pessoa |
 | 3. Como quebra | Um pixel apagado. A Âncora diz qual |
 | 4. O que o lugar muda | O chão firme decide se a grande cabe. A chuva lava a pequena e os pixels, como lava o giz |
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. No talismã, a mão de quem o leva |
 | 6. Quem paga sem ninguém | O mesmo de um círculo: a oferta no chão ou a Cisterna. Riscar pede uma pessoa com giz |
 | 7. O que diz para fora | O comparador, os pontinhos dos Vãos, e a tela do ritual para quem a conhece |
 | 8. O que a limita | Três etapas por círculo, três andares, três Vãos, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado |
-| 9. O que se edita por KubeJS ou datapack | `ciphers.json`, acima |
+| 9. O que se edita por KubeJS ou datapack | `ciphers.json` e `world_ciphers/`, acima |
 
 ## O que ficou de fora
 
-- *Talvez*, *Eu mesma* e ensinar por uma Folha: partes 5 em diante.
+- *Talvez* e *Eu mesma*: etapas seguintes.
+- Mudar uma Cifra que outra pessoa criou e passá-la com o próprio nome.
+- Uma Cifra que alguém desaprende para sempre: apagar do Caderno não impede ler outra Folha.
 - Uma rede de itens como Cifra.
 
 ## Classes
@@ -162,8 +219,12 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 - `cipher/`: `Cipher`, `CipherPixels`, `CipherBook`, `CipherLimits`, `KeptCipher`, `WrittenCipher`, `CipherText` (a cópia), `Gap` (um Vão) e `FunctionCodec`, sem Minecraft; `CipherFloor`, `CipherLook` e `CipherReloadListener`, com ele.
 - `item/CipherScribe`: o servidor confere, guarda, escreve, preenche e apaga.
 - `program/CipherValues`: mede as que contam e põe os pontos no lugar delas.
+- `cipher/SheetCipher` e `item/CipherSheets`: a cópia na Folha, escrever, ler e ensinar.
+- `cipher/WorldCipher`, `WorldCiphers` e `WorldCipherReloadListener`: as Cifras do mundo.
+- `acquisition/CipherSales`: a que o matemágico vende.
+- `item/CipherPicture` e `client/screen/CipherPictureTooltip`: o desenho na dica.
 - `block/CipherPixelBlock`: um pixel no chão.
 - `item/CipherTalisman`: o que cabe no talismã, e por que não.
 - `drawing/Listing.Stage.Through` e `errand/Beads`: a Cifra no *cada um*.
 - `client/screen/`: `CiphersScreen`, `KeepCipherScreen`, `CipherGapsScreen`, `CipherRow` e `CipherIcons`.
-- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `ListingTest` (listas), `CipherGameTests`, um em `RitualGameTests` e um em `ListStepsGameTests` (no jogo). Capturas: grupos `ciphers`, `fitting` e `carried`.
+- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `ListingTest` (listas), `WorldCipherTest` (Cifras do mundo e a Folha), `CipherGameTests`, um em `MathemagicianGameTests`, um em `RitualGameTests` e um em `ListStepsGameTests` (no jogo). Capturas: grupos `ciphers`, `fitting`, `carried` e `passed`.

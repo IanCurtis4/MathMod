@@ -133,7 +133,7 @@ public final class CipherScribe {
     static boolean knowsInside(Player player, RuneAnchorBlockEntity anchor, ChalkFunction function) {
         CipherBook book = book(player);
         List<Cipher> there = ChalkFunction.of(anchor.said()).map(said -> CipherText.inside(said).toList()).orElse(List.of());
-        return CipherText.inside(function).allMatch(inside -> there.contains(inside) || book.ciphers().stream().anyMatch(own -> CipherText.of(own).equals(CipherText.of(inside))));
+        return CipherText.inside(function).allMatch(inside -> there.contains(inside) || book.holds(inside));
     }
 
     // ---- chalk

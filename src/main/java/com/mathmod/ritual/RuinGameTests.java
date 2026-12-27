@@ -1,6 +1,8 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.cipher.WorldCiphers;
+import com.mathmod.item.CipherScribe;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
@@ -48,6 +50,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 /** Each small ruin as it is found, and its repair by hand, with nothing but what lies in its chest and around it. */
@@ -225,7 +228,10 @@ public final class RuinGameTests {
         }
 
         private boolean learned(ServerPlayer who) {
-            return RitualEpiphany.has(who, ruin.ritual());
+            String place = ruin.ritual().name().toLowerCase(Locale.ROOT);
+            boolean epiphany = RitualEpiphany.has(who, ruin.ritual());
+            check(WorldCiphers.taughtBy(place).stream().allMatch(cipher -> CipherScribe.book(who).byId(cipher.id()).isPresent() == epiphany), "its Cipher comes with the epiphany, and not before");
+            return epiphany;
         }
 
         private void finish() {
