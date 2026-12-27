@@ -37,7 +37,11 @@ public final class BlockPlaces {
 
     /** The nearest first. Each one opens on the side that looks at the drawing. */
     private static List<ItemPlace> named(Level level, BlockPos middle, Mark block, double reach) {
-        Predicate<BlockState> wanted = Matters.block(block);
+        return find(level, middle, Matters.block(block), reach).stream().limit(MOST).map(pos -> new ItemPlace(pos, side(middle.subtract(pos)))).toList();
+    }
+
+    /** All of them in the chunks that are there, the nearest first. */
+    public static List<BlockPos> find(Level level, BlockPos middle, Predicate<BlockState> wanted, double reach) {
         int blocks = Mth.floor(reach);
         BlockPos from = middle.offset(-blocks, -blocks, -blocks);
         BlockPos to = middle.offset(blocks, blocks, blocks);
@@ -58,8 +62,7 @@ public final class BlockPlaces {
                         }
                     }
                 });
-        return found.stream().sorted(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(middle)).thenComparing(Comparator.naturalOrder()))
-                .limit(MOST).map(pos -> new ItemPlace(pos, side(middle.subtract(pos)))).toList();
+        return found.stream().sorted(Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(middle)).thenComparing(Comparator.naturalOrder())).toList();
     }
 
     private static Direction side(BlockPos way) {

@@ -116,6 +116,16 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return kind == Kind.MOVE && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.HERE;
     }
 
+    /** True for a line or a triangle that takes blocks out of the ground, because its first corner names some. */
+    public boolean harvests() {
+        return what().sign() == Sign.BLOCK;
+    }
+
+    /** True for a line that brings one kind of item to some blocks. Beside a harvest it stands where they stood. */
+    boolean fills() {
+        return kind == Kind.CARRY && what().sign() == Sign.MATTER && !what().group() && block().isPresent();
+    }
+
     /** True for a count of living things. */
     public boolean ofLiving() {
         return kind == Kind.COUNT && what().sign().group() == Sign.Group.WHO;

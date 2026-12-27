@@ -17,6 +17,8 @@ import java.util.Set;
  */
 public enum RitualSwitch {
     CORRESPONDENCE, NETWORK, TRIANGULATION, CHOIR, GNOMON, LATHE,
+    /** Blocks that a line or a triangle takes to a chest. */
+    BLOCK_HAUL,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** One that has something in it opens all the same, so nobody loses what is theirs. */
     CHAMBER(true);

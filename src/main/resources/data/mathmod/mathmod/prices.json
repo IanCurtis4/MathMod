@@ -52,6 +52,11 @@
     "blocks_per_payment": 64,
     "points_per_payment": 1
   },
+  "block_haul": {
+    "blocks_per_payment": 64,
+    "points_per_payment": 1,
+    "points_per_payment_with_filling": 5
+  },
   "riemann_drill": {
     "points_per_payment": 4,
     "seconds_between_payments": 8,

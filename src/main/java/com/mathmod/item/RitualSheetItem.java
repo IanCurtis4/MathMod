@@ -118,6 +118,10 @@ public class RitualSheetItem extends BlockItem {
         if (reading.trouble() != null) {
             return NetworkWords.refusal(reading.trouble());
         }
+        if (reading.harvest().isPresent()) {
+            // Somebody has to start it, and nobody touches a sheet.
+            return Component.translatable("item.mathmod.ritual_sheet.no_haul");
+        }
         if (reading.errands().size() != 1) {
             return Component.translatable("item.mathmod.ritual_sheet." + (reading.found() ? "one_only" : "nothing"));
         }

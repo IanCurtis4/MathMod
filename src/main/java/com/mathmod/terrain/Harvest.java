@@ -2,6 +2,7 @@ package com.mathmod.terrain;
 
 import com.mathmod.MathMod;
 import com.mathmod.errand.Carrier;
+import com.mathmod.tables.Ranges;
 import com.mathmod.terrain.TerrainRefusal.Why;
 import com.mathmod.terrain.TerrainWork.Plan;
 import com.mathmod.terrain.TerrainWork.Receipt;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockDropsEvent;
@@ -43,19 +45,40 @@ public final class Harvest {
         return right.isPresent() || state.requiresCorrectToolForDrops() ? right : Optional.of(new ItemStack(TOOLS.getFirst()));
     }
 
+    /** True for a block that somebody could see from some side. */
+    public static boolean shows(ServerLevel level, BlockPos pos) {
+        return TerrainRules.seen(level, pos);
+    }
+
+    /** True for a block that magic may leave in a place, which is as simple as one that it may take. */
+    public static boolean leaves(ServerLevel level, BlockPos pos, BlockState state) {
+        return !state.isAir() && TerrainRules.block(level, pos, state, Ranges.CARVED_HARDNESS.now()).isEmpty();
+    }
+
     /** Looks at one place. Air is {@link Why#NOTHING}. */
     static Plan plan(ServerLevel level, ServerPlayer player, BlockPos pos, double hardest) {
-        Plan plan = TerrainWork.planRemoval(level, player, List.of(pos), hardest);
+        return plan(level, player, pos, hardest, Blocks.AIR.defaultBlockState());
+    }
+
+    /** @param after what stands there afterwards. Where it stands already there is {@link Why#NOTHING} to do */
+    static Plan plan(ServerLevel level, ServerPlayer player, BlockPos pos, double hardest, BlockState after) {
+        Plan plan = TerrainWork.plan(level, player, List.of(pos), after, hardest);
         return plan.refusal().isEmpty() && tool(plan.changes().getFirst().before()).isEmpty()
                 ? Plan.refused(TerrainRules.about(Why.TOO_HARD, level, pos, plan.changes().getFirst().before())) : plan;
     }
 
-    /**
-     * @param plan  one block, from {@link #plan}
-     * @param store where the items go
-     * @param chest the place of the store, to name it when it is full
-     */
+    /** @param chest the place of the store, to name it when it is full */
     static Receipt take(ServerLevel level, ServerPlayer player, Plan plan, List<IItemHandler> store, BlockPos chest) {
+        return take(level, player, plan, store, TerrainRefusal.at(Why.FULL, chest), ItemStack.EMPTY);
+    }
+
+    /**
+     * @param plan   one block, from {@link #plan}
+     * @param store  where the items go
+     * @param full   what to say when they do not fit
+     * @param filler what the plan leaves there. One of it comes out of the store. Empty for a hole
+     */
+    static Receipt take(ServerLevel level, ServerPlayer player, Plan plan, List<IItemHandler> store, TerrainRefusal full, ItemStack filler) {
         if (plan.refusal().isPresent()) {
             return Receipt.refused(plan.refusal().get());
         }
@@ -64,8 +87,19 @@ public final class Harvest {
         Gift[] got = new Gift[1];
         Receipt receipt = TerrainWork.commit(level, player, plan, TerrainWork.WORLD, () -> {
             got[0] = gift(level, player, change, tool);
-            return got[0] == null ? Optional.of(TerrainRefusal.at(Why.CHANGED, change.pos()))
-                    : stored(store, got[0].items()) ? Optional.empty() : Optional.of(TerrainRefusal.at(Why.FULL, chest));
+            if (got[0] == null) {
+                return Optional.of(TerrainRefusal.at(Why.CHANGED, change.pos()));
+            }
+            // It goes out first, because it may leave the room that the harvest needs.
+            ItemStack out = filler.isEmpty() ? ItemStack.EMPTY : Carrier.take(store, filler, 1);
+            if (out.isEmpty() && !filler.isEmpty()) {
+                return Optional.of(noFiller(filler, change.pos()));
+            }
+            if (stored(store, got[0].items())) {
+                return Optional.empty();
+            }
+            Carrier.put(store, out);
+            return Optional.of(full);
         });
         if (receipt.done()) {
             // Silverfish still come out of their stone. Experience has no floor to lie on, so it goes to who asked for the work.
@@ -75,6 +109,10 @@ public final class Harvest {
             }
         }
         return receipt;
+    }
+
+    static TerrainRefusal noFiller(ItemStack filler, BlockPos pos) {
+        return new TerrainRefusal(Why.NO_FILLER, pos.immutable(), filler.getHoverName(), true);
     }
 
     /** What the game and other mods say that the block gives, or {@code null} when one of them failed. */

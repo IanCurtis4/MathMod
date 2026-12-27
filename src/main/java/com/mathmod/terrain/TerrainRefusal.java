@@ -35,6 +35,10 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
         CHANGED("item.mathmod.programmed_talisman.execute_terrain_changed"),
         /** The chest of a harvest, whose place this names. */
         FULL("ritual.mathmod.dig.waits_full"),
+        /** The same for more than one chest, or for a network. */
+        ALL_FULL("ritual.mathmod.dig.waits_all_full"),
+        /** Nothing is left of what was to stand there afterwards. */
+        NO_FILLER("ritual.mathmod.dig.waits_filler"),
         /** Something could not be put back. It is the only one after which the world is not as before. */
         BROKEN("item.mathmod.programmed_talisman.execute_terrain_broken");
 
@@ -49,7 +53,7 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
         return new TerrainRefusal(why, null, null, true);
     }
 
-    static TerrainRefusal at(Why why, BlockPos pos) {
+    public static TerrainRefusal at(Why why, BlockPos pos) {
         return new TerrainRefusal(why, pos.immutable(), null, true);
     }
 

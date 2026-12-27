@@ -46,7 +46,8 @@ public final class Lessons {
     private static final Map<String, String> RITUALS = Map.ofEntries(
             Map.entry("ritual.mathmod.correspondence.title", "correspondence"), Map.entry("ritual.mathmod.network.title", "center"),
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
-            Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.lathe.title", "lathe"),
+            Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
+            Map.entry("ritual.mathmod.lathe.title", "lathe"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
@@ -88,7 +89,7 @@ public final class Lessons {
             jump(), sweep(), state(), property(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -141,7 +142,7 @@ public final class Lessons {
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
     private static String felt(Errand errand) {
-        return errand.gathers() ? "gather" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
+        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
                 : errand.answers().stream().filter(Errand.Answer.Inner.class::isInstance).map(inner -> felt(((Errand.Answer.Inner) inner).count())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
@@ -756,6 +757,33 @@ public final class Lessons {
                 .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").trip(wheat, new Place(3.0D, 0.2D, 2.0D), STORE).trip(COAL, new Place(-1.0D, 0.2D, 3.0D), STORE)
                 .step(Tool.HAND).stands(Body.PLAYER, new Spot(3.0D, 1.0D), Sign.ROLL).trip(wheat, new Place(2.0D, 0.2D, 2.0D), STORE)
                 .build();
+    }
+
+    /** Takes the ores of a small wall to a chest, and the second line puts stone in their place. */
+    private static Lesson haul() {
+        Spot what = north(3.0D);
+        Spot stone = east(-3.0D);
+        Spot filled = north(-3.0D);
+        String[] ores = {"minecraft:iron_ore", "minecraft:coal_ore", "minecraft:iron_ore"};
+        String[] gifts = {"minecraft:raw_iron", COAL, "minecraft:raw_iron"};
+        Place chest = new Place(1.0D, 0.5D, 0.0D);
+        LessonBuilder lesson = new LessonBuilder("haul", Group.NETWORK)
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < 9; i++) {
+            lesson.put(i % 3 - 1, i / 3, -6, i / 3 == 1 ? ores[i % 3] : "minecraft:stone");
+        }
+        lesson.step(Tool.COMPASS).circle(Spot.CENTER, east(4.0D))
+                .step(Tool.RULER).lines(what, east(3.0D))
+                .step(Tool.CHALK).mark(what, Sign.BLOCK, 0, "#c:ores").mark(east(3.0D), Sign.HERE, 0)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:chest[facing=south]")
+                .step(Tool.RULER).lines(stone, filled)
+                .step(Tool.CHALK).mark(stone, Sign.MATTER, 0, "minecraft:cobblestone").mark(filled, Sign.BLOCK, 0, "#c:ores")
+                .step(Tool.HAND);
+        for (int i = 0; i < 3; i++) {
+            Place ore = new Place(i - 1.0D, 1.5D, -6.0D);
+            lesson.turn(i - 1, 1, -6, "minecraft:cobblestone").trip(gifts[i], ore, chest).tripBack("minecraft:cobblestone", chest, ore);
+        }
+        return lesson.build();
     }
 
     private static Lesson list() {

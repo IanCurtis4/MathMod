@@ -96,7 +96,7 @@ Testes no jogo em `terrain.TerrainGameTests`; preços em `MagnitudeCostsTest`; c
 
 # Segunda parte: P14-B, colheita e trabalhos longos
 
-Feita em 25/12/2026. Quem a usa são as duas brocas grandes (E11.6 e E11.7, na sexta e na sétima parte de `E11_GREAT_RITUALS.md`): cada uma diz onde cavar, chama cada passo e guarda o progresso na Âncora.
+Feita em 25/12/2026. Quem a usa são as duas brocas grandes (E11.6 e E11.7, na sexta e na sétima parte de `E11_GREAT_RITUALS.md`) e, desde 27/12/2026, o desenho que leva blocos (terceira parte de `VERBOS.md`): cada um diz onde cavar, chama cada passo e guarda o progresso na Âncora.
 
 ## O que ela garante
 
@@ -106,12 +106,20 @@ Feita em 25/12/2026. Quem a usa são as duas brocas grandes (E11.6 e E11.7, na s
 - **Continua depois de recarregar:** salva quem começou, quantos lugares já passou, quantos blocos tirou e quantos já estão pagos.
 - **Pagamento:** a cada 64 blocos tirados. O ar não custa nada. O preço é de quem usa a base.
 
+## O que mudou para levar blocos (27/12/2026)
+
+- **Um bloco pode ficar no lugar.** Ele sai do mesmo depósito, um para cada bloco tirado. A troca é inteira: se não há o que pôr, ou se a colheita não cabe, nada muda.
+- **O depósito pode ser uma rede,** e não só um baú. A broca continua com um só.
+- **A lista de lugares pode ser refeita** no meio do trabalho, com a mesma conta e o mesmo pagamento. É assim que um veio é seguido.
+- As regras do que se tira são as mesmas. Baús, máquinas e portas seguem recusados.
+
 ## Quando para
 
 | O que houve | O que acontece |
 | --- | --- |
 | Baú cheio, quebrado ou longe | espera, diz onde ele fica, e segue sozinha |
 | Falta Resto ou ametista | espera e segue sozinha |
+| Falta o que vai no lugar | espera, diz qual item, e segue sozinha. Nunca deixa um buraco que não foi pedido |
 | Um lugar não está carregado | espera, sem carregar nada |
 | Líquido, baú, tocha, bloco duro demais | espera, diz qual e onde, e segue quando alguém o tira. Se a magia pede para passar em volta, como a broca, deixa o bloco lá e conta |
 | Lugar protegido | termina. Começar de novo segue dali. Se a magia pede, como a broca de Riemann, deixa o bloco lá, conta e segue |
@@ -135,7 +143,7 @@ Esperando, ela tenta de novo a cada 5 segundos, e só avisa quando o motivo muda
 - **Ela não volta atrás.** Areia que cai no túnel, ou o que alguém constrói nele, fica.
 - **Tira o que está lá na hora.** Se alguém trocar um bloco que ainda não foi tirado, vale o novo, se for simples. Ela não sabe distinguir uma casa de um morro. Só um mod de proteção sabe.
 - **Quem começou precisa estar no jogo e na mesma dimensão,** como no Torno, porque é em nome dele que a proteção responde.
-- **Só um baú.** Um baú grande conta como um.
+- **Só um baú,** na broca. Um baú grande conta como um.
 - **Se a lista de lugares mudar,** ela começa de novo, e passa de graça pelo que já é ar.
 - Vizinhos presos, como uma tocha ao lado do túnel, ainda caem como item no chão. Não são a colheita.
 

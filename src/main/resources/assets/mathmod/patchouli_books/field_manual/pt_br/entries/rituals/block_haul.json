@@ -1,0 +1,37 @@
+{
+  "name": "Levar blocos",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:iron_pickaxe",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma linha ou um triângulo pode tirar blocos do chão e pôr o que eles dão em um baú. É $(thing)Levar$(), um dos cinco verbos, com um bloco no lugar de um item.$(br2)Só contam os blocos que alguém poderia ver de algum lado. A magia nunca conta que há algo escondido no chão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O desenho",
+      "text": "$(li)Compasso: um círculo em volta da Âncora diz até onde. Sem ele, só os blocos mais próximos.$(li)Dentro dele, uma linha.$(li)Em uma ponta: $(thing)Bloco$(). Com um minério na outra mão, você pode escolher só ele ou todos os minérios.$(li)Na outra ponta: $(thing)Aqui$(), para um baú encostado na Âncora, ou $(thing)Rede$(), na área de um $(l:rituals/network_center)Centro$(/l) aceso."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que fica no lugar",
+      "text": "Uma segunda linha, se você quiser: um item em uma ponta e os blocos na outra. O item fica no lugar deles, um para cada. Ele sai do mesmo baú e tem de ser um bloco simples, como pedregulho.$(br2)Sem a segunda linha fica um buraco. O que aparecer atrás também sai, então a magia segue um veio até o fim."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Começar e parar",
+      "text": "O primeiro toque na Âncora não tira nada: mostra os blocos e diz quantos são e o preço. Leia. O segundo toque começa, e mais um para.$(br2)Quem começa trabalha em seu nome, como em uma $(l:rituals/drill)broca$(/l), e precisa ficar no jogo e nesta dimensão. Redstone não começa o trabalho."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mais devagar",
+      "text": "Um triângulo também leva blocos. Ao norte: $(thing)Bloco$(). No sentido do relógio: para onde, e quantos. Os pontos ali dizem a pressa, de 1 a 8.$(br2)Quem paga é Resto ou ametista: a Âncora acha os dois no que encosta nela. O que foi pago e não foi usado vale para a próxima vez."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ela deixa",
+      "text": "$(li)Baús, máquinas, portas, tochas e líquidos.$(li)O que uma ferramenta de ferro não tiraria.$(li)Lugares protegidos.$(li)O chão embaixo do próprio desenho.$(br2)Cuidado: ela não sabe o que alguém construiu. Se você pedir tijolos de pedra, as paredes dentro do círculo também saem. Se o desenho mudar, o trabalho para."
+    }
+  ]
+}

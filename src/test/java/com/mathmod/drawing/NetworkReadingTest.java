@@ -25,6 +25,8 @@ class NetworkReadingTest {
     private static final Mark IRON = item("minecraft:iron_ingot");
     private static final Mark COAL = item("minecraft:coal");
     private static final Mark FURNACES = new Mark(Spot.CENTER, Sign.BLOCK, 0, "#c:furnaces");
+    private static final Mark ORES = new Mark(Spot.CENTER, Sign.BLOCK, 0, "#c:ores");
+    private static final Mark COBBLE = item("minecraft:cobblestone");
     private static final Spot WEST = new Spot(-3.0D, 0.0D);
     private static final Spot EAST = new Spot(3.0D, 0.0D);
     private ChalkDrawing drawing = ChalkDrawing.EMPTY;
@@ -250,6 +252,75 @@ class NetworkReadingTest {
         line(sign(Sign.SIGNAL), FURNACES);
         assertEquals(Problem.WRONG_SIGN, trouble().problem());
         assertEquals(Question.WHERE_TO, trouble().question());
+    }
+
+    @Test
+    void blocksThatNothingElseStartsAreTaken() {
+        line(ORES, sign(Sign.HERE));
+        assertTrue(only().harvests());
+        assertEquals(Kind.CARRY, only().kind());
+        assertEquals("#c:ores", only().what().matter());
+        assertEquals(Sign.HERE, only().place());
+        assertTrue(only().block().isEmpty(), "they are what is taken, and not where it goes");
+        line(sign(Sign.NETWORK), ORES);
+        assertEquals(Sign.NETWORK, only().place());
+
+        polygon(3, ORES, null, null);
+        assertEquals(Kind.MOVE, only().kind());
+        assertTrue(only().harvests());
+        assertEquals(Sign.NETWORK, only().place());
+        polygon(3, ORES, sign(Sign.HERE), dots(Sign.AMOUNT, 2));
+        assertEquals(new Amount(Unit.EIGHTHS_OF_A_STACK, 2), only().amount(Question.HOW_MANY));
+
+        line(IRON, ORES);
+        assertFalse(only().harvests(), "what an item starts goes to the blocks, as always");
+        assertTrue(NetworkReading.of(drawing).harvest().isEmpty());
+        assertTrue(NetworkReading.of(drawing).filling().isEmpty());
+    }
+
+    @Test
+    void aHarvestOnlySaysWhatItCanDo() {
+        line(ORES, FURNACES);
+        assertEquals(Problem.TWO_STARTS, trouble().problem());
+        assertTrouble(Problem.TWO_STARTS, 3, 1, ORES, FURNACES, null);
+        assertTrouble(Problem.WRONG_SIGN, 3, 1, ORES, dots(Sign.AMOUNT, 2), null);
+        assertTrouble(Problem.WRONG_SIGN, 3, 2, ORES, sign(Sign.HERE), dots(Sign.COUNT, 2));
+        assertTrouble(Problem.NO_START, 4, 0, ORES, null, null, null);
+        assertTrouble(Problem.NO_START, 5, 0, ORES, null, null, null, null);
+        for (Mark middle : List.of(sign(Sign.TIME), dots(Sign.IMPULSE, 2))) {
+            polygon(3, ORES, null, null);
+            mark(Spot.CENTER, middle);
+            assertEquals(Problem.NOT_ASKED, trouble().problem(), "a harvest has a corner for its pace");
+        }
+    }
+
+    @Test
+    void aSecondLinePutsSomethingInTheirPlace() {
+        harvestAnd(COBBLE, ORES);
+        NetworkReading reading = NetworkReading.of(drawing);
+        assertTrue(reading.found());
+        assertEquals(Kind.MOVE, reading.harvest().orElseThrow().kind());
+        assertEquals("minecraft:cobblestone", reading.filling().orElseThrow().what().matter());
+        assertEquals("#c:ores", reading.filling().orElseThrow().block().orElseThrow().matter());
+
+        harvestAnd(COBBLE, FURNACES);
+        assertTrue(NetworkReading.of(drawing).filling().isPresent(), "only some of them may be filled");
+        harvestAnd(COBBLE, sign(Sign.HERE));
+        assertEquals(Problem.HARVEST_ALONE, trouble().problem());
+        harvestAnd(item("#c:cobblestones"), ORES);
+        assertEquals(Problem.HARVEST_ALONE, trouble().problem(), "a group does not say which one");
+        harvestAnd(sign(Sign.ANYTHING), ORES);
+        assertEquals(Problem.HARVEST_ALONE, trouble().problem());
+        harvestAnd(ORES, sign(Sign.HERE));
+        assertEquals(Problem.HARVEST_ALONE, trouble().problem(), "one harvest is enough");
+    }
+
+    /** A triangle that takes ores, and a line under it. */
+    private void harvestAnd(Mark west, Mark east) {
+        polygon(3, ORES, sign(Sign.HERE), null);
+        accept(drawing.line(new Spot(-3.0D, 5.0D), new Spot(3.0D, 5.0D), false));
+        mark(new Spot(-3.0D, 5.0D), west);
+        mark(new Spot(3.0D, 5.0D), east);
     }
 
     @Test

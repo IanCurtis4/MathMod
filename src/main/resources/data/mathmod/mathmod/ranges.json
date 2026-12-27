@@ -19,7 +19,9 @@
     "search_radius": 5,
     "list": 64,
     "changed_at_once": 128,
-    "hardest": 5
+    "hardest": 5,
+    "haul_reach": 16,
+    "hauled_per_second": 16
   },
   "regions": {
     "radius": 8,

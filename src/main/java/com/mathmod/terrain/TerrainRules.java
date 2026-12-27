@@ -71,7 +71,7 @@ final class TerrainRules {
         return simple && !state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF) ? Optional.empty() : Optional.of(Why.ATTACHED);
     }
 
-    private static boolean seen(ServerLevel level, BlockPos pos) {
+    static boolean seen(ServerLevel level, BlockPos pos) {
         for (Direction side : Direction.values()) {
             BlockPos beside = pos.relative(side);
             if (!level.hasChunkAt(beside) || !level.getBlockState(beside).canOcclude()) {

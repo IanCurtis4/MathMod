@@ -1,0 +1,37 @@
+{
+  "name": "Taking blocks",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:iron_pickaxe",
+  "sortnum": 16,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A line or a triangle can take blocks out of the ground, and put what they give into a chest. It is $(thing)Carry$(), one of the five verbs, with a block in the place of an item.$(br2)Only blocks that somebody could see from some side count. The magic never tells that something is hidden in the ground."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The drawing",
+      "text": "$(li)Compass: a circle around the Anchor says how far. Without one, only the nearest blocks.$(li)Inside of it, a line.$(li)At one end: $(thing)Block$(). With an ore in the other hand you can choose that ore, or all ores.$(li)At the other end: $(thing)Here$(), for a chest that touches the Anchor, or $(thing)Network$(), in the area of a lit $(l:rituals/network_center)Center$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What stays there",
+      "text": "A second line, if you like: an item at one end, and the blocks at the other. That item takes their place, one for each. It comes out of the same chest, and has to be a simple block, like cobblestone.$(br2)Without the second line a hole stays. What comes to light behind it goes too, so the magic follows a vein to its end."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Start and stop",
+      "text": "The first touch on the Anchor takes nothing: it shows the blocks, and says how many and the price. Read it. The second touch starts the work, and one more stops it.$(br2)Whoever starts it works in their own name, as with a $(l:rituals/drill)drill$(/l), and has to stay in the game and in this dimension. Redstone does not start it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Slower",
+      "text": "A triangle takes blocks too. North: $(thing)Block$(). As a clock turns: where to, and how many. The dots there say how fast, from 1 to 8.$(br2)Remainder pays, or amethyst: an Anchor finds both in what touches it. What was paid and not used counts the next time."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What it leaves",
+      "text": "$(li)Chests, machines, doors, torches and liquids.$(li)What an iron tool could not take.$(li)Places that are protected.$(li)The floor under its own drawing.$(br2)Careful: it cannot tell what somebody built. If you ask for stone bricks, the walls in the circle go too. If the drawing changes, the work stops."
+    }
+  ]
+}

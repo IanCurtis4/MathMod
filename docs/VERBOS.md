@@ -118,3 +118,62 @@ A pessoa pode mudar qualquer uma.
 - `tables/RitualSwitch` e `RitualReloadListener`; `network/RitualsPayload`.
 - `ruin/SmallRuinRule` e `SmallRuins`.
 - Testes: `TheoremTest`, `TheoremGameTests`, `SmallRuinFileGameTests`, e um "turned off" em cada ritual. Capturas: grupo `variants`.
+
+## Terceira parte: levar blocos
+
+Uma linha ou um triângulo de giz tira blocos do chão e põe o que eles dão em um baú ou na rede. É a frase de levar itens, com o símbolo de **Bloco** no canto *o quê*. O *Minerador* da proposta é isto: cada minério perto, ao baú, com pedra no lugar.
+
+**Verbo:** Levar.
+
+### O desenho
+
+- **O quê:** um bloco, ou um grupo de blocos, como todos os minérios.
+- **Para onde:** *Aqui*, o que encosta na Âncora, ou *Rede*, o depósito do Centro que alcança a Âncora.
+- **Quantos,** só no triângulo: pontos, de 1 a 8. São oitavos de 16 blocos por segundo. A linha vai na pressa toda.
+- **Até onde:** o círculo em volta da Âncora, 4 blocos para cada bloco do raio, até 16. Sem círculo, 4 blocos.
+- **O que fica no lugar:** uma segunda linha, de um item para um tipo de bloco. O item sai do mesmo depósito, e tem de ser um bloco simples.
+- Um desenho que leva blocos não aceita outra frase além dessa segunda linha. A Âncora diz o motivo.
+
+### O que acontece
+
+1. O primeiro toque só mostra: brilho em cada bloco, visto só por quem tocou, e no chat quantos são, o preço, o destino e um aviso.
+2. O segundo toque começa. Outro para, e qualquer pessoa pode parar.
+3. A cada segundo saem até 16 blocos, os mais próximos primeiro. Um bloco é um passo inteiro: pago, tirado e guardado.
+4. Ao fim da lista ele olha de novo. O que apareceu atrás conta. Quando não há mais nada, diz quantos levou e para.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **Só o que alguém poderia ver** de algum lado. A magia nunca diz que há minério escondido, nem no número.
+- **Sem a segunda linha, o veio é seguido até o fim. Com ela, só sai a casca,** porque a pedra tapa o que está atrás. Quem quer o veio inteiro sem buracos usa a broca.
+- **Só a mão começa,** e quem começou precisa estar no jogo e na mesma dimensão. É o nome dessa pessoa que os mods de proteção conferem. Por isso não cabe em uma Folha, e redstone não o acorda.
+- **Mudar o desenho para o trabalho,** menos os pontos da pressa. Ninguém viu o que o desenho novo faria.
+- **O chão embaixo do próprio desenho fica.**
+- **Baús, máquinas, portas e líquidos ficam,** como na base de terreno. O Selo será a única exceção, por outro caminho.
+- **Preço:** 1 de Resto a cada 64 blocos, como a broca de Arquimedes. Com algo no lugar, 5. São palpites.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Levar blocos* do guia e no manual. Nenhuma ruína ensina isto ainda |
+| 2. Tradição, e para quê | Coletores de médias: recolher muitos e guardar em um. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Espera e diz por quê: baú cheio, sem baú, sem pagamento, sem pedra. Desenho mudado para tudo |
+| 4. O que o lugar muda | O alcance segue a dimensão. O que há em volta decide tudo |
+| 5. O que a acorda | Só a mão |
+| 6. Quem paga sem ninguém | A Cisterna, mas quem começou precisa estar no jogo |
+| 7. O que diz para fora | A Âncora brilha, a tela conta os blocos, e o Acervo mostra o estado |
+| 8. O que a limita | 16 blocos por segundo, 16 blocos de alcance, dureza 5, o preço, o depósito e a proteção |
+| 9. O que se edita | Preço, alcance, pressa e dureza em arquivo, e um interruptor: `block_haul` |
+
+### O que ficou de fora
+
+- Seguir o veio e tapar ao mesmo tempo.
+- Uma ruína que ensine isto, e o comparador dizendo quanto falta.
+- Servidor com duas pessoas, mods de proteção de verdade e minérios de outros mods.
+
+### Classes
+
+- `drawing/NetworkReading` e `Errand` (a leitura), `ritual/BlockHaul` (o trabalho, guardado pela Âncora), `terrain/LongDig` e `Harvest` (cada bloco), `errand/BlockPlaces` (a busca).
+- Testes: `NetworkReadingTest` e `BlockHaulGameTests`. Capturas: grupo `haul`.

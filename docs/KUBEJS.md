@@ -374,6 +374,9 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
 | `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
 | `archimedes_drill.points_per_payment` | Resto por pagamento | 1 | 1 | 1000 |
+| `block_haul.blocks_per_payment` | blocos levados por pagamento | 64 | 1 | 4096 |
+| `block_haul.points_per_payment` | Resto por pagamento, quando fica um buraco | 1 | 1 | 1000 |
+| `block_haul.points_per_payment_with_filling` | Resto por pagamento, quando outro bloco fica no lugar | 5 | 1 | 1000 |
 | `riemann_drill.points_per_payment` | Resto por pagamento, na primeira folha | 4 | 1 | 1000 |
 | `riemann_drill.seconds_between_payments` | segundos entre dois pagamentos | 8 | 1 | 64 |
 | `riemann_drill.times_per_sheet` | vezes o preço da folha anterior | 2 | 1 | 2 |
@@ -400,7 +403,9 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `blocks.search_radius` | raio da busca de blocos | 5 | 2 | 5 |
 | `blocks.list` | blocos por busca | 64 | 16 | 64 |
 | `blocks.changed_at_once` | blocos mudados por vez | 128 | 1 | 128 |
-| `blocks.hardest` | dureza máxima que uma broca tira | 5 | 0,5 | 50 |
+| `blocks.hardest` | dureza máxima que uma broca tira, e que se leva a um baú | 5 | 0,5 | 50 |
+| `blocks.haul_reach` | alcance de um desenho que leva blocos. O círculo pode pedir menos | 16 | 1 | 16 |
+| `blocks.hauled_per_second` | blocos levados por segundo | 16 | 1 | 16 |
 | `regions.radius` | raio de uma região | 8 | 1 | 8 |
 | `regions.box` | lado de uma caixa | 16 | 1 | 16 |
 | `regions.sample_points` | amostras por região | 96 | 1 | 96 |
@@ -566,7 +571,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann) e `chamber`.
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `chamber` e `block_haul` (levar blocos).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

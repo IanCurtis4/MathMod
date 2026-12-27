@@ -25,6 +25,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -58,6 +59,10 @@ public final class NetworkWords {
     public static List<Component> describe(ServerLevel level, BlockPos anchor, NetworkReading reading) {
         if (reading.trouble() != null) {
             return List.of(refusal(reading.trouble()));
+        }
+        if (reading.harvest().isPresent()) {
+            // How it goes only its Anchor knows.
+            return harvest(reading);
         }
         List<Component> lines = new ArrayList<>();
         for (int i = 0; i < reading.errands().size(); i++) {
@@ -105,6 +110,23 @@ public final class NetworkWords {
             lines.add(report.line());
         });
         return lines;
+    }
+
+    /** What a drawing takes out of the ground, and what it leaves there. */
+    public static List<Component> harvest(NetworkReading reading) {
+        List<Component> lines = new ArrayList<>();
+        for (int i = 0; i < reading.errands().size(); i++) {
+            Errand errand = reading.errands().get(i);
+            lines.add(PieceLinks.figure(i, errand.harvests() ? errand(errand)
+                    : words("take.filling", tied(errand, Question.WHAT, matter(errand.what())), tied(errand, Question.WHERE_TO, matter(errand.block().orElseThrow())))));
+        }
+        return lines;
+    }
+
+    /** How many blocks in one second. */
+    public static int pace(Errand harvest) {
+        int most = Ranges.HAUL_PACE.count();
+        return harvest.kind() == Kind.CARRY ? most : Math.ceilDiv(harvest.amount(Question.HOW_MANY).dots() * most, Mark.MOST_DOTS);
     }
 
     /** The values on the line now, the first ones of a long list. */
@@ -210,6 +232,10 @@ public final class NetworkWords {
         }
         Component what = tied(errand, errand.kind().questions().getFirst(), matter(errand.what()));
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
+        if (errand.harvests()) {
+            Component pace = Component.literal(Integer.toString(pace(errand)));
+            return words("take" + way, what, errand.kind() == Kind.MOVE ? tied(errand, Question.HOW_MANY, pace) : pace);
+        }
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words(errand.gathers() ? "gather" : "move" + way, what, amount(errand, Question.HOW_MANY)));
@@ -295,6 +321,9 @@ public final class NetworkWords {
         Component group = groupName(errand.what());
         Component what = group == null ? matter(errand.what()) : words("brief.group", group);
         String way = errand.place() == Sign.HERE ? "_here" : "_there";
+        if (errand.harvests()) {
+            return words("brief.take" + way, what);
+        }
         if (errand.writes()) {
             return words(errand.what().sign() == Sign.SIGNAL ? "brief.signal" : "brief.block", value(errand));
         }

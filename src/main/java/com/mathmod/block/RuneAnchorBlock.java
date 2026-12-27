@@ -24,6 +24,7 @@ import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.BlockHaul;
 import com.mathmod.ritual.GreatDrill;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
@@ -218,7 +219,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
-                            !GreatDrill.shows(result)
+                            !GreatDrill.shows(result) && !BlockHaul.shows(result)
                     ));
                     if (!result.success() && !anchor.hasProgram() && anchor.missingPixel().isPresent()) {
                         AnchorCircle.pointAt(serverPlayer, pos, anchor.missingPixel().get());
@@ -331,6 +332,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));
         if (NetworkCenter.says(anchor.network())) {
             lines.addAll(anchor.center().describe(player, pos, anchor.network(), anchor.altar(player.serverLevel())));
+        }
+        if (anchor.isHaul()) {
+            lines.addAll(anchor.haul().describe(player.serverLevel(), anchor));
         }
         offerings(anchor).ifPresent(lines::add);
         return lines;

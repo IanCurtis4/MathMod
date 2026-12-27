@@ -62,6 +62,11 @@ public enum Prices implements Knob {
     ARCHIMEDES_BLOCKS("archimedes_drill.blocks_per_payment", 1, 4096, true),
     ARCHIMEDES_POINTS("archimedes_drill.points_per_payment", 1, 1000, true),
 
+    HAUL_BLOCKS("block_haul.blocks_per_payment", 1, 4096, true),
+    HAUL_POINTS("block_haul.points_per_payment", 1, 1000, true),
+    /** Instead of the other, when a second line puts something where the blocks stood. */
+    HAUL_FILLING_POINTS("block_haul.points_per_payment_with_filling", 1, 1000, true),
+
     /** On the first sheet. A bet keeps the terms with which it began. */
     RIEMANN_POINTS("riemann_drill.points_per_payment", 1, 1000, true),
     RIEMANN_SECONDS("riemann_drill.seconds_between_payments", 1, 64, true),

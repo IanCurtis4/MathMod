@@ -24,6 +24,9 @@ public enum Ranges implements Knob {
     BLOCK_LIST("blocks.list", 16, 64, true),
     CARVED_BLOCKS("blocks.changed_at_once", 1, 128, true),
     CARVED_HARDNESS("blocks.hardest", 0.5D, 50.0D, false),
+    /** How far a drawing takes blocks from, whatever its circle says. */
+    HAUL_REACH("blocks.haul_reach", 1, 16, true),
+    HAUL_PACE("blocks.hauled_per_second", 1, 16, true),
 
     REGION_RADIUS("regions.radius", 1.0D, 8.0D, false),
     REGION_BOX("regions.box", 1.0D, 16.0D, false),

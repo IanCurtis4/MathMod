@@ -50,6 +50,7 @@ import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.BlockHaul;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.EratosthenesGnomon;
@@ -149,6 +150,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String CHAMBER_TAG = "chamber";
     private static final String DRILL_TAG = "drill";
     private static final String DESCENT_TAG = "descent";
+    private static final String HAUL_TAG = "block_haul";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
     private static final String PERSON_TAG = "person";
@@ -201,6 +203,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final GreatWard ward = new GreatWard();
     private final GreatDrill drill = new GreatDrill();
     private final GreatDescent descent = new GreatDescent();
+    private final BlockHaul haul = new BlockHaul();
     private final GreatChamber chamber = new GreatChamber();
     private final IItemHandler chamberItems = chamber.handler(this);
     /** What the server told about the Ward, or on the server what it told last. Not saved. */
@@ -359,9 +362,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     // ---- what a comparator reads
 
     public AnchorState state(ServerLevel level) {
+        if (haul.digs()) {
+            return haul.shines() ? AnchorState.WORKS : AnchorState.WAITS;
+        }
         boolean matter = !hasProgram() && great == null && network().speaks();
         if (signalPower() > 0 || ritual.shines() || lathe.shines() || center.works() || ward.shines()
-                || matter && network().trouble() == null && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
+                || matter && network().trouble() == null && network().harvest().isEmpty() && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
             return AnchorState.WORKS;
         }
         if (ritual.lit() || lathe.turns() || center.lit() || ward.lit()) {
@@ -425,10 +431,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         toldToWork = works;
         setChanged();
         if (works) {
-            if (!lathe.turns() && !drill.digs() && !descent.active()) {
+            if (!lathe.turns() && !drill.digs() && !descent.active() && !haul.digs()) {
                 trigger(level, null);
             }
-        } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit() || chamber.lit() || drill.digs())) {
+        } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit() || chamber.lit() || drill.digs() || haul.digs())) {
             execute(level);
         }
     }
@@ -546,14 +552,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (isChamber()) {
             return chamber.number() == 0 ? Optional.of(RitualSwitch.CHAMBER) : Optional.empty();
         }
-        return network().speaks() ? NetworkCenter.says(network()) ? Optional.of(RitualSwitch.NETWORK) : Optional.empty()
+        return network().speaks() ? NetworkCenter.says(network()) ? Optional.of(RitualSwitch.NETWORK) : network().harvest().map(any -> RitualSwitch.BLOCK_HAUL)
                 : ritual.lit() ? Optional.of(RitualSwitch.CORRESPONDENCE) : lathe.turns() ? Optional.of(RitualSwitch.LATHE)
                 : altar(level).map(altar -> altar.ritual().switched());
     }
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends();
+        return ritual.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || haul.digs();
     }
 
     public GreatWard ward() {
@@ -571,6 +577,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     public GreatDescent descent() {
         return descent;
+    }
+
+    public BlockHaul haul() {
+        return haul;
+    }
+
+    /** True for a drawing that takes blocks out of the ground. */
+    public boolean isHaul() {
+        return !hasProgram() && great == null && network().harvest().isPresent();
     }
 
     /** True for a great triangle with a pole over it, or the guide of one. Without that it is the drill that stays on one floor. */
@@ -692,7 +707,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || haul.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -887,6 +902,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (acting().isPresent()) {
             return actOnEach(level, acting().get(), toucher, true);
         }
+        if (isHaul()) {
+            ProgramExecutionResult result = haul.touch(level, this, toucher);
+            if (result.success()) {
+                shine(level);
+                setChanged();
+            }
+            return result;
+        }
         if (!NetworkCenter.says(network())) {
             return ProgramExecutionResult.success(NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
         }
@@ -924,7 +947,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active();
+        return ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || haul.digs();
     }
 
     /**
@@ -978,7 +1001,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (isLit()) {
             return true;
         }
-        if (isRoll() || isDrill()) {
+        if (isRoll() || isDrill() || isHaul()) {
             // Nobody signs by a step, or lets a drill dig without a look at its way.
             return false;
         }
@@ -1321,6 +1344,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (descent.beat(level, this)) {
             setChanged();
         }
+        if (haul.beat(level, this)) {
+            setChanged();
+        }
         if (chamber.beat(level, this)) {
             setChanged();
         }
@@ -1420,6 +1446,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         ward.load(tag.getCompound(WARD_TAG));
         drill.load(tag.getCompound(DRILL_TAG));
         descent.load(tag.getCompound(DESCENT_TAG));
+        haul.load(tag.getCompound(HAUL_TAG));
         chamber.load(tag.getCompound(CHAMBER_TAG));
         wardView = tag.contains(VIEW_TAG) ? WardView.load(tag.getCompound(VIEW_TAG)).orElse(null) : null;
         if (wardView != null) {
@@ -1488,6 +1515,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.put(DRILL_TAG, drill.save());
             tag.put(DESCENT_TAG, descent.save());
         }
+        haul.save().ifPresent(saved -> tag.put(HAUL_TAG, saved));
         if (cipher != null) {
             WrittenCipher.CODEC.encodeStart(NbtOps.INSTANCE, cipher).result().ifPresent(saved -> tag.put(CIPHER_TAG, saved));
         }

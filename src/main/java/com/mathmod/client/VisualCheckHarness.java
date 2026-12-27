@@ -148,6 +148,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
@@ -450,6 +451,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("maybe")) {
             maybe(minecraft);
+        }
+        if (wanted("haul")) {
+            haul(minecraft);
         }
         if (wanted("senses")) {
             senses(minecraft);
@@ -1551,6 +1555,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_senses", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/network_union", new int[]{0, 2}),
+                Map.entry("rituals/block_haul", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -5159,6 +5164,79 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(Lessons.of("maybe")));
             for (int step = 0; step < Lessons.of("maybe").steps().size(); step++) {
                 step(minecraft, step, 1.0D, "maybe-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A wall with ores, and a drawing that takes them to a chest: first with holes, and then with stone in their place. */
+    private static void haul(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        ChalkDrawing both = Lessons.of("haul").steps().getLast().after();
+        ChalkDrawing one = new ChalkDrawing(both.strokes().subList(0, 2), both.marks().subList(0, 2));
+        for (boolean fills : new boolean[]{false, true}) {
+            String name = fills ? "haul-filled" : "haul";
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                Clearable.tryClear(level.getBlockEntity(anchor.east()));
+                tiles(level);
+                player.getInventory().clearContent();
+                for (int x = -4; x <= 4; x++) {
+                    for (int y = 0; y <= 2; y++) {
+                        for (int z = 6; z <= 8; z++) {
+                            // Those behind the first ones cannot be seen.
+                            Block ore = y != 1 || x % 2 != 0 ? Blocks.STONE : x == 0 ? Blocks.GOLD_ORE : x < 0 ? Blocks.IRON_ORE : Blocks.COAL_ORE;
+                            level.setBlockAndUpdate(anchor.offset(x, y, z), ore.defaultBlockState());
+                        }
+                    }
+                }
+                drawn(level, anchor, fills ? both : one);
+                level.setBlockAndUpdate(anchor.east(), Blocks.BARREL.defaultBlockState());
+                level.setBlockAndUpdate(anchor.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+                ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.west())).add(20);
+                ((Container) level.getBlockEntity(anchor.east())).setItem(0, fills ? new ItemStack(Items.COBBLESTONE, 3) : ItemStack.EMPTY);
+            });
+            for (int[] size : SIZES) {
+                wardScene(minecraft, anchor, name, size);
+            }
+            resize(minecraft, SIZES[0]);
+            stand(minecraft, new Vec3(anchor.getX() + 0.5D, 204.0D, anchor.getZ() - 5.5D), 0.0F, 25.0F);
+            run(20, () -> minecraft.gui.getChat().clearMessages(false));
+            Consumer<ServerPlayer> touch = player -> player.serverLevel().getBlockState(anchor).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.NORTH, anchor, false));
+            server(minecraft, touch);
+            run(6, () -> { });
+            shot(name + "-look");
+            run(35, () -> { });
+            server(minecraft, touch);
+            run(fills ? 50 : 25, () -> { });
+            shot(name + "-works");
+            wardScene(minecraft, anchor, name + "-works", SIZES[0]);
+            server(minecraft, player -> RitualScenes.open(player, anchor));
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+            shot(name + "-function");
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.openLibrary(player));
+            STEPS.add(() -> minecraft.screen != null && waited > 25);
+            shot(name + "-library");
+            close(minecraft);
+            stand(minecraft, new Vec3(anchor.getX() + 0.5D, 204.0D, anchor.getZ() - 5.5D), 0.0F, 25.0F);
+            run(120, () -> { });
+            shot(name + "-done");
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            Spot what = new Spot(0.0D, -3.0D);
+            aim(minecraft, anchor, new Spot(1.5D, -3.0D), what, new ItemStack(ModItems.CHALK.get(), 32));
+            server(minecraft, player -> player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.IRON_ORE)));
+            useInstrument(minecraft, anchor, what);
+            shot("haul-palette-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(Lessons.of("haul")));
+            for (int step = 0; step < Lessons.of("haul").steps().size(); step++) {
+                step(minecraft, step, 1.0D, "haul-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }
