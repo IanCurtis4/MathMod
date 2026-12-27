@@ -15,6 +15,7 @@ public record ProgramExecutionResult(
         int remainderStored
 ) {
     public static final String UNDONE = "item.mathmod.programmed_talisman.executed_undone";
+    public static final String SEALED = "item.mathmod.programmed_talisman.executed_sealed";
 
     public ProgramExecutionResult(
             boolean success,
@@ -60,6 +61,16 @@ public record ProgramExecutionResult(
     /** A cast that took blocks away, which drop nothing. */
     static ProgramExecutionResult undone(int blocks, List<ProgramSaturation> saturations) {
         return new ProgramExecutionResult(true, UNDONE, List.of(blocks), Map.of(), Map.of(), saturations);
+    }
+
+    /** A cast that sealed a block, which is named. */
+    static ProgramExecutionResult sealed(Object block, List<ProgramSaturation> saturations) {
+        return new ProgramExecutionResult(true, SEALED, List.of(block), Map.of(), Map.of(), saturations);
+    }
+
+    /** True for a cast that has more to say than that it went well. The first argument is what. */
+    boolean tellsMore() {
+        return success && (messageKey.equals(UNDONE) || messageKey.equals(SEALED));
     }
 
     /** The same result, with the Remainder that a Cistern took in from this cast (E4.3). */

@@ -14,6 +14,7 @@ import com.mathmod.item.RuneAnchorItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.seal.SealedBlockItem;
 import com.mathmod.tables.Fields;
 import com.mathmod.tables.Prices;
 import net.minecraft.world.item.Item;
@@ -60,6 +61,12 @@ public final class ModItems {
     public static final DeferredItem<SealedChamberItem> SEALED_CHAMBER = ITEMS.register(
             "sealed_chamber",
             () -> new SealedChamberItem(new Item.Properties().stacksTo(1).fireResistant())
+    );
+
+    /** Only the Seal makes one, out of a block that keeps something. There is no recipe. */
+    public static final DeferredItem<SealedBlockItem> SEALED_BLOCK = ITEMS.register(
+            "sealed_block",
+            () -> new SealedBlockItem(ModBlocks.SEALED_BLOCK.get(), new Item.Properties().stacksTo(1).fireResistant())
     );
 
     public static final DeferredItem<DescribedBlockItem> NETWORK_BOARD = ITEMS.register(

@@ -11,8 +11,13 @@ import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.item.CipherPicture;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.screen.RuneProgrammerMenu;
+import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.block.BlockModelShaper;
 import net.minecraft.network.chat.Component;
@@ -45,6 +50,23 @@ public final class MathModClient {
         event.registerBlockEntityRenderer(ModBlockEntities.PLACE_SIGIL.get(), PlaceSigilRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_SHEET.get(), RitualSheetRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RUNE_ANCHOR.get(), RuneAnchorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SEALED_BLOCK.get(), SealedBlockRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void registerExtensions(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            @Nullable
+            private SealedBlockRenderer.Item renderer;
+
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) {
+                    renderer = new SealedBlockRenderer.Item();
+                }
+                return renderer;
+            }
+        }, ModItems.SEALED_BLOCK.get());
     }
 
     /** An arc gets its look from the blocks that it was made of. */

@@ -30,6 +30,8 @@ A **Broca de Euclides** é um talismã de Tier III. Ela desfaz um túnel redondo
 
 Um pacote de mods acrescenta blocos à lista pela etiqueta `mathmod:terrain_refused`. A etiqueta comum `c:relocation_not_supported` também vale.
 
+**A exceção é o Selo** (27/12/2026), que leva um baú ou uma máquina com o conteúdo. Ele não passa por esta base: usa só a pergunta sobre o lugar, e tem as próprias recusas. Veja a quinta parte de `VERBOS.md`.
+
 ### O que fica em volta
 
 Os vizinhos só são avisados depois do último bloco, quando o trabalho deu certo. Aí reagem como no jogo comum: a areia sem apoio desce, e a tocha ou a porta que estava presa ali cai como item, uma vez só.

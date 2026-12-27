@@ -15,6 +15,7 @@ import com.mathmod.scene.Effect.Site;
 import com.mathmod.scene.Effect.Trip;
 import com.mathmod.scene.Flight;
 import com.mathmod.scene.RitualScene;
+import com.mathmod.seal.SealedBlockEntity;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -290,6 +291,7 @@ public final class EffectModel implements AutoCloseable {
         shown.draw(view, false);
         chalk(pose, buffers);
         blockEntities(pose, buffers, partialTick);
+        seals(pose, buffers, share);
         bodies(pose, buffers, share, partialTick);
         trips(pose, buffers, share);
         mark(pose, buffers, share);
@@ -327,6 +329,19 @@ public final class EffectModel implements AutoCloseable {
                 renderer.render(entity, partialTick, pose, buffers, used ? LightTexture.FULL_BRIGHT : DIM, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }
+        }
+    }
+
+    /** The chalk that closes around a block. */
+    private void seals(PoseStack pose, MultiBufferSource buffers, double share) {
+        if (effect.act() != Act.SEAL || effect.note().isPresent() || share < effect.act().phases().get(1)) {
+            return;
+        }
+        for (Site site : effect.sites()) {
+            pose.pushPose();
+            translate(pose, Vec3.atLowerCornerOf(site.pos()));
+            SealedBlockRenderer.bands(SealedBlockEntity.shape(level.getBlockState(site.pos())).bounds(), pose, buffers);
+            pose.popPose();
         }
     }
 

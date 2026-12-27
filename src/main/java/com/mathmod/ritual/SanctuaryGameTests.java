@@ -8,6 +8,8 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModVillagers;
 import com.mathmod.ruin.Ruin;
 import com.mathmod.ruin.SanctuaryPlan;
+import com.mathmod.seal.SealedBlockEntity;
+import com.mathmod.seal.SealedContent;
 import com.mathmod.worldgen.MathemagicianVillageElement;
 import com.mathmod.worldgen.VillageHouses;
 import com.mojang.datafixers.util.Pair;
@@ -253,6 +255,16 @@ public final class SanctuaryGameTests {
             place.check(level.getBlockEntity(place.anchor().offset(SanctuaryPlan.CISTERN)) instanceof RemainderCisternBlockEntity filled && filled.amount() == 7, "and the Cistern pays for it");
             place.check(NetworkCenters.of(level, place.at(SanctuaryPlan.BOARD)).filter(center -> center == place.block().center()).isPresent(), "the board on the wall belongs to this network");
             place.check(level.getBlockState(place.at(SanctuaryPlan.LAMP)).is(Blocks.COPPER_BULB) && place.block().center().posts().size() == 4, "three sheets on the furnace and one on the lamp: " + place.block().center().posts().size());
+            // What the resident brought along is still sealed, and nobody has looked into it.
+            BlockPos chest = place.at(SanctuaryPlan.SEALED);
+            place.check(level.getBlockEntity(chest) instanceof SealedBlockEntity seal && seal.content().items() == SealedContent.UNOPENED && seal.shown().is(Blocks.CHEST)
+                    && !seal.getUpdateTag(level.registryAccess()).toString().contains("LootTable"), "a sealed chest that tells nothing: " + level.getBlockEntity(chest));
+            ServerPlayer who = place.visitor();
+            who.moveTo(chest.getX() + 0.5D, chest.getY() + 1.0D, chest.getZ() + 0.5D);
+            who.gameMode.useItemOn(who, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(chest), Direction.UP, chest, false));
+            place.check(level.getBlockState(chest).is(Blocks.CHEST), "it opens for whoever comes: " + level.getBlockState(chest));
+            ((net.minecraft.world.RandomizableContainer) level.getBlockEntity(chest)).unpackLootTable(who);
+            place.check(((Container) level.getBlockEntity(chest)).countItem(Items.BREAD) >= 3, "with bread for the way");
         });
     }
 

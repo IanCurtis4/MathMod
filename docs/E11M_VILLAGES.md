@@ -84,6 +84,7 @@ Os pesos são diferentes porque as ruas de cada terra deixam espaços diferentes
 | `mathmod/world_ciphers/*.json` | A Cifra que o matemágico vende: nível, esmeraldas, usos e experiência (`docs/CIFRAS.md`) | equilíbrio |
 | `loot_table/chests/mathemagician_house.json` | O baú da casa | equilíbrio |
 | `loot_table/chests/mathemagician_house_supplies.json` | O barril da casa da neve | equilíbrio |
+| `loot_table/chests/mathemagician_house_sealed.json` | O baú selado da casa da neve (`VERBOS.md`, quinta parte) | equilíbrio |
 | `mathemagicianInVillages`, no arquivo do servidor | Desliga a casa nas aldeias novas | escolha do servidor |
 | `RuinSearch.NANOS_PER_TICK` | 2 ms por tick para a busca | segurança, no código |
 | `RuinMapSettings.MAX_SEARCH` | O alcance nunca passa de 4.096 blocos | segurança, no código |

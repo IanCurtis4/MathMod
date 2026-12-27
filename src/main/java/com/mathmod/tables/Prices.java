@@ -26,6 +26,9 @@ public enum Prices implements Knob {
     CARVED_BLOCKS_PER_SPACE("effect_strength.carved_blocks_per_space", 0.5D, 1000.0D, false),
     /** Stone has 1.5, deepslate and ores have 3. */
     HARDNESS_PER_INERTIA("effect_strength.hardness_per_inertia", 0.1D, 1000.0D, false),
+    /** One block that is sealed with all that is in it. */
+    SEAL_SPACE("seal.space_per_block", 1, 1000, true),
+    SEAL_STABILITY("seal.stability_per_block", 1, 1000, true),
     /** How many times the price for one target is paid for two to four of them. */
     TIMES_FOR_TWO_TARGETS("effect_strength.times_for_two_targets", 1, 100, true),
     /** The same for five and more. Never less than for two, or splitting a group would pay more. */

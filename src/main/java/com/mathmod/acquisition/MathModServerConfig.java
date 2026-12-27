@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.ritual.ChamberRule;
 import com.mathmod.ritual.PeopleRule;
 import com.mathmod.manuscript.ManuscriptDefinitions;
+import java.util.List;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -23,6 +24,10 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.BooleanValue WARD_PUSHES_OUTSIDERS;
     private static final ModConfigSpec.EnumValue<ChamberRule> CHAMBER_OPENS_FOR;
     private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
+    private static final ModConfigSpec.BooleanValue SEAL_ACCEPTS_ONLY_ALLOWED;
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> SEAL_REFUSED_MODS;
+    /** Mods whose machines are parts of something bigger, or remember where they stand. */
+    private static final List<String> USUALLY_REFUSED = List.of("ae2", "create", "immersiveengineering", "refinedstorage");
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -62,6 +67,15 @@ public final class MathModServerConfig {
                         "Magic that a player starts by hand, or by stepping on a trigger, is not automatic.")
                 .defineEnum("automaticMagicOnPeople", PeopleRule.USUAL);
         builder.pop();
+        builder.push("seal");
+        SEAL_ACCEPTS_ONLY_ALLOWED = builder.comment(
+                        "What the Seal takes with all that is in it. False: every block that keeps something, but those in the block tag mathmod:seal_refused",
+                        "and those of the mods below. True: only blocks in the block tag mathmod:seal_allowed.")
+                .define("sealAcceptsOnlyAllowed", false);
+        SEAL_REFUSED_MODS = builder.comment(
+                        "Mods whose blocks the Seal refuses, by the first part of their ids. A block in the tag mathmod:seal_allowed is taken all the same.")
+                .defineListAllowEmpty("sealRefusedMods", USUALLY_REFUSED, () -> "", mod -> mod instanceof String);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -83,6 +97,14 @@ public final class MathModServerConfig {
 
     public static PeopleRule automaticMagicOnPeople() {
         return SPEC.isLoaded() ? AUTOMATIC_MAGIC_ON_PEOPLE.get() : PeopleRule.USUAL;
+    }
+
+    public static boolean sealAcceptsOnlyAllowed() {
+        return SPEC.isLoaded() && SEAL_ACCEPTS_ONLY_ALLOWED.get();
+    }
+
+    public static List<? extends String> sealRefusedMods() {
+        return SPEC.isLoaded() ? SEAL_REFUSED_MODS.get() : USUALLY_REFUSED;
     }
 
     public static ManuscriptAcquisitionConfig snapshot() {

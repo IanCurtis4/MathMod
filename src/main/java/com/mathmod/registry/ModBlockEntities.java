@@ -9,6 +9,7 @@ import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlockEntity;
+import com.mathmod.seal.SealedBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.bus.api.IEventBus;
@@ -76,6 +77,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("great_arc", () -> new BlockEntityType<>(
                     GreatArcBlockEntity::new,
                     Set.of(ModBlocks.GREAT_ARC.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SealedBlockEntity>> SEALED_BLOCK =
+            BLOCK_ENTITIES.register("sealed_block", () -> new BlockEntityType<>(
+                    SealedBlockEntity::new,
+                    Set.of(ModBlocks.SEALED_BLOCK.get()),
                     null
             ));
 

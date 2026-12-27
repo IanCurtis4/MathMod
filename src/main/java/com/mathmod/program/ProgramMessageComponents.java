@@ -126,10 +126,10 @@ public final class ProgramMessageComponents {
                 : Component.translatable("item.mathmod.programmed_talisman.executed_remainder", programName, remainderStored);
     }
 
-    /** What a cast did, with the blocks that it took away, if it was one of those. */
+    /** What a cast did, with the blocks that it took away or sealed, if it was one of those. */
     public static Component successfulCast(Component programName, ProgramExecutionResult result) {
-        return result.messageKey().equals(ProgramExecutionResult.UNDONE)
-                ? Component.translatable(ProgramExecutionResult.UNDONE + (result.remainderStored() == 0 ? "" : "_remainder"),
+        return result.tellsMore()
+                ? Component.translatable(result.messageKey() + (result.remainderStored() == 0 ? "" : "_remainder"),
                         programName, result.messageArguments().getFirst(), result.remainderStored())
                 : successfulCast(programName, result.remainderStored());
     }

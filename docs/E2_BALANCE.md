@@ -122,6 +122,7 @@ O ᶜ marca catalisador, que se desgasta e não conta como consumido. A última 
 | `conservation_lemma` | estabilidade 8 | 1 selo recursivoᶜ | duração 4, estabilidade 8 | 2 cobre, 1 selo recursivoᶜ | 0 → 2 |
 | `cavalieri_projectile` | energia 2, precisão 3, espaço 8 | 1 ametista, 1 diamante, 3 prismarinhoᶜ | energia 6, precisão 3, espaço 8 | 1 ametista, 1 diamante, 1 elixir mercurial, 3 prismarinhoᶜ | 2 → 3 |
 | `euclidean_bore` (P14-A, 25/12/2026) | não existia | não existia | inércia 6, precisão 2, espaço 5, estabilidade 2 | 1 resina vinculante, 1 diamante, 6 ferro, 2 prismarinhoᶜ | 8 |
+| `seal` (Verbos, 27/12/2026) | não existia | não existia | precisão 1, espaço 2, estabilidade 4 | 1 ametista, 1 resina vinculante, 1 lápis-lazúli | 2 |
 
 ### Tentativas de pagar menos
 

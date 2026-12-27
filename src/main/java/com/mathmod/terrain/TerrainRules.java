@@ -20,7 +20,7 @@ import net.neoforged.neoforge.common.Tags;
 import java.util.Optional;
 
 /** What magic may change in the world: a block that is loaded, allowed and simple. What nobody thought of is refused. */
-final class TerrainRules {
+public final class TerrainRules {
     /** Blocks that magic never touches, for packs to add to. */
     static final TagKey<Block> REFUSED = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "terrain_refused"));
 
@@ -28,7 +28,7 @@ final class TerrainRules {
     }
 
     /** About the place only. Never loads a chunk: also the neighbours have to be there, since they are told of the change. */
-    static Optional<TerrainRefusal> place(ServerLevel level, ServerPlayer player, BlockPos pos) {
+    public static Optional<TerrainRefusal> place(ServerLevel level, ServerPlayer player, BlockPos pos) {
         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
             return Optional.of(TerrainRefusal.at(Why.OUTSIDE, pos));
         }

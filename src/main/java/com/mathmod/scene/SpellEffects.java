@@ -71,7 +71,7 @@ public final class SpellEffects {
         if (act == Act.PUSH || act == Act.GIVE) {
             return new Effect(act, until, 0.0D, bodies(caster, graph, seen, until), List.of(), List.of(), note);
         }
-        if (act == Act.UNDO) {
+        if (act == Act.UNDO || act == Act.SEAL) {
             return new Effect(act, 0.0D, 0.0D, List.of(self), seen.undone().stream().map(pos -> new Site(pos, false)).toList(), List.of(), note);
         }
         BlockPos from = BlockPos.containing(seen.start().orElse(caster.position()));
@@ -89,6 +89,7 @@ public final class SpellEffects {
             case "debug_marker" -> Act.MARK;
             case "launch_construct" -> Act.THROW;
             case "disintegrate_region" -> Act.UNDO;
+            case "seal_block" -> Act.SEAL;
             default -> Act.NONE;
         }).orElse(Act.NONE);
     }

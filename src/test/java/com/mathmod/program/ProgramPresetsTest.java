@@ -12,7 +12,7 @@ class ProgramPresetsTest {
     @Test
     void theThirtyThreeFirstGraphsStayFrozen() {
         var frozen = ProgramPresets.talismanPresets().stream()
-                .filter(preset -> !preset.id().equals(FactoredLeapTheorem.ID) && !preset.id().equals("mathmod:euclidean_bore"))
+                .filter(preset -> !preset.id().equals(FactoredLeapTheorem.ID) && !preset.id().equals("mathmod:euclidean_bore") && !preset.id().equals("mathmod:seal"))
                 .map(preset -> preset.id() + "=" + graphFingerprint(preset.graph()))
                 .sorted().toList();
         assertEquals(33, frozen.size());
@@ -20,12 +20,12 @@ class ProgramPresetsTest {
     }
 
     @Test
-    void catalogContainsThirtyFiveUniqueExecutableTheorems() {
-        assertEquals(35, ProgramPresets.talismanPresets().size());
-        assertEquals(35, ProgramPresets.talismanPresets().stream().map(TalismanPreset::id).distinct().count());
-        assertEquals(35, ProgramPresets.talismanPresets().stream().map(TalismanPreset::buttonId).distinct().count());
-        assertEquals(35, ProgramPresets.talismanPresets().stream().map(TalismanPreset::formula).distinct().count());
-        assertEquals(35, ProgramPresets.talismanPresets().stream().map(TalismanPreset::catalogFormula).distinct().count());
+    void catalogContainsThirtySixUniqueExecutableTheorems() {
+        assertEquals(36, ProgramPresets.talismanPresets().size());
+        assertEquals(36, ProgramPresets.talismanPresets().stream().map(TalismanPreset::id).distinct().count());
+        assertEquals(36, ProgramPresets.talismanPresets().stream().map(TalismanPreset::buttonId).distinct().count());
+        assertEquals(36, ProgramPresets.talismanPresets().stream().map(TalismanPreset::formula).distinct().count());
+        assertEquals(36, ProgramPresets.talismanPresets().stream().map(TalismanPreset::catalogFormula).distinct().count());
 
         for (TalismanPreset preset : ProgramPresets.talismanPresets()) {
             assertTrue(preset.id().startsWith("mathmod:"));
@@ -46,7 +46,7 @@ class ProgramPresetsTest {
                 assertFalse(preset.formula().contains("="), preset.id() + " formula must not stop at an intermediate assignment");
                 assertFalse(preset.catalogFormula().contains(" "), preset.id() + " catalog formula must remain compact");
                 assertTrue(preset.catalogFormula().length() <= 18, preset.id() + " catalog formula must fit the narrow theorem card");
-                assertTrue(preset.formula().matches("^(push|mark|blink|heal|cleanse|resist|absorb|apply|bind|infuse|exec|launch|undo)\\(.+\\)$"), preset.id() + " formula must state its final world effect");
+                assertTrue(preset.formula().matches("^(push|mark|blink|heal|cleanse|resist|absorb|apply|bind|infuse|exec|launch|undo|seal)\\(.+\\)$"), preset.id() + " formula must state its final world effect");
             }
         }
     }

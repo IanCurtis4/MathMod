@@ -49,6 +49,7 @@ public final class ProgramPresets {
     public static final int ABSORPTION_MANTLE_PRESET_ID = 36;
     static final int FACTORED_LEAP_PRESET_ID = 37;
     public static final int EUCLIDEAN_BORE_PRESET_ID = 38;
+    public static final int SEAL_PRESET_ID = 39;
     public static final String AMETHYST_SACRIFICE_SELECTOR =
             AnchorPresetConfig.DEFAULT_SACRIFICE_SELECTOR;
     /** From here on, the numbers belong to the theorems of packs. */
@@ -90,7 +91,8 @@ public final class ProgramPresets {
             preset(AXIOM_OF_PARSIMONY_PRESET_ID, "axiom_of_parsimony", TalismanPreset.Category.METAMAGIC, "axiom_of_parsimony", "apply(parsimony,self,120,1)", "pars(self,I)", "mathmod:parsimony_plan", TalismanPreset.Provenance.KEEPERS_OF_THE_REMAINDER, ProgramPresets::axiomOfParsimony),
             preset(CONSERVATION_LEMMA_PRESET_ID, "conservation_lemma", TalismanPreset.Category.METAMAGIC, "conservation_lemma", "apply(conservation,self,120,1)", "cons(self,I)", "mathmod:conservation_plan", TalismanPreset.Provenance.KEEPERS_OF_THE_REMAINDER, ProgramPresets::conservationLemma),
             preset(CAVALIERI_PROJECTILE_PRESET_ID, "cavalieri_projectile", TalismanPreset.Category.CONTROL, "cavalieri_projectile", "launch(revolve(stone)*.5,look)", "launch(Cav)", "mathmod:launch_construct", TalismanPreset.Provenance.HORIZON_MEANS_SYNTHESIS, ProgramPresets::cavalieriProjectile),
-            preset(EUCLIDEAN_BORE_PRESET_ID, "euclidean_bore", TalismanPreset.Category.CONTROL, "euclidean_bore", "undo(revolve(disk(1.5),look,6))", "undo(cyl(look,6))", "mathmod:disintegrate_region", TalismanPreset.Provenance.HORIZON_BOUNDARY_SYNTHESIS, ProgramPresets::euclideanBore)
+            preset(EUCLIDEAN_BORE_PRESET_ID, "euclidean_bore", TalismanPreset.Category.CONTROL, "euclidean_bore", "undo(revolve(disk(1.5),look,6))", "undo(cyl(look,6))", "mathmod:disintegrate_region", TalismanPreset.Provenance.HORIZON_BOUNDARY_SYNTHESIS, ProgramPresets::euclideanBore),
+            preset(SEAL_PRESET_ID, "seal", TalismanPreset.Category.CONTROL, "seal", "seal(ray(self,5))", "seal(ray(5))", "mathmod:seal_block", TalismanPreset.Provenance.KEEPERS_OF_THE_REMAINDER, ProgramPresets::seal)
     );
     private static final Map<String, TalismanPreset> TALISMAN_PRESETS_BY_ID = TALISMAN_PRESETS.stream()
             .collect(Collectors.toUnmodifiableMap(TalismanPreset::id, Function.identity()));
@@ -1194,6 +1196,25 @@ public final class ProgramPresets {
                 ),
                 "launch",
                 40
+        );
+    }
+
+    /** Closes the chest or the machine that the caster looks at, with all that is in it. */
+    public static ProgramGraph seal() {
+        return new ProgramGraph(
+                List.of(
+                        new ProgramNode("self", "mathmod:self_player"),
+                        new ProgramNode("range", "mathmod:constant_number", Map.of("value", "5")),
+                        new ProgramNode("ray", "mathmod:raycast_block"),
+                        new ProgramNode("seal", "mathmod:seal_block")
+                ),
+                List.of(
+                        new ProgramEdge("self", "ray", "player"),
+                        new ProgramEdge("range", "ray", "range"),
+                        new ProgramEdge("ray", "seal", "hit")
+                ),
+                "seal",
+                32
         );
     }
 

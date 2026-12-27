@@ -16,7 +16,10 @@ import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.Piece;
 import com.mathmod.ruin.RuinPlan.Put;
+import com.mathmod.seal.SealedBlockEntity;
+import com.mathmod.seal.SealedContent;
 import com.mathmod.structure.Cell;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -73,8 +76,11 @@ public final class SanctuaryPlan {
     public static final BlockPos SUPPLIES = new BlockPos(2, 1, 6);
     public static final BlockPos BOARD = new BlockPos(4, 2, 2);
     public static final BlockPos LAMP = new BlockPos(0, 2, 0);
+    /** Between the beds: what the Mathemagician brought along and has not opened since. */
+    public static final BlockPos SEALED = new BlockPos(1, 1, 4);
     private static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house"));
     private static final ResourceKey<LootTable> ORE = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house_supplies"));
+    private static final ResourceKey<LootTable> BROUGHT = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house_sealed"));
     /** Safety, not balance: how far it goes down where the ground is lower. */
     private static final int FOUNDATION = 8;
     private static final int YARD = 4;
@@ -240,6 +246,7 @@ public final class SanctuaryPlan {
         sheet(FURNACE, Direction.UP, HouseDrawings.carry(HouseDrawings.matter("#c:raw_materials"), Sign.HERE));
         sheet(FURNACE, Direction.NORTH, HouseDrawings.keep(HouseDrawings.matter("minecraft:coal"), 1));
         sheet(FURNACE, Direction.DOWN, HouseDrawings.carry(HouseDrawings.sign(Sign.ANYTHING), Sign.NETWORK));
+        turning.put(SEALED, new Put(ModBlocks.SEALED_BLOCK.get().defaultBlockState(), "", null, ""));
         turn(LAMP.getX(), LAMP.getY(), LAMP.getZ(), "minecraft:copper_bulb");
         sheet(LAMP, Direction.EAST, HouseDrawings.lesson("night"));
     }
@@ -376,6 +383,12 @@ public final class SanctuaryPlan {
             }
             if (entity instanceof RemainderCisternBlockEntity cistern) {
                 cistern.fill(REMAINDER);
+            }
+            if (entity instanceof SealedBlockEntity seal) {
+                CompoundTag inside = new CompoundTag();
+                inside.putString(RandomizableContainer.LOOT_TABLE_TAG, BROUGHT.location().toString());
+                inside.putLong(RandomizableContainer.LOOT_TABLE_SEED_TAG, random.nextLong());
+                seal.putAway(SealedContent.facing(Blocks.CHEST.defaultBlockState(), rotation.rotate(Direction.EAST)), inside);
             }
             if (entity instanceof RandomizableContainerBlockEntity container) {
                 if (pos.equals(anchor.offset(-1, 0, YARD))) {

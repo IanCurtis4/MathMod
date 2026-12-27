@@ -482,6 +482,9 @@ public final class VisualCheckHarness {
         if (wanted("terrain")) {
             terrain(minecraft);
         }
+        if (wanted("seal")) {
+            seal(minecraft);
+        }
         if (wanted("items")) {
             items(minecraft);
         }
@@ -597,6 +600,7 @@ public final class VisualCheckHarness {
             houseView(minecraft, "village-" + village + "-inside", 40, new Vec3(1.6D, 3.3D, 6.4D), new Vec3(2.6D, 1.2D, 2.0D));
             if (village.equals("snowy")) {
                 houseView(minecraft, "village-snowy-works", 40, new Vec3(1.6D, 3.3D, 2.4D), new Vec3(3.4D, 1.9D, 6.5D));
+                houseView(minecraft, "village-snowy-sealed", 40, new Vec3(3.6D, 2.9D, 4.5D), new Vec3(1.5D, 1.3D, 4.5D));
                 houseView(minecraft, "village-snowy-board", 40, new Vec3(3.2D, 2.7D, 5.0D), new Vec3(4.4D, 2.3D, 2.0D));
             }
             map(minecraft, village);
@@ -1165,7 +1169,7 @@ public final class VisualCheckHarness {
             resize(minecraft, size);
             openDesk(minecraft);
             for (String theorem : List.of("hop", "blink", "quadrature_leap", "ore_centroid", "lift", "arc_leap",
-                    "harmonic_step", "resistance_lemma", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore")) {
+                    "harmonic_step", "resistance_lemma", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore", "seal")) {
                 run(8, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
                 shot("desk-" + theorem + "-" + size[0]);
             }
@@ -1315,7 +1319,7 @@ public final class VisualCheckHarness {
         for (int[] size : new int[][]{SIZES[0], SIZES[1], {1400, 800}}) {
             resize(minecraft, size);
             openDesk(minecraft, false);
-            for (String theorem : List.of("hop", "arc_leap", "blink", "ray_marker", "ore_centroid", "lift", "hostile_lift", "vector_wave", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore")) {
+            for (String theorem : List.of("hop", "arc_leap", "blink", "ray_marker", "ore_centroid", "lift", "hostile_lift", "vector_wave", "alchemical_mantle", "cavalieri_projectile", "euclidean_bore", "seal")) {
                 run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:" + theorem));
                 run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.5D));
                 shot("spells-" + theorem + "-" + size[0]);
@@ -1440,6 +1444,129 @@ public final class VisualCheckHarness {
         run(20, () -> { });
     }
 
+    /** The Seal: its price and its model, what a chest and other blocks look like with it, the item, and one that opens elsewhere. */
+    private static void seal(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        List<Block> kinds = List.of(Blocks.CHEST, Blocks.FURNACE, Blocks.BARREL, Blocks.HOPPER, Blocks.BREWING_STAND, Blocks.RED_SHULKER_BOX, Blocks.LECTERN, Blocks.CAMPFIRE, Blocks.DECORATED_POT);
+        BlockPos one = new BlockPos(0, 201, 5);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            meadow(level);
+            level.setBlockAndUpdate(one.below(), Blocks.STONE_BRICKS.defaultBlockState());
+            level.setBlockAndUpdate(one, front(Blocks.CHEST));
+            ((Container) level.getBlockEntity(one)).setItem(0, new ItemStack(Items.IRON_INGOT, 40));
+        });
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.5D), 0.0F, 2.0F);
+        for (int[] size : new int[][]{SIZES[0], SIZES[1]}) {
+            resize(minecraft, size);
+            openDesk(minecraft, false);
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:seal"));
+            shot("seal-formula-" + size[0]);
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.1D));
+            shot("seal-before-" + size[0]);
+            run(10, () -> ((ProofDeskScreen) minecraft.screen).showEffect(0.8D));
+            shot("seal-after-" + size[0]);
+            server(minecraft, player -> player.serverLevel().setBlockAndUpdate(one, Blocks.STONE.defaultBlockState()));
+            run(20, () -> ((ProofDeskScreen) minecraft.screen).showTheorem("mathmod:seal"));
+            shot("seal-refused-" + size[0]);
+            server(minecraft, player -> {
+                player.serverLevel().setBlockAndUpdate(one, front(Blocks.CHEST));
+                ((Container) player.serverLevel().getBlockEntity(one)).setItem(0, new ItemStack(Items.IRON_INGOT, 40));
+            });
+            close(minecraft);
+        }
+        resourcesScene(minecraft, "seal", Level.OVERWORLD, () -> talisman(ProgramPresets.seal()));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.5D), 0.0F, 2.0F);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            ItemStack talisman = talisman(ProgramPresets.seal());
+            player.setGameMode(GameType.CREATIVE);
+            player.setItemInHand(InteractionHand.MAIN_HAND, talisman);
+            ProgrammedTalismanItem.castAndReport(talisman, player);
+            player.setGameMode(GameType.SURVIVAL);
+        });
+        STEPS.add(() -> waited > 10);
+        shot("seal-done");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.setBlockAndUpdate(one, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(one.below(), Blocks.AIR.defaultBlockState());
+            level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(STAGE).inflate(16.0D)).forEach(item -> item.discard());
+            player.getInventory().clearContent();
+            for (int i = 0; i < kinds.size(); i++) {
+                level.setBlockAndUpdate(new BlockPos(i - 4, 200, 7), front(kinds.get(i)));
+            }
+        });
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.0D), 0.0F, 14.0F);
+        run(20, () -> { });
+        shot("seal-row-before");
+        server(minecraft, player -> {
+            for (int i = 0; i < kinds.size(); i++) {
+                BlockPos pos = new BlockPos(i - 4, 200, 7);
+                var refused = com.mathmod.seal.SealWork.seal(player.serverLevel(), player, pos).refusal();
+                if (refused.isPresent()) {
+                    throw new IllegalStateException(kinds.get(i) + " was not sealed: " + refused);
+                }
+            }
+        });
+        run(20, () -> { });
+        shot("seal-row");
+        stand(minecraft, new Vec3(-2.5D, 200.0D, 4.5D), 10.0F, 25.0F);
+        shot("seal-near");
+        stand(minecraft, new Vec3(0.5D, 200.0D, 10.5D), 180.0F, 14.0F);
+        shot("seal-behind");
+        server(minecraft, player -> {
+            for (int i = 0; i < kinds.size(); i++) {
+                BlockPos pos = new BlockPos(i - 4, 200, 7);
+                player.gameMode.destroyBlock(pos);
+                var fallen = player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1.0D));
+                for (var item : fallen) {
+                    player.getInventory().add(item.getItem().copy());
+                    item.discard();
+                }
+            }
+        });
+        stand(minecraft, new Vec3(0.5D, 200.0D, 2.0D), 0.0F, 14.0F);
+        run(20, () -> { });
+        shot("seal-hand");
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17 + 18, screen.getGuiTop() + 151);
+        });
+        shot("seal-tooltip");
+        close(minecraft);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (int i = 0; i < 3; i++) {
+                BlockPos pos = new BlockPos(2 * i - 2, 200, 5);
+                ItemStack stack = player.getInventory().getItem(i);
+                player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+                player.gameMode.useItemOn(player, level, stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, pos.below(), false));
+            }
+            player.getInventory().clearContent();
+            BlockPos pos = new BlockPos(0, 200, 5);
+            level.getBlockState(pos).useWithoutItem(level, player, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        });
+        run(20, () -> { });
+        shot("seal-opened");
+        server(minecraft, player -> {
+            for (int i = 0; i < 3; i++) {
+                player.serverLevel().setBlockAndUpdate(new BlockPos(2 * i - 2, 200, 5), Blocks.AIR.defaultBlockState());
+            }
+            player.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(STAGE).inflate(16.0D)).forEach(item -> item.discard());
+            player.getInventory().clearContent();
+            meadow(player.serverLevel());
+        });
+        run(20, () -> { });
+    }
+
+    /** With its front to the north, where the player stands. */
+    private static net.minecraft.world.level.block.state.BlockState front(Block block) {
+        return com.mathmod.seal.SealedContent.facing(block.defaultBlockState(), Direction.NORTH);
+    }
+
     /** Earth over stone, with ore in it, right before the caster. */
     private static void hill(ServerLevel level, boolean there) {
         for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-6, 200, 6), new BlockPos(6, 206, 15))) {
@@ -1543,6 +1670,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
+                Map.entry("programming/sealing_blocks", new int[]{0, 2, 4}),
                 Map.entry("programming/kubejs", new int[]{0, 6, 8, 10, 12}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),

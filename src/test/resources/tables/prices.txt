@@ -97,6 +97,7 @@ rune mathmod:sample_region budget=4 grade=2 enabled=true materials=[] quantities
 rune mathmod:raycast_block budget=4 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=precision, amount=1]] declared=[precision] executor=raycast_block purity=OBSERVATION
 rune mathmod:ray_hit_position budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=ray_hit_position purity=PURE
 rune mathmod:blink_self_to_hit budget=7 grade=1 enabled=true materials=[1x minecraft:ender_pearl] quantities=[AttributeRequirement[attribute=space, amount=2]] declared=[spatial] executor=blink_self_to_hit purity=EFFECT
+rune mathmod:seal_block budget=6 grade=2 enabled=true materials=[] quantities=[] declared=[] executor=seal_block purity=EFFECT
 rune mathmod:push_self budget=5 grade=1 enabled=true materials=[] quantities=[AttributeRequirement[attribute=energy, amount=1]] declared=[motion] executor=push_self purity=EFFECT
 rune mathmod:anchor_origin budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=anchor_origin purity=OBSERVATION
 rune mathmod:consume_nearby_item budget=4 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=consume_nearby_item purity=EFFECT
@@ -175,3 +176,4 @@ theorem mathmod:axiom_of_parsimony budget=15/40 grade=4 fixed={} asks={duration=
 theorem mathmod:conservation_lemma budget=15/40 grade=4 fixed={} asks={duration=4, stability=8} prepared=[ResourceSelection[materialId=copper, quantity=2], ResourceSelection[materialId=recursive_seal, quantity=1]]
 theorem mathmod:cavalieri_projectile budget=38/56 grade=2 fixed={} asks={energy=6, precision=3, space=8} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=diamond, quantity=1], ResourceSelection[materialId=mercurial_draught, quantity=1], ResourceSelection[materialId=prismarine, quantity=3]]
 theorem mathmod:euclidean_bore budget=22/58 grade=3 fixed={} asks={inertia=6, precision=2, space=5, stability=2} prepared=[ResourceSelection[materialId=binding_resin, quantity=1], ResourceSelection[materialId=diamond, quantity=1], ResourceSelection[materialId=iron, quantity=6], ResourceSelection[materialId=prismarine, quantity=2]]
+theorem mathmod:seal budget=12/42 grade=2 fixed={} asks={precision=1, space=2, stability=4} prepared=[ResourceSelection[materialId=amethyst, quantity=1], ResourceSelection[materialId=binding_resin, quantity=1], ResourceSelection[materialId=lapis, quantity=1]]

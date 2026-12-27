@@ -73,6 +73,7 @@ public final class ProgramExecutionPolicy {
             "solid_of_revolution",
             "fill_region",
             "disintegrate_region",
+            "seal_block",
             "materialize_construct",
             "compress_construct",
             "spin_construct",

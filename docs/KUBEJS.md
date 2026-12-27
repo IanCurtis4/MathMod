@@ -358,6 +358,8 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `effect_strength.times_for_five_targets` | o mesmo, para 5 ou mais. Nunca menos que o anterior | 3 | 1 | 100 |
 | `effect_strength.result_growth_per_precision` | quantas vezes o resultado cresce a cada 1 de precisão | 2 | 1,1 | 1000 |
 | `effect_strength.most_result_precision` | o máximo de precisão por resultado grande | 8 | 1 | 1000 |
+| `seal.space_per_block` | espaço para selar um bloco, cheio ou vazio | 2 | 1 | 1000 |
+| `seal.stability_per_block` | estabilidade para selar um bloco | 4 | 1 | 1000 |
 | `talisman_cooldown.base_ticks` | espera entre magias, em ticks (20 por segundo) | 10 | 5 | 12000 |
 | `talisman_cooldown.ticks_per_complexity` | ticks a mais por ponto de complexidade | 2 | 0 | 1000 |
 | `catalysts.uses_per_unit` | usos até gastar uma unidade. No pedestal, o dobro | 64 | 1 | 10000 |
@@ -599,3 +601,19 @@ Os nomes são os dos seis rituais pequenos, de `correspondence` a `lathe`.
 - As cinco gigantes têm `enabled` no arquivo delas: veja `docs/E11M_GREAT_RUINS.md`.
 
 **Quando há um erro:** o arquivo é recusado inteiro, com o nome e o motivo no log, e a última versão válida continua.
+
+## O que o Selo aceita (27/12/2026)
+
+O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `docs/VERBOS.md`. O servidor decide o que ele aceita, nesta ordem:
+
+| Onde | O que faz |
+| --- | --- |
+| etiqueta de bloco `mathmod:seal_refused` | nunca é selado. Já traz geradores, camas, placas e o baú do Ender |
+| etiqueta comum `c:relocation_not_supported` | também é recusada, como em outros mods |
+| etiqueta de bloco `mathmod:seal_allowed` | é aceito, mesmo que pareça um cano ou seja de um mod da lista |
+| `sealAcceptsOnlyAllowed`, no arquivo do servidor | `true`: só o que tem `mathmod:seal_allowed` |
+| `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
+
+- **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.
+- **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`.
+- **Quem já tem um bloco selado** continua a abri-lo, mesmo que a regra mude.

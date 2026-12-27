@@ -47,6 +47,8 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
+import com.mathmod.seal.SealWork;
+import com.mathmod.seal.SealedContent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleOptions;
@@ -138,8 +140,7 @@ public final class ProgramExecutor {
             runtime.enact(chorus);
             int stored = RemainderCisternBlockEntity.store(level, place, escrow.settle(caster.getRandom()));
             KnowledgeProgressService.recordSuccessfulCast(caster, plan);
-            return (runtime.undone == 0 ? ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", runtime.saturations())
-                    : ProgramExecutionResult.undone(runtime.undone, runtime.saturations())).withRemainderStored(stored);
+            return runtime.success().withRemainderStored(stored);
         } catch (WorldNotRestoredException exception) {
             // The world kept a part of the effect, so it is paid for.
             escrow.settle(caster.getRandom());
@@ -256,7 +257,7 @@ public final class ProgramExecutor {
      * @param start   where what is thrown leaves from
      * @param goal    where the caster, a mark or what is thrown would go to
      * @param thrown  the block that what is thrown is made of, or nothing
-     * @param undone  the blocks that would be gone
+     * @param undone  the blocks that would be gone, or sealed
      * @param refusal why nothing would happen
      */
     public record Foresight(Map<Entity, Vec3> pushes, Set<Entity> reached, Map<String, Set<Entity>> given, Optional<Vec3> start, Optional<Vec3> goal,
@@ -427,6 +428,9 @@ public final class ProgramExecutor {
         private double growth = 1.0D;
         /** Blocks that this cast took away. */
         private int undone;
+        /** The block that was sealed, or {@code null}. */
+        @Nullable
+        private SealedContent sealed;
         private ChalkFigure figure;
         private final Map<String, ProgramNode> nodesById = new HashMap<>();
         private final Map<String, RuneDefinition> definitionsByNode = new HashMap<>();
@@ -594,6 +598,7 @@ public final class ProgramExecutor {
                 case "solid_of_revolution" -> solidOfRevolution(node);
                 case "fill_region" -> fillRegion(node);
                 case "disintegrate_region" -> disintegrateRegion(node);
+                case "seal_block" -> sealBlock(node);
                 case "materialize_construct" -> materializeConstruct(node);
                 case "compress_construct" -> constructBodyInput(node, "body").compress(numberInput(node, "scale"));
                 case "spin_construct" -> spinConstruct(node);
@@ -891,6 +896,43 @@ public final class ProgramExecutor {
                     solid.positions().stream().map(cell -> new BlockPos(cell.x(), cell.y(), cell.z())).toList(), hardest);
             plan.refusal().ifPresent(Runtime::refuse);
             return plan;
+        }
+
+        private Unit sealBlock(ProgramNode node) {
+            BlockPos pos = sealable(node);
+            SealWork.Result result = SealWork.seal(level, caster, pos);
+            result.refusal().ifPresent(why -> {
+                if (why.why() == TerrainRefusal.Why.BROKEN) {
+                    throw new WorldNotRestoredException(why);
+                }
+                refuse(why);
+            });
+            sealed = result.content();
+            SealWork.show(level, pos);
+            return Unit.INSTANCE;
+        }
+
+        /** The block that would be sealed. */
+        private BlockPos sealable(ProgramNode node) {
+            if (caster == null) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_missing_player");
+            }
+            if (!(input(node, "hit") instanceof BlockHitResult hit)) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_bad_type");
+            }
+            if (hit.getType() == HitResult.Type.MISS) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_miss");
+            }
+            SealWork.refusal(level, caster, hit.getBlockPos()).ifPresent(Runtime::refuse);
+            return hit.getBlockPos();
+        }
+
+        private ProgramExecutionResult success() {
+            if (sealed != null) {
+                return ProgramExecutionResult.sealed(sealed.name(), saturations());
+            }
+            return undone == 0 ? ProgramExecutionResult.success("item.mathmod.programmed_talisman.executed", saturations())
+                    : ProgramExecutionResult.undone(undone, saturations());
         }
 
         private static void refuse(TerrainRefusal refusal) {
@@ -1749,6 +1791,7 @@ public final class ProgramExecutor {
                 case "blink_self_to_hit" -> goal = Optional.of(blinkDestination(output, playerInput(output, "player")));
                 case "debug_marker" -> goal = Optional.of(vectorInput(output, "position"));
                 case "disintegrate_region" -> gone = disintegration(output).changes().stream().map(BlockChange::pos).toList();
+                case "seal_block" -> gone = List.of(sealable(output));
                 case "launch_construct" -> {
                     thrown = constructBodyInput(output, "body").materialId();
                     start = Optional.of(launchPlace(output));

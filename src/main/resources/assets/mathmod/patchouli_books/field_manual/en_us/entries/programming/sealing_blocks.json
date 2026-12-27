@@ -1,0 +1,37 @@
+{
+  "name": "Sealing and Carrying",
+  "category": "mathmod:programming",
+  "icon": "minecraft:chest",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(item)Seal$() closes a chest or a machine with all that is in it. The block becomes one single thing, with a band of chalk around it.$(br2)So you can take it elsewhere without emptying it. A furnace in the middle of its work goes on where it stopped."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "From Start to End",
+      "text": "$(li)Look at the block and use the talisman.$(li)Break the sealed block by hand. It drops as an item.$(li)Put it down wherever you like.$(li)Use it with an empty hand to open it.$(br2)To break, carry and open costs nothing. When it opens, its front turns to you."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Time Stands Still",
+      "text": "As long as the seal is there, all that is inside stands still. Nothing burns, nothing cooks, and hoppers and networks do not reach the items.$(br2)A double chest comes apart: only the half that you looked at is sealed. The other one stays, with its own things.$(br2)If the Seal refuses a block, nothing changes, and nothing is spent."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What It Refuses",
+      "text": "$(li)blocks that keep nothing$(li)locked chests and the Ender Chest$(li)doors, beds, signs and monster spawners$(li)the pieces of this mod$(li)pipes and cables of other mods$(li)what has a seal in it already$(li)protected places"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The Price and the Item",
+      "text": "The price is always the same, full or empty. So it tells nobody what is inside.$(br2)The item does not burn, does not vanish with time, and goes in no chest or box. It says how many items it keeps. If nobody has opened the chest before, it says that too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One of Each",
+      "text": "Each seal has a number, and what is in it exists only once. A copy of the item does not open while the first one stands, and keeps nothing once that one was opened.$(br2)If an item is lost, an operator can give it back by its number, with $(thing)/mathmod seal$()."
+    }
+  ]
+}

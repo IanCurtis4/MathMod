@@ -8,6 +8,7 @@ import com.mathmod.program.ScopedSourceEnvelope;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramGraphStreamCodecs;
 import com.mathmod.cipher.SheetCipher;
+import com.mathmod.seal.SealedContent;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
@@ -100,6 +101,13 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("chamber_number", builder -> builder
                     .persistent(ExtraCodecs.POSITIVE_INT)
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    /** Which sealed block this is, and what it looks like. The world has what it keeps under its number. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SealedContent>> SEALED_BLOCK =
+            DATA_COMPONENTS.registerComponentType("sealed_block", builder -> builder
+                    .persistent(SealedContent.CODEC)
+                    .networkSynchronized(SealedContent.STREAM_CODEC)
+                    .cacheEncoding());
 
     /** The copy of a drawing on a ritual sheet. Without it the sheet is blank. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> SHEET_DRAWING =

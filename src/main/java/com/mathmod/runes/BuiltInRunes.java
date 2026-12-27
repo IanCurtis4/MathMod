@@ -577,6 +577,15 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
+        registry.register(builtIn("mathmod:seal_block")
+                .tier(RuneTier.REFINED)
+                .input("hit", RuneType.RAY_HIT)
+                .output(RuneType.UNIT)
+                .budgetCost(6)
+                .executorKey("seal_block")
+                .purity(RunePurity.EFFECT)
+                .build());
+
         registry.register(builtIn("mathmod:push_self")
                 .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)

@@ -57,6 +57,7 @@ class MagnitudeCostsTest {
             conservation_lemma | duration=4 stability=8 | copper=2 recursive_seal=1 | 2
             cavalieri_projectile | energy=6 precision=3 space=8 | amethyst=1 diamond=1 mercurial_draught=1 prismarine=3 | 3
             euclidean_bore | inertia=6 precision=2 space=5 stability=2 | binding_resin=1 diamond=1 iron=6 prismarine=2 | 8
+            seal | precision=1 space=2 stability=4 | amethyst=1 binding_resin=1 lapis=1 | 2
             """;
 
     private final RuneRegistry runes = runes();

@@ -1,0 +1,37 @@
+{
+  "name": "Selar e carregar",
+  "category": "mathmod:programming",
+  "icon": "minecraft:chest",
+  "sortnum": 11,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O $(item)Selo$() fecha um baú ou uma máquina com tudo o que há dentro. O bloco vira uma coisa só, com uma cinta de giz em volta.$(br2)Assim você o leva para outro lugar sem esvaziar nada. Uma fornalha no meio do cozimento continua de onde parou."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Do começo ao fim",
+      "text": "$(li)Olhe para o bloco e use o talismã.$(li)Quebre o bloco selado com a mão. Ele cai como um item.$(li)Ponha-o no chão onde quiser.$(li)Use-o com a mão vazia para abrir.$(br2)Quebrar, carregar e abrir não custam nada. Ao abrir, a frente do bloco se vira para você."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tempo parado",
+      "text": "Enquanto há selo, tudo dentro está parado. Nada queima, nada cozinha, e funis e redes não alcançam os itens.$(br2)Um baú duplo se separa: só a metade que você olhou é selada. A outra continua no lugar, com as coisas dela.$(br2)Se o Selo recusa um bloco, nada muda, e nada é gasto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ele recusa",
+      "text": "$(li)blocos que não guardam nada$(li)baús trancados e o baú do Ender$(li)portas, camas, placas e geradores de monstros$(li)as peças deste mod$(li)canos e cabos de outros mods$(li)o que já tem um selo dentro$(li)lugares protegidos"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço e o item",
+      "text": "O preço é sempre o mesmo, cheio ou vazio. Por isso ele não conta a ninguém o que há dentro.$(br2)O item não queima, não some com o tempo e não entra em baús nem em caixas. Ele diz quantos itens guarda. Se ninguém abriu o baú antes, ele diz isso também."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Um de cada",
+      "text": "Cada selo tem um número, e o conteúdo dele existe uma vez só. Uma cópia do item não abre enquanto o original está de pé, e não guarda nada depois que ele foi aberto.$(br2)Se um item se perder, um administrador pode devolvê-lo pelo número, com $(thing)/mathmod seal$()."
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.WitnessPedestalBlock;
 import com.mathmod.block.WitnessPressBlock;
+import com.mathmod.seal.SealedBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
@@ -128,6 +129,19 @@ public final class ModBlocks {
                     .sound(SoundType.CHERRY_LEAVES)
                     .noOcclusion()
                     .pushReaction(PushReaction.DESTROY))
+    );
+
+    /** What a chest or a machine is while it is sealed. Chalk that magic closed around it breaks at one blow, and at nothing else. */
+    public static final DeferredBlock<SealedBlock> SEALED_BLOCK = BLOCKS.register(
+            "sealed_block",
+            () -> new SealedBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.NONE)
+                    .strength(0.0F, 3_600_000.0F)
+                    .sound(SoundType.CALCITE)
+                    .noOcclusion()
+                    .dynamicShape()
+                    .pushReaction(PushReaction.BLOCK)
+                    .noLootTable())
     );
 
     /** Shows a network of items. */

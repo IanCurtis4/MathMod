@@ -3,11 +3,11 @@ package com.mathmod.item;
 import com.mathmod.presentation.MathSemanticColors;
 import net.minecraft.network.chat.MutableComponent;
 
-final class ItemTooltipStyles {
+public final class ItemTooltipStyles {
     private ItemTooltipStyles() {
     }
 
-    static MutableComponent identity(MutableComponent component) {
+    public static MutableComponent identity(MutableComponent component) {
         return color(component, MathSemanticColors.GOLD);
     }
 
@@ -15,7 +15,7 @@ final class ItemTooltipStyles {
         return color(component, MathSemanticColors.MUTED);
     }
 
-    static MutableComponent primaryAction(MutableComponent component) {
+    public static MutableComponent primaryAction(MutableComponent component) {
         return color(component, MathSemanticColors.TEAL);
     }
 

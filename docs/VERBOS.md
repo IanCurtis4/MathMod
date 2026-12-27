@@ -252,3 +252,79 @@ A pessoa pode mudar qualquer uma.
 
 - `drawing/NetworkReading.turning` (a leitura), `ritual/BlockTurn` (o trabalho) sobre `ritual/GroundWork`, `errand/BlockBench` (a bancada, a receita e o fogo), `terrain/LongDig` (`Filling.turned` e `Toll`).
 - Testes: `NetworkReadingTest` e `BlockTurnGameTests`. Capturas: grupo `turn`.
+
+## Quinta parte: selar e carregar
+
+O Selo é a única exceção à regra de não mover o que guarda algo. Ele é o verbo *Levar* em um caminho separado: a base comum de terreno, as brocas e a linha que leva blocos continuam recusando baús e máquinas. A proposta é `entrega/propostas/SELO.md`. Esta é a primeira das três partes dela.
+
+### O que acontece
+
+1. A magia pronta *Selo* fecha o bloco que a pessoa olha, a até 5 blocos. Ele vira um **bloco selado**, com a forma do que era e duas cintas de giz.
+2. Um golpe o tira do lugar, com qualquer coisa na mão, e ele cai como um item.
+3. O item vai ao chão em outro lugar, em qualquer dimensão. A mão vazia abre, e a frente se vira para quem abriu.
+4. Uma fornalha no meio do cozimento continua de onde parou.
+
+- **Parado de verdade.** Funis, redes, redstone e o tempo não alcançam o que está dentro.
+- **Baú duplo:** só a metade que foi olhada é selada. A outra vira um baú simples, com as coisas dela.
+- **Baú de ruína:** vai sem ser sorteado, e o item diz que ninguém abriu.
+- **O item** não queima, não some com o tempo, não explode e não entra em baús nem em caixas.
+
+### Um de cada
+
+O conteúdo não fica no bloco nem no item. Ele fica em um **cofre** do mundo (`data/mathmod_seals.dat`), sob um número, e o bloco e o item só têm o número. Copiar o item, ou o bloco com um comando, não copia nada: quem abre primeiro leva tudo, e a cópia fica vazia.
+
+- A ordem é sempre a mesma: guardar uma cópia, esvaziar, trocar o bloco e gravar o cofre em disco.
+- O que foi aberto ainda fica 20 minutos no cofre. Se o jogo cair, o bloco selado pode estar de volta no lugar, e então abre outra vez.
+- `/mathmod seal list` mostra o que espera, e `/mathmod seal give <número>` devolve um item perdido. Os dois são de administrador.
+- Um bloco selado que veio com o mundo, como o da casa da neve, só ganha número quando alguém o toca.
+
+### O que ele recusa
+
+| Recusa | Por quê |
+| --- | --- |
+| O que não guarda nada | Não há o que selar |
+| Trancado com nome de chave | Tirar do lugar passaria pela tranca |
+| Portas, camas, placas, geradores de monstros, baú do Ender, blocos de comando | Metade de um bloco, ou algo que não é de quem o leva |
+| Peças do MathMod | Âncoras e Cisternas têm as próprias regras |
+| Canos e cabos | Fazem parte de uma rede do outro mod |
+| Mods na lista do servidor | `ae2`, `create`, `immersiveengineering` e `refinedstorage`, de início |
+| O que já tem um selo dentro | Um dentro do outro cresceria sem fim |
+| Mais de 1 MB de dados | Protege o servidor |
+| Lugares protegidos | As mesmas perguntas da base de terreno |
+
+Quando recusa, nada muda, e nada é gasto. Ele não diz o que há dentro.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **Preço fixo:** Espaço 2 e Estabilidade 4, cheio ou vazio. Um preço que muda contaria o que há dentro. É um palpite.
+- **Quebrar, carregar e abrir são de graça.**
+- **Qualquer pessoa abre,** como um baú comum.
+- **Um só por espaço** no inventário.
+- **O que é de outro mod vai junto,** mas nenhum mod foi testado. Uma máquina que guarda a própria posição ou o dono pode se confundir.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Um baú selado entre as camas da casa do matemágico, na aldeia da neve, e no manual |
+| 2. Tradição, e para quê | Guardiões do remanescente: mudar de casa no inverno sem perder nada |
+| 3. Como quebra | Diz por quê e não cobra. Um item perdido volta pelo número |
+| 4. O que o lugar muda | O alcance do olhar: o dobro no Nether, a metade no End |
+| 5. O que a acorda | Só o talismã, nesta parte |
+| 6. Quem paga sem ninguém | Ninguém: ela pede uma pessoa |
+| 7. O que diz para fora | O que foi selado, ou o motivo da recusa e onde |
+| 8. O que a limita | Um bloco por vez, o alcance, o preço, as recusas e a proteção |
+| 9. O que se edita | Preço em arquivo; duas etiquetas, `seal_refused` e `seal_allowed`; a lista de mods e "só o permitido" no servidor; o baú da casa |
+
+### O que ficou de fora
+
+- As outras duas partes: levar por ritual e selar vários.
+- Mods de máquinas e de proteção de verdade, e duas pessoas com o mesmo baú aberto em um servidor dedicado.
+- Um sino selado mostra só a armação, porque o resto dele não é um modelo.
+
+### Classes
+
+- `seal/SealWork` (selar e abrir), `seal/SealVault` (o cofre), `seal/SealRules` (as recusas), `seal/SealedContent`, `seal/SealedBlock`, `SealedBlockEntity` e `SealedBlockItem`, `seal/SealCommand`, `client/SealedBlockRenderer`, runa `mathmod:seal_block`.
+- Testes: `SealGameTests` e `sanctuaryOfTheCenter`. Capturas: grupo `seal`.

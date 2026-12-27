@@ -22,6 +22,10 @@
     "result_growth_per_precision": 2,
     "most_result_precision": 8
   },
+  "seal": {
+    "space_per_block": 2,
+    "stability_per_block": 4
+  },
   "talisman_cooldown": {
     "base_ticks": 10,
     "ticks_per_complexity": 2

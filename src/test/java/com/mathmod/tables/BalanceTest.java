@@ -50,6 +50,8 @@ class BalanceTest {
             effect_strength.times_for_five_targets 3
             effect_strength.result_growth_per_precision 2
             effect_strength.most_result_precision 8
+            seal.space_per_block 2
+            seal.stability_per_block 4
             talisman_cooldown.base_ticks 10
             talisman_cooldown.ticks_per_complexity 2
             catalysts.uses_per_unit 64

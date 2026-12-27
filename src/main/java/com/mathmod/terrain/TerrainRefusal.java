@@ -39,6 +39,12 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
         ALL_FULL("ritual.mathmod.dig.waits_all_full"),
         /** Nothing is left of what was to stand there afterwards. */
         NO_FILLER("ritual.mathmod.dig.waits_filler"),
+        /** The rest of them are about the Seal, which takes what every other magic refuses. */
+        SEAL_NOTHING("block.mathmod.sealed_block.refused_nothing"),
+        SEAL_REFUSED("block.mathmod.sealed_block.refused"),
+        SEAL_LOCKED("block.mathmod.sealed_block.refused_locked"),
+        SEAL_NESTED("block.mathmod.sealed_block.refused_nested"),
+        SEAL_TOO_LARGE("block.mathmod.sealed_block.refused_too_large"),
         /** Something could not be put back. It is the only one after which the world is not as before. */
         BROKEN("item.mathmod.programmed_talisman.execute_terrain_broken");
 
@@ -59,6 +65,10 @@ public record TerrainRefusal(Why why, BlockPos pos, Component block, boolean see
 
     public String messageKey() {
         return block != null && !seen ? HIDDEN : why.key;
+    }
+
+    public Component message() {
+        return Component.translatable(messageKey(), messageArguments());
     }
 
     /** The block, if one is to blame, and its place. */

@@ -39,6 +39,8 @@ import com.mathmod.acquisition.RuinMaps;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.ruin.SmallRuins;
 import com.mathmod.runes.MathModRuneBootstrap;
+import com.mathmod.seal.SealCommand;
+import com.mathmod.seal.SealWork;
 import com.mathmod.tables.BalanceReloadListener;
 import com.mathmod.tables.PropertyReloadListener;
 import com.mathmod.tables.MagicTablesReloadListener;
@@ -85,6 +87,7 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(ConstructFlightManager::onServerTick);
         NeoForge.EVENT_BUS.addListener(ChalkWave::onLevelTick);
         NeoForge.EVENT_BUS.addListener(LooseItems::onDrops);
+        NeoForge.EVENT_BUS.addListener(SealWork::onEntityJoin);
         NeoForge.EVENT_BUS.addListener(KnowledgeCommands::register);
         NeoForge.EVENT_BUS.addListener(MathemagicianTrades::onVillagerTrades);
         NeoForge.EVENT_BUS.addListener(MathemagicianOfferReconciler::onServerTick);
@@ -107,6 +110,7 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(TheoremReloadListener::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(TheoremReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(TheoremCommand::register);
+        NeoForge.EVENT_BUS.addListener(SealCommand::register);
         NeoForge.EVENT_BUS.addListener(RitualReloadListener::register);
         NeoForge.EVENT_BUS.addListener(RitualReloadListener::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(RitualReloadListener::onServerStopped);
