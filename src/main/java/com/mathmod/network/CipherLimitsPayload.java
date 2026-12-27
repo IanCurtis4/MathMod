@@ -11,9 +11,21 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 /** Server to client: the numbers about Ciphers here, on login and after the data is loaded again. */
 public record CipherLimitsPayload(CipherLimits limits) implements CustomPacketPayload {
     public static final Type<CipherLimitsPayload> TYPE = new Type<>(MathMod.id("cipher_limits"));
-    public static final StreamCodec<ByteBuf, CipherLimitsPayload> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, CipherLimits::fewestPixels, ByteBufCodecs.VAR_INT, CipherLimits::leastDifference, ByteBufCodecs.VAR_INT, CipherLimits::most,
-            ByteBufCodecs.VAR_INT, CipherLimits::chalkPerPixel, ByteBufCodecs.VAR_INT, CipherLimits::chalkSmall, CipherLimits::new).map(CipherLimitsPayload::new, CipherLimitsPayload::limits);
+    public static final StreamCodec<ByteBuf, CipherLimitsPayload> STREAM_CODEC = StreamCodec.ofMember(CipherLimitsPayload::write, CipherLimitsPayload::read);
+
+    private void write(ByteBuf buffer) {
+        for (int number : new int[]{limits.fewestPixels(), limits.leastDifference(), limits.most(), limits.chalkPerPixel(), limits.chalkSmall(), limits.mostGaps(), limits.chalkFill()}) {
+            ByteBufCodecs.VAR_INT.encode(buffer, number);
+        }
+    }
+
+    private static CipherLimitsPayload read(ByteBuf buffer) {
+        int[] numbers = new int[7];
+        for (int i = 0; i < numbers.length; i++) {
+            numbers[i] = ByteBufCodecs.VAR_INT.decode(buffer);
+        }
+        return new CipherLimitsPayload(new CipherLimits(numbers[0], numbers[1], numbers[2], numbers[3], numbers[4], numbers[5], numbers[6]));
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

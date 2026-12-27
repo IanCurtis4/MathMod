@@ -1,5 +1,16 @@
 package com.mathmod.item;
 
+import io.netty.buffer.Unpooled;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import com.mathmod.network.CipherLimitsPayload;
+import com.mathmod.network.FillGapsPayload;
+import com.mathmod.network.OpenGapsPayload;
+import com.mathmod.network.WriteFunctionPayload;
+import com.mathmod.cipher.Gap;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.cipher.Cipher;
@@ -56,6 +67,7 @@ public final class CipherGameTests {
     private static final int RADIUS = 8;
     private static final int CHALK = 64;
     private static final CipherPixels ARROW = CipherPixels.parse(Lessons.ARROW).getOrThrow();
+    private static final CipherPixels FORK = CipherPixels.parse(List.of("#.....#", "#.....#", "#.....#", "#######", "...#...", "...#...", ".......")).getOrThrow();
 
     private CipherGameTests() {
     }
@@ -68,14 +80,14 @@ public final class CipherGameTests {
         RuneAnchorBlockEntity anchor = anchor(level, center);
         ServerPlayer player = player(helper, center);
         anchor.setDrawing(lift().drawing());
-        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW));
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), List.of());
         helper.assertTrue(CipherScribe.book(player).ciphers().isEmpty() && !anchor.isProved(), "a circle that has not worked yet cannot be kept");
 
         ItemEntity offering = drop(level, center);
         int shards = CirclePayment.amethyst(CirclePayment.price(anchor.circle()));
         Vec3 lifted = enacted(helper, anchor, player, offering, shards);
         helper.assertTrue(anchor.isProved(), "it has worked");
-        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW));
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), List.of());
         Cipher cipher = CipherScribe.book(player).ciphers().getFirst();
         helper.assertTrue(chalk(player) == CHALK && cipher.name().equals("Erguer") && !cipher.author().isEmpty(), "keeping it is free: " + cipher);
 
@@ -189,10 +201,10 @@ public final class CipherGameTests {
         ServerPlayer player = player(helper, center);
         Cipher cipher = learned(player, ARROW);
         CipherBook book = CipherScribe.book(player);
-        CipherScribe.keep(player, center, cipher.id(), "", Optional.of(ARROW));
-        CipherScribe.keep(player, center, cipher.id(), "Outra", Optional.of(CipherPixels.EMPTY));
-        CipherScribe.keep(player, center, "nobody", "Outra", Optional.of(ARROW));
-        CipherScribe.keep(player, center, "", "Outra", Optional.of(ARROW));
+        CipherScribe.keep(player, center, cipher.id(), "", Optional.of(ARROW), List.of());
+        CipherScribe.keep(player, center, cipher.id(), "Outra", Optional.of(CipherPixels.EMPTY), List.of());
+        CipherScribe.keep(player, center, "nobody", "Outra", Optional.of(ARROW), List.of());
+        CipherScribe.keep(player, center, "", "Outra", Optional.of(ARROW), List.of());
         helper.assertTrue(CipherScribe.book(player).equals(book), "none of these may be kept: " + CipherScribe.book(player));
 
         player.moveTo(center.getX() + 30.5D, center.getY(), center.getZ() + 0.5D);
@@ -235,6 +247,169 @@ public final class CipherGameTests {
         finish(helper, center);
     }
 
+    /** What the part has to do: "strength by the creatures near" goes on the corner of another circle, and counts as they come and go. */
+    @GameTest(template = "empty", batch = BATCH + 7)
+    public static void cipherThatCountsSaysHowMuch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        ServerPlayer stranger = player(helper, center);
+        Cipher count = learned(player, "Contar", FORK, count());
+        ChalkFunction function = push(new Answer.Symbol(Sign.CIPHER, 0, CipherText.of(count)));
+        ChalkScribe.write(stranger, center, function, true);
+        helper.assertTrue(anchor.drawing().isEmpty() && chalk(stranger) == CHALK, "nobody writes a Cipher that they do not know");
+        ChalkScribe.write(player, center, function, true);
+        helper.assertTrue(function.isSaidBy(anchor.drawing()), "the window must write it: " + anchor.drawing());
+        helper.assertTrue(anchor.hides(stranger) && !anchor.hides(player), "and it is still a secret");
+        ItemEntity offering = drop(level, center);
+
+        ProgramExecutionResult none = anchor.execute(level, player);
+        helper.assertTrue(!none.success() && none.messageKey().equals("cipher.mathmod.counts_nothing") && offering.getItem().getCount() == 64, "with nobody near it does nothing and takes nothing: " + none);
+
+        Pig[] pigs = {pig(level, center.offset(2, 0, 0)), pig(level, center.offset(-2, 0, 1)), pig(level, center.offset(1, 0, 2))};
+        for (int many = 3; many > 0; many--) {
+            RuneAnchorBlockEntity plain = anchor(level, center.offset(0, 0, -7));
+            plain.setDrawing(push(new Answer.Symbol(Sign.IMPULSE, many)).drawing());
+            Vec3 meant = enacted(helper, plain, player, moved(offering, plain), CirclePayment.amethyst(CirclePayment.price(plain.circle())));
+            helper.assertTrue(anchor.price(level).equals(plain.price(level)), "it costs what the number costs: " + anchor.price(level));
+            Vec3 lifted = enacted(helper, anchor, player, moved(offering, anchor), CirclePayment.amethyst(CirclePayment.price(plain.circle())));
+            helper.assertTrue(lifted.distanceTo(meant) < 0.0001D, many + " near lift as " + many + " dots: " + lifted + ", " + meant);
+            pigs[many - 1].discard();
+        }
+        helper.assertTrue(anchor.isProved(), "and it can be kept too");
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), List.of());
+        helper.assertTrue(CipherScribe.book(player).ciphers().size() == 2 && CipherText.floors(CipherScribe.book(player).ciphers().getLast().function()) == 2, "one inside of the other");
+        level.removeBlock(center.offset(0, 0, -7), false);
+        finish(helper, center, offering);
+    }
+
+    /** One that acts in the middle of another circle, and after the world is closed and opened. */
+    @GameTest(template = "empty", batch = BATCH + 8)
+    public static void cipherInTheMiddleActsToo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        Cipher lift = learned(player, ARROW);
+        ChalkFunction swift = new ChalkFunction(List.of(new Phrase(Kind.KEEP, Spot.CENTER, List.of(new Answer.Symbol(Sign.SELF, 0), new Answer.Symbol(Sign.SWIFTNESS, 0), new Answer.Usual(), new Answer.Usual()), null)),
+                List.of(), 0.0D, 0.0D, Optional.empty(), CipherText.of(lift));
+        ChalkScribe.write(player, center, swift, true);
+        helper.assertTrue(swift.isSaidBy(anchor.drawing()), "the window must write it: " + anchor.drawing());
+        ItemEntity offering = drop(level, center);
+        int shards = CirclePayment.amethyst(anchor.price(level));
+        int alone = CirclePayment.amethyst(CirclePayment.price(lift.reading(false)));
+        helper.assertTrue(shards > alone, "both are paid: " + shards + ", " + alone);
+        Vec3 lifted = enacted(helper, anchor, player, offering, shards);
+        helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED) && lifted.y > 0.1D, "both act: " + lifted);
+
+        CompoundTag saved = anchor.saveWithoutMetadata(level.registryAccess());
+        RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+        loaded.setLevel(level);
+        loaded.loadWithComponents(saved, level.registryAccess());
+        helper.assertTrue(loaded.circle().equals(anchor.circle()) && loaded.circle().phrases().size() == 2, "a saved one says the same");
+        // What its owner changes later changes nothing here.
+        CipherScribe.forget(player, lift.id());
+        helper.assertTrue(anchor.circle().phrases().size() == 2, "the copy is its own");
+        finish(helper, center, offering);
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 9)
+    public static void cipherWithGapsIsFilledIn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        ServerPlayer stranger = player(helper, center);
+        List<Gap> open = Gap.of(lift()).stream().filter(gap -> gap.question() != Phrase.Question.WHO).toList();
+        helper.assertTrue(open.size() == 2, "a direction and a strength: " + open);
+        anchor.setDrawing(lift().drawing());
+        ItemEntity offering = drop(level, center);
+        Vec3 lifted = enacted(helper, anchor, player, offering, CirclePayment.amethyst(anchor.price(level)));
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), List.of(open.getFirst(), open.getFirst()));
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), List.of(new Gap(0, false, Phrase.Question.HOW_LONG, open.getLast().type())));
+        helper.assertTrue(CipherScribe.book(player).ciphers().isEmpty(), "what the circle does not ask is no gap");
+        CipherScribe.keep(player, center, "", "Erguer", Optional.of(ARROW), open);
+        Cipher cipher = CipherScribe.book(player).ciphers().getFirst();
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+        CipherScribe.write(player, center, cipher.id(), false);
+        helper.assertTrue(enacted(helper, anchor, player, offering, CirclePayment.amethyst(anchor.price(level))).distanceTo(lifted) < 0.0001D, "until it is filled in, the circle counts");
+
+        int left = chalk(player);
+        Answer.Symbol up = new Answer.Symbol(Sign.UP, 0);
+        Answer.Symbol eight = new Answer.Symbol(Sign.IMPULSE, 8);
+        CipherScribe.fill(stranger, center, List.of(up, eight));
+        CipherScribe.fill(player, center, List.of(eight, up));
+        CipherScribe.fill(player, center, List.of(up));
+        CipherScribe.fill(player, center, List.of(up, new Answer.Symbol(Sign.IMPULSE, 4)));
+        helper.assertTrue(chalk(player) == left && chalk(stranger) == CHALK && anchor.written().orElseThrow().fills().isEmpty(), "none of these goes in");
+        int price = CirclePayment.price(anchor.circle()).points();
+        CipherScribe.fill(player, center, List.of(up, eight));
+        helper.assertTrue(chalk(player) == left - 1 && anchor.cipherLook().orElseThrow().fills().equals(List.of(CipherLook.WAY, 8)), "one chalk, and everybody sees the dots: " + anchor.cipherLook());
+        helper.assertTrue(CirclePayment.price(anchor.circle()).points() > price, "more strength costs more");
+        Vec3 more = enacted(helper, anchor, player, offering, CirclePayment.amethyst(anchor.price(level)));
+        helper.assertTrue(more.distanceTo(lifted.scale(2.0D)) < 0.001D, "twice the dots lift twice as much: " + more + ", " + lifted);
+        CompoundTag saved = anchor.saveWithoutMetadata(level.registryAccess());
+        RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+        loaded.setLevel(level);
+        loaded.loadWithComponents(saved, level.registryAccess());
+        helper.assertTrue(loaded.circle().equals(anchor.circle()), "what fills it is saved");
+        helper.assertTrue(CipherScribe.book(player).ciphers().getFirst().equals(cipher), "the one in the book is as it was");
+        finish(helper, center, offering);
+    }
+
+    /** What the window and the server tell each other. */
+    @GameTest(template = "empty", batch = BATCH + 10)
+    public static void cipherInsideReachesTheOtherSide(GameTestHelper helper) {
+        BlockPos center = floor(helper);
+        ServerPlayer player = player(helper, center);
+        Cipher count = learned(player, "Contar", FORK, count());
+        Cipher lift = learned(player, ARROW);
+        ChalkFunction function = push(new Answer.Symbol(Sign.CIPHER, 0, CipherText.of(count)));
+        ChalkFunction both = new ChalkFunction(function.phrases(), List.of(), 0.0D, 0.0D, Optional.empty(), CipherText.of(lift));
+        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), helper.getLevel().registryAccess());
+        WriteFunctionPayload.STREAM_CODEC.encode(buffer, new WriteFunctionPayload(center, both, true));
+        helper.assertTrue(WriteFunctionPayload.STREAM_CODEC.decode(buffer).function().equals(both), "the function");
+        Cipher open = lift.looking("Erguer", Optional.of(ARROW), Gap.of(lift()));
+        OpenGapsPayload.STREAM_CODEC.encode(buffer, new OpenGapsPayload(center, open));
+        helper.assertTrue(OpenGapsPayload.STREAM_CODEC.decode(buffer).cipher().equals(open), "the gaps");
+        FillGapsPayload.STREAM_CODEC.encode(buffer, new FillGapsPayload(center, open.fills()));
+        helper.assertTrue(FillGapsPayload.STREAM_CODEC.decode(buffer).fills().equals(open.fills()), "their answers");
+        CipherLimitsPayload.STREAM_CODEC.encode(buffer, new CipherLimitsPayload(CipherLimits.current()));
+        helper.assertTrue(CipherLimitsPayload.STREAM_CODEC.decode(buffer).limits().equals(CipherLimits.current()) && !buffer.isReadable(), "and the limits");
+        // The palette cannot write one.
+        RuneAnchorBlockEntity anchor = anchor(helper.getLevel(), center);
+        anchor.setDrawing(lift().drawing());
+        ChalkDrawing before = anchor.drawing();
+        ChalkItem.drawSign(player, center, Spot.CENTER, Sign.CIPHER, 0, CipherText.of(lift));
+        helper.assertTrue(anchor.drawing().equals(before), "only the window writes a Cipher");
+        finish(helper, center);
+    }
+
+    private static ItemEntity moved(ItemEntity offering, RuneAnchorBlockEntity to) {
+        BlockPos pos = to.getBlockPos();
+        offering.setPos(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D);
+        return offering;
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos pos) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        pig.moveTo(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static ChalkFunction push(Answer much) {
+        return new ChalkFunction(List.of(new Phrase(Kind.PUSH, Spot.CENTER, List.of(new Answer.Symbol(Sign.SELF, 0), new Answer.Symbol(Sign.UP, 0), much), null)), List.of(), 0.0D, 0.0D, Optional.empty());
+    }
+
+    private static ChalkFunction count() {
+        return new ChalkFunction(List.of(new Phrase(Kind.MEASURE, Spot.CENTER, List.of(new Answer.Symbol(Sign.CREATURES, 0), new Answer.Symbol(Sign.COUNT, 0), new Answer.Usual(), new Answer.Usual(), new Answer.Usual()), Sign.SIGNAL)),
+                List.of(), 6.0D, 0.0D, Optional.empty());
+    }
+
     private static void refused(GameTestHelper helper, ServerPlayer player, RuneAnchorBlockEntity anchor, Cipher cipher, String why) {
         int before = chalk(player);
         CipherScribe.write(player, anchor.getBlockPos(), cipher.id(), true);
@@ -258,7 +433,11 @@ public final class CipherGameTests {
 
     /** @param pixels {@code null} for one that looks like its circle */
     private static Cipher learned(ServerPlayer player, CipherPixels pixels) {
-        Cipher cipher = new Cipher("lift_" + player.getId(), "Erguer", player.getGameProfile().getName(), Optional.ofNullable(pixels), List.of(), lift());
+        return learned(player, "Erguer", pixels, lift());
+    }
+
+    private static Cipher learned(ServerPlayer player, String name, CipherPixels pixels, ChalkFunction function) {
+        Cipher cipher = new Cipher(name + "_" + player.getId(), name, player.getGameProfile().getName(), Optional.ofNullable(pixels), List.of(), function);
         CipherBook book = CipherScribe.book(player);
         if (book.problem("", cipher.name(), cipher.drawn(), CipherLimits.current()).isPresent()) {
             throw new IllegalStateException("the Cipher of the test is refused");

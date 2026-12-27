@@ -53,7 +53,7 @@ public record LibraryEntry(BlockPos pos, boolean sheet, Mark symbol, Component n
         buffer.writeBlockPos(pos);
         buffer.writeBoolean(sheet);
         buffer.writeEnum(symbol.sign());
-        buffer.writeUtf(symbol.matter(), DrawSignPayload.MAX_MATTER);
+        buffer.writeUtf(symbol.sign() == Sign.CIPHER ? "" : symbol.matter(), DrawSignPayload.MAX_MATTER);
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, name);
         WORDS.encode(buffer, words);
         buffer.writeEnum(does);

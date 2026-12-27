@@ -104,8 +104,8 @@ public final class Matters {
 
     /** True for what this game has, or for a symbol that names nothing. */
     public static boolean known(Sign sign, String matter) {
-        if (sign == Sign.TOWARD) {
-            // Only the window writes these, because it knows what the place knows.
+        if (sign == Sign.TOWARD || sign == Sign.CIPHER) {
+            // Only the window writes these, because it knows what the place and the player know.
             return false;
         }
         if (sign != Sign.LIQUID) {

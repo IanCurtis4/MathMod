@@ -113,6 +113,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return answer(Question.WHERE) instanceof Answer.Symbol symbol && symbol.sign() == Sign.TOWARD ? symbol.matter() : "";
     }
 
+    /** The copy of the Cipher that answers a corner, or nothing. */
+    public String cipher(Question question) {
+        return kind.questions().contains(question) && answer(question) instanceof Answer.Symbol symbol && symbol.sign() == Sign.CIPHER ? symbol.matter() : "";
+    }
+
     public Sign state() {
         return sign(Question.STATE, null);
     }
@@ -135,6 +140,8 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     /** The dots of the corner, or {@code usual} without any, and what the hand adds. */
     public int dots(Question question, int usual) {
         int dots = switch (answer(question)) {
+            // It counts when the circle acts. Until then it is the most that it can be.
+            case Answer.Symbol symbol when symbol.sign() == Sign.CIPHER -> Mark.MOST_DOTS;
             case Answer.Symbol symbol -> symbol.dots();
             case Answer.Gathered gathered -> gathered.dots();
             default -> 0;

@@ -17,6 +17,7 @@ import com.mathmod.great.GreatWords;
 import com.mathmod.great.Roll;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
+import com.mathmod.program.CipherValues;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
@@ -131,6 +132,9 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
         if (!circle.found()) {
             // It moves items or changes blocks, for a network.
             throw new Refused("no_creatures");
+        }
+        if (CipherValues.has(circle)) {
+            throw new Refused("no_cipher");
         }
         for (Phrase phrase : circle.phrases()) {
             if (phrase.kind() == Phrase.Kind.PUSH && phrase.who() == Sign.SELF) {

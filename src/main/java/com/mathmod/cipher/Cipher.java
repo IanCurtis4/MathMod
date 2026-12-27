@@ -6,8 +6,7 @@ import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.PlaceGlyph;
-import com.mathmod.language.RuneTypeExpression;
-import com.mathmod.place.PlaceTypes;
+import com.mathmod.drawing.Sign;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -23,7 +22,7 @@ import java.util.Optional;
  * @param name     only a label, as {@link PlaceGlyph#clean} leaves it
  * @param author   the name of who made it
  * @param drawn    its pixels, or empty for one that looks like its own circle. Whoever reads chalk understands that one
- * @param gaps     what it still asks for. This version makes none
+ * @param gaps     what whoever writes it answers again
  * @param function what it says, with every question by itself
  */
 public record Cipher(String id, String name, String author, Optional<CipherPixels> drawn, List<Gap> gaps, ChalkFunction function) {
@@ -31,12 +30,6 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
     private static final int MOST_LETTERS_OF_ID = 64;
     private static final Codec<String> NAME = Codec.STRING.comapFlatMap(name -> PlaceGlyph.clean(name).equals(name) && !name.isEmpty()
             ? DataResult.success(name) : DataResult.error(() -> "Not a name of a Cipher: " + name), name -> name);
-
-    /** A question that whoever uses the Cipher answers. @param type as a tree, so that one kind can be about another */
-    public record Gap(String name, RuneTypeExpression type) {
-        private static final Codec<Gap> CODEC = RecordCodecBuilder.create(gap -> gap.group(
-                NAME.fieldOf("name").forGetter(Gap::name), PlaceTypes.CODEC.fieldOf("type").forGetter(Gap::type)).apply(gap, Gap::new));
-    }
 
     private static final Codec<Integer> KNOWN_VERSION = Codec.INT.validate(version -> version == VERSION ? DataResult.success(version)
             : DataResult.error(() -> "A Cipher of version " + version));
@@ -46,24 +39,54 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
         case "built" -> DataResult.success(com.mojang.serialization.MapCodec.unit(Optional.<CipherPixels>empty()));
         default -> DataResult.error(() -> "Unknown look of a Cipher: " + type);
     });
-    public static final Codec<Cipher> CODEC = RecordCodecBuilder.create(cipher -> cipher.group(
+    public static final Codec<Cipher> CODEC = RecordCodecBuilder.<Cipher>create(cipher -> cipher.group(
             KNOWN_VERSION.fieldOf("version").forGetter(any -> VERSION),
             Codec.string(1, MOST_LETTERS_OF_ID).fieldOf("id").forGetter(Cipher::id),
             NAME.fieldOf("name").forGetter(Cipher::name),
             Codec.string(0, MOST_LETTERS_OF_ID).optionalFieldOf("author", "").forGetter(Cipher::author),
             LOOK.fieldOf("look").forGetter(Cipher::drawn),
-            // Nothing in this version fills a gap, so one that asks is kept and not read.
-            Gap.CODEC.listOf(0, 0).optionalFieldOf("gaps", List.of()).forGetter(Cipher::gaps),
+            Gap.CODEC.listOf(0, CipherLimits.MOST_GAPS_EVER).optionalFieldOf("gaps", List.of()).forGetter(Cipher::gaps),
             FunctionCodec.CODEC.fieldOf("function").forGetter(Cipher::function)
-    ).apply(cipher, (version, id, name, author, drawn, gaps, function) -> new Cipher(id, name, author, drawn, gaps, function)));
+    ).apply(cipher, (version, id, name, author, drawn, gaps, function) -> new Cipher(id, name, author, drawn, gaps, function))).validate(cipher -> cipher.gapsFit()
+            ? DataResult.success(cipher) : DataResult.error(() -> "A gap of a Cipher is no question of its circle"));
 
     public Cipher {
         gaps = List.copyOf(gaps);
     }
 
     /** The same one under another name and symbol. */
-    public Cipher looking(String next, Optional<CipherPixels> pixels) {
-        return new Cipher(id, next, author, pixels, gaps, function);
+    public Cipher looking(String next, Optional<CipherPixels> pixels, List<Gap> open) {
+        return new Cipher(id, next, author, pixels, open, function);
+    }
+
+    private boolean gapsFit() {
+        return gaps.stream().distinct().count() == gaps.size() && Gap.of(function.plain()).containsAll(gaps);
+    }
+
+    /** With other answers in its gaps, in their order. What does not go in changes nothing. */
+    public Cipher filled(List<Phrase.Answer.Symbol> fills) {
+        ChalkFunction next = function;
+        for (int i = 0; i < Math.min(gaps.size(), fills.size()); i++) {
+            if (gaps.get(i).takes(next, fills.get(i))) {
+                next = next.with(gaps.get(i).slot(), fills.get(i));
+            }
+        }
+        return new Cipher(id, name, author, drawn, gaps, next);
+    }
+
+    /** What its gaps have now. */
+    public List<Phrase.Answer.Symbol> fills() {
+        return gaps.stream().map(gap -> gap.answer(function)).toList();
+    }
+
+    /** True for one that only counts, so it can say how much in another circle. */
+    public boolean counts() {
+        return function.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE && phrase.becomes() == Sign.SIGNAL);
+    }
+
+    /** True for one that does something and tells nobody, so it can stand in the middle of another circle. */
+    public boolean acts() {
+        return function.notice().isEmpty() && function.phrases().stream().noneMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.CARRY);
     }
 
     /** Its circle, as ruler and compass draw it in white. */
@@ -80,10 +103,11 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
         CircleReading plain = CircleReading.of(circle());
         List<Phrase> phrases = new ArrayList<>();
         for (int i = 0; i < plain.phrases().size(); i++) {
-            Phrase said = function.phrases().get(i);
-            phrases.add(new Phrase(said.kind(), plain.phrases().get(i).center(), said.answers(), said.becomes(), said.color(), byHand));
+            // Those of a Cipher in its middle come after its own.
+            Phrase said = i < function.phrases().size() ? function.phrases().get(i) : plain.phrases().get(i);
+            phrases.add(new Phrase(said.kind(), plain.phrases().get(i).center(), said.answers(), said.becomes(), said.color(), byHand && i < function.phrases().size()));
         }
-        return new CircleReading(List.copyOf(phrases), plain.frames(), plain.until(), plain.from(), plain.trouble(), plain.slice(), plain.notice());
+        return new CircleReading(List.copyOf(phrases), plain.frames(), plain.until(), plain.from(), plain.trouble(), plain.slice(), plain.notice(), plain.call());
     }
 
     /** True for the same circle in any size, which is how one that is not drawn in pixels is known. */
@@ -93,7 +117,7 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
 
     private static ChalkFunction proportions(ChalkFunction function) {
         double whole = function.until();
-        return whole == 0.0D ? function : new ChalkFunction(function.phrases(), function.frames(), 1.0D, Math.round(function.from() / whole * 100.0D) / 100.0D, function.notice());
+        return whole == 0.0D ? function : new ChalkFunction(function.phrases(), function.frames(), 1.0D, Math.round(function.from() / whole * 100.0D) / 100.0D, function.notice(), function.call());
     }
 
     /** True when some of it is in dyed chalk, which pays for a part of it. */

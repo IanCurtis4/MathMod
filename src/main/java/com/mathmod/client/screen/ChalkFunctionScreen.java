@@ -1,5 +1,7 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.item.CipherScribe;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
@@ -111,6 +113,8 @@ public final class ChalkFunctionScreen extends Screen {
     private int chalk;
     /** The names of the points that the place knows. */
     private List<String> points = List.of();
+    /** What the player knows. */
+    private List<Cipher> ciphers = List.of();
     private int ticks;
     private int left;
     private int top;
@@ -169,7 +173,12 @@ public final class ChalkFunctionScreen extends Screen {
             return;
         }
         points = points();
-        slots = function.slots();
+        ciphers = CipherScribe.book(minecraft.player).ciphers();
+        slots = new ArrayList<>(function.slots());
+        if (function.call().isEmpty() && ciphers.stream().noneMatch(Cipher::acts)) {
+            // There is nothing to choose from.
+            slots.removeIf(slot -> slot.ask() == Ask.CALL);
+        }
         if (chosen == null || !slots.contains(chosen)) {
             chosen = slots.getFirst();
         }
@@ -326,7 +335,7 @@ public final class ChalkFunctionScreen extends Screen {
                 phrase = slot.phrase();
             }
             switch (slot.ask()) {
-                case UNTIL, BECOMES, NOTICE -> {
+                case UNTIL, BECOMES, NOTICE, CALL -> {
                     flow.line(0);
                     pipe(flow);
                     flow.say(text("step." + slot.ask().name().toLowerCase(Locale.ROOT)), MathGuiTheme.MUTED);
@@ -419,7 +428,7 @@ public final class ChalkFunctionScreen extends Screen {
     private void addOptions() {
         options.words.clear();
         int y = 0;
-        for (Choice choice : function.choices(chosen, points)) {
+        for (Choice choice : function.choices(chosen, points, ciphers)) {
             Component name = FunctionWords.name(chosen, choice);
             // A long name goes on in a second line, so that it is never cut.
             List<FormattedCharSequence> lines = font.split((FormattedText) name, options.area.width() - 4 - 23);
@@ -474,6 +483,8 @@ public final class ChalkFunctionScreen extends Screen {
             corners(graphics, x, y, choice.frame().corners(), choice.frame().step());
         } else if (choice.sign() == Sign.TOWARD) {
             PlaceGlyphs.draw(graphics, choice.matter(), x, y, 2, MathGuiTheme.IVORY);
+        } else if (choice.sign() == Sign.CIPHER) {
+            CipherIcons.copy(graphics, choice.matter(), x, y);
         } else if (choice.sign() != null && choice.sign() != Sign.AMOUNT) {
             SignPaletteScreen.draw(graphics, choice.sign(), x, y);
         } else if (choice.sign() == Sign.AMOUNT) {

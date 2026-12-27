@@ -1,5 +1,13 @@
 package com.mathmod.ritual;
 
+import java.util.Optional;
+import java.util.ArrayList;
+import com.mathmod.drawing.Formula;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
@@ -254,6 +262,43 @@ public final class RitualGameTests {
     }
 
     /** Uses the chalk in the hand on a spot of the floor. */
+    /** A Cipher on the corner of the level counts again at every beat. */
+    @GameTest(template = "empty")
+    public static void aCipherCountsAtEveryBeatOfAnAltar(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkFunction count = new ChalkFunction(List.of(new Phrase(Phrase.Kind.MEASURE, Spot.CENTER, List.of(new Answer.Symbol(Sign.CREATURES, 0), new Answer.Symbol(Sign.COUNT, 0),
+                new Answer.Usual(), new Answer.Usual(), new Answer.Usual()), Sign.SIGNAL)), List.of(), 5.0D, 0.0D, Optional.empty());
+        Cipher cipher = new Cipher("count", "Contar", "", Optional.empty(), List.of(), count);
+        ChalkDrawing drawing = square(Sign.SELF, Sign.SWIFTNESS);
+        Spot corner = Formula.of(drawing).clauses().getFirst().pieces().get(2).spot();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 206, drawing.mark(new Mark(corner, Sign.CIPHER, 0, CipherText.of(cipher))).drawing());
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        List<Pig> pigs = new ArrayList<>();
+        try {
+            hold(level, center, Items.QUARTZ);
+            helper.assertTrue(!anchor.execute(level, player).success() && !anchor.ritual().lit() && offering.getItem().getCount() == 64, "at 0 it is not lit and nothing is spent");
+            pigs.add(pig(level, center.offset(1, 0, 1)));
+            helper.assertTrue(anchor.execute(level, player).success() && anchor.ritual().lit(), "with one near it is lit");
+            beat(level, anchor);
+            helper.assertTrue(player.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() == 0, "one is the first level");
+            for (int i = 0; i < 5; i++) {
+                pigs.add(pig(level, center.offset(1, 0, 1)));
+            }
+            beat(level, anchor);
+            helper.assertTrue(player.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() == 1, "six are the second one, without a touch");
+            pigs.forEach(Entity::discard);
+            int paid = anchor.ritual().paid();
+            beat(level, anchor);
+            helper.assertTrue(anchor.ritual().lit() && anchor.ritual().paid() == paid, "at 0 the altar waits, and what is paid stays");
+        } finally {
+            pigs.forEach(Entity::discard);
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
     private static void trace(ServerPlayer player, BlockPos anchor, Spot spot) {
         Vec3 at = new Vec3(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z());
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,

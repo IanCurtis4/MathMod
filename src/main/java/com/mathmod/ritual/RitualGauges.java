@@ -90,7 +90,7 @@ public final class RitualGauges {
             return;
         }
         Formula formula = Formula.of(anchor.said());
-        Optional<KeptCircle> kept = KeptCircle.of(anchor.circle());
+        Optional<KeptCircle> kept = KeptCircle.of(anchor.now(level).orElse(anchor.circle()));
         if (kept.isPresent()) {
             if (anchor.ritual().lit()) {
                 kept(anchor.ritual(), kept.get(), formula, gauges);

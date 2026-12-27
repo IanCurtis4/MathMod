@@ -430,6 +430,8 @@ final class FormulaPanel {
     static void symbol(GuiGraphics graphics, Mark mark, int x, int y, int dots) {
         if (mark.sign() == Sign.TOWARD) {
             PlaceGlyphs.draw(graphics, mark.matter(), x, y, 2, MathGuiTheme.IVORY);
+        } else if (mark.sign() == Sign.CIPHER) {
+            CipherIcons.copy(graphics, mark.matter(), x, y);
         } else if (!MatterIcons.draw(graphics, mark, x - 8, y - 8) && mark.sign().texture().isPresent()) {
             SignPaletteScreen.draw(graphics, mark.sign(), x, y);
         } else if (mark.group()) {

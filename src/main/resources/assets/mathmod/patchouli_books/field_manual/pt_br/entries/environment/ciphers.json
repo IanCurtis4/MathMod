@@ -20,6 +20,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Encaixar",
+      "text": "Pela janela do giz, uma Cifra entra em outro círculo:$(br)$(li)$(thing)Uma que mede$() diz quanto, o nível ou o tempo. Ela conta de 0 a 8 na hora. Se der 0, nada acontece e nada se gasta.$(li)$(thing)Uma que age$() vai no meio e age junto.$(br2)Entra uma cópia, em até três andares."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Vãos",
+      "text": "Ao guardar, você pode deixar até três perguntas em aberto. São os $(thing)Vãos$(), e cada um aceita só o seu tipo: Número, Direção ou Ponto.$(br2)Use giz branco na Cifra escrita e escolha as respostas, por um giz. Até lá, vale o que estava no círculo.$(br2)Os pontos nos lados da Âncora mostram os números."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Cuidar",
       "text": "Um pixel apagado para a magia, e a Âncora diz qual é. Um giz ali conserta.$(br2)Agachado, o giz na Âncora apaga a Cifra inteira.$(br2)O $(item)Caderno de campo$() guarda todas. Mudar ou esquecer uma não muda as que já estão riscadas."
     }

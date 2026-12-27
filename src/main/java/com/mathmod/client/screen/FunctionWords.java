@@ -1,5 +1,8 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.place.PlaceTypes;
+import com.mathmod.cipher.Gap;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkFunction.Ask;
@@ -58,6 +61,21 @@ final class FunctionWords {
         });
     }
 
+    /** "força (Número)" @param many how many of its kind come before it */
+    static Component gap(Gap gap, int many) {
+        return text("typed", text("gap." + id(gap.question())).getString() + (many == 0 ? "" : many + 1), Component.translatable(PlaceTypes.translationKey(gap.type())));
+    }
+
+    /** The names of all, in their order. */
+    static List<Component> gaps(List<Gap> gaps) {
+        List<Component> names = new ArrayList<>();
+        for (int i = 0; i < gaps.size(); i++) {
+            Question question = gaps.get(i).question();
+            names.add(gap(gaps.get(i), (int) gaps.subList(0, i).stream().filter(before -> before.question() == question).count()));
+        }
+        return names;
+    }
+
     /** What stands in a slot now. */
     static Component value(ChalkFunction function, Slot slot) {
         return switch (slot.ask()) {
@@ -71,6 +89,7 @@ final class FunctionWords {
             case BECOMES -> Component.translatable(function.phrase(slot).becomes().translationKey());
             case NOTICE -> function.notice().<Component>map(notice -> notice.delay() == 0 ? text("notice.tells") : text("notice.after", notice.delay())).orElseGet(() -> text("notice.nothing"));
             case MORE -> text("more");
+            case CALL -> function.call().isEmpty() ? text("call.nothing") : Component.literal(CipherText.name(function.call()));
         };
     }
 
@@ -84,7 +103,7 @@ final class FunctionWords {
             case Answer.Inner inner -> text("measured");
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
             case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
-                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
+                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
         };
     }
 
@@ -114,6 +133,9 @@ final class FunctionWords {
         if (choice.sign() == Sign.TOWARD) {
             return toward(choice.matter());
         }
+        if (choice.sign() == Sign.CIPHER) {
+            return Component.literal(CipherText.name(choice.matter()));
+        }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")
                     : slot.question() == Question.HOW_MUCH && choice.sign() == Sign.COUNT ? text("measured") : Component.translatable(choice.sign().translationKey());
@@ -130,6 +152,9 @@ final class FunctionWords {
         }
         if (choice.frame() != null) {
             return text("frame.hint", AnchorDrawing.name(new Shape(choice.frame().corners(), choice.frame().step())));
+        }
+        if (choice.sign() == Sign.CIPHER) {
+            return text(slot.ask() == Ask.CALL ? "call.hint" : "counted.hint");
         }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.hint") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours.hint")
@@ -165,6 +190,9 @@ final class FunctionWords {
             if (phrase.becomes() != null) {
                 lines.add("  |> " + low(Component.translatable(phrase.becomes().translationKey())));
             }
+        }
+        if (!function.call().isEmpty()) {
+            lines.add("  |> " + low(Component.literal(CipherText.name(function.call()))));
         }
         function.notice().ifPresent(notice -> lines.add("  |> " + text("code.notice").getString() + (notice.delay() > 0 ? " " + notice.delay() : "")));
         return lines;

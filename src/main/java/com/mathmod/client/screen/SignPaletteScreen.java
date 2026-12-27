@@ -224,7 +224,7 @@ public final class SignPaletteScreen extends Screen {
     private void addSigns() {
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD).toList();
+                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,

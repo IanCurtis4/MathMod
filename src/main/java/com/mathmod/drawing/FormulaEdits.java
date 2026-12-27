@@ -35,7 +35,7 @@ public final class FormulaEdits {
             // A smaller figure stands there.
             return List.of();
         }
-        return Arrays.stream(Sign.values()).filter(sign -> sign != Sign.TOWARD)
+        return Arrays.stream(Sign.values()).filter(sign -> sign != Sign.TOWARD && sign != Sign.CIPHER)
                 .map(sign -> new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER || sign == Sign.BLOCK ? ANY_THING : ""))
                 .filter(mark -> fits(drawing, mark)).toList();
     }

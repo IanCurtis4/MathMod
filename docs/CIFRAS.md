@@ -1,6 +1,6 @@
 # Cifras (27/12/2026)
 
-É a parte 4 da proposta das Cifras. Uma **Cifra** é um símbolo que vale por um círculo inteiro. Este documento cobre o primeiro pacote: **criar e escrever**. O segundo é o de encaixar.
+É a parte 4 da proposta das Cifras. Uma **Cifra** é um símbolo que vale por um círculo inteiro. São três pacotes: **criar e escrever**, **encaixar** (em cantos, no meio e nos Vãos) e, por último, listas e talismã.
 
 O nome *Cifra* é provisório.
 
@@ -44,12 +44,65 @@ O nome *Cifra* é provisório.
 - **Reconhecer pelas proporções:** quem toca, agachado e de mão vazia, em um círculo igual a uma Cifra construída sua, em qualquer tamanho, lê *Este círculo é a sua Cifra*. É só o nome. O círculo continua fazendo o que o giz diz, e nenhum círculo que já existe muda. Também é escolha nossa.
 - **Rumo a um ponto** só funciona onde o lugar conhece um ponto com aquele nome, como em um círculo.
 
+## Encaixar em outro círculo
+
+Só pela janela do giz, e só uma Cifra que a pessoa conhece.
+
+| Onde | Que Cifra cabe | O que acontece |
+|---|---|---|
+| No canto de *quanto*, *nível* ou *tempo* | Uma que só mede, em uma etapa | Ela conta na hora de agir, com o círculo dela, e o resultado vira de 0 a 8 pontos |
+| No meio do círculo | Uma que age, sem Nota nem Sinal | As etapas dela agem junto com as de fora |
+
+**A que conta:**
+
+- **O número é arredondado para baixo** e para em 8.
+- **Se der 0, nada acontece e nada é cobrado.** A Âncora diz qual Cifra contou 0. Um altar aceso espera, sem gastar o tempo já pago.
+- **O preço é o do número daquela hora.** Um altar conta de novo a cada batida. Se o círculo da Cifra usa giz de cor, a cor não é cobrada: só valem os pontos.
+- **Tocar agachado** na Âncora diz quanto ela conta agora.
+- **Na Proteção,** ela vai no canto do nível. No canto do estado é recusada, com o motivo.
+
+**A que age:**
+
+- **O círculo de fora manda.** O raio e a figura de fora valem para as duas. Sem eles, valem os da Cifra.
+- **O limite de três etapas por círculo é um só.** As da Cifra contam nele.
+- **O meio só tem um lugar:** ou a Cifra, ou a Nota.
+
+**As duas:**
+
+- **Entra uma cópia.** Mudar ou esquecer a Cifra depois não muda o que já foi riscado.
+- **Até três andares:** uma Cifra dentro de outra, dentro de outra. O andar de cima conta.
+- **Os Vãos dela ficam com as respostas de costume.** Lá dentro ninguém as muda.
+- **O servidor recusa** uma cópia que a pessoa não conhece. Um círculo com uma Cifra desenhada dentro também é segredo para quem não a conhece.
+- **Limite do segredo:** a cópia vai no desenho, e o desenho vai para o jogo de quem está perto. As telas não a mostram, mas um jogo modificado poderia lê-la. A Cifra escrita sozinha em uma Âncora não tem esse limite.
+
+## Vãos
+
+Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo, e só aceita o que é desse tipo.
+
+| Tipo | Perguntas | O que entra |
+|---|---|---|
+| Número | alcance, força, nível, duração, limite, vezes | 1 a 8 pontos |
+| Direção | para onde | Um lado, a face da figura, o olhar, ou o rumo a um ponto com nome |
+| Ponto | para onde, quando o círculo já vai a um ponto | Só um ponto com nome |
+
+- **Preencher:** giz branco na Cifra escrita abre a janela dos Vãos. Todas as respostas juntas custam 1 giz. Repetir as mesmas não custa.
+- **Enquanto ninguém preenche,** vale o que estava no círculo.
+- **Só quem a conhece** preenche. Os outros veem os pontos dos lados da Âncora: 8 pontinhos para um Número, uma linha dourada para uma Direção ou um Ponto. O primeiro Vão fica ao norte, e os outros seguem o relógio.
+- **O preço acompanha:** mais força custa mais, como em um círculo.
+- **Três por Cifra é escolha de projeto nossa, não decisão da pessoa.** O número fica em um só lugar, `most_gaps`.
+- **Também são escolhas nossas:** a tabela de tipos, aceitar um ponto onde se pede uma direção, os três andares, o 0 que não cobra e o círculo de fora que manda.
+- **Vetor inteiro e Matriz ainda não cabem.** Nenhum círculo pergunta por um deles hoje. O tipo guardado já é uma árvore e aceita os dois depois.
+
+**O contrato dos planos não mudou.** `docs/L0_SCOPED_SOURCE_PERSISTENCE_AND_COMPILE_CONTRACT.md`, linhas 208 a 224, proíbe uma função que devolve um plano de efeito. Aqui não há função que devolve plano: a Cifra é um dado copiado, e as etapas dela entram na leitura do círculo antes de o programa nascer. A que conta é medida antes, à parte, e vira pontos comuns.
+
 ## Como se guarda
 
 Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
 
 - `function` é uma árvore com um `type` em cada nó. Cada pergunta (*quem*, *para onde*, *quanto*) guarda a própria resposta, e não só o resultado pronto. Assim, uma resposta pode virar outra coisa depois: um Vão, um valor ou *Eu mesma*.
-- `gaps` é a lista dos Vãos, cada um com nome e tipo. O tipo é uma árvore (`RuneTypeExpression`), que já aceita uma função. Neste pacote a lista está sempre vazia.
+- `gaps` é a lista dos Vãos, cada um com a etapa, a pergunta e o tipo. O tipo é uma árvore (`RuneTypeExpression`), que já aceita uma função.
+- Uma Cifra dentro de outra é guardada como árvore também, em `cipher`. A cópia inteira tem até 4.096 letras.
+- A Âncora guarda as respostas em `fills`, ao lado da Cifra, que fica como era.
 - **O que esta versão não conhece fica como está.** Uma Cifra de uma versão mais nova continua no Caderno e na Âncora, sem agir, e diz por quê.
 
 ## O que se edita
@@ -63,6 +116,8 @@ Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
 | `most_known` | 64 | Quantas uma pessoa conhece. O teto do servidor é 128 |
 | `chalk_per_pixel` | 1 | O giz de cada pixel da grande |
 | `chalk_small` | 1 | O giz da pequena |
+| `most_gaps` | 3 | Quantos Vãos uma Cifra pode ter, de 0 a 4 |
+| `chalk_fill` | 1 | O giz de preencher os Vãos |
 
 Um arquivo com erro é recusado com aviso, e os últimos valores válidos continuam. O servidor conta os valores ao cliente. São pontos de partida, até alguém jogar.
 
@@ -76,20 +131,21 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 | 4. O que o lugar muda | O chão firme decide se a grande cabe. A chuva lava a pequena e os pixels, como lava o giz |
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
 | 6. Quem paga sem ninguém | O mesmo de um círculo: a oferta no chão ou a Cisterna. Riscar pede uma pessoa com giz |
-| 7. O que diz para fora | O comparador, e a tela do ritual para quem a conhece |
-| 8. O que a limita | Três etapas por círculo, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado |
+| 7. O que diz para fora | O comparador, os pontinhos dos Vãos, e a tela do ritual para quem a conhece |
+| 8. O que a limita | Três etapas por círculo, três andares, três Vãos, 64 Cifras por pessoa, 7 por 7 blocos e o que está carregado |
 | 9. O que se edita por KubeJS ou datapack | `ciphers.json`, acima |
 
 ## O que ficou de fora
 
-- Vãos, Cifra em um canto, Cifra dentro de Cifra, em listas e no talismã: são o segundo pacote.
+- Cifra no *cada um* de uma lista e no talismã: são o terceiro pacote.
 - *Talvez*, *Eu mesma* e ensinar por uma Folha: partes 5 em diante.
 - Uma rede de itens como Cifra.
 
 ## Classes
 
-- `cipher/`: `Cipher`, `CipherPixels`, `CipherBook`, `CipherLimits`, `KeptCipher`, `WrittenCipher` e `FunctionCodec`, sem Minecraft; `CipherFloor`, `CipherLook` e `CipherReloadListener`, com ele.
-- `item/CipherScribe`: o servidor confere, guarda, escreve e apaga.
+- `cipher/`: `Cipher`, `CipherPixels`, `CipherBook`, `CipherLimits`, `KeptCipher`, `WrittenCipher`, `CipherText` (a cópia), `Gap` (um Vão) e `FunctionCodec`, sem Minecraft; `CipherFloor`, `CipherLook` e `CipherReloadListener`, com ele.
+- `item/CipherScribe`: o servidor confere, guarda, escreve, preenche e apaga.
+- `program/CipherValues`: mede as que contam e põe os pontos no lugar delas.
 - `block/CipherPixelBlock`: um pixel no chão.
-- `client/screen/`: `CiphersScreen`, `KeepCipherScreen`, `CipherRow` e `CipherIcons`.
-- Testes: `CipherTest` (formato e regras do desenho) e `CipherGameTests` (no jogo). Capturas: grupo `ciphers`.
+- `client/screen/`: `CiphersScreen`, `KeepCipherScreen`, `CipherGapsScreen`, `CipherRow` e `CipherIcons`.
+- Testes: `CipherTest` (formato e regras do desenho), `CipherInsideTest` (encaixe e Vãos), `CipherGameTests` e um em `RitualGameTests` (no jogo). Capturas: grupos `ciphers` e `fitting`.

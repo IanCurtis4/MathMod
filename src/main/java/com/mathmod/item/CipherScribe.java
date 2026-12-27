@@ -1,5 +1,8 @@
 package com.mathmod.item;
 
+import com.mathmod.network.OpenGapsPayload;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.cipher.Gap;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.cipher.Cipher;
@@ -7,6 +10,7 @@ import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.CipherLimits;
 import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.KeptCipher;
 import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.ChalkFunction;
@@ -30,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
 
@@ -78,8 +83,8 @@ public final class CipherScribe {
         return anchor.isProved() ? ChalkFunction.dyed(anchor.circle()).filter(function -> function.plain().fits()) : Optional.empty();
     }
 
-    /** @param id nothing for a new one, from the circle around the Anchor. @param pixels empty for one that looks like its circle */
-    public static void keep(ServerPlayer player, BlockPos pos, String id, String said, Optional<CipherPixels> pixels) {
+    /** @param id nothing for a new one, from the circle around the Anchor. @param pixels empty for one that looks like its circle. @param open the questions that stay open */
+    public static void keep(ServerPlayer player, BlockPos pos, String id, String said, Optional<CipherPixels> pixels, List<Gap> open) {
         CipherBook book = book(player);
         String name = PlaceGlyph.clean(said);
         Cipher next;
@@ -93,13 +98,17 @@ public final class CipherScribe {
                 tell(player, anchor.isProved() ? "keep.unreadable" : "keep.unproved");
                 return;
             }
-            next = new Cipher(UUID.randomUUID().toString(), name, player.getGameProfile().getName(), pixels, List.of(), function);
+            next = new Cipher(UUID.randomUUID().toString(), name, player.getGameProfile().getName(), pixels, open, function);
         } else {
             Cipher known = book.byId(id).orElse(null);
             if (known == null) {
                 return;
             }
-            next = known.looking(name, pixels);
+            next = known.looking(name, pixels, open);
+        }
+        if (open.size() > CipherLimits.current().mostGaps() || open.stream().distinct().count() < open.size() || !Gap.of(next.function().plain()).containsAll(open)) {
+            // The window offers no such ones.
+            return;
         }
         CipherBook.Problem problem = book.problem(id, name, pixels, CipherLimits.current()).orElse(null);
         if (problem != null) {
@@ -118,6 +127,13 @@ public final class CipherScribe {
             player.setData(ModAttachments.CIPHERS, book.without(id));
             tell(player, "forgotten", known.name());
         });
+    }
+
+    /** True when each Cipher in a function is as this player knows it, or stands there already. */
+    static boolean knowsInside(Player player, RuneAnchorBlockEntity anchor, ChalkFunction function) {
+        CipherBook book = book(player);
+        List<Cipher> there = ChalkFunction.of(anchor.said()).map(said -> CipherText.inside(said).toList()).orElse(List.of());
+        return CipherText.inside(function).allMatch(inside -> there.contains(inside) || book.ciphers().stream().anyMatch(own -> CipherText.of(own).equals(CipherText.of(inside))));
     }
 
     // ---- chalk
@@ -191,6 +207,7 @@ public final class CipherScribe {
         }
         anchor.setCipher(new WrittenCipher(KeptCipher.of(cipher), large, false));
         tell(player, "written", cipher.name(), price);
+        ask(player, anchor);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
     }
 
@@ -256,6 +273,49 @@ public final class CipherScribe {
 
     private static void fill(ServerLevel level, BlockPos pos) {
         level.setBlockAndUpdate(pos, ModBlocks.CIPHER_PIXEL.get().defaultBlockState());
+    }
+
+    /** Opens the window with what the Cipher on an Anchor asks, for whoever knows it. @return false when it asks nothing */
+    static boolean ask(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        Cipher cipher = anchor.written().flatMap(WrittenCipher::cipher).filter(written -> !written.gaps().isEmpty()).orElse(null);
+        if (cipher == null || !anchor.isCipherWhole() || anchor.hides(player)) {
+            return false;
+        }
+        PacketDistributor.sendToPlayer(player, new OpenGapsPayload(anchor.getBlockPos(), cipher));
+        return true;
+    }
+
+    /** Answers the gaps of the Cipher on an Anchor. All of them together take one touch of chalk. */
+    public static void fill(ServerPlayer player, BlockPos pos, List<Answer.Symbol> fills) {
+        RuneAnchorBlockEntity anchor = ChalkItem.reached(player, pos, Spot.CENTER);
+        WrittenCipher written = anchor == null ? null : anchor.written().orElse(null);
+        Cipher before = written == null ? null : written.cipher().orElse(null);
+        if (before == null || anchor.hasProgram() || anchor.hides(player) || before.gaps().isEmpty() || fills.size() != before.gaps().size()) {
+            return;
+        }
+        if (!ChalkItem.inscribes(ChalkItem.held(player))) {
+            ChalkItem.tell(player, "only_white");
+            return;
+        }
+        WrittenCipher next = written.filled(fills);
+        if (!next.cipher().orElseThrow().fills().equals(fills)) {
+            // Something of another type. No choice of the window leads here.
+            return;
+        }
+        if (before.fills().equals(fills)) {
+            return;
+        }
+        int price = CipherLimits.current().chalkFill();
+        if (!player.hasInfiniteMaterials()) {
+            if (player.getInventory().countItem(ModItems.CHALK.get()) < price) {
+                tell(player, "write.no_chalk", price);
+                return;
+            }
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(ModItems.CHALK.get()), price, player.inventoryMenu.getCraftSlots());
+        }
+        anchor.setCipher(next);
+        tell(player, "filled", before.name(), price);
+        player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
     }
 
     /** What the symbol on an Anchor is, and the pixel that it lacks. */

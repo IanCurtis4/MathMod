@@ -58,6 +58,10 @@ final class FunctionLayout {
                 layout.mark(Spot.CENTER, becomes, 0);
             }
         }
+        if (!before.call().equals(function.call())) {
+            layout.drawing.markAt(Spot.CENTER, Spot.SAME).ifPresent(mark -> layout.drawing = layout.drawing.without(mark));
+            layout.call();
+        }
         if (before.until() != function.until() || before.from() != function.from()) {
             DrawnFigures.circles(floor, Spot.CENTER).forEach(circle -> layout.drawing = layout.drawing.without(circle));
             layout.circles();
@@ -116,6 +120,7 @@ final class FunctionLayout {
                 mark(Spot.CENTER, phrase.becomes(), 0);
             }
         }
+        call();
         function.notice().ifPresent(notice -> {
             mark(Spot.CENTER, Sign.NOTE, 0);
             if (notice.delay() > 0) {
@@ -125,6 +130,12 @@ final class FunctionLayout {
             }
         });
         return drawing;
+    }
+
+    private void call() {
+        if (!function.call().isEmpty()) {
+            mark(Spot.CENTER, Sign.CIPHER, 0, function.call());
+        }
     }
 
     /** A corner of a frame may not meet the outer corner of a smaller figure, because its symbol would then belong to both. */

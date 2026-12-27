@@ -256,6 +256,10 @@ class ChalkFunctionTest {
         }
         for (Sign sign : Sign.values()) {
             boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE;
+            if (sign == Sign.CIPHER) {
+                // It needs a player who knows one.
+                continue;
+            }
             assertEquals(circle, offered.stream().anyMatch(any -> any.contains(" " + sign + " ")), sign + " can be chosen");
         }
     }

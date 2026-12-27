@@ -176,7 +176,7 @@ class CipherTest {
         assertEquals(CipherBook.Refusal.FIGURE, book.problem("", "Outra", Optional.of(pixels("#######", "#.....#", "#.....#", "#..#..#", "#.....#", "#.....#", "#######")), limits).orElseThrow().refusal());
         assertTrue(book.problem("", "Outra", Optional.of(FORK), limits).isEmpty());
         assertTrue(book.problem("a", "Erguer", Optional.of(HOOK.with(3, 3, true)), limits).isEmpty(), "it may look almost as it did itself");
-        assertEquals(CipherBook.Refusal.FULL, book.problem("", "Outra", Optional.of(FORK), new CipherLimits(8, 4, 1, 1, 1)).orElseThrow().refusal());
+        assertEquals(CipherBook.Refusal.FULL, book.problem("", "Outra", Optional.of(FORK), new CipherLimits(8, 4, 1, 1, 1, 3, 1)).orElseThrow().refusal());
     }
 
     @Test

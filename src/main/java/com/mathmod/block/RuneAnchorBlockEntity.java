@@ -1,11 +1,15 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.Sign;
 import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.CipherLook;
 import com.mathmod.cipher.CipherPixels;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -28,6 +32,7 @@ import com.mathmod.great.GreatProfile;
 import com.mathmod.great.Roll;
 import com.mathmod.great.RollWords;
 import com.mathmod.great.WardView;
+import com.mathmod.program.CipherValues;
 import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.CirclePayment;
@@ -428,6 +433,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return circle;
     }
 
+    /** What it says with the Ciphers that count in their places, as they count now. Empty while one of them counts nothing. */
+    public Optional<CircleReading> now(ServerLevel level) {
+        return CipherValues.now(circle(), level, worldPosition);
+    }
+
     /** The lines of blocks with symbols of this drawing, as the exact drawing that they stand for. Empty without them. */
     public Optional<Freehand> hand() {
         look(false);
@@ -624,7 +634,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
     public CirclePrice price(ServerLevel level) {
-        CirclePrice price = CirclePayment.price(circle());
+        CirclePrice price = CirclePayment.price(now(level).orElse(circle()));
         if (ritualPaid()) {
             return CirclePayment.again(price);
         }
@@ -769,22 +779,31 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (circle().trouble() != null) {
             return AnchorCircle.refusal(circle().trouble());
         }
+        CircleReading now = now(level).orElse(null);
+        if (now == null) {
+            return countsNothing(level);
+        }
         ProgramExecutionResult result = altar
                 .map(standing -> switch (standing.ritual()) {
-                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(circle()), standing, toucher);
+                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(now), standing, toucher);
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), standing, toucher);
-                    case CHOIR -> choir.touch(level, worldPosition, circle(), standing, toucher);
+                    case CHOIR -> choir.touch(level, worldPosition, now, standing, toucher);
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
                     case NETWORK -> throw new IllegalStateException("a drawing about matter has its own way");
                     case LATHE -> lathe.touch(level, worldPosition, circle().slice().orElseThrow(), drawing, standing, toucher);
                 })
-                .orElseGet(() -> ProgramExecutor.executeCircle(circle(), level, worldPosition, toucher));
+                .orElseGet(() -> ProgramExecutor.executeCircle(now, level, worldPosition, toucher));
         if (result.success()) {
             glow(level);
             shine(level);
             setChanged();
         }
         return result;
+    }
+
+    private ProgramExecutionResult countsNothing(ServerLevel level) {
+        return ProgramExecutionResult.failure("cipher.mathmod.counts_nothing", CipherValues.all(circle(), level, worldPosition).entrySet().stream()
+                .filter(value -> value.getValue() == 0).map(value -> value.getKey().name()).findFirst().orElse(""));
     }
 
     /** Lights the center of a network or puts it out. Any other drawing about matter works by itself, and only says how it goes. */
@@ -846,12 +865,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (circle().trouble() != null) {
             return AnchorCircle.refusal(circle().trouble());
         }
+        CircleReading now = now(level).orElse(null);
+        if (now == null) {
+            return countsNothing(level);
+        }
         RitualAltar altar = altar(level).orElse(null);
         if (altar == null) {
-            return ProgramExecutor.rehearseCircle(circle(), level, worldPosition, toucher);
+            return ProgramExecutor.rehearseCircle(now, level, worldPosition, toucher);
         }
         return switch (altar.ritual()) {
-            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(circle()), altar, toucher);
+            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(now), altar, toucher);
             default -> ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
         };
     }
@@ -1084,13 +1107,25 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True for a player who sees a Cipher here and does not know what it does. Whoever reads chalk understands one that looks like its circle. */
     public boolean hides(Player player) {
-        return !hasProgram() && cipher != null && cipher.cipher().filter(known -> known.drawn().isEmpty() || player.getData(ModAttachments.CIPHERS).knows(known)).isEmpty();
+        if (hasProgram()) {
+            return false;
+        }
+        CipherBook book = player.getData(ModAttachments.CIPHERS);
+        if (cipher != null) {
+            return cipher.kept().cipher().filter(known -> book.knows(known) || known.drawn().isEmpty() && !hidesInside(known.function(), book)).isEmpty();
+        }
+        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.CIPHER) && ChalkFunction.of(drawing).filter(function -> hidesInside(function, book)).isPresent();
+    }
+
+    /** What is inside of one that a player knows is known too, because its copy has it. */
+    private static boolean hidesInside(ChalkFunction function, CipherBook book) {
+        return CipherText.inside(function).anyMatch(inside -> !book.knows(inside) && (inside.drawn().isPresent() || hidesInside(inside.function(), book)));
     }
 
     /** What the symbol is to a player, in one line. */
     public Component cipherLine(Player player) {
         if (cipher == null) {
-            return Component.empty();
+            return hides(player) ? Component.translatable("cipher.mathmod.unknown_inside") : Component.empty();
         }
         Cipher known = cipher.cipher().orElse(null);
         return known == null ? Component.translatable("cipher.mathmod.later") : hides(player) ? Component.translatable("cipher.mathmod.unknown")
@@ -1181,7 +1216,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** One beat of the ritual around this Anchor, if one is lit. */
     public void beat(ServerLevel level) {
-        if (ritual.beat(level, worldPosition, circle(), drawing)) {
+        // While a Cipher counts nothing the altar waits, and what is paid stays.
+        if (ritual.lit() && now(level).filter(now -> ritual.beat(level, worldPosition, now, drawing)).isPresent()) {
             setChanged();
         }
         if (ward.beat(level, this)) {

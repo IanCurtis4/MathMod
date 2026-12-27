@@ -1,5 +1,6 @@
 package com.mathmod.figure;
 
+import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Trouble;
@@ -177,19 +178,25 @@ public final class AnchorCircle {
         return switch (phrase.answer(Question.HOW_MUCH)) {
             case Answer.Gathered wave -> words("wave", wave.dots() == 0 ? CircleProgram.USUAL_DOTS : wave.dots(), turn(wave.from()), turn(wave.to()));
             case Answer.Inner inner -> words("strength_of", measure(inner.phrase()));
-            default -> words("strength", phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
+            default -> !phrase.cipher(Question.HOW_MUCH).isEmpty() ? words("strength_cipher", called(phrase, Question.HOW_MUCH)) : words("strength", phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
         };
+    }
+
+    /** The name of the Cipher that counts there. */
+    private static Component called(Phrase phrase, Question question) {
+        return words("cipher", CipherText.name(phrase.cipher(question)));
     }
 
     private static Component state(Phrase phrase) {
         Sign state = phrase.state();
-        Component seconds = PieceLinks.piece(Question.HOW_LONG, ProgramMessageComponents.number(CircleProgram.seconds(phrase)));
+        Component seconds = PieceLinks.piece(Question.HOW_LONG, phrase.cipher(Question.HOW_LONG).isEmpty() ? ProgramMessageComponents.number(CircleProgram.seconds(phrase)) : called(phrase, Question.HOW_LONG));
+        Component level = phrase.cipher(Question.LEVEL).isEmpty() ? null : PieceLinks.piece(Question.LEVEL, called(phrase, Question.LEVEL));
         Component name = PieceLinks.piece(Question.STATE, name(state));
         return switch (state) {
-            case HEAL -> words("heal", who(phrase, "who."), number(Question.LEVEL, phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS)));
+            case HEAL -> words("heal", who(phrase, "who."), level != null ? level : number(Question.LEVEL, phrase.dots(Question.LEVEL, CircleProgram.USUAL_DOTS)));
             case CLEANSE -> words("cleanse", who(phrase, "who."));
             case SOUL_BIND -> words("keep_plain", name, who(phrase, "to."), seconds);
-            default -> words("keep", name, who(phrase, "to."), number(Question.LEVEL, CircleProgram.level(phrase)), seconds);
+            default -> words("keep", name, who(phrase, "to."), level != null ? level : number(Question.LEVEL, CircleProgram.level(phrase)), seconds);
         };
     }
 

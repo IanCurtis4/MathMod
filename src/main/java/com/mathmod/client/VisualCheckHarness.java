@@ -1,5 +1,13 @@
 package com.mathmod.client;
 
+import net.minecraft.world.entity.animal.Pig;
+import java.util.Optional;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.client.screen.CipherGapsScreen;
+import com.mathmod.cipher.CipherLimits;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Gap;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.client.screen.KeepCipherScreen;
@@ -358,6 +366,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("ciphers")) {
             ciphers(minecraft);
+        }
+        if (wanted("fitting")) {
+            fitting(minecraft);
         }
         if (wanted("readings")) {
             readings(minecraft);
@@ -1428,7 +1439,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
-                Map.entry("environment/ciphers", new int[]{0, 2}),
+                Map.entry("environment/ciphers", new int[]{0, 2, 4}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4}),
@@ -2560,6 +2571,151 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** Ciphers in the corner and in the middle of another circle, and the gaps of one. */
+    private static void fitting(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos fresh = STAGE.offset(0, 0, 10);
+        BlockPos proved = fresh.offset(-10, 0, 0);
+        BlockPos open = fresh.offset(10, 0, 0);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        ChalkFunction lift = ChalkFunction.of(Lessons.of("cipher").steps().get(2).after()).orElseThrow();
+        ChalkFunction count = ChalkFunction.of(Lessons.of("fitting").steps().get(2).after()).orElseThrow();
+        CipherPixels arrow = CipherPixels.parse(Lessons.ARROW).getOrThrow();
+        List<Gap> gaps = Gap.of(lift);
+        Cipher counts = new Cipher("counts", "Contar", "", Optional.of(CipherPixels.parse(Lessons.FORK).getOrThrow()), List.of(), count);
+        Cipher lifts = new Cipher("lifts", "Erguer", "", Optional.of(arrow), gaps.subList(gaps.size() - 2, gaps.size()), lift);
+        List<Pig> pigs = new ArrayList<>();
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(counts));
+            for (BlockPos pos : List.of(fresh, open)) {
+                drawn(player.serverLevel(), pos, ChalkDrawing.EMPTY);
+            }
+            drawn(player.serverLevel(), proved, lift.drawing());
+            BlockPos home = open.offset(-3, 0, -4);
+            player.serverLevel().setBlockAndUpdate(home, ModBlocks.PLACE_SIGIL.get().defaultBlockState());
+            ((PlaceSigilBlockEntity) player.serverLevel().getBlockEntity(home)).write(new PlaceValue("casa", new PlaceValue.Point(home, Level.OVERWORLD)));
+            player.getInventory().clearContent();
+        });
+        near(minecraft, proved);
+        server(minecraft, player -> {
+            ItemEntity offering = new ItemEntity(player.serverLevel(), proved.getX() + 0.5D, proved.getY() + 1.0D, proved.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64));
+            player.serverLevel().addFreshEntity(offering);
+            expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(proved)).execute(player.serverLevel(), player).success(), "the circle works");
+            offering.discard();
+            player.setDeltaMovement(Vec3.ZERO);
+        });
+        int[][] sizes = {{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}, {854, 480, 2}};
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            near(minecraft, proved);
+            useItem(minecraft, proved, chalk);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.ciphers");
+            pressWidget(minecraft, "screen.mathmod.ciphers.keep");
+            run(4, () -> ((KeepCipherScreen) minecraft.screen).paint(arrow, "Erguer"));
+            typed(minecraft, "where", "direction");
+            typed(minecraft, "how_much", "number");
+            shot("fitting-keep" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> player.setData(ModAttachments.CIPHERS, CipherBook.NONE.with(counts).with(lifts)));
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            near(minecraft, fresh);
+            useItem(minecraft, fresh, chalk);
+            option(minecraft, Component.translatable(Sign.SELF.translationKey()));
+            slot(minecraft, Component.translatable("screen.mathmod.chalk_function.gap.how_much"));
+            option(minecraft, Component.literal("Contar"));
+            shot("fitting-count" + name);
+            slot(minecraft, Component.translatable("screen.mathmod.chalk_function.call.nothing"));
+            option(minecraft, Component.literal("Erguer"));
+            shot("fitting-call" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk.copy());
+            ChalkFunction self = new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Symbol(Sign.UP, 0),
+                    new Phrase.Answer.Symbol(Sign.CIPHER, 0, CipherText.of(counts))), null)), List.of(), 0.0D, 0.0D, Optional.empty(), CipherText.of(lifts));
+            player.connection.teleport(fresh.getX() + 0.5D, 200.0D, fresh.getZ() + 2.5D, 180.0F, 40.0F);
+            ChalkScribe.write(player, fresh, self, true);
+            expect(self.isSaidBy(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(fresh)).drawing()), "both Ciphers are written");
+            for (int[] at : new int[][]{{-4, 1}, {4, 2}, {3, -3}}) {
+                Pig pig = EntityType.PIG.create(player.serverLevel());
+                pig.setNoAi(true);
+                pig.moveTo(fresh.getX() + at[0] + 0.5D, fresh.getY(), fresh.getZ() + at[1] + 0.5D);
+                player.serverLevel().addFreshEntity(pig);
+                pigs.add(pig);
+            }
+        });
+        stand(minecraft, new Vec3(fresh.getX() + 0.5D, 205.0D, fresh.getZ() + 6.0D), 180.0F, 48.0F);
+        shot("fitting-world");
+        near(minecraft, fresh);
+        inspect(minecraft, fresh);
+        shot("fitting-touch");
+        server(minecraft, player -> RitualScenes.open(player, fresh));
+        run(40, () -> { });
+        shot("fitting-scene");
+        close(minecraft);
+        near(minecraft, open);
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk.copy());
+            CipherScribe.write(player, open, lifts.id(), false);
+        });
+        run(10, () -> expect(minecraft.screen instanceof CipherGapsScreen, "a written one asks for what it needs"));
+        close(minecraft);
+        for (int[] size : sizes) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            near(minecraft, open);
+            useItem(minecraft, open, chalk);
+            run(10, () -> expect(minecraft.screen instanceof CipherGapsScreen, "chalk opens the gaps"));
+            option(minecraft, Component.literal("7"));
+            shot("fitting-gaps" + name);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        useItem(minecraft, open, chalk);
+        run(10, () -> expect(minecraft.screen instanceof CipherGapsScreen, "chalk opens the gaps"));
+        option(minecraft, Component.literal("7"));
+        run(10, () -> minecraft.screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(widget -> widget.getMessage().getString().equals(Component.translatable("screen.mathmod.ciphers.fill.do", CipherLimits.current().chalkFill()).getString())).findFirst().orElseThrow()
+                .keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
+        server(minecraft, player -> expect(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(open)).cipherLook().orElseThrow().fills().contains(7), "the gap is filled"));
+        stand(minecraft, new Vec3(open.getX() + 1.5D, 201.0D, open.getZ() - 1.8D), 0.0F, 45.0F);
+        shot("fitting-world-gaps");
+        for (int[] size : sizes) {
+            scaled(minecraft, size);
+            near(minecraft, open);
+            useAir(minecraft, new ItemStack(ModItems.FIELD_LEDGER.get()));
+            pressWidget(minecraft, "screen.mathmod.field_ledger.tab.ciphers");
+            slot(minecraft, Component.literal("Erguer"));
+            shot("fitting-ledger-" + size[0] + "x" + size[2]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> pigs.forEach(Pig::discard));
+        Lesson lesson = Lessons.of("fitting");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** Opens or closes a gap, by its question and its type. */
+    private static void typed(Minecraft minecraft, String question, String type) {
+        option(minecraft, Component.translatable("screen.mathmod.chalk_function.typed", Component.translatable("screen.mathmod.chalk_function.gap." + question),
+                Component.translatable("place_value.mathmod.type." + type)));
     }
 
     private static void scaled(Minecraft minecraft, int[] size) {

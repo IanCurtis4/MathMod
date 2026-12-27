@@ -59,7 +59,7 @@ public final class RitualEffects {
             return NetworkCenter.says(anchor.network()) ? center(level, anchor) : errands(level, anchor.getBlockPos(), anchor.network().errands(),
                     errand -> BlockPlaces.of(level, anchor.getBlockPos(), errand, ItemPlace.around(anchor.getBlockPos()), anchor.network().until()));
         }
-        CircleReading circle = anchor.circle();
+        CircleReading circle = anchor.now(level).orElse(anchor.circle());
         if (!circle.found() || circle.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
             return Effect.NONE;
         }

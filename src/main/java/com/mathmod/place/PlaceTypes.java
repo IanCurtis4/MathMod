@@ -9,9 +9,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import java.util.List;
 
-/** The types of the values of a place: the ones of the language, saved as a tree. Today a value has a single leaf. */
+/** The types of the values of a place and of what a Cipher asks: the ones of the language, saved as a tree. */
 public final class PlaceTypes {
     public static final RuneTypeExpression POINT = RuneTypeExpression.value(RuneType.BLOCK_POS);
+    public static final RuneTypeExpression NUMBER = RuneTypeExpression.value(RuneType.NUMBER);
+    /** A way from the Anchor. A point is one too: the way to it. */
+    public static final RuneTypeExpression DIRECTION = RuneTypeExpression.value(RuneType.VEC3);
     /** The types that a value can have. */
     public static final List<RuneTypeExpression> KNOWN = List.of(POINT);
     private static final String LEAF = "value";
@@ -33,8 +36,8 @@ public final class PlaceTypes {
         };
     }
 
-    /** The name of a type in {@link #KNOWN}. */
+    /** The name of a type. */
     public static String translationKey(RuneTypeExpression type) {
-        return "place_value.mathmod.type." + (type.equals(POINT) ? "point" : "other");
+        return "place_value.mathmod.type." + (type.equals(POINT) ? "point" : type.equals(NUMBER) ? "number" : type.equals(DIRECTION) ? "direction" : "other");
     }
 }

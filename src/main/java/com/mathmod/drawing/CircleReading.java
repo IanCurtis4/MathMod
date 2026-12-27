@@ -1,5 +1,8 @@
 package com.mathmod.drawing;
 
+import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.CipherText;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -20,8 +23,9 @@ import java.util.Optional;
  * @param trouble why it says nothing, or {@code null}
  * @param slice   what a drawing without symbols is the shape of
  * @param notice  what it tells the next Anchors once it has acted
+ * @param call    the Cipher in the middle, whose phrases are the last ones
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -91,6 +95,22 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         public static final int USUAL_DELAY = 4;
     }
 
+    /**
+     * A Cipher in the middle does what it says too. The circles and the figures around it count for its phrases. Where the
+     * drawing has none, those of the Cipher count for all.
+     *
+     * @param cipher its copy
+     * @param own    how many of the phrases are drawn here
+     * @param frames the figures that are drawn here, and so are the two circles
+     */
+    public record Call(String cipher, int own, List<Frame> frames, double until, double from) {
+    }
+
+    /** Without a Cipher in the middle. */
+    public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice) {
+        this(phrases, frames, until, from, trouble, slice, notice, Optional.empty());
+    }
+
     /** A drawing with symbols. */
     public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble) {
         this(phrases, frames, until, from, trouble, Optional.empty(), Optional.empty());
@@ -113,7 +133,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     /** The same words as ruler and compass would write them, which is what is paid for. */
     public CircleReading plain() {
         return phrases.stream().noneMatch(Phrase::byHand) ? this
-                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice);
+                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call);
     }
 
     public static CircleReading of(ChalkDrawing drawing) {
@@ -167,6 +187,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             }
             try {
                 Optional<Notice> notice = notice();
+                Cipher called = called();
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
                     List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
@@ -177,6 +198,21 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                     }
                     for (Stroke.Line line : DrawnFigures.lines(drawing)) {
                         carried(line).ifPresent(phrases::add);
+                    }
+                    int own = phrases.size();
+                    if (called != null && own > 0) {
+                        Call call = new Call(CipherText.of(called), own, List.copyOf(frames), until, from);
+                        CircleReading said = called.reading(false);
+                        said.phrases().forEach(phrase -> phrases.add(new Phrase(phrase.kind(), Spot.CENTER, phrase.answers(), phrase.becomes(), phrase.color())));
+                        if (frames.isEmpty()) {
+                            frames.addAll(said.frames());
+                        }
+                        boolean bare = until == 0.0D;
+                        check(phrases, frames, circles.size());
+                        return new CircleReading(List.copyOf(phrases), List.copyOf(frames), bare ? said.until() : until, bare ? said.from() : from, null, Slice.of(drawing), notice, Optional.of(call));
+                    }
+                    if (called != null) {
+                        throw new Unreadable(Problem.LOOSE_SIGN, Spot.CENTER, null);
                     }
                     check(phrases, frames, circles.size());
                     if (phrases.isEmpty() && notice.isPresent()) {
@@ -205,6 +241,17 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             // More than one would be left over, and is told as a loose symbol.
             take(waits.getFirst().spot());
             return Optional.of(new Notice(waits.getFirst().dots() == 0 ? Notice.USUAL_DELAY : waits.getFirst().dots()));
+        }
+
+        /** The Cipher in the middle, or {@code null}. Only one that does something can stand there. */
+        private Cipher called() {
+            Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.CIPHER).orElse(null);
+            if (middle == null) {
+                return null;
+            }
+            Cipher cipher = CipherText.inside(middle.matter()).filter(Cipher::acts).orElseThrow(() -> new Unreadable(Problem.LOOSE_SIGN, Spot.CENTER, null));
+            take(Spot.CENTER);
+            return cipher;
         }
 
         private void take(Spot spot) {
@@ -413,7 +460,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 }
                 return new Phrase.Answer.Usual();
             }
-            if (!answers(kind, question, mark.sign())) {
+            if (!answers(kind, question, mark.sign()) || mark.sign() == Sign.CIPHER && CipherText.inside(mark.matter()).filter(Cipher::counts).isEmpty()) {
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
             unread.remove(mark);
@@ -450,10 +497,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE;
-                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE;
+                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || sign == Sign.CIPHER;
                 case STATE -> sign.group() == Sign.Group.STATE;
-                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE;
-                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT;
+                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || sign == Sign.CIPHER;
+                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || sign == Sign.CIPHER;
                 case MEASURE -> sign == Sign.PLACE || sign == Sign.SPEED || sign == Sign.COUNT;
                 case TOGETHER -> sign == Sign.JOIN || sign == Sign.SPLIT;
                 case HOW_MANY -> sign == Sign.COUNT || sign == Sign.AMOUNT;

@@ -38,16 +38,22 @@ final class FunctionCodec {
     private static final Codec<Sign> SIGN = named("symbol", Sign::fromId, Sign::id);
     private static final Codec<ChalkColor> COLOR = named("chalk", ChalkColor::fromId, ChalkColor::id);
     private static final Codec<Kind> KIND = named("phrase", id -> find(Kind.values(), id), FunctionCodec::id);
-    private static final Codec<Question> QUESTION = named("question", id -> find(Question.values(), id), FunctionCodec::id);
+    static final Codec<Question> QUESTION = named("question", id -> find(Question.values(), id), FunctionCodec::id);
     private static final Codec<Frame> FRAME = named("figure", id -> Shape.fromId(id).map(shape -> new Frame(shape.corners(), shape.step())), frame -> new Shape(frame.corners(), frame.step()).id());
     private static final Codec<Integer> DOTS = Codec.intRange(0, Mark.MOST_DOTS);
     private static final Codec<Integer> TURN = Codec.intRange(0, 4);
     private static final Codec<Double> RADIUS = Codec.doubleRange(0.0D, ChalkDrawing.REACH);
 
-    private static final MapCodec<Answer.Symbol> SYMBOL = RecordCodecBuilder.mapCodec(symbol -> symbol.group(
+    /** A Cipher inside is the same tree again, and not its text. */
+    private static final Codec<String> COPY = Codec.lazyInitialized(() -> Cipher.CODEC).flatComapMap(CipherText::of, text -> CipherText.read(text).map(DataResult::success)
+            .orElseGet(() -> DataResult.error(() -> "Not a Cipher")));
+
+    static final MapCodec<Answer.Symbol> SYMBOL = RecordCodecBuilder.mapCodec(symbol -> symbol.group(
             SIGN.fieldOf("symbol").forGetter(Answer.Symbol::sign),
             DOTS.optionalFieldOf("dots", 0).forGetter(Answer.Symbol::dots),
-            Codec.string(0, PlaceGlyph.MOST_LETTERS).optionalFieldOf("name", "").forGetter(Answer.Symbol::matter)).apply(symbol, Answer.Symbol::new));
+            Codec.string(0, PlaceGlyph.MOST_LETTERS).optionalFieldOf("name", "").forGetter(said -> said.sign() == Sign.CIPHER ? "" : said.matter()),
+            COPY.optionalFieldOf("cipher").forGetter(said -> said.sign() == Sign.CIPHER ? Optional.of(said.matter()) : Optional.empty())
+    ).apply(symbol, (sign, dots, name, copy) -> new Answer.Symbol(sign, dots, copy.orElse(name))));
     private static final MapCodec<Answer.Gathered> GATHERED = RecordCodecBuilder.mapCodec(gathered -> gathered.group(
             DOTS.fieldOf("dots").forGetter(Answer.Gathered::dots),
             TURN.fieldOf("from").forGetter(Answer.Gathered::from),
@@ -62,7 +68,8 @@ final class FunctionCodec {
                     FRAME.listOf(0, 8).optionalFieldOf("figures", List.of()).forGetter(ChalkFunction::frames),
                     RADIUS.optionalFieldOf("until", 0.0D).forGetter(ChalkFunction::until),
                     RADIUS.optionalFieldOf("from", 0.0D).forGetter(ChalkFunction::from),
-                    DOTS.xmap(Notice::new, Notice::delay).optionalFieldOf("notice").forGetter(ChalkFunction::notice)).apply(circle, ChalkFunction::new)))
+                    DOTS.xmap(Notice::new, Notice::delay).optionalFieldOf("notice").forGetter(ChalkFunction::notice),
+                    COPY.optionalFieldOf("cipher", "").forGetter(ChalkFunction::call)).apply(circle, ChalkFunction::new)))
             : unknown(type));
     /** Only what the reader of chalk allows. */
     static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().fits() ? DataResult.success(function)

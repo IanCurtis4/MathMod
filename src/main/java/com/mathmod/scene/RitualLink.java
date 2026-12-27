@@ -58,7 +58,7 @@ public record RitualLink(Role role, Optional<BlockPos> to, Mark symbol, Componen
         buffer.writeEnum(role);
         buffer.writeOptional(to, (out, pos) -> out.writeBlockPos(pos));
         buffer.writeEnum(symbol.sign());
-        buffer.writeUtf(symbol.matter(), DrawSignPayload.MAX_MATTER);
+        buffer.writeUtf(symbol.sign() == Sign.CIPHER ? "" : symbol.matter(), DrawSignPayload.MAX_MATTER);
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, name);
         ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buffer, note);
         buffer.writeEnum(mood);

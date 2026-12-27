@@ -20,6 +20,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -254,7 +255,11 @@ public final class CiphersScreen extends Screen {
         }
         y += PICTURE + 9;
         int end = bottom() - (anchor == null ? 1 : 2) * (BUTTON + 3);
-        for (Component line : AnchorCircle.told(cipher.reading(false))) {
+        List<Component> told = new ArrayList<>(AnchorCircle.told(cipher.reading(false)));
+        if (!cipher.gaps().isEmpty()) {
+            told.addFirst(text("asks", String.join(", ", FunctionWords.gaps(cipher.gaps()).stream().map(Component::getString).toList())));
+        }
+        for (Component line : told) {
             int left = (end - y) / LINE;
             if (left <= 0) {
                 break;

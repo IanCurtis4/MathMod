@@ -1,5 +1,8 @@
 package com.mathmod.client;
 
+import com.mathmod.cipher.CipherLook;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.MathMod;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkColor;
@@ -32,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
@@ -80,7 +84,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     static void draw(ChalkDrawing drawing, List<DrawnPixels.Run> chalk, PoseStack pose, MultiBufferSource buffers, Light light, ItemRenderer items, Level level, int white) {
         // Each symbol has a texture of its own, so they all go before the chalk.
         for (Mark mark : drawing.marks()) {
-            if (!MatterIcons.has(mark) && mark.sign() != Sign.TOWARD) {
+            if (!MatterIcons.has(mark) && mark.sign() != Sign.TOWARD && drawnCipher(mark).isEmpty()) {
                 mark.sign().texture().ifPresent(texture -> new ChalkFloor(pose.last(),
                         buffers.getBuffer(RenderType.entityCutoutNoCull(MathMod.id(texture))), light).sign(mark));
             }
@@ -92,6 +96,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
             if (mark.sign() == Sign.TOWARD) {
                 floor.glyph(mark.matter(), DrawnPixels.center(mark.spot().x()), DrawnPixels.center(mark.spot().z()), 2, white, floor.light(mark), above(mark) + SIGN_HEIGHT);
             }
+            drawnCipher(mark).ifPresent(pixels -> floor.pixels(pixels, DrawnPixels.center(mark.spot().x()), DrawnPixels.center(mark.spot().z()), white, floor.light(mark), above(mark) + SIGN_HEIGHT));
         }
         for (Mark mark : drawing.marks()) {
             if (MatterIcons.has(mark)) {
@@ -125,8 +130,31 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
 
     /** The drawing of a Cipher in one block, two pixels of the floor for each of its own. The one that is the Anchor is golden. */
     void pixels(CipherPixels pixels, int light) {
-        pixels.runs().forEach(row -> quad(row.x() * 2 - CipherPixels.SIZE, row.y() * 2 - CipherPixels.SIZE, row.length() * 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, ChalkColor.WHITE.rgb(), light, SIGN_HEIGHT));
-        quad(-1, -1, 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, MathSemanticColors.GOLD, light, 2.0F * SIGN_HEIGHT);
+        pixels(pixels, 0, 0, ChalkColor.WHITE.rgb(), light, SIGN_HEIGHT);
+    }
+
+    private void pixels(CipherPixels pixels, int x, int z, int color, int light, float above) {
+        pixels.runs().forEach(row -> quad(x + row.x() * 2 - CipherPixels.SIZE, z + row.y() * 2 - CipherPixels.SIZE, row.length() * 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, color, light, above));
+        quad(x - 1, z - 1, 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, MathSemanticColors.GOLD, light, above + SIGN_HEIGHT);
+    }
+
+    /** The answers of its gaps, each on a side of the Anchor, from the north on clockwise: eight dots for a number, and a line for a way. */
+    void fills(List<Integer> fills, int light) {
+        int half = DrawnPixels.BLOCK / 2;
+        for (int side = 0; side < fills.size(); side++) {
+            for (int i = 0; i < Mark.MOST_DOTS; i++) {
+                int along = (side < 2 ? i : Mark.MOST_DOTS - 1 - i) * 2 - half;
+                int color = fills.get(side) == CipherLook.WAY ? MathSemanticColors.GOLD : i < fills.get(side) ? MathSemanticColors.TEAL : EMPTY_DOT;
+                int length = fills.get(side) == CipherLook.WAY ? 2 : 1;
+                quad(side % 2 == 0 ? along : side == 1 ? half - 1 : -half, side % 2 == 1 ? along : side == 0 ? -half : half - 1,
+                        side % 2 == 0 ? length : 1, side % 2 == 1 ? length : 1, 0.5F, 0.5F, 0.5F, 0.5F, color, light, 2.0F * SIGN_HEIGHT);
+            }
+        }
+    }
+
+    /** The pixels of a Cipher that stands in a drawing. One that looks like its circle has the common symbol. */
+    static Optional<CipherPixels> drawnCipher(Mark mark) {
+        return mark.sign() == Sign.CIPHER ? CipherText.read(mark.matter()).flatMap(Cipher::drawn) : Optional.empty();
     }
 
     /** The one in the middle is on top of the Anchor, on a dark plate. */

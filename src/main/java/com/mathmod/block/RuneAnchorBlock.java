@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.WrittenCipher;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.errand.NetworkWords;
@@ -18,6 +19,7 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.SealedChamberItem;
+import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
@@ -281,8 +283,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (reads) {
             cipherLine(player, anchor).ifPresent(lines::addFirst);
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
+            CipherValues.all(anchor.circle(), player.serverLevel(), anchor.getBlockPos())
+                    .forEach((counts, value) -> lines.add(Component.translatable("cipher.mathmod.counts_now", counts.name(), value, Mark.MOST_DOTS)));
             signal(anchor).ifPresent(lines::add);
-            KeptCircle.of(anchor.circle()).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
+            KeptCircle.of(anchor.now(player.serverLevel()).orElse(anchor.circle())).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
             SunLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.gnomon().describe(player, anchor, line)));
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));

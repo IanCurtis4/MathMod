@@ -1,5 +1,7 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.drawing.Sign;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkColor;
@@ -31,6 +33,11 @@ final class CipherIcons {
             int middle = CipherPixels.HALF * pixel;
             graphics.fill(left + middle, top + middle, left + middle + pixel, top + middle + pixel, MathGuiTheme.GOLD);
         });
+    }
+
+    /** One that stands in a drawing, as large as any symbol. */
+    static void copy(GuiGraphics graphics, String copy, int x, int y) {
+        CipherText.read(copy).flatMap(Cipher::drawn).ifPresentOrElse(pixels -> pixels(graphics, pixels, x, y, 2), () -> SignPaletteScreen.draw(graphics, Sign.CIPHER, x, y));
     }
 
     /** The whole circle, as small as it has to be. */

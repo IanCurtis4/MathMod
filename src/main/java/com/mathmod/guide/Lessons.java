@@ -1,5 +1,8 @@
 package com.mathmod.guide;
 
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -61,8 +64,19 @@ public final class Lessons {
             "...#...",
             ".......");
 
+    /** The symbol of the circle that counts, in the lesson about what fits in a corner. */
+    public static final List<String> FORK = List.of(
+            "#.....#",
+            "#.....#",
+            "#.....#",
+            "#######",
+            "...#...",
+            "...#...",
+            ".......");
+    private static final String COUNT_NAME = "Contar";
+
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(),
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
@@ -249,6 +263,26 @@ public final class Lessons {
                 .step(Tool.CHALK);
         CipherPixels.parse(ARROW).getOrThrow().pixels().forEach(pixel -> lesson.put(pixel.x(), 0, pixel.z(), "mathmod:cipher_pixel"));
         return lesson.step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).build();
+    }
+
+    /** A circle that counts, and its symbol on the corner of a circle that lifts. */
+    private static Lesson fitting() {
+        Spot place = new Spot(1.0D, 1.0D);
+        LessonBuilder lesson = new LessonBuilder("fitting", Group.FIGURES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(5, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 3.0D, 0), Sign.CREATURES, 0).mark(corner(5, 3.0D, 1), Sign.COUNT, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.HAND).area(5.0D);
+        ChalkFunction counts = ChalkFunction.of(lesson.drawing()).orElseThrow();
+        String copy = CipherText.of(new Cipher("count", COUNT_NAME, "", CipherPixels.parse(FORK).result(), List.of(), counts));
+        lesson.step(Tool.CHALK).points(Spot.CENTER)
+                .step(Tool.BLOCKS).leaves(-10, 0)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.SELF, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.CIPHER, 0, copy)
+                .step(Tool.HAND).flies(Body.PLAYER, place, place, 2.0D).label(new Place(corner(3, 3.0D, 2).x(), 0.8D, corner(3, 3.0D, 2).z()), "3");
+        for (Spot pig : List.of(new Spot(-3.0D, -2.0D), new Spot(3.5D, -1.0D), new Spot(1.0D, 4.0D))) {
+            lesson.stands(Body.PIG, pig);
+        }
+        return lesson.build();
     }
 
     // ---- circles that act once

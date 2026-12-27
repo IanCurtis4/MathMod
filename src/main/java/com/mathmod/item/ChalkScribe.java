@@ -137,6 +137,10 @@ public final class ChalkScribe {
             // No choice of the window leads here.
             return;
         }
+        if (!CipherScribe.knowsInside(player, anchor, function)) {
+            ChalkItem.tell(player, "write_unknown_cipher");
+            return;
+        }
         Work work = work(player, anchor, function);
         if (!chalk) {
             anchor.setPlan(work.plan());

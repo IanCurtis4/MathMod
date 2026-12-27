@@ -20,6 +20,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Fitting In",
+      "text": "In the chalk window, a Cipher goes into another circle:$(br)$(li)$(thing)One that measures$() says how much, the level or the time. It counts from 0 to 8 right then. At 0 nothing happens and nothing is spent.$(li)$(thing)One that acts$() goes in the middle and acts too.$(br2)What goes in is a copy, on up to three floors."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Gaps",
+      "text": "When you keep one, you can leave up to three questions open. They are its $(thing)Gaps$(), and each takes only its type: Number, Direction or Point.$(br2)Use white chalk on the written Cipher and choose the answers, for one chalk. Until then, what the circle had counts.$(br2)The dots on the sides of the Anchor show the numbers."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Care",
       "text": "A pixel rubbed out stops the spell, and the Anchor says which one. One chalk there mends it.$(br2)While you sneak, chalk on the Anchor erases the whole Cipher.$(br2)The $(item)Field Ledger$() keeps them all. To change or forget one changes none that is already written."
     }

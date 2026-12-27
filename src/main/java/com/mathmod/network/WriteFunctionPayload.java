@@ -10,6 +10,7 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.PlaceGlyph;
 import com.mathmod.drawing.Shape;
+import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -48,6 +49,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
         buffer.writeDouble(function.until());
         buffer.writeDouble(function.from());
         buffer.writeVarInt(function.notice().map(notice -> notice.delay() + 1).orElse(0));
+        buffer.writeUtf(function.call(), CipherText.MOST_LETTERS);
         buffer.writeBoolean(chalk);
     }
 
@@ -61,7 +63,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
         double until = radius(buffer.readDouble());
         double from = radius(buffer.readDouble());
         int notice = between(buffer.readVarInt(), 0, Mark.MOST_DOTS + 1);
-        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1))), buffer.readBoolean());
+        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1)), buffer.readUtf(CipherText.MOST_LETTERS)), buffer.readBoolean());
     }
 
     private static void write(FriendlyByteBuf buffer, Phrase phrase) {
@@ -75,6 +77,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                     buffer.writeVarInt(symbol.dots());
                     if (symbol.sign() == Sign.TOWARD) {
                         buffer.writeUtf(symbol.matter(), PlaceGlyph.MOST_LETTERS);
+                    } else if (symbol.sign() == Sign.CIPHER) {
+                        buffer.writeUtf(symbol.matter(), CipherText.MOST_LETTERS);
                     }
                 }
                 case Answer.Inner inner -> {
@@ -102,7 +106,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                 case SYMBOL -> {
                     Sign sign = buffer.readEnum(Sign.class);
                     int dots = between(buffer.readVarInt(), 0, Mark.MOST_DOTS);
-                    yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : "");
+                    yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : sign == Sign.CIPHER ? buffer.readUtf(CipherText.MOST_LETTERS) : "");
                 }
                 case INNER -> {
                     if (!outer) {

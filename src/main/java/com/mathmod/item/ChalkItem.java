@@ -435,7 +435,7 @@ public class ChalkItem extends ItemNameBlockItem {
         if (anchor.hasCipher() && !anchor.hasProgram()) {
             if (player.isSecondaryUseActive()) {
                 CipherScribe.erase(player, anchor);
-            } else if (!HeldButton.repeats(player)) {
+            } else if (!HeldButton.repeats(player) && !(inscribes(stack) && CipherScribe.ask(player, anchor))) {
                 CipherScribe.say(player, anchor);
             }
             return;

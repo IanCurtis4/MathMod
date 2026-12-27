@@ -1,5 +1,6 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.cipher.Gap;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherBook;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
@@ -46,6 +49,7 @@ public final class KeepCipherScreen extends Screen {
     private static final int TAB = 16;
     private static final int BUTTON = 20;
     private static final int MOST_CELL = 20;
+    private static final int GAP_ROW = 14;
 
     @Nullable
     private final BlockPos anchor;
@@ -58,6 +62,10 @@ public final class KeepCipherScreen extends Screen {
     private boolean drawn;
     private CipherPixels pixels;
     private String written;
+    /** The questions that can stay open, and those that do. */
+    private final List<Gap> asks;
+    private final List<Gap> open = new ArrayList<>();
+    private int doesY;
     private Optional<CipherBook.Problem> problem = Optional.empty();
     private int left;
     private int top;
@@ -78,6 +86,8 @@ public final class KeepCipherScreen extends Screen {
         this.drawn = known == null || known.drawn().isPresent();
         this.pixels = known == null ? CipherPixels.EMPTY : known.drawn().orElse(CipherPixels.EMPTY);
         this.written = known == null ? "" : known.name();
+        this.asks = Gap.of(shown.function().plain());
+        this.open.addAll(shown.gaps());
     }
 
     static void open(@Nullable BlockPos anchor, String inscribed, @Nullable Cipher known) {
@@ -131,8 +141,37 @@ public final class KeepCipherScreen extends Screen {
             look();
         });
         addRenderableWidget(name);
+        addGaps();
         save = addRenderableWidget(MathButton.action(rightX, bottom() - BUTTON, rightWidth, text(known == null ? "keep.do" : "change.do"), pressed -> send(), MathButton.Tone.PRIMARY));
         look();
+    }
+
+    /** One button for each question, as many in a row as fit. */
+    private void addGaps() {
+        int x = rightX;
+        doesY = top + TOP + LINE + 2 + 16 + 4 + 2 * LINE + 4;
+        if (asks.isEmpty() || CipherLimits.current().mostGaps() == 0) {
+            return;
+        }
+        doesY += LINE + 1;
+        List<Component> names = FunctionWords.gaps(asks);
+        for (int i = 0; i < asks.size(); i++) {
+            Gap gap = asks.get(i);
+            int wide = Math.min(rightWidth, font.width(names.get(i)) + 20);
+            if (x > rightX && x + wide > rightX + rightWidth) {
+                x = rightX;
+                doesY += GAP_ROW + 1;
+            }
+            MathButton button = addRenderableWidget(MathButton.tab(x, doesY, wide, GAP_ROW, names.get(i), pressed -> {
+                if (!open.remove(gap) && open.size() < CipherLimits.current().mostGaps()) {
+                    open.add(gap);
+                    open.sort(Comparator.comparingInt(asks::indexOf));
+                }
+            }, () -> open.contains(gap)));
+            button.setTooltip(Tooltip.create(text("gap.hint")));
+            x += wide + 2;
+        }
+        doesY += GAP_ROW + 4;
     }
 
     private int bottom() {
@@ -161,7 +200,7 @@ public final class KeepCipherScreen extends Screen {
     }
 
     private void send() {
-        PacketDistributor.sendToServer(new KeepCipherPayload(anchor == null ? BlockPos.ZERO : anchor, known == null ? "" : known.id(), PlaceGlyph.clean(written), look(drawn).map(CipherPixels::mask)));
+        PacketDistributor.sendToServer(new KeepCipherPayload(anchor == null ? BlockPos.ZERO : anchor, known == null ? "" : known.id(), PlaceGlyph.clean(written), look(drawn).map(CipherPixels::mask), List.copyOf(open)));
         back();
     }
 
@@ -207,9 +246,13 @@ public final class KeepCipherScreen extends Screen {
         lines(graphics, drawn ? text("pixels", pixels.count(), CipherLimits.current().fewestPixels()) : text("built.short"), left + MARGIN, boardY() + board + 4, board, 2, MathGuiTheme.MUTED);
         int y = top + TOP;
         graphics.drawString(font, text("name"), rightX, y, MathGuiTheme.TEAL, false);
-        y += LINE + 2 + 16 + 6;
+        y += LINE + 2 + 16 + 4;
         Component said = problem.<Component>map(what -> Component.translatable(what.refusal().translationKey(), what.other())).orElseGet(() -> text("ready"));
-        y = lines(graphics, said, rightX, y, rightWidth, 4, problem.isEmpty() || problem.get().refusal() == CipherBook.Refusal.NO_NAME ? MathGuiTheme.MUTED : MathGuiTheme.CORAL_SOFT) + 6;
+        lines(graphics, said, rightX, y, rightWidth, 2, problem.isEmpty() || problem.get().refusal() == CipherBook.Refusal.NO_NAME ? MathGuiTheme.MUTED : MathGuiTheme.CORAL_SOFT);
+        if (!asks.isEmpty() && CipherLimits.current().mostGaps() > 0) {
+            graphics.drawString(font, text("gaps", open.size(), CipherLimits.current().mostGaps()), rightX, top + TOP + LINE + 2 + 16 + 4 + 2 * LINE + 4, MathGuiTheme.TEAL, false);
+        }
+        y = doesY;
         graphics.drawString(font, text("does"), rightX, y, MathGuiTheme.TEAL, false);
         y += LINE + 2;
         for (Component line : AnchorCircle.told(shown.reading(false))) {

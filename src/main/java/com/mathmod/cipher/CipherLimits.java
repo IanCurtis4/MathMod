@@ -14,14 +14,20 @@ import java.util.Set;
  * @param most            how many one player can know
  * @param chalkPerPixel   for the large one on the floor
  * @param chalkSmall      for the small one on an Anchor
+ * @param mostGaps        questions that one Cipher can leave open
+ * @param chalkFill       to answer the open questions of a written one again
  */
-public record CipherLimits(int fewestPixels, int leastDifference, int most, int chalkPerPixel, int chalkSmall) {
-    public static final CipherLimits DEFAULT = new CipherLimits(8, 4, 64, 1, 1);
+public record CipherLimits(int fewestPixels, int leastDifference, int most, int chalkPerPixel, int chalkSmall, int mostGaps, int chalkFill) {
+    public static final CipherLimits DEFAULT = new CipherLimits(8, 4, 64, 1, 1, 3, 1);
     /** What one player knows goes to the client whole, so there is an end to it that no file changes. */
     public static final int MOST_EVER = 128;
+    /** One side of the Anchor shows the answer of each gap. */
+    public static final int MOST_GAPS_EVER = 4;
+    /** Ciphers one inside of the other. No file changes it, because it is what a saved drawing can be. */
+    public static final int MOST_FLOORS = 3;
     private static final int MOST_CHALK = 64;
     private static final int PIXELS = CipherPixels.SIZE * CipherPixels.SIZE;
-    private static final Set<String> FIELDS = Set.of("schema_version", "fewest_pixels", "least_difference", "most_known", "chalk_per_pixel", "chalk_small");
+    private static final Set<String> FIELDS = Set.of("schema_version", "fewest_pixels", "least_difference", "most_known", "chalk_per_pixel", "chalk_small", "most_gaps", "chalk_fill");
     private static volatile CipherLimits current = DEFAULT;
 
     public CipherLimits {
@@ -31,6 +37,8 @@ public record CipherLimits(int fewestPixels, int leastDifference, int most, int 
         between("most_known", most, 1, MOST_EVER);
         between("chalk_per_pixel", chalkPerPixel, 1, MOST_CHALK);
         between("chalk_small", chalkSmall, 1, MOST_CHALK);
+        between("most_gaps", mostGaps, 0, MOST_GAPS_EVER);
+        between("chalk_fill", chalkFill, 1, MOST_CHALK);
     }
 
     private static void between(String field, int value, int least, int most) {
@@ -63,7 +71,8 @@ public record CipherLimits(int fewestPixels, int leastDifference, int most, int 
             throw new IllegalArgumentException("schema_version must be 1");
         }
         return new CipherLimits(whole(json, "fewest_pixels", DEFAULT.fewestPixels), whole(json, "least_difference", DEFAULT.leastDifference),
-                whole(json, "most_known", DEFAULT.most), whole(json, "chalk_per_pixel", DEFAULT.chalkPerPixel), whole(json, "chalk_small", DEFAULT.chalkSmall));
+                whole(json, "most_known", DEFAULT.most), whole(json, "chalk_per_pixel", DEFAULT.chalkPerPixel), whole(json, "chalk_small", DEFAULT.chalkSmall),
+                whole(json, "most_gaps", DEFAULT.mostGaps), whole(json, "chalk_fill", DEFAULT.chalkFill));
     }
 
     private static int whole(JsonObject json, String field, int fallback) {

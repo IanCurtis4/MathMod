@@ -144,6 +144,8 @@ final class FunctionFloor {
         }
         if (mark.sign() == Sign.TOWARD) {
             PlaceGlyphs.draw(graphics, mark.matter(), 0, 0, 2, MathGuiTheme.IVORY);
+        } else if (mark.sign() == Sign.CIPHER) {
+            CipherIcons.copy(graphics, mark.matter(), 0, 0);
         } else {
             mark.sign().texture().ifPresent(texture -> {
                 int width = mark.sign().width() * mark.sign().floorScale();

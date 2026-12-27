@@ -2,9 +2,11 @@ package com.mathmod.cipher;
 
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -12,17 +14,32 @@ import java.util.Optional;
  *
  * @param large  true for the one on the floor, whose middle is the Anchor, and false for the one on the Anchor itself
  * @param byHand true for a large one that was drawn block by block
+ * @param fills  what its gaps have here, in their order. Those that are not told have what the Cipher says
  */
-public record WrittenCipher(KeptCipher kept, boolean large, boolean byHand) {
+public record WrittenCipher(KeptCipher kept, boolean large, boolean byHand, List<Phrase.Answer.Symbol> fills) {
     public static final Codec<WrittenCipher> CODEC = RecordCodecBuilder.create(written -> written.group(
             KeptCipher.CODEC.fieldOf("cipher").forGetter(WrittenCipher::kept),
             Codec.BOOL.optionalFieldOf("large", false).forGetter(WrittenCipher::large),
-            Codec.BOOL.optionalFieldOf("by_hand", false).forGetter(WrittenCipher::byHand)).apply(written, WrittenCipher::new));
+            Codec.BOOL.optionalFieldOf("by_hand", false).forGetter(WrittenCipher::byHand),
+            FunctionCodec.SYMBOL.codec().listOf(0, CipherLimits.MOST_GAPS_EVER).optionalFieldOf("fills", List.of()).forGetter(WrittenCipher::fills)).apply(written, WrittenCipher::new));
     private static final CircleReading NOTHING = CircleReading.of(ChalkDrawing.EMPTY);
 
-    /** Empty for one of a later version, which says nothing here. */
+    public WrittenCipher(KeptCipher kept, boolean large, boolean byHand) {
+        this(kept, large, byHand, List.of());
+    }
+
+    public WrittenCipher {
+        fills = List.copyOf(fills);
+    }
+
+    /** With its gaps filled. Empty for one of a later version, which says nothing here. */
     public Optional<Cipher> cipher() {
-        return kept.cipher();
+        return kept.cipher().map(cipher -> fills.isEmpty() ? cipher : cipher.filled(fills));
+    }
+
+    /** The same one with other answers in its gaps. */
+    public WrittenCipher filled(List<Phrase.Answer.Symbol> next) {
+        return new WrittenCipher(kept, large, byHand, next);
     }
 
     /** The pixels on the floor. Empty for a small one. */

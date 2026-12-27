@@ -26,6 +26,8 @@ public enum Sign {
     WAVE(Group.HOW_MUCH, "formula/wave", 13, 11),
     /** Dots alone. */
     AMOUNT(Group.HOW_MUCH, null, 0, 0),
+    /** A symbol of a player for a whole circle. The {@link Mark} has the copy, and only the window of the chalk writes it. */
+    CIPHER(Group.HOW_MUCH, "formula/cipher", 13, 13),
 
     /** One item or a group of items. The {@link Mark} says which. */
     MATTER(Group.MATTER, null, 0, 0),
@@ -131,7 +133,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH || group == Group.MATTER || this == GAZE || this == FULL || this == COIL;
+        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER || this == GAZE || this == FULL || this == COIL;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
@@ -171,7 +173,7 @@ public enum Sign {
 
     /** The symbol names something that the game has, which it shows in its own place. */
     public boolean names() {
-        return this == MATTER || this == LIQUID || this == BLOCK || this == TOWARD;
+        return this == MATTER || this == LIQUID || this == BLOCK || this == TOWARD || this == CIPHER;
     }
 
     /** False for what happens at once. */

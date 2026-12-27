@@ -137,6 +137,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         pose.translate(0.5D, 1.0D + ChalkFloor.HEIGHT, 0.5D);
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), above);
         floor.plate(light);
+        floor.fills(look.fills(), light);
         if (look.pixels().isPresent()) {
             floor.pixels(look.pixels().get(), light);
         } else {

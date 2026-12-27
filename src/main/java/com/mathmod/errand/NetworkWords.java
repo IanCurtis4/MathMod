@@ -1,5 +1,6 @@
 package com.mathmod.errand;
 
+import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Answer;
 import com.mathmod.drawing.Errand.Kind;
@@ -348,6 +349,9 @@ public final class NetworkWords {
     public static Component matter(Mark mark) {
         if (mark.sign() == Sign.TOWARD && !mark.matter().isEmpty()) {
             return Component.translatable(mark.sign().translationKey() + ".named", mark.matter());
+        }
+        if (mark.sign() == Sign.CIPHER && !mark.matter().isEmpty()) {
+            return Component.translatable("cipher.mathmod.named", CipherText.name(mark.matter()));
         }
         Component group = groupName(mark);
         if (group != null) {
