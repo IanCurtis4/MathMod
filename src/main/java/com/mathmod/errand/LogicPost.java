@@ -37,7 +37,7 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
      * What it said on one beat.
      *
      * @param conditions the value of each circle of a judgement, in order
-     * @param results    what each symbol is worth
+     * @param results    what each symbol is worth. A list without an answer has none
      * @param beads      what was on a list, at its start and after each stage
      */
     public record Thought(ErrandReport report, List<Integer> conditions, Map<Result, Integer> results, List<List<Integer>> beads) {
@@ -84,7 +84,8 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
         }
         if (list != null) {
             Listing.Run run = Beads.run(level, list, pos(), area, stock);
-            return new Thought(new ErrandReport(State.VALUE, run.value()), List.of(), Map.of(list.result(), run.value()), run.beads());
+            return new Thought(run.nothing() ? ErrandReport.of(State.NOTHING) : new ErrandReport(State.VALUE, run.value()), List.of(),
+                    run.nothing() ? Map.of() : Map.of(list.result(), run.value()), run.beads());
         }
         List<Integer> conditions = new ArrayList<>();
         for (int i = 0; i < judgement.conditions().size(); i++) {

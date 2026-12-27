@@ -210,7 +210,7 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 
 ## O que ficou de fora
 
-- *Talvez* e *Eu mesma*: etapas seguintes.
+- *Eu mesma*: na E12. *Talvez* já existe em uma lista da rede (`docs/E11_GREAT_RITUALS.md`), só para valores. Uma Cifra ainda não pergunta por ele.
 - Mudar uma Cifra que outra pessoa criou e passá-la com o próprio nome.
 - Uma Cifra que alguém desaprende para sempre: apagar do Caderno não impede ler outra Folha.
 - Uma rede de itens como Cifra.

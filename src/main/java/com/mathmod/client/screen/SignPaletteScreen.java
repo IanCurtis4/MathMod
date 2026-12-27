@@ -82,7 +82,9 @@ public final class SignPaletteScreen extends Screen {
         /** Three beside how much, and the others under them. */
         FUNCTION(RIGHT + 104, 0, 3),
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
-        SITE(RIGHT + 62, 2), MATTER(LEFT, 3), SKY(RIGHT + 102, 3), STATE(LEFT, 4);
+        SITE(RIGHT + 62, 2), MATTER(LEFT, 3), SKY(RIGHT + 102, 3), STATE(LEFT, 4),
+        /** After the last state. */
+        IF_NONE(RIGHT + 122, 4);
 
         private final int x;
         private final int y;
@@ -371,7 +373,7 @@ public final class SignPaletteScreen extends Screen {
         for (int i = 0; i < dots.size(); i++) {
             dots.get(i).visible = waiting != null && i >= waiting.sign().fewestDots();
             if (i == 0) {
-                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign().group() == Sign.Group.MATTER ? listed() ? "one_stack" : "no_stacks" : "no_dots")));
+                dots.get(i).setMessage(Component.translatable(KEY + (waiting != null && waiting.sign().group() == Sign.Group.MATTER ? listed() ? "one_stack" : "no_stacks" : waiting != null && waiting.sign() == Sign.MAYBE ? "nothing" : "no_dots")));
                 dots.get(i).setTooltip(Tooltip.create(dots.get(i).getMessage()));
             }
         }

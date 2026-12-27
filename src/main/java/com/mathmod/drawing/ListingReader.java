@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
  * Reads a {@link Listing}. A circle whose middle is on the line is a sieve, one that only touches the line rolls along it, and a
@@ -22,6 +23,8 @@ final class ListingReader {
     private final List<Met> met = new ArrayList<>();
     /** From what is listed to the Anchor. */
     private Stroke.Line line;
+    /** What stands on the line for a list without beads, or {@code null}. */
+    private Mark maybe;
 
     /** @param at how far along the line, from 0 to 1 */
     private record Met(double at, Spot spot, Stage stage, Formula.Clause clause) {
@@ -34,7 +37,7 @@ final class ListingReader {
 
     /** True when there is a line from something that can be listed to a result, or a symbol that only a list uses. */
     static boolean drawn(ChalkDrawing drawing) {
-        return drawing.marks().stream().anyMatch(mark -> mark.sign().group() == Sign.Group.FUNCTION) || becomes(drawing) && !lines(drawing).isEmpty();
+        return drawing.marks().stream().anyMatch(mark -> mark.sign().ofList()) || becomes(drawing) && !lines(drawing).isEmpty();
     }
 
     /** True when the symbol on the Anchor says what a value becomes. */
@@ -64,7 +67,7 @@ final class ListingReader {
     Listing read() {
         List<Stroke.Line> lines = lines(drawing);
         if (lines.isEmpty()) {
-            throw new Unreadable(Problem.NO_LIST, drawing.marks().stream().filter(mark -> mark.sign().group() == Sign.Group.FUNCTION).findFirst().orElseThrow().spot(), null);
+            throw new Unreadable(Problem.NO_LIST, drawing.marks().stream().filter(mark -> mark.sign().ofList()).findFirst().orElseThrow().spot(), null);
         }
         if (lines.size() > 1) {
             throw new Unreadable(Problem.TWO_STARTS, lines.get(1).from(), null);
@@ -77,19 +80,24 @@ final class ListingReader {
         take(Spot.CENTER);
         circles(source);
         cuts();
+        maybe = unread.stream().filter(mark -> mark.sign() == Sign.MAYBE && line.distanceTo(mark.spot()) < Spot.SAME && between(line.share(mark.spot()))).findFirst().orElse(null);
+        unread.remove(maybe);
         if (!unread.isEmpty()) {
             throw new Unreadable(Problem.LOOSE_SIGN, unread.getFirst().spot(), null);
         }
         met.sort(Comparator.comparingDouble(Met::at));
         check();
-        return new Listing(source, met.stream().map(Met::stage).toList(), result);
+        return new Listing(source, met.stream().map(Met::stage).toList(), result, maybe == null ? OptionalInt.empty() : OptionalInt.of(maybe.dots()));
     }
 
-    /** The list, and then everything along the line. */
+    /** The list, then everything along the line, and what it says without beads, which holds for all of it. */
     List<Formula.Clause> clauses() {
         List<Formula.Clause> clauses = new ArrayList<>();
         clauses.add(new Formula.Clause("network.list", List.of(piece("list_of", line.from()))));
         met.forEach(one -> clauses.add(one.clause()));
+        if (maybe != null) {
+            clauses.add(new Formula.Clause(maybe.dots() == 0 ? "network.maybe" : "network.otherwise", List.of(piece("otherwise", maybe.spot()))));
+        }
         return clauses;
     }
 
@@ -154,7 +162,7 @@ final class ListingReader {
                 .orElseThrow(() -> new Unreadable(Problem.NO_FUNCTION, center, null));
         take(center);
         double start = center.angleTo(foot);
-        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME)
+        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME && mark.sign() != Sign.MAYBE)
                 .sorted(Comparator.comparingDouble(mark -> (center.angleTo(mark.spot()) - start + TURN) % TURN)).toList();
         if (answers.size() != 2 || (answers.get(0).sign() == Sign.GAP) == (answers.get(1).sign() == Sign.GAP)) {
             throw new Unreadable(Problem.NO_GAP, center, null);
@@ -174,7 +182,7 @@ final class ListingReader {
 
     /** A Cipher has its other answers in itself, so only the gap is drawn. */
     private Met through(double share, Stroke.Circle circle, Mark cipher) {
-        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME).toList();
+        List<Mark> answers = drawing.marks().stream().filter(mark -> circle.distanceTo(mark.spot()) < Spot.SAME && mark.sign() != Sign.MAYBE).toList();
         if (answers.size() != 1 || answers.getFirst().sign() != Sign.GAP) {
             throw new Unreadable(Problem.ONLY_GAP, circle.center(), null);
         }

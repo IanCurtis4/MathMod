@@ -3,6 +3,7 @@ package com.mathmod.drawing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.function.BiPredicate;
 
 /**
@@ -12,8 +13,10 @@ import java.util.function.BiPredicate;
  *
  * @param source what is on the list. Its dots are the stacks that make 8
  * @param stages in the order in which the beads meet them
+ * @param otherwise what it says when there is nothing to make a value of: a number, or 0 for no answer at all. Empty without the
+ *                  symbol for it, and then such a list says the usual number
  */
-public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
+public record Listing(Mark source, List<Stage> stages, Errand.Result result, OptionalInt otherwise) {
     /** The most beads on one line. */
     public static final int MOST_BEADS = 64;
     /** The most that can stand along one line. With as many beads as fit, that is 512 steps. */
@@ -106,13 +109,20 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
      * What happened on one beat.
      *
      * @param beads the values on the line at its start and after each stage
+     * @param value 0 when it says nothing
      * @param steps how many times something was done to a bead
+     * @param nothing true when there is no answer, which is not the same as 0
      */
-    public record Run(List<List<Integer>> beads, int value, int steps) {
+    public record Run(List<List<Integer>> beads, int value, int steps, boolean nothing) {
     }
 
     public Listing {
         stages = List.copyOf(stages);
+    }
+
+    /** One that always has a number to say. */
+    public Listing(Mark source, List<Stage> stages, Errand.Result result) {
+        this(source, stages, result, OptionalInt.empty());
     }
 
     /** True for a stage after which there is one value and no list. */
@@ -138,10 +148,11 @@ public record Listing(Mark source, List<Stage> stages, Errand.Result result) {
         int steps = 0;
         for (Stage stage : stages) {
             steps += beads.size();
-            beads = next(stage, beads, is, through);
+            // One value of no beads is no value, and nothing after it can make one.
+            beads = beads.isEmpty() && otherwise.isPresent() ? beads : next(stage, beads, is, through);
             after.add(values(beads));
         }
-        return new Run(List.copyOf(after), beads.isEmpty() ? 0 : beads.getFirst().value(), steps);
+        return new Run(List.copyOf(after), beads.isEmpty() ? otherwise.orElse(0) : beads.getFirst().value(), steps, beads.isEmpty() && otherwise.orElse(1) == 0);
     }
 
     private static List<Bead> next(Stage stage, List<Bead> beads, BiPredicate<Mark, Object> is, Through through) {

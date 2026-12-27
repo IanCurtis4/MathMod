@@ -52,6 +52,8 @@ public record ErrandReport(State state, int number, String matter) {
         HELD,
         /** Nothing in the network gives a value to the name that says how many. */
         NO_VALUE,
+        /** The list that it is, or that says how many, has no beads, and its drawing says that this is no answer. */
+        NOTHING,
         /** Nothing around it shows whether it works. */
         NO_MACHINE,
         /** More errands than one network runs. */
@@ -74,7 +76,7 @@ public record ErrandReport(State state, int number, String matter) {
         public Mood mood() {
             return switch (this) {
                 case CARRIED, ENOUGH, VALUE, MADE, MAKING -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED -> Mood.WAITS;
+                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED -> Mood.WAITS;
                 case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY -> Mood.STOPPED;
             };
         }

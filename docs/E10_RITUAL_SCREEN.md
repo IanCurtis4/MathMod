@@ -167,7 +167,7 @@ O pedido veio do teste humano da rede: a magia geométrica só fica clara vendo 
 
 ### Regras
 
-- **24 lições**, em quatro grupos na ordem em que se aprende: Figuras (pontos, triângulo, quadrado, hexágono, pentágono, estrela, símbolos), Círculos (empurrar, varrer, manter um estado, levar, medir), Rituais (os cinco) e Rede (Centro, frases, Folha, Juízo, Centros ligados).
+- **24 lições na E10**, em quatro grupos na ordem em que se aprende: Figuras (pontos, triângulo, quadrado, hexágono, pentágono, estrela, símbolos), Círculos (empurrar, varrer, manter um estado, levar, medir), Rituais (os cinco) e Rede (Centro, frases, Folha, Juízo, Centros ligados).
 - **Um passo é uma frase e uma cena.** A maquete faz o que a frase diz, com o instrumento sobre a ponta do traço, e depois espera o tempo de ler. O texto tem até 135 letras, para caber em três linhas embaixo da maquete em uma janela estreita.
 - **As cores dizem o papel.** Anel dourado: onde clicar com o instrumento. Anel verde-água: do que o texto fala. Traço azul: guia. Os blocos caem um a um no lugar.
 - **Só ensina o que funciona.** Os cliques caem em pontos que existem, a figura fecha pelas regras do giz, e a leitura do desenho pronto é a do jogo. As estruturas vêm dos modelos do manual, sem cópia. O último passo mostra o efeito com um boneco, um porco ou itens que voam, sem tocar no mundo.

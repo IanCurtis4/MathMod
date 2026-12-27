@@ -55,6 +55,50 @@ class ListingTest {
         assertEquals(List.of(new Stage.RollUp(Function.LEAST, 8, false)), list.stages());
     }
 
+    /** Nothing is not 0, and only the symbol says so. */
+    @Test
+    void anEmptyListAnswersNothingOnlyWithItsSymbol() {
+        for (int dots : new int[]{-1, 0, 5}) {
+            for (Sign end : List.of(Sign.LEAST, Sign.GREATEST, Sign.ANYTHING)) {
+                line();
+                sieve(-6.0D, Sign.AMOUNT, 3, "");
+                if (end == Sign.ANYTHING) {
+                    cut(-4.0D, true);
+                } else {
+                    rolls(-4.0D, true, end, Sign.COIL, 0);
+                }
+                rolls(-2.0D, false, Sign.SUM, Sign.AMOUNT, 1);
+                if (dots >= 0) {
+                    mark(new Spot(0.0D, -1.0D), Sign.MAYBE, dots);
+                }
+                Listing list = read();
+                assertEquals(3, list.stages().size());
+                Listing.Run empty = run(list, 1, 2);
+                assertEquals(dots == 0, empty.nothing());
+                assertEquals(dots >= 0 ? dots : end == Sign.LEAST ? 8 : 1, empty.value());
+                assertEquals(4, empty.beads().size());
+                Listing.Run zero = run(list, 1, 3);
+                assertFalse(zero.nothing());
+                assertEquals(4, zero.value());
+            }
+        }
+    }
+
+    @Test
+    void theAnswerWithoutBeadsStandsOnTheLine() {
+        rolls(-5.0D, true, Sign.LEAST, Sign.COIL, 0);
+        // Where the circle touches the line is a spot too.
+        mark(new Spot(0.0D, -5.0D), Sign.MAYBE, 2);
+        assertEquals(2, read().otherwise().orElseThrow());
+        assertEquals(List.of("network.list", "network.roll_up", "network.otherwise"), Formula.of(drawing).clauses().stream().map(Formula.Clause::kind).toList());
+        mark(new Spot(0.0D, -2.0D), Sign.MAYBE, 0);
+        assertEquals(Problem.LOOSE_SIGN, trouble());
+        drawing = ChalkDrawing.EMPTY;
+        draw(drawing.circle(Spot.CENTER, new Spot(3.0D, 0.0D), false));
+        mark(new Spot(3.0D, 0.0D), Sign.MAYBE, 0);
+        assertEquals(Problem.NO_LIST, trouble());
+    }
+
     /** Half a list says what comes next, and not that nobody can read its symbol. */
     @Test
     void aLineWithoutASymbolOnTheAnchorAsksForIt() {

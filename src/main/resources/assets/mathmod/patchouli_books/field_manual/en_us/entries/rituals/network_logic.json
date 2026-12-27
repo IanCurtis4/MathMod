@@ -78,6 +78,11 @@
       "type": "patchouli:text",
       "title": "List of people",
       "text": "$(li)Make a $(thing)Roll$() and sign: a circle around an Anchor, and the symbol in the middle.$(li)Around another Anchor of the network, draw a line of 6 blocks. On its end, $(thing)Roll$(). On the Anchor, $(thing)Signal$().$(li)A circle that touches the line, with $(thing)The least$() in the center, and $(thing)Coil$() and $(thing)Gap$() on its stroke.$(br2)The value is the health of the most hurt."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Maybe",
+      "text": "An empty list gives a number: 0, or 8 with $(thing)The least$(). With the symbol $(thing)Maybe$() on the line, it answers $(l)nothing$(): the signal goes out, and an errand that uses the Seal waits.$(br2)With dots on Maybe, the answer is that number. On a corner of a $(l:rituals/great_figures)Ward$(/l), it keeps a level for an empty house.$(br2)A judgement and a wire read nothing as 0."
     }
   ]
 }

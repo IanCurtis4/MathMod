@@ -430,6 +430,9 @@ public final class VisualCheckHarness {
         if (wanted("lists")) {
             lists(minecraft);
         }
+        if (wanted("maybe")) {
+            maybe(minecraft);
+        }
         if (wanted("senses")) {
             senses(minecraft);
         }
@@ -4758,6 +4761,82 @@ public final class VisualCheckHarness {
             close(minecraft);
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** Three lists of people in an empty house: without the symbol, with it, and with its dots. */
+    private static void maybe(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        Spot on = new Spot(0.0D, -2.0D);
+        ChalkDrawing people = Lessons.of("people").steps().getLast().after();
+        Map<String, ChalkDrawing> lists = new LinkedHashMap<>();
+        lists.put("usual", people);
+        lists.put("nothing", people.mark(new Mark(on, Sign.MAYBE, 0)).drawing());
+        lists.put("otherwise", people.mark(new Mark(on, Sign.MAYBE, 2)).drawing());
+        List<BlockPos> places = List.of(STAGE.offset(-11, 0, 10), STAGE.offset(11, 0, 10));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            correspondence(level, anchor);
+            drawn(level, anchor, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            int next = 0;
+            for (BlockPos place : places) {
+                drawn(level, place, List.copyOf(lists.values()).get(next++));
+                for (int i = 1; i < 6; i++) {
+                    level.setBlockAndUpdate(place.south(i), Blocks.REDSTONE_WIRE.defaultBlockState());
+                }
+            }
+            witnesses(level, anchor, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(anchor)).execute(level);
+        });
+        run(100, () -> { });
+        int next = 0;
+        for (String name : lists.keySet()) {
+            BlockPos place = places.get(next++ % places.size());
+            // The third one takes the place of the first, because the network reaches no farther.
+            server(minecraft, player -> drawn(player.serverLevel(), place, lists.get(name)));
+            run(100, () -> { });
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                stand(minecraft, new Vec3(place.getX() + 0.5D, 206.0D, place.getZ() - 8.5D), 0.0F, 42.0F);
+                run(10, () -> minecraft.gui.getChat().clearMessages(false));
+                shot("maybe-floor-" + name + "-" + size[0]);
+                wardScene(minecraft, place, "maybe-" + name, size);
+            }
+            resize(minecraft, SIZES[0]);
+            server(minecraft, player -> {
+                player.setShiftKeyDown(true);
+                player.serverLevel().getBlockState(place).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(place), Direction.NORTH, place, false));
+                player.setShiftKeyDown(false);
+            });
+            STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+            for (boolean code : new boolean[]{true, false}) {
+                run(4, () -> ((RitualSceneScreen) minecraft.screen).read(code));
+                for (int i = 0; i < 20; i++) {
+                    run(1, () -> minecraft.screen.mouseScrolled(minecraft.screen.width / 2.0D + 160.0D, minecraft.screen.height / 2.0D, 0.0D, -1.0D));
+                }
+                shot("maybe-" + (code ? "function-" : "words-") + name);
+            }
+            close(minecraft);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, places.get(1), new Spot(1.5D, -2.0D), on, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, places.get(1), on);
+            run(12, () -> hoverWidget(minecraft, Sign.MAYBE.translationKey()));
+            shot("maybe-palette-tooltip-" + size[0]);
+            close(minecraft);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(Lessons.of("maybe")));
+            for (int step = 0; step < Lessons.of("maybe").steps().size(); step++) {
+                step(minecraft, step, 1.0D, "maybe-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
     }
 
     /** A network that feels: a lamp by day and by night, a door before and after its owner comes, and a circle that picks things up. */

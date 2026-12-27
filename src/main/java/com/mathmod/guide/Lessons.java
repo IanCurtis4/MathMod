@@ -81,7 +81,7 @@ public final class Lessons {
             jump(), sweep(), state(), line(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), list(), people(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -110,7 +110,7 @@ public final class Lessons {
             if (felt.isPresent()) {
                 return of(felt.get());
             }
-            return of(network.list().isPresent() ? network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
+            return of(network.list().isPresent() ? network.list().get().otherwise().isPresent() ? "maybe" : network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
                 case COUNT -> "judgement";
@@ -751,6 +751,31 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(least, Sign.LEAST, 0).mark(new Spot(2.0D, -5.0D), Sign.COIL, 0).mark(new Spot(4.0D, -3.0D), Sign.GAP, 0).clearGuides()
                 .step(Tool.BLOCKS), 8).stands(Body.PLAYER, new Spot(-3.0D, 1.0D)).dial(people, 50, "4").dial(Spot.CENTER, 50, "4")
                 .build();
+    }
+
+    /** The list of people, with an answer for an empty house. */
+    private static Lesson maybe() {
+        Spot people = north(6.0D);
+        Spot least = new Spot(2.0D, -3.0D);
+        LessonBuilder lesson = dust(new LessonBuilder("maybe", Group.NETWORK)
+                .step(Tool.RULER).lines(Spot.CENTER, people)
+                .step(Tool.CHALK).mark(people, Sign.ROLL, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.COMPASS).square(DOWN, north(3.0D)).square(ACROSS, east(2.0D)).circle(least, north(3.0D))
+                .step(Tool.CHALK).mark(least, Sign.LEAST, 0).mark(new Spot(2.0D, -5.0D), Sign.COIL, 0).mark(new Spot(4.0D, -3.0D), Sign.GAP, 0).clearGuides()
+                .step(Tool.BLOCKS), 15).dial(people, 0, "0").dial(Spot.CENTER, 100, "8")
+                .step(Tool.CHALK).mark(north(2.0D), Sign.MAYBE, 0);
+        return turned(turned(lesson, 0).dial(people, 0, "0").dial(Spot.CENTER, 0, "\u2013")
+                .step(Tool.HAND).stands(Body.PLAYER, new Spot(-3.0D, 1.0D), Sign.ROLL), 8).dial(people, 50, "4").dial(Spot.CENTER, 50, "4")
+                .step(Tool.CHALK).mark(north(2.0D), Sign.MAYBE, 2)
+                .build();
+    }
+
+    /** The dust of {@link #dust} with another strength. */
+    private static LessonBuilder turned(LessonBuilder lesson, int power) {
+        for (int i = 0; i < 4; i++) {
+            lesson.turn(0, 0, i + 1, "minecraft:redstone_wire[north=side,south=side,power=" + Math.max(0, power - i) + "]");
+        }
+        return lesson;
     }
 
     /** Redstone dust from the Anchor to the south, each block one weaker than the one before. A lamp would not tell how strong it is. */

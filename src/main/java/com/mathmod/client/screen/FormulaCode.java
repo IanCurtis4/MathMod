@@ -68,7 +68,7 @@ final class FormulaCode {
     /** @param function without dots, a coil starts where its function says */
     private static Component told(Formula.Piece piece, Formula.Piece function) {
         Mark mark = piece.mark().orElseThrow();
-        return mark.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(mark.dots()))
+        return mark.sign() == Sign.AMOUNT || mark.sign() == Sign.MAYBE ? Component.literal(Integer.toString(mark.dots()))
                 : mark.sign() == Sign.COIL ? Component.literal(Integer.toString(mark.dots() > 0 ? mark.dots()
                         : Listing.Function.of(function.mark().orElseThrow().sign()).orElseThrow().start())) : answer(mark);
     }

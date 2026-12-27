@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Predicate;
@@ -235,6 +236,13 @@ public final class NetworkValues {
         Result name = new Result.Named(seal);
         return Stream.concat(Stream.of(this), others.stream()).flatMap(values -> values.thoughts.values().stream()).filter(thought -> thought.results().containsKey(name))
                 .mapToInt(thought -> thought.results().get(name)).max();
+    }
+
+    /** True when a list has this name and says that there is nothing now. */
+    boolean nothing(Seal seal) {
+        Result name = new Result.Named(seal);
+        return Stream.concat(Stream.of(this), others.stream()).anyMatch(values -> values.posts.stream().anyMatch(post -> post.results().contains(name)
+                && Optional.ofNullable(values.thoughts.get(post.id())).filter(thought -> thought.report().state() == ErrandReport.State.NOTHING).isPresent()));
     }
 
     /** What the line of a chalk block brings, or nothing when no value goes into it. */

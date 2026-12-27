@@ -74,6 +74,8 @@ public enum Sign {
     LEAST(Group.FUNCTION, "formula/least", 11, 11),
     SUM(Group.FUNCTION, "formula/sum", 11, 11),
     MISSING(Group.FUNCTION, "formula/missing", 11, 11),
+    /** On the line of a list: without any bead the answer is nothing, or as many as its dots. */
+    MAYBE(Group.IF_NONE, "formula/maybe", 11, 11),
 
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),
@@ -90,7 +92,7 @@ public enum Sign {
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, STATE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
@@ -133,7 +135,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER || this == GAZE || this == FULL || this == COIL;
+        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER || this == GAZE || this == FULL || this == COIL || this == MAYBE;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
@@ -148,7 +150,12 @@ public enum Sign {
 
     /** Only the drawings of a network use these, but for a note in the middle of a circle, which {@link CircleReading} reads. */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || group == Group.FUNCTION || this == FULL || this == WORKING || this == NOTE;
+        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == NOTE;
+    }
+
+    /** Only a list uses these. */
+    public boolean ofList() {
+        return group == Group.FUNCTION || group == Group.IF_NONE;
     }
 
     /** States that only work on others. */

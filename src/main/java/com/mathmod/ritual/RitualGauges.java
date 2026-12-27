@@ -179,16 +179,20 @@ public final class RitualGauges {
         ErrandReport report = center.map(found -> found.report(pos, 0)).orElse(ErrandReport.of(State.ASLEEP));
         LogicPost.Thought thought = center.map(found -> found.values().thought(new PostId(pos, 0))).orElse(null);
         Mood mood = report.state().mood();
+        boolean nothing = report.state() == State.NOTHING;
         for (int i = 0; i < formula.clauses().size(); i++) {
             if (formula.clauses().get(i).pieces().isEmpty()) {
                 continue;
             }
             Spot spot = formula.clauses().get(i).pieces().getFirst().spot();
-            gauges.add(thought == null || mood != Mood.WORKS || i >= thought.beads().size() ? Gauge.state(spot, mood)
+            gauges.add(thought == null || mood != Mood.WORKS && !nothing || i >= thought.beads().size() ? Gauge.state(spot, mood)
                     : Gauge.of(spot, thought.beads().get(i).isEmpty() ? Mood.WAITS : mood, Kind.BEADS, thought.beads().get(i).size()));
         }
-        gauges.add(mood == Mood.WORKS ? value(Spot.CENTER, report.number()) : Gauge.state(Spot.CENTER, mood));
+        gauges.add(mood == Mood.WORKS ? value(Spot.CENTER, report.number()) : nothing ? new Gauge(Spot.CENTER, mood, Kind.VALUE, 0, NOTHING) : Gauge.state(Spot.CENTER, mood));
     }
+
+    /** In the place of a number. */
+    private static final String NOTHING = "\u2013";
 
     private static Gauge value(Spot spot, int value) {
         return Gauge.of(spot, Mood.WORKS, Kind.VALUE, value, Mark.MOST_DOTS, value + "/" + Mark.MOST_DOTS);

@@ -144,7 +144,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.pace() instanceof Answer.Named named) {
             OptionalInt value = values.named(named.seal());
             if (value.isEmpty() || value.getAsInt() == 0 && !errand.writes()) {
-                return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+                return ErrandReport.of(value.isEmpty() ? silence(values, errand.pace()) : State.HELD);
             }
             pace = value.getAsInt();
         }
@@ -204,7 +204,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
     private ErrandReport gather(ServerLevel level, ItemStore store, NetworkValues values, Purse purse, Consumer<ItemStack> lost) {
         OptionalInt value = ruler(level, store, values, Question.HOW_MANY);
         if (value.isEmpty() || value.getAsInt() == 0) {
-            return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+            return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(Question.HOW_MANY)) : State.HELD);
         }
         LooseItems loose = LooseItems.around(level, pos, matter(errand.what()), values.senses());
         int wanted = ruled(errand, Question.HOW_MANY) ? share(value.getAsInt()) : amount(errand, Question.HOW_MANY, () -> loose.room());
@@ -221,7 +221,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
                 : ruled(errand, Question.HOW_MANY) ? ruler(level, store, values, Question.HOW_MANY)
                 : OptionalInt.of(errand.amount(Question.HOW_MANY).dots());
         if (said.isEmpty()) {
-            return ErrandReport.of(State.NO_VALUE);
+            return ErrandReport.of(silence(values, errand.answer(Question.HOW_MANY)));
         }
         int value = Math.min(pace, said.getAsInt());
         if (errand.what().sign() == Sign.WORKING) {
@@ -269,7 +269,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         boolean ruled = errand.kind() != Kind.CARRY && ruled(errand, Question.HOW_MANY);
         OptionalInt value = ruled ? ruler(level, store, values, Question.HOW_MANY) : OptionalInt.of(Judgement.YES);
         if (value.isEmpty() || value.getAsInt() == 0) {
-            return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+            return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(Question.HOW_MANY)) : State.HELD);
         }
         IntSupplier wanted = () -> ruled ? share(value.getAsInt())
                 : amount(errand, Question.HOW_MANY, () -> substance == null ? ItemPlace.room(here) : Pourer.room(vessels));
@@ -315,7 +315,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         for (Question question : List.of(Question.AT_ONCE, Question.UNTIL)) {
             OptionalInt value = ruler(level, store, values, question);
             if (value.isEmpty() || value.getAsInt() == 0) {
-                return ErrandReport.of(value.isEmpty() ? State.NO_VALUE : State.HELD);
+                return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(question)) : State.HELD);
             }
             amounts.add(ruled(errand, question) ? share(value.getAsInt()) : amount(errand, question, () -> ItemPlace.room(store.open(level))));
         }
@@ -323,6 +323,11 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         Amount each = errand.amount(Question.OF_EACH);
         int ofEach = from == null ? 0 : Math.max(1, each.unit() == Errand.Unit.STACKS ? each.dots() * stack(from) : each.dots() * stack(from) / Mark.MOST_DOTS);
         return new Maker(level, store, made, from, Math.max(1, share(amounts.getFirst(), pace)), ofEach, amounts.getLast(), ordered, purse, lost).make(places);
+    }
+
+    /** Why a name has no value: its list has nothing on it, or nobody says it. */
+    private static State silence(NetworkValues values, Answer answer) {
+        return answer instanceof Answer.Named named && values.nothing(named.seal()) ? State.NOTHING : State.NO_VALUE;
     }
 
     /** The value that says an amount: 8 when it is written there, and nothing for a name without one. */

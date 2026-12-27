@@ -249,8 +249,20 @@ public final class ListStepsGameTests {
                     helper.assertTrue(says(RollWords.describe(place.anchor(roll).roll(), place.player), RollWords.KEY + "use_hint"), "the Roll tells what it is for");
                 })
                 .wait(() -> helper.assertTrue(place.bright(list) == DUST && !says(words(place, list), "errand.mathmod.list.nobody"), "at full health all of it lights: " + place.bright(list)))
+                .signs(list, 0, -2, Sign.MAYBE, 0)
+                .then(() -> helper.assertTrue(problem(place, list) == null, "it still reads: " + place.anchor(list).network()))
                 .then(() -> place.player.setHealth(10.0F))
                 .wait(() -> helper.assertTrue(place.bright(list) == 8, "half of the health lights 8: " + place.bright(list)))
+                .then(() -> place.player.moveTo(place.center.getX() + 90.5D, HEIGHT, place.center.getZ()))
+                .wait(() -> helper.assertTrue(place.bright(list) == 0 && says(words(place, list), "errand.mathmod.list.maybe") && says(words(place, list), "errand.mathmod.state.nothing"),
+                        "nobody is home, so it answers nothing: " + place.bright(list) + words(place, list)))
+                .then(() -> {
+                    place.player.moveTo(list.getX() + 0.5D, HEIGHT, list.getZ() + 1.5D);
+                    ChalkItem.drawSign(place.player, list, new Spot(0.0D, -2.0D), Sign.MAYBE, 2, "");
+                    place.player.moveTo(place.center.getX() + 90.5D, HEIGHT, place.center.getZ());
+                })
+                .then(() -> helper.assertTrue(same(place.anchor(list).drawing(), "maybe"), "this is the lesson of the empty house: " + place.anchor(list).drawing()))
+                .wait(() -> helper.assertTrue(place.bright(list) == 4, "or as many as its dots: " + place.bright(list)))
                 .finish();
     }
 

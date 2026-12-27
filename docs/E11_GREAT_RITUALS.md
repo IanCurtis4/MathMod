@@ -126,7 +126,7 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 - **O que se lista:**
   - um grupo de itens: uma conta para cada item do grupo, também para o que acabou. Um item só: uma conta. Tudo: uma conta para cada item que a rede tem. Do que há mais ao que há menos. Uma pilha vale 8, ou tantas pilhas quantos os pontos do símbolo;
   - Rol, Criaturas ou Hostis: quem está na área da rede, a partir do mais perto do desenho. O valor é a vida. Do Rol, só entra quem assinou um Rol dessa área. Criaturas não inclui jogadores.
-- **A Âncora só aceita um valor.** Depois de enrolar ou de ficar com o primeiro, só cabe Cada um. O primeiro de uma lista vazia é 0.
+- **A Âncora só aceita um valor.** Depois de enrolar ou de ficar com o primeiro, só cabe Cada um. O primeiro de uma lista vazia é 0, a não ser que ela tenha o Talvez (abaixo).
 - **Sempre termina:** até 64 contas e 8 coisas na linha, ou 512 passos. Nada na linha volta atrás. Memória continua a ser do fio (`E9_NETWORK.md`), com um segundo por volta.
 
 ### Na tela
@@ -134,7 +134,7 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 - O texto tem uma linha para cada coisa no traço e, embaixo, os valores das contas naquele ponto, até oito.
 - *Como função*: o que é feito por último vem primeiro, como em `Sinal (enrolar (O maior) 0 (cada (O que falta 8) (qualquer um de “minérios brutos”)))`.
 - As funções têm um painel próprio na paleta. A biblioteca diz "Percorre uma lista" e que ela dá um valor. O Quadro lista e desliga listas como contagens.
-- Duas lições no guia 3D, com dez passos cada, do chão vazio ao pó de redstone: *Lista: o que mais falta* e *Lista de pessoas*, que começa pelo Rol. No manual, sete páginas em *A lógica da rede*.
+- Duas lições no guia 3D, com dez passos cada, do chão vazio ao pó de redstone: *Lista: o que mais falta* e *Lista de pessoas*, que começa pelo Rol. Uma terceira, *Talvez: casa vazia*, continua a segunda. No manual, oito páginas em *A lógica da rede*.
 - **Um desenho pela metade diz o próximo passo.** Uma linha sem símbolo na Âncora pede o Sinal. Uma linha que chega inteira pede o círculo que encosta. Um Rol com algo a mais diz o que sobra, e um Rol assinado diz para que serve. Uma lista de pessoas vazia diz quem conta.
 - **A lâmpada só acende ou apaga.** A força do sinal se vê no pó de redstone ou na tela. O comparador mostra o estado da Âncora (E11½).
 
@@ -158,6 +158,43 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 ### Classes
 
 `drawing`: `Listing` (o que a lista faz) e `ListingReader` (a leitura do giz), sem Minecraft. `errand`: `Beads` (o que há na lista, no mundo) e `LogicPost`. Uma função nova é um valor de `Listing.Function`, um símbolo e os seus textos `errand.mathmod.list.*`. Testes: `ListingTest`, `NetworkGameTests.aListKnowsWhatIsMissingMost` e `aListKnowsWhoIsHurt`, `ListStepsGameTests` (as duas listas feitas clique a clique, pelos passos das lições), e o grupo `lists` da verificação visual.
+
+### Talvez: quando não há nada
+
+Uma lista vazia dá um número. Com *O menor*, dá 8: uma casa vazia parece uma casa em que todos estão bem. O símbolo **Talvez** separa "não há ninguém" de "o valor é 0".
+
+- **Onde:** em cima da linha da lista, em qualquer ponto entre o começo e a Âncora. O lugar não muda nada, porque ele vale para a lista inteira. Um segundo Talvez é um símbolo que sobra, e fora de uma lista o desenho diz que falta a lista.
+- **Sem pontos:** se não sobra nenhuma conta para virar valor, a resposta é **nada**. *Cada um* depois disso também não age.
+- **Com pontos, de 1 a 8:** "se não houver, use este valor".
+- **Sem o símbolo, nada muda.** Os desenhos que já existem dão os mesmos números de antes.
+- **Uma conta que vale 0 é uma conta.** Só a falta de contas é nada.
+
+| Quem lê | O que faz com *nada* |
+| --- | --- |
+| Redstone | apaga |
+| Uma frase que usa o Sinete | espera, e diz que a lista está vazia |
+| Um fio ou um Juízo | lê 0 |
+| O nível de uma Proteção | fica no mínimo |
+
+- **Na tela:** um traço na Âncora no lugar do número, e "Espera: nada. A lista está vazia e não dá valor." *Como função*, `talvez` ou `senão 2`. O traço não é notação matemática comum.
+- **O símbolo:** uma taça vazia com uma conta pontilhada em cima. Fica na paleta em *Se faltar*, ao lado dos estados. É a escolha mais simples, e trocá-la é trocar `formula/maybe.png`.
+- **Só valores.** Uma lista não devolve um plano de ação, com ou sem Talvez.
+
+As nove perguntas:
+
+1. **Onde se vê primeiro:** na lição *Talvez: casa vazia* e no manual. Nenhuma ruína o traz.
+2. **Que tradição, e para quê:** proposta: os contadores de armazém, para não tomar um depósito vazio por um que não foi contado.
+3. **Quando quebra:** sem ele, a lista volta a dar o número de sempre. Uma casa vazia acende a lâmpada da saúde, e quem vê procura o que falta.
+4. **O lugar:** o que há na área da rede decide se há contas. A chuva lava o símbolo sem teto.
+5. **O que a acorda:** a batida da rede, como a lista.
+6. **Quem paga sem ninguém perto:** ninguém. Contar é grátis.
+7. **O que diz para fora:** redstone apagado, a frase que espera, a tela e o Quadro.
+8. **O que a limita:** um por lista, e um valor de 0 a 8. Não dá nenhuma volta a mais.
+9. **O que um modpack muda:** o desenho do símbolo e os textos, por pacote de recursos. Não há preço nem receita. A leitura do desenho fica fechada, como a proposta do KubeJS pede.
+
+**Para que serve no jogo:** uma lâmpada ou um alarme da saúde da casa que apaga quando todos saem, e uma Proteção que cai para um nível escolhido com a casa vazia.
+
+Classes: `Sign.MAYBE`, `Listing.otherwise`, `ErrandReport.State.NOTHING` e `NetworkValues.nothing`. Testes: `ListingTest`, `NetworkGameTests.aListMayAnswerNothing`, o fim de `ListStepsGameTests` e o grupo `maybe` da verificação visual.
 
 ## Quinta parte: Nexus e Câmaras
 

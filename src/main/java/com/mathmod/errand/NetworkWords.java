@@ -85,7 +85,7 @@ public final class NetworkWords {
         reading.list().ifPresent(list -> {
             LogicPost.Thought thought = NetworkCenters.of(level, anchor).map(center -> center.values().thought(new PostId(anchor, 0))).orElse(null);
             ErrandReport report = NetworkCenters.of(level, anchor).map(center -> center.report(anchor, 0)).orElse(ErrandReport.of(State.ASLEEP));
-            boolean known = thought != null && report.state() == State.VALUE && thought.beads().size() == list.stages().size() + 1;
+            boolean known = thought != null && (report.state() == State.VALUE || report.state() == State.NOTHING) && thought.beads().size() == list.stages().size() + 1;
             lines.add(PieceLinks.figure(0, words("list.of." + (list.ofItems() ? "items" : "living"), PieceLinks.piece("list_of", listed(list)))));
             if (known) {
                 boolean nobody = list.source().sign() == Sign.ROLL && thought.beads().getFirst().isEmpty();
@@ -96,6 +96,9 @@ public final class NetworkWords {
                 if (known && !(list.stages().get(i) instanceof Stage.RollUp)) {
                     lines.add(beads(thought.beads().get(i + 1)));
                 }
+            }
+            if (list.otherwise().isPresent()) {
+                lines.add(PieceLinks.figure(list.stages().size() + 1, otherwise(list.otherwise().getAsInt())));
             }
             lines.add(PieceLinks.figure(0, words("count.becomes", PieceLinks.piece(PieceLinks.MIDDLE, becomes(list.result())))));
             lines.add(report.line());
@@ -131,6 +134,11 @@ public final class NetworkWords {
         };
     }
 
+    /** What a list without beads says. */
+    private static MutableComponent otherwise(int number) {
+        return number == 0 ? words("list.maybe") : words("list.otherwise", PieceLinks.piece("otherwise", number(number)));
+    }
+
     private static Component number(int number) {
         return Component.literal(Integer.toString(number));
     }
@@ -139,6 +147,7 @@ public final class NetworkWords {
     public static MutableComponent list(Listing list) {
         MutableComponent all = words("list.of." + (list.ofItems() ? "items" : "living"), listed(list));
         list.stages().forEach(stage -> all.append(" ").append(stage(stage)));
+        list.otherwise().ifPresent(number -> all.append(" ").append(otherwise(number)));
         return all.append(" ").append(words("count.becomes", becomes(list.result())));
     }
 

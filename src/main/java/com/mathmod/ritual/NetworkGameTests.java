@@ -752,6 +752,55 @@ public final class NetworkGameTests {
         });
     }
 
+    /** An empty list with the symbol gives no value: no signal, and an errand that asks for its name waits. With dots it gives them. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aListMayAnswerNothing(GameTestHelper helper) {
+        far(helper, 38, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            put(level, center.below(), Items.COBBLESTONE, 64);
+            BlockPos chest = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            Spot third = corner(3, 2);
+            RitualSheetBlockEntity carries = sheet(level, chest, Direction.UP, figure(3, matter("minecraft:cobblestone"), sign(Sign.HERE), sign(Sign.TIME))
+                    .figure(new Shape(5, 2), third, third.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing());
+            Spot on = new Spot(0.0D, -1.0D);
+            RuneAnchorBlockEntity usual = floor(level, center.offset(3, -5, 0), listed(Sign.CREATURES));
+            RuneAnchorBlockEntity maybe = floor(level, center.offset(-3, -5, 0), put(listed(Sign.CREATURES), on, sign(Sign.MAYBE)));
+            RuneAnchorBlockEntity other = floor(level, center.offset(0, -5, 3), put(listed(Sign.CREATURES), on, new Mark(Spot.CENTER, Sign.MAYBE, 4)));
+            RuneAnchorBlockEntity named = floor(level, center.offset(0, -5, -3), put(put(listed(Sign.CREATURES), on, sign(Sign.MAYBE)), Spot.CENTER, sign(Sign.TIME))
+                    .figure(new Shape(5, 2), Spot.CENTER, Spot.CENTER.at(0.5D, 0.0D), false, ChalkColor.WHITE).drawing());
+            helper.assertTrue(named.network().list().isPresent() && maybe.network().list().isPresent(), "they must read: " + named.network());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            anchor.execute(level, player);
+            beats(level, anchor, 1);
+            helper.assertTrue(usual.signalPower() == 15 && maybe.signalPower() == 0 && other.signalPower() == 8, "nobody is there: " + usual.signalPower() + " " + maybe.signalPower() + " " + other.signalPower());
+            helper.assertTrue(anchor.center().report(maybe.getBlockPos(), 0).state() == State.NOTHING && anchor.center().report(other.getBlockPos(), 0).state() == State.VALUE, "one says nothing");
+            helper.assertTrue(anchor.center().values().greatest(maybe.getBlockPos()).isEmpty(), "which is no number");
+            helper.assertTrue(report(level, carries) == State.NOTHING && count(level, chest, Items.COBBLESTONE) == 0, "so the errand waits: " + report(level, carries));
+            helper.assertTrue(RitualGauges.of(level, maybe, true).stream().anyMatch(gauge -> gauge.spot().same(Spot.CENTER) && gauge.value().equals("\u2013")), "and the Anchor shows it: " + RitualGauges.of(level, maybe, true));
+            anchor.center().load(anchor.center().save());
+            // Until it looks around again.
+            beats(level, anchor, 10);
+            helper.assertTrue(anchor.center().report(maybe.getBlockPos(), 0).state() == State.NOTHING, "and so it does after a world is opened again");
+            Pig pig = EntityType.PIG.create(level);
+            pig.setNoAi(true);
+            pig.setNoGravity(true);
+            pig.moveTo(center.offset(-2, 1, 2).getCenter());
+            level.addFreshEntity(pig);
+            try {
+                beats(level, anchor, 1);
+                helper.assertTrue(usual.signalPower() == 15 && maybe.signalPower() == 15 && other.signalPower() == 15, "with a pig all three say the same: " + usual.signalPower() + " " + maybe.signalPower() + " " + other.signalPower() + " " + anchor.center().report(maybe.getBlockPos(), 0)
+                        + anchor.center().values().thought(new PostId(maybe.getBlockPos(), 0)));
+                helper.assertTrue(count(level, chest, Items.COBBLESTONE) == 64, "and the errand goes: " + report(level, carries));
+            } finally {
+                pig.discard();
+            }
+        });
+    }
+
     /** It needs no Nexus. What comes in goes to it before it goes to a barrel, and more than a stack of one kind comes out again. */
     @GameTest(template = "empty", timeoutTicks = 400)
     public static void aChamberIsAPartOfTheStore(GameTestHelper helper) {
