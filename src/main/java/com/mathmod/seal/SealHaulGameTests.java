@@ -30,6 +30,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -83,6 +84,10 @@ public final class SealHaulGameTests {
             pig.discard();
             helper.assertTrue(shards.getItem().getCount() == price && pearl.getItem().getCount() == 1, "no refusal spends anything");
 
+            // As with a mouse: the cross is on the Anchor, and the look goes on behind it.
+            site.player.moveTo(line.center.getX() - 1.7D, line.center.getY(), line.center.getZ() + 2.7D);
+            line.look(goal.below());
+            helper.assertTrue(site.player.pick(5.0D, 1.0F, false) instanceof BlockHitResult hit && hit.getBlockPos().equals(line.center), "the cross must be on the Anchor");
             Vec3 before = site.player.position();
             ProgramExecutionResult result = line.anchor.execute(site.level, site.player);
             helper.assertTrue(result.success() && result.messageKey().equals(CIRCLE + "carried_amethyst") && !shards.isAlive() && !pearl.isAlive(), "exactly its price: " + result);

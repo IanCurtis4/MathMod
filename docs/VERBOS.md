@@ -343,7 +343,7 @@ O talismã sela e carrega um bloco por vez. O giz leva vários: a linha que já 
 
 ### O que acontece
 
-1. Usar a Âncora com a mão, ou pisar no gatilho dela, leva todos de uma vez. O mais perto da Âncora vai para onde a pessoa olha, e os outros ficam em volta dele, como estavam.
+1. Usar a Âncora com a mão, ou pisar no gatilho dela, leva todos de uma vez. O mais perto da Âncora vai para onde a pessoa olha, e os outros ficam em volta dele, como estavam. Quem toca a Âncora está mirando nela, então o olhar atravessa a Âncora e segue até o que está atrás.
 2. Eles chegam ainda selados. Quem abre é a mão, como na quinta parte.
 3. **Vão todos, ou nenhum.** Um lugar ocupado, protegido ou riscado de giz recusa a viagem inteira, diz onde, e nada é gasto.
 4. A Âncora diz antes quantos blocos iriam e o preço. O *Efeito*, na tela dela, mostra quais são.

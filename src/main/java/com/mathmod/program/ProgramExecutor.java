@@ -1811,7 +1811,17 @@ public final class ProgramExecutor {
             double range = reach(node, "range", numberInput(node, "range"), 0.0D, RangeEnvelope.RAYCAST);
             Vec3 start = player.getEyePosition();
             Vec3 end = start.add(player.getLookAngle().normalize().scale(range));
-            return level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+            BlockHitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+            // Whoever touches the Anchor of a circle looks at it, so that look goes on behind it.
+            Vec3 step = player.getLookAngle().normalize().scale(0.125D);
+            while (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(anchorPos)) {
+                Vec3 next = hit.getLocation().add(step);
+                if (next.distanceToSqr(start) >= range * range) {
+                    return BlockHitResult.miss(end, hit.getDirection(), BlockPos.containing(end));
+                }
+                hit = level.clip(new ClipContext(next, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
+            }
+            return hit;
         }
 
         private Vec3 rayHitPosition(ProgramNode node) {
