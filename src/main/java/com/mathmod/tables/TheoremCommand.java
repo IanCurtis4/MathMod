@@ -27,8 +27,8 @@ public final class TheoremCommand {
     }
 
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("mathmod").requires(source -> source.hasPermission(2))
-                .then(Commands.literal("theorem").executes(context -> write(context.getSource()))));
+        event.getDispatcher().register(Commands.literal("mathmod")
+                .then(Commands.literal("theorem").requires(source -> source.hasPermission(2)).executes(context -> write(context.getSource()))));
     }
 
     private static int write(CommandSourceStack source) throws CommandSyntaxException {

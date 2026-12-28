@@ -30,7 +30,7 @@ public final class SealCommand {
     }
 
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("mathmod").requires(source -> source.hasPermission(2)).then(Commands.literal("seal")
+        event.getDispatcher().register(Commands.literal("mathmod").then(Commands.literal("seal").requires(source -> source.hasPermission(2))
                 .then(Commands.literal("list").executes(context -> list(context.getSource())))
                 .then(Commands.literal("give").then(Commands.argument(NUMBER, IntegerArgumentType.integer(1))
                         .executes(context -> give(context.getSource(), IntegerArgumentType.getInteger(context, NUMBER)))))));

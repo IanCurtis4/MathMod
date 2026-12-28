@@ -30,6 +30,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "A bell that tells",
+      "text": "With $(thing)Call$() on the Anchor, a pentagon of $(thing)Roll$() and $(thing)Here$() tells that somebody came. The bell rings there, and whoever signed a Roll of the area reads what happened, wherever they are.$(br2)It never says who. It rings when the value leaves zero, and then rests a while.$(li)A judgement or a list can call too.$(li)$(thing)/mathmod calls off$(): read no more."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Pick up from the floor",
       "text": "$(li)Compass: a circle around the Anchor says how far.$(li)Inside of it, a triangle.$(li)On the north corner: $(thing)Anything$(), or an item.$(li)On the Anchor: $(thing)Here$().$(br2)What lies loose in the circle, up to 2 blocks high, goes to the store. Each item costs as in any phrase. What does not fit stays on the floor."
     },

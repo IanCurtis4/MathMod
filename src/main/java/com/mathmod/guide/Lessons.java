@@ -90,7 +90,7 @@ public final class Lessons {
             jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -143,7 +143,7 @@ public final class Lessons {
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
     private static String felt(Errand errand) {
-        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.turns() ? "turn" : errand.ofSky() ? "night" : errand.ofLiving() ? "door"
+        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.turns() ? "turn" : errand.ofSky() ? "night" : errand.ofLiving() ? errand.result() instanceof Errand.Result.Call ? "call" : "door"
                 : errand.answers().stream().filter(Errand.Answer.Inner.class::isInstance).map(inner -> felt(((Errand.Answer.Inner) inner).count())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
@@ -756,6 +756,20 @@ public final class Lessons {
                 .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:copper_bulb"), false)
                 .step(Tool.CHALK).mark(north(2.0D), Sign.NIGHT, 0)
                 .step(Tool.HAND).turn(1, 0, 0, "minecraft:copper_bulb[lit=true]").dial(north(2.0D), 25, "2")
+                .build();
+    }
+
+    /** The Roll, and another Anchor whose bell tells them that somebody came. */
+    private static Lesson call() {
+        return new LessonBuilder("call", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, east(3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.ROLL, 0)
+                .step(Tool.HAND).stands(Body.PLAYER, north(-2.0D), Sign.ROLL)
+                .step(Tool.BLOCKS).leaves(10, 0)
+                .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 3.0D, 0), Sign.ROLL, 0).mark(corner(5, 3.0D, 2), Sign.HERE, 0)
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.CALL, 0)
+                .step(Tool.HAND).stands(Body.PLAYER, new Spot(-1.0D, 1.0D), Sign.ROLL).dial(corner(5, 3.0D, 0), 100, "8").dial(Spot.CENTER, 100, "8")
                 .build();
     }
 

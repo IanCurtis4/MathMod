@@ -458,3 +458,67 @@ A pessoa pode mudar qualquer uma.
 
 - `seal/SealWork` (todos ou nenhum, e a volta), `seal/SealCircle` (quais são e o preço), `drawing/CircleReading` e `Phrase.sealsBlocks` (a leitura), `drawing/NetworkReading` (deixa o desenho para o círculo), `drawing/ChalkFunction` (a janela), `program/CircleProgram` e `ProgramExecutor` (a runa `mathmod:seal_blocks`), `ritual/RitualEffects` (o efeito na tela).
 - Testes: `CircleReadingTest`, `ChalkFunctionTest`, `FreehandTest`, `CircleProgramTest` e `SealSquareGameTests`. Capturas: grupo `sealsquare`.
+
+## Oitava parte: avisar
+
+Uma rede já sente, conta e julga. Agora ela também conta a alguém. Um símbolo novo, *Aviso*, diz que uma medida sai do chão e chega a quem assinou.
+
+**Verbo:** Avisar.
+
+### O desenho
+
+- *Aviso* fica entre os símbolos de "vira", ao lado de *Sinal* e *Recado*. Ele vai na Âncora, no meio de uma contagem, de um Juízo ou de uma lista, na área de um Centro aceso.
+- O exemplo da lição: um pentágono com *Rol* no canto norte e *Aqui* dois cantos depois, e *Aviso* na Âncora. Ele avisa que alguém do Rol chegou a até 4 blocos.
+- O valor de um *Aviso* também segue pelo fio de giz da Âncora, como o do *Sinal*.
+- Em uma Folha, e no meio de um círculo comum, ele não vale.
+
+### O que acontece
+
+1. **Quando o valor sai do zero,** um sino toca na Âncora, para quem estiver perto, seja quem for.
+2. Quem assinou um Rol da área do Centro lê uma frase, com um som baixo, onde estiver, também em outra dimensão: *Aviso da Âncora em 12, 64, -30: alguém do Rol chegou.*
+3. Depois o sino descansa 10 segundos. O que acontece nesse tempo não é avisado depois.
+4. Sem Rol na área, só o sino toca.
+
+### O que ele nunca faz
+
+- **Nunca diz quem chegou, nem quantos.** Vale o que `docs/E9_NETWORK.md` já promete.
+- **Nunca se passa pelo servidor.** A frase sempre começa pelo lugar da Âncora, e ninguém escreve o texto.
+- **Nunca fala com quem não assinou.** O Rol diz isso a quem vai assinar.
+- **Não toca ao acender o Centro** nem ao terminar o desenho: o que já estava lá não é novidade.
+
+Só quem é dono de um Rol apaga um nome. Por isso, quem assinou pode deixar de ler com `/mathmod calls off`, e voltar com `/mathmod calls on`. Um clique na frase já escreve o comando. Os outros comandos do mod continuam só para administradores.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **É grátis,** como sentir e contar.
+- **Quem lê é quem assinou,** e não quem riscou. Quem chega também lê, porque deixar uma pessoa de fora diria às outras quem foi.
+- **Descanso de 10 segundos** por Âncora. O servidor pode mudar, de 1 a 3600.
+- **Uma pessoa lê no máximo um aviso por segundo,** e até 5 esperam. É segurança, e não muda em arquivo.
+- **O Rol de outro Centro da rede não conta:** só o da própria área.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Um sino que avisa* e em uma página do manual. Nenhuma ruína ensina isto ainda |
+| 2. Tradição, e para quê | Compositores de correspondências: saber de casa sem estar nela. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Sem o Centro, ou sem um símbolo, ele se cala |
+| 4. O que o lugar muda | O céu, quando é ele que se mede. O aviso atravessa dimensões |
+| 5. O que a acorda | A rede, uma vez por segundo |
+| 6. Quem paga sem ninguém | Ninguém: é grátis. O Centro é que precisa estar aceso |
+| 7. O que diz para fora | O sino, a frase, e o valor na tela, no fio e no Quadro da Rede |
+| 8. O que a limita | O descanso, um aviso por segundo para cada pessoa, a assinatura e o comando |
+| 9. O que se edita | `network.call_pause_seconds` em arquivo |
+
+### O que ficou de fora
+
+- *Aviso* no meio de um círculo comum, para dizer que uma magia agiu.
+- Um título grande na tela, e uma ruína que ensine isto.
+- Duas pessoas de verdade em um servidor dedicado.
+
+### Classes
+
+- `ritual/NetworkCalls` (o sino, a frase, a espera e o comando), `ritual/NetworkCenter.think` (quando o valor sai do zero), `errand/Beads.signers`, `errand/NetworkWords.called`, `drawing/Errand.Result.Call`.
+- Testes: `NetworkReadingTest` e `theBellTellsThoseWhoSigned`. Capturas: grupo `calls`.

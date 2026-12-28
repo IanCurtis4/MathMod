@@ -202,7 +202,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             return Optional.of(new Result.Named(seal.get()));
         }
         return mark.sign() == Sign.SIGNAL ? Optional.of(new Result.Signal())
-                : mark.sign() == Sign.NOTE ? Optional.of(new Result.Note()) : Optional.empty();
+                : mark.sign() == Sign.NOTE ? Optional.of(new Result.Note())
+                : mark.sign() == Sign.CALL ? Optional.of(new Result.Call()) : Optional.empty();
     }
 
     static void checkItem(Mark mark) {

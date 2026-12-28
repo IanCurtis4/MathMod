@@ -137,7 +137,7 @@ public final class NetworkValues {
             onAnchor.addAll(post.results());
         } else {
             for (Judgement.Outcome outcome : post.judgement().outcomes()) {
-                if (outcome.result() instanceof Result.Signal || outcome.result() instanceof Result.Note && outcome.spot().same(Spot.CENTER)) {
+                if (outcome.result() instanceof Result.Signal || outcome.result() instanceof Result.Call || outcome.result() instanceof Result.Note && outcome.spot().same(Spot.CENTER)) {
                     onAnchor.add(outcome.result());
                 } else if (outcome.result() instanceof Result.Note) {
                     // The nearest blocks to the symbol, with the one under it.

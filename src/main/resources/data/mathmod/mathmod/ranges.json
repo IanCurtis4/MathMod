@@ -74,6 +74,7 @@
     "counts_and_judgements": 64,
     "inventories": 128,
     "shared_inventories": 512,
-    "chambers": 8
+    "chambers": 8,
+    "call_pause_seconds": 10
   }
 }

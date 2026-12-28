@@ -182,7 +182,11 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
                     center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0, NetworkBoardPayload.Line.NO_ORDERS);
         }
         return new NetworkBoardPayload.Line(post.pos(), post.id().index(), post.sheet(),
-                judgement == null ? post.count().what() : new Mark(Spot.CENTER, post.results().getFirst() instanceof Errand.Result.Signal ? Sign.SIGNAL : Sign.NOTE, 0),
+                judgement == null ? post.count().what() : new Mark(Spot.CENTER, switch (post.results().getFirst()) {
+                    case Errand.Result.Signal ignored -> Sign.SIGNAL;
+                    case Errand.Result.Call ignored -> Sign.CALL;
+                    default -> Sign.NOTE;
+                }, 0),
                 judgement == null ? NetworkWords.brief(post.count()) : NetworkWords.briefJudgement(judgement),
                 judgement == null ? NetworkWords.errand(post.count()) : NetworkWords.judgement(judgement),
                 center.report(post.pos(), post.id().index()), center.off(post.pos(), post.id().index()), 0, NetworkBoardPayload.Line.NO_ORDERS);

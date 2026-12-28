@@ -215,8 +215,21 @@ public final class NetworkWords {
         return switch (result) {
             case Result.Signal ignored -> words("becomes.signal");
             case Result.Note ignored -> words("becomes.note");
+            case Result.Call ignored -> words("becomes.call");
             case Result.Named named -> seal(named.seal());
         };
+    }
+
+    /** What a drawing with a call tells those who signed. Never who it is, and never how many. */
+    public static Component called(LogicPost post) {
+        if (post.list() != null) {
+            return words("called.list");
+        }
+        if (post.judgement() != null) {
+            return words("called.judgement");
+        }
+        Errand count = post.count();
+        return count.ofLiving() || count.ofSky() ? words("called." + count.what().sign().id()) : words("called.count", brief(count));
     }
 
     /** A name is told by its symbol and its star. */

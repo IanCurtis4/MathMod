@@ -77,6 +77,7 @@ public final class NetworkCenter {
     public static final int MOST_ORDERED = 999;
     private static final Errand.Result SIGNAL = new Errand.Result.Signal();
     private static final Errand.Result NOTE = new Errand.Result.Note();
+    private static final Errand.Result CALL = new Errand.Result.Call();
     private static final String KEY = Ritual.NETWORK.key();
     private static final String LIT_TAG = "lit";
     private static final String FREE_TAG = "free";
@@ -339,6 +340,13 @@ public final class NetworkCenter {
 
     /** All counts and judgements of a beat go before its errands, which obey them. */
     private void think(ServerLevel level) {
+        Set<PostId> silent = new HashSet<>();
+        for (LogicPost post : values.posts()) {
+            // What was not known before is no news, or every call would ring when the Center is lit.
+            if (post.results().contains(CALL) && values.thought(post.id()) != null && values.thought(post.id()).results().getOrDefault(CALL, 0) == 0) {
+                silent.add(post.id());
+            }
+        }
         changed |= values.beat(level, store, off::contains);
         for (LogicPost post : values.posts()) {
             LogicPost.Thought thought = values.thought(post.id());
@@ -350,6 +358,9 @@ public final class NetworkCenter {
             }
             if (post.results().contains(SIGNAL) && level.getBlockEntity(post.pos()) instanceof RedstoneSpeaker says) {
                 says.speak(level, BlockWork.power(values.at(post.pos(), SIGNAL)), ErrandPost.SIGNAL_TICKS);
+            }
+            if (silent.contains(post.id()) && thought != null && thought.results().getOrDefault(CALL, 0) > 0) {
+                NetworkCalls.ring(level, post, lists);
             }
             if (post.sheet() && thought != null && thought.report().state() == State.VALUE && post.results().contains(NOTE)) {
                 NetworkWords.write(level, post, store, thought.report().number());

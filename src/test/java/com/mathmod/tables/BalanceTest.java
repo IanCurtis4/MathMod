@@ -135,6 +135,7 @@ class BalanceTest {
             network.inventories 128
             network.shared_inventories 512
             network.chambers 8
+            network.call_pause_seconds 10
             """;
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */
     private static final List<Ranges> ONLY_LOWER = List.of(Ranges.CREATURE_LIST, Ranges.BLOCK_SEARCH, Ranges.BLOCK_LIST, Ranges.CARVED_BLOCKS, Ranges.REGION_RADIUS,

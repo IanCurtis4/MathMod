@@ -79,7 +79,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/network_recipes", 5);
         addEntry(targets, "rituals/network_blocks", 9);
         addEntry(targets, "rituals/magic_house", 5);
-        addEntry(targets, "rituals/network_senses", 7);
+        addEntry(targets, "rituals/network_senses", 8);
         addEntry(targets, "rituals/network_union", 4);
         addEntry(targets, "rituals/block_haul", 6);
         addEntry(targets, "rituals/block_turn", 6);

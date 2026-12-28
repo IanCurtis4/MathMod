@@ -448,6 +448,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `network.inventories` | inventários por Centro | 128 | 1 | 128 |
 | `network.shared_inventories` | inventários de uma rede unida | 512 | 1 | 512 |
 | `network.chambers` | Câmaras por Nexus | 8 | 1 | 8 |
+| `network.call_pause_seconds` | segundos que o sino de um Aviso descansa antes de tocar de novo | 10 | 1 | 3600 |
 
 Alguns pares têm ordem: `times_for_two_targets` não passa de `times_for_five_targets`; `push.creatures` não passa de `push.sung`; e o menor não passa do maior nas amostras, nos sinais, nas figuras e nos arcos.
 

@@ -67,6 +67,8 @@ public enum Sign {
     SIGNAL(Group.BECOMES, "runes/emit_anchor_redstone", 16, 16),
     /** What goes on along the chalk line: a value of a network, or the news that a circle has acted. */
     NOTE(Group.BECOMES, "formula/note", 11, 9),
+    /** A bell, and words for those who signed. Only what a network says becomes this. */
+    CALL(Group.BECOMES, "formula/call", 11, 11),
 
     /** The question of a function that nobody answered yet. */
     GAP(Group.FUNCTION, "formula/gap", 11, 11),
@@ -159,7 +161,7 @@ public enum Sign {
      * block in a drawing with {@link #SEALED}.
      */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == NOTE;
+        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == NOTE || this == CALL;
     }
 
     /** Only a list uses these. */

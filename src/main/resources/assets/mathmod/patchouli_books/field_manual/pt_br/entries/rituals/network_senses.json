@@ -30,6 +30,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Um sino que avisa",
+      "text": "Com $(thing)Aviso$() na Âncora, um pentágono de $(thing)Rol$() e $(thing)Aqui$() diz que alguém chegou. O sino toca ali, e quem assinou um Rol da área lê o que houve, onde estiver.$(br2)Ele nunca diz quem. Toca quando o valor sai do zero, e depois descansa um pouco.$(li)Um Juízo ou uma lista também avisam.$(li)$(thing)/mathmod calls off$(): não ler mais."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Apanhar do chão",
       "text": "$(li)Compasso: um círculo em volta da Âncora diz até onde.$(li)Dentro dele, um triângulo.$(li)No canto norte: $(thing)Tudo$(), ou um item.$(li)Na Âncora: $(thing)Aqui$().$(br2)O que está solto no círculo, até 2 blocos de altura, vai para o depósito. Cada item custa como em outra frase. Se não couber, fica no chão."
     },

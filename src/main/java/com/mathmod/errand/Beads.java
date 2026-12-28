@@ -9,6 +9,7 @@ import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.Listing.Bead;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.great.Roll;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -29,8 +30,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** What a list in the world has on it: items of the network by how many there are, and living things by their health. */
@@ -105,6 +108,12 @@ public final class Beads {
                 .sorted(Comparator.comparingDouble(being -> being.distanceToSqr(from.getCenter())))
                 .limit(Listing.MOST_BEADS)
                 .map(being -> new Bead(being, Judgement.value(Math.round(being.getHealth() * 100.0D), Math.max(1L, Math.round(being.getMaxHealth() * 100.0D))))).toList();
+    }
+
+    /** Everybody whose name is on a Roll in the area, wherever they are. */
+    public static Set<UUID> signers(ServerLevel level, Area area) {
+        return area.rolls().stream().filter(level::isLoaded).map(level::getBlockEntity).filter(RuneAnchorBlockEntity.class::isInstance)
+                .flatMap(anchor -> ((RuneAnchorBlockEntity) anchor).roll().signatures().stream()).map(Roll.Signature::id).collect(Collectors.toSet());
     }
 
     /** True for somebody whose name is on a Roll in the area. */

@@ -21,9 +21,11 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -394,6 +396,49 @@ public final class SenseGameTests {
                     place.level.setBlockAndUpdate(place.center, Blocks.AIR.defaultBlockState());
                     stands(place.player, anchor, -8.0D, 0.0D);
                 }).then(45, () -> place.check(open(place.level, door), "without a Center nobody moves it")).finish();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 2000)
+    public static void theBellTellsThoseWhoSigned(GameTestHelper helper) {
+        Place place = new Place(helper, 5);
+        BlockPos anchor = place.center.offset(15, 0, 0);
+        BlockPos roll = place.center.offset(15, 0, 10);
+        ServerPlayer[] others = new ServerPlayer[2];
+        place.then(() -> {
+                    place.drawn(roll, Lessons.of("call").steps().get(1).after());
+                    others[0] = place.person();
+                    others[1] = place.person();
+                    place.anchor(roll).execute(place.level, place.player);
+                    place.anchor(roll).execute(place.level, others[0]);
+                    stands(place.player, anchor, 0.0D, -20.0D);
+                    stands(others[0], anchor, 0.0D, -20.0D);
+                    stands(others[1], anchor, 1.0D, 2.0D);
+                    place.drawn(anchor, Lessons.of("call").steps().getLast().after());
+                    place.beat();
+                    place.check(NetworkCalls.waiting(place.player.getUUID()) == 0, "a stranger is not felt");
+                    stands(others[0], anchor, 2.0D, 0.0D);
+                    place.beat();
+                    place.check(NetworkCalls.waiting(place.player.getUUID()) == 1 && NetworkCalls.waiting(others[0].getUUID()) == 1, "both who signed read it");
+                    place.check(NetworkCalls.waiting(others[1].getUUID()) == 0, "whoever did not sign reads nothing");
+                    String told = NetworkCalls.next(place.player.getUUID());
+                    place.check(told.contains(Integer.toString(anchor.getX())) && !told.contains(others[0].getScoreboardName()), "it says where and never who: " + told);
+                    place.beat();
+                    place.check(NetworkCalls.waiting(place.player.getUUID()) == 1, "one call for one arrival");
+                    stands(others[0], anchor, 0.0D, -20.0D);
+                    place.beat();
+                    stands(others[0], anchor, 2.0D, 0.0D);
+                    place.beat();
+                    place.check(NetworkCalls.waiting(place.player.getUUID()) == 1, "the bell rests");
+                    stands(others[0], anchor, 0.0D, -20.0D);
+                    place.beat();
+                })
+                .then(Ranges.CALL_PAUSE.ticks() + 5, () -> {
+                    place.check(NetworkCalls.waiting(place.player.getUUID()) == 0, "it was read");
+                    place.player.setData(ModAttachments.CALLS_OFF, true);
+                    stands(others[0], anchor, 2.0D, 0.0D);
+                    place.beat();
+                    place.check(NetworkCalls.waiting(others[0].getUUID()) == 1 && NetworkCalls.waiting(place.player.getUUID()) == 0, "whoever turned them off reads none");
+                }).finish();
     }
 
     @GameTest(template = "empty", timeoutTicks = 2000)

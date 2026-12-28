@@ -78,7 +78,9 @@ public enum Ranges implements Knob {
     LOGIC("network.counts_and_judgements", 1, 64, true),
     PLACES("network.inventories", 1, 128, true),
     SHARED("network.shared_inventories", 1, 512, true),
-    CHAMBERS("network.chambers", 1, 8, true);
+    CHAMBERS("network.chambers", 1, 8, true),
+    /** From one call of an Anchor to its next. */
+    CALL_PAUSE("network.call_pause_seconds", 1, 3600, true);
 
     private final String path;
     private final double least;

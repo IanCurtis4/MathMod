@@ -461,6 +461,9 @@ public final class VisualCheckHarness {
         if (wanted("senses")) {
             senses(minecraft);
         }
+        if (wanted("calls")) {
+            calls(minecraft);
+        }
         if (wanted("ruins")) {
             ruins(minecraft);
         }
@@ -5611,6 +5614,55 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(Lessons.of("turn")));
             for (int step = 0; step < Lessons.of("turn").steps().size(); step++) {
                 step(minecraft, step, 1.0D, "turn-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** An Anchor whose bell tells that somebody came: the palette, the screen, the words in the chat, and the lesson. */
+    private static void calls(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos bell = STAGE.offset(11, 0, 11);
+        BlockPos roll = STAGE.offset(-11, 0, 4);
+        ChalkDrawing drawing = Lessons.of("call").steps().getLast().after();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            correspondence(level, center);
+            drawn(level, center, signed(polygon(ring(4.0D), 4, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.setBlockAndUpdate(center.below(), Blocks.BARREL.defaultBlockState());
+            witnesses(level, center, Items.QUARTZ);
+            ((RuneAnchorBlockEntity) level.getBlockEntity(center)).execute(level);
+            drawn(level, roll, Lessons.of("roll").steps().getLast().after());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(roll)).execute(level, player);
+            drawn(level, bell, drawing);
+        });
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(bell.getX() + 0.5D, 205.0D, bell.getZ() - 9.5D), 0.0F, 40.0F);
+        run(160, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("calls-before");
+        stand(minecraft, new Vec3(bell.getX() + 0.5D, bell.getY(), bell.getZ() - 2.5D), 0.0F, 45.0F);
+        run(70, () -> { });
+        shot("calls-after");
+        wardScene(minecraft, roll, "roll-calls", SIZES[0]);
+        for (int[] size : SIZES) {
+            wardScene(minecraft, bell, "call-" + size[0], size, 3.0D);
+            resize(minecraft, size);
+            aim(minecraft, bell, new Spot(0.0D, 1.5D), Spot.CENTER, new ItemStack(ModItems.CHALK.get(), 32));
+            useInstrument(minecraft, bell, Spot.CENTER);
+            run(12, () -> hoverWidget(minecraft, Sign.CALL.translationKey()));
+            shot("calls-palette-" + size[0]);
+            close(minecraft);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            Lesson lesson = Lessons.of("call");
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step : new int[]{2, 5, 7}) {
+                step(minecraft, step, 1.0D, "call-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

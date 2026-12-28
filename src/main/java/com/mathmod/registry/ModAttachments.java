@@ -7,6 +7,7 @@ import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.RitualTags;
 import com.mathmod.program.CatalystWear;
+import com.mojang.serialization.Codec;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -69,6 +70,13 @@ public final class ModAttachments {
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(RitualTags.CODEC)
                     )
+                    .build());
+
+    /** True for somebody who does not want to read what Anchors call. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Boolean>> CALLS_OFF =
+            ATTACHMENTS.register("calls_off", () -> AttachmentType.builder(() -> false)
+                    .serialize(Codec.BOOL)
+                    .copyOnDeath()
                     .build());
 
     /** Kept by the chunk, so the Gnomon rate does not depend on how many blocks work in it. */

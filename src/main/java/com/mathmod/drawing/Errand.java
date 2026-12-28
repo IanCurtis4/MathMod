@@ -69,6 +69,10 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         record Note() implements Result {
         }
 
+        /** A bell and words, each time that the value goes up from 0. */
+        record Call() implements Result {
+        }
+
         /** Every equal name in the network. */
         record Named(Seal seal) implements Result {
         }

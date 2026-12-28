@@ -28,8 +28,8 @@ public final class KnowledgeCommands {
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(
                 Commands.literal("mathmod")
-                        .requires(source -> source.hasPermission(2))
                         .then(Commands.literal("knowledge")
+                                .requires(source -> source.hasPermission(2))
                                 .then(Commands.literal("get")
                                         .executes(context -> show(
                                                 context.getSource(),

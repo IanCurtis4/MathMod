@@ -122,6 +122,8 @@ class NetworkReadingTest {
         assertEquals(new Amount(Unit.STACKS, 8), only().amount(Question.UNTIL));
         mark(Spot.CENTER, sign(Sign.NOTE));
         assertEquals(new Result.Note(), only().result());
+        mark(Spot.CENTER, sign(Sign.CALL));
+        assertEquals(new Result.Call(), only().result());
         mark(Spot.CENTER, sign(Sign.TIME));
         star(Spot.CENTER, new Shape(5, 2), 2.0D, 0.0D);
         assertEquals(new Result.Named(new Seal(new Shape(5, 2), Sign.TIME, "")), only().result());
