@@ -525,6 +525,9 @@ public final class RitualSceneScreen extends Screen {
 
     /** Shows the effect at a share of its time, for pictures of the screen. */
     public void showEffect(double share) {
+        if (!scene.effect().shows()) {
+            return;
+        }
         if (effect == null) {
             turn();
             rebuildWidgets();

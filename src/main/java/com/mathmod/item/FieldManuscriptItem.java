@@ -53,11 +53,15 @@ public final class FieldManuscriptItem extends Item {
             }
             KnowledgeDiscovery.ReadResult result =
                     KnowledgeDiscoveryService.read(serverPlayer, manuscriptId);
-            serverPlayer.displayClientMessage(Component.translatable(switch (result) {
-                case FIRST_READ -> "item.mathmod.field_manuscript.first_read";
-                case DUPLICATE -> "item.mathmod.field_manuscript.duplicate";
-                case UNKNOWN -> "item.mathmod.field_manuscript.missing_record";
-            }), false);
+            // A manuscript of a ruin teaches nothing by itself, so only one that no file describes is worth a warning.
+            boolean quiet = result == KnowledgeDiscovery.ReadResult.UNKNOWN && ManuscriptDefinitions.manuscript(manuscriptId).isPresent();
+            if (!quiet) {
+                serverPlayer.displayClientMessage(Component.translatable(switch (result) {
+                    case FIRST_READ -> "item.mathmod.field_manuscript.first_read";
+                    case DUPLICATE -> "item.mathmod.field_manuscript.duplicate";
+                    case UNKNOWN -> "item.mathmod.field_manuscript.missing_record";
+                }), false);
+            }
             ManuscriptReaderView view = ManuscriptReaderView.from(manuscriptId, ManuscriptDefinitions.snapshot());
             serverPlayer.openMenu(new SimpleMenuProvider(
                     (containerId, inventory, menuPlayer) ->

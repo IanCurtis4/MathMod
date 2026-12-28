@@ -64,6 +64,8 @@ public final class SignPaletteScreen extends Screen {
     /** From the name of a group to its tiles. */
     private static final int NAME = 11;
     private static final int DOTS_ROW = TOP + 5 * ROW;
+    /** The block in the other hand, beside the dots: no other row has room for its groups. */
+    private static final int BLOCKS = RIGHT + 102;
     /** Between the ready theorems and the line under them. */
     private static final int UNDER_THEOREMS = TOP + AnchorProgramPreset.values().length * THEOREM_ROW + 3;
     /** Rows of Ciphers at once. */
@@ -368,8 +370,7 @@ public final class SignPaletteScreen extends Screen {
         Matters.liquid(other()).ifPresent(liquid -> marks.add(new Mark(spot, Sign.LIQUID, 0, liquid)));
         names.forEach(name -> marks.add(new Mark(spot, Sign.MATTER, 0, name)));
         addNamed(x, y, marks, Sign.MATTER, "hold_item", "group");
-        // After what touches the drawing and the network.
-        addNamed(left + Place.SITE.x + 2 * TILE, top + Place.SITE.y + NAME,
+        addNamed(left + BLOCKS, top + DOTS_ROW + NAME,
                 Matters.blocks(other()).stream().limit(MOST_BLOCKS).map(name -> new Mark(spot, Sign.BLOCK, 0, name)).toList(), Sign.BLOCK, "hold_block", "block_group");
     }
 
@@ -505,6 +506,10 @@ public final class SignPaletteScreen extends Screen {
         Component below = waiting == null ? Component.translatable(KEY + "choose")
                 : Component.translatable(KEY + (waiting.sign().group() == Sign.Group.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));
         graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
+        if (waiting == null) {
+            // A question about dots may need the whole row.
+            graphics.drawString(font, Component.translatable(Sign.BLOCK.translationKey()), left + BLOCKS, top + DOTS_ROW, MathGuiTheme.TEAL, false);
+        }
     }
 
     /** A symbol, or a number of dots around nothing. */

@@ -41,7 +41,7 @@
     {
       "type": "patchouli:text",
       "title": "Taken by chalk",
-      "text": "To take several sealed blocks at once, draw a $(l:environment/circles)line$(/l) at an Anchor from $(thing)Seal$() to $(thing)Gaze$().$(br2)The sealed block nearest to it goes to where you look, and the others stay around that one as they were.$(br2)They arrive still sealed. A circle around says which ones go."
+      "text": "To take several sealed blocks at once, draw a $(l:environment/circles)line$(/l) at an Anchor from $(thing)Seal$() to $(thing)Gaze$().$(br2)The sealed block nearest to it goes to where you look, and the others stay around it. When you touch the Anchor, your look goes through it.$(br2)They arrive still sealed. A circle around says which ones go."
     },
     {
       "type": "patchouli:text",
