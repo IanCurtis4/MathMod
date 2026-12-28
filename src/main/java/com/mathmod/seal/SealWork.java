@@ -42,6 +42,9 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntUnaryOperator;
@@ -66,11 +69,21 @@ public final class SealWork {
     @Nullable
     private static GlobalPos quiet;
 
-    /** @param content what was sealed, or {@code null} with a refusal */
-    public record Result(@Nullable SealedContent content, Optional<TerrainRefusal> refusal) {
-        private static Result refused(Why why, BlockPos pos) {
-            return new Result(null, Optional.of(TerrainRefusal.at(why, pos)));
+    /** @param contents what was sealed, in the order in which it was asked for. Nothing with a refusal */
+    public record Result(List<SealedContent> contents, Optional<TerrainRefusal> refusal) {
+        private static Result refused(TerrainRefusal refusal) {
+            return new Result(List.of(), Optional.of(refusal));
         }
+
+        /** What was sealed when only one block was asked for, or {@code null}. */
+        @Nullable
+        public SealedContent content() {
+            return contents.isEmpty() ? null : contents.getFirst();
+        }
+    }
+
+    /** One of the blocks that are sealed together, with what puts it back. */
+    private record Closed(BlockPos pos, BlockState before, CompoundTag data, SealedContent content) {
     }
 
     private SealWork() {
@@ -93,6 +106,17 @@ public final class SealWork {
         return why.map(no -> new TerrainRefusal(no, pos.immutable(), state.getBlock().getName(), true));
     }
 
+    /** Why these cannot be sealed together: what keeps one of them keeps all. Only looks. */
+    public static Optional<TerrainRefusal> refusal(ServerLevel level, ServerPlayer player, List<BlockPos> blocks) {
+        for (BlockPos pos : blocks) {
+            Optional<TerrainRefusal> no = refusal(level, player, pos);
+            if (no.isPresent()) {
+                return no;
+            }
+        }
+        return Optional.empty();
+    }
+
     /** Nothing when its mod cannot save it, in which case nobody could give it back either. */
     private static Optional<CompoundTag> saved(ServerLevel level, BlockEntity keeper) {
         try {
@@ -105,51 +129,83 @@ public final class SealWork {
 
     /** Seals the block there, or leaves everything as it was. */
     public static Result seal(ServerLevel level, ServerPlayer player, BlockPos pos) {
-        Optional<TerrainRefusal> no = refusal(level, player, pos);
+        return seal(level, player, List.of(pos));
+    }
+
+    /** Seals all of these blocks, or leaves everything as it was. */
+    public static Result seal(ServerLevel level, ServerPlayer player, List<BlockPos> blocks) {
+        Optional<TerrainRefusal> no = refusal(level, player, blocks);
         if (no.isPresent()) {
-            return new Result(null, no);
+            return Result.refused(no.get());
         }
-        BlockState before = level.getBlockState(pos);
-        if (CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, before).isCanceled()) {
-            return Result.refused(Why.PROTECTED, pos);
+        List<BlockState> before = blocks.stream().map(level::getBlockState).toList();
+        for (int i = 0; i < blocks.size(); i++) {
+            if (CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, blocks.get(i), before.get(i)).isCanceled()) {
+                return Result.refused(TerrainRefusal.at(Why.PROTECTED, blocks.get(i)));
+            }
         }
+        blocks.stream().map(level::getBlockEntity).filter(Objects::nonNull).forEach(keeper -> closeMenus(level, keeper));
+        // Whoever was asked, or had one of them open, may have changed something.
+        for (int i = 0; i < blocks.size(); i++) {
+            if (!level.getBlockState(blocks.get(i)).equals(before.get(i))) {
+                return Result.refused(TerrainRefusal.at(Why.CHANGED, blocks.get(i)));
+            }
+        }
+        no = refusal(level, player, blocks);
+        if (no.isPresent()) {
+            return Result.refused(no.get());
+        }
+        List<Closed> closed = new ArrayList<>();
+        for (int i = 0; i < blocks.size(); i++) {
+            Optional<Why> why = close(level, player, blocks.get(i), before.get(i), closed);
+            if (why.isPresent()) {
+                return Result.refused(back(level, closed, TerrainRefusal.at(why.get(), blocks.get(i))));
+            }
+        }
+        SealVault.flush(level.getServer());
+        // Only now do the neighbours hear of it, so that the halves of a chest do not see each other go.
+        closed.forEach(one -> tell(level, player, one.pos, one.before, level.getBlockState(one.pos)));
+        if (before.stream().anyMatch(state -> state.is(BlockTags.GUARDED_BY_PIGLINS))) {
+            PiglinAi.angerNearbyPiglins(player, false);
+        }
+        return new Result(closed.stream().map(Closed::content).toList(), Optional.empty());
+    }
+
+    /** Seals one of them, which nobody hears of yet. @return why not. Then it may be on the list too, and has to be put back */
+    private static Optional<Why> close(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState before, List<Closed> closed) {
         BlockEntity keeper = level.getBlockEntity(pos);
-        if (keeper != null) {
-            closeMenus(level, keeper);
-        }
-        // Whoever was asked, or had it open, may have changed something.
-        no = level.getBlockState(pos).equals(before) ? refusal(level, player, pos) : Optional.of(TerrainRefusal.at(Why.CHANGED, pos));
-        if (no.isPresent()) {
-            return new Result(null, no);
+        // The one before it may have been a part of the same machine, so it is saved only now.
+        CompoundTag data = keeper == null || !level.getBlockState(pos).equals(before) ? null : saved(level, keeper).orElse(null);
+        if (data == null) {
+            return Optional.of(Why.CHANGED);
         }
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
-        keeper = level.getBlockEntity(pos);
-        CompoundTag data = saved(level, keeper).orElseThrow();
-        BlockState alone = alone(before);
         SealVault vault = SealVault.get(level.getServer());
-        int number = vault.keep(alone, data, count(level, pos, before, keeper, data), SealVault.home(level, pos), now(level));
+        int number = vault.keep(alone(before), data, count(level, pos, before, keeper, data), SealVault.home(level, pos), now(level));
         SealedContent content = vault.find(number).orElseThrow().content(number);
+        closed.add(new Closed(pos, before, data, content));
         boolean stands = quietly(level, pos, () -> {
             level.removeBlockEntity(pos);
             return stand(level, pos, content);
         });
-        if (!stands || EventHooks.onBlockPlace(player, snapshot, Direction.UP)) {
-            vault.forget(number);
-            if (!quietly(level, pos, () -> put(level, pos, before, data))) {
+        return !stands ? Optional.of(Why.CHANGED) : EventHooks.onBlockPlace(player, snapshot, Direction.UP) ? Optional.of(Why.PROTECTED) : Optional.empty();
+    }
+
+    /** Opens again what was sealed, the last one first. @return why nothing was sealed, or that this could not be put right */
+    private static TerrainRefusal back(ServerLevel level, List<Closed> closed, TerrainRefusal why) {
+        TerrainRefusal said = why;
+        SealVault vault = SealVault.get(level.getServer());
+        for (Closed one : closed.reversed()) {
+            vault.forget(one.content.number());
+            if (!quietly(level, one.pos, () -> put(level, one.pos, one.before, one.data))) {
                 // Nothing is lost: the vault has it, and an operator can give it back.
-                int kept = vault.keep(alone, data, content.items(), SealVault.home(level, pos), now(level));
+                int kept = vault.keep(alone(one.before), one.data, one.content.items(), SealVault.home(level, one.pos), now(level));
                 vault.release(kept);
-                MathMod.LOGGER.error("Magic could not put {} back at {} in {}. It is kept under the number {}", before, pos, level.dimension().location(), kept);
-                return Result.refused(Why.BROKEN, pos);
+                MathMod.LOGGER.error("Magic could not put {} back at {} in {}. It is kept under the number {}", one.before, one.pos, level.dimension().location(), kept);
+                said = TerrainRefusal.at(Why.BROKEN, one.pos);
             }
-            return Result.refused(stands ? Why.PROTECTED : Why.CHANGED, pos);
         }
-        SealVault.flush(level.getServer());
-        tell(level, player, pos, before, level.getBlockState(pos));
-        if (before.is(BlockTags.GUARDED_BY_PIGLINS)) {
-            PiglinAi.angerNearbyPiglins(player, false);
-        }
-        return new Result(content, Optional.empty());
+        return said;
     }
 
     /** Puts a sealed block there, without a word to its neighbours. */
@@ -323,10 +379,10 @@ public final class SealWork {
         after.updateIndirectNeighbourShapes(level, pos, Block.UPDATE_CLIENTS, SHAPE_DEPTH - 1);
     }
 
-    /** The chalk that closes around it. */
-    public static void show(ServerLevel level, BlockPos pos) {
-        dust(level, pos);
-        level.playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
+    /** The chalk that closes around them. */
+    public static void show(ServerLevel level, List<BlockPos> blocks) {
+        blocks.forEach(pos -> dust(level, pos));
+        level.playSound(null, blocks.getFirst(), SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
     }
 
     private static void dust(ServerLevel level, BlockPos pos) {

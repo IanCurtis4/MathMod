@@ -45,6 +45,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         EMPTY_CORNER,
         /** A state that would do nothing to those the figure names. */
         WRONG_TARGET,
+        /** The symbol of the blocks that are sealed does not say which ones. */
+        NO_BLOCK,
         /** This server has no such property, or it can only be read. */
         UNKNOWN_PROPERTY,
         /** A step has no figure around it to walk on. */
@@ -147,6 +149,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return new Reader(drawing, byHand).read();
     }
 
+    /** True for a drawing about sealed blocks. No network seals anything, so it is one of a circle, also with the symbol of a block in it. */
+    static boolean seals(ChalkDrawing drawing) {
+        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.SEALED);
+    }
+
     /**
      * True for a note in the middle of a drawing about creatures. With any symbol of matter, or a signal that is counted, it
      * is a value of a network.
@@ -154,7 +161,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     static boolean notes(ChalkDrawing drawing) {
         Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.NOTE).orElse(null);
         return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && !ListingReader.drawn(drawing)
-                && drawing.marks().stream().allMatch(mark -> mark == middle || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
+                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
     }
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
@@ -289,7 +296,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             return switch (phrase.kind()) {
                 case CARRY -> false;
                 case PUSH -> true;
-                case KEEP -> !phrase.state().defends();
+                case KEEP -> !phrase.state().defends() && !phrase.sealsBlocks();
                 case MEASURE -> phrase.becomes() != Sign.FLAG && phrases.stream().allMatch(other -> other.kind() == Phrase.Kind.MEASURE);
             };
         }
@@ -338,7 +345,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             Phrase.Kind kind = kind(figure).orElseThrow();
             List<Spot> corners = corners(figure);
             List<Spot> starts = corners.stream()
-                    .filter(corner -> drawing.markAt(corner, Spot.SAME).filter(mark -> mark.sign().starts()).isPresent()).toList();
+                    .filter(corner -> drawing.markAt(corner, Spot.SAME).filter(mark -> starts(kind, mark.sign())).isPresent()).toList();
             if (starts.size() != 1) {
                 throw new Unreadable(starts.isEmpty() ? Problem.NO_START : Problem.TWO_STARTS,
                         starts.isEmpty() ? corners.getFirst() : starts.get(1), null);
@@ -364,6 +371,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             return phrase;
         }
 
+        /** A block has no second ring, because elsewhere it is a place. */
+        private static boolean starts(Phrase.Kind kind, Sign sign) {
+            return sign.starts() || kind == Phrase.Kind.KEEP && sign == Sign.BLOCK;
+        }
+
         private Formula.Clause clause(Phrase.Kind kind, List<Spot> corners) {
             List<Formula.Piece> pieces = new ArrayList<>();
             for (int i = 0; i < corners.size(); i++) {
@@ -380,9 +392,12 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (!given.known()) {
                 throw new Unreadable(Problem.UNKNOWN_PROPERTY, corners.get(1), null);
             }
-            if (state == Sign.SEALED) {
-                // Only blocks are sealed.
+            if (phrase.sealsBlocks() != (phrase.who() == Sign.BLOCK)) {
+                // Only blocks are sealed, and nothing else is done to them.
                 throw new Unreadable(Problem.WRONG_TARGET, corners.get(1), null);
+            }
+            if (phrase.sealsBlocks() && phrase.whoMark().matter().isBlank()) {
+                throw new Unreadable(Problem.NO_BLOCK, corners.getFirst(), null);
             }
             boolean self = phrase.who() == Sign.SELF;
             if (given.harms() && self || state.needsSelf() && !self) {
@@ -503,7 +518,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private static boolean answers(Phrase.Kind kind, Phrase.Question question, Sign sign) {
             return switch (question) {
-                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED : sign == Sign.CREATURES || sign == Sign.FOES);
+                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED
+                        : sign == Sign.CREATURES || sign == Sign.FOES || kind == Phrase.Kind.KEEP && sign == Sign.BLOCK);
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE;

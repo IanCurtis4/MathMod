@@ -91,7 +91,7 @@ public enum Sign {
     INFUSION(Group.STATE, "runes/vital_infusion_plan", 16, 16),
     PARSIMONY(Group.STATE, "runes/parsimony_plan", 16, 16),
     CONSERVATION(Group.STATE, "runes/conservation_plan", 16, 16),
-    /** Blocks that are closed with all that is in them. A line takes them somewhere else. */
+    /** Blocks that are closed with all that is in them. A square closes them, and a line takes them somewhere else. */
     SEALED(Group.STATE, "formula/sealed", 11, 11),
     /** One that a file describes. The {@link Mark} says which, and {@link Phrase#given} what it does. On the line of a list it is read. */
     PROPERTY(Group.STATE, "formula/property", 11, 11);
@@ -154,7 +154,10 @@ public enum Sign {
         return group == Group.WHO || group == Group.MATTER || group == Group.SKY;
     }
 
-    /** Only the drawings of a network use these, but for a note in the middle of a circle, which {@link CircleReading} reads. */
+    /**
+     * Only the drawings of a network use these. {@link CircleReading} reads two of them: a note in the middle of a circle, and a
+     * block in a drawing with {@link #SEALED}.
+     */
     public boolean ofNetwork() {
         return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == NOTE;
     }

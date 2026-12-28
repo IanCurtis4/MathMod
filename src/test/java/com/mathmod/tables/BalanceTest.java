@@ -101,6 +101,7 @@ class BalanceTest {
             blocks.turn_reach 16
             blocks.turned_per_second 16
             blocks.sealed_carried_at_once 16
+            blocks.sealed_at_once 8
             regions.radius 8
             regions.box 16
             regions.sample_points 96

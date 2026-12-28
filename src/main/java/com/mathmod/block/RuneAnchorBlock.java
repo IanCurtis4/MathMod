@@ -35,6 +35,7 @@ import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationNet;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
@@ -293,6 +294,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             signal(anchor).ifPresent(lines::add);
             if (SealHaul.says(anchor.circle())) {
                 lines.add(Component.translatable("block.mathmod.rune_anchor.circle.sealed_here", SealHaul.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALS_CARRIED.count()));
+            }
+            if (SealCircle.says(anchor.circle())) {
+                lines.add(Component.translatable("block.mathmod.rune_anchor.circle.seals_here", SealCircle.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALED_AT_ONCE.count()));
             }
             KeptCircle.of(anchor.now(player.serverLevel()).orElse(anchor.circle())).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));

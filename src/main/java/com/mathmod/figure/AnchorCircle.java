@@ -192,6 +192,9 @@ public final class AnchorCircle {
     }
 
     private static Component state(Phrase phrase) {
+        if (phrase.sealsBlocks()) {
+            return words("seal", PieceLinks.piece(Question.STATE, words("seals")), PieceLinks.piece(Question.WHO, NetworkWords.matter(phrase.whoMark())), Ranges.SEALED_AT_ONCE.count());
+        }
         Sign state = phrase.state();
         Component seconds = PieceLinks.piece(Question.HOW_LONG, phrase.cipher(Question.HOW_LONG).isEmpty() ? ProgramMessageComponents.number(CircleProgram.seconds(phrase)) : called(phrase, Question.HOW_LONG));
         Component level = phrase.cipher(Question.LEVEL).isEmpty() ? null : PieceLinks.piece(Question.LEVEL, called(phrase, Question.LEVEL));

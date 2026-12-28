@@ -488,6 +488,9 @@ public final class VisualCheckHarness {
         if (wanted("sealline")) {
             sealLine(minecraft);
         }
+        if (wanted("sealsquare")) {
+            sealSquare(minecraft);
+        }
         if (wanted("items")) {
             items(minecraft);
         }
@@ -1565,6 +1568,66 @@ public final class VisualCheckHarness {
         run(20, () -> { });
     }
 
+    /** The square that seals the barrels around it, all with one touch. */
+    private static void sealSquare(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 8);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 32);
+        Lesson lesson = Lessons.of("seal_square");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            drawn(level, anchor, lesson.steps().getLast().after());
+            for (int i = 0; i < 8; i++) {
+                BlockPos barrel = anchor.offset(i % 2 == 0 ? 3 : -3, i / 4, i % 4 < 2 ? 3 : -3);
+                level.setBlockAndUpdate(barrel, front(Blocks.BARREL));
+                ((Container) level.getBlockEntity(barrel)).setItem(i, new ItemStack(Items.IRON_INGOT, 40));
+            }
+            level.setBlockAndUpdate(anchor.offset(4, 0, 0), front(Blocks.CHEST));
+            level.setBlockAndUpdate(anchor.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(anchor.west())).add(60);
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, anchor, "sealsquare", size);
+        }
+        resize(minecraft, SIZES[0]);
+        effect(minecraft, anchor, "sealsquare", 0.2D, 0.8D);
+        server(minecraft, player -> RitualScenes.open(player, anchor));
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("sealsquare-function");
+        close(minecraft);
+        ritual(minecraft, anchor, "sealsquare-words", VisualCheckHarness::inspect);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 206.0D, anchor.getZ() - 6.5D), 0.0F, 42.0F);
+        run(10, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("sealsquare-before");
+        use(minecraft, anchor);
+        run(10, () -> { });
+        shot("sealsquare-after");
+        use(minecraft, anchor);
+        shot("sealsquare-none");
+
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, anchor);
+            useItem(minecraft, anchor, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable(Sign.SEALED.translationKey()));
+            shot("sealsquare-window-seal-" + size[0]);
+            slot(minecraft, Blocks.BARREL.getName());
+            shot("sealsquare-window-block-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "sealsquare-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
     /** The chalk line that takes sealed blocks: alone, and from corner to corner of a triangle. */
     private static void sealLine(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
@@ -1786,7 +1849,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/budget", new int[]{0}),
                 Map.entry("programming/constructs", new int[]{4}),
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
-                Map.entry("programming/sealing_blocks", new int[]{0, 2, 4, 6}),
+                Map.entry("programming/sealing_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("programming/kubejs", new int[]{0, 6, 8, 10, 12}),
                 Map.entry("programming/metamagic", new int[]{4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),

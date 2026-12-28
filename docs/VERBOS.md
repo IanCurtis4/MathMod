@@ -320,7 +320,7 @@ A pessoa pode mudar qualquer uma.
 
 ### O que ficou de fora
 
-- Selar vários de uma vez. Levar por ritual está na sexta parte.
+- Selar vários de uma vez está na sétima parte, e levar por ritual, na sexta.
 - Mods de máquinas e de proteção de verdade, e duas pessoas com o mesmo baú aberto em um servidor dedicado.
 - Um sino selado mostra só a armação, porque o resto dele não é um modelo.
 
@@ -337,7 +337,7 @@ O talismã sela e carrega um bloco por vez. O giz leva vários: a linha que já 
 
 ### O desenho
 
-- **Uma linha**, com *Selo* em uma ponta e *Olhar* na outra. *Selo* está na paleta, entre os estados, e só vale nessa ponta: em um quadrado, ele é recusado por enquanto.
+- **Uma linha**, com *Selo* em uma ponta e *Olhar* na outra. *Selo* está na paleta, entre os estados. Em um quadrado, ele é o da sétima parte.
 - **Quão longe:** 2 blocos para cada ponto no *Olhar*, até 16. Sem pontos, 8.
 - **Quais vão:** os que estão dentro do círculo em volta da Âncora. Sem um círculo, os que estão a até 4 blocos dela. Um segundo círculo, menor, deixa de fora os de dentro.
 
@@ -390,7 +390,7 @@ A pessoa pode mudar qualquer uma.
 
 ### O que ficou de fora
 
-- Selar vários de uma vez, que é a terceira parte da proposta.
+- Selar vários de uma vez, que está na sétima parte.
 - Uma ruína que ensine isto.
 - Mods de proteção de verdade, e duas pessoas de verdade no mesmo triângulo.
 
@@ -398,3 +398,63 @@ A pessoa pode mudar qualquer uma.
 
 - `seal/SealHaul` (quais vão, para onde, as recusas e a viagem), `drawing/CircleReading` e `Phrase.carriesSealed` (a leitura), `program/CircleProgram` e `ProgramExecutor` (a runa `mathmod:carry_sealed`), `ritual/TriangulationCorner` (de canto a canto), `ritual/RitualEffects` (o efeito na tela).
 - Testes: `CircleReadingTest`, `CircleProgramTest`, `SealHaulGameTests` e `sealedChestsGoFromCornerToCorner`. Capturas: grupo `sealline`.
+
+## Sétima parte: selar vários de uma vez
+
+O talismã fecha um bloco por vez. Um quadrado de giz fecha todos os de um tipo em volta da Âncora, com um toque. É a última das três partes de `entrega/propostas/SELO.md`.
+
+**Verbo:** Escrever. O bloco fica onde está, e só muda como ele está.
+
+### O desenho
+
+- **Um quadrado,** lido a partir do canto do norte: *Bloco*, *Selo*, vazio, vazio. *Bloco* diz qual, como o barril, ou um grupo, como todos os baús.
+- **Os dois últimos cantos ficam vazios.** O quarto está guardado para um *por quanto tempo* no futuro.
+- **Até onde:** o círculo em volta, até 8 blocos. Sem um círculo, 4. Um segundo círculo, menor, deixa de fora os de dentro.
+- *Bloco* é um símbolo das redes. Com *Selo* na figura, o desenho passa a ser de um círculo comum. Sem *Selo*, nada mudou.
+- O quadrado ocupa a Âncora inteira: nenhuma outra figura age com ele. Um *Recado* no meio ainda avisa as próximas Âncoras.
+
+### O que acontece
+
+1. Usar a Âncora com a mão, ou pisar no gatilho dela, fecha até 8 blocos, os mais perto primeiro. Um novo toque fecha os seguintes.
+2. Cada um vira um bloco selado da quinta parte, com o próprio número. As duas metades de um baú duplo se fecham em dois selos.
+3. **Fecham todos, ou nenhum.** Um bloco trancado, protegido ou recusado para o conjunto inteiro, a Âncora diz qual e por quê, e nada é gasto.
+4. A Âncora diz antes quantos fecharia e o preço. O *Efeito*, na tela dela, mostra quais são.
+
+### Preço
+
+Espaço 2 e Estabilidade 4 por bloco, cheio ou vazio: o mesmo que o talismã pede. Oito blocos pedem 48 de qualquer pagamento da Âncora. Giz violeta aceita o que paga Espaço, e giz verde, o que paga Estabilidade, como em todo círculo.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma.
+
+- **8 blocos por vez,** como a proposta diz. O servidor pode mudar, de 1 a 64.
+- **Selar vários não dá desconto.** O giz poupa toques, e não preço.
+- **Só uma pessoa os sela.** Redstone, um altar e uma rede não, pelo motivo da sexta parte.
+- **Um grupo que inclui algo recusado recusa tudo.** Com *todos os baús*, um baú do Ender dentro do círculo impede os outros. Assim ninguém acha que fechou o que não fechou. Um círculo menor, ou um bloco só, resolve.
+- **Uma Cifra com este quadrado não entra em um talismã,** e agora a da linha da sexta parte também não. As duas mexem em blocos em volta de uma Âncora, e o talismã diz isso ao copiar.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Quadrado: selar vários* do guia e em uma página do manual. Nenhuma ruína ensina isto ainda |
+| 2. Tradição, e para quê | Guardiões do remanescente: guardar um depósito inteiro antes de uma mudança. É só um ponto de vista, e não tranca nada |
+| 3. Como quebra | Diz por quê e onde, e não cobra. Se um deles falha no meio, os que já fecharam se abrem como estavam |
+| 4. O que o lugar muda | O alcance do círculo segue a dimensão |
+| 5. O que a acorda | A mão, ou o passo de alguém no gatilho |
+| 6. Quem paga sem ninguém | Ninguém: ela pede uma pessoa. A Cisterna pode pagar por ela |
+| 7. O que diz para fora | Quantos fecharia, o preço, o giz que se fecha em cada um e o motivo da recusa |
+| 8. O que a limita | 8 blocos por vez, 8 de alcance, o preço, o que o Selo aceita e a proteção |
+| 9. O que se edita | `seal.space_per_block`, `seal.stability_per_block` e `blocks.sealed_at_once` em arquivo, as etiquetas do que o Selo aceita, e a runa `mathmod:seal_blocks`, que se desliga |
+
+### O que ficou de fora
+
+- *Por quanto tempo*, no quarto canto.
+- Uma ruína que ensine isto.
+- Mods de proteção e máquinas de outros mods, de verdade.
+
+### Classes
+
+- `seal/SealWork` (todos ou nenhum, e a volta), `seal/SealCircle` (quais são e o preço), `drawing/CircleReading` e `Phrase.sealsBlocks` (a leitura), `drawing/NetworkReading` (deixa o desenho para o círculo), `drawing/ChalkFunction` (a janela), `program/CircleProgram` e `ProgramExecutor` (a runa `mathmod:seal_blocks`), `ritual/RitualEffects` (o efeito na tela).
+- Testes: `CircleReadingTest`, `ChalkFunctionTest`, `FreehandTest`, `CircleProgramTest` e `SealSquareGameTests`. Capturas: grupo `sealsquare`.

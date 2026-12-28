@@ -86,6 +86,21 @@ class CircleProgramTest {
         assertEquals(dyed.dyed().get("space") + 3, dyed.withSpace(3).dyed().get("space"), "violet chalk pays for the blocks too");
     }
 
+    /** The price of the proof is that of one block, and each one costs the same. */
+    @Test
+    void aSquareThatSealsPaysForEachBlock() {
+        Answer barrel = new Answer.Symbol(Sign.BLOCK, 0, "minecraft:barrel");
+        CircleReading square = new CircleReading(List.of(phrase(Kind.KEEP, barrel, sign(Sign.SEALED), NOTHING, NOTHING)), List.of(), 6.0D, 2.0D, null);
+        ProgramGraph graph = assertRuns(square);
+        ProgramNode seals = graph.nodes().stream().filter(node -> node.runeId().equals("mathmod:seal_blocks")).findFirst().orElseThrow();
+        assertEquals("minecraft:barrel", seals.constants().get("selector"));
+        CirclePrice one = CirclePrice.of(square, runes, AMETHYST_PRICE);
+        assertEquals(Map.of("space", 2, "stability", 4), one.quantities());
+        assertEquals(6, one.points());
+        assertEquals(48, one.times(8).points());
+        assertTrue(one.materials().isEmpty(), "chalk is all that it takes: " + one);
+    }
+
     @Test
     void theWayToAPointComesFromItsPlace() {
         CircleReading circle = new CircleReading(List.of(phrase(Kind.PUSH, sign(Sign.SELF), new Answer.Symbol(Sign.TOWARD, 0, "casa"), NOTHING)), List.of(), 0.0D, 0.0D, null);

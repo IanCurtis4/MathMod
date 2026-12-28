@@ -99,6 +99,11 @@ public final class CirclePayment {
         return take(level, anchor, price, "carried");
     }
 
+    /** Pays for blocks that have just been sealed. */
+    public static ProgramExecutionResult seal(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "sealed");
+    }
+
     /** Pays for one stack of the blocks that a Lathe puts up. */
     public static ProgramExecutionResult turn(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return take(level, anchor, price);

@@ -139,6 +139,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return sign(kind.questions().getFirst(), null);
     }
 
+    /** The same answer as a symbol, with what it names. Only for a corner that has one. */
+    public Mark whoMark() {
+        return new Mark(Spot.CENTER, who(), 0, answers.getFirst() instanceof Answer.Symbol symbol ? symbol.matter() : "");
+    }
+
     public Sign where() {
         return sign(Question.WHERE, Sign.UP);
     }
@@ -160,6 +165,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     /** True for a line that takes sealed blocks somewhere else, and nobody with them. */
     public boolean carriesSealed() {
         return kind == Kind.CARRY && who() == Sign.SEALED;
+    }
+
+    /** True for a square that seals the blocks of one kind where they stand. */
+    public boolean sealsBlocks() {
+        return kind == Kind.KEEP && state() == Sign.SEALED;
     }
 
     /** The state, with what is true of it. */

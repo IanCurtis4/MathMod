@@ -91,11 +91,16 @@ public final class CircleProgram {
         String range = number(eighths(phrase, Question.HOW_FAR, Ranges.BLINK.now()));
         String hit = node("raycast_block", Map.of(), "player", self(), "range", range);
         if (phrase.carriesSealed()) {
-            return node("carry_sealed", Map.of(), "player", self(), "hit", hit, "until", number(reading.until() > 0.0D ? reading.until() : BlockPlaces.USUAL_REACH), "from", number(reading.from()));
+            return node("carry_sealed", Map.of(), "player", self(), "hit", hit, "until", number(blocksUntil()), "from", number(reading.from()));
         }
         return phrase.who() == Sign.SELF
                 ? node("blink_self_to_hit", Map.of(), "player", self(), "hit", hit)
                 : node("debug_marker", Map.of(), "position", node("ray_hit_position", Map.of(), "hit", hit));
+    }
+
+    /** How far a circle looks for blocks. */
+    private double blocksUntil() {
+        return reading.until() > 0.0D ? reading.until() : BlockPlaces.USUAL_REACH;
     }
 
     // ---- triangles and squares
@@ -112,6 +117,10 @@ public final class CircleProgram {
             }
         }
         List<Phrase> states = reading.phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP).toList();
+        if (reading.phrases().getFirst().sealsBlocks()) {
+            return node("seal_blocks", Map.of("selector", reading.phrases().getFirst().whoMark().matter()), "player", self(), "center", here(),
+                    "until", number(blocksUntil()), "from", number(reading.from()));
+        }
         if (states.isEmpty() && outward.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
             return node("push_self", Map.of(), "player", self(), "vector", pushes.get(Sign.SELF));
         }

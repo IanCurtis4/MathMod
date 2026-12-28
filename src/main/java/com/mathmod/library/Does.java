@@ -23,7 +23,7 @@ public enum Does {
             // Between two hours the line measures the sun.
             case CARRY -> phrase.answer(Phrase.Question.HOW_FAR) instanceof Phrase.Answer.Gathered ? SUN : TRAVEL;
             case PUSH -> PUSH;
-            case KEEP -> KEEP;
+            case KEEP -> phrase.sealsBlocks() ? CHANGE : KEEP;
             case MEASURE -> MEASURE;
         };
     }

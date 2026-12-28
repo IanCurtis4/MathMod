@@ -18,6 +18,7 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -29,7 +30,9 @@ import com.mathmod.scene.Effect.Body;
 import com.mathmod.scene.Effect.Site;
 import com.mathmod.scene.Effect.Trip;
 import com.mathmod.scene.Effect.Why;
+import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.seal.SealWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -46,6 +49,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import com.mathmod.tables.Ranges;
+import com.mathmod.terrain.TerrainRefusal;
 
 /** Foresees what each ritual would do now. A ritual that the screen cannot show yet has {@link Effect#NONE}. */
 public final class RitualEffects {
@@ -73,6 +77,9 @@ public final class RitualEffects {
         if (SealHaul.says(circle)) {
             return sealed(level, anchor.getBlockPos(), circle);
         }
+        if (SealCircle.says(circle)) {
+            return sealing(viewer, anchor.getBlockPos(), circle);
+        }
         if (!circle.found() || circle.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
             return Effect.NONE;
         }
@@ -90,6 +97,15 @@ public final class RitualEffects {
         List<BlockPos> blocks = SealHaul.around(level, anchor, circle);
         return new Effect(Act.SEND, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(),
                 blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.no_sealed")) : note(ProgramExecutor.refusal(circle, level)));
+    }
+
+    /** The blocks that would be sealed. What keeps one of them keeps all, so the screen says why. */
+    private static Effect sealing(ServerPlayer viewer, BlockPos anchor, CircleReading circle) {
+        ServerLevel level = viewer.serverLevel();
+        List<BlockPos> blocks = SealCircle.around(level, anchor, circle);
+        Optional<Component> note = blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.nothing_to_seal", NetworkWords.matter(circle.phrases().getFirst().whoMark())))
+                : note(ProgramExecutor.refusal(circle, level)).or(() -> SealWork.refusal(level, viewer, blocks).map(TerrainRefusal::message));
+        return new Effect(Act.SEAL, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(), note);
     }
 
     // ---- about creatures

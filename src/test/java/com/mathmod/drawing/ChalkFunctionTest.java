@@ -128,6 +128,14 @@ class ChalkFunctionTest {
         for (Sign becomes : List.of(Sign.SIGNAL, Sign.FLAG, Sign.NOTE)) {
             all.addAll(measures(becomes));
         }
+        for (String block : List.of("minecraft:barrel", "#c:chests", "")) {
+            for (Sign state : List.of(Sign.SEALED, Sign.SWIFTNESS)) {
+                for (Answer more : List.of(USUAL, symbol(Sign.AMOUNT, 4))) {
+                    all.add(phrase(Kind.KEEP, null, new Answer.Symbol(Sign.BLOCK, 0, block), symbol(state), more, USUAL));
+                    all.add(phrase(Kind.KEEP, null, new Answer.Symbol(Sign.BLOCK, 0, block), symbol(state), USUAL, more));
+                }
+            }
+        }
         return all;
     }
 
@@ -140,7 +148,8 @@ class ChalkFunctionTest {
                 case Answer.Inner inner -> measures(inner.phrase());
                 default -> true;
             };
-            case KEEP -> phrase.state() != Sign.SEALED && phrase.given().known() && !(phrase.given().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
+            case KEEP -> phrase.who() == Sign.BLOCK || phrase.state() == Sign.SEALED ? phrase.who() == Sign.BLOCK && phrase.state() == Sign.SEALED && !phrase.whoMark().matter().isEmpty()
+                    && phrase.answer(Question.LEVEL) instanceof Answer.Usual && phrase.answer(Question.HOW_LONG) instanceof Answer.Usual : phrase.given().known() && !(phrase.given().harms() && phrase.who() == Sign.SELF) && !(phrase.state().needsSelf() && phrase.who() != Sign.SELF)
                     && (phrase.given().hasLevel() || phrase.answer(Question.LEVEL) instanceof Answer.Usual)
                     && (phrase.given().lasts() || phrase.answer(Question.HOW_LONG) instanceof Answer.Usual);
             case MEASURE -> measures(phrase);
@@ -169,6 +178,7 @@ class ChalkFunctionTest {
                 phrase(Kind.PUSH, null, symbol(Sign.FOES), symbol(Sign.AHEAD), new Answer.Gathered(8, 0, 4)),
                 phrase(Kind.PUSH, null, symbol(Sign.FOES), symbol(Sign.GAZE, 0), new Answer.Inner(count)),
                 phrase(Kind.KEEP, null, symbol(Sign.SELF), symbol(Sign.SWIFTNESS), symbol(Sign.AMOUNT, 4), symbol(Sign.TIME, 4)),
+                phrase(Kind.KEEP, null, new Answer.Symbol(Sign.BLOCK, 0, "minecraft:barrel"), symbol(Sign.SEALED), USUAL, USUAL),
                 phrase(Kind.MEASURE, Sign.SIGNAL, symbol(Sign.CREATURES), symbol(Sign.COUNT), USUAL, symbol(Sign.COUNT, 8), symbol(Sign.AMOUNT, 2)),
                 phrase(Kind.MEASURE, Sign.FLAG, symbol(Sign.ORE), symbol(Sign.PLACE), symbol(Sign.SPLIT), symbol(Sign.COUNT, 8), USUAL),
                 phrase(Kind.MEASURE, Sign.NOTE, symbol(Sign.FOES), symbol(Sign.COUNT), symbol(Sign.JOIN), symbol(Sign.COUNT, 8), USUAL));
@@ -258,13 +268,32 @@ class ChalkFunctionTest {
             }
         }
         for (Sign sign : Sign.values()) {
-            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE;
+            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK;
             if (sign == Sign.CIPHER) {
                 // It needs a player who knows one.
                 continue;
             }
             assertEquals(circle, offered.stream().anyMatch(any -> any.contains(" " + sign + " ")), sign + " can be chosen");
         }
+    }
+
+    /** The window goes from any square to the seal and back, because one of the two symbols alone says nothing. */
+    @Test
+    void theSealAndItsBlockAreChosenTogether() {
+        ChalkFunction swift = ChalkFunction.FIRST.choices(new Slot(Ask.VERB, 0, false, null)).stream().filter(choice -> choice.kind() == Kind.KEEP).findFirst().orElseThrow().then();
+        Slot state = new Slot(Ask.CORNER, 0, false, Question.STATE);
+        List<String> blocks = List.of("minecraft:barrel", "#c:chests");
+        ChalkFunction seals = swift.choices(state, List.of(), List.of(), blocks).stream().filter(choice -> choice.sign() == Sign.SEALED).findFirst().orElseThrow().then();
+        assertTrue(seals.phrases().getFirst().sealsBlocks() && seals.phrases().getFirst().whoMark().matter().equals("minecraft:barrel"), "" + seals);
+        Slot who = seals.slots().stream().filter(slot -> slot.question() == Question.WHO).findFirst().orElseThrow();
+        List<Choice> known = seals.choices(who, List.of(), List.of(), blocks);
+        assertEquals(blocks, known.stream().map(Choice::matter).toList(), "only blocks are sealed");
+        ChalkFunction chests = known.getLast().then();
+        assertEquals(Optional.of(chests), ChalkFunction.of(chests.drawing()), "the chalk says the group too");
+        assertEquals("#c:chests", chests.choices(who).stream().filter(Choice::chosen).findFirst().orElseThrow().matter(), "what is there stays in the window");
+        assertTrue(seals.slots().stream().anyMatch(slot -> slot.ask() == Ask.UNTIL) && seals.slots().stream().noneMatch(slot -> slot.ask() == Ask.MORE || slot.ask() == Ask.CALL), "" + seals.slots());
+        ChalkFunction back = seals.choices(state).stream().filter(choice -> choice.sign() == Sign.SWIFTNESS).findFirst().orElseThrow().then();
+        assertTrue(back.fits() && back.phrases().getFirst().who() != Sign.BLOCK, "" + back);
     }
 
     @Test
@@ -286,7 +315,7 @@ class ChalkFunctionTest {
 
     @Test
     void phrasesJoinInOneDrawing() {
-        List<Phrase> joining = forms().stream().filter(phrase -> phrase.kind() == Kind.PUSH || phrase.kind() == Kind.KEEP).toList();
+        List<Phrase> joining = forms().stream().filter(phrase -> phrase.kind() == Kind.PUSH || phrase.kind() == Kind.KEEP && !phrase.sealsBlocks()).toList();
         int fits = 0;
         for (Phrase one : joining) {
             for (Phrase other : joining) {
@@ -324,7 +353,7 @@ class ChalkFunctionTest {
         for (int tries = 0; tries < 12 && !now.equals(wanted); tries++) {
             for (Slot slot : now.slots()) {
                 ChalkFunction before = now;
-                now = Stream.concat(before.choices(slot).stream(), before.amounts(slot).stream()).map(Choice::then)
+                now = Stream.concat(before.choices(slot, List.of(), List.of(), List.of("minecraft:chest", "minecraft:barrel")).stream(), before.amounts(slot).stream()).map(Choice::then)
                         .min(Comparator.comparingInt(then -> away(then, wanted))).filter(then -> away(then, wanted) < away(before, wanted)).orElse(before);
                 if (now != before) {
                     break;

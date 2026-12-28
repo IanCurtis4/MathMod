@@ -128,6 +128,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
+        if (CircleReading.seals(drawing)) {
+            return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), 0.0D, 0, null);
+        }
         NetworkReading said = read(drawing);
         // Half a list looks like loose symbols to every other reading, which could not tell what comes next.
         return !said.found() && ListingReader.waits(drawing) && !CircleReading.of(drawing).found()

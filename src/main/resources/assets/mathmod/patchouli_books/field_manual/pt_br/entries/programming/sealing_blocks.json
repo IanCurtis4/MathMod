@@ -35,8 +35,13 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Selar vários",
+      "text": "Trace em uma Âncora um $(l:environment/circles)quadrado$(/l) com $(thing)Bloco$() em um canto e $(thing)Selo$() no seguinte. Escolha o bloco, como o barril. Os outros dois cantos ficam vazios.$(br2)Um toque fecha todos os desse tipo dentro do círculo, os mais perto primeiro, até um limite.$(li)Fecham todos, ou nenhum.$(li)Cada um tem o mesmo preço.$(li)Só a mão ou o passo de alguém os fecha."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Levar pelo giz",
-      "text": "O talismã sela um bloco por vez. Para levar vários de uma vez, use o giz.$(br2)Trace em uma Âncora uma $(l:environment/circles)linha$(/l) de $(thing)Selo$() até $(thing)Olhar$(). O bloco selado mais perto dela vai para onde você olha, e os outros ficam em volta dele, como estavam.$(br2)Eles chegam ainda selados. Um círculo em volta diz quais vão."
+      "text": "Para levar vários blocos selados de uma vez, trace em uma Âncora uma $(l:environment/circles)linha$(/l) de $(thing)Selo$() até $(thing)Olhar$().$(br2)O bloco selado mais perto dela vai para onde você olha, e os outros ficam em volta dele, como estavam.$(br2)Eles chegam ainda selados. Um círculo em volta diz quais vão."
     },
     {
       "type": "patchouli:text",

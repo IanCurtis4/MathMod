@@ -32,6 +32,8 @@ public enum Ranges implements Knob {
     TURN_PACE("blocks.turned_per_second", 1, 16, true),
     /** Sealed blocks that one line takes at once. */
     SEALS_CARRIED("blocks.sealed_carried_at_once", 1, 64, true),
+    /** Blocks that one touch of a circle seals. */
+    SEALED_AT_ONCE("blocks.sealed_at_once", 1, 64, true),
 
     REGION_RADIUS("regions.radius", 1.0D, 8.0D, false),
     REGION_BOX("regions.box", 1.0D, 16.0D, false),

@@ -414,6 +414,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `blocks.turn_reach` | alcance de um desenho que transforma blocos. O círculo pode pedir menos | 16 | 1 | 16 |
 | `blocks.turned_per_second` | blocos transformados por segundo | 16 | 1 | 16 |
 | `blocks.sealed_carried_at_once` | blocos selados que uma linha de giz leva por vez | 16 | 1 | 64 |
+| `blocks.sealed_at_once` | blocos que um quadrado de giz sela por vez | 8 | 1 | 64 |
 | `regions.radius` | raio de uma região | 8 | 1 | 8 |
 | `regions.box` | lado de uma caixa | 16 | 1 | 16 |
 | `regions.sample_points` | amostras por região | 96 | 1 | 96 |
@@ -617,5 +618,5 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 | `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
 
 - **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.
-- **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`. Para que o giz não leve blocos selados, desligue `mathmod:carry_sealed`.
+- **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`. Para que o giz não sele vários de uma vez, desligue `mathmod:seal_blocks`. Para que ele não leve blocos selados, desligue `mathmod:carry_sealed`.
 - **Quem já tem um bloco selado** continua a abri-lo, mesmo que a regra mude.

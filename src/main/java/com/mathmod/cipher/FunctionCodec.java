@@ -14,7 +14,6 @@ import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
-import com.mathmod.tables.Property;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -35,6 +34,8 @@ import java.util.function.Function;
 final class FunctionCodec {
     private static final String TYPE = "type";
     private static final String CIRCLE = "circle";
+    /** The blocks of some mods have long names. */
+    private static final int LONGEST_NAME = 256;
     private static final Codec<Sign> SIGN = named("symbol", Sign::fromId, Sign::id);
     private static final Codec<ChalkColor> COLOR = named("chalk", ChalkColor::fromId, ChalkColor::id);
     private static final Codec<Kind> KIND = named("phrase", id -> find(Kind.values(), id), FunctionCodec::id);
@@ -51,7 +52,7 @@ final class FunctionCodec {
     static final MapCodec<Answer.Symbol> SYMBOL = RecordCodecBuilder.mapCodec(symbol -> symbol.group(
             SIGN.fieldOf("symbol").forGetter(Answer.Symbol::sign),
             DOTS.optionalFieldOf("dots", 0).forGetter(Answer.Symbol::dots),
-            Codec.string(0, Property.LONGEST_ID).optionalFieldOf("name", "").forGetter(said -> said.sign() == Sign.CIPHER ? "" : said.matter()),
+            Codec.string(0, LONGEST_NAME).optionalFieldOf("name", "").forGetter(said -> said.sign() == Sign.CIPHER ? "" : said.matter()),
             COPY.optionalFieldOf("cipher").forGetter(said -> said.sign() == Sign.CIPHER ? Optional.of(said.matter()) : Optional.empty())
     ).apply(symbol, (sign, dots, name, copy) -> new Answer.Symbol(sign, dots, copy.orElse(name))));
     private static final MapCodec<Answer.Gathered> GATHERED = RecordCodecBuilder.mapCodec(gathered -> gathered.group(

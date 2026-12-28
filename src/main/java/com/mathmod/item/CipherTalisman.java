@@ -60,10 +60,10 @@ public final class CipherTalisman {
         return result.valid() ? Optional.empty() : Optional.of(text("budget", result.budgetUsed(), graph.budgetLimit()));
     }
 
-    /** True for what an Anchor gives: a signal, a note, a count at the moment, or a point that a place knows by name. */
+    /** True for what an Anchor gives: a signal, a note, a count at the moment, a point that a place knows by name, or a place for sealed blocks. */
     private static boolean needsPlace(CircleReading circle) {
         return !circle.found() || circle.notice().isPresent() || CipherValues.has(circle) || circle.phrases().stream().anyMatch(phrase ->
-                phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.PUSH && phrase.where() == Sign.TOWARD);
+                phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.PUSH && phrase.where() == Sign.TOWARD || phrase.carriesSealed() || phrase.sealsBlocks());
     }
 
     /** Copies what is written on an Anchor, with what is chosen in its gaps, for whoever knows it. */

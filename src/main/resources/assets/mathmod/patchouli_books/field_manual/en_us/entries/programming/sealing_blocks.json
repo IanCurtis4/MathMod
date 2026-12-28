@@ -35,8 +35,13 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Sealing several",
+      "text": "Draw around an Anchor a $(l:environment/circles)square$(/l) with $(thing)Block$() on one corner and $(thing)Seal$() on the next one. Choose the block, such as the barrel. The other two corners stay empty.$(br2)One touch closes all of that kind inside of the circle, the nearest first, up to a limit.$(li)All of them close, or none.$(li)Each has the same price.$(li)Only somebody's hand or step closes them."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Taken by chalk",
-      "text": "The talisman seals one block at a time. To take several at once, use chalk.$(br2)Draw a $(l:environment/circles)line$(/l) at an Anchor from $(thing)Seal$() to $(thing)Gaze$(). The sealed block nearest to it goes to where you look, and the others stay around that one as they were.$(br2)They arrive still sealed. A circle around says which ones go."
+      "text": "To take several sealed blocks at once, draw a $(l:environment/circles)line$(/l) at an Anchor from $(thing)Seal$() to $(thing)Gaze$().$(br2)The sealed block nearest to it goes to where you look, and the others stay around that one as they were.$(br2)They arrive still sealed. A circle around says which ones go."
     },
     {
       "type": "patchouli:text",

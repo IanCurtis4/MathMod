@@ -87,7 +87,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), state(), property(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -134,7 +134,7 @@ public final class Lessons {
             return of(switch (circle.phrases().getFirst().kind()) {
                 case CARRY -> circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
                 case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
-                case KEEP -> circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
+                case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
             });
         }
@@ -400,6 +400,16 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.CREATURES, 0).mark(corner(4, 3.0D, 1), growth.sign(), 0, growth.matter())
                 .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4)
                 .step(Tool.HAND).stands(Body.PIG, new Spot(1.5D, -1.5D), growth).stands(Body.PIG, new Spot(-2.0D, 1.0D), growth)
+                .build();
+    }
+
+    private static Lesson sealSquare() {
+        String barrel = "minecraft:barrel[facing=up]";
+        return new LessonBuilder("seal_square", Group.CIRCLES)
+                .step(Tool.BLOCKS).put(3, 0, -3, barrel).put(3, 1, -3, barrel).put(3, 0, 3, barrel).put(-3, 0, 3, barrel)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.BLOCK, 0, "minecraft:barrel").mark(corner(4, 3.0D, 1), Sign.SEALED, 0)
+                .step(Tool.HAND).area(5.0D).closes(3, 0, -3, barrel).closes(3, 1, -3, barrel).closes(3, 0, 3, barrel).closes(-3, 0, 3, barrel)
                 .build();
     }
 

@@ -9,11 +9,14 @@ import com.mathmod.drawing.ChalkFunction.Ask;
 import com.mathmod.drawing.ChalkFunction.Choice;
 import com.mathmod.drawing.ChalkFunction.Slot;
 import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PropertyWords;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.tables.PropertyTable;
@@ -105,13 +108,19 @@ final class FunctionWords {
             case Answer.Inner inner -> text("measured");
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
             case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
-                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : symbol.sign() == Sign.PROPERTY ? PropertyWords.name(symbol.matter()) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
+                    : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : symbol.sign() == Sign.PROPERTY ? PropertyWords.name(symbol.matter())
+                    : symbol.sign() == Sign.BLOCK ? block(symbol.matter()) : dotted(Component.translatable(symbol.sign().translationKey()), symbol.dots());
         };
     }
 
     /** "Rumo a casa" */
     private static Component toward(String name) {
         return Component.translatable(Sign.TOWARD.translationKey() + ".named", name);
+    }
+
+    /** A block, or a group of them. */
+    private static Component block(String name) {
+        return NetworkWords.matter(new Mark(Spot.CENTER, Sign.BLOCK, 0, name));
     }
 
     private static Component dotted(Component name, int dots) {
@@ -141,6 +150,9 @@ final class FunctionWords {
         if (choice.sign() == Sign.PROPERTY) {
             return PropertyWords.name(choice.matter());
         }
+        if (choice.sign() == Sign.BLOCK) {
+            return block(choice.matter());
+        }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")
                     : slot.question() == Question.HOW_MUCH && choice.sign() == Sign.COUNT ? text("measured") : Component.translatable(choice.sign().translationKey());
@@ -163,6 +175,9 @@ final class FunctionWords {
         }
         if (choice.sign() == Sign.PROPERTY) {
             return PropertyTable.find(choice.matter()).map(PropertyWords::does).orElseGet(() -> Component.translatable("property.mathmod.gone"));
+        }
+        if (choice.sign() == Sign.BLOCK) {
+            return text("block.hint");
         }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.hint") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours.hint")
@@ -207,6 +222,9 @@ final class FunctionWords {
     }
 
     private static String call(ChalkFunction function, int index, Phrase phrase, boolean inner) {
+        if (phrase.sealsBlocks()) {
+            return text("verb.seal").getString();
+        }
         StringBuilder call = new StringBuilder(text("verb." + id(phrase.kind())).getString());
         List<Question> questions = phrase.kind().questions();
         for (Question question : inner ? questions : questions.subList(1, questions.size())) {

@@ -55,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AssetCoverageTest {
     /** What a talisman does and no drawing. */
-    private static final Set<Effect.Act> ONLY_CAST = Set.of(Effect.Act.BLINK, Effect.Act.MARK, Effect.Act.THROW, Effect.Act.UNDO, Effect.Act.SEAL);
+    private static final Set<Effect.Act> ONLY_CAST = Set.of(Effect.Act.BLINK, Effect.Act.MARK, Effect.Act.THROW, Effect.Act.UNDO);
     private static final Path ASSET_ROOT = Path.of("src/main/resources/assets/mathmod");
 
     @Test
@@ -232,7 +232,9 @@ class AssetCoverageTest {
         for (String part : Set.of("says", "says_until", "says_between", "price", "materials", "silent", "status_signal", "executed",
                 "executed_amethyst", "executed_remainder", "missing_payment", "missing_material", "too_long", "needs_player",
                 "quantities", "dyed", "not_asked_quantity", "executed_dyed", "executed_dyed_amethyst", "executed_dyed_remainder",
-                "carry", "carry_hours", "hour.1", "hour.2", "hour.3", "point", "push", "keep", "keep_plain", "write", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
+                "carry", "carry_sealed", "carried", "carried_amethyst", "carried_remainder", "carried_dyed", "carried_dyed_amethyst", "carried_dyed_remainder", "sealed_in_person",
+                "seal", "seals", "seals_here", "seals_in_person", "nothing_to_seal", "sealed", "sealed_amethyst", "sealed_remainder", "sealed_dyed", "sealed_dyed_amethyst", "sealed_dyed_remainder",
+                "carry_hours", "hour.1", "hour.2", "hour.3", "point", "push", "keep", "keep_plain", "write", "heal", "cleanse", "flag", "signal", "turned", "strength", "strength_of", "wave",
                 "who.self", "who.creatures", "who.foes", "to.self", "to.creatures", "to.foes", "of.creatures", "of.foes", "of.ore",
                 "measure.place", "measure.distance", "measure.speed", "measure.speeds", "measure.count", "measure.at_most", "measure.times")) {
             assertBilingualKey(english, portuguese, key + part);
@@ -366,7 +368,7 @@ class AssetCoverageTest {
                 if (!ONLY_CAST.contains(act)) {
                     assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect." + name);
                 }
-                if (ONLY_CAST.contains(act) || act == Effect.Act.PUSH || act == Effect.Act.GIVE) {
+                if (ONLY_CAST.contains(act) || act == Effect.Act.PUSH || act == Effect.Act.GIVE || act == Effect.Act.SEAL) {
                     assertBilingualKey(english, portuguese, "screen.mathmod.ritual_scene.effect.cast." + name);
                 }
             }

@@ -31,6 +31,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     public static final int USUAL_DOTS = 4;
     private static final Frame USUAL_FRAME = new Frame(6, 1);
     private static final Answer USUAL = new Answer.Usual();
+    /** What a square seals when nobody says more. */
+    private static final String USUAL_BLOCK = "minecraft:chest";
     /** A push of whoever starts it, upwards. */
     public static final ChalkFunction FIRST = new ChalkFunction(List.of(phrase(Kind.PUSH, Sign.SELF)), List.of(), 0.0D, 0.0D, Optional.empty());
 
@@ -196,8 +198,9 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
         slots.add(Slot.of(Ask.NOTICE, 0));
         slots.add(Slot.of(Ask.MORE, phrases.size()));
-        slots.removeIf(slot -> choices(slot).stream().allMatch(Choice::chosen));
-        if (!call.isEmpty() || notice.isEmpty() && phrases.size() < CircleReading.MAX_PHRASES && phrases.stream().allMatch(phrase -> phrase.kind() == Kind.PUSH || phrase.kind() == Kind.KEEP)) {
+        // Which blocks there are to seal is for whoever has them at hand.
+        slots.removeIf(slot -> !(slot.question() == Question.WHO && phrase(slot).sealsBlocks()) && choices(slot).stream().allMatch(Choice::chosen));
+        if (!call.isEmpty() || notice.isEmpty() && phrases.size() < CircleReading.MAX_PHRASES && phrases.stream().allMatch(phrase -> phrase.kind() == Kind.PUSH || phrase.kind() == Kind.KEEP && !phrase.sealsBlocks())) {
             // Which ones there are is for whoever knows Ciphers.
             slots.add(!slots.isEmpty() && slots.getLast().ask() == Ask.MORE ? slots.size() - 1 : slots.size(), Slot.of(Ask.CALL, phrases.size()));
         }
@@ -258,8 +261,13 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** @param ciphers the copies of the Ciphers that the player knows */
     public List<Choice> choices(Slot slot, List<String> points, List<Cipher> ciphers) {
+        return choices(slot, points, ciphers, List.of(USUAL_BLOCK));
+    }
+
+    /** @param blocks the names of the blocks, or of groups of them, that the player may mean. One at least */
+    public List<Choice> choices(Slot slot, List<String> points, List<Cipher> ciphers, List<String> blocks) {
         return (switch (slot.ask()) {
-            case CORNER -> corner(slot, points, ciphers);
+            case CORNER -> corner(slot, points, ciphers, blocks);
             case VERB -> verbs(slot.phrase());
             case UNTIL -> IntStream.rangeClosed(0, ChalkDrawing.UNITS).mapToObj(radius -> choice(radius, until,
                     new ChalkFunction(phrases, frames, radius, radius > from ? from : 0.0D, notice, call))).toList();
@@ -294,7 +302,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         return new Choice(null, amount, null, null, Math.abs(now - amount) < Spot.SAME, then);
     }
 
-    private List<Choice> corner(Slot slot, List<String> points, List<Cipher> ciphers) {
+    private List<Choice> corner(Slot slot, List<String> points, List<Cipher> ciphers, List<String> blocks) {
         Answer now = answer(slot);
         List<Choice> choices = new ArrayList<>();
         choices.add(new Choice(null, 0, null, null, now instanceof Answer.Usual, with(slot, USUAL)));
@@ -309,6 +317,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             }
             if (sign == Sign.PROPERTY) {
                 properties(slot, now, choices);
+                continue;
+            }
+            if (sign == Sign.BLOCK) {
+                blocks(slot, now, blocks, choices);
+                continue;
+            }
+            if (sign == Sign.SEALED && slot.question() == Question.STATE) {
+                boolean seals = phrase(slot).sealsBlocks();
+                choices.add(new Choice(sign, 0, null, null, seals, seals ? this : sealing(slot, blocks.getFirst())));
                 continue;
             }
             boolean chosen = switch (now) {
@@ -330,6 +347,23 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
         points.stream().filter(name -> !PlaceGlyph.same(name, there)).forEach(name -> choices.add(new Choice(Sign.TOWARD, 0, null, null, false, name,
                 settled(slot, Sign.TOWARD, new Answer.Symbol(Sign.TOWARD, 0, name)))));
+    }
+
+    /** One for each kind of block that can be sealed, and the one that stands there. */
+    private void blocks(Slot slot, Answer now, List<String> blocks, List<Choice> choices) {
+        if (slot.question() != Question.WHO || !phrase(slot).sealsBlocks()) {
+            return;
+        }
+        String there = now instanceof Answer.Symbol symbol ? symbol.matter() : "";
+        choices.add(new Choice(Sign.BLOCK, 0, null, null, true, there, this));
+        blocks.stream().filter(name -> !name.equals(there)).forEach(name -> choices.add(new Choice(Sign.BLOCK, 0, null, null, false, name,
+                with(slot, new Answer.Symbol(Sign.BLOCK, 0, name)))));
+    }
+
+    /** The whole square changes, because it is about blocks now, and nothing goes with it. */
+    private ChalkFunction sealing(Slot slot, String block) {
+        return with(slot, new Phrase(Kind.KEEP, Spot.CENTER, List.of(new Answer.Symbol(Sign.BLOCK, 0, block), new Answer.Symbol(Sign.SEALED, 0), USUAL, USUAL),
+                null, phrase(slot).color())).tidy();
     }
 
     /** One for each property that a file of this server describes. */
@@ -388,7 +422,9 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         Phrase phrase = next.phrase(slot);
         if (slot.question() == Question.STATE) {
             Phrase.Given given = phrase.given();
-            Sign who = sign.needsSelf() ? Sign.SELF : given.harms() && phrase.who() == Sign.SELF ? Sign.CREATURES : phrase.who();
+            // What was about blocks is about somebody again.
+            Sign before = phrase.who() == Sign.BLOCK ? Sign.SELF : phrase.who();
+            Sign who = sign.needsSelf() ? Sign.SELF : given.harms() && before == Sign.SELF ? Sign.CREATURES : before;
             phrase = with(with(with(phrase, Question.WHO, new Answer.Symbol(who, 0)),
                     Question.LEVEL, given.hasLevel() ? phrase.answer(Question.LEVEL) : USUAL), Question.HOW_LONG, given.lasts() ? phrase.answer(Question.HOW_LONG) : USUAL);
             next = next.with(slot, phrase);

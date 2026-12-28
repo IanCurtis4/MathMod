@@ -83,16 +83,17 @@ final class FormulaCode {
         if (clause.kind().equals("network.judge")) {
             return text(clause.kind(), list(clause, "condition"), list(clause, "outcome"));
         }
+        boolean sealed = clause.pieces().stream().flatMap(piece -> piece.mark().stream()).anyMatch(mark -> mark.sign() == Sign.SEALED);
+        String kind = sealed && clause.kind().equals("circle.keep") ? "circle.seal" : clause.kind();
         List<Object> arguments = new ArrayList<>();
         clause.pieces().forEach(piece -> arguments.add(outer ? PieceLinks.piece(piece.question(), answer(piece)) : answer(piece)));
         // A line takes one person, so a circle says nothing about it, unless it takes sealed blocks.
-        boolean sieve = reach.isPresent() && clause.kind().startsWith("circle.")
-                && (!clause.kind().endsWith(".carry") || clause.pieces().stream().flatMap(piece -> piece.mark().stream()).anyMatch(mark -> mark.sign() == Sign.SEALED));
+        boolean sieve = reach.isPresent() && kind.startsWith("circle.") && (sealed || !kind.endsWith(".carry"));
         if (sieve) {
             Component blocks = ProgramMessageComponents.number(Math.round(reach.get() * 100.0D) / 100.0D);
             arguments.add(outer ? PieceLinks.piece(PieceLinks.REACH, blocks) : blocks);
         }
-        return text(clause.kind() + (sieve ? "_within" : ""), arguments.toArray());
+        return text(kind + (sieve ? "_within" : ""), arguments.toArray());
     }
 
     private static Component list(Formula.Clause clause, String question) {

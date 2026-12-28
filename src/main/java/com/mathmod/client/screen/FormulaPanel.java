@@ -584,7 +584,7 @@ final class FormulaPanel {
         return names;
     }
 
-    private static List<ItemStack> atHand() {
+    static List<ItemStack> atHand() {
         LocalPlayer player = Minecraft.getInstance().player;
         List<ItemStack> stacks = new ArrayList<>(player.getInventory().items.subList(0, Inventory.getSelectionSize()));
         stacks.add(player.getOffhandItem());

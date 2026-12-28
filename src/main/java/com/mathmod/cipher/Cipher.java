@@ -109,7 +109,7 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
 
     /** True for one that does something and tells nobody, so it can stand in the middle of another circle. */
     public boolean acts() {
-        return function.notice().isEmpty() && function.phrases().stream().noneMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.CARRY);
+        return function.notice().isEmpty() && function.phrases().stream().noneMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE || phrase.kind() == Phrase.Kind.CARRY || phrase.sealsBlocks());
     }
 
     /**

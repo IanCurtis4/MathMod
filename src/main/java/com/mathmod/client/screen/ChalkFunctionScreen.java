@@ -1,5 +1,6 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.MathMod;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -19,6 +20,7 @@ import com.mathmod.figure.AnchorCircle;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkScribe;
+import com.mathmod.item.Matters;
 import com.mathmod.network.WriteFunctionPayload;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
@@ -30,18 +32,22 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.BlockItem;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 
 import static com.mathmod.client.screen.FunctionWords.text;
 
@@ -428,7 +434,7 @@ public final class ChalkFunctionScreen extends Screen {
     private void addOptions() {
         options.words.clear();
         int y = 0;
-        for (Choice choice : function.choices(chosen, points, ciphers)) {
+        for (Choice choice : function.choices(chosen, points, ciphers, blocks())) {
             Component name = FunctionWords.name(chosen, choice);
             // A long name goes on in a second line, so that it is never cut.
             List<FormattedCharSequence> lines = font.split((FormattedText) name, options.area.width() - 4 - 23);
@@ -451,6 +457,15 @@ public final class ChalkFunctionScreen extends Screen {
         }
         options.length = y;
         options.scroll = Math.clamp(options.scroll, 0, options.most());
+    }
+
+    /** Blocks that keep something: those that the player has at hand, each with its widest group, and then the usual ones. */
+    private static List<String> blocks() {
+        Set<String> names = new LinkedHashSet<>();
+        FormulaPanel.atHand().stream().filter(stack -> stack.getItem() instanceof BlockItem item && item.getBlock().defaultBlockState().hasBlockEntity()
+                && !BuiltInRegistries.BLOCK.getKey(item.getBlock()).getNamespace().equals(MathMod.MOD_ID)).forEach(stack -> names.addAll(Matters.blocks(stack).stream().limit(2).toList()));
+        names.addAll(List.of("minecraft:chest", "minecraft:barrel"));
+        return List.copyOf(names);
     }
 
     /** The dots of the symbol that was chosen, under what can be chosen. */
@@ -485,8 +500,8 @@ public final class ChalkFunctionScreen extends Screen {
             PlaceGlyphs.draw(graphics, choice.matter(), x, y, 2, MathGuiTheme.IVORY);
         } else if (choice.sign() == Sign.CIPHER) {
             CipherIcons.copy(graphics, choice.matter(), x, y);
-        } else if (choice.sign() == Sign.PROPERTY) {
-            FormulaPanel.symbol(graphics, new Mark(Spot.CENTER, Sign.PROPERTY, 0, choice.matter()), x, y, 0);
+        } else if (choice.sign() == Sign.PROPERTY || choice.sign() == Sign.BLOCK) {
+            FormulaPanel.symbol(graphics, new Mark(Spot.CENTER, choice.sign(), 0, choice.matter()), x, y, 0);
         } else if (choice.sign() != null && choice.sign() != Sign.AMOUNT) {
             SignPaletteScreen.draw(graphics, choice.sign(), x, y);
         } else if (choice.sign() == Sign.AMOUNT) {

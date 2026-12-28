@@ -108,6 +108,51 @@ class CircleReadingTest {
         assertState(Problem.WRONG_TARGET, 1, Sign.CREATURES, Sign.SEALED, null, null);
     }
 
+    private void seals(String block, Mark level, Mark howLong) {
+        drawing = ChalkDrawing.EMPTY;
+        polygon(Spot.CENTER, 4, 1, 3.0D, 0.0D);
+        signs(Spot.CENTER, 4, 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.BLOCK, 0, block), sign(Sign.SEALED), level, howLong);
+    }
+
+    /** A block elsewhere is a place of a network. The seal beside it makes it the blocks of a circle. */
+    @Test
+    void aSquareWithTheSealSaysWhichBlocksItCloses() {
+        seals("minecraft:barrel", null, null);
+        CircleReading reading = CircleReading.of(drawing);
+        assertTrue(reading.found() && !NetworkReading.of(drawing).speaks(), "" + reading);
+        Phrase phrase = reading.phrases().getFirst();
+        assertTrue(phrase.sealsBlocks() && phrase.whoMark().equals(new Mark(Spot.CENTER, Sign.BLOCK, 0, "minecraft:barrel")), "" + phrase);
+        circle(6.0D);
+        circle(4.0D);
+        reading = CircleReading.of(drawing);
+        assertEquals(6.0D, reading.until(), "the circle says how far");
+        assertEquals(4.0D, reading.from());
+        mark(Spot.CENTER, sign(Sign.NOTE));
+        assertTrue(CircleReading.of(drawing).notice().isPresent() && !NetworkReading.of(drawing).speaks(), "the next Anchors may be told");
+
+        seals("", null, null);
+        assertTrouble(Problem.NO_BLOCK, Spot.CENTER.at(3.0D, 0.0D));
+        seals("minecraft:barrel", dots(Sign.AMOUNT, 4), null);
+        assertTrouble(Problem.NOT_ASKED, Spot.CENTER.at(3.0D, Math.PI));
+        seals("minecraft:barrel", null, dots(Sign.TIME, 4));
+        assertTrouble(Problem.NOT_ASKED, Spot.CENTER.at(3.0D, Math.PI * 1.5D));
+        assertState(Problem.WRONG_TARGET, 1, Sign.SELF, Sign.SEALED, null, null);
+
+        seals("minecraft:barrel", null, null);
+        polygon(Spot.CENTER, 3, 1, 6.0D, 0.0D);
+        signs(Spot.CENTER, 3, 6.0D, 0.0D, sign(Sign.SELF), sign(Sign.UP), null);
+        assertEquals(Problem.ALONE, trouble().problem(), "it takes the whole circle");
+    }
+
+    @Test
+    void aBlockWithoutTheSealIsStillOfTheNetwork() {
+        drawing = ChalkDrawing.EMPTY;
+        polygon(Spot.CENTER, 4, 1, 3.0D, 0.0D);
+        signs(Spot.CENTER, 4, 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.BLOCK, 0, "minecraft:barrel"), sign(Sign.SWIFTNESS), null, null);
+        CircleReading reading = CircleReading.of(drawing);
+        assertTrue(!reading.found(), "nothing but the seal is given to blocks: " + reading);
+    }
+
     @Test
     void aWaveIsGatheredBetweenItsTwoCircles() {
         polygon(Spot.CENTER, 3, 1, 5.0D, 0.0D);
@@ -380,7 +425,7 @@ class CircleReadingTest {
     }
 
     private void mark(Spot spot, Mark mark) {
-        accept(drawing.mark(new Mark(spot, mark.sign(), mark.dots())));
+        accept(drawing.mark(new Mark(spot, mark.sign(), mark.dots(), mark.matter())));
     }
 
     private void accept(ChalkDrawing.Drawn drawn) {

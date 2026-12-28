@@ -155,6 +155,24 @@ class FreehandTest {
         }
     }
 
+    /** One corner of it stays empty, so the hand has to know that the seal stands in a square. */
+    @Test
+    void aSquareOfBlocksThatSealsIsRead() {
+        int[] read = {0};
+        everywhere(4, 1.5D, (radius, phase, name) -> {
+            Floor floor = new Floor();
+            if (!floor.figure(4, 1, radius, phase, List.of(Sign.BLOCK, Sign.SEALED))) {
+                return;
+            }
+            Mark block = floor.marks.getFirst();
+            floor.marks.set(0, new Mark(block.spot(), Sign.BLOCK, 0, "minecraft:barrel"));
+            CircleReading circle = floor.circle();
+            assertTrue(circle.found() && circle.phrases().getFirst().sealsBlocks(), name + ": " + circle);
+            read[0]++;
+        });
+        assertTrue(read[0] > 500, "too few of them could be drawn: " + read[0]);
+    }
+
     @Test
     void theSameBlocksAreAHexagonWithSixCornersAndACircleWithNone() {
         int alike = 0;

@@ -273,6 +273,10 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
          * leave that open, or ask for two kinds at once.
          */
         private static int asked(List<Mark> own) {
+            if (own.stream().anyMatch(mark -> mark.sign() == Sign.SEALED)) {
+                // The only figure about sealed blocks is the square. Elsewhere it is the end of a line.
+                return 4;
+            }
             Set<Integer> asked = new HashSet<>();
             for (Mark mark : own) {
                 Sign sign = mark.sign();

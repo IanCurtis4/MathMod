@@ -9,7 +9,9 @@ import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.effect.SoulBoundEffect;
 import com.mathmod.field.CastFieldSampleCache;
@@ -28,6 +30,7 @@ import com.mathmod.field.SamplePoint;
 import com.mathmod.field.BuiltInFieldProviders;
 import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.environment.EnvironmentalSampleReport;
+import com.mathmod.errand.NetworkWords;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.PropertyTable;
 import com.mathmod.tables.Ranges;
@@ -48,6 +51,7 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
+import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.seal.SealWork;
 import com.mathmod.seal.SealedContent;
@@ -212,10 +216,11 @@ public final class ProgramExecutor {
             return refusal.get();
         }
         ProgramGraph graph = graph(circle, level, anchorPos);
-        boolean seals = SealHaul.says(circle);
-        if (seals && AutomaticMagic.is(toucher)) {
+        boolean carries = SealHaul.says(circle);
+        boolean seals = SealCircle.says(circle);
+        if ((carries || seals) && AutomaticMagic.is(toucher)) {
             // It changes the ground, so somebody has to answer for it.
-            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.sealed_in_person");
+            return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle." + (seals ? "seals_in_person" : "sealed_in_person"));
         }
         if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
             AutomaticMagic.Self self = AutomaticMagic.self(level, anchorPos, circle);
@@ -232,8 +237,10 @@ public final class ProgramExecutor {
         Vec3 origin = Vec3.atCenterOf(anchorPos);
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
-            if (seals) {
-                return haul(circle, level, anchorPos, toucher, really, () -> new Runtime(graph, level, toucher, origin, anchorPos, constants, false).enact(null));
+            if (carries || seals) {
+                CirclePrice plain = CirclePayment.price(circle);
+                CirclePrice price = seals ? SealCircle.price(plain, SealCircle.around(level, anchorPos, circle)) : SealHaul.price(plain, SealHaul.around(level, anchorPos, circle));
+                return changeBlocks(level, anchorPos, toucher, price, seals, really, () -> new Runtime(graph, level, toucher, origin, anchorPos, constants, false).enact(null));
             }
             if (!really) {
                 return toucher != null && toucher.getAbilities().instabuild ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
@@ -258,15 +265,15 @@ public final class ProgramExecutor {
     }
 
     /** Another mod may still forbid it while the blocks go, so it is paid once they are there. */
-    private static ProgramExecutionResult haul(CircleReading circle, ServerLevel level, BlockPos anchorPos, ServerPlayer toucher, boolean really, Runnable act) {
-        CirclePrice price = SealHaul.price(CirclePayment.price(circle), SealHaul.around(level, anchorPos, circle));
+    private static ProgramExecutionResult changeBlocks(ServerLevel level, BlockPos anchorPos, ServerPlayer toucher, CirclePrice price, boolean seals, boolean really, Runnable act) {
+        ProgramExecutionResult done = ProgramExecutionResult.success("block.mathmod.rune_anchor.circle." + (seals ? "sealed" : "carried"));
         boolean free = toucher.getAbilities().instabuild;
         Optional<ProgramExecutionResult> unpaid = free ? Optional.empty() : CirclePayment.refusal(level, anchorPos, price);
         if (unpaid.isPresent() || !really) {
-            return unpaid.orElseGet(() -> ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried"));
+            return unpaid.orElse(done);
         }
         act.run();
-        return free ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried") : CirclePayment.carry(level, anchorPos, price);
+        return free ? done : seals ? CirclePayment.seal(level, anchorPos, price) : CirclePayment.carry(level, anchorPos, price);
     }
 
     /**
@@ -621,6 +628,7 @@ public final class ProgramExecutor {
                 case "fill_region" -> fillRegion(node);
                 case "disintegrate_region" -> disintegrateRegion(node);
                 case "seal_block" -> sealBlock(node);
+                case "seal_blocks" -> sealBlocks(node);
                 case "materialize_construct" -> materializeConstruct(node);
                 case "compress_construct" -> constructBodyInput(node, "body").compress(numberInput(node, "scale"));
                 case "spin_construct" -> spinConstruct(node);
@@ -922,17 +930,43 @@ public final class ProgramExecutor {
         }
 
         private Unit sealBlock(ProgramNode node) {
-            BlockPos pos = sealable(node);
-            SealWork.Result result = SealWork.seal(level, caster, pos);
+            sealed = seal(List.of(sealable(node))).content();
+            return Unit.INSTANCE;
+        }
+
+        private SealWork.Result seal(List<BlockPos> blocks) {
+            SealWork.Result result = SealWork.seal(level, caster, blocks);
             result.refusal().ifPresent(why -> {
                 if (why.why() == TerrainRefusal.Why.BROKEN) {
                     throw new WorldNotRestoredException(why);
                 }
                 refuse(why);
             });
-            sealed = result.content();
-            SealWork.show(level, pos);
+            SealWork.show(level, blocks);
+            return result;
+        }
+
+        private Unit sealBlocks(ProgramNode node) {
+            seal(sealables(node));
             return Unit.INSTANCE;
+        }
+
+        /** The blocks around the Anchor that would be sealed together. */
+        private List<BlockPos> sealables(ProgramNode node) {
+            if (anchorPos == null || !(level.getBlockEntity(anchorPos) instanceof RuneAnchorBlockEntity)) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.execute_requires_anchor");
+            }
+            if (caster == null || playerInput(node, "player") != caster) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.seals_in_person");
+            }
+            Mark block = new Mark(Spot.CENTER, Sign.BLOCK, 0, node.constants().getOrDefault("selector", ""));
+            List<BlockPos> blocks = SealCircle.around(level, BlockPos.containing(vectorInput(node, "center")), block,
+                    limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"));
+            if (blocks.isEmpty()) {
+                throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.nothing_to_seal", NetworkWords.matter(block));
+            }
+            SealWork.refusal(level, caster, blocks).ifPresent(Runtime::refuse);
+            return blocks;
         }
 
         /** The block that would be sealed. */
@@ -1848,6 +1882,7 @@ public final class ProgramExecutor {
             checkPlan();
             checkBlink();
             checkHaul();
+            checkSeals();
             RuneDefinition definition = definitionsByNode.get(output.id());
             if (definition != null && definition.executorKey().equals("spawn_item")) {
                 itemConstant(output, "item", "minecraft:glowstone_dust");
@@ -1868,6 +1903,14 @@ public final class ProgramExecutor {
             RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
             if (output != null && output.executorKey().equals("carry_sealed")) {
                 SealHaul.refusal(level, caster, sealedWays(nodesById.get(graph.outputNodeId()))).ifPresent(Runtime::refuse);
+            }
+        }
+
+        /** The same for blocks that are sealed together. */
+        private void checkSeals() {
+            RuneDefinition output = definitionsByNode.get(graph.outputNodeId());
+            if (output != null && output.executorKey().equals("seal_blocks")) {
+                sealables(nodesById.get(graph.outputNodeId()));
             }
         }
 

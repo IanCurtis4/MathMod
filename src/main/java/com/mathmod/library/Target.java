@@ -29,6 +29,7 @@ public enum Target {
             case CREATURES -> Optional.of(CREATURES);
             case FOES -> Optional.of(FOES);
             case ORE -> Optional.of(ORES);
+            case BLOCK, SEALED -> Optional.of(BLOCKS);
             default -> Optional.empty();
         };
     }

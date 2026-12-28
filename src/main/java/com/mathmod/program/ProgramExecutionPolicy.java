@@ -74,6 +74,7 @@ public final class ProgramExecutionPolicy {
             "fill_region",
             "disintegrate_region",
             "seal_block",
+            "seal_blocks",
             "materialize_construct",
             "compress_construct",
             "spin_construct",

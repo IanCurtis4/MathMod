@@ -602,6 +602,19 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
+        // The price is that of one block. How many there are is not known before somebody looks around.
+        registry.register(builtIn("mathmod:seal_blocks")
+                .tier(RuneTier.REFINED)
+                .input("player", RuneType.PLAYER)
+                .input("center", RuneType.VEC3)
+                .input("until", RuneType.NUMBER)
+                .input("from", RuneType.NUMBER)
+                .output(RuneType.UNIT)
+                .budgetCost(8)
+                .executorKey("seal_blocks")
+                .purity(RunePurity.EFFECT)
+                .build());
+
         registry.register(builtIn("mathmod:push_self")
                 .tier(RuneTier.FUNDAMENTAL)
                 .input("player", RuneType.PLAYER)

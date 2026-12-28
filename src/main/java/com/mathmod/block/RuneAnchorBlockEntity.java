@@ -75,6 +75,7 @@ import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
+import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
@@ -705,6 +706,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             // To mark a corner takes none of them away.
             boolean marks = altar(level).isPresent() && !corner.marked(level, worldPosition);
             return marks ? price : SealHaul.price(corner.paid() ? CirclePayment.again(price) : price, SealHaul.around(level, worldPosition, circle()));
+        }
+        if (SealCircle.says(circle())) {
+            return SealCircle.price(price, SealCircle.around(level, worldPosition, circle()));
         }
         if (ritualPaid()) {
             return CirclePayment.again(price);

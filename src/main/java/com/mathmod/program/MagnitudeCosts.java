@@ -122,8 +122,8 @@ final class MagnitudeCosts {
                 yield List.of(new Demand(ProgramQuantities.SPACE, sixteenths, CostLedgerLine.VOLUME),
                         new Demand(ProgramQuantities.INERTIA, sixteenths * band, CostLedgerLine.HARDNESS));
             }
-            // Whatever is in the block, so that the price does not tell.
-            case "seal_block" -> List.of(new Demand(ProgramQuantities.SPACE, Prices.SEAL_SPACE.count(), CostLedgerLine.SEAL),
+            // Whatever is in the block, so that the price does not tell. A circle pays this for each one.
+            case "seal_block", "seal_blocks" -> List.of(new Demand(ProgramQuantities.SPACE, Prices.SEAL_SPACE.count(), CostLedgerLine.SEAL),
                     new Demand(ProgramQuantities.STABILITY, Prices.SEAL_STABILITY.count(), CostLedgerLine.SEAL));
             case "heal_entities_plan" -> List.of(new Demand(ProgramQuantities.VITALITY,
                     times * targetFactor(targets) * Math.min(Prices.MOST_HEALING_VITALITY.count(), ceil(bounds.upper(id, "amount", 0.0D, Ranges.HEALING.now()) / Prices.HEALING_PER_VITALITY.now())),
