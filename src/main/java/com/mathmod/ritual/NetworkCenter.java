@@ -86,6 +86,7 @@ public final class NetworkCenter {
     private static final String OFF_TAG = "off";
     private static final String VALUES_TAG = "values";
     private static final String ORDERS_TAG = "orders";
+    private static final String EMBERS_TAG = "embers";
     private static final String MORE_TAG = "more";
     private static final String POS_TAG = "pos";
     private static final String INDEX_TAG = "index";
@@ -102,6 +103,8 @@ public final class NetworkCenter {
 
     /** How many more a player asked an errand to make, even when the network has enough. */
     private final Map<PostId, Integer> orders = new HashMap<>();
+    /** What engines burnt and have not given yet. */
+    private final Map<PostId, Integer> embers = new HashMap<>();
 
     // Not saved.
     /** What the corners say when a great figure makes this center, or {@code null} for an altar. */
@@ -394,8 +397,28 @@ public final class NetworkCenter {
             @Override
             public void pay(int remainder) {
                 if (!free) {
-                    cistern(level, anchor, remainder).ifPresent(cistern -> cistern.take(remainder));
+                    burn(remainder);
                 }
+            }
+
+            @Override
+            public boolean burn(int remainder) {
+                return cistern(level, anchor, remainder).filter(cistern -> cistern.take(remainder)).isPresent();
+            }
+
+            @Override
+            public int embers() {
+                return embers.getOrDefault(post.id(), 0);
+            }
+
+            @Override
+            public void embers(int left) {
+                if (left > 0) {
+                    embers.put(post.id(), left);
+                } else {
+                    embers.remove(post.id());
+                }
+                changed = true;
             }
         };
         ErrandReport report = post.run(level, store, values, ordered(post.pos(), post.index()), purse, stack -> Block.popResource(level, post.pos(), stack));
@@ -403,7 +426,13 @@ public final class NetworkCenter {
             order(post.pos(), post.index(), -report.number());
         }
         reports.put(post.id(), report);
-        if (report.state() == State.CARRIED || report.state() == State.MADE || report.state() == State.PARTED) {
+        if (report.state() == State.POWERED) {
+            level.sendParticles(ParticleTypes.FLAME, post.pos().getX() + 0.5D, post.pos().getY() + 1.05D, post.pos().getZ() + 0.5D, 4, 0.2D, 0.02D, 0.2D, 0.01D);
+            if (level.random.nextInt(3) == 0) {
+                level.playSound(null, post.pos(), SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.6F, 0.8F);
+            }
+        }
+        if (report.state() == State.CARRIED || report.state() == State.MADE || report.state() == State.PARTED || report.state() == State.POWERED || report.state() == State.HEATING) {
             level.sendParticles(ParticleTypes.ENCHANT, post.pos().getX() + 0.5D, post.pos().getY() + 0.7D, post.pos().getZ() + 0.5D,
                     3, 0.2D, 0.2D, 0.2D, 0.0D);
         } else if (report.state() == State.UNPAID || report.state() == State.NO_ORDER) {
@@ -525,6 +554,7 @@ public final class NetworkCenter {
         // What is gone does not have to be remembered, but what is only far away does.
         off.removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
         orders.keySet().removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
+        embers.keySet().removeIf(said -> level.isLoaded(said.pos()) && !here.contains(said));
         found.stream().skip(Ranges.ERRANDS.count()).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
         logic.stream().skip(Ranges.LOGIC.count()).forEach(post -> reports.put(post.id(), ErrandReport.of(State.CROWDED)));
     }
@@ -565,7 +595,7 @@ public final class NetworkCenter {
     /** Asks an errand to make more, or fewer with a negative number. */
     public void order(BlockPos pos, int index, int more) {
         PostId said = new PostId(pos, index);
-        if (posts.stream().anyMatch(post -> post.id().equals(said) && post.errand().kind() == Errand.Kind.MAKE)) {
+        if (posts.stream().anyMatch(post -> post.id().equals(said) && post.errand().kind() == Errand.Kind.MAKE && !post.errand().burns())) {
             int left = Mth.clamp(ordered(pos, index) + more, 0, MOST_ORDERED);
             if (left == 0) {
                 orders.remove(said);
@@ -714,16 +744,26 @@ public final class NetworkCenter {
         });
         tag.put(OFF_TAG, switched);
         tag.put(VALUES_TAG, values.save());
-        ListTag asked = new ListTag();
-        orders.forEach((said, more) -> {
-            CompoundTag order = new CompoundTag();
-            order.putLong(POS_TAG, said.pos().asLong());
-            order.putInt(INDEX_TAG, said.index());
-            order.putInt(MORE_TAG, more);
-            asked.add(order);
-        });
-        tag.put(ORDERS_TAG, asked);
+        tag.put(ORDERS_TAG, numbers(orders));
+        tag.put(EMBERS_TAG, numbers(embers));
         return tag;
+    }
+
+    private static ListTag numbers(Map<PostId, Integer> numbers) {
+        ListTag all = new ListTag();
+        numbers.forEach((said, number) -> {
+            CompoundTag one = new CompoundTag();
+            one.putLong(POS_TAG, said.pos().asLong());
+            one.putInt(INDEX_TAG, said.index());
+            one.putInt(MORE_TAG, number);
+            all.add(one);
+        });
+        return all;
+    }
+
+    private static void numbers(ListTag from, Map<PostId, Integer> to, int most) {
+        to.clear();
+        from.stream().map(CompoundTag.class::cast).forEach(one -> to.put(new PostId(BlockPos.of(one.getLong(POS_TAG)), one.getInt(INDEX_TAG)), Mth.clamp(one.getInt(MORE_TAG), 1, most)));
     }
 
     public void load(CompoundTag tag) {
@@ -731,9 +771,8 @@ public final class NetworkCenter {
         free = tag.getBoolean(FREE_TAG);
         credit = Math.max(0, tag.getInt(CREDIT_TAG));
         broken = tag.getBoolean(BROKEN_TAG);
-        orders.clear();
-        tag.getList(ORDERS_TAG, Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).forEach(order -> orders.put(
-                new PostId(BlockPos.of(order.getLong(POS_TAG)), order.getInt(INDEX_TAG)), Mth.clamp(order.getInt(MORE_TAG), 1, MOST_ORDERED)));
+        numbers(tag.getList(ORDERS_TAG, Tag.TAG_COMPOUND), orders, MOST_ORDERED);
+        numbers(tag.getList(EMBERS_TAG, Tag.TAG_COMPOUND), embers, Integer.MAX_VALUE);
         values.load(tag.getList(VALUES_TAG, Tag.TAG_COMPOUND));
         off.clear();
         tag.getList(OFF_TAG, Tag.TAG_COMPOUND).forEach(errand -> off.add(new PostId(

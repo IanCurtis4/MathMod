@@ -171,7 +171,7 @@ public final class NetworkBoardMenu extends AbstractContainerMenu {
         ErrandReport report = center.report(post.pos(), post.index());
         return new NetworkBoardPayload.Line(post.pos(), post.index(), post.sheet(), post.errand().what(),
                 NetworkWords.brief(post.errand()), NetworkWords.errand(post.errand()), report, center.off(post.pos(), post.index()), ErrandPost.dial(post.errand()).map(ErrandPost::dots).orElse(0),
-                post.errand().kind() == Errand.Kind.MAKE ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
+                post.errand().kind() == Errand.Kind.MAKE && !post.errand().burns() ? center.ordered(post.pos(), post.index()) : NetworkBoardPayload.Line.NO_ORDERS);
     }
 
     /** A judgement speaks of many things, so its line has the symbol of what it becomes. */

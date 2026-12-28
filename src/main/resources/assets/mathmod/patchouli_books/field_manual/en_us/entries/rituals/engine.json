@@ -1,0 +1,27 @@
+{
+  "name": "The Carnot Engine",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:accumulator",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Heat only works on its way down from hot to cold. The engine lives on that $(thing)difference$(). What does not become Spark is entropy, and warms the cold side.$(br2)The greater the difference, the smaller the part that is lost. Without one, burning is of no use."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The drawing",
+      "text": "In the area of a $(l:rituals/network_center)Center$(/l), draw a hexagon. $(thing)Spark$() on one corner. On the opposite one, what to burn.$(br2)The corner after Spark says how much in a second, and the one before it says when to stop. Empty, they mean the most, and until it is full.$(br2)The network needs a battery in its store."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hot and cold",
+      "text": "The hot side is the fuel: blaze rods, then lava, then coal, then wood.$(br2)The cold side is the coldest block that touches the Anchor, or the block of the sheet: blue ice, ice, water and, last of all, the air. In the Nether even the air is hot. Bring the cold with you.$(br2)$(thing)Remainder$() burns too. It is order already, and loses nothing."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:accumulator",
+      "text": "Keeps $(thing)Spark$() for the network and for machines. Its sides and a comparator say how much. Breaking it loses what is inside."
+    }
+  ]
+}

@@ -81,6 +81,22 @@ public enum Ranges implements Knob {
     DISC_MORE("disc.more_per_eighth", 1, 8, true),
     DISC_SECONDS("disc.seconds_per_batch", 1, 600, true),
 
+    /** The most energy that an engine gives in one second. */
+    ENGINE_PACE("engine.energy_per_second", 1, 10_000_000, true),
+    /** How hot a fuel burns that has no entry in the data map. */
+    ENGINE_HEAT("engine.usual_heat", 1, 64, true),
+    /** How cold it is without anything cold beside the engine. */
+    ENGINE_AIR("engine.air_cold", 0, 64, true),
+    /** The same where water boils away. */
+    ENGINE_HOT_AIR("engine.nether_air_cold", 0, 64, true),
+    /** The most energy that one drawing turns into heat in a second. */
+    HEAT_PACE("heat.energy_per_second", 1, 10_000_000, true),
+    BEAM_BLOCKS("beam.blocks_per_dot", 1, 8, true),
+    /** The most hearts that a beam takes in one second. */
+    BEAM_HEARTS("beam.hearts_per_second", 1, 20, true),
+    BEAM_TURNS("beam.turns", 0, 8, true),
+    ACCUMULATOR("accumulator.capacity", 1000, 1_000_000_000, true),
+
     DRILL_PACE("drills.blocks_per_second", 1, 16, true),
     SHEETS("drills.sheets", 1, 6, true),
     /** Less would look at more blocks in one second. A bet keeps the terms with which it began. */

@@ -1,0 +1,32 @@
+{
+  "name": "Heat and light",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:blast_furnace",
+  "sortnum": 22,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Spark$() becomes $(thing)Heat$() without a loss. The way back takes an $(l:rituals/engine)engine$(/l), and loses a part.$(br2)Both drawings here spend the energy in the batteries of the store, in the area of a $(l:rituals/network_center)Center$(/l). With nothing to heat, they spend nothing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The oven",
+      "text": "A square with $(thing)Heat$() and, on the next corner, $(thing)Here$(). The furnaces that touch the Anchor cook without fuel.$(br2)Dots on the third corner ask for a reserve: each one keeps the heat for one more item."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Distance",
+      "text": "With a circle around the square, heat reaches all of the furnaces inside of it.$(br2)Heat spreads out. At twice the distance a quarter arrives, and the oven spends what the farthest one asks for. Those that are closer live on the same heat."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The beam",
+      "text": "A line across the Anchor, with $(thing)Spark$() on one end and $(thing)Gaze$() on the other. The light leaves toward the Gaze, and its dots say how far. On a sheet it leaves straight out of the face.$(br2)It does not spread: near or far, the price is the same."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The way of light",
+      "text": "It passes through glass. A block of amethyst turns it to the right, a few times. At its end it heats a furnace.$(br2)The first creature in its way is burnt. Players, animals with an owner and whoever has a name are left alone. No block changes."
+    }
+  ]
+}

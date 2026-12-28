@@ -163,6 +163,33 @@ class NetworkReadingTest {
     }
 
     @Test
+    void aSquareOfHeatIsAnOven() {
+        polygon(4, sign(Sign.HEAT), sign(Sign.HERE), null, null);
+        assertTrue(only().heats());
+        assertTrouble(Problem.WRONG_SIGN, 4, 1, sign(Sign.HEAT), sign(Sign.NETWORK), null, null);
+        assertTrouble(Problem.NOT_ASKED, 4, 3, sign(Sign.HEAT), sign(Sign.HERE), null, dots(Sign.TIME, 2));
+        polygon(3, sign(Sign.HEAT), sign(Sign.HERE), null);
+        assertEquals(Problem.NO_START, trouble().problem(), "heat is only kept, never carried");
+    }
+
+    @Test
+    void aHexagonOfEnergyIsAnEngine() {
+        for (int turn = 0; turn < 6; turn++) {
+            Mark[] marks = new Mark[6];
+            marks[turn] = sign(Sign.SPARK);
+            marks[(turn + 3) % 6] = COAL;
+            polygon(6, marks);
+            assertTrue(only().burns(), "energy only comes out, so nothing else has to say where it starts");
+            assertEquals("minecraft:coal", only().from().orElseThrow().matter());
+        }
+        polygon(6, sign(Sign.SPARK), null, null, sign(Sign.REMAINDER), null, null);
+        assertTrue(only().burns());
+        assertTrouble(Problem.WRONG_SIGN, 6, 3, sign(Sign.SPARK), null, null, null, null, null);
+        assertTrouble(Problem.NOT_ASKED, 6, 4, sign(Sign.SPARK), null, null, COAL, dots(Sign.AMOUNT, 1), null);
+        assertTrouble(Problem.WRONG_SIGN, 6, 3, IRON, null, sign(Sign.HERE), sign(Sign.REMAINDER), null, null);
+    }
+
+    @Test
     void aNameOrACountStandsForAnAmount() {
         polygon(3, IRON, sign(Sign.HERE), sign(Sign.TIME));
         assertEquals(Problem.WRONG_SIGN, trouble().problem());

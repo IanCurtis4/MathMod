@@ -1,0 +1,12 @@
+{
+  "values": {
+    "minecraft:blue_ice": 1,
+    "minecraft:ice": 2,
+    "minecraft:packed_ice": 2,
+    "minecraft:frosted_ice": 2,
+    "minecraft:powder_snow": 2,
+    "minecraft:snow_block": 3,
+    "minecraft:water": 3,
+    "minecraft:water_cauldron": 3
+  }
+}

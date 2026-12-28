@@ -38,6 +38,8 @@ public enum Sign {
     ANYTHING(Group.MATTER, "formula/anything", 11, 11),
     LIQUID(Group.MATTER, "formula/liquid", 9, 11),
     SPARK(Group.MATTER, "formula/spark", 9, 11),
+    /** What Spark becomes without a loss. A square keeps furnaces hot with it. */
+    HEAT(Group.MATTER, "formula/heat", 11, 11),
     REMAINDER(Group.MATTER, "formula/remainder", 11, 11),
 
     /** What the sky does over the drawing. Only a count asks for these. */

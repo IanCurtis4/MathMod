@@ -130,6 +130,7 @@ import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.LivingEntity;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -177,6 +178,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
@@ -408,6 +410,12 @@ public final class VisualCheckHarness {
         }
         if (wanted("disc")) {
             disc(minecraft);
+        }
+        if (wanted("engine")) {
+            engine(minecraft);
+        }
+        if (wanted("heat")) {
+            heat(minecraft);
         }
         if (wanted("folded")) {
             folded(minecraft);
@@ -1885,6 +1893,8 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4}),
+                Map.entry("rituals/engine", new int[]{0, 2}),
+                Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -6508,6 +6518,105 @@ public final class VisualCheckHarness {
         run(4, () -> ((NetworkBoardScreen) minecraft.screen).showErrands());
         shot("disc-board-errands");
         close(minecraft);
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The oven and the beam of the lessons in a network with energy, each with its words, its screen, what it does and its lesson. */
+    private static void heat(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos oven = STAGE.offset(9, 0, 4);
+        BlockPos beam = STAGE.offset(2, 0, -1);
+        networkStage(minecraft, center, STAGE.offset(6, 1, 10), STAGE.offset(-6, 2, 3));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos battery = STAGE.offset(-4, 0, 4);
+            level.setBlockAndUpdate(battery, ModBlocks.ACCUMULATOR.get().defaultBlockState());
+            level.getCapability(Capabilities.EnergyStorage.BLOCK, battery, null).receiveEnergy(512_000, false);
+            sheet(level, battery, Direction.UP, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            for (String id : List.of("oven", "beam")) {
+                BlockPos anchor = id.equals("oven") ? oven : beam;
+                Lesson lesson = Lessons.of(id);
+                drawn(level, anchor, lesson.steps().getLast().after());
+            }
+            for (BlockPos pos : List.of(oven.offset(-3, 0, 0), oven.offset(3, 0, 0), beam.offset(5, 0, -5))) {
+                level.setBlockAndUpdate(pos, Blocks.FURNACE.defaultBlockState().setValue(AbstractFurnaceBlock.FACING, Direction.SOUTH));
+                ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.RAW_IRON, 64));
+            }
+            level.setBlockAndUpdate(beam.offset(0, 0, -5), Blocks.AMETHYST_BLOCK.defaultBlockState());
+        });
+        run(60, () -> { });
+        for (String id : List.of("oven", "beam")) {
+            BlockPos anchor = id.equals("oven") ? oven : beam;
+            Lesson lesson = Lessons.of(id);
+            ritual(minecraft, anchor, id + "-words", VisualCheckHarness::inspect);
+            scene(minecraft, anchor, id, SIZES[1], 1.0D);
+            scene(minecraft, anchor, id, SIZES[0], 1.0D);
+            run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+            shot(id + "-function");
+            close(minecraft);
+            effect(minecraft, anchor, id, 0.3D, 0.8D);
+            close(minecraft);
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                run(4, () -> GuideScreen.open(lesson));
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    step(minecraft, step, 1.0D, id + "-" + size[0] + "-" + (step + 1));
+                }
+                close(minecraft);
+            }
+            resize(minecraft, SIZES[0]);
+        }
+        stand(minecraft, new Vec3(beam.getX() + 4.5D, beam.getY() + 2.5D, beam.getZ() + 5.0D), 165.0F, 28.0F);
+        run(24, () -> { });
+        shot("beam-turning");
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The engine of the lesson beside blue ice, and Accumulators from empty to full. */
+    private static void engine(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos anchor = STAGE.offset(8, 0, 4);
+        BlockPos board = STAGE.offset(-6, 2, 3);
+        Lesson lesson = Lessons.of("engine");
+        networkStage(minecraft, center, STAGE.offset(6, 1, 10), board);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, anchor, lesson.steps().getLast().after());
+            level.setBlockAndUpdate(anchor.east(), Blocks.BLUE_ICE.defaultBlockState());
+            ((Container) level.getBlockEntity(center.below())).setItem(1, new ItemStack(Items.COAL, 64));
+            // The first one is a part of the store.
+            sheet(level, anchor.offset(-2, 0, 6), Direction.UP, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            for (int i = 0; i < 5; i++) {
+                level.setBlockAndUpdate(anchor.offset(-2 + i, 0, 6), ModBlocks.ACCUMULATOR.get().defaultBlockState());
+                if (i > 0) {
+                    level.getCapability(Capabilities.EnergyStorage.BLOCK, anchor.offset(-2 + i, 0, 6), null).receiveEnergy(128_000 * i, false);
+                }
+            }
+        });
+        run(60, () -> { });
+        ritual(minecraft, anchor, "engine-words", VisualCheckHarness::inspect);
+        scene(minecraft, anchor, "engine", SIZES[1], 1.0D);
+        scene(minecraft, anchor, "engine", SIZES[0], 1.0D);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("engine-function");
+        close(minecraft);
+        effect(minecraft, anchor, "engine", 0.3D, 0.8D);
+        close(minecraft);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "engine-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, anchor.getY() + 0.6D, anchor.getZ() + 10.5D), 180.0F, 15.0F);
+        shot("engine-accumulators");
         server(minecraft, player -> tiles(player.serverLevel()));
     }
 

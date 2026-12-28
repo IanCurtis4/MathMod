@@ -20,6 +20,7 @@ import com.mathmod.errand.Carrier;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Pourer;
@@ -72,6 +73,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -85,7 +88,9 @@ import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.EnergyStorage;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -1303,6 +1308,165 @@ public final class NetworkGameTests {
                     "the sign says what and how many: " + text.getMessage(0, false).getString() + ", " + text.getMessage(1, false).getString());
             helper.assertTrue(anchor.center().credit() == 0 && ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).amount() == 1, "words are free");
         });
+    }
+
+    /** Coal becomes energy beside ice, a line takes it to a machine, and without the ice the same coal gives less. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anEngineLivesOnTheCold(GameTestHelper helper) {
+        far(helper, 51, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(40);
+            put(level, center.below(), Items.COAL, 10);
+            BlockPos floor = center.offset(0, 0, 6);
+            level.setBlockAndUpdate(floor.east(), Blocks.BLUE_ICE.defaultBlockState());
+            RuneAnchorBlockEntity engine = floor(level, floor, engine(matter("minecraft:coal")));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.NO_BATTERY && count(level, center.below(), Items.COAL) == 10, "nothing burns without a place for it: " + state(engine));
+
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.POWERED && battery.getEnergyStored() == 64_000 && count(level, center.below(), Items.COAL) == 8,
+                    "a stack a second, for two coals: " + state(engine) + ", " + battery.getEnergyStored() + ", " + count(level, center.below(), Items.COAL));
+            beats(level, anchor, 1);
+            helper.assertTrue(battery.getEnergyStored() == 128_000 && count(level, center.below(), Items.COAL) == 7, "what the second coal had left is not lost: " + count(level, center.below(), Items.COAL));
+
+            BlockPos machine = center.offset(5, 0, 0);
+            IEnergyStorage fed = battery(level, machine);
+            sheet(level, machine, Direction.UP, line(sign(Sign.SPARK), sign(Sign.HERE)));
+            beats(level, anchor, 1);
+            helper.assertTrue(fed.getEnergyStored() > 0, "a machine outside of the store is fed: " + fed.getEnergyStored());
+            helper.assertTrue(!NetworkWords.errand(engine.network().errands().getFirst()).getString().contains("errand.mathmod"), "it can be read");
+
+            level.setBlockAndUpdate(floor.east(), Blocks.AIR.defaultBlockState());
+            helper.assertTrue(HeatEngine.cold(level, floor) == 4, "the ice melted, and only the air is left");
+            put(level, center.below(), Items.DIRT, 5);
+            engine.setDrawing(engine(matter("minecraft:dirt")));
+            beats(level, anchor, 2);
+            helper.assertTrue(state(engine) == State.NOT_FUEL && count(level, center.below(), Items.DIRT) == 5, "dirt does not burn: " + state(engine));
+
+            battery.extractEnergy(1_000_000, false);
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.below(2));
+            int remainder = cistern.amount();
+            engine.setDrawing(engine(sign(Sign.REMAINDER)));
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.POWERED && cistern.amount() < remainder, "Remainder burns too: " + state(engine));
+        });
+    }
+
+    /** Furnaces cook without fuel, near and inside of a circle, and what is far away costs more or gets nothing. */
+    @GameTest(template = "empty", timeoutTicks = 400)
+    public static void anOvenCooksWithEnergy(GameTestHelper helper) {
+        far(helper, 52, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos floor = center.offset(0, 0, 6);
+            RuneAnchorBlockEntity oven = floor(level, floor, figure(4, sign(Sign.HEAT), sign(Sign.HERE)));
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(oven) == State.NO_FURNACE, "no furnace: " + state(oven));
+            BlockPos near = floor.east();
+            BlockPos away = floor.offset(-3, 0, 0);
+            for (BlockPos pos : List.of(near, away)) {
+                level.setBlockAndUpdate(pos, Blocks.FURNACE.defaultBlockState());
+            }
+            beats(level, anchor, 1);
+            helper.assertTrue(state(oven) == State.NOTHING_COOKS, "an empty furnace gets nothing: " + state(oven));
+            for (BlockPos pos : List.of(near, away)) {
+                ((Container) level.getBlockEntity(pos)).setItem(0, new ItemStack(Items.RAW_IRON, 8));
+            }
+            beats(level, anchor, 1);
+            helper.assertTrue(state(oven) == State.NO_POWER, "no energy: " + state(oven));
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            battery.receiveEnergy(512_000, false);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(oven) == State.HEATING && battery.getEnergyStored() == 512_000 - 1_600, "40 ticks, each for 40: " + state(oven) + ", " + battery.getEnergyStored());
+            helper.assertTrue(level.getBlockState(near).getValue(BlockStateProperties.LIT) && !level.getBlockState(away).getValue(BlockStateProperties.LIT), "only what touches it burns");
+            beats(level, anchor, 1);
+            helper.assertTrue(battery.getEnergyStored() == 512_000 - 1_600, "one that is hot enough gets no more");
+
+            oven.setDrawing(figure(4, sign(Sign.HEAT), sign(Sign.HERE)).circle(Spot.CENTER, new Spot(0.0D, -4.0D), false).drawing());
+            beats(level, anchor, 1);
+            helper.assertTrue(battery.getEnergyStored() == 512_000 - 1_600 - 14_400, "three blocks away it takes nine times as much: " + battery.getEnergyStored());
+            AbstractFurnaceBlockEntity furnace = (AbstractFurnaceBlockEntity) level.getBlockEntity(away);
+            helper.assertTrue(level.getBlockState(away).getValue(BlockStateProperties.LIT), "and burns");
+            for (int i = 0; i < 230; i++) {
+                if (i % 20 == 0) {
+                    beats(level, anchor, 1);
+                }
+                AbstractFurnaceBlockEntity.serverTick(level, away, level.getBlockState(away), furnace);
+            }
+            helper.assertTrue(furnace.getItem(2).is(Items.IRON_INGOT), "an ingot without any fuel: " + furnace.getItem(2));
+            battery.extractEnergy(1_000_000, false);
+            for (int i = 0; i < 60; i++) {
+                AbstractFurnaceBlockEntity.serverTick(level, away, level.getBlockState(away), furnace);
+            }
+            helper.assertTrue(!level.getBlockState(away).getValue(BlockStateProperties.LIT), "without energy it goes out by itself");
+        });
+    }
+
+    /** A beam turns at amethyst, passes glass, heats a furnace, burns a husk, and leaves a creature with a name alone. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aBeamGoesWhereItPoints(GameTestHelper helper) {
+        far(helper, 53, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos floor = center.offset(0, 0, 6);
+            RuneAnchorBlockEntity beam = floor(level, floor, put(put(ChalkDrawing.EMPTY.line(Spot.CENTER.at(1.0D, Math.PI * 1.5D), Spot.CENTER.at(1.0D, Math.PI * 0.5D), false).drawing(),
+                    Spot.CENTER.at(1.0D, Math.PI * 1.5D), sign(Sign.SPARK)), Spot.CENTER.at(1.0D, Math.PI * 0.5D), sign(Sign.GAZE)));
+            helper.assertTrue(beam.network().found() && beam.network().errands().getFirst().shines(), "it reads: " + beam.network().trouble());
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            battery.receiveEnergy(512_000, false);
+            anchor.execute(level);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(beam) == State.NOTHING_LIT && battery.getEnergyStored() == 512_000, "nothing in its way, nothing spent: " + state(beam));
+
+            // To the east, through glass, then to the south at the amethyst.
+            level.setBlockAndUpdate(floor.east(2), Blocks.GLASS.defaultBlockState());
+            BlockPos mirror = floor.east(7);
+            level.setBlockAndUpdate(mirror, Blocks.AMETHYST_BLOCK.defaultBlockState());
+            BlockPos end = mirror.south();
+            level.setBlockAndUpdate(end, Blocks.FURNACE.defaultBlockState());
+            ((Container) level.getBlockEntity(end)).setItem(0, new ItemStack(Items.RAW_IRON, 1));
+            beats(level, anchor, 1);
+            helper.assertTrue(state(beam) == State.HEATING && level.getBlockState(end).getValue(BlockStateProperties.LIT) && battery.getEnergyStored() == 512_000 - 1_600,
+                    "it heats what is around the corner, and distance costs nothing: " + state(beam) + ", " + battery.getEnergyStored());
+
+            Husk named = creature(level, floor.east(3));
+            named.setCustomName(Component.literal("Hipátia"));
+            Husk husk = creature(level, floor.east(5));
+            int before = battery.getEnergyStored();
+            beats(level, anchor, 1);
+            helper.assertTrue(state(beam) == State.BURNING && husk.getHealth() < husk.getMaxHealth() && named.getHealth() == named.getMaxHealth(),
+                    "it goes on behind one with a name: " + state(beam) + ", " + husk.getHealth() + ", " + named.getHealth());
+            helper.assertTrue(before - battery.getEnergyStored() == 32_000, "four hearts: " + (before - battery.getEnergyStored()));
+            named.discard();
+            husk.discard();
+            level.setBlockAndUpdate(mirror, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(end, Blocks.AIR.defaultBlockState());
+        });
+    }
+
+    private static Husk creature(ServerLevel level, BlockPos pos) {
+        Husk husk = EntityType.HUSK.create(level);
+        husk.setNoAi(true);
+        husk.setNoGravity(true);
+        husk.moveTo(pos.getX() + 0.5D, pos.getY() - 0.5D, pos.getZ() + 0.5D);
+        level.addFreshEntity(husk);
+        return husk;
+    }
+
+    private static ChalkDrawing engine(Mark fuel) {
+        return figure(6, sign(Sign.SPARK), null, null, fuel, null, null);
+    }
+
+    private static IEnergyStorage battery(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, ModBlocks.ACCUMULATOR.get().defaultBlockState());
+        return level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, Direction.UP);
     }
 
     /** The offerings of an Anchor come in through any inventory, and pay for its circle. */

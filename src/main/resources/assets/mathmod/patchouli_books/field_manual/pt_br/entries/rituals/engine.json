@@ -1,0 +1,27 @@
+{
+  "name": "O Motor de Carnot",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:accumulator",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Calor só trabalha quando desce do quente para o frio. O motor vive dessa $(thing)diferença$(). O que não vira Faísca é entropia, e aquece o lado frio.$(br2)Quanto maior a diferença, menor a parte perdida. Sem diferença, queimar não serve para nada."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O desenho",
+      "text": "Na área de um $(l:rituals/network_center)Centro$(/l), trace um hexágono. Em um canto, $(thing)Faísca$(). No canto oposto, o que queimar.$(br2)O canto depois da Faísca diz quanto por segundo, e o canto antes dela diz quando parar. Vazios, valem o máximo e até encher.$(br2)A rede precisa de uma bateria no depósito."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O quente e o frio",
+      "text": "O quente é o combustível: vara de blaze, depois lava, depois carvão, depois madeira.$(br2)O frio é o bloco mais frio encostado na Âncora ou no bloco da Folha: gelo azul, gelo, água e, por último, o ar. No Nether até o ar é quente. Leve o frio junto.$(br2)$(thing)Resto$() também queima. Ele já é ordem, e não perde nada."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:accumulator",
+      "text": "Guarda $(thing)Faísca$() para a rede e para máquinas. Os lados e um comparador dizem quanto há. Quebrá-lo perde o que está dentro."
+    }
+  ]
+}

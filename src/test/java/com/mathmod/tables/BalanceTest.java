@@ -70,6 +70,10 @@ class BalanceTest {
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
             disc.energy_per_batch 64000
+            engine.energy_per_burn_tick 40
+            engine.energy_per_remainder 64000
+            heat.energy_per_burn_tick 40
+            beam.energy_per_heart 8000
             lathe.blocks_per_payment 64
             lathe.points_per_payment 4
             archimedes_drill.blocks_per_payment 64
@@ -136,6 +140,15 @@ class BalanceTest {
             disc.most_entropy 4
             disc.more_per_eighth 2
             disc.seconds_per_batch 10
+            engine.energy_per_second 64000
+            engine.usual_heat 5
+            engine.air_cold 4
+            engine.nether_air_cold 6
+            heat.energy_per_second 64000
+            beam.blocks_per_dot 4
+            beam.hearts_per_second 4
+            beam.turns 4
+            accumulator.capacity 512000
             drills.blocks_per_second 16
             drills.sheets 6
             drills.seconds_per_sheet 64

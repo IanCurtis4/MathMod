@@ -90,6 +90,11 @@ public final class ModItems {
             () -> new DescribedBlockItem(ModBlocks.REMAINDER_CISTERN.get(), new Item.Properties())
     );
 
+    public static final DeferredItem<DescribedBlockItem> ACCUMULATOR = ITEMS.register(
+            "accumulator",
+            () -> new DescribedBlockItem(ModBlocks.ACCUMULATOR.get(), new Item.Properties())
+    );
+
     public static final DeferredItem<DescribedBlockItem> WITNESS_PEDESTAL = ITEMS.register(
             "witness_pedestal",
             () -> new DescribedBlockItem(ModBlocks.WITNESS_PEDESTAL.get(), new Item.Properties())

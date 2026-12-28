@@ -23,6 +23,8 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import com.mathmod.drawing.Spot;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -44,6 +46,8 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
     /** The most that one errand carries in one beat. */
     public static final int MOST_ITEMS = 64;
     private static final int STACK = 64;
+    /** How long one dot of heat keeps a furnace hot. */
+    private static final int TICKS_PER_DOT = 200;
     /** Redstone stays this long after the last beat that said it, so it does not blink between two. */
     public static final int SIGNAL_TICKS = 50;
 
@@ -158,6 +162,22 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.kind() == Kind.PART) {
             return new Refiner(level, store, purse, lost, sheet ? Prices.SHEET_TIMES.count() : 1).part(errand);
         }
+        if (errand.shines()) {
+            return Beam.run(level, pos, errand, sheet, store);
+        }
+        if (errand.heats()) {
+            OptionalInt value = ruler(level, store, values, Question.HOW_MANY);
+            if (value.isEmpty() || value.getAsInt() == 0) {
+                return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(Question.HOW_MANY)) : State.HELD);
+            }
+            // A dot is as much as cooks one thing, so eight are a piece of coal.
+            int ticks = errand.answer(Question.HOW_MANY) instanceof Answer.Usual ? 0
+                    : (ruled(errand, Question.HOW_MANY) ? value.getAsInt() : errand.amount(Question.HOW_MANY).dots()) * TICKS_PER_DOT;
+            return Heater.heat(level, pos, places, store, ticks);
+        }
+        if (errand.burns()) {
+            return burn(level, store, values, pace, purse, lost);
+        }
         if (errand.writes()) {
             return write(level, store, values, pace);
         }
@@ -197,6 +217,14 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         }
         if (errand.kind() == Kind.PART) {
             return new Route(List.of(pos), List.of(errand.what()), Refiner.results(level, store, errand.what()));
+        }
+        if (errand.shines() || errand.heats()) {
+            Mark spark = new Mark(Spot.CENTER, Sign.SPARK, 0);
+            return new Route(errand.shines() ? List.of(pos) : near.stream().map(ItemPlace::pos)
+                    .filter(place -> level.getBlockState(place).getBlock() instanceof AbstractFurnaceBlock).toList(), List.of(spark), List.of());
+        }
+        if (errand.burns()) {
+            return new Route(List.of(pos), errand.from().stream().toList(), List.of(errand.what()));
         }
         if (errand.kind() == Kind.MAKE) {
             Item made = item(errand.what());
@@ -317,6 +345,23 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         }
         return load.moved() > 0 ? new ErrandReport(State.CARRIED, load.moved())
                 : ErrandReport.of(!load.found() ? out ? State.NOTHING_THERE : State.NOTHING_HERE : load.fits() ? State.UNPAID : State.NO_ROOM);
+    }
+
+    /** An engine. Haste makes it burn more for the same energy, as it makes everything else cost more. */
+    private ErrandReport burn(Level level, ItemStore store, NetworkValues values, int pace, Purse purse, Consumer<ItemStack> lost) {
+        List<Long> amounts = new ArrayList<>();
+        for (Question question : List.of(Question.AT_ONCE, Question.UNTIL)) {
+            OptionalInt value = ruler(level, store, values, question);
+            if (value.isEmpty() || value.getAsInt() == 0) {
+                return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(question)) : State.HELD);
+            }
+            long room = Pourer.room(store.vessels(level, Substance.SPARK));
+            long all = question == Question.AT_ONCE ? Ranges.ENGINE_PACE.count() : room;
+            amounts.add(ruled(errand, question) ? Math.max(1L, all * value.getAsInt() / Judgement.YES)
+                    : errand.answer(question) instanceof Answer.Usual ? all : question == Question.AT_ONCE ? Math.min(all, amount(errand, question, () -> room)) : amount(errand, question, () -> room));
+        }
+        int most = (int) Math.clamp(amounts.getFirst() * pace / Judgement.YES * errand.times(), 1L, Integer.MAX_VALUE);
+        return HeatEngine.run(level, pos, store, errand, most, amounts.getLast(), errand.times() > 1 ? Prices.HASTE_TIMES.count() : 1, purse, lost);
     }
 
     private ErrandReport make(Level level, ItemStore store, NetworkValues values, int ordered, int pace, Purse purse, Consumer<ItemStack> lost) {

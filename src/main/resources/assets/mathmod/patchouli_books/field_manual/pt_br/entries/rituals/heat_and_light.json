@@ -1,0 +1,32 @@
+{
+  "name": "Calor e luz",
+  "category": "mathmod:rituals",
+  "icon": "minecraft:blast_furnace",
+  "sortnum": 22,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(thing)Faísca$() vira $(thing)Calor$() sem perder nada. O caminho de volta pede um $(l:rituals/engine)motor$(/l), e perde uma parte.$(br2)Os dois desenhos daqui gastam a energia das baterias do depósito, na área de um $(l:rituals/network_center)Centro$(/l). Sem ter o que aquecer, não gastam."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O forno",
+      "text": "Um quadrado com $(thing)Calor$() e, no canto seguinte, $(thing)Aqui$(). As fornalhas encostadas na Âncora assam sem combustível.$(br2)No terceiro canto, pontos pedem uma reserva: cada um guarda calor para mais um item."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A distância",
+      "text": "Com um círculo em volta do quadrado, o calor chega a todas as fornalhas dentro dele.$(br2)O calor se espalha. Ao dobro da distância chega um quarto, e o forno gasta o que a mais distante pede. As de perto aproveitam o mesmo calor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O feixe",
+      "text": "Uma linha por cima da Âncora, com $(thing)Faísca$() em uma ponta e $(thing)Olhar$() na outra. A luz sai para o lado do Olhar, e os pontos dizem até onde. Em uma Folha, sai reto da face.$(br2)Ela não se espalha: longe ou perto, o preço é o mesmo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O caminho da luz",
+      "text": "Ela atravessa vidro. Um bloco de ametista a vira para a direita, algumas vezes. No fim, aquece uma fornalha.$(br2)A primeira criatura no caminho se queima. Jogadores, bichos com dono e quem tem nome ficam de fora. Nenhum bloco muda."
+    }
+  ]
+}

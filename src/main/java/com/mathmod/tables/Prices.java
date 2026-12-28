@@ -73,6 +73,16 @@ public enum Prices implements Knob {
     /** Energy in place of the fuel. */
     DISC_ENERGY("disc.energy_per_batch", 1, 1_000_000, true),
 
+    /** Energy in the fuel for each tick that a furnace would burn on it. Coal burns for 1600. */
+    ENGINE_PER_TICK("engine.energy_per_burn_tick", 1, 1000, true),
+    /** Energy in one Remainder. It is order already, so an engine loses nothing of it. */
+    ENGINE_REMAINDER("engine.energy_per_remainder", 1, 10_000_000, true),
+
+    /** Energy that keeps a furnace hot for one tick, as much as an engine finds in the fuel for it. */
+    HEAT_PER_TICK("heat.energy_per_burn_tick", 1, 1000, true),
+    /** Energy of a beam for one heart. */
+    BEAM_HEART("beam.energy_per_heart", 1, 1_000_000, true),
+
     LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),
     LATHE_POINTS("lathe.points_per_payment", 1, 1000, true),
 

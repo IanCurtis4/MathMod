@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -32,12 +33,17 @@ public final class BlockPlaces {
      * @param until the radius of the circle around the drawing, or 0 without one
      */
     public static List<ItemPlace> of(Level level, BlockPos pos, Errand errand, List<ItemPlace> usual, double until) {
-        return errand.block().map(block -> named(level, pos, block, until == 0.0D ? USUAL_REACH : until)).orElse(usual);
+        return errand.block().map(block -> named(level, pos, block, until == 0.0D ? USUAL_REACH : until)).orElseGet(() ->
+                errand.heats() && until > 0.0D ? near(level, pos, state -> state.getBlock() instanceof AbstractFurnaceBlock, until) : usual);
     }
 
     /** The nearest first. Each one opens on the side that looks at the drawing. */
     private static List<ItemPlace> named(Level level, BlockPos middle, Mark block, double reach) {
-        return find(level, middle, Matters.block(block), reach).stream().limit(MOST).map(pos -> new ItemPlace(pos, side(middle.subtract(pos)))).toList();
+        return near(level, middle, Matters.block(block), reach);
+    }
+
+    private static List<ItemPlace> near(Level level, BlockPos middle, Predicate<BlockState> wanted, double reach) {
+        return find(level, middle, wanted, reach).stream().limit(MOST).map(pos -> new ItemPlace(pos, side(middle.subtract(pos)))).toList();
     }
 
     /** All of them in the chunks that are there, the nearest first. */

@@ -76,6 +76,28 @@ public record ErrandReport(State state, int number, String matter) {
         NOT_RAW,
         /** One batch of a disc is done. */
         PARTED,
+        /** An engine gave energy. */
+        POWERED,
+        /** So many furnaces are hot enough to cook. */
+        HEATING,
+        /** A beam burns a creature. */
+        BURNING,
+        /** Furnaces without anything to cook, which get no heat. */
+        NOTHING_COOKS,
+        /** A beam that meets nothing. */
+        NOTHING_LIT,
+        /** There is no furnace where the heat goes. */
+        NO_FURNACE,
+        /** Not even the closest furnace gets enough. */
+        TOO_FAR,
+        /** The batteries of the network are empty, or there are none. */
+        NO_POWER,
+        /** The network has nothing that holds energy. */
+        NO_BATTERY,
+        /** What the engine should burn does not burn. */
+        NOT_FUEL,
+        /** Nothing beside the engine is colder than its fuel. */
+        NO_COLD,
         /** No Cistern has all the Remainder of a batch. */
         NO_ORDER,
         /** Fewer than one batch of raw matter. */
@@ -87,9 +109,9 @@ public record ErrandReport(State state, int number, String matter) {
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH, VALUE, MADE, PARTED, MAKING -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED, TOO_FEW -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_ORDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
+                case CARRIED, ENOUGH, VALUE, MADE, PARTED, POWERED, HEATING, BURNING, MAKING -> Mood.WORKS;
+                case NOTHING_COOKS, NOTHING_LIT, NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED, TOO_FEW -> Mood.WAITS;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_FURNACE, TOO_FAR, NO_POWER, NO_BATTERY, NOT_FUEL, NO_COLD, NO_ORDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
             };
         }
     }

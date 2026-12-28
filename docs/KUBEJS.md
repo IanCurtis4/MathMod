@@ -378,6 +378,10 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `disc.remainder_per_square` | Resto de uma leva do Disco, vezes o quadrado dos oitavos de Entropia | 1 | 1 | 64 |
 | `disc.fuel_per_batch` | itens de combustível por leva | 1 | 1 | 64 |
 | `disc.energy_per_batch` | energia por leva, no lugar do combustível | 64000 | 1 | 1000000 |
+| `engine.energy_per_burn_tick` | energia no combustível, por tick que uma fornalha queimaria com ele | 40 | 1 | 1000 |
+| `engine.energy_per_remainder` | energia em 1 de Resto, no motor | 64000 | 1 | 10000000 |
+| `heat.energy_per_burn_tick` | energia que deixa uma fornalha acesa por um tick | 40 | 1 | 1000 |
+| `beam.energy_per_heart` | energia do feixe por coração | 8000 | 1 | 1000000 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
 | `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
@@ -449,6 +453,15 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `disc.most_entropy` | maior gomo de Entropia, em oitavos | 4 | 1 | 7 |
 | `disc.more_per_eighth` | itens a mais por oitavo, em cada 8 | 2 | 1 | 8 |
 | `disc.seconds_per_batch` | segundos entre duas levas | 10 | 1 | 600 |
+| `engine.energy_per_second` | o máximo que um motor dá por segundo | 64000 | 1 | 10000000 |
+| `engine.usual_heat` | o quente de um combustível que não está no mapa | 5 | 1 | 64 |
+| `engine.air_cold` | o frio do ar | 4 | 0 | 64 |
+| `engine.nether_air_cold` | o frio do ar onde a água evapora | 6 | 0 | 64 |
+| `heat.energy_per_second` | o máximo que um forno gasta por segundo | 64000 | 1 | 10000000 |
+| `beam.blocks_per_dot` | blocos do feixe por ponto do Olhar | 4 | 1 | 8 |
+| `beam.hearts_per_second` | corações por segundo, no máximo | 4 | 1 | 20 |
+| `beam.turns` | quantas vezes a ametista vira o feixe | 4 | 0 | 8 |
+| `accumulator.capacity` | energia que cabe em um Acumulador | 512000 | 1000 | 1000000000 |
 | `drills.blocks_per_second` | blocos por segundo da broca de Arquimedes | 16 | 1 | 16 |
 | `drills.sheets` | folhas da broca de Riemann | 6 | 1 | 6 |
 | `drills.seconds_per_sheet` | segundos por folha | 64 | 64 | 3600 |
@@ -642,6 +655,10 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | etiqueta comum de item `c:raw_materials` | só o que está nela é purificado, e só se uma fornalha fizer algo dela |
 | etiqueta de item `mathmod:not_purified` | nunca é purificado. Vem vazia |
 | etiqueta de item `mathmod:disc_fuel` | o que aquece uma leva. Vem com `#minecraft:coals` |
+| etiqueta de bloco `mathmod:beam_passes` | o que o feixe atravessa. Vem com os vidros |
+| etiqueta de bloco `mathmod:beam_turns` | o que vira o feixe. Vem com a ametista |
+| `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |
+| `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64 |
 | `data/mathmod/data_maps/block/dregs_aging.json` | o que a Borra faz de cada bloco: `dry` longe da água, `wet` perto dela. Um dos dois basta |
 
 - **O que sai** é a receita de fornalha do item bruto. Mude a receita, e o Disco muda junto.

@@ -137,6 +137,26 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
     }
 
+    /** True for a square that keeps furnaces hot. */
+    public boolean heats() {
+        return kind == Kind.STOCK && what().sign() == Sign.HEAT;
+    }
+
+    /** True for a line of energy that leaves toward where it points. */
+    public boolean shines() {
+        return kind == Kind.CARRY && what().sign() == Sign.SPARK && place() == Sign.GAZE;
+    }
+
+    /** The symbol at the far end of a beam, which says how far it goes. */
+    public Mark gaze() {
+        return ((Answer.Symbol) answer(Question.WHERE_TO)).mark();
+    }
+
+    /** True for a hexagon that makes energy out of something that burns. */
+    public boolean burns() {
+        return kind == Kind.MAKE && what().sign() == Sign.SPARK;
+    }
+
     /** What it is made of, when the drawing says so. */
     public Optional<Mark> from() {
         return kind == Kind.MAKE && answer(Question.FROM) instanceof Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();

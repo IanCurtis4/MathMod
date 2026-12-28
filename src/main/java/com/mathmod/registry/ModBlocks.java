@@ -1,5 +1,6 @@
 package com.mathmod.registry;
 
+import com.mathmod.block.AccumulatorBlock;
 import com.mathmod.MathMod;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.CipherPixelBlock;
@@ -57,6 +58,15 @@ public final class ModBlocks {
                     .mapColor(MapColor.COLOR_ORANGE)
                     .strength(1.5F)
                     .sound(SoundType.COPPER))
+    );
+
+    public static final DeferredBlock<AccumulatorBlock> ACCUMULATOR = BLOCKS.register(
+            "accumulator",
+            () -> new AccumulatorBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_YELLOW)
+                    .strength(1.5F)
+                    .sound(SoundType.COPPER)
+                    .lightLevel(state -> state.getValue(AccumulatorBlock.FILL) * 2))
     );
 
     public static final DeferredBlock<WitnessPedestalBlock> WITNESS_PEDESTAL = BLOCKS.register(

@@ -203,3 +203,79 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 
 - `drawing/Disc` (a leitura), `drawing/Entropy` (a conta), `errand/Refiner` (a leva), `item/DregsItem` (a Borra).
 - Testes: `EntropyTest`, `NetworkReadingTest`, `NetworkGameTests` e `RefinerGameTests`. Capturas: grupo `disc`.
+
+## Parte 4: energia
+
+**Faísca vira Calor inteira. Calor só vira Faísca em parte.** Tudo aqui fica na área de um Centro aceso, e usa as baterias do depósito. A energia é o FE do NeoForge, a mesma das máquinas de outros mods.
+
+### O Acumulador
+
+- Um bloco que guarda `accumulator.capacity` de energia. Entra e sai por qualquer lado, e o comparador diz quanto há. Quebrá-lo perde o conteúdo, como na Cisterna.
+- Para ser do depósito, encosta no Centro ou recebe uma Folha com *Tudo* e *Rede*, como um baú.
+
+### O Motor de Carnot
+
+- Um **hexágono** com *Faísca* no que sai e, no canto oposto, uma Matéria que queime ou *Resto*. Não precisa de *Aqui*: energia nunca entra, então só há uma leitura.
+- **Rendimento:** 1 − frio ÷ quente. O quente vem do mapa `fuel_heat`, e `engine.usual_heat` vale para o resto. O frio é o menor número entre o ar e os blocos encostados, pelo mapa `engine_cold`.
+- A energia do combustível é o tempo de queima dele vezes `engine.energy_per_burn_tick`.
+
+| 1 carvão | Rende |
+| --- | --- |
+| Ao ar livre | 21.333 |
+| Encostado em água | 32.000 |
+| Encostado em gelo | 42.666 |
+| Encostado em gelo azul | 53.333 |
+| No Nether, sem nada frio | nada, e o carvão não é gasto |
+
+- **Resto** rende `engine.energy_per_remainder`, sem perda. O caminho contrário continua proibido.
+- Dá até `engine.energy_per_second`. O que um combustível grande rende a mais fica como brasa no Centro, e é salvo com ele.
+- O canto depois da Faísca diz quanto por segundo, e o canto antes dela diz com quanta energia parar. Vazios: o máximo, e até encher.
+- *Impulso* no meio dá mais por segundo, e gasta mais combustível pela mesma energia.
+- Nada queima sem lugar para a energia. O que tem nome ou outros dados não é combustível. O balde da lava volta.
+
+### O forno e a radiação
+
+- Um **quadrado** com *Calor* e *Aqui*. Serve às fornalhas encostadas ou, com um círculo, a todas dentro dele, até 16. Um bloco no lugar de *Aqui* escolhe só aquele tipo.
+- Cada tick de fogo custa `heat.energy_per_burn_tick`, e o dobro no alto-forno e no defumador, que assam no dobro da velocidade.
+- **O calor enfraquece com o quadrado da distância.** O forno emite o que a mais distante pede, até `heat.energy_per_second`, e as outras aproveitam o mesmo calor. A 3 blocos, uma fornalha custa 9 vezes mais.
+- Só esquenta o que tem algo para assar, e lugar para o que sai. Sem número, dá só o que se gasta. Cada ponto no terceiro canto deixa calor de reserva para 1 item.
+- Vale para fornalha, alto-forno e defumador, e para as de outros mods feitas a partir delas.
+
+### O feixe
+
+- Uma **linha** de *Faísca* a *Olhar*. Sai da Âncora para o lado do Olhar, e vai `beam.blocks_per_dot` blocos por ponto. Em uma Folha, sai reto da face.
+- Atravessa `mathmod:beam_passes`. Um bloco de `mathmod:beam_turns` o vira para a direita, até `beam.turns` vezes.
+- **Na primeira criatura:** até `beam.hearts_per_second` corações, por `beam.energy_per_heart` cada. É dano de fogo: quem não queima não é atingido, e o feixe segue atrás dele.
+- **Nunca atinge** jogadores, bichos com dono, quem tem nome e suportes de armadura.
+- **Em uma fornalha:** calor sem perda, a qualquer distância. **Em outros blocos:** nada.
+- Sem nada no caminho, aparece e não gasta.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gastar pela fornalha mais distante; a ametista virar sempre para a direita; o vidro deixar passar; a Folha lançar o feixe para fora da face; nunca ferir jogadores, sem opção do servidor; e poupar quem tem nome ou dono.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Nas três lições e no manual. O motor na aldeia da neve fica para depois |
+| 2. Tradição, e para quê | Guardiões do remanescente: passar o inverno. É só um ponto de vista |
+| 3. Como quebra | O gelo derrete e o motor rende menos; tirada a diferença, ele para e diz por quê |
+| 4. O que o lugar muda | O frio perto decide o rendimento. No Nether até o ar é quente |
+| 5. O que a acorda | A batida da rede. O Quadro a desliga, e um nome no meio a segura |
+| 6. Quem paga sem ninguém | O combustível do depósito, e depois a energia guardada |
+| 7. O que diz para fora | O Acumulador brilha e fala com o comparador; o motor solta chama e estala; o feixe se vê |
+| 8. O que a limita | O combustível, os números por segundo, a distância e a energia guardada |
+| 9. O que se edita | Os números `engine.*`, `heat.*`, `beam.*` e `accumulator.*`, os dois mapas, as duas etiquetas e a receita |
+
+### O que ficou de fora
+
+- Calor para um Disco: ele já usa a energia da rede quando não há carvão.
+- O feixe por gatilho. Quem o liga é o Quadro, ou um nome no meio da linha.
+- Derreter e cavar com o feixe: espera a base do terreno.
+- O motor na aldeia da neve e a forja com um Disco.
+
+### Classes
+
+- `block/AccumulatorBlock` e `AccumulatorBlockEntity`, `errand/HeatEngine`, `errand/Heater`, `errand/Beam`.
+- Testes: `NetworkReadingTest`, `SurvivalStartRecipeTest` e `NetworkGameTests`. Capturas: grupos `engine` e `heat`.

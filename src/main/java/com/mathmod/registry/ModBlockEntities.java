@@ -1,5 +1,6 @@
 package com.mathmod.registry;
 
+import com.mathmod.block.AccumulatorBlockEntity;
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonBlockEntity;
 import com.mathmod.block.GreatArcBlockEntity;
@@ -59,6 +60,13 @@ public final class ModBlockEntities {
                     null
             ));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AccumulatorBlockEntity>> ACCUMULATOR =
+            BLOCK_ENTITIES.register("accumulator", () -> new BlockEntityType<>(
+                    AccumulatorBlockEntity::new,
+                    Set.of(ModBlocks.ACCUMULATOR.get()),
+                    null
+            ));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RitualSheetBlockEntity>> RITUAL_SHEET =
             BLOCK_ENTITIES.register("ritual_sheet", () -> new BlockEntityType<>(
                     RitualSheetBlockEntity::new,
@@ -94,6 +102,7 @@ public final class ModBlockEntities {
     private static void open(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, WITNESS_PRESS.get(), (press, side) -> press.handler());
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, RUNE_ANCHOR.get(), (anchor, side) -> anchor.items());
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ACCUMULATOR.get(), (battery, side) -> battery.energy());
     }
 
     public static void register(IEventBus modEventBus) {

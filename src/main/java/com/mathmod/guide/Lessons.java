@@ -60,8 +60,10 @@ public final class Lessons {
     }
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
-    private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
-            "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center", "dregs", "disc");
+    private static final Map<String, String> ITEMS = Map.ofEntries(
+            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("chalk", "symbols"),
+            Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
+            Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("accumulator", "engine"));
 
     /** The symbol that the lesson about Ciphers gives to the circle that lifts. */
     public static final List<String> ARROW = List.of(
@@ -90,7 +92,7 @@ public final class Lessons {
             jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), disc(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -120,10 +122,10 @@ public final class Lessons {
                 return of(felt.get());
             }
             return of(network.list().flatMap(Listing::act).isPresent() ? "act" : network.list().isPresent() ? network.list().get().otherwise().isPresent() ? "maybe" : network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
-                case CARRY, MOVE -> "carry";
-                case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
+                case CARRY, MOVE -> network.errands().getFirst().shines() ? "beam" : "carry";
+                case STOCK -> network.errands().getFirst().stores() ? "center" : network.errands().getFirst().heats() ? "oven" : "keep";
                 case COUNT -> "judgement";
-                case MAKE -> "make";
+                case MAKE -> network.errands().getFirst().burns() ? "engine" : "make";
                 case PART -> "disc";
             });
         }
@@ -751,6 +753,42 @@ public final class Lessons {
             lesson.trip("minecraft:" + item, STORE, table);
         }
         return lesson.build();
+    }
+
+    /** The Anchor stands beside blue ice, which is what makes it worth to burn. */
+    private static Lesson engine() {
+        Place middle = new Place(0.0D, 1.0D, 0.0D);
+        LessonBuilder lesson = new LessonBuilder("engine", Group.NETWORK)
+                .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").put(4, 0, -3, "mathmod:accumulator[fill=0]")
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(6, 3.0D, 0), Sign.SPARK, 0).mark(corner(6, 3.0D, 3), Sign.MATTER, 0, COAL)
+                .step(Tool.BLOCKS).put(1, 0, 0, "minecraft:blue_ice")
+                .step(Tool.HAND);
+        for (int i = 0; i < 3; i++) {
+            lesson.trip(COAL, STORE, middle);
+        }
+        return lesson.turn(4, 0, -3, "mathmod:accumulator[fill=4]").build();
+    }
+
+    private static Lesson oven() {
+        LessonBuilder lesson = new LessonBuilder("oven", Group.NETWORK).step(Tool.BLOCKS);
+        for (int x : new int[]{-3, 3}) {
+            lesson.put(x, 0, 0, "minecraft:furnace[facing=" + (x < 0 ? "east" : "west") + "]");
+        }
+        return lesson.step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D))
+                .step(Tool.COMPASS).figure(new Shape(4, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 2.0D, 0), Sign.HEAT, 0).mark(corner(4, 2.0D, 1), Sign.HERE, 0)
+                .step(Tool.HAND).turn(-3, 0, 0, "minecraft:furnace[facing=east,lit=true]").turn(3, 0, 0, "minecraft:furnace[facing=west,lit=true]")
+                .build();
+    }
+
+    private static Lesson beam() {
+        return new LessonBuilder("beam", Group.NETWORK)
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(-2.0D), Sign.SPARK, 0).mark(north(2.0D), Sign.GAZE, 4)
+                .step(Tool.BLOCKS).put(0, 0, -5, "minecraft:amethyst_block").put(5, 0, -5, "minecraft:furnace[facing=west]")
+                .step(Tool.HAND).turn(5, 0, -5, "minecraft:furnace[facing=west,lit=true]")
+                .build();
     }
 
     /** Half of it is entropy, so both rays are one line. */

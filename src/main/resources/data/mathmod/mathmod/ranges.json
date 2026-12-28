@@ -74,6 +74,23 @@
     "more_per_eighth": 2,
     "seconds_per_batch": 10
   },
+  "engine": {
+    "energy_per_second": 64000,
+    "usual_heat": 5,
+    "air_cold": 4,
+    "nether_air_cold": 6
+  },
+  "heat": {
+    "energy_per_second": 64000
+  },
+  "beam": {
+    "blocks_per_dot": 4,
+    "hearts_per_second": 4,
+    "turns": 4
+  },
+  "accumulator": {
+    "capacity": 512000
+  },
   "drills": {
     "blocks_per_second": 16,
     "sheets": 6,

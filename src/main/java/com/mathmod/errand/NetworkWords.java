@@ -257,13 +257,21 @@ public final class NetworkWords {
             errand.block().ifPresent(bench -> all.append(" ").append(words("turn.bench", tied(errand, Question.WHERE, matter(bench)))));
             return all;
         }
+        if (errand.shines()) {
+            return words("beam", tied(errand, Question.WHERE_TO, Component.literal(Integer.toString(ErrandPost.dots(errand.gaze()) * Ranges.BEAM_BLOCKS.count()))));
+        }
+        if (errand.heats()) {
+            Component where = tied(errand, Question.WHERE, errand.block().map(NetworkWords::matter).orElse(words("heat.furnaces")));
+            return ruled(errand, Question.HOW_MANY, errand.answer(Question.HOW_MANY) instanceof Answer.Usual ? words("heat", where)
+                    : words("heat.reserve", where, ErrandPost.ruled(errand, Question.HOW_MANY) ? untiedAmount(errand, Question.HOW_MANY) : tied(errand, Question.HOW_MANY, Component.literal(Integer.toString(errand.amount(Question.HOW_MANY).dots())))));
+        }
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words(errand.gathers() ? "gather" : "move" + way, what, amount(errand, Question.HOW_MANY)));
             case STOCK -> ruled(errand, Question.HOW_MANY, words("stock", what, amount(errand, Question.HOW_MANY),
                     tied(errand, Question.HOW_OFTEN, Component.literal(Integer.toString(errand.period())))));
             case COUNT -> count(errand, what, way);
-            case MAKE -> make(errand, what);
+            case MAKE -> errand.burns() ? engine(errand, what) : make(errand, what);
             case PART -> words("part", what, tied(errand, Question.ORDER, Component.literal(Integer.toString(errand.order()))), Refiner.BATCH,
                     Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count(), Prices.DISC_REMAINDER.count() * errand.order() * errand.order());
         };
@@ -297,6 +305,15 @@ public final class NetworkWords {
         Component value = errand.kind() == Kind.MOVE && ErrandPost.ruled(errand, Question.HOW_MANY) ? words("amount.ruled", Judgement.YES)
                 : Component.literal(Integer.toString(errand.kind() == Kind.CARRY ? Judgement.YES : errand.amount(Question.HOW_MANY).dots()));
         return errand.kind() == Kind.MOVE ? tied(errand, Question.HOW_MANY, value) : value;
+    }
+
+    private static MutableComponent engine(Errand errand, Component what) {
+        Component most = errand.answer(Question.AT_ONCE) instanceof Answer.Usual ? quantity(errand.what(), Ranges.ENGINE_PACE.count()) : untiedAmount(errand, Question.AT_ONCE);
+        MutableComponent all = words("engine", what, tied(errand, Question.FROM, matter(errand.from().orElseThrow())), tied(errand, Question.AT_ONCE, most));
+        if (!(errand.answer(Question.UNTIL) instanceof Answer.Usual)) {
+            all.append(" ").append(words("engine.until", amount(errand, Question.UNTIL)));
+        }
+        return ruled(errand, Question.UNTIL, ruled(errand, Question.AT_ONCE, all));
     }
 
     private static MutableComponent make(Errand errand, Component what) {
@@ -351,6 +368,9 @@ public final class NetworkWords {
         if (errand.turns()) {
             return words("brief.turn", matter(errand.from().orElseThrow()), what);
         }
+        if (errand.shines() || errand.heats()) {
+            return words(errand.heats() ? "brief.heat" : "brief.beam");
+        }
         if (errand.writes()) {
             return words(errand.what().sign() == Sign.SIGNAL ? "brief.signal" : "brief.block", value(errand));
         }
@@ -360,7 +380,7 @@ public final class NetworkWords {
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
             case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.ofSky() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : errand.measure() == Sign.ENTROPY ? "entropy" : "count") + way, what);
-            case MAKE -> words("brief.make", what, amount(errand, Question.UNTIL));
+            case MAKE -> errand.burns() ? words("brief.engine", matter(errand.from().orElseThrow())) : words("brief.make", what, amount(errand, Question.UNTIL));
             case PART -> words("brief.part", what, Refiner.BATCH, Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count());
         };
     }
@@ -374,7 +394,7 @@ public final class NetworkWords {
         if (ErrandPost.ruled(errand, question)) {
             return words("amount.ruled", quantity(errand.what(), ErrandPost.stack(errand.what())));
         }
-        if (errand.kind() == Kind.STOCK && errand.amount(question).unit() == Unit.EIGHTHS_OF_THE_ROOM) {
+        if ((errand.kind() == Kind.STOCK || errand.burns()) && errand.amount(question).unit() == Unit.EIGHTHS_OF_THE_ROOM) {
             return words("amount.room", errand.amount(question).dots());
         }
         int most = ErrandPost.most(errand.what());

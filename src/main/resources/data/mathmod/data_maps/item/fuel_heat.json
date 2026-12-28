@@ -1,0 +1,8 @@
+{
+  "values": {
+    "minecraft:blaze_rod": 8,
+    "minecraft:lava_bucket": 7,
+    "#minecraft:coals": 6,
+    "minecraft:coal_block": 6
+  }
+}
