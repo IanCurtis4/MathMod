@@ -96,6 +96,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Summing a line",
+      "text": "Put $(thing)Sum$() where a number fits. Draw a line with a reading, as $(thing)Heat$(), on one end and $(thing)Refine$() on the other.$(br2)The line is cut into slices. Each is worth what the place says there times its width, and they shrink until the sum hardly changes.$(br2)Every 8 of the sum are 1 dot. A line of 8 blocks that is all alike says the same as a single place."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Fall line",
       "text": "A line with $(thing)Heat$() on both ends reads two places. Each end reads, up to 2 blocks from it, the block that is the least like the air.$(br2)When it touches the circle or the figure, the strength of a push or the time of a state counts +1 from a fall of one half on, and +2 from three quarters on. The price stays.$(br2)$(thing)Order$() falls too."
     },

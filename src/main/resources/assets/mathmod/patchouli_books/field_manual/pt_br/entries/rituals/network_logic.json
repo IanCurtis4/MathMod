@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "Cada um e enrolar",
-      "text": "Um círculo que só encosta na linha rola por ela. No meio, o que faz: $(thing)o maior, o menor, os dois juntos, o que falta$().$(br2)No traço dele, dois símbolos, lidos como o relógio a partir da linha. A conta entra no $(thing)Vão$().$(li)Com pontos no outro, muda $(l)cada um$().$(li)Com a $(thing)Espiral$(), $(l)enrola$() todas em um só valor."
+      "text": "Um círculo que só encosta na linha rola por ela. No meio, o que faz: $(thing)o maior, o menor, a soma, o que falta$().$(br2)No traço dele, dois símbolos, lidos como o relógio a partir da linha. A conta entra no $(thing)Vão$().$(li)Com pontos no outro, muda $(l)cada um$().$(li)Com a $(thing)Espiral$(), $(l)enrola$() todas em um só valor."
     },
     {
       "type": "patchouli:text",

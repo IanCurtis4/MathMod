@@ -405,6 +405,9 @@ public final class VisualCheckHarness {
         if (wanted("places")) {
             places(minecraft);
         }
+        if (wanted("sums")) {
+            sums(minecraft);
+        }
         if (wanted("fall")) {
             fall(minecraft);
         }
@@ -1861,7 +1864,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
+                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -3321,6 +3324,44 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, "place-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A push whose strength is the sum along a line, half of it over magma. */
+    private static void sums(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Lesson lesson = Lessons.of("sum");
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            for (int x = 2; x <= 4; x++) {
+                player.serverLevel().setBlockAndUpdate(anchor.offset(x, -1, x - 6), Blocks.MAGMA_BLOCK.defaultBlockState());
+            }
+            drawn(player.serverLevel(), anchor, lesson.steps().getLast().after());
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, anchor);
+            run(20, () -> { });
+            useItem(minecraft, anchor, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable("screen.mathmod.chalk_function.sum", Component.translatable(Sign.HEAT.translationKey())));
+            shot("sums-window-" + size[0]);
+            close(minecraft);
+            wardScene(minecraft, anchor, "sums", size);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, anchor, "sums");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "sum-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

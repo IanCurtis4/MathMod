@@ -121,8 +121,8 @@ Com tudo certo, o toque responde que falta o perfil em pé. Quem entrega pessoas
 | Traço que corta a linha em ângulo reto | Primeiro | só a primeira conta passa |
 | Traço que para na linha, em ângulo reto | Resto da lista | a primeira conta cai, e as outras seguem |
 
-- **As funções:** o maior, o menor, os dois juntos (até 8) e o que falta (o primeiro menos o segundo, nunca abaixo de 0). As duas perguntas se leem no sentido do relógio, a partir do ponto em que o círculo encosta na linha. Por isso o lugar do Vão muda o que falta em o que sobra.
-- **De onde a Espiral começa:** os pontos dela. Sem pontos: 0 para o maior e os dois juntos, 8 para o menor e o que falta.
+- **As funções:** o maior, o menor, a soma (até 8) e o que falta (o primeiro menos o segundo, nunca abaixo de 0). As duas perguntas se leem no sentido do relógio, a partir do ponto em que o círculo encosta na linha. Por isso o lugar do Vão muda o que falta em o que sobra.
+- **De onde a Espiral começa:** os pontos dela. Sem pontos: 0 para o maior e a soma, 8 para o menor e o que falta.
 - **O que se lista:**
   - um grupo de itens: uma conta para cada item do grupo, também para o que acabou. Um item só: uma conta. Tudo: uma conta para cada item que a rede tem. Do que há mais ao que há menos. Uma pilha vale 8, ou tantas pilhas quantos os pontos do símbolo;
   - Rol, Criaturas ou Hostis: quem está na área da rede, a partir do mais perto do desenho. O valor é a vida. Do Rol, só entra quem assinou um Rol dessa área. Criaturas não inclui jogadores.

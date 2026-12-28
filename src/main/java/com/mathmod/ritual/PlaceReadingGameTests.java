@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
@@ -120,6 +121,48 @@ public final class PlaceReadingGameTests {
         anchor.setDrawing(figure(Sign.CREATURES, Sign.UP, Sign.ORDER));
         pushed(helper, anchor, pig, offering, order, "order");
         finish(helper, center, pig, offering);
+    }
+
+    @GameTest(template = "empty", batch = "place_3")
+    public static void aPushIsAsStrongAsALineAddsUpTo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        Spot from = new Spot(-4.0D, 6.0D);
+        ChalkDrawing sum = figure(Sign.CREATURES, Sign.UP, Sign.SUM);
+        anchor.setDrawing(sum);
+        helper.assertTrue(!anchor.execute(level).success() && anchor.circle().trouble().problem() == CircleReading.Problem.NO_SUM, "a sum without its line: " + anchor.circle());
+        anchor.setDrawing(summed(sum, from, new Spot(4.0D, 6.0D), Sign.HEAT));
+        helper.assertTrue(anchor.circle().found() && !anchor.network().speaks(), "it is a circle: " + anchor.circle() + ", " + anchor.network());
+
+        int air = pushed(helper, anchor, pig, offering, 4, "8 blocks of common air");
+        for (int x = -1; x <= 2; x++) {
+            level.setBlockAndUpdate(center.offset(x, -1, 6), Blocks.MAGMA_BLOCK.defaultBlockState());
+        }
+        int magma = pushed(helper, anchor, pig, offering, 5, "magma under half of the line");
+        helper.assertTrue(magma >= air, "the price follows the sum: " + air + ", " + magma);
+        level.setBlockAndUpdate(center.north(), Blocks.BLUE_ICE.defaultBlockState());
+        pushed(helper, anchor, pig, offering, 5, "what touches the Anchor is not on the line");
+        for (int x = -1; x <= 2; x++) {
+            level.setBlockAndUpdate(center.offset(x, -1, 6), Blocks.BLUE_ICE.defaultBlockState());
+        }
+        pushed(helper, anchor, pig, offering, 3, "blue ice under half of the line, which is 20");
+        anchor.setDrawing(summed(sum, from, new Spot(-2.0D, 6.0D), Sign.HEAT));
+        pushed(helper, anchor, pig, offering, 1, "a line of 2 blocks");
+        float rain = level.getRainLevel(1.0F);
+        level.setRainLevel(0.0F);
+        anchor.setDrawing(summed(sum, from, new Spot(4.0D, 6.0D), Sign.RAIN));
+        offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+        ProgramExecutionResult little = anchor.execute(level);
+        helper.assertTrue(!little.success() && little.messageKey().endsWith("sums_nothing") && offering.getItem().getCount() == 64, "no rain: " + little);
+        level.setRainLevel(rain);
+        finish(helper, center, pig, offering);
+    }
+
+    private static ChalkDrawing summed(ChalkDrawing drawing, Spot from, Spot to, Sign what) {
+        return drawing.line(from, to, false).drawing().mark(new Mark(from, what, 0)).drawing().mark(new Mark(to, Sign.REFINE, 0)).drawing();
     }
 
     /** @return what it cost, in amethyst */

@@ -108,6 +108,7 @@ final class FunctionWords {
             case Answer.Usual usual -> Component.literal(argument(function, slot));
             case Answer.Inner inner -> text("measured");
             case Answer.Along along -> chord(along.chord());
+            case Answer.Summed summed -> text("sum", Component.translatable(summed.read().what().translationKey()));
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
             case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
                     : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : symbol.sign() == Sign.PROPERTY ? PropertyWords.name(symbol.matter())
@@ -160,7 +161,7 @@ final class FunctionWords {
         if (choice.sign() == Sign.BLOCK) {
             return block(choice.matter());
         }
-        if (choice.sign() == Sign.CHORD) {
+        if (choice.sign() == Sign.CHORD || choice.sign() == Sign.SUM) {
             return answer(choice.then(), slot);
         }
         if (choice.sign() != null) {

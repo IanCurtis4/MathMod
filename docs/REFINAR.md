@@ -1,4 +1,4 @@
-# Refinar: a corda e o limite (28/12/2026)
+# Refinar: a corda, a soma e o limite (28/12/2026)
 
 Parte 1 de Refinar. Uma corda diz uma direção. Encolhida de metade em metade, ela diz para onde o caminho vai em um ponto. Não existe uma peça chamada derivada: quem joga a monta com as duas.
 
@@ -32,6 +32,22 @@ Parte 1 de Refinar. Uma corda diz uma direção. Encolhida de metade em metade, 
 
 **Em um canto,** a corda do desenho é recusada, e a Âncora diz por quê. Com *Vão*, só quem está no canto, ou bem no meio, fica sem direção. Se for assim com todos, a magia falha e nada se paga.
 
+## Somar fatias (parte 2)
+
+A mesma peça serve para outra conta. Uma linha com uma leitura do lugar vira fatias, e *Refinar* as deixa finas. Não existe uma peça chamada integral.
+
+1. **O símbolo *Soma*** vai no canto de um número: *quanto*, *nível* ou *por quanto tempo*.
+2. **Uma linha** em volta da Âncora diz quais blocos contam. Ela não precisa tocar em nada.
+3. **As pontas dela** levam uma leitura do lugar (*Calor*, *Ordem*, *Claridade*, *Noite* ou *Chuva*) e *Refinar*.
+
+- **Cada fatia** vale a leitura do meio dela vezes a sua largura. As primeiras têm no máximo 1 bloco. Elas se dividem ao meio até a soma mudar no máximo 2 em dois cortes seguidos.
+- **Cada 8 da soma valem 1 ponto,** com arredondamento, até 8 pontos. Assim, uma linha de 8 blocos em um lugar todo igual diz o mesmo que uma leitura sozinha. Uma linha maior soma mais.
+- **O bloco debaixo do giz conta.** Um chão de magma tem calor 6; o ar comum, 4.
+- **Soma 0:** nada acontece e nada se paga.
+- **O preço segue a soma do momento,** como em uma leitura sozinha. A Âncora mostra o comprimento, a soma e os pontos.
+- **Uma linha destas por desenho.** A janela do giz oferece uma, de um quarto ao outro, e não muda o lugar de uma que já existe.
+- **O símbolo é o mesmo das listas.** Lá se chamava *Os dois juntos*; agora é *Soma* nos dois lugares.
+
 ## Preço e limites
 
 A corda custa o mesmo que qualquer empurrão da mesma força, refinada ou não. Ela soma com os outros empurrões nas mesmas criaturas, e o limite é um só.
@@ -51,12 +67,13 @@ No círculo, na janela do giz (que oferece um quarto de volta no círculo de for
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
 | 6. Quem paga sem ninguém | A oferta no chão ou a Cisterna |
 | 7. O que diz para fora | O comparador e a tela do ritual, como qualquer círculo |
-| 8. O que a limita | 8 cortes, 8 criaturas e o limite do empurrão |
+| 8. O que a limita | 8 cortes, 8 pontos por soma, 8 criaturas e o limite do empurrão |
 | 9. O que se edita por KubeJS ou datapack | O preço da runa `push_entities_along_plan` e o limite `push_creatures`, em `ranges.json`. Os 8 cortes ficam fechados: são custo do servidor |
 
 ## O que ficou de fora
 
-- Somar fatias, que dá área e comprimento: é a parte 2.
+- Somar ao longo de um círculo, de uma área ou de um caminho com altura: só uma linha reta no chão.
+- Somar algo que não seja uma leitura do lugar.
 - Caminho com altura, e caminho desenhado à mão livre.
 - A corda em um Estado ou em uma Linha: só o triângulo pergunta *para onde*.
 
@@ -65,4 +82,5 @@ No círculo, na janela do giz (que oferece um quarto de volta no círculo de for
 - `drawing/Refining`: o limite de qualquer função de um passo. `drawing/Chord`: a corda e o caminho. Os dois sem Minecraft.
 - `drawing/CircleReading`: acha a corda. `Phrase.Answer.Along`: a resposta do canto.
 - `program/CircleProgram` e `ProgramExecutor.pushEntitiesAlongPlan`: a magia.
-- Testes: `ChordTest` e `ChordGameTests`. Capturas: grupos `chords` e `manual/circles`.
+- `drawing/PlaceRead`: a linha e a soma, sem Minecraft. `errand/Senses.sum`: o que cada fatia lê. `program/CipherValues`: a soma vira pontos quando a magia age.
+- Testes: `ChordTest`, `ChordGameTests`, `PlaceReadTest` e `PlaceReadingGameTests`. Capturas: grupos `chords`, `sums` e `manual/circles`.

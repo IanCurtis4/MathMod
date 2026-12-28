@@ -8,6 +8,7 @@ import com.mathmod.drawing.CircleReading.Trouble;
 import com.mathmod.drawing.HandBonus;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Sign;
@@ -15,6 +16,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Falls;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PropertyWords;
+import com.mathmod.errand.Senses;
 import com.mathmod.errand.Warmth;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
@@ -129,7 +131,13 @@ public final class AnchorCircle {
     /** What a circle reads from the place, now. Heat also says which block it comes from. */
     public static List<Component> readings(CircleReading circle, ServerLevel level, BlockPos anchor) {
         List<Component> lines = new ArrayList<>();
-        CipherValues.places(circle, level, anchor).forEach((sign, value) -> {
+        CipherValues.places(circle, level, anchor).forEach((read, value) -> {
+            Sign sign = read.what();
+            if (read.sums()) {
+                lines.add(Senses.sum(level, read, anchor).<Component>map(sum -> words("sums_now", name(sign), ProgramMessageComponents.number(read.length()), ProgramMessageComponents.number(Math.round(sum)), PlaceRead.DOT, value, Mark.MOST_DOTS))
+                        .orElseGet(() -> words("sums_never", name(sign))));
+                return;
+            }
             Block from = sign == Sign.HEAT ? Warmth.at(level, anchor).from() : null;
             lines.add(from == null ? words("reads_now", name(sign), value, Mark.MOST_DOTS) : words("reads_now_from", name(sign), value, Mark.MOST_DOTS, from.getName()));
         });
@@ -160,7 +168,7 @@ public final class AnchorCircle {
     /** Why a circle does nothing where one of its readings is 0. */
     public static Optional<ProgramExecutionResult> readsNothing(CircleReading circle, ServerLevel level, BlockPos anchor) {
         return CipherValues.places(circle, level, anchor).entrySet().stream().filter(read -> read.getValue() == 0).findFirst()
-                .map(read -> ProgramExecutionResult.failure(KEY + "reads_nothing", name(read.getKey())));
+                .map(read -> ProgramExecutionResult.failure(KEY + (read.getKey().sums() ? "sums_nothing" : "reads_nothing"), name(read.getKey().what())));
     }
 
     /** Shows the player the spot that keeps the circle from being read. */
@@ -244,7 +252,7 @@ public final class AnchorCircle {
 
     /** The name of the Cipher that counts there, or of what is read from the place. */
     private static Component called(Phrase phrase, Question question) {
-        return phrase.reading(question).<Component>map(sign -> words("reading", name(sign))).orElseGet(() -> words("cipher", CipherText.name(phrase.cipher(question))));
+        return phrase.reading(question).<Component>map(read -> words(read.sums() ? "summing" : "reading", name(read.what()))).orElseGet(() -> words("cipher", CipherText.name(phrase.cipher(question))));
     }
 
     private static Component state(Phrase phrase) {

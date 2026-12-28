@@ -7,6 +7,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.Senses;
 import net.minecraft.core.BlockPos;
@@ -33,14 +34,14 @@ public final class CipherValues {
         return CipherText.copies(circle.phrases()).findAny().isPresent() || readings(circle).findAny().isPresent();
     }
 
-    private static Stream<Sign> readings(CircleReading circle) {
+    private static Stream<PlaceRead> readings(CircleReading circle) {
         return circle.phrases().stream().flatMap(phrase -> phrase.kind().questions().stream().flatMap(question -> phrase.reading(question).stream())).distinct();
     }
 
     /** Everything that the circle reads from the place, with its value now. */
-    public static Map<Sign, Integer> places(CircleReading circle, ServerLevel level, BlockPos anchor) {
-        Map<Sign, Integer> all = new LinkedHashMap<>();
-        readings(circle).forEach(sign -> all.put(sign, Senses.read(level, sign, anchor)));
+    public static Map<PlaceRead, Integer> places(CircleReading circle, ServerLevel level, BlockPos anchor) {
+        Map<PlaceRead, Integer> all = new LinkedHashMap<>();
+        readings(circle).forEach(read -> all.put(read, Senses.read(level, read, anchor)));
         return all;
     }
 
@@ -65,7 +66,7 @@ public final class CipherValues {
             return Optional.of(circle);
         }
         Map<Cipher, Integer> values = all(circle, level, anchor);
-        Map<Sign, Integer> places = places(circle, level, anchor);
+        Map<PlaceRead, Integer> places = places(circle, level, anchor);
         if (values.containsValue(0) || places.containsValue(0)) {
             return Optional.empty();
         }

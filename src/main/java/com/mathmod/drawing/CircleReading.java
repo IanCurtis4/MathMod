@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
@@ -81,6 +82,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         NO_RESULT,
         /** The measure cannot become that. */
         WRONG_RESULT,
+        /** A sum without its line, or a line without its sum. */
+        NO_SUM,
         /** The note in the middle, and nothing around it that acts. */
         NOTE_ALONE,
         /** This phrase cannot share the circle with others. */
@@ -178,9 +181,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.SEALED);
     }
 
-    /** True for a drawing with a chord on it, whose symbols a list has too. */
+    /** True for a drawing with a limit or a chord on it, whose other symbols a network has too. */
     static boolean chorded(ChalkDrawing drawing) {
-        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.CHORD || mark.sign() == Sign.REFINE);
+        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.CHORD || mark.sign() == Sign.REFINE) || asks(drawing, sign -> sign == Sign.SUM);
     }
 
     /**
@@ -189,8 +192,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
      */
     static boolean notes(ChalkDrawing drawing) {
         Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.NOTE).orElse(null);
-        return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && !ListingReader.drawn(drawing)
-                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || mark.sign() == Sign.GAP && chorded(drawing) || mark.sign().ofPlace() && readsPlace(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
+        return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && (chorded(drawing) || !ListingReader.drawn(drawing))
+                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || (mark.sign() == Sign.GAP || mark.sign() == Sign.SUM || mark.sign().ofPlace()) && chorded(drawing) || mark.sign().ofPlace() && readsPlace(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
     }
 
     /**
@@ -198,10 +201,15 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
      * such a drawing is never one of its own.
      */
     static boolean readsPlace(ChalkDrawing drawing) {
-        return drawing.marks().stream().anyMatch(mark -> mark.sign().ofPlace()) && DrawnFigures.figures(drawing, Spot.CENTER).stream()
+        return drawing.marks().stream().anyMatch(mark -> mark.sign().ofPlace()) && asks(drawing, Sign::ofPlace);
+    }
+
+    /** True for a push or a state with such a symbol on a corner. */
+    private static boolean asks(ChalkDrawing drawing, Predicate<Sign> what) {
+        return drawing.marks().stream().anyMatch(mark -> what.test(mark.sign())) && DrawnFigures.figures(drawing, Spot.CENTER).stream()
                 .filter(figure -> figure.corners() == Phrase.Kind.PUSH.questions().size() || figure.corners() == Phrase.Kind.KEEP.questions().size())
                 .map(figure -> IntStream.range(0, figure.corners()).mapToObj(figure::corner).flatMap(corner -> drawing.markAt(corner, Spot.SAME).stream()).map(Mark::sign).toList())
-                .anyMatch(signs -> signs.stream().anyMatch(Sign::ofPlace) && signs.stream().anyMatch(sign -> sign.group() == Sign.Group.WHO));
+                .anyMatch(signs -> signs.stream().anyMatch(what) && signs.stream().anyMatch(sign -> sign.group() == Sign.Group.WHO));
     }
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
@@ -219,6 +227,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         private final Map<Spot, Formula.Clause> inners = new HashMap<>();
         /** What the drawing has a chord on, or {@code null}. */
         private Chord chord;
+        /** The line that the drawing reads the place along, or {@code null}. */
+        private PlaceRead sum;
 
         private Reader(ChalkDrawing drawing, Collection<Spot> byHand) {
             this.drawing = drawing;
@@ -239,10 +249,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             try {
                 Optional<Notice> notice = notice();
                 Cipher called = called();
+                sum = sum();
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
                     List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
-                    DrawnFigures.Figure walked = CircleReading.chorded(drawing) ? chord(figures.stream().filter(figure -> !speaking.contains(figure)).toList()) : null;
+                    DrawnFigures.Figure walked = chorded(Sign.CHORD) || unread.stream().anyMatch(mark -> mark.sign() == Sign.REFINE) ? chord(figures.stream().filter(figure -> !speaking.contains(figure)).toList()) : null;
                     figures.stream().filter(figure -> !speaking.contains(figure) && figure != walked)
                             .forEach(figure -> frames.add(new Frame(figure.corners(), figure.step())));
                     for (DrawnFigures.Figure figure : speaking) {
@@ -284,7 +295,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
          */
         private DrawnFigures.Figure chord(List<DrawnFigures.Figure> around) {
             Spot named = spotOf(chorded(Sign.CHORD) ? Sign.CHORD : Sign.REFINE);
-            List<Stroke.Line> ended = DrawnFigures.lines(drawing).stream().filter(line -> ends(line, Sign.GAP) || ends(line, Sign.REFINE)).toList();
+            List<Stroke.Line> ended = DrawnFigures.lines(drawing).stream().filter(line -> (ends(line, Sign.GAP) || ends(line, Sign.REFINE)) && !reads(line)).toList();
             // A side of a figure is a chord of it too, and shares its corners with the next ones.
             List<Stroke.Line> both = ended.stream().filter(line -> ends(line, Sign.GAP) && ends(line, Sign.REFINE)).toList();
             ended = both.isEmpty() ? ended : both;
@@ -319,6 +330,30 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             }
             unread.removeIf(mark -> (mark.sign() == Sign.GAP || mark.sign() == Sign.REFINE) && (mark.spot().same(from) || mark.spot().same(to)));
             return walked;
+        }
+
+        /** The one line with a reading of the place where it starts, and the symbol of a limit where it ends. */
+        private PlaceRead sum() {
+            List<Stroke.Line> lines = DrawnFigures.lines(drawing).stream().filter(this::reads).toList();
+            if (lines.isEmpty() && !chorded(Sign.SUM)) {
+                return null;
+            }
+            if (lines.size() != 1 || !chorded(Sign.SUM)) {
+                throw new Unreadable(Problem.NO_SUM, chorded(Sign.SUM) ? spotOf(Sign.SUM) : lines.getFirst().from(), null);
+            }
+            Stroke.Line line = lines.getFirst();
+            boolean turned = is(line.from(), Sign.REFINE);
+            Spot from = turned ? line.to() : line.from();
+            Spot to = turned ? line.from() : line.to();
+            Sign what = drawing.markAt(from, Spot.SAME).orElseThrow().sign();
+            take(from);
+            take(to);
+            return new PlaceRead(what, from, to);
+        }
+
+        private boolean reads(Stroke.Line line) {
+            return is(line.to(), Sign.REFINE) && drawing.markAt(line.from(), Spot.SAME).filter(mark -> mark.sign().ofPlace()).isPresent()
+                    || is(line.from(), Sign.REFINE) && drawing.markAt(line.to(), Spot.SAME).filter(mark -> mark.sign().ofPlace()).isPresent();
         }
 
         private boolean chorded(Sign sign) {
@@ -599,6 +634,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (mark.sign() == Sign.CHORD) {
                 return new Phrase.Answer.Along(chord);
             }
+            if (mark.sign() == Sign.SUM) {
+                return new Phrase.Answer.Summed(sum);
+            }
             return mark.sign() == Sign.WAVE ? between(mark, 0, 4, Problem.NO_LIMITS) : new Phrase.Answer.Symbol(mark.sign(), mark.dots(), mark.matter());
         }
 
@@ -626,6 +664,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             return turn.sign().ordinal() - Sign.TURN_0.ordinal();
         }
 
+        /** What only says a number when the circle acts. */
+        private static boolean counted(Sign sign) {
+            return sign == Sign.CIPHER || sign == Sign.SUM || sign.ofPlace();
+        }
+
         private static boolean answers(Phrase.Kind kind, Phrase.Question question, Sign sign) {
             return switch (question) {
                 case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED || sign == Sign.SUN
@@ -633,10 +676,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE || sign.group() == Sign.Group.TURN;
-                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || sign == Sign.CIPHER || sign.ofPlace();
+                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || counted(sign);
                 case STATE -> sign.group() == Sign.Group.STATE;
-                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || sign == Sign.CIPHER || sign.ofPlace();
-                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || sign == Sign.CIPHER || sign.ofPlace();
+                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || counted(sign);
+                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || counted(sign);
                 case MEASURE -> sign == Sign.PLACE || sign == Sign.SPEED || sign == Sign.COUNT;
                 case TOGETHER -> sign == Sign.JOIN || sign == Sign.SPLIT;
                 case HOW_MANY -> sign == Sign.COUNT || sign == Sign.AMOUNT;

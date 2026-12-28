@@ -129,8 +129,7 @@ final class ScenePlace implements BlockAndTintGetter {
             return Blocks.AIR.defaultBlockState();
         }
         return stage == null ? round ? seen(pos) : level.getBlockState(pos)
-                : pos.getY() < middle.getY() ? Blocks.DEEPSLATE_TILES.defaultBlockState()
-                : stage.blocks().getOrDefault(pos, Blocks.AIR.defaultBlockState());
+                : stage.blocks().getOrDefault(pos, (pos.getY() < middle.getY() ? Blocks.DEEPSLATE_TILES : Blocks.AIR).defaultBlockState());
     }
 
     /** A model that cuts through the ground must not tell where ores and buried chests are. */

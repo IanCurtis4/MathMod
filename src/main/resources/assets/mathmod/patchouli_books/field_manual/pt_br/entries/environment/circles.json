@@ -96,6 +96,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Somar uma linha",
+      "text": "Ponha $(thing)Soma$() onde cabe um número. Trace uma linha com uma leitura, como $(thing)Calor$(), em uma ponta e $(thing)Refinar$() na outra.$(br2)A linha é cortada em fatias. Cada uma vale o que o lugar diz ali vezes a largura dela, e elas encolhem até a soma quase não mudar.$(br2)Cada 8 da soma valem 1 ponto. Uma linha de 8 blocos toda igual diz o mesmo que um lugar só."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Linha de queda",
       "text": "Uma linha com $(thing)Calor$() nas duas pontas lê dois lugares. Cada ponta lê, a até 2 blocos dela, o bloco que mais foge do ar.$(br2)Se ela encosta no círculo ou na figura, a força de um empurrão ou o tempo de um estado conta +1 com metade de queda, e +2 com três quartos. O preço não muda.$(br2)$(thing)Ordem$() também cai."
     },

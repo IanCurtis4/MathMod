@@ -65,6 +65,10 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         /** A symbol for a line that is drawn somewhere else, between two places of a path. */
         record Along(Chord chord) implements Answer {
         }
+
+        /** A symbol for a line that is drawn somewhere else, along which the place is read. */
+        record Summed(PlaceRead read) implements Answer {
+        }
     }
 
     /**
@@ -179,8 +183,9 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     }
 
     /** What is read from the place for a corner, if anything. */
-    public Optional<Sign> reading(Question question) {
-        return kind.questions().contains(question) && answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofPlace() ? Optional.of(symbol.sign()) : Optional.empty();
+    public Optional<PlaceRead> reading(Question question) {
+        return !kind.questions().contains(question) ? Optional.empty() : answer(question) instanceof Answer.Summed summed ? Optional.of(summed.read())
+                : answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofPlace() ? Optional.of(new PlaceRead(symbol.sign())) : Optional.empty();
     }
 
     public Sign state() {
@@ -237,6 +242,7 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         int dots = switch (answer(question)) {
             // It counts when the circle acts. Until then it is the most that it can be.
             case Answer.Symbol symbol when symbol.sign() == Sign.CIPHER || symbol.sign().ofPlace() -> Mark.MOST_DOTS;
+            case Answer.Summed summed -> Mark.MOST_DOTS;
             case Answer.Symbol symbol -> symbol.dots();
             case Answer.Gathered gathered -> gathered.dots();
             default -> 0;

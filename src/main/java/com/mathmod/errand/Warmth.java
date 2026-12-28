@@ -38,6 +38,13 @@ public record Warmth(int degree, @Nullable Block from) {
         return said;
     }
 
+    /** The same for a place that may have a block in it, which speaks too. */
+    static Warmth on(Level level, BlockPos pos) {
+        Warmth said = at(level, pos);
+        Integer degree = of(level.getBlockState(pos));
+        return degree != null && farther(air(level, pos), degree, said.degree) ? new Warmth(degree, level.getBlockState(pos).getBlock()) : said;
+    }
+
     /** True for what is farther from the air than another block. Between two as far, the hotter one speaks. */
     static boolean farther(int air, int degree, int said) {
         int farther = Math.abs(degree - air) - Math.abs(said - air);

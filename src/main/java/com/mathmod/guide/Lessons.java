@@ -13,6 +13,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -90,7 +91,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), path(), place(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -140,7 +141,7 @@ public final class Lessons {
         if (circle.found()) {
             Phrase first = circle.phrases().getFirst();
             if (first.kind().questions().stream().anyMatch(question -> first.reading(question).isPresent())) {
-                return of("place");
+                return of(first.kind().questions().stream().anyMatch(question -> first.reading(question).filter(PlaceRead::sums).isPresent()) ? "sum" : "place");
             }
             return of(switch (first.kind()) {
                 case CARRY -> circle.phrases().getFirst().carriesSun() ? "sun" : circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
@@ -411,6 +412,20 @@ public final class Lessons {
     }
 
     /** The same push, stronger beside magma and weaker beside ice. The block stands where no side of the triangle passes. */
+    private static Lesson sum() {
+        Spot pig = new Spot(2.0D, 1.5D);
+        Spot start = north(6.0D);
+        Spot end = Spot.CENTER.at(6.0D, Math.PI / 2.0D);
+        return new LessonBuilder("sum", Group.CIRCLES)
+                .step(Tool.BLOCKS).put(2, -1, -4, "minecraft:magma_block").put(3, -1, -3, "minecraft:magma_block").put(4, -1, -2, "minecraft:magma_block")
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.SUM, 0)
+                .step(Tool.RULER).lines(start, end)
+                .step(Tool.CHALK).mark(start, Sign.HEAT, 0).mark(end, Sign.REFINE, 0)
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 2.2D)
+                .build();
+    }
+
     private static Lesson place() {
         Spot pig = new Spot(2.0D, 1.5D);
         return new LessonBuilder("place", Group.CIRCLES)

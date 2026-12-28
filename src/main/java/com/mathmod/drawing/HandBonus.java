@@ -49,7 +49,7 @@ public record HandBonus(int dots) {
     public static Phrase.Question asked(Phrase phrase) {
         return switch (phrase.kind()) {
             // What a wave or a smaller figure adds up to is no number of dots.
-            case PUSH -> phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Symbol || phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Usual
+            case PUSH -> phrase.reading(Phrase.Question.HOW_MUCH).isPresent() || phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Symbol || phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Usual
                     ? Phrase.Question.HOW_MUCH : null;
             // These two happen at once.
             case KEEP -> !phrase.given().lasts() ? null : Phrase.Question.HOW_LONG;

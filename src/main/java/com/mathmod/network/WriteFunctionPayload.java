@@ -7,6 +7,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.CircleReading.Notice;
 import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.PlaceGlyph;
@@ -42,7 +43,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
     /** As many figures as a drawing around an Anchor could have. */
     private static final int MOST_FRAMES = 8;
 
-    private enum Form { USUAL, SYMBOL, INNER, GATHERED, ALONG }
+    private enum Form { USUAL, SYMBOL, INNER, GATHERED, ALONG, SUMMED }
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBlockPos(anchor);
@@ -101,6 +102,15 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                     buffer.writeBoolean(chord.each());
                     buffer.writeBoolean(chord.refined());
                 }
+                case Answer.Summed summed -> {
+                    buffer.writeEnum(Form.SUMMED);
+                    PlaceRead read = summed.read();
+                    buffer.writeEnum(read.what());
+                    buffer.writeDouble(read.from().x());
+                    buffer.writeDouble(read.from().z());
+                    buffer.writeDouble(read.to().x());
+                    buffer.writeDouble(read.to().z());
+                }
                 case Answer.Gathered gathered -> {
                     buffer.writeEnum(Form.GATHERED);
                     buffer.writeVarInt(gathered.dots());
@@ -137,6 +147,13 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                         throw new DecoderException("no chord of a path");
                     }
                     yield new Answer.Along(chord);
+                }
+                case SUMMED -> {
+                    PlaceRead read = new PlaceRead(buffer.readEnum(Sign.class), new Spot(buffer.readDouble(), buffer.readDouble()), new Spot(buffer.readDouble(), buffer.readDouble()));
+                    if (!read.valid()) {
+                        throw new DecoderException("no line to read the place along");
+                    }
+                    yield new Answer.Summed(read);
                 }
                 case GATHERED -> new Answer.Gathered(between(buffer.readVarInt(), 0, Mark.MOST_DOTS), between(buffer.readVarInt(), 0, 4), between(buffer.readVarInt(), 0, 4));
             });

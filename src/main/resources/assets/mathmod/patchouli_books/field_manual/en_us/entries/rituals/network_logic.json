@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "Each and rolling up",
-      "text": "A circle that only touches the line rolls along it. In its middle, what it does: $(thing)the greatest, the least, both together, what is missing$().$(br2)On its line, two symbols, read clockwise from where it touches. The bead goes into the $(thing)Gap$().$(li)With dots on the other, it changes $(l)each$().$(li)With the $(thing)Coil$(), it $(l)rolls up$() all into one value."
+      "text": "A circle that only touches the line rolls along it. In its middle, what it does: $(thing)the greatest, the least, the sum, what is missing$().$(br2)On its line, two symbols, read clockwise from where it touches. The bead goes into the $(thing)Gap$().$(li)With dots on the other, it changes $(l)each$().$(li)With the $(thing)Coil$(), it $(l)rolls up$() all into one value."
     },
     {
       "type": "patchouli:text",

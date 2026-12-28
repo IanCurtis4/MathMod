@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Where a {@link ChalkFunction} goes on the floor. The one that says who stands to the north and the others follow it
@@ -44,8 +45,8 @@ final class FunctionLayout {
         ChalkFunction before = ChalkFunction.of(floor).orElse(null);
         if (before == null || !before.frames().equals(function.frames()) || before.phrases().size() != function.phrases().size()
                 || !before.notice().equals(function.notice())
-                // A chord moves with the circle that it is on.
-                || !before.equals(function) && (before.phrases().stream().anyMatch(phrase -> phrase.chord().isPresent()) || function.phrases().stream().anyMatch(phrase -> phrase.chord().isPresent()))) {
+                // A chord moves with the circle that it is on, and the line of a sum comes and goes with its symbol.
+                || !before.equals(function) && (before.phrases().stream().anyMatch(FunctionLayout::lined) || function.phrases().stream().anyMatch(FunctionLayout::lined))) {
             return Optional.empty();
         }
         FunctionLayout layout = new FunctionLayout(function);
@@ -69,6 +70,15 @@ final class FunctionLayout {
             layout.circles();
         }
         return Optional.of(layout.drawing);
+    }
+
+    /** True for a phrase that has a line somewhere else in the drawing. */
+    private static boolean lined(Phrase phrase) {
+        return phrase.chord().isPresent() || sums(phrase).findAny().isPresent();
+    }
+
+    private static Stream<PlaceRead> sums(Phrase phrase) {
+        return phrase.answers().stream().flatMap(answer -> answer instanceof Phrase.Answer.Summed summed ? Stream.of(summed.read()) : Stream.empty());
     }
 
     private boolean change(Phrase before, Phrase after, Formula.Clause clause) {
@@ -112,6 +122,12 @@ final class FunctionLayout {
             keep(drawing.figure(new Shape(frame.corners(), frame.step()), Spot.CENTER, Spot.CENTER.at(radius, 0.0D), false, ChalkColor.WHITE));
         }
         function.phrases().stream().flatMap(phrase -> phrase.chord().stream()).findFirst().ifPresent(chord -> chord(chord, outside, radii));
+        // It says which blocks are read, so it never moves.
+        function.phrases().stream().flatMap(FunctionLayout::sums).distinct().forEach(read -> {
+            keep(drawing.line(read.from(), read.to(), false));
+            mark(read.from(), read.what(), 0);
+            mark(read.to(), Sign.REFINE, 0);
+        });
         for (int i = 0; i < function.phrases().size(); i++) {
             Phrase phrase = function.phrases().get(i);
             if (phrase.kind() == Phrase.Kind.CARRY) {
@@ -255,6 +271,7 @@ final class FunctionLayout {
             }
             case Phrase.Answer.Symbol symbol -> mark(corner, symbol.sign(), symbol.dots(), symbol.matter());
             case Phrase.Answer.Along along -> mark(corner, Sign.CHORD, 0);
+            case Phrase.Answer.Summed summed -> mark(corner, Sign.SUM, 0);
             case Phrase.Answer.Inner inner -> figure(inner.phrase(), corner, corner.at(INNER_RADIUS, Spot.CENTER.angleTo(corner)));
             case Phrase.Answer.Gathered gathered -> {
                 mark(corner, phrase.kind() == Phrase.Kind.CARRY ? Sign.GAZE : Sign.WAVE, gathered.dots());

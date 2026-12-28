@@ -60,7 +60,7 @@ class CircleReadingTest {
                 triangle(sign(who), null, sign(place));
                 CircleReading reading = CircleReading.of(drawing);
                 assertTrue(reading.found(), place + ": " + reading);
-                assertEquals(java.util.Optional.of(place), reading.phrases().getFirst().reading(Question.HOW_MUCH));
+                assertEquals(java.util.Optional.of(new PlaceRead(place)), reading.phrases().getFirst().reading(Question.HOW_MUCH));
                 assertEquals(who, reading.phrases().getFirst().who(), "the reading starts nothing");
                 assertTrue(!NetworkReading.of(drawing).speaks(), "no network says this");
                 assertEquals(1, ChalkFunction.of(drawing).orElseThrow().phrases().size());

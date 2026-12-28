@@ -254,7 +254,7 @@ class ChalkFunctionTest {
                     offered.add(slot.ask() + " " + slot.question() + " " + choice.sign() + " " + choice.kind() + " " + choice.none());
                     if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME
                             // The readings are all alike, so one of them is enough to go on from.
-                            && (choice.sign() == null || !choice.sign().ofPlace() || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
+                            && (choice.sign() == null || !choice.sign().ofPlace() && choice.sign() != Sign.SUM || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
                         left.add(choice.then());
                     }
                 }
@@ -270,13 +270,13 @@ class ChalkFunctionTest {
             }
         }
         for (Sign sign : Sign.values()) {
-            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK || sign.ofPlace();
+            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK || sign == Sign.SUM || sign.ofPlace();
             if (sign == Sign.CIPHER) {
                 // It needs a player who knows one.
                 continue;
             }
             if (sign == Sign.REFINE) {
-                // It comes with the chord.
+                // It comes with the chord and with the sum.
                 continue;
             }
             assertEquals(circle, offered.stream().anyMatch(any -> any.contains(" " + sign + " ")), sign + " can be chosen");

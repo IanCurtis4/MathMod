@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /**
  * What a circle says, without any place on the floor: the window of the chalk builds one from choices, and it becomes a
@@ -32,6 +33,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     private static final Frame USUAL_FRAME = new Frame(6, 1);
     /** The outer circle of a drawing that needs one for its chord. */
     private static final double USUAL_CHORD_CIRCLE = 5.0D;
+    /** How far from the Anchor the line of a sum starts and ends, the best first. It goes from one quarter to the next one. */
+    private static final int[] SUM_ENDS = {6, 7, 8, 5, 4};
+    /** Symbols that are nearer than this seem to touch. */
+    private static final double SUM_CLEAR = 2.0D;
     private static final Answer USUAL = new Answer.Usual();
     /** What a square seals when nobody says more. */
     private static final String USUAL_BLOCK = "minecraft:chest";
@@ -330,6 +335,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 chords(slot, now, choices);
                 continue;
             }
+            if (sign == Sign.SUM) {
+                sums(slot, now, choices);
+                continue;
+            }
             if (sign == Sign.SEALED && slot.question() == Question.STATE) {
                 boolean seals = phrase(slot).sealsBlocks();
                 choices.add(new Choice(sign, 0, null, null, seals, seals ? this : sealing(slot, blocks.getFirst())));
@@ -341,6 +350,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 case Answer.Inner inner -> sign == Sign.COUNT && slot.question() == Question.HOW_MUCH;
                 case Answer.Usual usual -> false;
                 case Answer.Along along -> false;
+                case Answer.Summed summed -> false;
             };
             choices.add(new Choice(sign, 0, null, null, chosen, chosen ? this : settled(slot, sign, answer(slot, sign, now))));
         }
@@ -375,6 +385,33 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 }
             }
         }
+    }
+
+    /** One for each reading, along the line that the drawing has already or along a usual one. A drawing has one such line. */
+    private void sums(Slot slot, Answer now, List<Choice> choices) {
+        if (slot.question() != Question.HOW_MUCH && slot.question() != Question.LEVEL && slot.question() != Question.HOW_LONG) {
+            return;
+        }
+        Optional<PlaceRead> there = phrases.stream().flatMap(phrase -> phrase.answers().stream()).flatMap(answer -> answer instanceof Answer.Summed summed ? Stream.of(summed.read()) : Stream.empty()).findFirst().or(() -> line(slot));
+        for (Sign what : Sign.values()) {
+            if (what.ofPlace() && there.isPresent()) {
+                Answer summed = new Answer.Summed(new PlaceRead(what, there.get().from(), there.get().to()));
+                boolean chosen = summed.equals(now);
+                choices.add(new Choice(Sign.SUM, 0, null, null, chosen, chosen ? this : settled(slot, Sign.SUM, summed)));
+            }
+        }
+    }
+
+    /** A line that fits beside what is drawn, on places where the ruler can start and end. */
+    private Optional<PlaceRead> line(Slot slot) {
+        List<Mark> marks = drawing().marks();
+        return IntStream.of(SUM_ENDS).boxed().flatMap(far -> IntStream.range(0, 4).mapToObj(quarter -> new PlaceRead(Sign.HEAT, quarter(far, quarter), quarter(far, quarter + 1))))
+                .filter(read -> marks.stream().allMatch(mark -> mark.spot().distanceTo(read.from()) > SUM_CLEAR - Spot.SAME && mark.spot().distanceTo(read.to()) > SUM_CLEAR - Spot.SAME))
+                .filter(read -> settled(slot, Sign.SUM, new Answer.Summed(read)).fits()).findFirst();
+    }
+
+    private static Spot quarter(int far, int quarter) {
+        return Spot.CENTER.at(far, Math.PI / 2.0D * quarter);
     }
 
     /** One for each kind of block that can be sealed, and the one that stands there. */

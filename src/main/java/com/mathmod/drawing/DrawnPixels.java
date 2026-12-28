@@ -149,7 +149,7 @@ public final class DrawnPixels {
             return mark.sign().starts();
         }
         ChalkDrawing rest = FallLine.in(drawing).rest();
-        return mark.sign().starts() && rest.marks().contains(mark) && !CircleReading.readsPlace(rest);
+        return mark.sign().starts() && rest.marks().contains(mark) && !CircleReading.readsPlace(rest) && !CircleReading.chorded(rest);
     }
 
     /** None on the Anchor, which covers the floor, nor on a turn, which marks a circle, nor inside a circle drawn around the spot. */

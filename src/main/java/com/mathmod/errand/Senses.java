@@ -4,6 +4,7 @@ import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Answer;
 import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Judgement;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Sign;
 import com.mathmod.environment.EnvironmentalFieldServices;
 import com.mathmod.field.SamplePoint;
@@ -22,8 +23,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -116,6 +119,18 @@ public final class Senses {
             default -> !rainsAt(level, pos) ? 0
                     : level.isThundering() ? Judgement.YES : RAIN;
         };
+    }
+
+    /** The same for one place, or for a whole line around an Anchor. A sum that never settles is 0. */
+    public static int read(ServerLevel level, PlaceRead read, BlockPos anchor) {
+        return !read.sums() ? read(level, read.what(), anchor) : sum(level, read, anchor).map(PlaceRead::dots).orElse(0);
+    }
+
+    /** What a line adds up to. Each block is read once, however thin the slices are, and one that is not loaded adds nothing. */
+    public static Optional<Double> sum(ServerLevel level, PlaceRead read, BlockPos anchor) {
+        Map<BlockPos, Integer> blocks = new HashMap<>();
+        return read.sum(spot -> blocks.computeIfAbsent(BlockPos.containing(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z()),
+                pos -> !level.isLoaded(pos) ? 0 : read.what() == Sign.HEAT ? Warmth.on(level, pos).dots() : read(level, read.what(), pos)));
     }
 
     /** Resonance goes from -1 to 1, and most places are near 0. */
