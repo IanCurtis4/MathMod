@@ -116,7 +116,7 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
     /** What a pentagon measures now. The report has the value, or the reason why there is none. @param pos the drawing that asks */
     static ErrandReport count(Level level, Errand count, BlockPos pos, List<ItemPlace> places, ItemStore store, Supplier<ItemStock> stock, Senses senses) {
         int times = times(count);
-        if (count.ofLiving() || count.ofSky()) {
+        if (count.ofLiving() || count.readsPlace()) {
             return senses.feel((ServerLevel) level, count, pos, times);
         }
         List<ItemPlace> loaded = places.stream().filter(place -> level.isLoaded(place.pos())).toList();

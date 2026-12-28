@@ -145,6 +145,10 @@ class BalanceTest {
             engine.usual_heat 5
             engine.air_cold 4
             engine.nether_air_cold 6
+            engine.snow_air_cold 3
+            engine.desert_air_cold 5
+            order.usual 4
+            order.per_resonance 3
             heat.energy_per_second 64000
             beam.blocks_per_dot 4
             beam.hearts_per_second 4

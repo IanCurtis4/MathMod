@@ -50,6 +50,39 @@ class CircleReadingTest {
     }
 
     @Test
+    void whatAPlaceIsLikeStandsWhereANumberIsAsked() {
+        for (Sign place : Sign.values()) {
+            if (!place.ofPlace()) {
+                continue;
+            }
+            for (Sign who : List.of(Sign.SELF, Sign.CREATURES)) {
+                drawing = ChalkDrawing.EMPTY;
+                triangle(sign(who), null, sign(place));
+                CircleReading reading = CircleReading.of(drawing);
+                assertTrue(reading.found(), place + ": " + reading);
+                assertEquals(java.util.Optional.of(place), reading.phrases().getFirst().reading(Question.HOW_MUCH));
+                assertEquals(who, reading.phrases().getFirst().who(), "the reading starts nothing");
+                assertTrue(!NetworkReading.of(drawing).speaks(), "no network says this");
+                assertEquals(1, ChalkFunction.of(drawing).orElseThrow().phrases().size());
+                mark(Spot.CENTER, sign(Sign.NOTE));
+                assertTrue(!NetworkReading.of(drawing).speaks() && CircleReading.of(drawing).notice().isPresent(), "it can tell others");
+            }
+            drawing = ChalkDrawing.EMPTY;
+            polygon(Spot.CENTER, 4, 1, 4.0D, 0.0D);
+            signs(Spot.CENTER, 4, 4.0D, 0.0D, sign(Sign.CREATURES), sign(Sign.HEAL), sign(place), null);
+            assertTrue(CircleReading.of(drawing).found() && !NetworkReading.of(drawing).speaks(), place + " as a level");
+            drawing = ChalkDrawing.EMPTY;
+            triangle(sign(Sign.SELF), sign(place), null);
+            assertEquals(Problem.WRONG_SIGN, trouble().problem(), "it is no direction");
+            drawing = ChalkDrawing.EMPTY;
+            polygon(Spot.CENTER, 5, 1, 4.0D, 0.0D);
+            signs(Spot.CENTER, 5, 4.0D, 0.0D, sign(place), null, null, null, null);
+            mark(Spot.CENTER, sign(Sign.SIGNAL));
+            assertTrue(NetworkReading.of(drawing).found() && NetworkReading.of(drawing).errands().getFirst().readsPlace(), place + " alone in a pentagon is a value of a network");
+        }
+    }
+
+    @Test
     void twoEqualFiguresThatCrossAreTwoPhrases() {
         polygon(Spot.CENTER, 3, 1, 4.5D, 0.0D);
         polygon(Spot.CENTER, 3, 1, 4.5D, SIXTH);

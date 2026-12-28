@@ -143,12 +143,17 @@ public final class DrawnPixels {
         return cells;
     }
 
+    /** True for the symbol that a figure is read from. What a push reads from the place is only a number. */
+    static boolean startsAt(ChalkDrawing drawing, Mark mark) {
+        return mark.sign().starts() && !(mark.sign().ofPlace() && CircleReading.readsPlace(drawing));
+    }
+
     /** None on the Anchor, which covers the floor, nor on a turn, which marks a circle, nor inside a circle drawn around the spot. */
     private static List<Integer> rings(ChalkDrawing drawing, Mark mark) {
         if (mark.spot().same(Spot.CENTER) || mark.sign().group() == Sign.Group.TURN) {
             return List.of();
         }
-        if (mark.sign().starts()) {
+        if (startsAt(drawing, mark)) {
             return List.of(RING, SECOND_RING);
         }
         return around(drawing, mark.spot()) < Double.POSITIVE_INFINITY ? List.of() : List.of(RING);

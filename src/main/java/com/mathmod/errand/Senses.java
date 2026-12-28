@@ -5,7 +5,11 @@ import com.mathmod.drawing.Errand.Answer;
 import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Sign;
+import com.mathmod.environment.EnvironmentalFieldServices;
+import com.mathmod.field.SamplePoint;
+import com.mathmod.util.NamespacedId;
 import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.tables.Ranges;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -23,12 +27,13 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * What a network feels: who is there, the light of the sky, the night and the rain. All it ever tells is a number from 0 to 8.
+ * What a network feels: who is there, and what the place is like. All it ever tells is a number from 0 to 8.
  * A person is only felt with their name on a Roll of the area, and not while they are invisible.
  */
 public final class Senses {
     /** How far "here" goes for living things, in blocks. */
     public static final double NEAR = 4.0D;
+    private static final NamespacedId RESONANCE = NamespacedId.of("mathmod", "resonance");
     /** What rain and snow are worth. A storm is worth all of it. */
     static final int RAIN = 4;
     /** The brightness of the sky at midnight and at noon, of 15. */
@@ -64,9 +69,9 @@ public final class Senses {
 
     /** @param pos the drawing that asks */
     ErrandReport feel(ServerLevel level, Errand count, BlockPos pos, int times) {
-        if (count.ofSky()) {
-            return level.dimensionType().hasSkyLight() ? new ErrandReport(State.VALUE, Math.min(Judgement.YES, sky(level, count.what().sign(), pos) * times))
-                    : ErrandReport.of(State.NO_SKY);
+        if (count.readsPlace()) {
+            return dark(level, count.what().sign()) ? ErrandReport.of(State.NO_SKY)
+                    : new ErrandReport(State.VALUE, Math.min(Judgement.YES, read(level, count.what().sign(), pos) * times));
         }
         Sign who = count.what().sign();
         int there = count.place() == Sign.HERE ? living(level, who, pos.getCenter(), NEAR)
@@ -87,7 +92,22 @@ public final class Senses {
         return being.isAlive() && !being.isSpectator() && being.position().distanceTo(center) <= reach;
     }
 
-    private static int sky(ServerLevel level, Sign what, BlockPos pos) {
+    /** True for a reading of the sky where there is none. */
+    private static boolean dark(ServerLevel level, Sign what) {
+        return (what == Sign.LIGHT || what == Sign.NIGHT || what == Sign.RAIN) && !level.dimensionType().hasSkyLight();
+    }
+
+    /** What a place is like, from 0 to 8. A sky that is not there is 0. @param what a {@linkplain Sign#ofPlace() reading} */
+    public static int read(ServerLevel level, Sign what, BlockPos pos) {
+        if (dark(level, what)) {
+            return 0;
+        }
+        if (what == Sign.HEAT) {
+            return Warmth.at(level, pos).dots();
+        }
+        if (what == Sign.ORDER) {
+            return order(level, pos);
+        }
         // An Anchor is a whole block, and the light is over it.
         BlockPos open = level.getBlockState(pos).is(ModBlocks.RUNE_ANCHOR.get()) ? pos.above() : pos;
         return switch (what) {
@@ -96,6 +116,18 @@ public final class Senses {
             default -> !rainsAt(level, pos) ? 0
                     : level.isThundering() ? Judgement.YES : RAIN;
         };
+    }
+
+    /** Resonance goes from -1 to 1, and most places are near 0. */
+    private static int order(ServerLevel level, BlockPos pos) {
+        var session = EnvironmentalFieldServices.capture(level);
+        double resonance = session.snapshot().channel(EnvironmentalFieldServices.resolveChannel(RESONANCE)).isEmpty() ? 0.0D
+                : session.sample(RESONANCE, new SamplePoint(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D));
+        return order(resonance);
+    }
+
+    static int order(double resonance) {
+        return (int) Math.clamp(Math.round(Ranges.ORDER_USUAL.now() + Ranges.ORDER_SPREAD.now() * resonance), 0L, Judgement.YES);
     }
 
     /** True while rain or snow falls on this place. It never does in a desert, whatever the weather of the world is. */

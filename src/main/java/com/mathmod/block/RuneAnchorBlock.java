@@ -293,6 +293,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             AnchorCircle.pointAt(player, anchor.getBlockPos(), anchor.circle());
             CipherValues.all(anchor.circle(), player.serverLevel(), anchor.getBlockPos())
                     .forEach((counts, value) -> lines.add(Component.translatable("cipher.mathmod.counts_now", counts.name(), value, Mark.MOST_DOTS)));
+            lines.addAll(AnchorCircle.readings(anchor.circle(), player.serverLevel(), anchor.getBlockPos()));
             signal(anchor).ifPresent(lines::add);
             if (SealHaul.says(anchor.circle())) {
                 lines.add(Component.translatable("block.mathmod.rune_anchor.circle.sealed_here", SealHaul.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALS_CARRIED.count()));

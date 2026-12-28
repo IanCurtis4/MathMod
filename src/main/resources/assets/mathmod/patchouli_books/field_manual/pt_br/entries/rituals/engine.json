@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "O quente e o frio",
-      "text": "O quente é o combustível: vara de blaze, depois lava, depois carvão, depois madeira.$(br2)O frio é o bloco mais frio encostado na Âncora ou no bloco da Folha: gelo azul, gelo, água e, por último, o ar. No Nether até o ar é quente. Leve o frio junto.$(br2)$(thing)Resto$() também queima. Ele já é ordem, e não perde nada."
+      "text": "O quente é o combustível: vara de blaze, depois lava, depois carvão, depois madeira.$(br2)O frio é o bloco mais frio encostado na Âncora ou no bloco da Folha: gelo azul, gelo, água e, por último, o ar. O ar segue o bioma: ajuda na neve, atrapalha no deserto e mais ainda no Nether.$(br2)$(thing)Resto$() também queima. Ele já é ordem, e não perde nada."
     },
     {
       "type": "patchouli:crafting",

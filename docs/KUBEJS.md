@@ -458,6 +458,10 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `engine.usual_heat` | o quente de um combustível que não está no mapa | 5 | 1 | 64 |
 | `engine.air_cold` | o frio do ar | 4 | 0 | 64 |
 | `engine.nether_air_cold` | o frio do ar onde a água evapora | 6 | 0 | 64 |
+| `engine.snow_air_cold` | o calor do ar onde neva | 3 | 0 | 64 |
+| `engine.desert_air_cold` | o calor do ar onde nunca chove, como no deserto | 5 | 0 | 64 |
+| `order.usual` | a leitura de Ordem de um lugar comum | 4 | 0 | 8 |
+| `order.per_resonance` | quanto a ressonância mais forte soma ou tira | 3 | 0 | 8 |
 | `heat.energy_per_second` | o máximo que um forno gasta por segundo | 64000 | 1 | 10000000 |
 | `beam.blocks_per_dot` | blocos do feixe por ponto do Olhar | 4 | 1 | 8 |
 | `beam.hearts_per_second` | corações por segundo, no máximo | 4 | 1 | 20 |
@@ -659,7 +663,8 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | etiqueta de bloco `mathmod:beam_passes` | o que o feixe atravessa. Vem com os vidros |
 | etiqueta de bloco `mathmod:beam_turns` | o que vira o feixe. Vem com a ametista |
 | `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |
-| `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64 |
+| `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64. Também é o que *Calor* lê nele |
+| `data/mathmod/data_maps/block/block_heat.json` | o calor de cada bloco quente que *Calor* lê, de 0 a 64 |
 | `data/mathmod/data_maps/block/dregs_aging.json` | o que a Borra faz de cada bloco: `dry` longe da água, `wet` perto dela. Um dos dois basta |
 
 - **O que sai** é a receita de fornalha do item bruto. Mude a receita, e o Disco muda junto.

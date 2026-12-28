@@ -89,7 +89,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), path(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), path(), place(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -134,7 +134,11 @@ public final class Lessons {
             return of("chain");
         }
         if (circle.found()) {
-            return of(switch (circle.phrases().getFirst().kind()) {
+            Phrase first = circle.phrases().getFirst();
+            if (first.kind().questions().stream().anyMatch(question -> first.reading(question).isPresent())) {
+                return of("place");
+            }
+            return of(switch (first.kind()) {
                 case CARRY -> circle.phrases().getFirst().carriesSun() ? "sun" : circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
                 case PUSH -> circle.phrases().getFirst().chord().isPresent() ? "path" : circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
                 case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
@@ -146,7 +150,7 @@ public final class Lessons {
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
     private static String felt(Errand errand) {
-        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.turns() ? "turn" : errand.ofSky() ? "night" : errand.ofLiving() ? errand.result() instanceof Errand.Result.Call ? "call" : "door"
+        return errand.gathers() ? "gather" : errand.harvests() ? "haul" : errand.turns() ? "turn" : errand.readsPlace() ? "night" : errand.ofLiving() ? errand.result() instanceof Errand.Result.Call ? "call" : "door"
                 : errand.answers().stream().filter(Errand.Answer.Inner.class::isInstance).map(inner -> felt(((Errand.Answer.Inner) inner).count())).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
@@ -400,6 +404,20 @@ public final class Lessons {
                 .step(Tool.HAND).area(5.0D);
         pigs.forEach(pig -> lesson.flies(Body.PIG, pig, pig.at(3.0D, Spot.CENTER.angleTo(pig) + Math.PI / 2.0D), 0.4D));
         return lesson.build();
+    }
+
+    /** The same push, stronger beside magma and weaker beside ice. The block stands where no side of the triangle passes. */
+    private static Lesson place() {
+        Spot pig = new Spot(2.0D, 1.5D);
+        return new LessonBuilder("place", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.HEAT, 0)
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 1.5D)
+                .step(Tool.BLOCKS).put(0, 0, -1, "minecraft:magma_block")
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 3.0D)
+                .step(Tool.BLOCKS).put(0, 0, -1, "minecraft:ice")
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 0.5D)
+                .build();
     }
 
     private static Lesson state() {

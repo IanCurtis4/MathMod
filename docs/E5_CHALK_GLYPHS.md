@@ -517,6 +517,32 @@ Terceira das quatro partes da linguagem geométrica. Uma Âncora **sem teorema**
 - **Custo:** o mesmo giz que a régua gastaria. A figura sai inteira ou não sai: se um lado não cabe, falta chão ou falta giz, nada é gasto. Um lado que já existe não é cobrado de novo.
 - **Agachado:** saem só guias, sem giz.
 
+## Leituras do lugar (28/12/2026)
+
+Um símbolo pode ser um número que ninguém escolheu: o do lugar. *Calor*, *Ordem*, *Claridade*, *Noite* e *Chuva* cabem no canto que pede *quanto*, *nível* ou *tempo*. Escolhas e números nossos, do plano de 28/12/2026.
+
+- A leitura vai de 0 a 8 e vale como pontos de giz. É feita na Âncora, no instante em que o círculo age, e o preço segue o número.
+- Com 0, nada acontece e nada é gasto.
+- **Calor:** o ar vale 4, ou 3 onde neva, 5 no deserto e 6 no Nether. Se algum bloco encosta na Âncora, vale o que mais foge do ar; em um empate, o mais quente. Fogo apagado não conta. É a mesma escala do Motor de Carnot.
+- **Ordem:** 4 + 3 × a ressonância do lugar, o campo que o Gnômon já sente.
+- **Claridade, Noite e Chuva:** as mesmas leituras da rede (`docs/E9_NETWORK.md`).
+- A Âncora diz o número lido agora, e de que bloco ele vem.
+- Em um pentágono da rede, *Calor* e *Ordem* também são valores: acendem uma lâmpada ou decidem um *se*.
+- Um altar guarda o número lido quando acende. Uma Folha dobrada leva o número lido na Âncora.
+- **Recusas:** pontos de giz em volta de uma leitura, porque o número não é seu; uma Proteção, que vale por horas; e o talismã, que não tem lugar.
+
+### As nove perguntas
+
+1. **Quem encontra no mundo?** Quem anda: o mesmo desenho age diferente na neve, no deserto e ao lado da lava.
+2. **Como se aprende?** Lição *Ler o lugar*, duas páginas do manual e o que a Âncora diz.
+3. **Serve à automação?** Sim: em um círculo com gatilho, e como valor da rede.
+4. **Conversa com outras magias?** O número é comum a empurrões, estados, tempo, motor e rede.
+5. **E com a redstone?** Pelo pentágono da rede que vira sinal.
+6. **Como se ativa?** Como qualquer círculo.
+7. **Quanto custa?** O preço comum daquele número de pontos.
+8. **Há abuso?** O número para em 8, como o giz, e nunca muda o preço para baixo sem mudar a força.
+9. **O que um pacote muda?** `block_heat` e `engine_cold`, por bloco, e as faixas `engine.*_air_cold` e `order.*`.
+
 ## Oitava parte: giz colorido (E5.2)
 
 Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os materiais da grandeza dela no lugar da ametista. O efeito e o preço não mudam.

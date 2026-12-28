@@ -78,7 +78,13 @@
     "energy_per_second": 64000,
     "usual_heat": 5,
     "air_cold": 4,
-    "nether_air_cold": 6
+    "nether_air_cold": 6,
+    "snow_air_cold": 3,
+    "desert_air_cold": 5
+  },
+  "order": {
+    "usual": 4,
+    "per_resonance": 3
   },
   "heat": {
     "energy_per_second": 64000

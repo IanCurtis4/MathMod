@@ -229,7 +229,7 @@ public final class NetworkWords {
             return words("called.judgement");
         }
         Errand count = post.count();
-        return count.ofLiving() || count.ofSky() ? words("called." + count.what().sign().id()) : words("called.count", brief(count));
+        return count.ofLiving() || count.readsPlace() ? words("called." + count.what().sign().id()) : words("called.count", brief(count));
     }
 
     /** A name is told by its symbol and its star. */
@@ -325,7 +325,7 @@ public final class NetworkWords {
     }
 
     private static MutableComponent count(Errand count, Component what, String way) {
-        MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : count.ofSky() ? words("count." + count.what().sign().id(), what)
+        MutableComponent all = count.what().sign() == Sign.SIGNAL ? words("count.signal") : count.readsPlace() ? words("count." + count.what().sign().id(), what)
                 : count.ofLiving() ? living(count, what, way) : switch (count.measure()) {
             case WORKING -> words("count.working");
             case FULL -> words("count.full" + way, what);
@@ -378,7 +378,7 @@ public final class NetworkWords {
             case CARRY -> words("brief.carry" + way, what);
             case MOVE -> words(errand.gathers() ? "brief.gather" : "brief.move" + way, what, amount(errand, Question.HOW_MANY));
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
-            case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.ofSky() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
+            case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.readsPlace() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : errand.measure() == Sign.ENTROPY ? "entropy" : "count") + way, what);
             case MAKE -> errand.burns() ? words("brief.engine", matter(errand.from().orElseThrow())) : words("brief.make", what, amount(errand, Question.UNTIL));
             case PART -> words("brief.part", what, Refiner.BATCH, Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count());
@@ -419,7 +419,7 @@ public final class NetworkWords {
         }
         Errand count = post.count();
         boolean whole = count.what().sign().group() == Sign.Group.MATTER && count.measure() != Sign.WORKING;
-        Sign named = count.what().sign() == Sign.SIGNAL || count.ofLiving() || count.ofSky() ? count.what().sign() : Sign.WORKING;
+        Sign named = count.what().sign() == Sign.SIGNAL || count.ofLiving() || count.readsPlace() ? count.what().sign() : Sign.WORKING;
         List<Component> lines = List.of(whole ? matter(count.what()) : Component.translatable(named.translationKey()),
                 whole ? quantity(count.what(), LogicPost.number(level, count, post.places(), store, () -> ItemStock.of(store.open(level)))) : Component.empty(),
                 words("of_eight", value));

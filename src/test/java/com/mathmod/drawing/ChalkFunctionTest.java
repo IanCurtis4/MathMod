@@ -252,7 +252,9 @@ class ChalkFunctionTest {
                     assertTrue(choice.then().fits(), () -> choice + " of " + function);
                     assertTrue(!choice.chosen() || choice.then().equals(function), () -> choice + " changes " + function);
                     offered.add(slot.ask() + " " + slot.question() + " " + choice.sign() + " " + choice.kind() + " " + choice.none());
-                    if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME && seen.add(choice.then())) {
+                    if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME
+                            // The readings are all alike, so one of them is enough to go on from.
+                            && (choice.sign() == null || !choice.sign().ofPlace() || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
                         left.add(choice.then());
                     }
                 }
@@ -268,7 +270,7 @@ class ChalkFunctionTest {
             }
         }
         for (Sign sign : Sign.values()) {
-            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK;
+            boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK || sign.ofPlace();
             if (sign == Sign.CIPHER) {
                 // It needs a player who knows one.
                 continue;

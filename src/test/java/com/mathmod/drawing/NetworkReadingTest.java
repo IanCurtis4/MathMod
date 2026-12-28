@@ -442,7 +442,7 @@ class NetworkReadingTest {
         for (Sign who : new Sign[]{Sign.ROLL, Sign.CREATURES, Sign.FOES}) {
             polygon(5, sign(who), null, sign(Sign.HERE), dots(Sign.AMOUNT, 3), dots(Sign.AMOUNT, 2));
             mark(Spot.CENTER, sign(Sign.SIGNAL));
-            assertTrue(only().ofLiving() && !only().ofSky() && only().place() == Sign.HERE, "" + only());
+            assertTrue(only().ofLiving() && !only().readsPlace() && only().place() == Sign.HERE, "" + only());
             polygon(5, sign(who), null, sign(Sign.NETWORK), null, null);
             mark(Spot.CENTER, sign(Sign.NOTE));
             assertEquals(Sign.NETWORK, only().place());
@@ -450,10 +450,10 @@ class NetworkReadingTest {
             assertTrouble(Problem.WRONG_SIGN, 5, 3, sign(who), null, sign(Sign.HERE), dots(Sign.COUNT, 2), null);
             assertTrouble(Problem.WRONG_SIGN, 3, 0, sign(who), sign(Sign.HERE), null);
         }
-        for (Sign sky : new Sign[]{Sign.LIGHT, Sign.NIGHT, Sign.RAIN}) {
+        for (Sign sky : new Sign[]{Sign.LIGHT, Sign.NIGHT, Sign.RAIN, Sign.ORDER}) {
             polygon(5, sign(sky), null, null, null, null);
             mark(Spot.CENTER, sign(Sign.SIGNAL));
-            assertTrue(only().ofSky() && only().place() == Sign.HERE, "the sky is always the one over the drawing");
+            assertTrue(only().readsPlace() && only().place() == Sign.HERE, "the sky is always the one over the drawing");
             assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(sky), null, sign(Sign.NETWORK), null, null);
             assertTrouble(Problem.NOT_ASKED, 5, 3, sign(sky), null, null, dots(Sign.AMOUNT, 3), null);
             assertTrouble(Problem.WRONG_SIGN, 4, 0, sign(sky), sign(Sign.HERE), null, null);
@@ -469,7 +469,7 @@ class NetworkReadingTest {
 
         polygon(3, sign(Sign.WORKING), sign(Sign.HERE), null);
         figure(Spot.CENTER.at(5.0D, TURN * 2.0D / 3.0D), 5, 2.0D, sign(Sign.NIGHT), null, null, null, null);
-        assertTrue(only().answer(Question.HOW_MANY) instanceof Answer.Inner inner && inner.count().ofSky(), "" + only());
+        assertTrue(only().answer(Question.HOW_MANY) instanceof Answer.Inner inner && inner.count().readsPlace(), "" + only());
     }
 
     @Test

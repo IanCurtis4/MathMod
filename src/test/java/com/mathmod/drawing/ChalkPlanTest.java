@@ -15,6 +15,7 @@ class ChalkPlanTest {
     private static final Spot WHO = Spot.CENTER.at(3.0D, 0.0D);
     private static final Spot WHERE = Spot.CENTER.at(3.0D, Math.PI * 2.0D / 3.0D);
     private static final Spot HOW_MUCH = Spot.CENTER.at(3.0D, Math.PI * 4.0D / 3.0D);
+    private static final List<Sign> AMOUNTS = List.of(Sign.IMPULSE, Sign.AMOUNT, Sign.HEAT, Sign.LIGHT, Sign.NIGHT, Sign.RAIN, Sign.ORDER);
     /** Pushes creatures up, inside a circle of four blocks. */
     private static final ChalkDrawing PUSH = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(4.0D, 0.0D), false).drawing()
             .figure(new Shape(3, 1), Spot.CENTER, WHO, false, ChalkColor.WHITE).drawing()
@@ -25,14 +26,14 @@ class ChalkPlanTest {
     void onlySymbolsThatAnswerTheCornerAreOffered() {
         assertEquals(List.of(Sign.SELF, Sign.CREATURES, Sign.FOES), signs(PUSH, WHO));
         assertEquals(List.of(Sign.UP, Sign.GAZE, Sign.AHEAD, Sign.AWAY), signs(PUSH, WHERE), "a step needs a figure to walk on");
-        assertEquals(List.of(Sign.IMPULSE, Sign.AMOUNT), signs(PUSH, HOW_MUCH), "a wave needs its two circles");
+        assertEquals(AMOUNTS, signs(PUSH, HOW_MUCH), "a wave needs its two circles");
         assertTrue(FormulaEdits.symbols(PUSH, new Spot(1.0D, 0.0D)).isEmpty(), "no corner, no symbol");
     }
 
     @Test
     void anEmptyCornerCanBeFilled() {
         ChalkDrawing empty = PUSH.without(PUSH.markAt(HOW_MUCH, Spot.SAME).orElseThrow());
-        assertEquals(List.of(Sign.IMPULSE, Sign.AMOUNT), signs(empty, HOW_MUCH));
+        assertEquals(AMOUNTS, signs(empty, HOW_MUCH));
     }
 
     @Test

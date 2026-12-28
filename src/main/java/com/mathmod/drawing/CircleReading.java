@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /**
  * What the drawing around an Anchor says, read from the outside in. Around the middle, an empty figure is a frame that
@@ -172,7 +173,18 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     static boolean notes(ChalkDrawing drawing) {
         Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.NOTE).orElse(null);
         return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && !ListingReader.drawn(drawing)
-                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || mark.sign() == Sign.GAP && chorded(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
+                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || mark.sign() == Sign.GAP && chorded(drawing) || mark.sign().ofPlace() && readsPlace(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
+    }
+
+    /**
+     * True for a push or a state with a reading of the place on a corner. A network has no triangle or square about somebody, so
+     * such a drawing is never one of its own.
+     */
+    static boolean readsPlace(ChalkDrawing drawing) {
+        return drawing.marks().stream().anyMatch(mark -> mark.sign().ofPlace()) && DrawnFigures.figures(drawing, Spot.CENTER).stream()
+                .filter(figure -> figure.corners() == Phrase.Kind.PUSH.questions().size() || figure.corners() == Phrase.Kind.KEEP.questions().size())
+                .map(figure -> IntStream.range(0, figure.corners()).mapToObj(figure::corner).flatMap(corner -> drawing.markAt(corner, Spot.SAME).stream()).map(Mark::sign).toList())
+                .anyMatch(signs -> signs.stream().anyMatch(Sign::ofPlace) && signs.stream().anyMatch(sign -> sign.group() == Sign.Group.WHO));
     }
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
@@ -443,7 +455,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         /** A block has no second ring, because elsewhere it is a place. */
         private static boolean starts(Phrase.Kind kind, Sign sign) {
-            return sign.starts() || kind == Phrase.Kind.KEEP && sign == Sign.BLOCK;
+            return sign.starts() && !sign.ofPlace() || kind == Phrase.Kind.KEEP && sign == Sign.BLOCK;
         }
 
         private Formula.Clause clause(Phrase.Kind kind, List<Spot> corners) {
@@ -562,6 +574,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (!answers(kind, question, mark.sign()) || mark.sign() == Sign.CIPHER && CipherText.inside(mark.matter()).filter(Cipher::counts).isEmpty()) {
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
+            if (mark.sign().ofPlace() && mark.dots() > 0) {
+                // The place says how much.
+                throw new Unreadable(Problem.NOT_ASKED, corner, null);
+            }
             unread.remove(mark);
             if (mark.sign() == Sign.CHORD) {
                 return new Phrase.Answer.Along(chord);
@@ -600,10 +616,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE || sign.group() == Sign.Group.TURN;
-                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || sign == Sign.CIPHER;
+                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || sign == Sign.CIPHER || sign.ofPlace();
                 case STATE -> sign.group() == Sign.Group.STATE;
-                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || sign == Sign.CIPHER;
-                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || sign == Sign.CIPHER;
+                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || sign == Sign.CIPHER || sign.ofPlace();
+                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || sign == Sign.CIPHER || sign.ofPlace();
                 case MEASURE -> sign == Sign.PLACE || sign == Sign.SPEED || sign == Sign.COUNT;
                 case TOGETHER -> sign == Sign.JOIN || sign == Sign.SPLIT;
                 case HOW_MANY -> sign == Sign.COUNT || sign == Sign.AMOUNT;

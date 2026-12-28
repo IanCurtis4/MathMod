@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "The sky",
-      "text": "$(li)$(thing)Daylight$(): the light of the sky here. 8 by day in the open, 0 by night or under a roof. Torches do not count.$(li)$(thing)Night$(): 0 by day, more and more after sunset, 8 at midnight.$(li)$(thing)Rain$(): 4 with rain or snow here, 8 in a storm.$(br2)In a pentagon of its own, put $(thing)Here$() two corners later. The Nether and the End have no sky."
+      "text": "$(li)$(thing)Daylight$(): the light of the sky here. 8 by day in the open, 0 by night or under a roof. Torches do not count.$(li)$(thing)Night$(): 0 by day, more and more after sunset, 8 at midnight.$(li)$(thing)Rain$(): 4 with rain or snow here, 8 in a storm.$(br2)$(thing)Heat$() and $(thing)Order$() work too: see $(l:environment/circles)Reading the place$(/l). In a pentagon of its own, put $(thing)Here$() two corners later."
     },
     {
       "type": "patchouli:text",

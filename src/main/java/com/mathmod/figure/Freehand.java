@@ -280,6 +280,10 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
             Set<Integer> asked = new HashSet<>();
             for (Mark mark : own) {
                 Sign sign = mark.sign();
+                if (sign.ofPlace()) {
+                    // It says how much in a triangle and in a square.
+                    continue;
+                }
                 if (sign.ofNetwork()) {
                     return 0;
                 }

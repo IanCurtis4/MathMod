@@ -42,6 +42,8 @@ public final class HeatEngine {
     public static final DataMapType<Item, Integer> HEAT = degrees("fuel_heat", Registries.ITEM);
     /** How cold a block is, liquids too. */
     public static final DataMapType<Block, Integer> COLD = degrees("engine_cold", Registries.BLOCK);
+    /** How hot a block is, on the same scale. */
+    public static final DataMapType<Block, Integer> WARM = degrees("block_heat", Registries.BLOCK);
 
     private HeatEngine() {
     }
@@ -55,11 +57,12 @@ public final class HeatEngine {
     static void register(RegisterDataMapTypesEvent event) {
         event.register(HEAT);
         event.register(COLD);
+        event.register(WARM);
     }
 
     /** The coldest of what touches this place, and of the air. */
     public static int cold(Level level, BlockPos pos) {
-        int cold = (level.dimensionType().ultraWarm() ? Ranges.ENGINE_HOT_AIR : Ranges.ENGINE_AIR).count();
+        int cold = Warmth.air(level, pos);
         for (Direction side : Direction.values()) {
             BlockPos beside = pos.relative(side);
             Integer said = level.isLoaded(beside) ? level.getBlockState(beside).getBlockHolder().getData(COLD) : null;

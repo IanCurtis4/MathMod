@@ -321,6 +321,8 @@ Grupo novo na paleta, **Céu**. Só vale no canto de *o quê* de um pentágono, 
 
 No Nether e no End não há céu, e o desenho diz isso.
 
+Desde 28/12/2026, *Calor* e *Ordem* entram do mesmo jeito, em qualquer dimensão ("Leituras do lugar", em `docs/E5_CHALK_GLYPHS.md`).
+
 ### Abrir e acender
 
 Um triângulo com Trabalhando no canto direito, Aqui no esquerdo, e o pentágono no canto de *quantos*. Manda em portas, alçapões, portões, velas, fogueiras e lâmpadas de cobre encostados na Âncora. A lâmpada de redstone fica de fora, porque só obedece a redstone.

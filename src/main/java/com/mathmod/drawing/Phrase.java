@@ -167,6 +167,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return kind.questions().contains(question) && answer(question) instanceof Answer.Symbol symbol && symbol.sign() == Sign.CIPHER ? symbol.matter() : "";
     }
 
+    /** What is read from the place for a corner, if anything. */
+    public Optional<Sign> reading(Question question) {
+        return kind.questions().contains(question) && answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofPlace() ? Optional.of(symbol.sign()) : Optional.empty();
+    }
+
     public Sign state() {
         return sign(Question.STATE, null);
     }
@@ -220,7 +225,7 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     public int dots(Question question, int usual) {
         int dots = switch (answer(question)) {
             // It counts when the circle acts. Until then it is the most that it can be.
-            case Answer.Symbol symbol when symbol.sign() == Sign.CIPHER -> Mark.MOST_DOTS;
+            case Answer.Symbol symbol when symbol.sign() == Sign.CIPHER || symbol.sign().ofPlace() -> Mark.MOST_DOTS;
             case Answer.Symbol symbol -> symbol.dots();
             case Answer.Gathered gathered -> gathered.dots();
             default -> 0;

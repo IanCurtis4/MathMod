@@ -40,14 +40,16 @@ public enum Sign {
     ANYTHING(Group.MATTER, "formula/anything", 11, 11),
     LIQUID(Group.MATTER, "formula/liquid", 9, 11),
     SPARK(Group.MATTER, "formula/spark", 9, 11),
-    /** What Spark becomes without a loss. A square keeps furnaces hot with it. */
+    /** What Spark becomes without a loss. A square keeps furnaces hot with it. Where a number is asked, it is how hot the place is. */
     HEAT(Group.MATTER, "formula/heat", 11, 11),
     REMAINDER(Group.MATTER, "formula/remainder", 11, 11),
 
-    /** What the sky does over the drawing. Only a count asks for these. */
+    /** What the place is like, from 0 to 8. A count asks for these, and so does a corner of a circle that wants a number. */
     LIGHT(Group.SKY, "formula/light", 11, 11),
     NIGHT(Group.SKY, "formula/night", 11, 11),
     RAIN(Group.SKY, "formula/rain", 11, 11),
+    /** How well the place keeps things in order, which is the field of resonance. */
+    ORDER(Group.SKY, "formula/order", 11, 11),
 
     HERE(Group.SITE, "formula/here", 11, 11),
     NETWORK(Group.SITE, "formula/network", 13, 13),
@@ -153,7 +155,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER || this == GAZE || this == FULL || this == COIL || this == MAYBE;
+        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER && this != HEAT || this == GAZE || this == FULL || this == COIL || this == MAYBE;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
@@ -167,11 +169,16 @@ public enum Sign {
     }
 
     /**
-     * Only the drawings of a network use these. {@link CircleReading} reads two of them: a note in the middle of a circle, and a
-     * block in a drawing with {@link #SEALED}.
+     * Only the drawings of a network use these. {@link CircleReading} reads some of them: a note in the middle of a circle, a
+     * block in a drawing with {@link #SEALED}, and what is {@linkplain #ofPlace() like the place} where a number is asked.
      */
     public boolean ofNetwork() {
         return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == ENTROPY || this == NOTE || this == CALL;
+    }
+
+    /** What a place is like. As the number of a corner, it is read when the circle acts. */
+    public boolean ofPlace() {
+        return group == Group.SKY || this == HEAT;
     }
 
     /** Only a list uses these. */

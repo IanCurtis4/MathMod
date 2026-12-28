@@ -172,9 +172,9 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return kind == Kind.COUNT && what().sign().group() == Sign.Group.WHO;
     }
 
-    /** True for a count of what the sky does. */
-    public boolean ofSky() {
-        return kind == Kind.COUNT && what().sign().group() == Sign.Group.SKY;
+    /** True for a count of what the place is like. */
+    public boolean readsPlace() {
+        return kind == Kind.COUNT && what().sign().ofPlace();
     }
 
     public Answer answer(Question question) {
@@ -209,7 +209,7 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return switch (kind) {
             case CARRY, MOVE, PART -> Sign.NETWORK;
             case STOCK -> what().sign() == Sign.ANYTHING ? Sign.NETWORK : Sign.HERE;
-            case COUNT -> measure() == Sign.WORKING || ofSky() ? Sign.HERE : Sign.NETWORK;
+            case COUNT -> measure() == Sign.WORKING || readsPlace() ? Sign.HERE : Sign.NETWORK;
             case MAKE -> Sign.HERE;
         };
     }

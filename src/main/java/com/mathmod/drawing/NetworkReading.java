@@ -164,9 +164,10 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, unreadable.trouble);
             }
         }
+        boolean place = CircleReading.readsPlace(drawing);
         boolean judges = Judgement.drawn(drawing) && drawing.marks().stream()
                 .anyMatch(mark -> mark.sign().ofNetwork() || mark.sign() == Sign.SIGNAL || Seal.of(drawing, mark).isPresent());
-        if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork()) || CircleReading.notes(drawing)) {
+        if (!judges && drawing.marks().stream().noneMatch(mark -> mark.sign().ofNetwork() && !(place && mark.sign().ofPlace())) || CircleReading.notes(drawing)) {
             return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, null);
         }
         try {
@@ -487,7 +488,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         private static boolean starts(Kind kind, Sign sign) {
             return switch (sign) {
                 case SIGNAL -> true;
-                case HEAT -> kind == Kind.STOCK;
+                case HEAT -> kind == Kind.STOCK || kind == Kind.COUNT;
                 case WORKING -> kind == Kind.CARRY || kind == Kind.MOVE;
                 default -> sign.starts();
             };
@@ -595,12 +596,12 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                         // Only things that are many kinds can be mixed.
                         require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING || errand.what().sign() == Sign.MATTER);
                     }
-                    if (errand.ofLiving() || errand.ofSky()) {
+                    if (errand.ofLiving() || errand.readsPlace()) {
                         require(errand, corners, Question.MEASURE, errand.measure() == Sign.COUNT);
                         require(errand, corners, Question.WHERE, errand.block().isEmpty() && (errand.ofLiving() || errand.place() == Sign.HERE));
                         require(errand, corners, Question.UNTIL, errand.amount(Question.UNTIL).unit() == Errand.Unit.EIGHTHS_OF_A_STACK);
                     }
-                    if (errand.ofSky()) {
+                    if (errand.readsPlace()) {
                         leaveEmpty(errand, corners, Question.UNTIL);
                     }
                     if (errand.answer(Question.MEASURE) instanceof Answer.Symbol symbol && symbol.mark().dots() > 0) {

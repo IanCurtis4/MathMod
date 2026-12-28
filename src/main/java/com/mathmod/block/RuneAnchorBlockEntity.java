@@ -896,8 +896,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     }
 
     private ProgramExecutionResult countsNothing(ServerLevel level) {
-        return ProgramExecutionResult.failure("cipher.mathmod.counts_nothing", CipherValues.all(circle(), level, worldPosition).entrySet().stream()
-                .filter(value -> value.getValue() == 0).map(value -> value.getKey().name()).findFirst().orElse(""));
+        return AnchorCircle.readsNothing(circle(), level, worldPosition).orElseGet(() -> ProgramExecutionResult.failure("cipher.mathmod.counts_nothing", CipherValues.all(circle(), level, worldPosition).entrySet().stream()
+                .filter(value -> value.getValue() == 0).map(value -> value.getKey().name()).findFirst().orElse("")));
     }
 
     /** How many creatures the list here changed the last time that it acted, from 0 to 8. */

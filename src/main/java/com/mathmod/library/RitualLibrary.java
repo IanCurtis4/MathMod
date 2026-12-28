@@ -289,7 +289,7 @@ public final class RitualLibrary {
             worst = worst == null || report.state().mood().compareTo(worst.state().mood()) > 0 ? report : worst;
             // Around a drawing there is always a floor, which only counts when the errand changes or watches blocks.
             boolean any = errand.block().isPresent() || errand.writes() || errand.kind() == Errand.Kind.COUNT && errand.measure() == Sign.WORKING;
-            if (errand.ofLiving() || errand.ofSky() || errand.gathers()) {
+            if (errand.ofLiving() || errand.readsPlace() || errand.gathers()) {
                 // It is about no block, whatever stands beside it.
                 continue;
             }

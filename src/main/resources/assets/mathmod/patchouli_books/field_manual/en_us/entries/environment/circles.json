@@ -86,6 +86,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Reading the place",
+      "text": "$(thing)Heat$(), $(thing)Order$(), $(thing)Daylight$(), $(thing)Night$() and $(thing)Rain$() fit in how much, level and time. The number, from 0 to 8, is the one of the Anchor's place when it acts. The price follows it. With 0, nothing happens and nothing is spent.$(br2)In a pentagon of a $(l:rituals/network_senses)network$(/l), the same symbol becomes a value."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Heat and Order",
+      "text": "$(thing)Heat$(): 3 in snow, 4 in common air, 5 in a desert, 6 in the Nether. If a block touches the Anchor, on top or below too, the one farthest from the air counts: lava 7, magma 6, campfire 5, water 3, ice 2, blue ice 1.$(br2)$(thing)Order$(): 4 is common. Where resonance is strong, it goes from 1 to 7. A $(l:rituals/eratosthenes_gnomon)Gnomon$(/l) feels the same field."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Who is Me",
       "text": "Me is whoever touches the Anchor, or steps on a trigger line joined to it. Only a player can be Me.$(br2)Creatures leaves players out, and means the nearest eight inside the circle."
     },

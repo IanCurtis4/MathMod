@@ -147,7 +147,7 @@ public record Writing(List<Piece> pieces) {
             List<Mark> ring = new ArrayList<>(left.stream().filter(mark -> Math.abs(mark.spot().distanceTo(Spot.CENTER) - radius) < 2.0D * Spot.SAME).toList());
             left.removeAll(ring);
             for (int i = 0; i < ring.size(); i++) {
-                if (ring.get(i).sign().starts()) {
+                if (DrawnPixels.startsAt(drawing, ring.get(i))) {
                     Collections.rotate(ring, -i);
                     break;
                 }

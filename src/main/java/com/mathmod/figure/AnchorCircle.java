@@ -14,9 +14,11 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PropertyWords;
+import com.mathmod.errand.Warmth;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.CircleProgram;
+import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
@@ -32,12 +34,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Block;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /** Says in words what a chalk circle does and costs, or why the Anchor cannot read it. */
@@ -121,6 +125,22 @@ public final class AnchorCircle {
         return ProgramExecutionResult.failure(KEY + id(trouble.problem()), arguments);
     }
 
+    /** What a circle reads from the place, now. Heat also says which block it comes from. */
+    public static List<Component> readings(CircleReading circle, ServerLevel level, BlockPos anchor) {
+        List<Component> lines = new ArrayList<>();
+        CipherValues.places(circle, level, anchor).forEach((sign, value) -> {
+            Block from = sign == Sign.HEAT ? Warmth.at(level, anchor).from() : null;
+            lines.add(from == null ? words("reads_now", name(sign), value, Mark.MOST_DOTS) : words("reads_now_from", name(sign), value, Mark.MOST_DOTS, from.getName()));
+        });
+        return lines;
+    }
+
+    /** Why a circle does nothing where one of its readings is 0. */
+    public static Optional<ProgramExecutionResult> readsNothing(CircleReading circle, ServerLevel level, BlockPos anchor) {
+        return CipherValues.places(circle, level, anchor).entrySet().stream().filter(read -> read.getValue() == 0).findFirst()
+                .map(read -> ProgramExecutionResult.failure(KEY + "reads_nothing", name(read.getKey())));
+    }
+
     /** Shows the player the spot that keeps the circle from being read. */
     public static void pointAt(ServerPlayer player, BlockPos anchor, CircleReading circle) {
         pointAt(player, anchor, circle.trouble() == null ? null : circle.trouble().spot());
@@ -191,13 +211,18 @@ public final class AnchorCircle {
         return switch (phrase.answer(Question.HOW_MUCH)) {
             case Answer.Gathered wave -> words("wave", wave.dots() == 0 ? CircleProgram.USUAL_DOTS : wave.dots(), turn(wave.from()), turn(wave.to()));
             case Answer.Inner inner -> words("strength_of", measure(inner.phrase()));
-            default -> !phrase.cipher(Question.HOW_MUCH).isEmpty() ? words("strength_cipher", called(phrase, Question.HOW_MUCH)) : words("strength", phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
+            default -> decided(phrase, Question.HOW_MUCH) ? words("strength_cipher", called(phrase, Question.HOW_MUCH)) : words("strength", phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
         };
     }
 
-    /** The name of the Cipher that counts there. */
+    /** True for a number that is only known when the circle acts. */
+    private static boolean decided(Phrase phrase, Question question) {
+        return !phrase.cipher(question).isEmpty() || phrase.reading(question).isPresent();
+    }
+
+    /** The name of the Cipher that counts there, or of what is read from the place. */
     private static Component called(Phrase phrase, Question question) {
-        return words("cipher", CipherText.name(phrase.cipher(question)));
+        return phrase.reading(question).<Component>map(sign -> words("reading", name(sign))).orElseGet(() -> words("cipher", CipherText.name(phrase.cipher(question))));
     }
 
     private static Component state(Phrase phrase) {
@@ -205,8 +230,8 @@ public final class AnchorCircle {
             return words("seal", PieceLinks.piece(Question.STATE, words("seals")), PieceLinks.piece(Question.WHO, NetworkWords.matter(phrase.whoMark())), Ranges.SEALED_AT_ONCE.count());
         }
         Sign state = phrase.state();
-        Component seconds = PieceLinks.piece(Question.HOW_LONG, phrase.cipher(Question.HOW_LONG).isEmpty() ? ProgramMessageComponents.number(CircleProgram.seconds(phrase)) : called(phrase, Question.HOW_LONG));
-        Component level = phrase.cipher(Question.LEVEL).isEmpty() ? null : PieceLinks.piece(Question.LEVEL, called(phrase, Question.LEVEL));
+        Component seconds = PieceLinks.piece(Question.HOW_LONG, decided(phrase, Question.HOW_LONG) ? called(phrase, Question.HOW_LONG) : ProgramMessageComponents.number(CircleProgram.seconds(phrase)));
+        Component level = decided(phrase, Question.LEVEL) ? PieceLinks.piece(Question.LEVEL, called(phrase, Question.LEVEL)) : null;
         Component name = PieceLinks.piece(Question.STATE, NetworkWords.matter(phrase.givenMark()));
         Property property = phrase.given().file().orElse(null);
         if (property != null && !property.lasts()) {

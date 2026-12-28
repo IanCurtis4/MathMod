@@ -86,6 +86,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Ler o lugar",
+      "text": "$(thing)Calor$(), $(thing)Ordem$(), $(thing)Claridade$(), $(thing)Noite$() e $(thing)Chuva$() cabem em quanto, nível e tempo. O número, de 0 a 8, é o do lugar da Âncora quando ela age. O preço segue o número. Com 0, nada acontece e nada é gasto.$(br2)Em um pentágono da $(l:rituals/network_senses)rede$(/l), o mesmo símbolo vira um valor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Calor e Ordem",
+      "text": "$(thing)Calor$(): 3 na neve, 4 no ar comum, 5 no deserto, 6 no Nether. Se um bloco encosta na Âncora, também em cima ou embaixo, vale o que mais foge do ar: lava 7, magma 6, fogueira 5, água 3, gelo 2, gelo azul 1.$(br2)$(thing)Ordem$(): 4 é o comum. Onde a ressonância é forte, vai de 1 a 7. Um $(l:rituals/eratosthenes_gnomon)Gnômon$(/l) sente o mesmo campo."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Quem é Eu",
       "text": "Eu é quem toca a Âncora, ou quem pisa em um traço de gatilho ligado a ela. Só um jogador pode ser Eu.$(br2)Criaturas não inclui jogadores, e vale para as oito mais próximas dentro do círculo."
     },

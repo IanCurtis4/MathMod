@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "O céu",
-      "text": "$(li)$(thing)Claridade$(): a luz do céu aqui. 8 de dia ao ar livre, 0 de noite ou sob um teto. Tochas não contam.$(li)$(thing)Noite$(): 0 de dia, cresce depois do pôr do sol, 8 à meia-noite.$(li)$(thing)Chuva$(): 4 com chuva ou neve aqui, 8 com trovoada.$(br2)Com um pentágono sozinho, ponha $(thing)Aqui$() dois cantos depois. O Nether e o End não têm céu."
+      "text": "$(li)$(thing)Claridade$(): a luz do céu aqui. 8 de dia ao ar livre, 0 de noite ou sob um teto. Tochas não contam.$(li)$(thing)Noite$(): 0 de dia, cresce depois do pôr do sol, 8 à meia-noite.$(li)$(thing)Chuva$(): 4 com chuva ou neve aqui, 8 com trovoada.$(br2)$(thing)Calor$() e $(thing)Ordem$() também servem: veja $(l:environment/circles)Ler o lugar$(/l). Com um pentágono sozinho, ponha $(thing)Aqui$() dois cantos depois."
     },
     {
       "type": "patchouli:text",

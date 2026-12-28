@@ -89,6 +89,12 @@ public enum Ranges implements Knob {
     ENGINE_AIR("engine.air_cold", 0, 64, true),
     /** The same where water boils away. */
     ENGINE_HOT_AIR("engine.nether_air_cold", 0, 64, true),
+    /** The same where it snows, and in lands as hot as a desert. */
+    ENGINE_SNOW_AIR("engine.snow_air_cold", 0, 64, true),
+    ENGINE_DESERT_AIR("engine.desert_air_cold", 0, 64, true),
+    /** The order of a place without resonance, and what a full one adds to it. */
+    ORDER_USUAL("order.usual", 0, 8, true),
+    ORDER_SPREAD("order.per_resonance", 0, 8, true),
     /** The most energy that one drawing turns into heat in a second. */
     HEAT_PACE("heat.energy_per_second", 1, 10_000_000, true),
     BEAM_BLOCKS("beam.blocks_per_dot", 1, 8, true),

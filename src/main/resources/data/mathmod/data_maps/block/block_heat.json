@@ -1,0 +1,11 @@
+{
+  "values": {
+    "minecraft:lava": 7,
+    "minecraft:lava_cauldron": 7,
+    "minecraft:magma_block": 6,
+    "minecraft:fire": 6,
+    "minecraft:soul_fire": 6,
+    "minecraft:campfire": 5,
+    "minecraft:soul_campfire": 5
+  }
+}

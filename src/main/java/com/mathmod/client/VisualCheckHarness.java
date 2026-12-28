@@ -402,6 +402,9 @@ public final class VisualCheckHarness {
         if (wanted("chords")) {
             chords(minecraft);
         }
+        if (wanted("places")) {
+            places(minecraft);
+        }
         if (wanted("properties")) {
             properties(minecraft);
         }
@@ -1855,7 +1858,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
+                Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -3271,6 +3274,50 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, "path-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A push that is as strong as the place is hot, beside magma. */
+    private static void places(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Lesson lesson = Lessons.of("place");
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        Spot number = Spot.CENTER.at(3.0D, Math.PI * 4.0D / 3.0D);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), anchor, lesson.steps().getLast().after());
+            player.serverLevel().setBlockAndUpdate(anchor.north(), Blocks.MAGMA_BLOCK.defaultBlockState());
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, anchor, new Spot(-4.5D, 0.5D), number, chalk);
+            useInstrument(minecraft, anchor, number);
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            run(12, () -> hoverWidget(minecraft, Sign.ORDER.translationKey()));
+            shot("places-palette-" + size[0]);
+            close(minecraft);
+            near(minecraft, anchor);
+            // Two touches in a row would be one held button.
+            run(20, () -> { });
+            useItem(minecraft, anchor, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable(Sign.HEAT.translationKey()));
+            shot("places-window-" + size[0]);
+            close(minecraft);
+            wardScene(minecraft, anchor, "places", size);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, anchor, "places");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "place-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }
