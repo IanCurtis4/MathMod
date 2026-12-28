@@ -66,7 +66,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/ciphers", 11);
         addEntry(targets, "environment/constructions", 12);
         addEntry(targets, "environment/circles", 17);
-        addEntry(targets, "environment/dyed_chalk", 6);
+        addEntry(targets, "environment/dyed_chalk", 7);
         addEntry(targets, "environment/altar", 8);
         addEntry(targets, "rituals/ritual_scene", 14);
         addEntry(targets, "rituals/correspondence_altar", 8);

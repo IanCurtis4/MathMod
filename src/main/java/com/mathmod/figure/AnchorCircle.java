@@ -1,6 +1,7 @@
 package com.mathmod.figure;
 
 import com.mathmod.cipher.CipherText;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Trouble;
@@ -20,6 +21,7 @@ import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.scene.PieceLinks;
+import com.mathmod.tables.Prices;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
@@ -64,6 +66,9 @@ public final class AnchorCircle {
         price.dyed().forEach((quantity, points) -> {
             Component chalk = Component.translatable("item.mathmod." + quantity + "_chalk");
             lines.add(points == 0 ? words("not_asked_quantity", chalk) : words("dyed", chalk, points, worth(CirclePayment.materials(quantity))));
+            if (points > 0 && quantity.equals(ChalkColor.ENERGY.id())) {
+                lines.add(words("dyed_spark", Prices.SPARK_POINT.count(), points * Prices.SPARK_POINT.count()));
+            }
         });
         if (!price.materials().isEmpty()) {
             lines.add(words("materials", ProgramMessageComponents.selectors(price.materials())));

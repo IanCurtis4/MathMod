@@ -3745,7 +3745,7 @@
   "errand.mathmod.state.parted": "Prontos na última leva: %s.",
   "errand.mathmod.state.no_order": "Parada: a leva pede %s de Resto em uma só Cisterna, perto do Centro.",
   "block.mathmod.accumulator": "Acumulador",
-  "block.mathmod.accumulator.tooltip": "Guarda energia para a rede e para máquinas de outros mods. Quebrá-lo perde o conteúdo.",
+  "block.mathmod.accumulator.tooltip": "Guarda energia para a rede, para máquinas de outros mods e para figuras em giz amarelo por perto. Quebrá-lo perde o conteúdo.",
   "block.mathmod.accumulator.status": "Energia: %s de %s FE.",
   "errand.mathmod.engine": "Motor: faz %1$s com o calor de: %2$s. Dá até %3$s por segundo. Quanto mais frio for o que encosta aqui, mais rende.",
   "errand.mathmod.engine.until": "Para quando a rede tem %s.",
@@ -3819,5 +3819,7 @@
   "guide.mathmod.path.4": "Vão em uma ponta: a corda começa no lugar de cada um, e não no norte. Ela termina um quarto de volta adiante.",
   "guide.mathmod.path.5": "Cada um segue a sua corda. Como a linha corta por dentro do círculo, todos vão um pouco para dentro.",
   "guide.mathmod.path.6": "Refinar na outra ponta: ela volta até o começo de metade em metade. A corda fica curta, e a direção para de mudar.",
-  "guide.mathmod.path.7": "É a direção do próprio caminho, e todos giram. Qualquer figura em volta serve. Nos cantos dela, a resposta é nada."
+  "guide.mathmod.path.7": "É a direção do próprio caminho, e todos giram. Qualquer figura em volta serve. Nos cantos dela, a resposta é nada.",
+  "block.mathmod.rune_anchor.circle.spark": "%s FE de Faísca",
+  "block.mathmod.rune_anchor.circle.dyed_spark": "Faísca também paga essa parte: %s FE por ponto, %s FE ao todo. Sai de Acumuladores perto, ou da rede deste lugar."
 }

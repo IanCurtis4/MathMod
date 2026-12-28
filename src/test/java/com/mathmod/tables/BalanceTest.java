@@ -72,6 +72,7 @@ class BalanceTest {
             disc.energy_per_batch 64000
             engine.energy_per_burn_tick 40
             engine.energy_per_remainder 64000
+            circle.energy_per_point 64000
             heat.energy_per_burn_tick 40
             beam.energy_per_heart 8000
             lathe.blocks_per_payment 64

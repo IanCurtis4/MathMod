@@ -380,6 +380,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `disc.energy_per_batch` | energia por leva, no lugar do combustível | 64000 | 1 | 1000000 |
 | `engine.energy_per_burn_tick` | energia no combustível, por tick que uma fornalha queimaria com ele | 40 | 1 | 1000 |
 | `engine.energy_per_remainder` | energia em 1 de Resto, no motor | 64000 | 1 | 10000000 |
+| `circle.energy_per_point` | energia por ponto de uma figura em giz amarelo | 64000 | 1 | 10000000 |
 | `heat.energy_per_burn_tick` | energia que deixa uma fornalha acesa por um tick | 40 | 1 | 1000 |
 | `beam.energy_per_heart` | energia do feixe por coração | 8000 | 1 | 1000000 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |

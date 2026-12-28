@@ -3745,7 +3745,7 @@
   "errand.mathmod.state.parted": "Ready in the last batch: %s.",
   "errand.mathmod.state.no_order": "Stopped: a batch takes %s Remainder from a single Cistern near the Center.",
   "block.mathmod.accumulator": "Accumulator",
-  "block.mathmod.accumulator.tooltip": "Stores energy for the network and for machines of other mods. Breaking it loses the content.",
+  "block.mathmod.accumulator.tooltip": "Keeps energy for the network, for machines of other mods and for figures in yellow chalk nearby. Breaking it loses what it holds.",
   "block.mathmod.accumulator.status": "Energy: %s of %s FE.",
   "errand.mathmod.engine": "Engine: makes %1$s out of the heat of: %2$s. It gives up to %3$s in a second. The colder what touches it, the more it yields.",
   "errand.mathmod.engine.until": "It stops when the network has %s.",
@@ -3819,5 +3819,7 @@
   "guide.mathmod.path.4": "Gap on one end: the chord starts at the place of each one, and not at the north. It ends a quarter of a turn ahead.",
   "guide.mathmod.path.5": "Each one follows its own chord. The line cuts inside the circle, so all of them go a little inward.",
   "guide.mathmod.path.6": "Refine on the other end: it comes back to the start in halves. The chord gets short, and the direction stops changing.",
-  "guide.mathmod.path.7": "That is the direction of the path itself, and all whirl. Any figure around works. On its corners the answer is nothing."
+  "guide.mathmod.path.7": "That is the direction of the path itself, and all whirl. Any figure around works. On its corners the answer is nothing.",
+  "block.mathmod.rune_anchor.circle.spark": "%s FE of Spark",
+  "block.mathmod.rune_anchor.circle.dyed_spark": "Spark pays that part too: %s FE a point, %s FE in all. It comes from Accumulators nearby, or from the network of this place."
 }

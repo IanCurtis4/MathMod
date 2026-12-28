@@ -62,6 +62,9 @@
     "energy_per_burn_tick": 40,
     "energy_per_remainder": 64000
   },
+  "circle": {
+    "energy_per_point": 64000
+  },
   "heat": {
     "energy_per_burn_tick": 40
   },

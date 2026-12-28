@@ -36,6 +36,11 @@
       "type": "patchouli:text",
       "title": "Paying in color",
       "text": "Drop the materials near the Anchor, like amethyst. They are spent first, and only up to what the figure asks of that quantity. Amethyst or the Cistern pays the rest.$(br2)Witnesses prepared at the Press serve too. Each one is worth one point."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Paying with Spark",
+      "text": "Spark is energy already. So it pays for a $(thing)yellow$() figure, and only the energy part of its price: life, space and the others are no energy.$(br2)Put a charged $(item)Accumulator$() up to 4 blocks from the Anchor, or draw inside a network that has energy.$(br2)A point costs 64,000 FE, which is what 1 Remainder gives in an engine."
     }
   ]
 }

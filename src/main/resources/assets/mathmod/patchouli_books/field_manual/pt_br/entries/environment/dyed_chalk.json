@@ -36,6 +36,11 @@
       "type": "patchouli:text",
       "title": "Pagar em cor",
       "text": "Jogue os materiais perto da Âncora, como a ametista. Eles são gastos primeiro, e só até o que a figura pede daquela grandeza. O que faltar sai da ametista ou da Cisterna.$(br2)Os testemunhos preparados na Prensa também servem. Cada um vale um ponto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pagar com Faísca",
+      "text": "Faísca já é energia. Por isso ela paga uma figura $(thing)amarela$(), e só a parte de energia do preço: vida, espaço e as outras não são energia.$(br2)Ponha um $(item)Acumulador$() com carga a até 4 blocos da Âncora, ou desenhe dentro de uma rede que tenha energia.$(br2)Um ponto custa 64.000 FE, o que 1 de Resto rende em um motor."
     }
   ]
 }

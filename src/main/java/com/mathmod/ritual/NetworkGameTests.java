@@ -1491,6 +1491,30 @@ public final class NetworkGameTests {
         });
     }
 
+    /** An Accumulator of the network is too far to be beside this Anchor, and pays for its yellow figure all the same. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theNetworkPaysAYellowFigure(GameTestHelper helper) {
+        far(helper, 54, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            battery.receiveEnergy(100_000, false);
+            BlockPos circle = center.offset(5, 0, 0);
+            level.setBlockAndUpdate(circle.west().below(), Blocks.STONE.defaultBlockState());
+            RuneAnchorBlockEntity jump = floor(level, circle, figure(3, sign(Sign.SELF), sign(Sign.UP), new Mark(Spot.CENTER, Sign.IMPULSE, 2))
+                    .figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -1.0D), false, ChalkColor.ENERGY).drawing());
+            ServerPlayer player = RitualGameTests.player(helper, circle);
+            anchor.execute(level);
+            beats(level, anchor, 2);
+            ProgramExecutionResult alone = jump.execute(level, player);
+            helper.assertTrue(!alone.success() && battery.getEnergyStored() == 100_000, "it is no part of the store yet: " + alone);
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            beats(level, anchor, 2);
+            ProgramExecutionResult done = jump.execute(level, player);
+            helper.assertTrue(done.success() && battery.getEnergyStored() == 36_000, "one point is 64,000: " + done + ", left " + battery.getEnergyStored());
+        });
+    }
+
     /** Three centers in a triangle: one store, one set of names, one list of phrases, and any Cistern pays. */
     @GameTest(template = "empty", timeoutTicks = 300)
     public static void aTriangleOfCentersIsOneNetwork(GameTestHelper helper) {

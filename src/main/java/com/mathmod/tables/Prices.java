@@ -78,6 +78,9 @@ public enum Prices implements Knob {
     /** Energy in one Remainder. It is order already, so an engine loses nothing of it. */
     ENGINE_REMAINDER("engine.energy_per_remainder", 1, 10_000_000, true),
 
+    /** Energy for one point of a figure in the chalk of Energy. Less than an engine gets from one Remainder would let an engine pay twice. */
+    SPARK_POINT("circle.energy_per_point", 1, 10_000_000, true),
+
     /** Energy that keeps a furnace hot for one tick, as much as an engine finds in the fuel for it. */
     HEAT_PER_TICK("heat.energy_per_burn_tick", 1, 1000, true),
     /** Energy of a beam for one heart. */

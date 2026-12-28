@@ -560,9 +560,19 @@ Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os 
 | Triângulo na cor da energia | 9 penas e 3 ametistas, ou 12 penas e 9 de Resto |
 | O mesmo, com elixir mercurial | 3 elixires e 3 ametistas |
 
+### Pagar com Faísca
+
+Decidido no plano de energia de 28/12/2026 (escolhas e números nossos). A Faísca (FE) já é energia, então ela paga uma figura **amarela**, e só os pontos de energia do preço. Vida, espaço e as outras grandezas não são energia, e nenhuma quantidade de Faísca as compra.
+
+- Vêm primeiro os Acumuladores a até 4 blocos da Âncora, a distância de uma Cisterna, o mais perto antes. Depois vem tudo o que a rede do lugar guarda, em baterias de qualquer mod.
+- Um ponto custa `circle.energy_per_point` em `prices.json`: 64.000 FE, o que um motor tira de 1 de Resto. Um pacote que baixar um número deve baixar o outro, ou o motor paga duas vezes.
+- Os materiais jogados perto são gastos antes da Faísca, porque alguém os pôs ali. Só pontos inteiros são cobrados, e não há troco.
+- Vale para tudo o que se paga em uma Âncora, também magia sem ninguém por perto. O talismã continua pagando com o que está na mochila.
+- **Contra o abuso:** a Faísca nunca vira Resto nem ametista, e nenhuma magia fica de graça: o preço é o mesmo. Uma rede desligada não paga.
+
 ### Conferir
 
-Inspecionar a Âncora diz as grandezas que um círculo branco pede. Com cor, diz quanto cada giz aceita e quanto vale cada material, ou avisa que a figura não pede aquela grandeza.
+Inspecionar a Âncora diz as grandezas que um círculo branco pede. Com cor, diz quanto cada giz aceita e quanto vale cada material, ou avisa que a figura não pede aquela grandeza. Em uma figura amarela, diz também quanta Faísca pagaria essa parte.
 
 ### Outras dimensões
 

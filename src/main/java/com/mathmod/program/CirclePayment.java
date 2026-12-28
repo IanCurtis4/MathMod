@@ -4,11 +4,15 @@ import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestals;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.errand.Sparks;
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.runes.MathModRuneBootstrap;
+import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +20,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -28,7 +33,7 @@ import java.util.stream.IntStream;
 
 /**
  * Pays for a chalk circle with what lies around its Anchor or was put in it: amethyst, or else Remainder from a Cistern. A
- * figure in dyed chalk takes materials of its quantity first. The materials of the runes lie there too. A catalyst may
+ * figure in dyed chalk takes materials of its quantity first, and one in the chalk of Energy takes energy itself after them. The materials of the runes lie there too. A catalyst may
  * also stand on a Witness Pedestal, and stays.
  */
 public final class CirclePayment {
@@ -169,30 +174,53 @@ public final class CirclePayment {
         String amethyst = AnchorPresetConfig.sacrificeSelector();
         int shardPrice = RemainderSettings.current().amethystPrice();
         List<CirclePrice.Pile> piles = offering.piles(amethyst);
+        Sparks sparks = price.dyed().getOrDefault(ChalkColor.ENERGY.id(), 0) > 0 ? Sparks.near(level, anchor) : null;
+        if (sparks != null) {
+            // The last pile. What somebody threw there on purpose goes before it.
+            piles.add(new CirclePrice.Pile(sparks.points(), Map.of(ChalkColor.ENERGY.id(), 1)));
+        }
         CirclePrice.Share share = price.share(piles, shardPrice);
         int shards = Math.ceilDiv(share.left(), shardPrice);
-        if (offering.count(amethyst) >= shards) {
-            Map<String, Integer> dyed = offering.take(share);
+        if (offering.count(amethyst) >= shards && spend(sparks, share, really)) {
+            Component dyed = spent(offering.take(share), sparks, share);
             offering.take(amethyst, shards);
             if (really) {
                 offering.spend();
             }
-            return dyed.isEmpty() ? paid(done + "_amethyst", shards)
-                    : shards == 0 ? paid(done + "_dyed", ProgramMessageComponents.selectors(dyed))
-                    : paid(done + "_dyed_amethyst", ProgramMessageComponents.selectors(dyed), shards);
+            return dyed == null ? paid(done + "_amethyst", shards)
+                    : shards == 0 ? paid(done + "_dyed", dyed)
+                    : paid(done + "_dyed_amethyst", dyed, shards);
         }
         CirclePrice.Share exact = price.share(piles, 1);
         if (ItemSelectors.matches(new ItemStack(Items.AMETHYST_SHARD), amethyst) && RemainderCisternBlockEntity
                 .nearest(level, anchor, null, cistern -> cistern.amount() >= exact.left())
-                .filter(cistern -> !really || cistern.take(exact.left())).isPresent()) {
-            Map<String, Integer> dyed = offering.take(exact);
+                .filter(cistern -> spend(sparks, exact, really) && (!really || cistern.take(exact.left()))).isPresent()) {
+            Component dyed = spent(offering.take(exact), sparks, exact);
             if (really) {
                 offering.spend();
             }
-            return dyed.isEmpty() ? paid(done + "_remainder", exact.left())
-                    : paid(done + "_dyed_remainder", ProgramMessageComponents.selectors(dyed), exact.left());
+            return dyed == null ? paid(done + "_remainder", exact.left()) : paid(done + "_dyed_remainder", dyed, exact.left());
         }
         return ProgramExecutionResult.failure(KEY + "missing_payment", shards, exact.left());
+    }
+
+    private static int points(@Nullable Sparks sparks, CirclePrice.Share share) {
+        return sparks == null ? 0 : share.units()[share.units().length - 1];
+    }
+
+    private static boolean spend(@Nullable Sparks sparks, CirclePrice.Share share, boolean really) {
+        return sparks == null || sparks.spend(points(sparks, share), !really);
+    }
+
+    /** What dyed figures took, in words, or {@code null} when it was nothing. */
+    @Nullable
+    private static Component spent(Map<String, Integer> items, @Nullable Sparks sparks, CirclePrice.Share share) {
+        int points = points(sparks, share);
+        if (points == 0) {
+            return items.isEmpty() ? null : ProgramMessageComponents.selectors(items);
+        }
+        Component energy = Component.translatable(KEY + "spark", points * Prices.SPARK_POINT.count());
+        return items.isEmpty() ? energy : Component.empty().append(ProgramMessageComponents.selectors(items)).append(", ").append(energy);
     }
 
     private static ProgramExecutionResult paid(String message, Object... arguments) {
@@ -268,7 +296,7 @@ public final class CirclePayment {
 
         /** What each item is worth in dyed chalk. The other payment is not, because it is worth more as itself. */
         private List<CirclePrice.Pile> piles(String payment) {
-            return IntStream.range(0, left.length).mapToObj(item -> {
+            return new ArrayList<>(IntStream.range(0, left.length).mapToObj(item -> {
                 ItemStack stack = items.get(item).stack();
                 Map<String, Integer> worth = new HashMap<>();
                 if (!ItemSelectors.matches(stack, payment)) {
@@ -276,7 +304,7 @@ public final class CirclePayment {
                             .forEach(material -> material.attributes().forEach((quantity, amount) -> worth.merge(quantity, amount, Math::max)));
                 }
                 return new CirclePrice.Pile(left[item], worth);
-            }).toList();
+            }).toList());
         }
 
         /** @return the items it takes, by id */

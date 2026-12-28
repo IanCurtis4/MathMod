@@ -1,6 +1,7 @@
 package com.mathmod.figure;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.AccumulatorBlockEntity;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -38,6 +39,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -264,6 +266,38 @@ public final class CircleGameTests {
                         && draughts.isRemoved() && feathers.getItem().getCount() == 51,
                 "two draughts and four feathers are twelve points, and the Cistern pays the other nine: " + exact + ", left " + cistern.amount());
         finish(helper, center, pig, feathers, pearls, draughts);
+    }
+
+    /** The network of a place pays as the Accumulators beside the Anchor do, because both are batteries to it. */
+    @GameTest(template = "empty")
+    public static void aYellowFigureTakesSpark(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing jump = ChalkDrawing.EMPTY.figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.ENERGY).drawing();
+        RuneAnchorBlockEntity anchor = anchor(helper, 116, signed(jump, 3.0D, sign(Sign.SELF), sign(Sign.UP), sign(Sign.IMPULSE, 2)));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        helper.assertTrue(price(anchor).points() == 1 && price(anchor).dyed().equals(java.util.Map.of("energy", 1)), "a small jump is one energy: " + price(anchor));
+        level.setBlockAndUpdate(center.east(4), ModBlocks.ACCUMULATOR.get().defaultBlockState());
+        IEnergyStorage battery = ((AccumulatorBlockEntity) level.getBlockEntity(center.east(4))).energy();
+        battery.receiveEnergy(63_999, false);
+        ProgramExecutionResult poor = anchor.execute(level, player);
+        helper.assertTrue(!poor.success() && battery.getEnergyStored() == 63_999, "it is one short, and nothing is taken: " + poor);
+        battery.receiveEnergy(1, false);
+        ProgramExecutionResult result = anchor.execute(level, player);
+        helper.assertTrue(result.success() && result.messageKey().equals(KEY + "executed_dyed") && battery.getEnergyStored() == 0 && player.getDeltaMovement().y > 0.1D,
+                "Spark alone must pay the jump: " + result + ", left " + battery.getEnergyStored());
+
+        battery.receiveEnergy(500_000, false);
+        ItemEntity feather = drop(level, center, Items.FEATHER, 1);
+        helper.assertTrue(anchor.execute(level, player).success() && feather.isRemoved() && battery.getEnergyStored() == 500_000, "what lies there goes first");
+
+        for (ChalkColor color : List.of(ChalkColor.WHITE, ChalkColor.VITALITY, ChalkColor.ENERGY)) {
+            anchor.setDrawing(signed(ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, color).drawing(), 3.0D, sign(Sign.SELF), sign(Sign.HEAL), null, null));
+            player.setHealth(4.0F);
+            ProgramExecutionResult heals = anchor.execute(level, player);
+            helper.assertTrue(!heals.success() && heals.messageKey().equals(KEY + "missing_payment") && battery.getEnergyStored() == 500_000, "life is no energy, in " + color + ": " + heals);
+        }
+        finish(helper, center);
     }
 
     @GameTest(template = "empty")
