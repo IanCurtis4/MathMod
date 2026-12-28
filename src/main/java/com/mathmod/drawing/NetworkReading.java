@@ -138,7 +138,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
-        if (CircleReading.seals(drawing)) {
+        if (CircleReading.seals(drawing) || CircleReading.chorded(drawing)) {
             return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), 0.0D, 0, null);
         }
         NetworkReading said = read(drawing);

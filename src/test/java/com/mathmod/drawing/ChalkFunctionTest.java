@@ -273,6 +273,10 @@ class ChalkFunctionTest {
                 // It needs a player who knows one.
                 continue;
             }
+            if (sign == Sign.REFINE) {
+                // It comes with the chord.
+                continue;
+            }
             assertEquals(circle, offered.stream().anyMatch(any -> any.contains(" " + sign + " ")), sign + " can be chosen");
         }
     }

@@ -887,6 +887,24 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PLAN)
                 .build());
 
+        // Which path it is stands in the node, as a chord of it.
+        registry.register(builtIn("mathmod:push_entities_along_plan")
+                .tier(RuneTier.REFINED)
+                .input("entities", RuneType.ENTITY_LIST)
+                .input("center", RuneType.VEC3)
+                .input("along", RuneType.NUMBER)
+                .input("outward", RuneType.NUMBER)
+                .input("turn", RuneType.NUMBER)
+                .input("vector", RuneType.VEC3)
+                .output(RuneType.EFFECT_PLAN)
+                .budgetCost(5)
+                .material("minecraft:amethyst_shard", 1)
+                .attribute("force", 2)
+                .aspect(RuneAspect.KINETIC)
+                .executorKey("push_entities_along_plan")
+                .purity(RunePurity.PLAN)
+                .build());
+
         // Which property it is stands in the node, and the file of that says what it costs.
         registry.register(builtIn("mathmod:write_property_plan")
                 .tier(RuneTier.REFINED)

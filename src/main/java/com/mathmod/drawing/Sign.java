@@ -23,6 +23,8 @@ public enum Sign {
     TOWARD(Group.WHERE, "formula/toward", 11, 11),
     /** From the Anchor to whoever gets it, and on. */
     AWAY(Group.WHERE, "formula/away", 11, 11),
+    /** Along the {@link Chord} that is drawn on a circle or a figure around the Anchor. */
+    CHORD(Group.WHERE, "formula/chord", 11, 11),
 
     IMPULSE(Group.HOW_MUCH, "formula/impulse", 9, 9),
     TIME(Group.HOW_MUCH, "quantities/duration", 16, 16),
@@ -86,6 +88,8 @@ public enum Sign {
     MISSING(Group.FUNCTION, "formula/missing", 11, 11),
     /** On the line of a list: without any bead the answer is nothing, or as many as its dots. */
     MAYBE(Group.IF_NONE, "formula/maybe", 11, 11),
+    /** On the end of a line: it goes to the other end in halves, until what the line says hardly changes. */
+    REFINE(Group.LIMIT, "formula/refine", 11, 11),
 
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),
@@ -106,7 +110,7 @@ public enum Sign {
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, LIMIT, STATE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);

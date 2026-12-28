@@ -60,11 +60,13 @@ final class MagnitudeCosts {
             }
             double times = Math.max(1.0D, executions.getOrDefault(node.id(), 1.0D));
             List<Demand> demands = new ArrayList<>(demands(node, definition.executorKey(), bounds, times));
-            boolean from = definition.executorKey().equals("push_entities_from_plan");
+            boolean along = definition.executorKey().equals("push_entities_along_plan");
+            boolean from = along || definition.executorKey().equals("push_entities_from_plan");
             if (from || definition.executorKey().equals("push_entities_plan")) {
                 // Pushes add up on the same target, so energy follows the square of the summed speed.
                 int targets = bounds.targets(node.id(), "entities");
-                double speed = Math.min(Ranges.PUSH_CREATURES.now(), bounds.length(node.id(), "vector") + (from ? bounds.upper(node.id(), "outward", 0.0D, Ranges.PUSH_CREATURES.now()) : 0.0D));
+                double speed = Math.min(Ranges.PUSH_CREATURES.now(), bounds.length(node.id(), "vector") + (from ? bounds.upper(node.id(), "outward", 0.0D, Ranges.PUSH_CREATURES.now()) : 0.0D)
+                        + (along ? bounds.upper(node.id(), "along", 0.0D, Ranges.PUSH_CREATURES.now()) : 0.0D));
                 double own = Math.sqrt(targets) * speed * times;
                 double total = pushSoFar + own;
                 double energy = Math.max(impulse(own * own), impulse(total * total) - impulse(pushSoFar * pushSoFar));

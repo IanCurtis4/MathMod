@@ -85,7 +85,7 @@ public record Gap(int phrase, boolean inner, Question question, RuneTypeExpressi
     /** The server asks this about what a player sends. */
     public boolean takes(ChalkFunction function, Answer.Symbol answer) {
         boolean typed = isNumber() ? answer.sign() == answer(function).sign() && answer.dots() > 0
-                : answer.sign() == Sign.TOWARD || type.equals(PlaceTypes.DIRECTION) && answer.sign().group() == Sign.Group.WHERE;
+                : answer.sign() == Sign.TOWARD || type.equals(PlaceTypes.DIRECTION) && answer.sign().group() == Sign.Group.WHERE && answer.sign() != Sign.CHORD;
         return typed && function.plain().with(slot(), answer).fits();
     }
 }

@@ -8,6 +8,7 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -697,6 +698,7 @@ public final class ProgramExecutor {
                 case "emit_anchor_redstone" -> emitAnchorRedstone(node);
                 case "push_entities_plan" -> pushEntitiesPlan(node);
                 case "push_entities_from_plan" -> pushEntitiesFromPlan(node);
+                case "push_entities_along_plan" -> pushEntitiesAlongPlan(node);
                 case "write_property_plan" -> writePropertyPlan(node);
                 case "player_as_entity_list" -> List.of(playerInput(node, "player"));
                 case "heal_entities_plan" -> healEntitiesPlan(node);
@@ -1572,14 +1574,51 @@ public final class ProgramExecutor {
                     .reduce((one, other) -> new CompositeEffectPlan(List.of(one, other))).orElseThrow();
         }
 
+        /**
+         * Each one along the path, from its own place on it. Where the path has a corner, or for whoever stands on the center,
+         * there is no direction, and the push gives nothing along it.
+         */
+        private EffectPlan pushEntitiesAlongPlan(ProgramNode node) {
+            List<Entity> targets = entityListInput(node, "entities");
+            Vec3 center = finiteVector(vectorInput(node, "center"));
+            Vec3 vector = finiteVector(vectorInput(node, "vector"));
+            double most = Ranges.PUSH_CREATURES.now();
+            double along = limitedFinite(node, "along", numberInput(node, "along"), 0.0D, most);
+            double outward = limitedFinite(node, "outward", numberInput(node, "outward"), 0.0D, most);
+            double turn = numberInput(node, "turn");
+            Chord chord = new Chord(intConstant(node, "corners", 0, 0, 12), doubleConstant(node, "first", 0.0D), 0.0D, doubleConstant(node, "step", 0.25D), true,
+                    Boolean.parseBoolean(node.constants().getOrDefault("refined", "false")));
+            if (targets.isEmpty()) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
+            }
+            if (!chord.valid()) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_invalid");
+            }
+            return targets.stream().<Optional<EffectPlan>>map(target -> {
+                Spot place = new Spot(target.getX() - center.x, target.getZ() - center.z);
+                Optional<Double> angle = place.same(Spot.CENTER) ? Optional.empty() : chord.direction(chord.along(Spot.CENTER.angleTo(place)));
+                Vec3 rest = vector.add(outward == 0.0D ? Vec3.ZERO : away(center, target.position(), turn).scale(outward));
+                if (angle.isEmpty() && rest.lengthSqr() == 0.0D) {
+                    return Optional.empty();
+                }
+                Vec3 way = angle.map(found -> turned(new Vec3(Math.sin(found), 0.0D, -Math.cos(found)), turn).scale(along)).orElse(Vec3.ZERO);
+                return Optional.of(new EntityPushEffectPlan(List.of(target), pushed(node, rest.add(way), most), sung(node)));
+            }).flatMap(Optional::stream).reduce((one, other) -> new CompositeEffectPlan(List.of(one, other)))
+                    .orElseThrow(() -> new ProgramExecutionException("item.mathmod.programmed_talisman.execute_no_limit"));
+        }
+
+        private static Vec3 turned(Vec3 way, double turn) {
+            MathematicalOperations.Vector turned = MathematicalOperations.rotateY(operationVector(way), turn);
+            return new Vec3(turned.x(), turned.y(), turned.z());
+        }
+
         /** Level with the floor, one block long. Whoever stands exactly on the center has no way out but up. */
         private static Vec3 away(Vec3 center, Vec3 place, double turn) {
             Vec3 way = new Vec3(place.x - center.x, 0.0D, place.z - center.z);
             if (way.lengthSqr() < 1.0E-6D) {
                 return new Vec3(0.0D, 1.0D, 0.0D);
             }
-            MathematicalOperations.Vector turned = MathematicalOperations.rotateY(operationVector(way.normalize()), turn);
-            return new Vec3(turned.x(), turned.y(), turned.z());
+            return turned(way.normalize(), turn);
         }
 
         /** A push within its limit, which is a higher one for a wave that a choir makes stronger. */

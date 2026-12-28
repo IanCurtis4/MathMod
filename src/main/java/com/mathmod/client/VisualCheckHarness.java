@@ -399,6 +399,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("chords")) {
+            chords(minecraft);
+        }
         if (wanted("properties")) {
             properties(minecraft);
         }
@@ -3230,6 +3233,44 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** Pigs that go around a circle, and what a corner of a square says. */
+    private static void chords(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Lesson lesson = Lessons.of("path");
+        ChalkDrawing done = lesson.steps().getLast().after();
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), anchor, lesson.steps().get(3).after());
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            aim(minecraft, anchor, new Spot(6.5D, -1.5D), new Spot(5.0D, 0.0D), chalk);
+            useInstrument(minecraft, anchor, new Spot(5.0D, 0.0D));
+            STEPS.add(() -> minecraft.screen instanceof SignPaletteScreen && waited > 12);
+            run(12, () -> hoverWidget(minecraft, Sign.REFINE.translationKey()));
+            shot("chords-palette-" + size[0]);
+            close(minecraft);
+        }
+        server(minecraft, player -> drawn(player.serverLevel(), anchor, done));
+        for (int[] size : SIZES) {
+            wardScene(minecraft, anchor, "chords", size);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, anchor, "chords");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "path-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

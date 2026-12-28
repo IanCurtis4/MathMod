@@ -30,6 +30,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     /** The dots that a new symbol starts with, which is what an empty corner means. */
     public static final int USUAL_DOTS = 4;
     private static final Frame USUAL_FRAME = new Frame(6, 1);
+    /** The outer circle of a drawing that needs one for its chord. */
+    private static final double USUAL_CHORD_CIRCLE = 5.0D;
     private static final Answer USUAL = new Answer.Usual();
     /** What a square seals when nobody says more. */
     private static final String USUAL_BLOCK = "minecraft:chest";
@@ -236,7 +238,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     }
 
     private static boolean reaches(Phrase phrase) {
-        return phrase.carriesSealed() || phrase.kind() != Kind.CARRY && phrase.who() != Sign.SELF
+        // A chord stands on the outer circle.
+        return phrase.chord().filter(chord -> chord.corners() == 0).isPresent() || phrase.carriesSealed() || phrase.kind() != Kind.CARRY && phrase.who() != Sign.SELF
                 || phrase.answers().stream().anyMatch(answer -> answer instanceof Answer.Inner);
     }
 
@@ -323,6 +326,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 blocks(slot, now, blocks, choices);
                 continue;
             }
+            if (sign == Sign.CHORD) {
+                chords(slot, now, choices);
+                continue;
+            }
             if (sign == Sign.SEALED && slot.question() == Question.STATE) {
                 boolean seals = phrase(slot).sealsBlocks();
                 choices.add(new Choice(sign, 0, null, null, seals, seals ? this : sealing(slot, blocks.getFirst())));
@@ -333,6 +340,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 case Answer.Gathered gathered -> sign == (slot.question() == Question.HOW_FAR ? Sign.TIME : Sign.WAVE);
                 case Answer.Inner inner -> sign == Sign.COUNT && slot.question() == Question.HOW_MUCH;
                 case Answer.Usual usual -> false;
+                case Answer.Along along -> false;
             };
             choices.add(new Choice(sign, 0, null, null, chosen, chosen ? this : settled(slot, sign, answer(slot, sign, now))));
         }
@@ -347,6 +355,26 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
         points.stream().filter(name -> !PlaceGlyph.same(name, there)).forEach(name -> choices.add(new Choice(Sign.TOWARD, 0, null, null, false, name,
                 settled(slot, Sign.TOWARD, new Answer.Symbol(Sign.TOWARD, 0, name)))));
+    }
+
+    /** Whole or refined, and both ways around the outer circle. A chord of another kind that stands there is one more. */
+    private void chords(Slot slot, Answer now, List<Choice> choices) {
+        if (slot.question() != Question.WHERE) {
+            return;
+        }
+        if (now instanceof Answer.Along) {
+            choices.add(new Choice(Sign.CHORD, 0, null, null, true, this));
+        }
+        for (boolean refined : new boolean[]{false, true}) {
+            for (double step : new double[]{Chord.USUAL_STEP, -Chord.USUAL_STEP}) {
+                Answer along = new Answer.Along(new Chord(0, 0.0D, 0.0D, step, true, refined));
+                if (!along.equals(now)) {
+                    ChalkFunction then = with(slot, along);
+                    choices.add(new Choice(Sign.CHORD, 0, null, null, false,
+                            new ChalkFunction(then.phrases, frames, until == 0.0D ? USUAL_CHORD_CIRCLE : until, from, notice, call).tidy()));
+                }
+            }
+        }
     }
 
     /** One for each kind of block that can be sealed, and the one that stands there. */

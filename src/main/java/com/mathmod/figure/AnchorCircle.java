@@ -167,7 +167,8 @@ public final class AnchorCircle {
     /** A direction, turned by the figures around it. Up is the axis of the turn, so it stays. */
     private static Component way(Phrase phrase, List<CircleReading.Frame> frames) {
         Sign where = phrase.where();
-        Component way = words("where." + where.id(), phrase.toward());
+        Component way = phrase.chord().<Component>map(chord -> words("where.chord" + (chord.each() ? chord.refined() ? ".path" : ".each" : chord.refined() ? ".limit" : "") + (chord.each() && chord.step() < 0.0D ? ".back" : "")))
+                .orElseGet(() -> words("where." + where.id(), phrase.toward()));
         if (where == Sign.UP || frames.isEmpty()) {
             return way;
         }

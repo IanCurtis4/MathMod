@@ -164,6 +164,9 @@ public final class FormulaComposer {
             case "push_entities_from_plan" -> equality(effectBody(ProofFormula.Effect.PUSH, density),
                     effectKey(ProofFormula.Effect.PUSH), take(nodeId), target(input(nodeId, "entities")),
                     argument(input(nodeId, "outward")));
+            case "push_entities_along_plan" -> equality(effectBody(ProofFormula.Effect.PUSH, density),
+                    effectKey(ProofFormula.Effect.PUSH), take(nodeId), target(input(nodeId, "entities")),
+                    argument(input(nodeId, "along")));
             case "blink_self_to_hit" -> equality(effectBody(ProofFormula.Effect.BLINK, density),
                     effectKey(ProofFormula.Effect.BLINK), take(nodeId), target(input(nodeId, "player")),
                     argument(input(nodeId, "hit")));

@@ -1,5 +1,6 @@
 package com.mathmod.program;
 
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -112,7 +113,14 @@ public final class CircleProgram {
         Map<Sign, String> pushes = new LinkedHashMap<>();
         // Each one its own way, so these are only a number until the proof runs.
         Map<Sign, String> outward = new LinkedHashMap<>();
+        Map<Sign, Map<Chord, String>> along = new LinkedHashMap<>();
         for (Phrase phrase : reading.phrases()) {
+            Chord chord = phrase.chord().filter(Chord::each).orElse(null);
+            if (chord != null) {
+                along.computeIfAbsent(who(phrase), any -> new LinkedHashMap<>())
+                        .merge(chord, howMuch(phrase, Ranges.PUSH_CREATURES.now()), (one, other) -> node("number_add", Map.of(), "a", one, "b", other));
+                continue;
+            }
             if (phrase.kind() == Phrase.Kind.PUSH && phrase.where() == Sign.AWAY) {
                 outward.merge(who(phrase), howMuch(phrase, Ranges.PUSH_CREATURES.now()), (one, other) -> node("number_add", Map.of(), "a", one, "b", other));
             } else if (phrase.kind() == Phrase.Kind.PUSH) {
@@ -124,17 +132,23 @@ public final class CircleProgram {
             return node("seal_blocks", Map.of("selector", reading.phrases().getFirst().whoMark().matter()), "player", self(), "center", here(),
                     "until", number(blocksUntil()), "from", number(reading.from()));
         }
-        if (states.isEmpty() && outward.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
+        if (states.isEmpty() && outward.isEmpty() && along.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
             return node("push_self", Map.of(), "player", self(), "vector", pushes.get(Sign.SELF));
         }
         List<String> plans = new ArrayList<>();
-        // What goes away and what goes somewhere are one push, with one limit.
+        // All that moves the same ones is one push, with one limit.
+        along.forEach((who, chords) -> chords.forEach((chord, much) -> plans.add(node("push_entities_along_plan", chord(chord), "entities", targets(who), "center", here(), "along", much,
+                "outward", outward.containsKey(who) ? outward.remove(who) : number(0), "turn", number(turn()), "vector", pushes.containsKey(who) ? pushes.remove(who) : vector(0, 0, 0)))));
         outward.forEach((who, much) -> plans.add(node("push_entities_from_plan", Map.of(), "entities", targets(who), "center", here(), "outward", much,
                 "turn", number(turn()), "vector", pushes.containsKey(who) ? pushes.remove(who) : vector(0, 0, 0))));
         pushes.forEach((who, vector) -> plans.add(node("push_entities_plan", Map.of(), "entities", targets(who), "vector", vector)));
         states.forEach(phrase -> plans.add(state(phrase)));
         String plan = plans.stream().reduce((one, other) -> node("combine_effect_plans", Map.of(), "first", one, "second", other)).orElseThrow();
         return node("execute_effect_plan", Map.of(), "plan", plan);
+    }
+
+    private static Map<String, String> chord(Chord chord) {
+        return Map.of("corners", Integer.toString(chord.corners()), "first", Double.toString(chord.first()), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined()));
     }
 
     private Sign who(Phrase phrase) {
@@ -153,6 +167,11 @@ public final class CircleProgram {
             case GAZE -> node("look_vector", Map.of(), "player", self());
             case AHEAD -> node("transform_local_vector", Map.of(), "frame", node("player_frame", Map.of(), "player", self()), "vector", vector(0, 0, 1));
             case STEP -> vector(0, 0, -1);
+            case CHORD -> {
+                // The reader of the drawing gives no circle whose chord has no direction.
+                double angle = phrase.chord().orElseThrow().direction().orElse(0.0D);
+                yield vector(Math.sin(angle), 0, -Math.cos(angle));
+            }
             case TOWARD -> {
                 Way way = points.apply(phrase.toward());
                 yield vector(way.x(), way.y(), way.z());

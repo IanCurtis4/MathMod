@@ -60,6 +60,10 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
          */
         record Gathered(int dots, int from, int to) implements Answer {
         }
+
+        /** A symbol for a line that is drawn somewhere else, between two places of a path. */
+        record Along(Chord chord) implements Answer {
+        }
     }
 
     /**
@@ -145,7 +149,12 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     }
 
     public Sign where() {
-        return sign(Question.WHERE, Sign.UP);
+        return answer(Question.WHERE) instanceof Answer.Along ? Sign.CHORD : sign(Question.WHERE, Sign.UP);
+    }
+
+    /** The line that a push goes along, for one that does. */
+    public Optional<Chord> chord() {
+        return kind == Kind.PUSH && answer(Question.WHERE) instanceof Answer.Along along ? Optional.of(along.chord()) : Optional.empty();
     }
 
     /** The name of the point that it goes to, or nothing. */

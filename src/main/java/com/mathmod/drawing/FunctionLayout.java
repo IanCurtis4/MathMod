@@ -43,7 +43,9 @@ final class FunctionLayout {
     static Optional<ChalkDrawing> over(ChalkFunction function, ChalkDrawing floor) {
         ChalkFunction before = ChalkFunction.of(floor).orElse(null);
         if (before == null || !before.frames().equals(function.frames()) || before.phrases().size() != function.phrases().size()
-                || !before.notice().equals(function.notice())) {
+                || !before.notice().equals(function.notice())
+                // A chord moves with the circle that it is on.
+                || !before.equals(function) && (before.phrases().stream().anyMatch(phrase -> phrase.chord().isPresent()) || function.phrases().stream().anyMatch(phrase -> phrase.chord().isPresent()))) {
             return Optional.empty();
         }
         FunctionLayout layout = new FunctionLayout(function);
@@ -109,6 +111,7 @@ final class FunctionLayout {
             double radius = beside(function.until() >= outside + CLEAR ? function.until() : Math.min(outside + CLEAR, ChalkDrawing.UNITS), radii);
             keep(drawing.figure(new Shape(frame.corners(), frame.step()), Spot.CENTER, Spot.CENTER.at(radius, 0.0D), false, ChalkColor.WHITE));
         }
+        function.phrases().stream().flatMap(phrase -> phrase.chord().stream()).findFirst().ifPresent(chord -> chord(chord, outside, radii));
         for (int i = 0; i < function.phrases().size(); i++) {
             Phrase phrase = function.phrases().get(i);
             if (phrase.kind() == Phrase.Kind.CARRY) {
@@ -130,6 +133,26 @@ final class FunctionLayout {
             }
         });
         return drawing;
+    }
+
+    /** On the outer circle, or on its figure, which goes around the others. */
+    private void chord(Chord chord, double outside, List<Double> radii) {
+        double radius = function.until();
+        if (chord.corners() > 0) {
+            // Even the middle of a side is outside of the figures that speak.
+            double least = (outside + CLEAR / 2.0D) / Math.cos(Math.PI / chord.corners());
+            radius = beside(Math.min(Math.max(radius, Math.ceil(least)), ChalkDrawing.UNITS), radii);
+            keep(drawing.figure(new Shape(chord.corners(), 1), Spot.CENTER, Spot.CENTER.at(radius, chord.first()), false, ChalkColor.WHITE));
+        }
+        Spot from = chord.on(radius, chord.from());
+        Spot to = chord.on(radius, chord.from() + chord.step());
+        keep(drawing.line(from, to, false));
+        if (chord.each()) {
+            mark(from, Sign.GAP, 0);
+        }
+        if (chord.refined()) {
+            mark(to, Sign.REFINE, 0);
+        }
     }
 
     private void call() {
@@ -231,6 +254,7 @@ final class FunctionLayout {
             case Phrase.Answer.Usual usual -> {
             }
             case Phrase.Answer.Symbol symbol -> mark(corner, symbol.sign(), symbol.dots(), symbol.matter());
+            case Phrase.Answer.Along along -> mark(corner, Sign.CHORD, 0);
             case Phrase.Answer.Inner inner -> figure(inner.phrase(), corner, corner.at(INNER_RADIUS, Spot.CENTER.angleTo(corner)));
             case Phrase.Answer.Gathered gathered -> {
                 mark(corner, phrase.kind() == Phrase.Kind.CARRY ? Sign.GAZE : Sign.WAVE, gathered.dots());

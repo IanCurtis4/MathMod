@@ -3,6 +3,7 @@ package com.mathmod.cipher;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.CircleReading.Notice;
@@ -59,6 +60,14 @@ public final class FunctionCodec {
             DOTS.fieldOf("dots").forGetter(Answer.Gathered::dots),
             TURN.fieldOf("from").forGetter(Answer.Gathered::from),
             TURN.fieldOf("to").forGetter(Answer.Gathered::to)).apply(gathered, Answer.Gathered::new));
+    private static final MapCodec<Answer.Along> ALONG = RecordCodecBuilder.<Chord>mapCodec(chord -> chord.group(
+            Codec.intRange(0, 12).optionalFieldOf("corners", 0).forGetter(Chord::corners),
+            Codec.DOUBLE.optionalFieldOf("first", 0.0D).forGetter(Chord::first),
+            Codec.DOUBLE.optionalFieldOf("start", 0.0D).forGetter(Chord::from),
+            Codec.DOUBLE.fieldOf("step").forGetter(Chord::step),
+            Codec.BOOL.optionalFieldOf("each", false).forGetter(Chord::each),
+            Codec.BOOL.optionalFieldOf("refined", false).forGetter(Chord::refined)).apply(chord, Chord::new))
+            .validate(chord -> chord.valid() ? DataResult.success(chord) : DataResult.error(() -> "No chord of a path")).xmap(Answer.Along::new, Answer.Along::chord);
     /** A figure on a corner of another one, which has no smaller one inside. */
     private static final MapCodec<Answer.Inner> INNER = RecordCodecBuilder.mapCodec(inner -> inner.group(
             Codec.lazyInitialized(() -> phrase(false)).fieldOf("phrase").forGetter(Answer.Inner::phrase)).apply(inner, Answer.Inner::new));
@@ -85,10 +94,12 @@ public final class FunctionCodec {
             case Answer.Symbol symbol -> "symbol";
             case Answer.Gathered gathered -> "gathered";
             case Answer.Inner inner -> "measure";
+            case Answer.Along along -> "chord";
         }), type -> switch (type) {
             case "usual" -> DataResult.success(MapCodec.unit(new Answer.Usual()));
             case "symbol" -> DataResult.success(SYMBOL);
             case "gathered" -> DataResult.success(GATHERED);
+            case "chord" -> DataResult.success(ALONG);
             case "measure" -> outer ? DataResult.success(INNER) : unknown(type);
             default -> unknown(type);
         });

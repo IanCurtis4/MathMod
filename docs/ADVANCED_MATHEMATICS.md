@@ -47,6 +47,9 @@ These values remain pure until connected to `push_self`,
 
 `push_entities_from_plan` gives each creature its own direction: away from a
 centre, turned around the Y axis, plus one vector that is the same for all.
+`push_entities_along_plan` adds the direction of a chord of a path, from the
+place of each creature on that path. A refined chord gives the direction of the
+path itself, or nothing on a corner (`docs/REFINAR.md`).
 `write_property_plan` writes one property into each creature. A data file says
 what it is, such as fire, breath or an effect of another mod (`docs/VERBOS.md`).
 

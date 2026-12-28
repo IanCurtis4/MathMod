@@ -89,7 +89,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), path(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -136,7 +136,7 @@ public final class Lessons {
         if (circle.found()) {
             return of(switch (circle.phrases().getFirst().kind()) {
                 case CARRY -> circle.phrases().getFirst().carriesSun() ? "sun" : circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
-                case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
+                case PUSH -> circle.phrases().getFirst().chord().isPresent() ? "path" : circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
                 case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
             });
@@ -383,6 +383,22 @@ public final class Lessons {
         for (Spot pig : List.of(new Spot(-2.0D, -2.5D), new Spot(1.0D, 3.0D), new Spot(2.5D, -1.0D))) {
             lesson.flies(Body.PIG, pig, pig.at(5.0D, push), 0.8D);
         }
+        return lesson.build();
+    }
+
+    /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */
+    private static Lesson path() {
+        List<Spot> pigs = List.of(new Spot(0.5D, -4.0D), new Spot(3.0D, 2.5D), new Spot(-3.5D, 1.5D));
+        LessonBuilder lesson = new LessonBuilder("path", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.CHORD, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(north(5.0D), east(5.0D))
+                .step(Tool.CHALK).mark(north(5.0D), Sign.GAP, 0)
+                .step(Tool.HAND).area(5.0D);
+        pigs.forEach(pig -> lesson.flies(Body.PIG, pig, pig.at(3.0D, Spot.CENTER.angleTo(pig) + Math.PI * 0.75D), 0.4D));
+        lesson.step(Tool.CHALK).mark(east(5.0D), Sign.REFINE, 0)
+                .step(Tool.HAND).area(5.0D);
+        pigs.forEach(pig -> lesson.flies(Body.PIG, pig, pig.at(3.0D, Spot.CENTER.angleTo(pig) + Math.PI / 2.0D), 0.4D));
         return lesson.build();
     }
 

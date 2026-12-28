@@ -49,6 +49,12 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         NO_BLOCK,
         /** This server has no such property, or it can only be read. */
         UNKNOWN_PROPERTY,
+        /** The symbol of the chord, and no line with a symbol on one end. Or a line for a chord, and nothing that goes along it. */
+        NO_CHORD,
+        /** An end of the chord is on no circle and no figure around the Anchor. */
+        CHORD_OFF_PATH,
+        /** It is refined on a corner, where the path has no direction. */
+        NO_LIMIT,
         /** A step has no figure around it to walk on. */
         NO_FRAME,
         TOO_MANY_CIRCLES,
@@ -154,6 +160,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.SEALED);
     }
 
+    /** True for a drawing with a chord on it, whose symbols a list has too. */
+    static boolean chorded(ChalkDrawing drawing) {
+        return drawing.marks().stream().anyMatch(mark -> mark.sign() == Sign.CHORD || mark.sign() == Sign.REFINE);
+    }
+
     /**
      * True for a note in the middle of a drawing about creatures. With any symbol of matter, or a signal that is counted, it
      * is a value of a network.
@@ -161,7 +172,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     static boolean notes(ChalkDrawing drawing) {
         Mark middle = drawing.markAt(Spot.CENTER, Spot.SAME).filter(mark -> mark.sign() == Sign.NOTE).orElse(null);
         return middle != null && Seal.of(drawing, middle).isEmpty() && !Judgement.drawn(drawing) && !ListingReader.drawn(drawing)
-                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
+                && drawing.marks().stream().allMatch(mark -> mark == middle || mark.sign() == Sign.BLOCK && seals(drawing) || mark.sign() == Sign.GAP && chorded(drawing) || !mark.sign().ofNetwork() && mark.sign() != Sign.SIGNAL);
     }
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
@@ -177,6 +188,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         /** Where the outer phrases stand, and the smaller ones by the corner that they stand on. */
         private final List<Formula.Clause> clauses = new ArrayList<>();
         private final Map<Spot, Formula.Clause> inners = new HashMap<>();
+        /** What the drawing has a chord on, or {@code null}. */
+        private Chord chord;
 
         private Reader(ChalkDrawing drawing, Collection<Spot> byHand) {
             this.drawing = drawing;
@@ -200,7 +213,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
                     List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
-                    figures.stream().filter(figure -> !speaking.contains(figure))
+                    DrawnFigures.Figure walked = CircleReading.chorded(drawing) ? chord(figures.stream().filter(figure -> !speaking.contains(figure)).toList()) : null;
+                    figures.stream().filter(figure -> !speaking.contains(figure) && figure != walked)
                             .forEach(figure -> frames.add(new Frame(figure.corners(), figure.step())));
                     for (DrawnFigures.Figure figure : speaking) {
                         phrases.add(phrase(figure, true));
@@ -232,6 +246,62 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             } catch (Unreadable unreadable) {
                 return new CircleReading(List.of(), List.copyOf(frames), until, from, unreadable.trouble);
             }
+        }
+
+        /**
+         * The one line with a gap where it starts, or the symbol of a limit where it ends, or both.
+         *
+         * @return the figure that it is on, or {@code null} for a circle
+         */
+        private DrawnFigures.Figure chord(List<DrawnFigures.Figure> around) {
+            Spot named = spotOf(chorded(Sign.CHORD) ? Sign.CHORD : Sign.REFINE);
+            List<Stroke.Line> ended = DrawnFigures.lines(drawing).stream().filter(line -> ends(line, Sign.GAP) || ends(line, Sign.REFINE)).toList();
+            // A side of a figure is a chord of it too, and shares its corners with the next ones.
+            List<Stroke.Line> both = ended.stream().filter(line -> ends(line, Sign.GAP) && ends(line, Sign.REFINE)).toList();
+            ended = both.isEmpty() ? ended : both;
+            if (ended.size() != 1 || !chorded(Sign.CHORD)) {
+                throw new Unreadable(Problem.NO_CHORD, named, null);
+            }
+            Stroke.Line line = ended.getFirst();
+            boolean each = ends(line, Sign.GAP);
+            boolean refined = ends(line, Sign.REFINE);
+            boolean turned = each ? is(line.to(), Sign.GAP) : is(line.from(), Sign.REFINE);
+            Spot from = turned ? line.to() : line.from();
+            Spot to = turned ? line.from() : line.to();
+            if (each && refined && !is(to, Sign.REFINE)) {
+                throw new Unreadable(Problem.NO_CHORD, named, null);
+            }
+            DrawnFigures.Figure walked = null;
+            for (Stroke.Circle circle : DrawnFigures.circles(drawing, Spot.CENTER)) {
+                chord = chord != null ? chord : Chord.between(0, 0.0D, circle.radius(), from, to, each, refined).orElse(null);
+            }
+            for (DrawnFigures.Figure figure : chord != null ? List.<DrawnFigures.Figure>of() : around) {
+                Chord found = figure.step() == 1 && chord == null ? Chord.between(figure.corners(), figure.first(), figure.radius(), from, to, each, refined).orElse(null) : null;
+                if (found != null) {
+                    chord = found;
+                    walked = figure;
+                }
+            }
+            if (chord == null) {
+                throw new Unreadable(Problem.CHORD_OFF_PATH, to, null);
+            }
+            if (!each && chord.direction().isEmpty()) {
+                throw new Unreadable(Problem.NO_LIMIT, from, null);
+            }
+            unread.removeIf(mark -> (mark.sign() == Sign.GAP || mark.sign() == Sign.REFINE) && (mark.spot().same(from) || mark.spot().same(to)));
+            return walked;
+        }
+
+        private boolean chorded(Sign sign) {
+            return drawing.marks().stream().anyMatch(mark -> mark.sign() == sign);
+        }
+
+        private boolean ends(Stroke.Line line, Sign sign) {
+            return is(line.from(), sign) || is(line.to(), sign);
+        }
+
+        private boolean is(Spot spot, Sign sign) {
+            return drawing.markAt(spot, Spot.SAME).filter(mark -> mark.sign() == sign).isPresent();
         }
 
         /** The note, and the symbol of time at the other end of a line from it. */
@@ -313,7 +383,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         }
 
         private boolean hasAnswer(Spot corner) {
-            return drawing.markAt(corner, Spot.SAME).isPresent() || inner(corner).isPresent();
+            return drawing.markAt(corner, Spot.SAME).filter(mark -> mark.sign() != Sign.GAP && mark.sign() != Sign.REFINE).isPresent() || inner(corner).isPresent();
         }
 
         /** The largest figure with symbols that has a corner of another one as its middle. */
@@ -493,6 +563,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 throw new Unreadable(Problem.WRONG_SIGN, corner, question);
             }
             unread.remove(mark);
+            if (mark.sign() == Sign.CHORD) {
+                return new Phrase.Answer.Along(chord);
+            }
             return mark.sign() == Sign.WAVE ? between(mark, 0, 4, Problem.NO_LIMITS) : new Phrase.Answer.Symbol(mark.sign(), mark.dots(), mark.matter());
         }
 

@@ -54,7 +54,7 @@ public final class SignPaletteScreen extends Screen {
     private static final String KEY = "screen.mathmod.sign_palette.";
     private static final int WIDTH = 314;
     private static final int HEIGHT = 234;
-    private static final int TILE = 20;
+    private static final int TILE = 18;
     private static final int LEFT = 12;
     private static final int RIGHT = 140;
     private static final int TOP = 28;
@@ -91,7 +91,9 @@ public final class SignPaletteScreen extends Screen {
         /** Beside what a count becomes, because the names of what the other hand holds need a whole row. */
         SITE(RIGHT + 82, 2), MATTER(LEFT, 3), SKY(RIGHT + 102, 3), STATE(LEFT, 4),
         /** Under the functions of a list, because it is for when a list is empty. */
-        IF_NONE(RIGHT + 142, 2);
+        IF_NONE(RIGHT + 142, 2),
+        /** Behind the states, where only a short name has room. */
+        LIMIT(RIGHT + 142, 4);
 
         private final int x;
         private final int y;

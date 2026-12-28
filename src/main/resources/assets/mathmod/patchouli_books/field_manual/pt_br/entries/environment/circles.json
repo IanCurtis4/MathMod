@@ -47,6 +47,16 @@
       "text": "Uma moldura gira a direção em uma parte da volta: o hexágono, um sexto, e a estrela de cinco pontas, dois quintos. Duas molduras somam os giros.$(br2)O Passo começa no norte e só anda com uma moldura. Para cima não gira."
     },
     {
+      "type": "patchouli:text",
+      "title": "Corda",
+      "text": "A $(thing)Corda$() no canto para onde$() segue uma linha que você traça entre dois lugares do círculo, ou de uma figura em volta. Uma ponta leva um símbolo:$(li)$(thing)Vão$() no começo: cada um parte do seu lugar no caminho.$(li)$(thing)Refinar$() no fim: a corda encolhe.$(br2)A figura da corda não é moldura."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Refinar",
+      "text": "Refinar leva o fim da corda até o começo, de metade em metade, até oito vezes, dos dois lados. Se a direção para de mudar, ela é o $(thing)limite$(): para onde o caminho vai ali.$(br2)Em um canto, os dois lados discordam, e a resposta é nada. Quem está ali não se move por ela."
+    },
+    {
       "type": "patchouli:image",
       "images": [
         "mathmod:textures/gui/manual/circle_two.png"

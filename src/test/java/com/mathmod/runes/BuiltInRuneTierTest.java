@@ -22,7 +22,7 @@ class BuiltInRuneTierTest {
         for (String basic : Set.of("vector_cross", "player_frame", "raycast_block", "blink_self_to_hit", "carry_sealed", "number_add")) {
             assertEquals(RuneTier.FUNDAMENTAL, tier(basic), basic);
         }
-        for (String refined : Set.of("number_sin", "materialize_construct", "solid_of_revolution", "cyclic_compose", "push_entities_plan", "push_entities_from_plan", "write_property_plan", "heal_entities_plan",
+        for (String refined : Set.of("number_sin", "materialize_construct", "solid_of_revolution", "cyclic_compose", "push_entities_plan", "push_entities_from_plan", "push_entities_along_plan", "write_property_plan", "heal_entities_plan",
                 "nearby_blocks", "seal_block", "seal_blocks", "filter_entities", "night_vision_entities_plan", "figure_turn", "figure_radius")) {
             assertEquals(RuneTier.REFINED, tier(refined), refined);
         }

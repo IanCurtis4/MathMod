@@ -47,6 +47,16 @@
       "text": "A frame turns the direction by a part of a full turn: a hexagon by one sixth, a five-pointed star by two fifths. Two frames add their turns.$(br2)The Step starts at north and only walks inside a frame. Up does not turn."
     },
     {
+      "type": "patchouli:text",
+      "title": "Chord",
+      "text": "The $(thing)Chord$() on the corner where to$() follows a line that you draw between two places of the circle, or of a figure around it. One end has a symbol:$(li)$(thing)Gap$() on the start: each one starts from its own place on the path.$(li)$(thing)Refine$() on the end: the chord shrinks.$(br2)The figure of the chord is no frame."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Refine",
+      "text": "Refine takes the end of the chord to its start in halves, up to eight times, from both sides. When the direction stops changing, it is the $(thing)limit$(): where the path goes there.$(br2)On a corner both sides disagree, and the answer is nothing. Whoever is there does not move by it."
+    },
+    {
       "type": "patchouli:image",
       "images": [
         "mathmod:textures/gui/manual/circle_two.png"

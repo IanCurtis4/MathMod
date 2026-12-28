@@ -5,6 +5,7 @@ import com.mathmod.cipher.Gap;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.ChalkFunction.Ask;
 import com.mathmod.drawing.ChalkFunction.Choice;
 import com.mathmod.drawing.ChalkFunction.Slot;
@@ -106,6 +107,7 @@ final class FunctionWords {
         return switch (function.answer(slot)) {
             case Answer.Usual usual -> Component.literal(argument(function, slot));
             case Answer.Inner inner -> text("measured");
+            case Answer.Along along -> chord(along.chord());
             case Answer.Gathered gathered -> dotted(slot.question() == Question.HOW_FAR ? text("hours") : Component.translatable(Sign.WAVE.translationKey()), gathered.dots());
             case Answer.Symbol symbol -> symbol.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(symbol.dots()))
                     : symbol.sign() == Sign.TOWARD ? toward(symbol.matter()) : symbol.sign() == Sign.CIPHER ? Component.literal(CipherText.name(symbol.matter())) : symbol.sign() == Sign.PROPERTY ? PropertyWords.name(symbol.matter())
@@ -116,6 +118,11 @@ final class FunctionWords {
     /** "Rumo a casa" */
     private static Component toward(String name) {
         return Component.translatable(Sign.TOWARD.translationKey() + ".named", name);
+    }
+
+    /** "Corda refinada, no relógio" */
+    private static Component chord(Chord chord) {
+        return text("chord." + (chord.refined() ? "refined" : "whole") + (chord.step() < 0.0D ? ".back" : ""));
     }
 
     /** A block, or a group of them. */
@@ -152,6 +159,9 @@ final class FunctionWords {
         }
         if (choice.sign() == Sign.BLOCK) {
             return block(choice.matter());
+        }
+        if (choice.sign() == Sign.CHORD) {
+            return answer(choice.then(), slot);
         }
         if (choice.sign() != null) {
             return slot.ask() == Ask.NOTICE ? text("notice.tells") : slot.question() == Question.HOW_FAR && choice.sign() == Sign.TIME ? text("hours")

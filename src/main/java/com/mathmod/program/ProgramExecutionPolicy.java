@@ -111,6 +111,7 @@ public final class ProgramExecutionPolicy {
             "emit_anchor_redstone",
             "push_entities_plan",
             "push_entities_from_plan",
+            "push_entities_along_plan",
             "write_property_plan",
             "player_as_entity_list",
             "heal_entities_plan",
