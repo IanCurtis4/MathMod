@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "The arc of a Chamber",
-      "text": "Lay the instrument on the Anchor and aim at the air above it.$(li)$(thing)Compass:$() a circle, which becomes a ball.$(li)$(thing)Ruler:$() a rectangle, and you aim at its upper corner. It becomes a column or a disc, with a radius of 2 to 8 and a height of 2 to 16.$(li)Half of the blocks are enough. White chalk on one of them joins all, as in $(l:rituals/great_figures)great figures$(/l)."
+      "text": "Lay the instrument on the Anchor and aim at the air above it.$(li)$(thing)Compass:$() a circle, which becomes a ball.$(li)$(thing)Ruler:$() the first corner opens a rectangle, which becomes a column or a disc. More corners make a $(l:rituals/great_figures)free outline$(/l). Radius up to 8, height up to 16.$(li)Half of the blocks are enough. White chalk on one of them joins all, as in $(l:rituals/great_figures)great figures$(/l)."
     },
     {
       "type": "patchouli:text",

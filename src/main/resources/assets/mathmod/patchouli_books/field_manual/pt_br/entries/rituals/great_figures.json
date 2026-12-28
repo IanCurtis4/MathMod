@@ -35,6 +35,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Perfil livre",
+      "text": "A régua monta outro perfil no lugar do círculo. Pouse-a na Âncora do meio e mire no ar.$(li)Cada uso põe um canto. Usar no mesmo canto o tira.$(li)O perfil termina no eixo, acima da Âncora.$(li)Um canto no chão e outro no eixo: um $(thing)cone$().$(li)Com o $(thing)compasso$() pousado, a mira curva o lado mais perto, para fora ou para dentro.$(br2)Vale na Proteção, no Nexus e na $(l:rituals/chambers)Câmara$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O sólido cresce",
+      "text": "O perfil gira e vira um sólido. A casca cresce a partir da altura em que ele é mais largo, tantas vezes quanto o raio da figura no chão, até um limite.$(li)Um cone largo no chão fica de pé nele. Um mais largo no meio desce pela metade.$(li)$(thing)Preço:$() a área da casca, e não o raio. Um teto baixo custa menos que uma esfera.$(li)Um lado que se cruza não fecha nada."
+    },
+    {
+      "type": "patchouli:text",
       "title": "O Rol",
       "text": "Diz $(thing)quem$(). Trace um só círculo em volta de uma Âncora e ponha no meio o símbolo do Rol, sem mais nada.$(li)Cada pessoa usa a Âncora para assinar, com a própria mão.$(li)A primeira é a dona. Só ela apaga nomes, na tela.$(li)Cabem 32 pessoas.$(li)Se a chuva lavar o desenho, os nomes ficam. Quebrar a Âncora apaga todos."
     },

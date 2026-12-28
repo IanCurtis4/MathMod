@@ -399,7 +399,7 @@ public final class GreatWard {
     }
 
     private static long blocks(GreatShell shell) {
-        return Math.round(shell.reach());
+        return Math.round(shell.widest());
     }
 
     private static double rounded(double value) {

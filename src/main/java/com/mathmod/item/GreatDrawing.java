@@ -13,6 +13,8 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatFigures.Part;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.Outline;
+import com.mathmod.great.OutlineWords;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.tables.Ranges;
@@ -109,12 +111,17 @@ final class GreatDrawing {
             return true;
         }
         middle.setProfile(aimed);
-        stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
+        if (aimed.outline().filter(Outline::open).isEmpty() || !(stack.getItem() instanceof InstrumentItem item) || item.kind() != InstrumentItem.Kind.RULER) {
+            // An open outline waits for the next corner.
+            stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
+        }
         int missing = aimed.missing(GreatArcs.standing(level, middle.getBlockPos(), aimed)).size();
         if (aimed.dives()) {
             tell(player, RULER, "great_pole", Math.round(aimed.reach(middle.great().get())), missing);
         } else if (middle.isDrill()) {
             tell(player, RULER, "great_tip", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
+        } else if (middle.great().isPresent() && aimed.outline().isPresent()) {
+            player.displayClientMessage(OutlineWords.shell("guide", aimed, middle.great().get(), missing), true);
         } else if (middle.great().isPresent()) {
             tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
         } else {
@@ -137,6 +144,10 @@ final class GreatDrawing {
         }
         if (ChalkItem.held(player).getItem() instanceof ChalkItem held && held.color() != ChalkColor.WHITE) {
             tell(player, RULER, "great_white");
+            return;
+        }
+        if (!profile.closes()) {
+            player.displayClientMessage(OutlineWords.unclosed(profile), true);
             return;
         }
         List<GreatProfile.Cell> standing = GreatArcs.standing(player.level(), pos, profile);

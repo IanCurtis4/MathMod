@@ -16,6 +16,9 @@ public record GreatShell(GreatProfile profile, double reach) {
     /** Nearer to the axis than this share of the radius, the lower part of the shell is more of a floor than of a wall. */
     private static final double STEEP = 0.3D;
 
+    /** Blocks that a shell of lines and arcs goes down as it grows. */
+    private static final double SUNK = 4.0D;
+
     /**
      * @param turned how far each arm of the arc is around the axis, from 0 to 1. One arm goes all the way, two go half of it
      * @param radius of the shell now
@@ -33,6 +36,11 @@ public record GreatShell(GreatProfile profile, double reach) {
     /** The solid of an arc in its own size, as a Chamber has it. */
     public static GreatShell solid(GreatProfile profile) {
         return new GreatShell(profile, profile.radius());
+    }
+
+    /** Blocks from the axis to the farthest place of the whole shell. */
+    public double widest() {
+        return profile.outline().map(outline -> outline.widest() * reach / profile.radius()).orElse(reach);
     }
 
     public boolean solid() {
@@ -79,12 +87,20 @@ public record GreatShell(GreatProfile profile, double reach) {
      * @param x from the middle of the Anchor, as {@code y} and {@code z}
      */
     public boolean holds(double x, double y, double z) {
+        Outline outline = profile.outline().orElse(null);
+        if (outline != null) {
+            return outline.holds(Math.hypot(x, z) / scale(reach), drawn(y, reach));
+        }
         double up = y - profile.height();
         return x * x + up * up + z * z <= reach * reach;
     }
 
     /** True for a place that touches the whole shell. @param slack blocks to each side of it */
     public boolean touches(double x, double y, double z, double slack) {
+        Outline outline = profile.outline().orElse(null);
+        if (outline != null) {
+            return Math.abs(outline.away(Math.hypot(x, z) / scale(reach), drawn(y, reach))) * scale(reach) <= slack;
+        }
         double up = y - profile.height();
         return Math.abs(Math.sqrt(x * x + up * up + z * z) - reach) <= slack;
     }
@@ -94,6 +110,14 @@ public record GreatShell(GreatProfile profile, double reach) {
      * the shell leans over whoever stands there.
      */
     public double[] outward(double x, double y, double z) {
+        Outline outline = profile.outline().orElse(null);
+        if (outline != null) {
+            double from = Math.hypot(x, z);
+            double[] way = outline.outward(from / scale(reach), drawn(y, reach));
+            boolean leans = way[1] < 0.0D && Math.abs(way[0]) > STEEP;
+            double side = from == 0.0D ? 0.0D : (leans ? Math.signum(way[0]) : way[0]) / from;
+            return new double[]{x * side, leans ? 0.0D : way[1], z * side};
+        }
         double up = y - profile.height();
         double away = Math.sqrt(x * x + z * z);
         if (up < 0.0D && away > STEEP * reach) {
@@ -103,13 +127,44 @@ public record GreatShell(GreatProfile profile, double reach) {
         return far == 0.0D ? new double[]{0.0D, 1.0D, 0.0D} : new double[]{x / far, up / far, z / far};
     }
 
-    /** Remainder for an hour, which grows as the shell does. @param blocks the radius of a shell that costs one */
+    /** Remainder for an hour, which grows as the shell does. @param blocks the radius of a ball whose shell costs one */
     public double perHour(double blocks) {
-        return reach * reach / (blocks * blocks);
+        double size = profile.outline().map(outline -> outline.surface() * scale(reach) * scale(reach) / (4.0D * Math.PI)).orElse(reach * reach);
+        return size / (blocks * blocks);
+    }
+
+    // ---- lines and arcs in the world
+
+    /** How many times larger than its drawing a shell is. */
+    private double scale(double radius) {
+        return radius / profile.radius();
+    }
+
+    /** Where the place that a solid grows from stands in the world. It sinks a little, so that a flat bottom is under the feet of those inside. */
+    private double placed(double radius) {
+        double grown = solid() ? 0.0D : (radius - profile.radius()) / (reach - profile.radius());
+        return profile.outline().orElseThrow().middle() - SUNK * grown;
+    }
+
+    /** The height in the drawing for one in the world. */
+    private double drawn(double y, double radius) {
+        return profile.outline().orElseThrow().middle() + (y - placed(radius)) / scale(radius);
+    }
+
+    /** A place on a shell of lines and arcs, as blocks from the axis and over the Anchor. @param share of the way from its lowest end */
+    public double[] along(double share, double radius) {
+        Outline outline = profile.outline().orElseThrow();
+        double[] place = outline.along(share);
+        return new double[]{place[0] * scale(radius), placed(radius) + (place[1] - outline.middle()) * scale(radius)};
     }
 
     /** Blocks from the axis to the shell at a height over the Anchor, or a negative number past its top and bottom. */
     public double width(double y, double radius) {
+        Outline outline = profile.outline().orElse(null);
+        if (outline != null) {
+            double width = outline.width(drawn(y, radius));
+            return width < 0.0D ? width : width * scale(radius);
+        }
         double up = y - profile.height();
         return Math.abs(up) > radius ? -1.0D : Math.sqrt(radius * radius - up * up);
     }

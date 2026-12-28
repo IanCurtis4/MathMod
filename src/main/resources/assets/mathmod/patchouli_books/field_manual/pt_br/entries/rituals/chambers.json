@@ -11,7 +11,7 @@
     {
       "type": "patchouli:text",
       "title": "O arco da Câmara",
-      "text": "Pouse o instrumento na Âncora e mire no ar acima dela.$(li)$(thing)Compasso:$() um círculo, que vira uma esfera.$(li)$(thing)Régua:$() um retângulo, e a mira é o canto de cima. Vira uma coluna ou um disco, com raio de 2 a 8 e altura de 2 a 16.$(li)Metade dos blocos basta. Giz branco em um deles funde todos, como nas $(l:rituals/great_figures)figuras grandes$(/l)."
+      "text": "Pouse o instrumento na Âncora e mire no ar acima dela.$(li)$(thing)Compasso:$() um círculo, que vira uma esfera.$(li)$(thing)Régua:$() o primeiro canto abre um retângulo, que vira coluna ou disco. Mais cantos fazem um $(l:rituals/great_figures)perfil livre$(/l). Raio até 8, altura até 16.$(li)Metade dos blocos basta. Giz branco em um deles funde todos, como nas $(l:rituals/great_figures)figuras grandes$(/l)."
     },
     {
       "type": "patchouli:text",

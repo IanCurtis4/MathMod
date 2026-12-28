@@ -68,6 +68,9 @@ public final class GreatWardGameTests {
     /** Clockwise from the north, closed. The shell has a radius of 5 x 20 = 100 blocks. */
     private static final GreatFigure FIGURE = new GreatFigure(new Shape(4, 1), new Cell(0, -20), Set.of(0, 1, 2, 3));
     private static final GreatProfile CIRCLE = new GreatProfile(true, 5);
+    /** Five to each side on the floor and six high: a shell of a hundred blocks to each side. */
+    private static final GreatProfile CONE = GreatProfile.aimedCorner(GreatProfile.aimedCorner(null, 0.0D, 1.0D, 10.0D, 5.0D, 0.0D, -10.0D, 40.0D).orElseThrow(),
+            0.0D, 1.0D, 10.0D, 0.0D, 6.0D, -10.0D, 40.0D).orElseThrow();
     private static final int HEIGHT = 260;
     private static final int WHO = 0;
     private static final int STATE = 1;
@@ -373,15 +376,60 @@ public final class GreatWardGameTests {
         return drawn(level, GreatFigures.place(middle, FIGURE, corner), drawing);
     }
 
+    /** What is under the slope is inside, and what is beside it at the same distance from the middle is not. */
+    @GameTest(template = "empty", batch = BATCH + 24, timeoutTicks = 500)
+    public static void aWardInTheShapeOfACone(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        ServerPlayer other = RitualGameTests.player(helper, middle);
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed, CONE);
+        helper.assertTrue(anchor.profile().orElseThrow().drawn() == GreatProfile.Drawn.ALL && RitualGameTests.reloaded(level, anchor).profile().equals(anchor.profile()), "the cone stands and is saved: " + anchor.profile());
+        RuneAnchorBlockEntity roll = corner(level, middle, WHO, drawing("roll"));
+        BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+        put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(3);
+        roll.execute(level, signed);
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        BlockPos east = middle.offset(98, 0, 0);
+        hold(other, middle, 75.0D, 0.5D, 60.0D);
+        ticking(level, east, true);
+        Mob[] mobs = new Mob[3];
+        helper.runAfterDelay(FORMED, () -> {
+            mobs[0] = mob(level, EntityType.ZOMBIE, east);
+            mobs[1] = mob(level, EntityType.ZOMBIE, middle.offset(98, 40, 0));
+            mobs[2] = mob(level, EntityType.ZOMBIE, middle.offset(80, 0, 0));
+        });
+        helper.runAfterDelay(FORMED + BEAT, () -> {
+            try {
+                helper.assertTrue(anchor.wardView().filter(view -> view.state() == State.WORKS).isPresent(), "somebody of the Roll is inside: " + anchor.wardView());
+                helper.assertTrue(mobs[0].getX() > east.getX() + 1.5D, "the wall pushes out: " + mobs[0].position());
+                helper.assertTrue(Math.abs(mobs[1].getX() - middle.getX() - 98.5D) < 0.5D, "over the slope there is nothing, though a ball would be there: " + mobs[1].position());
+                helper.assertTrue(Math.abs(mobs[2].getX() - middle.getX() - 80.5D) < 0.5D, "and nothing inside: " + mobs[2].position());
+            } finally {
+                for (Mob mob : mobs) {
+                    mob.discard();
+                }
+                ticking(level, east, false);
+                RitualGameTests.finish(level, middle, signed, other);
+            }
+            helper.succeed();
+        });
+    }
+
     /** The closed square with a whole arc over it, and nothing on its corners. */
     private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player) {
+        return figure(level, middle, player, CIRCLE);
+    }
+
+    private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player, GreatProfile profile) {
         IntStream.range(0, 4).forEach(side -> FIGURE.floor(side).forEach(cell -> put(level, middle.offset(cell.x(), -1, cell.z()), Blocks.STONE)));
         put(level, middle.below(), Blocks.STONE);
         put(level, middle, ModBlocks.RUNE_ANCHOR.get());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
         anchor.setGreat(FIGURE);
-        anchor.setProfile(CIRCLE);
-        CIRCLE.cells().forEach(cell -> put(level, GreatArcs.place(middle, CIRCLE, cell), Blocks.STONE));
+        anchor.setProfile(profile);
+        profile.cells().forEach(cell -> put(level, GreatArcs.place(middle, profile, cell), Blocks.STONE));
         GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
         home(player, middle);
         return anchor;

@@ -37,7 +37,7 @@ public final class ShellRehearsal {
     public static void start(ClientLevel level, BlockPos middle, GreatShell shell) {
         show = new Show(level, middle, shell, level.getGameTime());
         if (Minecraft.getInstance().player != null) {
-            Minecraft.getInstance().player.displayClientMessage(Component.translatable("great.mathmod.rehearsal", Math.round(shell.reach())), true);
+            Minecraft.getInstance().player.displayClientMessage(Component.translatable("great.mathmod.rehearsal", Math.round(shell.widest())), true);
         }
     }
 

@@ -1,7 +1,7 @@
 package com.mathmod.client;
 
-import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatShell;
+import com.mathmod.great.Outline;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -63,21 +63,24 @@ final class ShellDrawing {
 
     /** A place on the shell. The angles go from its lowest place up, and around the axis. */
     private static Vec3 on(GreatShell shell, double radius, double up, double around) {
-        GreatProfile profile = shell.profile();
-        if (!profile.round()) {
-            // A third of the way each: along the bottom, up the side and along the top.
-            double way = up / Math.PI * 3.0D;
-            double from = Math.min(1.0D, Math.min(way, 3.0D - way)) * profile.radius();
-            return new Vec3(Math.cos(around) * from, 1.0D + Math.clamp(way - 1.0D, 0.0D, 1.0D) * profile.tall(), Math.sin(around) * from);
+        if (shell.profile().outline().isPresent()) {
+            double[] place = shell.along(up / Math.PI, radius);
+            return new Vec3(Math.cos(around) * place[0], place[1], Math.sin(around) * place[0]);
         }
         double away = Math.sin(up) * radius;
         return new Vec3(Math.cos(around) * away, shell.profile().height() - Math.cos(up) * radius, Math.sin(around) * away);
     }
 
+    /** Pieces from the lowest place to the highest one, so that each corner of an outline has one. */
+    private static int pieces(GreatShell shell) {
+        int sides = shell.profile().outline().map(Outline::sides).orElse(1);
+        return sides * Math.ceilDiv(PARALLELS * FINE, sides);
+    }
+
     private static void surface(GreatShell shell, GreatShell.Moment moment, PoseStack pose, VertexConsumer buffer, int alpha) {
         double sweep = Mth.TWO_PI / shell.arms() * moment.turned();
         int around = Math.max(1, (int) Math.ceil(MERIDIANS * FINE / (double) shell.arms() * moment.turned()));
-        int up = PARALLELS * FINE;
+        int up = pieces(shell);
         for (double start : shell.starts()) {
             for (int i = 0; i < around; i++) {
                 for (int j = 0; j < up; j++) {
@@ -97,7 +100,7 @@ final class ShellDrawing {
     private static void net(GreatShell shell, GreatShell.Moment moment, PoseStack pose, VertexConsumer buffer, int alpha) {
         double sweep = Mth.TWO_PI / shell.arms() * moment.turned();
         double step = Mth.TWO_PI / MERIDIANS;
-        int up = PARALLELS * FINE;
+        int up = pieces(shell);
         for (double start : shell.starts()) {
             // The arm itself goes ahead of the net that it leaves.
             for (double turn = 0.0D; turn < sweep; turn += step) {

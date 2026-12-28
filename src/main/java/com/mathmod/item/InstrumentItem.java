@@ -231,8 +231,8 @@ public class InstrumentItem extends Item {
         stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, first, second));
         Shape shape = kind == Kind.COMPASS ? shape(stack, player).orElse(null) : null;
         RuneAnchorBlockEntity middle = GreatDrawing.middle(player.level(), stack).orElse(null);
-        if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && middle.isChamber())) {
-            tell(player, middle.isChamber() ? kind == Kind.COMPASS ? "laid_chamber" : "laid_chamber_ruler" : "laid_great");
+        if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && !middle.isDrill())) {
+            tell(player, middle.isChamber() ? kind == Kind.COMPASS ? "laid_chamber" : "laid_chamber_ruler" : kind == Kind.COMPASS ? "laid_great" : "laid_great_ruler");
         } else if (shape == null) {
             tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));
         } else {

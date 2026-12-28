@@ -82,6 +82,7 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatShell;
+import com.mathmod.great.Outline;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.InstrumentItem;
@@ -468,6 +469,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("ward")) {
             ward(minecraft);
+        }
+        if (wanted("outline")) {
+            outline(minecraft);
         }
         if (wanted("chamber")) {
             chamber(minecraft);
@@ -1908,7 +1912,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
-                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/drill", new int[]{0, 2, 4}),
                 Map.entry("rituals/descent", new int[]{0, 2, 4})
@@ -5162,6 +5166,84 @@ public final class VisualCheckHarness {
     }
 
     /** A Chamber on its way from the ruler to a full one, sealed and locked, and then the Nexus with that Chamber on a corner. */
+    /** The outline that the ruler puts together: its first corner, a cone, a side that the compass bends, what stands, and the shell of a Ward. */
+    private static void outline(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 330);
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3));
+        GreatProfile first = GreatProfile.free(true, new Outline(List.of(new Outline.Corner(0, 1, 0), new Outline.Corner(5, 1, 0)), true));
+        GreatProfile cone = GreatProfile.free(true, new Outline(List.of(new Outline.Corner(0, 1, 0), new Outline.Corner(5, 1, 0), new Outline.Corner(0, 7, 0)), false));
+        GreatProfile bell = GreatProfile.free(true, new Outline(List.of(new Outline.Corner(0, 1, 0), new Outline.Corner(5, 1, 0), new Outline.Corner(0, 7, -3)), false));
+        Vec3 before = middle.getCenter().add(0.0D, 2.0D, -11.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(figure);
+        });
+        outlineAim(minecraft, middle, before, null, ModItems.RULER.get(), new Vec3(-5.0D, 1.0D, 0.0D), "outline-first");
+        outlineAim(minecraft, middle, before, first, ModItems.RULER.get(), new Vec3(0.0D, 7.0D, 0.0D), "outline-cone");
+        outlineAim(minecraft, middle, before, cone, ModItems.DRAWING_COMPASS.get(), new Vec3(-2.0D, 3.0D, 0.0D), "outline-bend");
+        for (GreatProfile profile : List.of(bell, cone)) {
+            String name = profile == bell ? "outline-bell" : "outline-stands";
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                player.getInventory().clearContent();
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+                anchor.undoArc();
+                BlockPos.betweenClosed(middle.offset(-6, 1, 0), middle.offset(6, 9, 0)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+                anchor.setProfile(profile);
+                GreatProfile.Drawn part = profile == bell ? GreatProfile.Drawn.ALL : GreatProfile.Drawn.FIRST;
+                profile.cells(part).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, profile, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+                GreatArcs.fuse(level, anchor, part, player);
+            });
+            stand(minecraft, before, 0.0F, -6.0F);
+            shot(name);
+        }
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "outline", size);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, middle, "outline");
+        stand(minecraft, middle.getCenter().add(-60.0D, 40.0D, -95.0D), -32.0F, 14.0F);
+        STEPS.add(() -> {
+            ShellRehearsal.start(minecraft.level, middle, GreatShell.of(cone.with(GreatProfile.Drawn.FIRST), figure));
+            return true;
+        });
+        STEPS.add(() -> waited > 60);
+        shot("outline-turns");
+        STEPS.add(() -> waited > 160);
+        shot("outline-shell");
+        run(1, ShellRehearsal::stop);
+        Lesson lesson = Lessons.of("outline");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "outline-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** With an instrument on the middle, at a place over it. */
+    private static void outlineAim(Minecraft minecraft, BlockPos middle, Vec3 before, GreatProfile known, InstrumentItem instrument, Vec3 at, String name) {
+        Vec3 aim = middle.getCenter().add(at).subtract(before.add(0.0D, 1.62D, 0.0D));
+        stand(minecraft, before, (float) -Math.toDegrees(Math.atan2(aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, Math.hypot(aim.x, aim.z))));
+        server(minecraft, player -> {
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).setProfile(known);
+            player.setItemInHand(InteractionHand.MAIN_HAND, laid(instrument, middle, Spot.CENTER));
+        });
+        run(12, () -> { });
+        shot(name);
+    }
+
     private static void chamber(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         // Beside the place of the Ward, on the same ground.

@@ -492,11 +492,15 @@ public final class RitualSceneScreen extends Screen {
                 GalleryRehearsal.start(scene.pos(), GreatFigures.gallery(minecraft.level, scene.pos(), great.figure(), profile), true);
                 return;
             }
-            ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
+            if (profile.closes()) {
+                ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
+            }
         }));
         chamber().ifPresent(profile -> {
             onClose();
-            ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.solid(profile));
+            if (profile.closes()) {
+                ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.solid(profile));
+            }
         });
     }
 

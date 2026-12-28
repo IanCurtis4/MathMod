@@ -57,7 +57,8 @@ public final class GreatWords {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
                     PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner)))));
         }
-        lines.add(is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.stands()
+        lines.add(is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.outline().isPresent()
+                ? OutlineWords.shell(!profile.stands() ? "guide" : profile.drawn() == GreatProfile.Drawn.ALL ? "whole" : "half", profile, figure, upright.missing()) : profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
         // Above the corners, where nobody has to scroll for it.

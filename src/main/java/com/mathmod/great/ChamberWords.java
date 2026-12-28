@@ -14,11 +14,18 @@ public final class ChamberWords {
 
     /** What the solid of an outline would be worth, and how many blocks it still lacks. */
     public static Component size(String key, GreatProfile profile, int missing) {
+        if (!profile.closes()) {
+            return OutlineWords.unclosed(profile);
+        }
         ChamberSize size = RemainderSettings.current().chamber(profile);
         return Component.translatable(KEY + key, shape(profile), number(size.items()), size.kinds(), hourly(size.perHour()), missing);
     }
 
     public static Component shape(GreatProfile profile) {
+        if (profile.free() != null) {
+            boolean pointed = profile.free().corners().getLast().across() == 0 && profile.free().corners().size() == 3 && profile.free().corners().get(1).up() == profile.free().corners().getFirst().up() && profile.free().corners().stream().allMatch(corner -> corner.bend() == 0);
+            return Component.translatable(KEY + (pointed ? "pointed" : "solid"), profile.radius(), profile.slices());
+        }
         return profile.round() ? Component.translatable(KEY + "sphere", profile.radius())
                 : Component.translatable(KEY + (profile.tall() > profile.radius() ? "column" : "disc"), profile.radius(), profile.tall());
     }

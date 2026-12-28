@@ -242,6 +242,13 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
             // Down is the way of growing z here, and the middle is the one of the small circle.
             return List.of(new Stroke.Line(new Spot(0.0D, 1.0D), new Spot(0.0D, box.height() - 0.5D), false), new Stroke.Circle(Spot.CENTER, 1.0D, false, ChalkColor.WHITE));
         }
+        if (box.free() != null) {
+            return IntStream.range(0, box.cuts()).<Stroke>mapToObj(cut -> {
+                double[] from = box.at(cut, 0.0D);
+                double[] to = box.at(cut + 1, 0.0D);
+                return new Stroke.Line(new Spot(from[0], box.height() - from[1]), new Spot(to[0], box.height() - to[1]), false);
+            }).toList();
+        }
         double half = box.tall() / 2.0D;
         List<Spot> edges = List.of(new Spot(-side, -half), new Spot(side, -half), new Spot(side, half), new Spot(-side, half));
         return IntStream.range(0, 4).<Stroke>mapToObj(edge -> new Stroke.Line(edges.get(edge), edges.get((edge + 1) % 4), false)).toList();

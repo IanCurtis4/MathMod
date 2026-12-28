@@ -10,6 +10,7 @@ import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.OutlineWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.GreatAim;
 import com.mathmod.item.InstrumentItem;
@@ -131,7 +132,7 @@ final class GreatFloor {
 
     /** The guide of a circle that stands, on both faces of its blocks, and a box for each block that it still lacks. */
     private void upright(Level level, BlockPos middle, GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
-        List<DrawnPixels.Run> runs = outlines.computeIfAbsent(GreatProfile.box(true, profile.radius(), profile.tall()), ChalkFloor::outline);
+        List<DrawnPixels.Run> runs = outlines.computeIfAbsent(new GreatProfile(true, profile.radius(), profile.tall(), GreatProfile.Drawn.NOTHING, profile.free()), ChalkFloor::outline);
         pose.pushPose();
         pose.translate(0.5D, profile.height() + 0.5D, 0.5D);
         if (!profile.alongX()) {
@@ -178,6 +179,7 @@ final class GreatFloor {
             if (aimed != null) {
                 int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
                 player.displayClientMessage(figure == null ? ChamberWords.size("aim", aimed, missing)
+                        : aimed.outline().isPresent() ? OutlineWords.shell("aim", aimed, figure, missing)
                         : aimed.dives() ? Component.translatable("item.mathmod.instrument.great_pole_aim", Math.round(aimed.reach(figure)), missing)
                         : Component.translatable("item.mathmod.instrument." + (aimed.drills() ? "great_tip_aim" : "great_aim"), aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
             }

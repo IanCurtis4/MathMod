@@ -35,6 +35,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Free outline",
+      "text": "The ruler puts together another outline in place of the circle. Lay it on the Anchor in the middle and aim at the air.$(li)Each use puts a corner. The same corner again takes it away.$(li)The outline ends on the axis, over the Anchor.$(li)One corner on the floor and one on the axis: a $(thing)cone$().$(li)With the $(thing)compass$() laid, your aim bends the nearest side, out or in.$(br2)It holds for the Ward, the Nexus and the $(l:rituals/chambers)Chamber$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The solid grows",
+      "text": "The outline turns into a solid. The shell grows from the height at which it is widest, as many times as the radius of the figure on the floor, up to a limit.$(li)A cone that is wide on the floor stands on it. One that is widest in its middle goes down by half.$(li)$(thing)Price:$() the area of the shell, not its radius. A low roof costs less than a ball.$(li)A side that crosses another closes nothing."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The Roll",
       "text": "It says $(thing)who$(). Draw a single circle around an Anchor and put the symbol of the Roll in its middle, with nothing else.$(li)Each person uses the Anchor to sign, by their own hand.$(li)The first one owns it, and only they erase names, on the screen.$(li)It holds 32 people.$(li)If rain washes the drawing off, the names stay. Breaking the Anchor erases them all."
     },

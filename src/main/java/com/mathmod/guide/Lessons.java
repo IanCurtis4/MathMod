@@ -19,6 +19,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.Outline;
 import com.mathmod.guide.Lesson.Group;
 import com.mathmod.guide.Show.Body;
 import com.mathmod.guide.Show.Place;
@@ -93,7 +94,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
-            roll(), ward(), chamber(), nexus(), drill(), descent(),
+            roll(), ward(), outline(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
@@ -724,6 +725,21 @@ public final class Lessons {
                 .step(Tool.CHALK).stands(Body.PLAYER, north(4.0D), Sign.ROLL)
                 .step(Tool.BLOCKS);
         new GreatProfile(true, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.HAND).lit().area(8.0D).stands(Body.PLAYER, new Spot(2.0D, 2.0D), Sign.RESISTANCE).flies(Body.ZOMBIE, new Spot(5.0D, 6.0D), new Spot(6.5D, 8.0D), 0.5D)
+                .build();
+    }
+
+    /** The same with a cone that a ruler puts together, corner by corner. */
+    private static Lesson outline() {
+        List<GreatProfile.Cell> cone = Outline.first(3, 1).with(0, 7).orElseThrow().cells();
+        LessonBuilder lesson = new LessonBuilder("outline", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(-5, 0, 0, "mathmod:remainder_cistern")
+                .step(Tool.RULER).lines(around(4, 5.0D, 1))
+                .step(Tool.RULER);
+        cone.stream().filter(cell -> cell.up() == 1).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        lesson.step(Tool.BLOCKS);
+        cone.stream().filter(cell -> cell.up() > 1).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
         return lesson
                 .step(Tool.HAND).lit().area(8.0D).stands(Body.PLAYER, new Spot(2.0D, 2.0D), Sign.RESISTANCE).flies(Body.ZOMBIE, new Spot(5.0D, 6.0D), new Spot(6.5D, 8.0D), 0.5D)
                 .build();

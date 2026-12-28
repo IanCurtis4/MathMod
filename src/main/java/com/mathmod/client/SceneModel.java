@@ -360,7 +360,7 @@ public final class SceneModel implements AutoCloseable {
         }
         pose.mulPose(Axis.XP.rotationDegrees(90.0F));
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
-        if (profile.drills() || profile.dives()) {
+        if (!profile.round() && profile.tall() < 0) {
             for (int i = 0; i < profile.cuts(); i++) {
                 double[] from = profile.at(i, 0.0D);
                 double[] to = profile.at(i + 1, 0.0D);

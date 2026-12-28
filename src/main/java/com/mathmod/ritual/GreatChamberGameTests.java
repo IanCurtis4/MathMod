@@ -15,6 +15,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.Outline;
 import com.mathmod.great.GreatProfile.Cell;
 import com.mathmod.great.GreatProfile.Drawn;
 import com.mathmod.great.GreatVerb;
@@ -25,6 +26,7 @@ import com.mathmod.library.RitualLibrary;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.ritual.GreatChamber.State;
 import com.mathmod.scene.Gauge;
@@ -84,6 +86,42 @@ public final class GreatChamberGameTests {
     private static final int WHAT = 3;
 
     private GreatChamberGameTests() {
+    }
+
+    /** A ruler stays laid from corner to corner, and lets go when the outline is closed. */
+    @GameTest(template = "empty", batch = "ruler_corners", timeoutTicks = 200)
+    public static void aRulerPutsOneCornerAfterTheOther(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos pos = middle(helper);
+        ServerPlayer player = RitualGameTests.player(helper, pos);
+        player.setNoGravity(true);
+        RuneAnchorBlockEntity anchor = drawn(level, pos, drawing("chamber"));
+        helper.runAfterDelay(1, () -> use(player, new ItemStack(ModItems.RULER.get()), pos));
+        helper.runAfterDelay(1 + PRESS_TICKS, () -> {
+            aimAndUse(player, pos, 4.0D, 1.0D);
+            helper.assertTrue(player.getMainHandItem().has(ModDataComponents.LAID_INSTRUMENT.get()) && anchor.profile().filter(profile -> !profile.closes()).isPresent(), "a corner on the floor waits for the next one: " + anchor.profile());
+        });
+        helper.runAfterDelay(1 + 2 * PRESS_TICKS, () -> {
+            aimAndUse(player, pos, 0.0D, 7.0D);
+            GreatProfile cone = GreatProfile.free(true, Outline.first(4, 1).with(0, 7).orElseThrow());
+            helper.assertTrue(anchor.profile().filter(cone::equals).isPresent(), "the second one on the axis makes a cone: " + anchor.profile());
+            helper.assertTrue(!player.getMainHandItem().has(ModDataComponents.LAID_INSTRUMENT.get()), "and the ruler is free again");
+            cone.cells(Drawn.FIRST).forEach(cell -> put(level, GreatArcs.place(pos, cone, cell), Blocks.STONE));
+        });
+        helper.runAfterDelay(1 + 3 * PRESS_TICKS, () -> {
+            use(player, new ItemStack(ModItems.CHALK.get(), 8), GreatArcs.place(pos, anchor.profile().orElseThrow(), new Cell(0, 1)));
+            helper.assertTrue(anchor.profile().orElseThrow().drawn() == Drawn.FIRST, "white chalk makes it one piece: " + anchor.profile());
+            RitualGameTests.finish(level, pos, player);
+            helper.succeed();
+        });
+    }
+
+    /** From the south, at a place over an Anchor. */
+    private static void aimAndUse(ServerPlayer player, BlockPos pos, double across, double up) {
+        Vec3 eyes = new Vec3(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 8.5D);
+        Vec3 aim = pos.getCenter().add(across, up, 0.0D).subtract(eyes);
+        player.moveTo(eyes.x, eyes.y - player.getEyeHeight(), eyes.z, (float) -Math.toDegrees(Math.atan2(aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, Math.hypot(aim.x, aim.z))));
+        player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
     }
 
     /** From the drawing to the sealed item, and into another one. */

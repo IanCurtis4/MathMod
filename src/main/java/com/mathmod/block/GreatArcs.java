@@ -4,6 +4,7 @@ import com.mathmod.block.GreatArcBlockEntity.Piece;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatProfile.Cell;
 import com.mathmod.great.GreatProfile.Drawn;
+import com.mathmod.great.Outline;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -24,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 /** Turns the blocks under an outline that stands into one arc, and back. */
 public final class GreatArcs {
@@ -31,6 +33,9 @@ public final class GreatArcs {
     private static final String RADIUS_TAG = "radius";
     private static final String TALL_TAG = "tall";
     private static final String DRAWN_TAG = "drawn";
+
+    private static final String OPEN_TAG = "open";
+    private static final String CORNERS_TAG = "corners";
 
     private GreatArcs() {
     }
@@ -150,11 +155,24 @@ public final class GreatArcs {
         tag.putInt(RADIUS_TAG, profile.radius());
         tag.putInt(TALL_TAG, profile.tall());
         tag.putInt(DRAWN_TAG, profile.drawn().ordinal());
+        profile.outline().filter(outline -> profile.free() != null).ifPresent(outline -> {
+            tag.putBoolean(OPEN_TAG, outline.open());
+            tag.putIntArray(CORNERS_TAG, outline.corners().stream().flatMapToInt(corner -> IntStream.of(corner.across(), corner.up(), corner.bend())).toArray());
+        });
     }
 
     /** Empty for a tag that holds no circle, or one that could not be drawn. */
     public static Optional<GreatProfile> load(CompoundTag tag) {
         int drawn = tag.getInt(DRAWN_TAG);
+        if (tag.contains(CORNERS_TAG)) {
+            int[] kept = tag.getIntArray(CORNERS_TAG);
+            List<Outline.Corner> corners = IntStream.range(0, Math.min(kept.length / 3, Outline.MOST_CORNERS)).mapToObj(i -> new Outline.Corner(kept[3 * i], kept[3 * i + 1], kept[3 * i + 2])).toList();
+            if (corners.isEmpty() || corners.stream().anyMatch(corner -> Math.abs(corner.bend()) > Outline.HIGHEST) || drawn < 0 || drawn >= Drawn.values().length) {
+                return Optional.empty();
+            }
+            Outline outline = new Outline(corners, tag.getBoolean(OPEN_TAG));
+            return outline.fits() ? Optional.of(GreatProfile.free(tag.getBoolean(ALONG_X_TAG), outline).with(Drawn.values()[drawn])) : Optional.empty();
+        }
         return !GreatProfile.fits(tag.getInt(RADIUS_TAG), tag.getInt(TALL_TAG)) || drawn < 0 || drawn >= Drawn.values().length ? Optional.empty()
                 : Optional.of(new GreatProfile(tag.getBoolean(ALONG_X_TAG), tag.getInt(RADIUS_TAG), tag.getInt(TALL_TAG), Drawn.values()[drawn]));
     }
