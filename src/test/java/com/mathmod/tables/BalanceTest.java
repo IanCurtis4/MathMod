@@ -149,6 +149,9 @@ class BalanceTest {
             engine.desert_air_cold 5
             order.usual 4
             order.per_resonance 3
+            fall.one_dot_percent 50
+            fall.two_dots_percent 75
+            fall.reach 2
             heat.energy_per_second 64000
             beam.blocks_per_dot 4
             beam.hearts_per_second 4

@@ -462,6 +462,9 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `engine.desert_air_cold` | o calor do ar onde nunca chove, como no deserto | 5 | 0 | 64 |
 | `order.usual` | a leitura de Ordem de um lugar comum | 4 | 0 | 8 |
 | `order.per_resonance` | quanto a ressonância mais forte soma ou tira | 3 | 0 | 8 |
+| `fall.one_dot_percent` | queda, em %, que dá 1 ponto de apoio. 101 desliga | 50 | 1 | 101 |
+| `fall.two_dots_percent` | queda, em %, que dá 2 pontos. 101 desliga | 75 | 1 | 101 |
+| `fall.reach` | até quantos blocos a ponta de uma linha lê | 2 | 1 | 4 |
 | `heat.energy_per_second` | o máximo que um forno gasta por segundo | 64000 | 1 | 10000000 |
 | `beam.blocks_per_dot` | blocos do feixe por ponto do Olhar | 4 | 1 | 8 |
 | `beam.hearts_per_second` | corações por segundo, no máximo | 4 | 1 | 20 |

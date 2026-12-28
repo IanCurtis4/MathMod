@@ -31,12 +31,17 @@ public record Warmth(int degree, @Nullable Block from) {
             if (degree == null) {
                 continue;
             }
-            int farther = Math.abs(degree - air) - Math.abs(said.degree - air);
-            if (farther > 0 || farther == 0 && degree > said.degree) {
+            if (farther(air, degree, said.degree)) {
                 said = new Warmth(degree, level.getBlockState(beside).getBlock());
             }
         }
         return said;
+    }
+
+    /** True for what is farther from the air than another block. Between two as far, the hotter one speaks. */
+    static boolean farther(int air, int degree, int said) {
+        int farther = Math.abs(degree - air) - Math.abs(said - air);
+        return farther > 0 || farther == 0 && degree > said;
     }
 
     /** From 0 to 8. */

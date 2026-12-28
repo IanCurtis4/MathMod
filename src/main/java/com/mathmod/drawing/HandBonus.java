@@ -34,9 +34,10 @@ public record HandBonus(int dots) {
         current = next;
     }
 
-    /** The dots that count on a corner, with what the hand adds. */
+    /** The dots that count on a corner, with what the hand and a fall add. */
     static int counted(Phrase phrase, Phrase.Question question, int dots) {
-        return gains(phrase) && question == asked(phrase) ? Math.max(dots, Math.min(Mark.MOST_DOTS, dots + current.dots)) : dots;
+        int more = (phrase.byHand() ? current.dots : 0) + phrase.support();
+        return more > 0 && question == asked(phrase) ? Math.max(dots, Math.min(Mark.MOST_DOTS, dots + more)) : dots;
     }
 
     /** True for a phrase that the hand makes stronger or longer. */
@@ -44,7 +45,8 @@ public record HandBonus(int dots) {
         return phrase.byHand() && current.dots > 0 && asked(phrase) != null;
     }
 
-    private static Phrase.Question asked(Phrase phrase) {
+    /** The corner that the hand or a fall helps, or {@code null}. */
+    public static Phrase.Question asked(Phrase phrase) {
         return switch (phrase.kind()) {
             // What a wave or a smaller figure adds up to is no number of dots.
             case PUSH -> phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Symbol || phrase.answer(Phrase.Question.HOW_MUCH) instanceof Phrase.Answer.Usual

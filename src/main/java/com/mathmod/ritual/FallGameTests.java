@@ -1,0 +1,190 @@
+package com.mathmod.ritual;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.errand.HeatEngine;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Lines with heat on both ends, beside a circle and beside an engine. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class FallGameTests {
+    private static final int HEIGHT = 270;
+    private static final int RADIUS = 7;
+    /** One dot of a push. */
+    private static final double DOT = 0.125D;
+
+    private FallGameTests() {
+    }
+
+    @GameTest(template = "empty", batch = "fall_1")
+    public static void whatFallsHelpsAPush(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        BlockPos hot = center.offset(7, 0, -4);
+        BlockPos cold = center.offset(7, 0, 4);
+        anchor.setDrawing(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE));
+        int price = pushed(helper, anchor, pig, offering, 4, "without a line");
+        anchor.setDrawing(line(anchor.drawing(), 5.0D, Sign.HEAT));
+        helper.assertTrue(anchor.circle().found() && anchor.fallLine().isPresent(), "a line beside a push: " + anchor.circle());
+        helper.assertTrue(pushed(helper, anchor, pig, offering, 4, "air on both ends") == price, "the same price");
+        level.setBlockAndUpdate(hot, Blocks.MAGMA_BLOCK.defaultBlockState());
+        pushed(helper, anchor, pig, offering, 4, "magma and air are not enough");
+        level.setBlockAndUpdate(cold, Blocks.ICE.defaultBlockState());
+        helper.assertTrue(pushed(helper, anchor, pig, offering, 5, "magma and ice") == price, "the same price for more");
+        level.setBlockAndUpdate(cold, Blocks.BLUE_ICE.defaultBlockState());
+        helper.assertTrue(pushed(helper, anchor, pig, offering, 6, "magma and blue ice") == price, "the same price for the most");
+        level.setBlockAndUpdate(hot, Blocks.BLUE_ICE.defaultBlockState());
+        level.setBlockAndUpdate(cold, Blocks.MAGMA_BLOCK.defaultBlockState());
+        pushed(helper, anchor, pig, offering, 6, "the higher end is the start, whichever it is");
+        helper.assertTrue(anchor.now(level).orElseThrow().equals(anchor.circle()), "what goes elsewhere takes nothing of it along");
+        String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), anchor).stream().map(Component::toString).toList());
+        helper.assertTrue(told.contains("falls_from") && told.contains("fall_push"), "the Anchor tells the whole count: " + told);
+
+        // With the reading of the place on the corner, both count.
+        anchor.setDrawing(line(figure(Sign.CREATURES, Sign.UP, Sign.HEAT), 5.0D, Sign.HEAT));
+        pushed(helper, anchor, pig, offering, 6, "common air, and the fall");
+        anchor.setDrawing(line(figure(Sign.CREATURES, Sign.SWIFTNESS, Sign.AMOUNT, Sign.TIME), 5.0D, Sign.HEAT));
+        helper.assertTrue(anchor.execute(level).success(), "a state");
+        int helped = pig.getEffect(MobEffects.MOVEMENT_SPEED).getDuration();
+        pig.removeAllEffects();
+        level.setBlockAndUpdate(hot, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(anchor.execute(level).success(), "the same state");
+        int plain = pig.getEffect(MobEffects.MOVEMENT_SPEED).getDuration();
+        helper.assertTrue(Math.abs(helped * 4 - plain * 6) <= 8, "six dots of time, and four: " + helped + ", " + plain);
+        finish(helper, center, pig, offering);
+    }
+
+    /** The same block does not serve two lines, and an engine takes its cold from the end of one. */
+    @GameTest(template = "empty", batch = "fall_2")
+    public static void aBlockServesTheNearestEnd(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(line(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE), 5.0D, Sign.HEAT));
+        helper.assertTrue(HeatEngine.cold(level, center) == 4, "only air: " + HeatEngine.cold(level, center));
+        BlockPos ice = center.offset(7, 0, 4);
+        level.setBlockAndUpdate(ice, Blocks.BLUE_ICE.defaultBlockState());
+        helper.assertTrue(HeatEngine.cold(level, center) == 1, "cold from the end of the line: " + HeatEngine.cold(level, center));
+        BlockPos other = center.offset(12, 0, 4);
+        RuneAnchorBlockEntity second = anchor(level, other);
+        // Its ends are 4.1 blocks away from the ice, and then 1.
+        second.setDrawing(line(ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -3.0D), false).drawing(), -3.0D, Sign.HEAT));
+        helper.assertTrue(second.fallLine().isPresent() && HeatEngine.cold(level, center) == 1, "a line that is too far away");
+        second.setDrawing(ends(ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -3.0D), false).drawing(), new Spot(-4.0D, 0.0D), new Spot(4.0D, 0.0D), Sign.HEAT));
+        helper.assertTrue(HeatEngine.cold(level, other) == 1 && HeatEngine.cold(level, center) == 4,
+                "the ice serves the end that is nearer: " + HeatEngine.cold(level, other) + ", " + HeatEngine.cold(level, center));
+        level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(HeatEngine.cold(level, center) == 1, "and comes back");
+        clear(level, center);
+        level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
+    private static ChalkDrawing line(ChalkDrawing drawing, double x, Sign sign) {
+        return ends(drawing, new Spot(x, -4.0D), new Spot(x, 4.0D), sign);
+    }
+
+    private static ChalkDrawing ends(ChalkDrawing drawing, Spot from, Spot to, Sign sign) {
+        return drawing.line(from, to, false).drawing().mark(new Mark(from, sign, 0)).drawing().mark(new Mark(to, sign, 0)).drawing();
+    }
+
+    /** @return what it cost, in amethyst */
+    private static int pushed(GameTestHelper helper, RuneAnchorBlockEntity anchor, Pig pig, ItemEntity offering, int dots, String where) {
+        pig.setDeltaMovement(Vec3.ZERO);
+        offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+        ProgramExecutionResult result = anchor.execute(helper.getLevel());
+        helper.assertTrue(result.success() && Math.abs(pig.getDeltaMovement().y - dots * DOT) < 0.005D, where + ", " + dots + " dots: " + pig.getDeltaMovement() + ", " + result);
+        pig.setDeltaMovement(Vec3.ZERO);
+        return 64 - offering.getItem().getCount();
+    }
+
+    /** One symbol for each corner, clockwise from the north. */
+    private static ChalkDrawing figure(Sign... signs) {
+        ChalkDrawing drawing = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -5.0D), false).drawing()
+                .figure(new Shape(signs.length, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.WHITE).drawing();
+        for (int i = 0; i < signs.length; i++) {
+            drawing = drawing.mark(new Mark(Spot.CENTER.at(3.0D, Math.PI * 2.0D * i / signs.length), signs[i], signs[i] == Sign.IMPULSE || signs[i] == Sign.AMOUNT || signs[i] == Sign.TIME ? 4 : 0)).drawing();
+        }
+        return drawing;
+    }
+
+    private static void biome(ServerLevel level, BlockPos center, String biome) {
+        BlockPos low = center.offset(-8, -6, -8);
+        BlockPos high = center.offset(8, 6, 8);
+        level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withLevel(level).withSuppressedOutput(),
+                "fillbiome " + low.getX() + " " + low.getY() + " " + low.getZ() + " " + high.getX() + " " + high.getY() + " " + high.getZ() + " " + biome);
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos center) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.moveTo(center.getX() + 2.5D, center.getY(), center.getZ() + 1.5D, 0.0F, 0.0F);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static BlockPos floor(GameTestHelper helper) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+        clear(helper.getLevel(), center);
+        BlockPos.betweenClosed(center.offset(-RADIUS, -1, -RADIUS), center.offset(RADIUS, -1, RADIUS))
+                .forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        // Whatever another test left here.
+        biome(helper.getLevel(), center, "minecraft:plains");
+        return center;
+    }
+
+    private static RuneAnchorBlockEntity anchor(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        return (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+    }
+
+    private static ItemEntity drop(ServerLevel level, BlockPos anchor) {
+        ItemEntity entity = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64), 0.0D, 0.0D, 0.0D);
+        entity.setNeverPickUp();
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static void clear(ServerLevel level, BlockPos center) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-RADIUS, -1, -RADIUS), center.offset(RADIUS, 2, RADIUS))) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private static void finish(GameTestHelper helper, BlockPos center, Pig pig, ItemEntity offering) {
+        pig.discard();
+        offering.discard();
+        clear(helper.getLevel(), center);
+        helper.succeed();
+    }
+}

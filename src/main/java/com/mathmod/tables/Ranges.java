@@ -95,6 +95,11 @@ public enum Ranges implements Knob {
     /** The order of a place without resonance, and what a full one adds to it. */
     ORDER_USUAL("order.usual", 0, 8, true),
     ORDER_SPREAD("order.per_resonance", 0, 8, true),
+    /** From how much of a fall on, in percent, a circle gets one dot more, and two. */
+    FALL_ONE("fall.one_dot_percent", 1, 101, true),
+    FALL_TWO("fall.two_dots_percent", 1, 101, true),
+    /** How far from its chalk the end of a line reads, in blocks. */
+    FALL_REACH("fall.reach", 1, 4, true),
     /** The most energy that one drawing turns into heat in a second. */
     HEAT_PACE("heat.energy_per_second", 1, 10_000_000, true),
     BEAM_BLOCKS("beam.blocks_per_dot", 1, 8, true),

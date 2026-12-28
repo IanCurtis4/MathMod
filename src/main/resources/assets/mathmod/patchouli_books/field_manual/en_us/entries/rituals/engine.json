@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Hot and cold",
-      "text": "The hot side is the fuel: blaze rods, then lava, then coal, then wood.$(br2)The cold side is the coldest block that touches the Anchor, or the block of the sheet: blue ice, ice, water and, last of all, the air. The air follows the biome: snow helps, a desert does not, and the Nether even less.$(br2)$(thing)Remainder$() burns too. It is order already, and loses nothing."
+      "text": "The hot side is the fuel: blaze rods, then lava, then coal, then wood.$(br2)The cold side is the coldest block that touches the Anchor or the block of the sheet, or that is at the end of a $(l:environment/circles)fall line$(/l): blue ice, ice, water and, last of all, the air. The air follows the biome: snow helps, a desert does not, and the Nether even less.$(br2)$(thing)Remainder$() burns too. It is order already, and loses nothing."
     },
     {
       "type": "patchouli:crafting",

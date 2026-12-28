@@ -86,6 +86,11 @@
     "usual": 4,
     "per_resonance": 3
   },
+  "fall": {
+    "one_dot_percent": 50,
+    "two_dots_percent": 75,
+    "reach": 2
+  },
   "heat": {
     "energy_per_second": 64000
   },

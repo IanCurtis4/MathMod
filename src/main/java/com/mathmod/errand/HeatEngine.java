@@ -1,7 +1,9 @@
 package com.mathmod.errand;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.Fall;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
@@ -14,6 +16,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -60,7 +63,7 @@ public final class HeatEngine {
         event.register(WARM);
     }
 
-    /** The coldest of what touches this place, and of the air. */
+    /** The coldest of what touches this place, of the air, and of the lower end of the line of heat on this drawing. */
     public static int cold(Level level, BlockPos pos) {
         int cold = Warmth.air(level, pos);
         for (Direction side : Direction.values()) {
@@ -68,7 +71,9 @@ public final class HeatEngine {
             Integer said = level.isLoaded(beside) ? level.getBlockState(beside).getBlockHolder().getData(COLD) : null;
             cold = said == null ? cold : Math.min(cold, said);
         }
-        return cold;
+        // A line brings the cold from somewhere else.
+        return level instanceof ServerLevel server && level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
+                ? Math.min(cold, anchor.fallLine().filter(line -> line.sign() == Sign.HEAT).map(line -> Falls.of(server, pos, line).low().degree()).orElse(cold)) : cold;
     }
 
     static int heat(ItemStack fuel) {
@@ -78,7 +83,7 @@ public final class HeatEngine {
 
     /** The part of the heat that becomes energy. The rest is entropy, and warms the cold side. */
     static int given(long energy, int hot, int cold) {
-        return hot <= cold ? 0 : (int) Math.min(Integer.MAX_VALUE, energy * (hot - cold) / hot);
+        return hot <= cold ? 0 : (int) Math.min(Integer.MAX_VALUE, new Fall(hot, cold).share(energy));
     }
 
     /**

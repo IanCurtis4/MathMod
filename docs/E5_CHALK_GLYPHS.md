@@ -543,6 +543,46 @@ Um símbolo pode ser um número que ninguém escolheu: o do lugar. *Calor*, *Ord
 8. **Há abuso?** O número para em 8, como o giz, e nunca muda o preço para baixo sem mudar a força.
 9. **O que um pacote muda?** `block_heat` e `engine_cold`, por bloco, e as faixas `engine.*_air_cold` e `order.*`.
 
+## Linha de queda (28/12/2026)
+
+O gelo do Motor de Carnot era uma conta escondida dentro dele. Agora a conta é do jogador: **o que cai do alto para o baixo ajuda a magia no caminho**. Escolhas e números nossos, do plano de 28/12/2026.
+
+### A conta
+
+Calor carrega desordem: o calor dividido por quão quente ele está. Essa desordem tem de ir a algum lugar, e o frio a aceita. O que sobra está livre:
+
+> queda = 1 − baixo ÷ alto
+
+É uma classe só, `drawing.Fall`, que o motor e o apoio chamam.
+
+### Desenhar
+
+- Uma linha reta com o mesmo símbolo nas duas pontas, *Calor* ou *Ordem*. As pontas ficam livres: o lado de uma figura não é uma linha de queda.
+- Ela tem de encostar em um círculo ou em uma figura em volta da Âncora. Só uma por desenho.
+- Cada ponta de *Calor* lê o bloco que mais foge do ar, até `fall.reach` blocos dela, para lava e água não tocarem no giz. Sem nenhum, lê o ar. A ponta mais alta é o começo, seja qual for.
+- **Um bloco só serve à ponta mais perto dele,** também entre Âncoras diferentes. Um bloco de gelo não serve a uma vila inteira.
+- *Claridade*, *Noite* e *Chuva* não caem de um lugar a outro, e a Âncora diz isso.
+
+### O que ela dá
+
+- **Apoio:** +1 ponto na força de um empurrão ou no tempo de um estado, com metade de queda, e +2 com três quartos. Soma com a mão livre e com uma leitura do lugar, até 8. O preço não muda, como na mão livre.
+- **Motor:** a ponta mais baixa é o lado frio, que não precisa mais tocar no desenho.
+- **O apoio é do lugar:** uma Cifra, uma Folha dobrada e o que um altar guarda não o levam. Uma voz do Coro o recebe.
+- A Âncora diz as duas leituras, a parte livre e o apoio antes de cobrar.
+- A janela do giz não mexe na linha, nem a escreve.
+
+### As nove perguntas
+
+1. **Quem encontra no mundo?** Lava, gelo, neve e deserto são as pontas. Quem anda acha lugares que já têm uma.
+2. **Como se aprende?** Lição *Linha de queda*, duas páginas do manual, e a conta inteira na Âncora.
+3. **Serve à automação?** Sim: vale também quando um gatilho ou a rede aciona o círculo.
+4. **Conversa com outras magias?** Empurrões, estados, Coro e motor usam a mesma linha.
+5. **E com a redstone?** Um pistão que tira o gelo tira o apoio.
+6. **Como se ativa?** Não se ativa: vale enquanto as pontas estão lá.
+7. **Quanto custa?** O giz e os blocos. O preço da magia não muda.
+8. **Há abuso?** No máximo 2 pontos, nunca além de 8, e um bloco serve a uma ponta só. Se virar obrigação em todo ritual, o teto baixa em `ranges.json`.
+9. **O que um pacote muda?** `fall.one_dot_percent`, `fall.two_dots_percent`, `fall.reach`, e os mapas `block_heat` e `engine_cold`.
+
 ## Oitava parte: giz colorido (E5.2)
 
 Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os materiais da grandeza dela no lugar da ametista. O efeito e o preço não mudam.

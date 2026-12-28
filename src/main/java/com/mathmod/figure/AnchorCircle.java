@@ -12,6 +12,7 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.errand.Falls;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PropertyWords;
 import com.mathmod.errand.Warmth;
@@ -133,6 +134,27 @@ public final class AnchorCircle {
             lines.add(from == null ? words("reads_now", name(sign), value, Mark.MOST_DOTS) : words("reads_now_from", name(sign), value, Mark.MOST_DOTS, from.getName()));
         });
         return lines;
+    }
+
+    /** What a line reads on both ends, and what that gives to the circle. */
+    public static List<Component> fall(CircleReading circle, Falls falls) {
+        List<Component> lines = new ArrayList<>(List.of(fall(falls)));
+        int dots = falls.fall().support();
+        Phrase helped = circle.phrases().stream().filter(phrase -> HandBonus.asked(phrase) != null).findFirst().orElse(null);
+        lines.add(helped == null ? words("fall_nothing") : dots == 0 ? words("fall_little", Ranges.FALL_ONE.count())
+                : words(helped.kind() == Phrase.Kind.PUSH ? "fall_push" : "fall_keep", dots));
+        return lines;
+    }
+
+    /** What a line reads on both ends. */
+    public static Component fall(Falls falls) {
+        return falls.sign() == Sign.HEAT
+                ? words("falls_from", name(falls.sign()), falls.high().degree(), said(falls.high()), falls.low().degree(), said(falls.low()), falls.fall().percent())
+                : words("falls", name(falls.sign()), falls.high().degree(), falls.low().degree(), falls.fall().percent());
+    }
+
+    private static Component said(Falls.End end) {
+        return end.from() == null ? words("falls_air") : end.from().getName();
     }
 
     /** Why a circle does nothing where one of its readings is 0. */

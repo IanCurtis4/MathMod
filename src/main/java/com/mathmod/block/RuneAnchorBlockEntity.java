@@ -1,6 +1,7 @@
 package com.mathmod.block;
 
 import com.mathmod.program.EachCast;
+import com.mathmod.errand.Falls;
 import com.mathmod.errand.Beads;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Listing;
@@ -20,6 +21,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.FallLine;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.RollDrawing;
 import com.mathmod.drawing.Stroke;
@@ -228,6 +230,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private CircleReading circle;
     /** What it says to a network, when it is about matter. */
     private NetworkReading network;
+    /** What stands beside the drawing and reads the place, or {@code null} before anybody asked. */
+    private Optional<FallLine> fallLine;
     /** The lines of blocks that have symbols of this drawing, as they were at the last look. Not saved. */
     @Nullable
     private HandFloor handFloor;
@@ -462,6 +466,20 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return CipherValues.now(circle(), level, worldPosition);
     }
 
+    /** The same with what a fall adds to it, which is what acts. It belongs to this place, so what goes elsewhere takes {@link #now}. */
+    public Optional<CircleReading> helped(ServerLevel level) {
+        return now(level).map(now -> now.supported(fallLine().map(line -> Falls.of(level, worldPosition, line).fall().support()).orElse(0)));
+    }
+
+    /** The line that reads the place on both of its ends, when nothing is wrong with it. */
+    public Optional<FallLine> fallLine() {
+        look(false);
+        if (fallLine == null) {
+            fallLine = cipher != null ? Optional.empty() : FallLine.in(said()).line();
+        }
+        return fallLine;
+    }
+
     /** The lines of blocks with symbols of this drawing, as the exact drawing that they stand for. Empty without them. */
     public Optional<Freehand> hand() {
         look(false);
@@ -506,6 +524,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         handFloor = next;
         hand = next.read(drawing).orElse(null);
         circle = null;
+        fallLine = null;
         network = null;
         handChanged |= !first && !(circle().equals(before) && network().equals(said));
     }
@@ -520,6 +539,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (whole != cipherWhole) {
             cipherWhole = whole;
             circle = null;
+            fallLine = null;
             handChanged = true;
         }
     }
@@ -865,10 +885,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (silent.isPresent()) {
             return silent.get();
         }
-        CircleReading now = now(level).orElseThrow();
+        CircleReading now = helped(level).orElseThrow();
         ProgramExecutionResult result = altar
                 .map(standing -> switch (standing.ritual()) {
-                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(now), standing, toucher);
+                    // What is kept has no end, and its level is no dot of a fall.
+                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(now(level).orElseThrow()), standing, toucher);
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), standing, toucher);
                     case CHOIR -> choir.touch(level, worldPosition, now, standing, toucher);
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
@@ -1008,13 +1029,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (silent.isPresent()) {
             return silent.get();
         }
-        CircleReading now = now(level).orElseThrow();
+        CircleReading now = helped(level).orElseThrow();
         RitualAltar altar = altar(level).orElse(null);
         if (altar == null) {
             return ProgramExecutor.rehearseCircle(now, level, worldPosition, toucher);
         }
         return switch (altar.ritual()) {
-            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(now), altar, toucher);
+            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(now(level).orElseThrow()), altar, toucher);
             default -> ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
         };
     }
@@ -1232,6 +1253,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         cipher = next;
         cipherWhole = true;
         circle = null;
+        fallLine = null;
         network = null;
         plan = ChalkPlan.NONE;
         gauges = List.of();
@@ -1312,6 +1334,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         gauges = List.of();
         told = null;
         circle = null;
+        fallLine = null;
         network = null;
         floor.keySet().removeIf(chalk -> next.strokes().stream().noneMatch(kept -> kept == chalk)
                 && next.marks().stream().noneMatch(kept -> kept == chalk));

@@ -14,8 +14,9 @@ import java.util.Set;
  * @param becomes what a measure turns into. Only a measure around the Anchor has it, and {@code null} is no symbol there
  * @param color the chalk of the figure, which says what else can pay for it
  * @param byHand true for a figure that was drawn block by block. {@link HandBonus} says what that is worth
+ * @param support the dots that a {@link Fall} adds, on the same corner as the hand. Only what acts now has any
  */
-public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color, boolean byHand) {
+public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color, boolean byHand, int support) {
     /** What a corner asks. */
     public enum Question { WHO, WHAT, WHERE, HOW_FAR, HOW_MUCH, STATE, LEVEL, HOW_LONG, MEASURE, TOGETHER, HOW_MANY, TIMES }
 
@@ -106,6 +107,11 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         this(kind, center, answers, becomes, color, false);
     }
 
+    /** Without anything that falls beside it. */
+    public Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes, ChalkColor color, boolean byHand) {
+        this(kind, center, answers, becomes, color, byHand, 0);
+    }
+
     /** In white chalk. */
     public Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes) {
         this(kind, center, answers, becomes, ChalkColor.WHITE);
@@ -113,7 +119,12 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
 
     /** The same phrase as ruler and compass would write it. */
     public Phrase plain() {
-        return byHand ? new Phrase(kind, center, answers, becomes, color) : this;
+        return byHand || support > 0 ? new Phrase(kind, center, answers, becomes, color) : this;
+    }
+
+    /** The same phrase with some dots more from a fall. */
+    Phrase supported(int dots) {
+        return new Phrase(kind, center, answers, becomes, color, byHand, dots);
     }
 
     /** The dyed chalk of the figure and of the smaller ones on its corners. */

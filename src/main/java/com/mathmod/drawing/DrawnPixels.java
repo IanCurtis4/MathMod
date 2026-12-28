@@ -145,7 +145,11 @@ public final class DrawnPixels {
 
     /** True for the symbol that a figure is read from. What a push reads from the place is only a number. */
     static boolean startsAt(ChalkDrawing drawing, Mark mark) {
-        return mark.sign().starts() && !(mark.sign().ofPlace() && CircleReading.readsPlace(drawing));
+        if (!mark.sign().ofPlace()) {
+            return mark.sign().starts();
+        }
+        ChalkDrawing rest = FallLine.in(drawing).rest();
+        return mark.sign().starts() && rest.marks().contains(mark) && !CircleReading.readsPlace(rest);
     }
 
     /** None on the Anchor, which covers the floor, nor on a turn, which marks a circle, nor inside a circle drawn around the spot. */

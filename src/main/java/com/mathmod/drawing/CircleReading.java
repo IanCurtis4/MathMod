@@ -85,7 +85,13 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         NOTE_ALONE,
         /** This phrase cannot share the circle with others. */
         ALONE,
-        TOO_MANY_PHRASES
+        TOO_MANY_PHRASES,
+        /** What keeps a {@link FallLine} from working. */
+        FALL_SIGN,
+        TWO_FALLS,
+        FALL_AWAY,
+        /** A line that reads the place, and no magic for it. */
+        FALL_ALONE
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -143,8 +149,13 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The same words as ruler and compass would write them, which is what is paid for. */
     public CircleReading plain() {
-        return phrases.stream().noneMatch(Phrase::byHand) ? this
+        return phrases.stream().allMatch(phrase -> phrase.plain() == phrase) ? this
                 : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call);
+    }
+
+    /** The same circle with what a fall adds to it. The price stays, because it is that of the {@linkplain #plain() plain} one. */
+    public CircleReading supported(int dots) {
+        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call);
     }
 
     public static CircleReading of(ChalkDrawing drawing) {
@@ -153,7 +164,13 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** @param byHand the corners of the figures that were drawn block by block */
     public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand) {
-        return new Reader(drawing, byHand).read();
+        FallLine.Found falls = FallLine.in(drawing);
+        CircleReading said = new Reader(falls.rest(), byHand).read();
+        if (falls.lines().isEmpty() || said.trouble != null) {
+            return said;
+        }
+        return (said.found() ? falls.problem().map(problem -> Problem.valueOf(problem.name())) : Optional.of(Problem.FALL_ALONE))
+                .map(problem -> new CircleReading(List.of(), said.frames, said.until, said.from, new Trouble(problem, falls.spot(), null))).orElse(said);
     }
 
     /** True for a drawing about sealed blocks. No network seals anything, so it is one of a circle, also with the symbol of a block in it. */
@@ -189,7 +206,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        Reader reader = new Reader(drawing, List.of());
+        Reader reader = new Reader(FallLine.in(drawing).rest(), List.of());
         return reader.read().found() ? reader.clauses : List.of();
     }
 

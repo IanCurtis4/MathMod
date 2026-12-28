@@ -38,7 +38,9 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
     }
 
     /** The chalk of a floor that has no place in another drawing. Only a hand with chalk may rub it out. */
-    public static ChalkDrawing leftover(ChalkDrawing floor, ChalkDrawing target) {
+    public static ChalkDrawing leftover(ChalkDrawing whole, ChalkDrawing target) {
+        // A line that reads the place is no part of a function, and does not get in its way.
+        ChalkDrawing floor = FallLine.in(whole).rest();
         Optional<Resize> circle = resize(floor, target);
         return new ChalkDrawing(floor.strokes().stream().filter(stroke -> !stroke.guide() && circle.filter(resize -> around(stroke, resize.from())).isEmpty()
                         && outside(stroke, target)).toList(),

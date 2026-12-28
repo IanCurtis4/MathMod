@@ -216,7 +216,7 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 ### O Motor de Carnot
 
 - Um **hexágono** com *Faísca* no que sai e, no canto oposto, uma Matéria que queime ou *Resto*. Não precisa de *Aqui*: energia nunca entra, então só há uma leitura.
-- **Rendimento:** 1 − frio ÷ quente. O quente vem do mapa `fuel_heat`, e `engine.usual_heat` vale para o resto. O frio é o menor número entre o ar e os blocos encostados, pelo mapa `engine_cold`. Desde 28/12/2026 o ar segue o bioma: 3 onde neva, 4 no comum, 5 no deserto e 6 no Nether. É a leitura *Calor*, que serve a qualquer círculo (`docs/E5_CHALK_GLYPHS.md`).
+- **Rendimento:** 1 − frio ÷ quente. O quente vem do mapa `fuel_heat`, e `engine.usual_heat` vale para o resto. O frio é o menor número entre o ar e os blocos encostados, pelo mapa `engine_cold`. Desde 28/12/2026 o ar segue o bioma: 3 onde neva, 4 no comum, 5 no deserto e 6 no Nether. É a leitura *Calor*, que serve a qualquer círculo. O frio também pode estar na ponta de uma linha de queda (as duas em `docs/E5_CHALK_GLYPHS.md`).
 - A energia do combustível é o tempo de queima dele vezes `engine.energy_per_burn_tick`.
 
 | 1 carvão | Rende |

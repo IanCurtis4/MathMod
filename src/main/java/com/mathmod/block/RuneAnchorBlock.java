@@ -6,6 +6,8 @@ import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.environment.EnvironmentalSampleReport;
+import com.mathmod.errand.Falls;
+import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
@@ -294,6 +296,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             CipherValues.all(anchor.circle(), player.serverLevel(), anchor.getBlockPos())
                     .forEach((counts, value) -> lines.add(Component.translatable("cipher.mathmod.counts_now", counts.name(), value, Mark.MOST_DOTS)));
             lines.addAll(AnchorCircle.readings(anchor.circle(), player.serverLevel(), anchor.getBlockPos()));
+            anchor.fallLine().filter(line -> anchor.circle().found()).ifPresent(line -> lines.addAll(AnchorCircle.fall(anchor.circle(), Falls.of(player.serverLevel(), anchor.getBlockPos(), line))));
             signal(anchor).ifPresent(lines::add);
             if (SealHaul.says(anchor.circle())) {
                 lines.add(Component.translatable("block.mathmod.rune_anchor.circle.sealed_here", SealHaul.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALS_CARRIED.count()));
@@ -341,6 +344,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         BlockPos pos = anchor.getBlockPos();
         List<Component> lines = new ArrayList<>(NetworkWords.describe(player.serverLevel(), pos, anchor.network()));
         AnchorCircle.pointAt(player, pos, NetworkWords.trouble(anchor.network()));
+        anchor.fallLine().filter(line -> anchor.network().found()).ifPresent(line -> {
+            Falls falls = Falls.of(player.serverLevel(), pos, line);
+            lines.add(AnchorCircle.fall(falls));
+            lines.add(Component.translatable("block.mathmod.rune_anchor.circle.fall_engine", HeatEngine.cold(player.serverLevel(), pos)));
+        });
         anchor.acting().flatMap(list -> NetworkCenters.of(player.serverLevel(), pos).flatMap(NetworkCenter::lists)
                 .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));
         if (NetworkCenter.says(anchor.network())) {

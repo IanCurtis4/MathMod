@@ -8,6 +8,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
+import com.mathmod.drawing.FallLine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.NetworkReading;
@@ -89,7 +90,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), path(), place(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), path(), place(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -132,6 +133,9 @@ public final class Lessons {
         CircleReading circle = CircleReading.of(drawing);
         if (circle.found() && circle.notice().isPresent()) {
             return of("chain");
+        }
+        if (circle.found() && FallLine.in(drawing).line().isPresent()) {
+            return of("fall");
         }
         if (circle.found()) {
             Phrase first = circle.phrases().getFirst();
@@ -417,6 +421,23 @@ public final class Lessons {
                 .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 3.0D)
                 .step(Tool.BLOCKS).put(0, 0, -1, "minecraft:ice")
                 .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 0.5D)
+                .build();
+    }
+
+    /** A line beside a push, from something hot to something cold. */
+    private static Lesson fall() {
+        Spot pig = new Spot(2.0D, 1.5D);
+        Spot hot = north(6.0D);
+        Spot cold = east(6.0D);
+        return new LessonBuilder("fall", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(hot, cold)
+                .step(Tool.CHALK).mark(hot, Sign.HEAT, 0).mark(cold, Sign.HEAT, 0)
+                .step(Tool.BLOCKS).put(0, 0, -8, "minecraft:magma_block").put(8, 0, 0, "minecraft:ice")
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 1.9D)
+                .step(Tool.BLOCKS).put(8, 0, 0, "minecraft:blue_ice")
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 3.0D)
                 .build();
     }
 

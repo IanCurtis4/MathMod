@@ -102,7 +102,13 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         /** The slices of a disc are eighths of a turn. */
         NOT_AN_EIGHTH,
         /** To part something takes a ray with raw matter and one with its entropy. */
-        TWO_RAYS
+        TWO_RAYS,
+        /** What keeps a {@link FallLine} from working. */
+        FALL_SIGN,
+        TWO_FALLS,
+        FALL_AWAY,
+        /** In a network only an engine needs somewhere for its heat to go. */
+        FALL_IDLE
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -138,6 +144,17 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
+        FallLine.Found falls = FallLine.in(drawing);
+        NetworkReading said = without(falls.rest());
+        if (falls.lines().isEmpty() || !said.found()) {
+            return said;
+        }
+        boolean cools = falls.lines().getFirst().sign() == Sign.HEAT && said.errands.stream().anyMatch(Errand::burns);
+        return falls.problem().map(problem -> Problem.valueOf(problem.name())).or(() -> cools ? Optional.empty() : Optional.of(Problem.FALL_IDLE))
+                .map(problem -> new NetworkReading(List.of(), Optional.empty(), Optional.empty(), said.until, 0, new Trouble(problem, falls.spot(), null))).orElse(said);
+    }
+
+    private static NetworkReading without(ChalkDrawing drawing) {
         if (CircleReading.seals(drawing) || CircleReading.chorded(drawing)) {
             return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), 0.0D, 0, null);
         }
@@ -183,8 +200,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     /** The errands, or the judgement, with the spot of each corner. None when the drawing cannot be read. */
-    static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        NetworkReading reading = of(drawing);
+    static List<Formula.Clause> clauses(ChalkDrawing said) {
+        NetworkReading reading = of(said);
+        ChalkDrawing drawing = FallLine.in(said).rest();
         if (!reading.found()) {
             return List.of();
         }

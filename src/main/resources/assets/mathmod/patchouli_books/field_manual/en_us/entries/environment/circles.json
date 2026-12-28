@@ -96,6 +96,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Fall line",
+      "text": "A line with $(thing)Heat$() on both ends reads two places. Each end reads, up to 2 blocks from it, the block that is the least like the air.$(br2)When it touches the circle or the figure, the strength of a push or the time of a state counts +1 from a fall of one half on, and +2 from three quarters on. The price stays.$(br2)$(thing)Order$() falls too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How a fall is counted",
+      "text": "Heat carries disorder: the heat divided by how hot it is. The 6 of magma, at 6, carry 1.$(br2)That has to go somewhere. Ice, at 2, takes 1 of disorder together with 2 of heat. 4 of 6 are left, and free.$(br2)An $(l:rituals/engine)engine$(/l) counts the same way. A block only serves the end that is the nearest to it."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Who is Me",
       "text": "Me is whoever touches the Anchor, or steps on a trigger line joined to it. Only a player can be Me.$(br2)Creatures leaves players out, and means the nearest eight inside the circle."
     },

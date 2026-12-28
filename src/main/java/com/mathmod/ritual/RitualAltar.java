@@ -146,7 +146,7 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
                     if (entity instanceof RuneAnchorBlockEntity anchor && Ritual.of(anchor.circle()).filter(ritual::equals).isPresent()) {
                         BlockPos pos = anchor.getBlockPos();
                         anchor.altar(level).filter(altar -> altar.complete() && altar.holds(pos, place))
-                                .ifPresent(altar -> anchor.now(level).ifPresent(now -> found.add(new Ready(pos, now, altar))));
+                                .ifPresent(altar -> anchor.helped(level).ifPresent(now -> found.add(new Ready(pos, now, altar))));
                     }
                 }
             }
