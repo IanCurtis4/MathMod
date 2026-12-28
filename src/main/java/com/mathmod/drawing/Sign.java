@@ -64,6 +64,8 @@ public enum Sign {
     SPLIT(Group.MEASURE, "formula/split", 7, 7),
     FULL(Group.MEASURE, "formula/full", 9, 11),
     WORKING(Group.MEASURE, "formula/working", 11, 11),
+    /** How mixed things are, from 0 to 8. A pentagon measures it, and on a ray of a {@link Disc} it is how much of it to take away. */
+    ENTROPY(Group.MEASURE, "formula/entropy", 11, 11),
 
     FLAG(Group.BECOMES, "formula/icon_mark", 16, 16),
     SIGNAL(Group.BECOMES, "runes/emit_anchor_redstone", 16, 16),
@@ -163,7 +165,7 @@ public enum Sign {
      * block in a drawing with {@link #SEALED}.
      */
     public boolean ofNetwork() {
-        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == NOTE || this == CALL;
+        return group == Group.MATTER || group == Group.SKY || group == Group.SITE && this != CHAMBER || ofList() || this == FULL || this == WORKING || this == ENTROPY || this == NOTE || this == CALL;
     }
 
     /** Only a list uses these. */

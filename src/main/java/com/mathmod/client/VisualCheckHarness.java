@@ -406,6 +406,9 @@ public final class VisualCheckHarness {
         if (wanted("sun")) {
             sun(minecraft);
         }
+        if (wanted("disc")) {
+            disc(minecraft);
+        }
         if (wanted("folded")) {
             folded(minecraft);
         }
@@ -1881,6 +1884,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
+                Map.entry("rituals/disc", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -6457,6 +6461,54 @@ public final class VisualCheckHarness {
             player.serverLevel().setDayTime(3_000L);
             tiles(player.serverLevel());
         });
+    }
+
+    /** The Disc of the lesson in a network that works: its words, its screen, what it does, the palette, the board, the dregs, and the lesson. */
+    private static void disc(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos anchor = STAGE.offset(8, 0, 4);
+        BlockPos board = STAGE.offset(-6, 2, 3);
+        Lesson lesson = Lessons.of("disc");
+        networkStage(minecraft, center, STAGE.offset(6, 1, 10), board);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, anchor, lesson.steps().getLast().after());
+            Container store = (Container) level.getBlockEntity(center.below());
+            store.setItem(1, new ItemStack(Items.RAW_IRON, 64));
+            level.setBlockAndUpdate(center.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(200);
+        });
+        run(240, () -> { });
+        server(minecraft, player -> {
+            Container store = (Container) player.serverLevel().getBlockEntity(center.below());
+            expect(store.countItem(Items.IRON_INGOT) >= 16 && store.countItem(ModItems.DREGS.get()) >= 1, "it purifies by itself: " + store.countItem(Items.IRON_INGOT));
+        });
+        ritual(minecraft, anchor, "disc-words", VisualCheckHarness::inspect);
+        scene(minecraft, anchor, "disc", SIZES[1], 1.0D);
+        scene(minecraft, anchor, "disc", SIZES[0], 1.0D);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("disc-function");
+        close(minecraft);
+        effect(minecraft, anchor, "disc", 0.3D, 0.8D);
+        close(minecraft);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "disc-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, new Vec3(board.getX() + 0.5D, board.getY() - 1.0D, board.getZ() - 1.6D), 0.0F, 4.0F);
+        use(minecraft, board);
+        STEPS.add(() -> minecraft.screen instanceof NetworkBoardScreen && waited > 25);
+        shot("disc-board");
+        run(4, () -> ((NetworkBoardScreen) minecraft.screen).showErrands());
+        shot("disc-board-errands");
+        close(minecraft);
+        server(minecraft, player -> tiles(player.serverLevel()));
     }
 
     /** The structure of the manual, with a line that asks for the morning and noon. */

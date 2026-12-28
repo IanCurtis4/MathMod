@@ -16,7 +16,7 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
     /** Dots of an amount that does not say how many. */
     public static final int USUAL_DOTS = 4;
 
-    public enum Question { WHAT, WHERE_TO, WHERE, HOW_MANY, HOW_OFTEN, MEASURE, UNTIL, TIMES, MADE, AT_ONCE, FROM, OF_EACH }
+    public enum Question { WHAT, WHERE_TO, WHERE, HOW_MANY, HOW_OFTEN, MEASURE, UNTIL, TIMES, MADE, AT_ONCE, FROM, OF_EACH, ORDER }
 
     /** The number of corners is the number of questions. */
     public enum Kind {
@@ -28,7 +28,9 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         STOCK(Question.WHAT, Question.WHERE, Question.HOW_MANY, Question.HOW_OFTEN),
         COUNT(Question.WHAT, Question.MEASURE, Question.WHERE, Question.UNTIL, Question.TIMES),
         /** By a recipe. */
-        MAKE(Question.MADE, Question.AT_ONCE, Question.WHERE, Question.FROM, Question.OF_EACH, Question.UNTIL);
+        MAKE(Question.MADE, Question.AT_ONCE, Question.WHERE, Question.FROM, Question.OF_EACH, Question.UNTIL),
+        /** What a {@link Disc} does to raw matter. It is no polygon: its corners are rays, and the last answer is the size of a slice. */
+        PART(Question.WHAT, Question.ORDER);
 
         private final List<Question> questions;
 
@@ -164,6 +166,11 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return ((Answer.Symbol) answers.getFirst()).mark();
     }
 
+    /** How many eighths of a disc are entropy. More of them make more out of raw matter, and cost more. */
+    public int order() {
+        return amount(Question.ORDER).dots();
+    }
+
     /** The question about its place. */
     public Question where() {
         return kind.questions().contains(Question.WHERE_TO) ? Question.WHERE_TO : Question.WHERE;
@@ -171,23 +178,23 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
 
     /** The kind of block that it is about, when it names one. */
     public Optional<Mark> block() {
-        return answer(where()) instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.BLOCK ? Optional.of(symbol.mark()) : Optional.empty();
+        return kind != Kind.PART && answer(where()) instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.BLOCK ? Optional.of(symbol.mark()) : Optional.empty();
     }
 
     /** {@link Sign#HERE} or {@link Sign#NETWORK}. Blocks that have a name are here too. */
     public Sign place() {
-        if (answer(where()) instanceof Answer.Symbol symbol) {
+        if (kind != Kind.PART && answer(where()) instanceof Answer.Symbol symbol) {
             return symbol.mark().sign() == Sign.BLOCK ? Sign.HERE : symbol.mark().sign();
         }
         return switch (kind) {
-            case CARRY, MOVE -> Sign.NETWORK;
+            case CARRY, MOVE, PART -> Sign.NETWORK;
             case STOCK -> what().sign() == Sign.ANYTHING ? Sign.NETWORK : Sign.HERE;
             case COUNT -> measure() == Sign.WORKING || ofSky() ? Sign.HERE : Sign.NETWORK;
             case MAKE -> Sign.HERE;
         };
     }
 
-    /** {@link Sign#COUNT}, {@link Sign#FULL} or {@link Sign#WORKING}. */
+    /** {@link Sign#COUNT}, {@link Sign#FULL}, {@link Sign#WORKING} or {@link Sign#ENTROPY}. */
     public Sign measure() {
         return answer(Question.MEASURE) instanceof Answer.Symbol symbol ? symbol.mark().sign() : Sign.COUNT;
     }

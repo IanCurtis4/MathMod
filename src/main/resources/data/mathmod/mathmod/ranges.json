@@ -69,6 +69,11 @@
   "sun": {
     "seconds_per_eighth": 10
   },
+  "disc": {
+    "most_entropy": 4,
+    "more_per_eighth": 2,
+    "seconds_per_batch": 10
+  },
   "drills": {
     "blocks_per_second": 16,
     "sheets": 6,

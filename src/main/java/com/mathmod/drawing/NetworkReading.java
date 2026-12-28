@@ -92,7 +92,17 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         ONE_VALUE,
         /** Nobody could tell which one the beads meet first. */
         TWO_AT_ONCE,
-        TOO_MANY_STAGES
+        TOO_MANY_STAGES,
+        /** A disc without its circle. */
+        NO_RIM,
+        /** A symbol on the circle of a disc, without a line from the middle to it. */
+        NO_RAY,
+        /** A ray without a symbol. */
+        EMPTY_RAY,
+        /** The slices of a disc are eighths of a turn. */
+        NOT_AN_EIGHTH,
+        /** To part something takes a ray with raw matter and one with its entropy. */
+        TWO_RAYS
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -140,6 +150,13 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     private static NetworkReading read(ChalkDrawing drawing) {
         List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
         double until = circles.isEmpty() ? 0.0D : circles.getFirst().radius();
+        if (Disc.drawn(drawing)) {
+            try {
+                return new NetworkReading(List.of(Disc.errand(drawing)), Optional.empty(), Optional.empty(), until, 0, null);
+            } catch (Unreadable unreadable) {
+                return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, unreadable.trouble);
+            }
+        }
         if (ListingReader.drawn(drawing)) {
             try {
                 return new NetworkReading(List.of(), Optional.empty(), Optional.of(new ListingReader(drawing).read()), until, 0, null);
@@ -177,6 +194,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         }
         if (reading.judgement().isPresent()) {
             return List.of(clause(drawing, reading.judgement().get()));
+        }
+        if (Disc.drawn(drawing)) {
+            return List.of(Disc.clause(drawing));
         }
         Reader reader = new Reader(drawing);
         reader.errands(DrawnFigures.circles(drawing, Spot.CENTER).size());
@@ -310,7 +330,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
 
         private static Optional<Kind> kind(DrawnFigures.Figure figure) {
             for (Kind kind : Kind.values()) {
-                if (figure.step() == 1 && kind.questions().size() == figure.corners()) {
+                if (figure.step() == 1 && kind != Kind.PART && kind.questions().size() == figure.corners()) {
                     return Optional.of(kind);
                 }
             }
@@ -502,8 +522,9 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
                 case HOW_OFTEN -> sign == Sign.TIME || sign == Sign.AMOUNT;
-                case MEASURE -> sign == Sign.COUNT || sign == Sign.FULL || sign == Sign.WORKING;
+                case MEASURE -> sign == Sign.COUNT || sign == Sign.FULL || sign == Sign.WORKING || sign == Sign.ENTROPY;
                 case TIMES -> sign == Sign.AMOUNT;
+                case ORDER -> sign == Sign.ENTROPY;
             };
         }
 
@@ -552,6 +573,10 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                         require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING);
                         require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
                     }
+                    if (errand.measure() == Sign.ENTROPY) {
+                        // Only things that are many kinds can be mixed.
+                        require(errand, corners, Question.WHAT, errand.what().sign() == Sign.ANYTHING || errand.what().sign() == Sign.MATTER);
+                    }
                     if (errand.ofLiving() || errand.ofSky()) {
                         require(errand, corners, Question.MEASURE, errand.measure() == Sign.COUNT);
                         require(errand, corners, Question.WHERE, errand.block().isEmpty() && (errand.ofLiving() || errand.place() == Sign.HERE));
@@ -566,6 +591,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     if (errand.measure() != Sign.COUNT) {
                         leaveEmpty(errand, corners, Question.UNTIL);
                     }
+                }
+                case PART -> {
                 }
                 case MAKE -> {
                     if (errand.what().group()) {

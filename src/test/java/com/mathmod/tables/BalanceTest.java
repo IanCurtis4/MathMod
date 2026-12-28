@@ -67,6 +67,9 @@ class BalanceTest {
             rituals.folded_times 2
             rituals.witness_press_ticks 20
             sun.duration_per_eighth 4
+            disc.remainder_per_square 1
+            disc.fuel_per_batch 1
+            disc.energy_per_batch 64000
             lathe.blocks_per_payment 64
             lathe.points_per_payment 4
             archimedes_drill.blocks_per_payment 64
@@ -130,6 +133,9 @@ class BalanceTest {
             folded.altar_reach 8
             folded.solid_blocks 128
             sun.seconds_per_eighth 10
+            disc.most_entropy 4
+            disc.more_per_eighth 2
+            disc.seconds_per_batch 10
             drills.blocks_per_second 16
             drills.sheets 6
             drills.seconds_per_sheet 64

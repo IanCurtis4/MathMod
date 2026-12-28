@@ -61,7 +61,7 @@ public final class Lessons {
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.of("ruler", "points", "drawing_compass", "triangle", "set_square", "square", "chalk", "symbols",
-            "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center");
+            "rune_anchor", "jump", "ritual_sheet", "sheet", "witness_pedestal", "correspondence", "gnomon", "gnomon", "network_board", "center", "dregs", "disc");
 
     /** The symbol that the lesson about Ciphers gives to the circle that lifts. */
     public static final List<String> ARROW = List.of(
@@ -90,7 +90,7 @@ public final class Lessons {
             jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -124,6 +124,7 @@ public final class Lessons {
                 case STOCK -> network.errands().getFirst().stores() ? "center" : "keep";
                 case COUNT -> "judgement";
                 case MAKE -> "make";
+                case PART -> "disc";
             });
         }
         CircleReading circle = CircleReading.of(drawing);
@@ -750,6 +751,25 @@ public final class Lessons {
             lesson.trip("minecraft:" + item, STORE, table);
         }
         return lesson.build();
+    }
+
+    /** Half of it is entropy, so both rays are one line. */
+    private static Lesson disc() {
+        Place middle = new Place(0.0D, 1.0D, 0.0D);
+        LessonBuilder lesson = new LessonBuilder("disc", Group.NETWORK)
+                .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").put(4, 0, -3, "mathmod:remainder_cistern")
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(3.0D))
+                .step(Tool.RULER).lines(north(3.0D), north(-3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.SPLIT, 0)
+                .step(Tool.CHALK).mark(north(3.0D), Sign.MATTER, 0, "minecraft:raw_iron").mark(north(-3.0D), Sign.ENTROPY, 0)
+                .step(Tool.HAND);
+        for (int i = 0; i < 2; i++) {
+            lesson.trip("minecraft:raw_iron", STORE, middle);
+        }
+        for (int i = 0; i < 4; i++) {
+            lesson.tripBack("minecraft:iron_ingot", middle, STORE);
+        }
+        return lesson.tripBack("mathmod:dregs", middle, STORE).build();
     }
 
     private static Lesson judgement() {

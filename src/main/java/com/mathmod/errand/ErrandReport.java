@@ -71,13 +71,25 @@ public record ErrandReport(State state, int number, String matter) {
         /** All that lies in the circle was thrown by somebody who did not sign. */
         NOT_SIGNED,
         /** There is no sky here to feel. */
-        NO_SKY;
+        NO_SKY,
+        /** What the disc names is not raw, or no furnace makes anything of it. */
+        NOT_RAW,
+        /** One batch of a disc is done. */
+        PARTED,
+        /** No Cistern has all the Remainder of a batch. */
+        NO_ORDER,
+        /** Fewer than one batch of raw matter. */
+        TOO_FEW,
+        /** Neither fuel nor energy for a batch. */
+        NO_HEAT,
+        /** The slice of entropy is larger than this server lets it be. */
+        TOO_PURE;
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH, VALUE, MADE, MAKING -> Mood.WORKS;
-                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY -> Mood.STOPPED;
+                case CARRIED, ENOUGH, VALUE, MADE, PARTED, MAKING -> Mood.WORKS;
+                case NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED, TOO_FEW -> Mood.WAITS;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_ORDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
             };
         }
     }

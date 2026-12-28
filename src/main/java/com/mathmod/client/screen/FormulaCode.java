@@ -39,7 +39,8 @@ final class FormulaCode {
         for (int i = 0; i < formula.clauses().size(); i++) {
             Formula.Clause clause = formula.clauses().get(i);
             Component line = clause(clause, reach, true);
-            if (formula.middle().isPresent()) {
+            // On a disc it is the verb, which its line says already.
+            if (formula.middle().isPresent() && !clause.kind().endsWith(".part")) {
                 Component middle = PieceLinks.piece(PieceLinks.MIDDLE, answer(formula.middle().get()));
                 line = text(clause.kind().endsWith(".measure") || clause.kind().endsWith(".count") ? "becomes"
                         : formula.middle().get().sign() == Sign.HERE ? "loose" : "pace", middle, line);

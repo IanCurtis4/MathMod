@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
+import com.mathmod.item.DregsItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.InstrumentItem;
@@ -123,6 +124,9 @@ public final class ModItems {
     public static final DeferredItem<Item> HOMUNCULAR_MATRIX = reagent("homuncular_matrix");
     public static final DeferredItem<Item> AXIOMATIC_INK = reagent("axiomatic_ink");
     public static final DeferredItem<Item> RECURSIVE_SEAL = reagent("recursive_seal");
+
+    /** What is left of raw matter when a disc took its entropy away. It ages what it is put on. */
+    public static final DeferredItem<DregsItem> DREGS = ITEMS.register("dregs", () -> new DregsItem(new Item.Properties()));
 
     /** What the Witness Press makes, by quantity, in presentation order. */
     public static final Map<String, DeferredItem<PreparedWitnessItem>> PREPARED_WITNESSES = preparedWitnesses();

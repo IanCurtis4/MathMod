@@ -375,6 +375,9 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
 | `sun.duration_per_eighth` | duração para levar o sol um oitavo de volta | 4 | 1 | 64 |
+| `disc.remainder_per_square` | Resto de uma leva do Disco, vezes o quadrado dos oitavos de Entropia | 1 | 1 | 64 |
+| `disc.fuel_per_batch` | itens de combustível por leva | 1 | 1 | 64 |
+| `disc.energy_per_batch` | energia por leva, no lugar do combustível | 64000 | 1 | 1000000 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
 | `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
@@ -443,6 +446,9 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
 | `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
 | `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |
+| `disc.most_entropy` | maior gomo de Entropia, em oitavos | 4 | 1 | 7 |
+| `disc.more_per_eighth` | itens a mais por oitavo, em cada 8 | 2 | 1 | 8 |
+| `disc.seconds_per_batch` | segundos entre duas levas | 10 | 1 | 600 |
 | `drills.blocks_per_second` | blocos por segundo da broca de Arquimedes | 16 | 1 | 16 |
 | `drills.sheets` | folhas da broca de Riemann | 6 | 1 | 6 |
 | `drills.seconds_per_sheet` | segundos por folha | 64 | 64 | 3600 |
@@ -626,3 +632,18 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 - **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.
 - **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`. Para que o giz não sele vários de uma vez, desligue `mathmod:seal_blocks`. Para que ele não leve blocos selados, desligue `mathmod:carry_sealed`.
 - **Quem já tem um bloco selado** continua a abri-lo, mesmo que a regra mude.
+
+## O que o Disco purifica, e o que a Borra envelhece (28/12/2026)
+
+Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
+
+| Onde | O que faz |
+| --- | --- |
+| etiqueta comum de item `c:raw_materials` | só o que está nela é purificado, e só se uma fornalha fizer algo dela |
+| etiqueta de item `mathmod:not_purified` | nunca é purificado. Vem vazia |
+| etiqueta de item `mathmod:disc_fuel` | o que aquece uma leva. Vem com `#minecraft:coals` |
+| `data/mathmod/data_maps/block/dregs_aging.json` | o que a Borra faz de cada bloco: `dry` longe da água, `wet` perto dela. Um dos dois basta |
+
+- **O que sai** é a receita de fornalha do item bruto. Mude a receita, e o Disco muda junto.
+- **O cobre** segue o mapa `neoforge:oxidizables`, então o cobre de outros mods também envelhece.
+- **Cuidado com voltas:** se algo transforma lingotes em matéria bruta outra vez, ponha essa matéria em `mathmod:not_purified`. Sem isso, o Disco multiplica sem fim.

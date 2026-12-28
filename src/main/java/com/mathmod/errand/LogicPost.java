@@ -1,6 +1,7 @@
 package com.mathmod.errand;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.Entropy;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Errand.Result;
@@ -12,12 +13,14 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
@@ -141,6 +144,16 @@ public record LogicPost(PostId id, @Nullable Errand count, @Nullable Judgement j
             return ErrandReport.of(State.NO_INVENTORY);
         }
         Predicate<ItemStack> what = ErrandPost.matter(count.what());
+        if (count.measure() == Sign.ENTROPY) {
+            // A scratch or a name makes no other matter.
+            Map<Item, Long> kinds = new HashMap<>();
+            (here ? ItemStock.of(inventories) : stock.get()).kinds().forEach((kind, number) -> {
+                if (what.test(kind)) {
+                    kinds.merge(kind.getItem(), (long) number, Long::sum);
+                }
+            });
+            return new ErrandReport(State.VALUE, Math.min(Judgement.YES, Entropy.of(kinds.values()) * times));
+        }
         if (count.measure() == Sign.FULL) {
             return new ErrandReport(State.VALUE, fullness(inventories, what, times));
         }

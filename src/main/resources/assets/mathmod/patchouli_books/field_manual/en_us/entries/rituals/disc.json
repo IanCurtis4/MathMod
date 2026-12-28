@@ -1,0 +1,32 @@
+{
+  "name": "The Disc",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:dregs",
+  "sortnum": 20,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A circle cut by rays from the middle. Each ray has a symbol at its end and starts a $(thing)slice$(), which goes clockwise to the next ray. The size of a slice is its part of the whole, in eighths of a turn.$(br2)The verb goes in the middle. $(thing)Split$() parts matter from the disorder in it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Purifying",
+      "text": "In the area of a $(l:rituals/network_center)Center$(/l), with $(thing)Split$() in the middle, make two rays: raw matter and $(thing)Entropy$().$(br2)For each batch the network takes 8 of the same out of the store, makes what a furnace would, and some more for each eighth of Entropy. What is ready goes back to the store."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "Order is dear: the Remainder grows with the square of the slice of Entropy. The Anchor tells the sum.$(br2)It also takes heat: coal in the store, or energy in a battery of the network.$(br2)Only raw matter goes in. Dust, ore and ingots went through another machine already."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dregs",
+      "text": "Disorder does not vanish. Each batch leaves one $(item)Dregs$() in the store. With no room for it, the Disc waits.$(br2)Use it on a block to age it: copper oxidizes, and stone bricks crack. Near water, or in the rain, they grow moss."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Measuring a mixture",
+      "text": "In the $(l:rituals/network_logic)pentagon$(/l), $(thing)Entropy$() on the corner of the measure says how mixed the store is. A single thing is 0. Eight, in equal parts, are 8.$(br2)A chest for one thing that goes above 0 got what it should not."
+    }
+  ]
+}

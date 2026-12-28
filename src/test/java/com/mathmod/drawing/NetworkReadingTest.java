@@ -650,6 +650,87 @@ class NetworkReadingTest {
 
     // ---- drawing
 
+    // ---- the disc
+
+    @Test
+    void aDiscSaysHowMuchOrderToBuy() {
+        for (int turn = 0; turn < 8; turn++) {
+            for (int eighths = 1; eighths < 8; eighths++) {
+                disc(turn, item("#c:raw_materials"), turn + 8 - eighths, sign(Sign.ENTROPY));
+                assertEquals(Kind.PART, only().kind());
+                assertEquals("#c:raw_materials", only().what().matter());
+                assertEquals(eighths, only().order(), "the slice goes clockwise from its own ray, turned " + turn);
+                assertEquals(Sign.NETWORK, only().place());
+                assertTrue(only().block().isEmpty() && !only().harvests() && !only().turns() && !only().stores() && !only().writes());
+            }
+        }
+        Formula.Clause clause = Formula.of(drawing).clauses().getFirst();
+        assertEquals("network.part", clause.kind());
+        assertEquals(List.of("what", "order"), clause.pieces().stream().map(Formula.Piece::question).toList());
+    }
+
+    @Test
+    void aDiscSaysWhatIsWrongWithIt() {
+        disc(0, IRON, 4, sign(Sign.ENTROPY));
+        circle(Spot.CENTER, 3.0D);
+        assertEquals(Problem.TOO_MANY_CIRCLES, trouble().problem());
+
+        drawing = ChalkDrawing.EMPTY;
+        accept(drawing.line(Spot.CENTER, ray(0), false));
+        mark(Spot.CENTER, sign(Sign.SPLIT));
+        mark(ray(0), IRON);
+        assertEquals(Problem.NO_RIM, trouble().problem());
+
+        circle(Spot.CENTER, 5.0D);
+        assertEquals(Problem.TWO_RAYS, trouble().problem());
+        mark(ray(2), sign(Sign.ENTROPY));
+        assertEquals(Problem.NO_RAY, trouble().problem());
+        accept(drawing.line(Spot.CENTER, ray(2), false));
+        assertEquals(6, only().order());
+        accept(drawing.line(Spot.CENTER, ray(5), false));
+        assertEquals(Problem.EMPTY_RAY, trouble().problem());
+        mark(ray(5), COAL);
+        assertEquals(Problem.TWO_RAYS, trouble().problem(), "a third ray waits for the mixtures");
+
+        disc(0, IRON, 3, IRON);
+        assertEquals(Problem.TWO_RAYS, trouble().problem());
+        disc(0, item(""), 3, sign(Sign.ENTROPY));
+        assertEquals(Problem.NO_ITEM, trouble().problem());
+
+        drawing = ChalkDrawing.EMPTY;
+        circle(Spot.CENTER, 5.0D);
+        Spot crooked = Spot.CENTER.at(5.0D, TURN / 6.0D);
+        accept(drawing.line(Spot.CENTER, crooked, false));
+        accept(drawing.line(Spot.CENTER, ray(4), false));
+        mark(Spot.CENTER, sign(Sign.SPLIT));
+        mark(crooked, IRON);
+        mark(ray(4), sign(Sign.ENTROPY));
+        assertEquals(Problem.NOT_AN_EIGHTH, trouble().problem());
+    }
+
+    @Test
+    void aPentagonMeasuresAMixture() {
+        polygon(5, sign(Sign.ANYTHING), sign(Sign.ENTROPY), null, null, dots(Sign.AMOUNT, 2));
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertEquals(Sign.ENTROPY, only().measure());
+        assertTrouble(Problem.NOT_ASKED, 5, 3, sign(Sign.ANYTHING), sign(Sign.ENTROPY), null, dots(Sign.AMOUNT, 2), null);
+        assertTrouble(Problem.WRONG_SIGN, 5, 0, sign(Sign.SPARK), sign(Sign.ENTROPY), null, null, null);
+    }
+
+    private void disc(int first, Mark one, int second, Mark other) {
+        drawing = ChalkDrawing.EMPTY;
+        circle(Spot.CENTER, 5.0D);
+        accept(drawing.line(Spot.CENTER, ray(first), false));
+        accept(drawing.line(Spot.CENTER, ray(second), false));
+        mark(Spot.CENTER, sign(Sign.SPLIT));
+        mark(ray(first), one);
+        mark(ray(second), other);
+    }
+
+    private static Spot ray(int eighth) {
+        return Spot.CENTER.at(5.0D, TURN * (eighth % 8) / 8.0D);
+    }
+
     private Judgement judgement() {
         NetworkReading reading = NetworkReading.of(drawing);
         assertNull(reading.trouble());

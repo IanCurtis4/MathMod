@@ -53,6 +53,11 @@
   "sun": {
     "duration_per_eighth": 4
   },
+  "disc": {
+    "remainder_per_square": 1,
+    "fuel_per_batch": 1,
+    "energy_per_batch": 64000
+  },
   "lathe": {
     "blocks_per_payment": 64,
     "points_per_payment": 4

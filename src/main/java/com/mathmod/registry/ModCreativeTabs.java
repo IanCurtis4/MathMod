@@ -53,6 +53,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HOMUNCULAR_MATRIX.get());
                         output.accept(ModItems.AXIOMATIC_INK.get());
                         output.accept(ModItems.RECURSIVE_SEAL.get());
+                        output.accept(ModItems.DREGS.get());
                         ModItems.PREPARED_WITNESSES.values().forEach(witness -> output.accept(witness.get()));
                     })
                     .build()

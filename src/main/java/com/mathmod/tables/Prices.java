@@ -66,6 +66,13 @@ public enum Prices implements Knob {
     /** For each eighth of a turn that the sun is taken. */
     SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
 
+    /** Remainder for a batch of a disc is this, times the square of its slice of entropy. */
+    DISC_REMAINDER("disc.remainder_per_square", 1, 64, true),
+    /** Fuel for a batch. */
+    DISC_FUEL("disc.fuel_per_batch", 1, 64, true),
+    /** Energy in place of the fuel. */
+    DISC_ENERGY("disc.energy_per_batch", 1, 1_000_000, true),
+
     LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),
     LATHE_POINTS("lathe.points_per_payment", 1, 1000, true),
 

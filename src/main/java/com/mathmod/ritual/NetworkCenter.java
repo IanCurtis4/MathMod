@@ -299,7 +299,7 @@ public final class NetworkCenter {
         int before = credit;
         for (int i = tick; i < Math.min(posts.size(), Ranges.ERRANDS.count()); i += BEAT) {
             ErrandPost post = posts.get(i);
-            if (beats % post.errand().period() == 0) {
+            if (beats % post.period() == 0) {
                 run(level, anchor, post);
             }
         }
@@ -385,16 +385,28 @@ public final class NetworkCenter {
             public void spend(int items) {
                 credit = free ? credit : Math.max(0, credit - items * post.price());
             }
+
+            @Override
+            public boolean covers(int remainder) {
+                return free || cistern(level, anchor, remainder).isPresent();
+            }
+
+            @Override
+            public void pay(int remainder) {
+                if (!free) {
+                    cistern(level, anchor, remainder).ifPresent(cistern -> cistern.take(remainder));
+                }
+            }
         };
         ErrandReport report = post.run(level, store, values, ordered(post.pos(), post.index()), purse, stack -> Block.popResource(level, post.pos(), stack));
         if (report.state() == State.MADE && orders.containsKey(post.id())) {
             order(post.pos(), post.index(), -report.number());
         }
         reports.put(post.id(), report);
-        if (report.state() == State.CARRIED || report.state() == State.MADE) {
+        if (report.state() == State.CARRIED || report.state() == State.MADE || report.state() == State.PARTED) {
             level.sendParticles(ParticleTypes.ENCHANT, post.pos().getX() + 0.5D, post.pos().getY() + 0.7D, post.pos().getZ() + 0.5D,
                     3, 0.2D, 0.2D, 0.2D, 0.0D);
-        } else if (report.state() == State.UNPAID) {
+        } else if (report.state() == State.UNPAID || report.state() == State.NO_ORDER) {
             level.sendParticles(ParticleTypes.SMOKE, anchor.getX() + 0.5D, anchor.getY() + 1.05D, anchor.getZ() + 0.5D,
                     2, 0.15D, 0.02D, 0.15D, 0.0D);
         }
@@ -406,7 +418,7 @@ public final class NetworkCenter {
             return items;
         }
         while (credit < items * weight) {
-            Optional<RemainderCisternBlockEntity> cistern = cistern(level, anchor);
+            Optional<RemainderCisternBlockEntity> cistern = cistern(level, anchor, 1);
             if (cistern.isEmpty() || !cistern.get().take(1)) {
                 break;
             }
@@ -415,10 +427,10 @@ public final class NetworkCenter {
         return Math.min(items, credit / weight);
     }
 
-    /** The one on its corner first, then the nearest one, and then those of the other centers. */
-    private Optional<RemainderCisternBlockEntity> cistern(ServerLevel level, BlockPos anchor) {
-        return payer(level).or(() -> Stream.concat(Stream.of(anchor), others.stream().map(NetworkCenters.Member::anchor).filter(other -> RitualAltar.loaded(level, other)))
-                .flatMap(from -> RemainderCisternBlockEntity.nearest(level, from, null, near -> near.amount() > 0).stream()).findFirst());
+    /** One with so much: that on its corner first, then the nearest one, and then those of the other centers. */
+    private Optional<RemainderCisternBlockEntity> cistern(ServerLevel level, BlockPos anchor, int least) {
+        return payer(level).filter(cistern -> cistern.amount() >= least).or(() -> Stream.concat(Stream.of(anchor), others.stream().map(NetworkCenters.Member::anchor).filter(other -> RitualAltar.loaded(level, other)))
+                .flatMap(from -> RemainderCisternBlockEntity.nearest(level, from, null, near -> near.amount() >= least).stream()).findFirst());
     }
 
     private boolean stands(ServerLevel level, BlockPos anchor) {

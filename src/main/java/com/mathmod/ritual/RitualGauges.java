@@ -224,7 +224,7 @@ public final class RitualGauges {
             return;
         }
         Kind kind = switch (report.state()) {
-            case CARRIED, MADE -> Kind.MOVED;
+            case CARRIED, MADE, PARTED -> Kind.MOVED;
             case ENOUGH -> Kind.THERE;
             default -> null;
         };

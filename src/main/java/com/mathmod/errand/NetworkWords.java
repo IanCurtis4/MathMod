@@ -264,6 +264,8 @@ public final class NetworkWords {
                     tied(errand, Question.HOW_OFTEN, Component.literal(Integer.toString(errand.period())))));
             case COUNT -> count(errand, what, way);
             case MAKE -> make(errand, what);
+            case PART -> words("part", what, tied(errand, Question.ORDER, Component.literal(Integer.toString(errand.order()))), Refiner.BATCH,
+                    Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count(), Prices.DISC_REMAINDER.count() * errand.order() * errand.order());
         };
         errand.block().ifPresent(block -> all.append(" ").append(words("at_blocks", tied(errand, errand.where(), matter(block)))));
         return switch (errand.pace()) {
@@ -310,6 +312,7 @@ public final class NetworkWords {
                 : count.ofLiving() ? living(count, what, way) : switch (count.measure()) {
             case WORKING -> words("count.working");
             case FULL -> words("count.full" + way, what);
+            case ENTROPY -> words("count.entropy" + way, what);
             default -> words("count.count" + way, what, tied(count, Question.UNTIL, count.amount(Question.UNTIL).unit() == Unit.EIGHTHS_OF_THE_ROOM
                     ? words("amount.room", count.amount(Question.UNTIL).dots()) : quantity(count.what(), ErrandPost.amount(count, Question.UNTIL, () -> 0))));
         };
@@ -356,8 +359,9 @@ public final class NetworkWords {
             case MOVE -> words(errand.gathers() ? "brief.gather" : "brief.move" + way, what, amount(errand, Question.HOW_MANY));
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
             case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.ofSky() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
-                    : words("brief." + (errand.measure() == Sign.FULL ? "full" : "count") + way, what);
+                    : words("brief." + (errand.measure() == Sign.FULL ? "full" : errand.measure() == Sign.ENTROPY ? "entropy" : "count") + way, what);
             case MAKE -> words("brief.make", what, amount(errand, Question.UNTIL));
+            case PART -> words("brief.part", what, Refiner.BATCH, Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count());
         };
     }
 
@@ -455,7 +459,7 @@ public final class NetworkWords {
 
     public static ProgramExecutionResult failure(Trouble trouble) {
         Object[] arguments = switch (trouble.problem()) {
-            case NO_RESULT, NO_LIST_RESULT, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED, NO_RING -> new Object[0];
+            case NO_RESULT, NO_LIST_RESULT, NO_RIM, ALONE, TOO_MANY_CIRCLES, NO_OUTSIDE, NOT_ROLLED, NO_RING -> new Object[0];
             case TOO_MANY_STAGES -> new Object[]{Listing.MOST_STAGES};
             case TOO_MANY_ERRANDS -> new Object[]{NetworkReading.MAX_ERRANDS};
             case WRONG_SIGN -> trouble.question() == null ? new Object[]{AnchorFigure.place(trouble.spot()), words("asks.other")}

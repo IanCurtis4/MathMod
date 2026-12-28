@@ -32,7 +32,7 @@ public enum Does {
         return errand.stores() ? STORE : errand.writes() ? CHANGE : switch (errand.kind()) {
             case CARRY, MOVE -> CARRY;
             case STOCK -> STOCK;
-            case MAKE -> MAKE;
+            case MAKE, PART -> MAKE;
             case COUNT -> COUNT;
         };
     }

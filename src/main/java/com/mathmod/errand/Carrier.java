@@ -3,6 +3,7 @@ package com.mathmod.errand;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.IntUnaryOperator;
@@ -97,6 +98,30 @@ public final class Carrier {
     /** How many of a stack would not fit. */
     static int rest(List<IItemHandler> to, ItemStack stack) {
         return insert(to, stack, true).getCount();
+    }
+
+    /** True when all of these, each another stack, have a place at once. */
+    static boolean fits(List<IItemHandler> to, List<ItemStack> stacks) {
+        List<ItemStack> apart = new ArrayList<>();
+        for (ItemStack stack : stacks) {
+            if (rest(to, stack) > 0) {
+                return false;
+            }
+            int beside = 0;
+            for (IItemHandler place : to) {
+                for (int slot = 0; slot < place.getSlots(); slot++) {
+                    if (ItemStack.isSameItemSameComponents(place.getStackInSlot(slot), stack)) {
+                        beside += stack.getCount() - place.insertItem(slot, stack, true).getCount();
+                    }
+                }
+            }
+            int same = stacks.stream().filter(other -> ItemStack.isSameItemSameComponents(other, stack)).mapToInt(ItemStack::getCount).sum();
+            if (beside < same) {
+                apart.add(stack);
+            }
+        }
+        // Those that need an empty slot could all be promised the same one.
+        return apart.stream().allMatch(stack -> free(to, stack) >= apart.size());
     }
 
     /** How many empty slots would take all of a stack. */

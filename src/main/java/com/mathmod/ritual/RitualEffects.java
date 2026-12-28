@@ -244,7 +244,7 @@ public final class RitualEffects {
         return errand.writes() ? errand.what().sign() == Sign.WORKING ? Act.CHANGE : Act.NONE : switch (errand.kind()) {
             case CARRY, MOVE -> Act.CARRY;
             case STOCK -> errand.stores() ? Act.NONE : Act.STOCK;
-            case MAKE -> Act.MAKE;
+            case MAKE, PART -> Act.MAKE;
             case COUNT -> Act.NONE;
         };
     }

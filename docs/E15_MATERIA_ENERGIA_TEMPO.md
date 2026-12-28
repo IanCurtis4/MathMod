@@ -118,3 +118,88 @@ A pessoa pode mudar qualquer uma: a assinatura no Rol vale como acordo permanent
 
 - `ritual/SunHour` (o desenho e o caminho), `ritual/SunRule` (quantos concordam), `ritual/SunCourse` (a corrida, guardada com o mundo).
 - Testes: `SunHourTest` e `SunCourseGameTests`. Capturas: grupo `sun`.
+
+## Parte 3: o Disco, a Entropia e a Borra
+
+Oito ferros brutos viram 16 lingotes sozinhos, e a desordem que saiu deles sobra como um item.
+
+### Entropia
+
+- É uma **medida** de 0 a 8: o quanto as coisas estão misturadas. Nada se paga com ela.
+- É a entropia de Shannon, escalada para 8 coisas em partes iguais valerem 8. O número é cortado para baixo, e qualquer mistura vale ao menos 1.
+
+| Mistura | Valor |
+| --- | --- |
+| uma coisa só | 0 |
+| 7 e 1 | 1 |
+| 4 e 4 | 2 |
+| 4, 2 e 2 | 4 |
+| 2, 2, 2 e 2 | 5 |
+| oito iguais | 8 |
+
+- No **pentágono** da rede ela entra no canto da medida, com Tudo ou uma Matéria. O valor vira Sinal, Recado ou Sinete, como os outros. Um baú de uma coisa só, que passe de 0, recebeu o que não devia.
+- Um nome ou um arranhão no item não o torna outra matéria.
+
+### O Disco
+
+- Um círculo em volta da Âncora, cortado por linhas que saem do meio. Na ponta de cada raio, sobre o círculo, fica um símbolo.
+- O **gomo** de um raio vai dele até o próximo, no sentido do relógio. O tamanho é a parte dele no todo.
+- Os raios ficam em oitavos de volta. Dois raios opostos são uma linha só.
+- O **meio** diz o verbo. Hoje só há *Partir*. *Juntar* espera as ligas, na parte 5, e o Disco com ele ainda não diz nada.
+
+### Purificar
+
+- *Partir* no meio, e dois raios: uma **Matéria** e a **Entropia**. A Matéria não leva pontos: quem diz quanto é o gomo.
+- Fica na área de um Centro da rede aceso, em uma Âncora ou em uma Folha. Tudo sai do depósito e volta para ele.
+- A cada `disc.seconds_per_batch`, uma **leva**: 8 brutos iguais, o Resto de uma só Cisterna, e calor.
+- Rende o que a fornalha faria dos 8, e mais `disc.more_per_eighth` por oitavo de Entropia.
+
+| Gomo de Entropia | 8 brutos viram | Resto |
+| --- | --- | --- |
+| 1 oitavo | 10 | 1 |
+| 2 oitavos | 12 | 4 |
+| 3 oitavos | 14 | 9 |
+| 4 oitavos | 16 | 16 |
+
+- O desenho lê até 7 oitavos, e `disc.most_entropy` diz até onde o servidor deixa. Um aprimoramento futuro pode subir esse número.
+- **Calor:** um item de `mathmod:disc_fuel` do depósito. Sem ele, energia das baterias da rede.
+- Em uma Folha, o Resto é multiplicado pelo preço das Folhas, como nas outras frases.
+- Só entra o que tem a etiqueta `c:raw_materials`, sem nome nem outros dados. Pó, minério e barra já passaram por outra máquina.
+- Com um grupo, a leva é da matéria que há mais.
+- **Nada se perde:** antes de tirar algo, a rede confere o lugar de tudo que sai, a Borra também. Sem lugar, ela espera.
+- A Âncora diz a conta e o que falta: matéria, uma leva inteira, Resto, calor ou lugar.
+
+### A Borra
+
+- Cada leva deixa uma. Ela vai para o depósito, como os lingotes.
+- Usada em um bloco, ela o envelhece um passo e se gasta. O cobre oxida. Tijolos de pedra racham, ou criam musgo ao lado da água ou na chuva. O pedregulho só muda molhado.
+- Não há receita para fazê-la.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair de uma só Cisterna; o que a Borra faz com cada bloco; os números cortados para baixo; e o desenho do símbolo e do item.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição *Disco: purificar* e no manual. A forja de aldeia, com a Borra ao lado, fica para depois |
+| 2. Tradição, e para quê | Guardiões do remanescente: o que sai de um lugar fica em outro. É só um ponto de vista |
+| 3. Como quebra | Um raio apagado: a Âncora diz qual símbolo ficou sem linha |
+| 4. O que o lugar muda | A chuva lava o giz, como nos outros desenhos, e molha o que a Borra envelhece |
+| 5. O que a acorda | A batida da rede. O Quadro a desliga |
+| 6. Quem paga sem ninguém | A Cisterna e o depósito |
+| 7. O que diz para fora | A Âncora, o Quadro, a tela com o caminho dos itens, e a Entropia no pentágono |
+| 8. O que a limita | O preço ao quadrado, o maior gomo, o tempo da leva, e o lugar para a Borra |
+| 9. O que se edita | Os seis números `disc.*`, as duas etiquetas, o mapa da Borra e as receitas de fornalha |
+
+### O que ficou de fora
+
+- *Juntar*, as misturas e as ligas: partes 5 e 6.
+- A forja de aldeia com um Disco riscado.
+- A janela do giz não monta Discos, como não monta nenhum desenho da rede.
+
+### Classes
+
+- `drawing/Disc` (a leitura), `drawing/Entropy` (a conta), `errand/Refiner` (a leva), `item/DregsItem` (a Borra).
+- Testes: `EntropyTest`, `NetworkReadingTest`, `NetworkGameTests` e `RefinerGameTests`. Capturas: grupo `disc`.

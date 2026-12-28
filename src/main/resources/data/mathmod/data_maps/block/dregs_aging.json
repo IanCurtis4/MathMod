@@ -1,0 +1,45 @@
+{
+  "values": {
+    "minecraft:stone_bricks": {
+      "dry": "minecraft:cracked_stone_bricks",
+      "wet": "minecraft:mossy_stone_bricks"
+    },
+    "minecraft:stone_brick_stairs": {
+      "wet": "minecraft:mossy_stone_brick_stairs"
+    },
+    "minecraft:stone_brick_slab": {
+      "wet": "minecraft:mossy_stone_brick_slab"
+    },
+    "minecraft:stone_brick_wall": {
+      "wet": "minecraft:mossy_stone_brick_wall"
+    },
+    "minecraft:cobblestone": {
+      "wet": "minecraft:mossy_cobblestone"
+    },
+    "minecraft:cobblestone_stairs": {
+      "wet": "minecraft:mossy_cobblestone_stairs"
+    },
+    "minecraft:cobblestone_slab": {
+      "wet": "minecraft:mossy_cobblestone_slab"
+    },
+    "minecraft:cobblestone_wall": {
+      "wet": "minecraft:mossy_cobblestone_wall"
+    },
+    "minecraft:infested_stone_bricks": {
+      "dry": "minecraft:infested_cracked_stone_bricks",
+      "wet": "minecraft:infested_mossy_stone_bricks"
+    },
+    "minecraft:deepslate_bricks": {
+      "dry": "minecraft:cracked_deepslate_bricks"
+    },
+    "minecraft:deepslate_tiles": {
+      "dry": "minecraft:cracked_deepslate_tiles"
+    },
+    "minecraft:polished_blackstone_bricks": {
+      "dry": "minecraft:cracked_polished_blackstone_bricks"
+    },
+    "minecraft:nether_bricks": {
+      "dry": "minecraft:cracked_nether_bricks"
+    }
+  }
+}

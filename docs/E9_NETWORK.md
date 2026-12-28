@@ -17,7 +17,7 @@ Adotada em 24/12/2026, com o transporte antes da lógica. Regras de origem: a E9
 |---|---|
 | O quê | Matéria, Tudo, Líquido, Faísca, Resto |
 | Onde | Aqui, Rede |
-| Medida | Cheio, Trabalhando |
+| Medida | Cheio, Trabalhando, Entropia |
 | Vira | Recado |
 
 **Matéria** guarda qual é o item, ou o grupo dele, com `#` na frente.
@@ -141,6 +141,7 @@ O pentágono e o Juízo não movem nada: uma vez por segundo, cada um diz um val
 
 - **Quantos:** o que há, vezes o último canto, dividido pela meta. O 8 só aparece com a meta cumprida.
 - **Cheio:** cada espaço conta pelo que cabe nele daquele item, então 16 pérolas enchem um espaço.
+- **Entropia**, desde 28/12/2026: o quanto as coisas estão misturadas, de 0 a 8. Só de itens, e sem meta. Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 - **Trabalhando:** 8 quando um bloco encostado está aceso, como uma fornalha. A sexta parte diz como a rede olha os outros blocos.
 - **Aqui** é o mesmo das frases: o que encosta na Âncora, ou a face da Folha.
 

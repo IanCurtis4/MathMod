@@ -1,0 +1,32 @@
+{
+  "name": "O Disco",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:dregs",
+  "sortnum": 20,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um círculo cortado por raios que saem do meio. Cada raio tem um símbolo na ponta e começa um $(thing)gomo$(), que segue o relógio até o próximo raio. O tamanho do gomo é a parte dele no todo, em oitavos de volta.$(br2)No meio fica o verbo. $(thing)Partir$() separa a matéria da desordem que há nela."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Purificar",
+      "text": "Na área de um $(l:rituals/network_center)Centro$(/l), com $(thing)Partir$() no meio, faça dois raios: uma matéria bruta e $(thing)Entropia$().$(br2)A cada leva, a rede tira 8 iguais do depósito, faz o que a fornalha faria deles, e mais um tanto por oitavo de Entropia. O que fica pronto volta para o depósito."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "Ordem custa caro: o Resto cresce com o quadrado do gomo de Entropia. A Âncora diz a conta.$(br2)Também é preciso calor: carvão no depósito, ou energia em uma bateria da rede.$(br2)Só entra matéria bruta. Pó, minério e barra já passaram por outra máquina."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Borra",
+      "text": "A desordem não some. Cada leva deixa uma $(item)Borra$() no depósito. Sem lugar para ela, o Disco espera.$(br2)Use-a em um bloco para envelhecê-lo: cobre oxida, e tijolos de pedra racham. Perto da água, ou na chuva, eles criam musgo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Medir a mistura",
+      "text": "No $(l:rituals/network_logic)pentágono$(/l), $(thing)Entropia$() no canto da medida diz o quanto o depósito está misturado. Uma coisa só vale 0. Oito, em partes iguais, valem 8.$(br2)Um baú de uma coisa só, que passe de 0, recebeu o que não devia."
+    }
+  ]
+}

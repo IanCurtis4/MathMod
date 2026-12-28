@@ -17,6 +17,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Carrier;
+import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.NetworkWords;
@@ -46,6 +47,7 @@ import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
@@ -89,6 +91,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -979,6 +982,116 @@ public final class NetworkGameTests {
         });
     }
 
+    /** Eight raw irons become 16 ingots by themselves, and what was taken away stays as dregs. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDiscPurifiesRawMatter(GameTestHelper helper) {
+        far(helper, 48, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.below(2));
+            BlockPos barrel = center.below();
+            RuneAnchorBlockEntity disc = floor(level, center.offset(0, 0, 6), disc(matter("minecraft:raw_iron"), 4));
+            anchor.execute(level);
+            int batch = Ranges.DISC_SECONDS.count();
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc) == State.MISSING, "there is no iron: " + state(disc));
+            put(level, barrel, Items.RAW_IRON, 7);
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc) == State.TOO_FEW, "7 are no batch: " + state(disc));
+            put(level, barrel, Items.RAW_IRON, 9);
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc) == State.NO_ORDER, "it takes 16 at once: " + state(disc));
+            cistern.add(20);
+            int before = cistern.amount();
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc) == State.NO_HEAT && cistern.amount() == before && count(level, barrel, Items.RAW_IRON) == 16, "without heat nothing is spent: " + state(disc));
+            put(level, barrel, Items.COAL, 1);
+            beats(level, anchor, batch);
+            helper.assertTrue(count(level, barrel, Items.IRON_INGOT) == 16 && count(level, barrel, Items.RAW_IRON) == 8 && count(level, barrel, Items.COAL) == 0
+                    && count(level, barrel, ModItems.DREGS.get()) == 1, "8 become 16: " + count(level, barrel, Items.IRON_INGOT) + ", " + state(disc));
+            helper.assertTrue(cistern.amount() == before - 16, "four eighths cost 16: " + (before - cistern.amount()));
+            Effect effect = RitualEffects.of(RitualGameTests.player(helper, center), disc);
+            helper.assertTrue(effect.act() == Effect.Act.MAKE && effect.trips().stream().anyMatch(trip -> trip.back() && trip.what().matter().equals("minecraft:iron_ingot")), "its screen shows it: " + effect);
+
+            cistern.add(100);
+            put(level, barrel, Items.CHARCOAL, 3);
+            Container store = (Container) level.getBlockEntity(barrel);
+            for (int slot = 0; slot < store.getContainerSize(); slot++) {
+                if (store.getItem(slot).isEmpty()) {
+                    store.setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+            }
+            store.setItem(store.getContainerSize() - 1, new ItemStack(Items.IRON_INGOT, 64));
+            for (int slot = 0; slot < store.getContainerSize(); slot++) {
+                if (store.getItem(slot).is(ModItems.DREGS.get())) {
+                    store.setItem(slot, new ItemStack(Items.DIRT, 64));
+                }
+            }
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc) == State.NO_ROOM && count(level, barrel, Items.RAW_IRON) == 8, "without room for the dregs it waits: " + state(disc));
+
+            floor(level, center.offset(0, 0, 6), disc(matter("minecraft:raw_iron"), 5));
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc(level, center)) == State.TOO_PURE, "five eighths are too many here: " + state(disc(level, center)));
+            store.clearContent();
+            put(level, barrel, Items.IRON_INGOT, 16);
+            put(level, barrel, Items.RAW_GOLD, 8);
+            put(level, barrel, Items.RAW_COPPER, 7);
+            put(level, barrel, Items.COAL, 1);
+            floor(level, center.offset(0, 0, 6), disc(matter("minecraft:iron_ingot"), 1));
+            beats(level, anchor, batch);
+            helper.assertTrue(state(disc(level, center)) == State.NOT_RAW, "an ingot went through a furnace: " + state(disc(level, center)));
+            floor(level, center.offset(0, 0, 6), disc(matter("#c:raw_materials"), 1));
+            beats(level, anchor, batch);
+            helper.assertTrue(count(level, barrel, Items.GOLD_INGOT) == 10 && count(level, barrel, Items.RAW_COPPER) == 7, "a group takes the kind that there is enough of: " + count(level, barrel, Items.GOLD_INGOT));
+        });
+    }
+
+    /** A chest with one kind of thing is 0, and a mixture says how much of one it is. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void entropyIsMeasured(GameTestHelper helper) {
+        far(helper, 49, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos barrel = center.below();
+            RuneAnchorBlockEntity measure = floor(level, center.offset(0, 0, 6), put(figure(5, sign(Sign.ANYTHING), sign(Sign.ENTROPY), sign(Sign.NETWORK)), Spot.CENTER, sign(Sign.SIGNAL)));
+            anchor.execute(level);
+            Map<Item, Integer> steps = new LinkedHashMap<>();
+            steps.put(Items.COBBLESTONE, 0);
+            steps.put(Items.IRON_INGOT, 2);
+            steps.put(Items.DIRT, 4);
+            steps.put(Items.COAL, 5);
+            steps.forEach((item, value) -> {
+                put(level, barrel, item, 32);
+                beats(level, anchor, 1);
+                ErrandReport report = NetworkWords.report(level, measure.getBlockPos(), 0, measure.network().errands().getFirst());
+                helper.assertTrue(report.state() == State.VALUE && report.number() == value, item + " makes it " + value + ": " + report);
+            });
+        });
+    }
+
+    /** Copper oxidizes, bricks crack, and beside water they grow moss. Other blocks take no dregs. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void dregsAgeWhatTheyTouch(GameTestHelper helper) {
+        far(helper, 50, center -> {
+            ServerLevel level = helper.getLevel();
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DREGS.get(), 8));
+            Map<Block, Block> ages = Map.of(Blocks.COPPER_BLOCK, Blocks.EXPOSED_COPPER, Blocks.STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.DIAMOND_BLOCK, Blocks.DIAMOND_BLOCK, Blocks.COBBLESTONE, Blocks.COBBLESTONE);
+            ages.forEach((young, old) -> {
+                level.setBlockAndUpdate(center, young.defaultBlockState());
+                use(player, center, Direction.UP);
+                helper.assertTrue(level.getBlockState(center).is(old), young + " becomes " + level.getBlockState(center));
+            });
+            helper.assertTrue(player.getMainHandItem().getCount() == 6, "only what aged costs one: " + player.getMainHandItem());
+            level.setBlockAndUpdate(center.east(), Blocks.WATER.defaultBlockState());
+            level.setBlockAndUpdate(center, Blocks.STONE_BRICKS.defaultBlockState());
+            use(player, center, Direction.UP);
+            helper.assertTrue(level.getBlockState(center).is(Blocks.MOSSY_STONE_BRICKS), "wet bricks grow moss: " + level.getBlockState(center));
+            level.setBlockAndUpdate(center.east(), Blocks.AIR.defaultBlockState());
+        });
+    }
+
     /** Buckets come back from a cake. Without room for what is made, nothing is taken. */
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void whatIsMadeIsNeverLost(GameTestHelper helper) {
@@ -1309,6 +1422,18 @@ public final class NetworkGameTests {
     /** A hexagon at a block: what to make, maybe from what, and how many eighths of a stack to have. */
     private static ChalkDrawing makes(String made, String from, int goal) {
         return figure(6, matter(made), null, sign(Sign.HERE), from == null ? null : matter(from), null, new Mark(Spot.CENTER, Sign.AMOUNT, goal));
+    }
+
+    /** Raw matter, and so many eighths of entropy to take away. */
+    private static ChalkDrawing disc(Mark raw, int eighths) {
+        Spot first = Spot.CENTER.at(2.0D, 0.0D);
+        Spot second = Spot.CENTER.at(2.0D, Math.PI * 2.0D * (8 - eighths) / 8.0D);
+        ChalkDrawing rays = circle(ChalkDrawing.EMPTY, Spot.CENTER, 2.0D).line(Spot.CENTER, first, false).drawing().line(Spot.CENTER, second, false).drawing();
+        return put(put(put(rays, Spot.CENTER, sign(Sign.SPLIT)), first, raw), second, sign(Sign.ENTROPY));
+    }
+
+    private static RuneAnchorBlockEntity disc(ServerLevel level, BlockPos center) {
+        return (RuneAnchorBlockEntity) level.getBlockEntity(center.offset(0, 0, 6));
     }
 
     /** A center with a barrel below it, and Remainder to work with. */

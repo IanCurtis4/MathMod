@@ -12,6 +12,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.program.ItemSelectors;
 import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -61,7 +62,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             case MOVE, STOCK -> errand.answer(Question.HOW_MANY);
             case MAKE -> errand.answer(Question.UNTIL);
             case CARRY -> errand.pace();
-            case COUNT -> new Answer.Usual();
+            case COUNT, PART -> new Answer.Usual();
         };
         return answer instanceof Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();
     }
@@ -128,6 +129,11 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return substance == null ? MOST_ITEMS : substance.stack();
     }
 
+    /** Beats from one time to the next. */
+    public int period() {
+        return errand.kind() == Kind.PART ? Ranges.DISC_SECONDS.count() : errand.period();
+    }
+
     /** What each item costs here. Haste and sheets make it more. */
     public int price() {
         return (errand.times() > 1 ? Prices.HASTE_TIMES.count() : 1) * (sheet ? Prices.SHEET_TIMES.count() : 1);
@@ -148,6 +154,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
                 return ErrandReport.of(value.isEmpty() ? silence(values, errand.pace()) : State.HELD);
             }
             pace = value.getAsInt();
+        }
+        if (errand.kind() == Kind.PART) {
+            return new Refiner(level, store, purse, lost, sheet ? Prices.SHEET_TIMES.count() : 1).part(errand);
         }
         if (errand.writes()) {
             return write(level, store, values, pace);
@@ -185,6 +194,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.writes()) {
             return new Route(errand.what().sign() == Sign.WORKING ? near.stream().map(ItemPlace::pos).filter(place -> BlockWork.obeys(level, place)).toList()
                     : List.of(), List.of(), List.of());
+        }
+        if (errand.kind() == Kind.PART) {
+            return new Route(List.of(pos), List.of(errand.what()), Refiner.results(level, store, errand.what()));
         }
         if (errand.kind() == Kind.MAKE) {
             Item made = item(errand.what());
