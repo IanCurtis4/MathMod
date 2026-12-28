@@ -82,6 +82,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                         buffer.writeUtf(symbol.matter(), CipherText.MOST_LETTERS);
                     } else if (symbol.sign() == Sign.PROPERTY) {
                         buffer.writeUtf(symbol.matter(), Property.LONGEST_ID);
+                    } else if (symbol.sign() == Sign.BLOCK) {
+                        buffer.writeUtf(symbol.matter(), DrawSignPayload.MAX_MATTER);
                     }
                 }
                 case Answer.Inner inner -> {
@@ -110,7 +112,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
                     Sign sign = buffer.readEnum(Sign.class);
                     int dots = between(buffer.readVarInt(), 0, Mark.MOST_DOTS);
                     yield new Answer.Symbol(sign, dots, sign == Sign.TOWARD ? name(buffer.readUtf(PlaceGlyph.MOST_LETTERS)) : sign == Sign.CIPHER ? buffer.readUtf(CipherText.MOST_LETTERS)
-                            : sign == Sign.PROPERTY ? buffer.readUtf(Property.LONGEST_ID) : "");
+                            : sign == Sign.PROPERTY ? buffer.readUtf(Property.LONGEST_ID) : sign == Sign.BLOCK ? buffer.readUtf(DrawSignPayload.MAX_MATTER) : "");
                 }
                 case INNER -> {
                     if (!outer) {

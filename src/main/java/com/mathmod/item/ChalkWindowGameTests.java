@@ -130,6 +130,8 @@ public final class ChalkWindowGameTests {
         // No choice leads to a push toward a measure, or to a function that does nothing.
         refused(helper, player, anchor, push(Sign.COUNT, 0), "a function that nobody can read");
         refused(helper, player, anchor, new ChalkFunction(List.of(), List.of(), 0.0D, 0.0D, Optional.empty()), "an empty function");
+        refused(helper, player, anchor, new ChalkFunction(List.of(new Phrase(Kind.KEEP, Spot.CENTER, List.of(new Answer.Symbol(Sign.BLOCK, 0, "mathmod:nothing"), symbol(Sign.SEALED), new Answer.Usual(), new Answer.Usual()), null)),
+                List.of(), 0.0D, 0.0D, Optional.empty()), "a block that this game does not have");
 
         ChalkScribe.write(player, center.east(2), function, true);
         helper.assertTrue(chalk(player) == CHALK, "a block that is no Anchor must take nothing");

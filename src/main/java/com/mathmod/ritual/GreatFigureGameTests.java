@@ -55,8 +55,8 @@ public final class GreatFigureGameTests {
     private static final Shape SQUARE = new Shape(4, 1);
     /** Clockwise from the north. */
     private static final GreatFigure FIGURE = new GreatFigure(SQUARE, new Cell(0, -GreatFigure.MIN_RADIUS));
-    /** Near the top of the world, over every other test. */
-    private static final int HEIGHT = 316;
+    /** Between the Lathe and the chalk window. Near the top of the world the needles of the Gnomon reach the floor of a neighbour. */
+    private static final int HEIGHT = 140;
     /** Between two uses, or they are one held button. */
     private static final int PRESS_TICKS = 7;
     private static final int FLOOR_TICKS = 25;

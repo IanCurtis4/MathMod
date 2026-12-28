@@ -7,6 +7,8 @@ import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.place.PlaceValues;
@@ -135,6 +137,10 @@ public final class ChalkScribe {
         }
         if (!function.isSaidBy(function.over(anchor.drawing()))) {
             // No choice of the window leads here.
+            return;
+        }
+        if (function.phrases().stream().flatMap(phrase -> phrase.answers().stream())
+                .anyMatch(answer -> answer instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.BLOCK && !Matters.known(symbol.sign(), symbol.matter()))) {
             return;
         }
         if (!CipherScribe.knowsInside(player, anchor, function)) {
