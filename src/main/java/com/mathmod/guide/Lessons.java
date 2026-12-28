@@ -398,7 +398,7 @@ public final class Lessons {
         return new LessonBuilder("property", Group.CIRCLES)
                 .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(4, 1), Spot.CENTER, north(3.0D), false)
                 .step(Tool.CHALK).mark(corner(4, 3.0D, 0), Sign.CREATURES, 0).mark(corner(4, 3.0D, 1), growth.sign(), 0, growth.matter())
-                .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 4)
+                .step(Tool.CHALK).mark(corner(4, 3.0D, 2), Sign.AMOUNT, 8)
                 .step(Tool.HAND).stands(Body.PIG, new Spot(1.5D, -1.5D), growth).stands(Body.PIG, new Spot(-2.0D, 1.0D), growth)
                 .build();
     }

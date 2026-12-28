@@ -2,6 +2,6 @@
   "schema_version": 1,
   "way": "growth",
   "icon": "minecraft:egg",
-  "most": 600,
-  "price": {"quantity": "vitality", "per_point": 120}
+  "most": 1200,
+  "price": {"quantity": "vitality", "per_point": 1200}
 }

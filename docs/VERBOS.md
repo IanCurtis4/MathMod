@@ -15,7 +15,7 @@ Uma **propriedade** é algo que a magia lê e escreve em uma criatura ou em um b
 | Ferimento | quanta vida falta | tira 8 de vida | 1 de Vitalidade a cada 2 de vida |
 | Fogo | quanto ainda vai queimar | queima por 15 s | 1 de Energia a cada 5 s |
 | Fôlego | quanto ar tem | devolve 15 s de ar | 1 de Vitalidade a cada 5 s |
-| Crescimento | quanto já cresceu; um adulto vale 8 | dá 10 minutos de idade a um filhote | 1 de Vitalidade a cada 2 min |
+| Crescimento | quanto já cresceu; um adulto vale 8 | dá a um filhote a infância inteira, 20 minutos: ele vira adulto na hora | 1 de Vitalidade, até os 20 min |
 | Plantação | quanto a planta já cresceu | só se lê | |
 
 ### Onde entram

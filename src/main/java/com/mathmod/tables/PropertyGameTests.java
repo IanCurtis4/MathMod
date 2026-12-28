@@ -153,8 +153,16 @@ public final class PropertyGameTests {
         pig.setAge(AgeableMob.BABY_START_AGE);
         helper.assertTrue(PropertyWork.read("mathmod:growth", pig) == 0, "it was born now");
         ProgramExecutionResult older = anchor.execute(helper.getLevel(), player);
-        helper.assertTrue(older.success() && pig.getAge() == AgeableMob.BABY_START_AGE + 6000 && offering.getItem().getCount() < before, "5 minutes older: " + older + ", " + pig.getAge());
-        helper.assertTrue(PropertyWork.read("mathmod:growth", pig) == 2, "a quarter of the way: " + PropertyWork.read("mathmod:growth", pig));
+        helper.assertTrue(older.success() && pig.getAge() == AgeableMob.BABY_START_AGE / 2 && offering.getItem().getCount() == before - 2, "10 minutes older, for two amethysts: " + older + ", " + pig.getAge());
+        helper.assertTrue(PropertyWork.read("mathmod:growth", pig) == 4, "half of the way: " + PropertyWork.read("mathmod:growth", pig));
+        anchor.setDrawing(gives(Sign.CREATURES, "mathmod:growth", new Answer.Symbol(Sign.AMOUNT, 8), new Answer.Usual()).drawing());
+        pig.setAge(AgeableMob.BABY_START_AGE);
+        AgeableMob twin = (AgeableMob) mob(helper, EntityType.PIG, center.offset(-3, 0, 1));
+        twin.setAge(AgeableMob.BABY_START_AGE);
+        int left = offering.getItem().getCount();
+        ProgramExecutionResult adults = anchor.execute(helper.getLevel(), player);
+        helper.assertTrue(adults.success() && !pig.isBaby() && !twin.isBaby() && offering.getItem().getCount() == left - 2, "eight dots make adults of all of them at once, for two amethysts: " + adults + ", " + pig.getAge() + ", " + twin.getAge());
+        twin.discard();
         pig.setAge(-10);
         anchor.execute(helper.getLevel(), player);
         helper.assertTrue(pig.getAge() == 0, "never more than grown up, and ready for nothing: " + pig.getAge());
