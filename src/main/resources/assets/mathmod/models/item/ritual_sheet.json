@@ -2,5 +2,13 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "mathmod:item/ritual_sheet"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "mathmod:folded": 1
+      },
+      "model": "mathmod:item/folded_sheet"
+    }
+  ]
 }

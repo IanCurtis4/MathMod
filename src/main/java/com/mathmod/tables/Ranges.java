@@ -67,6 +67,11 @@ public enum Ranges implements Knob {
 
     LATHE_PACE("lathe.blocks_per_second", 1, 64, true),
 
+    /** How far a folded altar gives its states. */
+    FOLDED_ALTAR("folded.altar_reach", 1.0D, 16.0D, false),
+    /** Blocks of a folded solid, which go up in one tick. */
+    FOLDED_BLOCKS("folded.solid_blocks", 1, 128, true),
+
     DRILL_PACE("drills.blocks_per_second", 1, 16, true),
     SHEETS("drills.sheets", 1, 6, true),
     /** Less would look at more blocks in one second. A bet keeps the terms with which it began. */

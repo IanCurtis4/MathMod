@@ -3,6 +3,7 @@ package com.mathmod.acquisition;
 import com.mathmod.MathMod;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.fold.FoldedMagic;
 import com.mathmod.item.CipherSheets;
 import net.minecraft.world.item.trading.ItemCost;
 import java.util.Map;
@@ -146,6 +147,9 @@ public final class MathemagicianGameTests {
                     List<MerchantOffer> offers = villager.getOffers().stream().filter(CipherSales::is).toList();
                     helper.assertTrue(offers.size() == 1 && villager.getOffers().size() > goods, "one Cipher, and the rest stays: " + offers.size());
                     helper.assertTrue(exchanges(offers.getFirst(), Items.EMERALD, 8, ModItems.RITUAL_SHEET.get(), 1), "for eight emeralds");
+                    List<MerchantOffer> folded = villager.getOffers().stream().filter(CipherSales::isFolded).toList();
+                    helper.assertTrue(folded.size() == (land == VillagerType.SAVANNA ? 0 : 1) && folded.stream().allMatch(offer -> exchanges(offer, Items.EMERALD, 3, ModItems.RITUAL_SHEET.get(), 1)
+                            && ciphers.contains(FoldedMagic.on(offer.getResult()).orElseThrow().cipher().orElseThrow().id())), "and one that works once, but no count: " + land + folded.size());
                     sold.add(CipherSheets.on(offers.getFirst().getResult()).orElseThrow().cipher().orElseThrow().id());
                 }
                 helper.assertTrue(sold.equals(ciphers), "of the land " + land + ": " + sold);

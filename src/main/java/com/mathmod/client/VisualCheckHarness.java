@@ -1,6 +1,8 @@
 package com.mathmod.client;
 
 import com.google.gson.JsonParser;
+import net.minecraft.world.item.component.CustomData;
+import com.mathmod.fold.FoldedMagic;
 import com.mathmod.great.Roll;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.Zombie;
@@ -399,6 +401,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("passed")) {
             passed(minecraft);
+        }
+        if (wanted("folded")) {
+            folded(minecraft);
         }
         if (wanted("fitting")) {
             fitting(minecraft);
@@ -1870,6 +1875,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/network_union", new int[]{0, 2}),
                 Map.entry("rituals/block_haul", new int[]{0, 2, 4}),
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
+                Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -3577,6 +3583,101 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** A magic on a sheet: the blank one, the choir that is folded, its sheet beside others, what a villager sells, the push far away, and the lesson. */
+    private static void folded(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        Lesson lesson = Lessons.of("fold");
+        ItemStack[] sheets = new ItemStack[4];
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            noteBlocks(player.serverLevel(), anchor, 0, 7, 4, 11);
+            drawn(player.serverLevel(), anchor, waveCircle(Sign.SELF));
+            offering(player.serverLevel(), anchor, 64);
+        });
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, 207.0D, anchor.getZ() - 9.5D), 0.0F, 36.0F);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 3));
+            useSheet(player, anchor);
+        });
+        shot("folded-out-of-tune");
+        server(minecraft, player -> {
+            noteBlocks(player.serverLevel(), anchor, 0, 7, 4, 12);
+            minecraft.execute(() -> minecraft.gui.getChat().clearMessages(false));
+            useSheet(player, anchor);
+            sheets[0] = player.getInventory().items.stream().filter(FoldedMagic::isOn).findFirst().orElseThrow().copy();
+        });
+        shot("folded-choir");
+        server(minecraft, player -> {
+            sheets[1] = FoldedMagic.sheet(WorldCiphers.byId("mathmod:tide").orElseThrow().cipher()).orElseThrow();
+            sheets[2] = new ItemStack(ModItems.RITUAL_SHEET.get());
+            CompoundTag later = new CompoundTag();
+            later.putInt("version", 99);
+            sheets[3] = new ItemStack(ModItems.RITUAL_SHEET.get());
+            sheets[3].set(ModDataComponents.FOLDED_MAGIC.get(), CustomData.of(later));
+        });
+        for (int[] size : new int[][]{{1024, 800, 2}, {640, 480, 2}, {1280, 960, 4}}) {
+            String name = "-" + size[0] + "x" + size[2];
+            scaled(minecraft, size);
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                for (int slot = 0; slot < sheets.length; slot++) {
+                    player.getInventory().setItem(slot, sheets[slot].copy());
+                }
+            });
+            run(6, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            for (int slot = 0; slot < sheets.length; slot++) {
+                int column = slot;
+                run(8, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 16 + column * 18, screen.getGuiTop() + 150);
+                });
+                shot("folded-tooltip-" + List.of("choir", "sold", "blank", "later").get(slot) + name);
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().add(new ItemStack(Items.EMERALD, 64));
+            ServerLevel level = player.serverLevel();
+            Villager merchant = mathemagician(level, 2);
+            MathemagicianOfferReconciler.reconcile(merchant);
+            stage(level, merchant, 0.5D, 180.0F);
+            merchant.setTradingPlayer(player);
+            merchant.openTradingScreen(player, merchant.getDisplayName(), 2);
+        });
+        STEPS.add(() -> minecraft.screen instanceof MerchantScreen && waited > 12);
+        shot("folded-trades");
+        close(minecraft);
+        // Far from the choir, on a floor of its own.
+        stand(minecraft, new Vec3(anchor.getX() + 90.5D, 204.0D, anchor.getZ() + 0.5D), 90.0F, 10.0F);
+        server(minecraft, player -> {
+            player.serverLevel().getEntitiesOfClass(Villager.class, new AABB(STAGE).inflate(12.0D)).forEach(Villager::discard);
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, sheets[0].copy());
+            player.gameMode.useItem(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            expect(player.getMainHandItem().isEmpty() && player.getDeltaMovement().y > 2.0D, "the sheet is spent, and pushes as the choir does");
+        });
+        shot("folded-cast");
+        server(minecraft, player -> player.setGameMode(GameType.CREATIVE));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 4; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static void useSheet(ServerPlayer player, BlockPos pos) {
+        player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
     }
 
     private static Cipher told(String id, ServerPlayer player) {

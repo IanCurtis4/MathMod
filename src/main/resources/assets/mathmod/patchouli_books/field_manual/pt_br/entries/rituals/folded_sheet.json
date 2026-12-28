@@ -1,0 +1,37 @@
+{
+  "name": "Folha dobrada",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:ritual_sheet",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um altar não cabe no bolso, mas o que ele faz uma vez cabe em uma $(thing)Folha ritual$().$(br2)Dobrar é usar uma Folha em branco na Âncora de uma magia pronta. O lugar trabalha e paga ali, mais do que em um uso comum, e nada acontece ainda. A magia fica na Folha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lançar",
+      "text": "Use a Folha no ar, em qualquer lugar. A magia acontece uma vez, com você no centro, e a Folha se gasta. Depois vem o mesmo descanso de um talismã.$(br2)Se ela for recusada, a Folha continua dobrada. Em uma Âncora, ela não se abre."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que vai nela",
+      "text": "$(li)Um $(l:environment/circles)círculo$(/l): o mesmo efeito.$(li)Um $(l:rituals/correspondence_altar)altar$(/l): o estado, uma vez, a quem estiver perto de você.$(li)O $(l:rituals/harmonic_choir)Coro$(/l): a onda, com a força do acorde que ele tocava.$(li)Um canto de $(l:rituals/triangulation)Triangulação$(/l): a volta para ele, até onde a linha dele alcança."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Sombra e Torno",
+      "text": "$(li)O $(l:rituals/eratosthenes_gnomon)Gnômon$(/l): a viagem longa, para onde você olha. A Folha só se gasta quando você chega.$(li)O $(l:rituals/cavalieri_lathe)Torno$(/l): uma peça pequena, inteira de uma vez, no bloco que você olha. Os blocos saem do seu inventário."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que não se dobra",
+      "text": "$(li)O que trabalha sempre no mesmo lugar: rede, figuras grandes, Rol e Câmaras.$(li)O que fala do lugar: contas, sinais, recados e pontos com nome.$(li)Selar, e levar blocos selados.$(li)Um ritual que não está pronto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cifras",
+      "text": "Em uma Âncora com uma Cifra, a Folha copia a Cifra, para ensinar. $(thing)Agache$() para dobrar em vez disso: a Folha mostra o desenho, lança a magia e não ensina nada.$(br2)O matemágico vende algumas já dobradas. Custam menos do que aprender."
+    }
+  ]
+}

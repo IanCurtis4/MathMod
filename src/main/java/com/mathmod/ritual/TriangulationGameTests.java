@@ -11,6 +11,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.figure.ChalkTrigger;
 import com.mathmod.library.Gives;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.fold.Folding;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
@@ -18,6 +19,7 @@ import com.mathmod.scene.RitualLink;
 import com.mathmod.seal.SealWork;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.RitualSwitch;
+import com.mathmod.registry.ModItems;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.item.ItemStack;
@@ -350,6 +352,38 @@ public final class TriangulationGameTests {
             helper.assertTrue(RitualGameTests.shines(level, center), "its corners are still marked");
         } finally {
             net.finish(shards);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aFoldedCornerBringsBack(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Net net = new Net(helper, 124);
+        BlockPos center = net.first.getBlockPos();
+        ServerPlayer player = net.surveyor;
+        ItemStack blank = new ItemStack(ModItems.RITUAL_SHEET.get());
+        try {
+            net.mark(net.first);
+            helper.assertTrue(Folding.fold(player, blank, net.first).messageKey().equals("fold.mathmod.home.open"), "one corner leads nowhere yet");
+            net.mark(net.second);
+            net.mark(net.third);
+            helper.assertTrue(Folding.fold(player, blank, net.first).success(), "the triangle is closed");
+            ItemStack folded = FoldedMagicGameTests.sheet(player);
+            player.setGameMode(GameType.SURVIVAL);
+            long reach = Math.round(TriangulationCorner.reach(level, new SightLine(net.first.circle())));
+
+            player.moveTo(center.getX() + reach + 40.0D, 200.0D, center.getZ() + 0.5D);
+            ProgramExecutionResult far = Folding.cast(player, folded);
+            helper.assertTrue(far.messageKey().equals("fold.mathmod.home.far") && folded.getCount() == 1, "no farther than its line: " + far);
+            player.moveTo(center.getX() + 20.5D, 124.0D, center.getZ() + 5.5D);
+            RitualGameTests.hold(level, center, Items.AIR);
+            helper.assertTrue(Folding.cast(player, folded).messageKey().equals("fold.mathmod.home.fell") && folded.getCount() == 1, "the corner must stand");
+            RitualGameTests.hold(level, center, Items.QUARTZ);
+            ProgramExecutionResult back = Folding.cast(player, folded);
+            helper.assertTrue(back.success() && folded.isEmpty() && player.blockPosition().closerThan(center, 6.0D), "home: " + back + player.position());
+        } finally {
+            net.finish();
         }
         helper.succeed();
     }

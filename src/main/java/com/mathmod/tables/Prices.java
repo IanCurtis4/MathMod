@@ -59,6 +59,8 @@ public enum Prices implements Knob {
 
     /** One payment on an altar lasts so many times what the same proof does on a talisman. */
     ALTAR_TIMES("rituals.altar_lasts_times", 1, 1000, true),
+    /** So many times the price of the ritual, for a sheet that does it once somewhere else. */
+    FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),
 
     LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),

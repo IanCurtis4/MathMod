@@ -62,5 +62,11 @@
     "emeralds": 8,
     "max_uses": 3,
     "villager_xp": 10
+  },
+  "sold_folded": {
+    "villager_level": 2,
+    "emeralds": 3,
+    "max_uses": 4,
+    "villager_xp": 5
   }
 }

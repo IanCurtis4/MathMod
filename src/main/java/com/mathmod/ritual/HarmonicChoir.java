@@ -39,7 +39,7 @@ public final class HarmonicChoir {
 
     /** Note blocks in tune, in a structure where nothing is missing. */
     public record Chorus(BlockPos anchor, Voices voices) {
-        private static Optional<Chorus> of(BlockPos anchor, RitualAltar altar) {
+        public static Optional<Chorus> of(BlockPos anchor, RitualAltar altar) {
             return altar.complete() && altar.testimony() instanceof Voices voices ? Optional.of(new Chorus(anchor, voices)) : Optional.empty();
         }
 

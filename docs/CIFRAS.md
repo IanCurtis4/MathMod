@@ -221,6 +221,7 @@ Um arquivo com erro é recusado com aviso, e os últimos valores válidos contin
 | `gaps`, `function` | O mesmo formato de uma Cifra guardada. Só o que um círculo já sabe fazer é aceito |
 | `taught_by` | Quem a ensina: `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe` ou uma ruína gigante. Pode faltar |
 | `sold` | `villager_level`, `emeralds`, `max_uses` e `villager_xp`. Sem ele, ninguém a vende. Sem `taught_by`, todos os matemágicos podem vendê-la |
+| `sold_folded` | Os mesmos campos, para uma Folha que a lança uma vez e não ensina nada (`docs/E15_MATERIA_ENERGIA_TEMPO.md`). Sem ele, ninguém a vende dobrada. Uma que fala do lugar é recusada |
 
 - Um arquivo com erro é recusado com aviso, e a última Cifra válida dele continua.
 - Duas Cifras do mundo com o mesmo nome ou desenhos parecidos demais não entram juntas: a segunda é recusada.

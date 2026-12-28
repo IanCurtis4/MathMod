@@ -49,8 +49,8 @@ public final class EratosthenesGnomon {
     /** Beats between two looks at the structure. */
     private static final int LOOK_BEATS = 5;
     /** How far a player may go from where they touched the Anchor while the way is being found. */
-    private static final double WAIT_DISTANCE = 4.0D;
-    private static final int WAIT_TICKS = 300;
+    static final double WAIT_DISTANCE = 4.0D;
+    static final int WAIT_TICKS = 300;
     /** Where a traveler may land: blocks to each side of the end of the way. */
     private static final int LANDING = 8;
     private static final double NOTICE_DISTANCE = 16.0D;
@@ -95,7 +95,7 @@ public final class EratosthenesGnomon {
         return line.hours().stream().filter(this::measured).toList();
     }
 
-    private boolean knows(SunLine line) {
+    public boolean knows(SunLine line) {
         return line.hours().stream().allMatch(this::measured);
     }
 
@@ -169,7 +169,7 @@ public final class EratosthenesGnomon {
         return Optional.of(result);
     }
 
-    private static boolean there(ServerLevel level, BlockPos goal) {
+    static boolean there(ServerLevel level, BlockPos goal) {
         for (int x = SectionPos.blockToSectionCoord(goal.getX() - LANDING); x <= SectionPos.blockToSectionCoord(goal.getX() + LANDING); x++) {
             for (int z = SectionPos.blockToSectionCoord(goal.getZ() - LANDING); z <= SectionPos.blockToSectionCoord(goal.getZ() + LANDING); z++) {
                 if (level.getChunkSource().getChunkNow(x, z) == null) {
@@ -181,7 +181,7 @@ public final class EratosthenesGnomon {
     }
 
     /** The ground under the sky that is nearest to the end of the way, or else open water. */
-    private static Optional<Vec3> landing(ServerLevel level, ServerPlayer player, BlockPos goal) {
+    static Optional<Vec3> landing(ServerLevel level, ServerPlayer player, BlockPos goal) {
         List<BlockPos> tops = BlockPos.betweenClosedStream(goal.offset(-LANDING, 0, -LANDING), goal.offset(LANDING, 0, LANDING))
                 .map(pos -> level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos))
                 .sorted(Comparator.comparingInt((BlockPos pos) -> Mth.square(pos.getX() - goal.getX()) + Mth.square(pos.getZ() - goal.getZ()))
@@ -380,11 +380,11 @@ public final class EratosthenesGnomon {
         return CirclePayment.price(line.reading()).times(line.parts());
     }
 
-    private static double reach(ServerLevel level, SunLine line) {
+    static double reach(ServerLevel level, SunLine line) {
         return line.reach(DimensionConstantsServices.forLevel(level).rangeScale());
     }
 
-    private static boolean sunMoves(ServerLevel level) {
+    static boolean sunMoves(ServerLevel level) {
         return level.dimensionType().hasSkyLight() && !level.dimensionType().hasFixedTime();
     }
 

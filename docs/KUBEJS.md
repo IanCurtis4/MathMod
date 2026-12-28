@@ -372,6 +372,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `chalk.per_symbol` | giz por símbolo | 1 | 1 | 64 |
 | `chalk.per_sigil` | giz por sigilo de coordenada | 1 | 1 | 64 |
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
+| `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
@@ -438,6 +439,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `great_figures.reach` | alcance da Proteção e do Nexus | 128 | 16 | 128 |
 | `great_figures.ward_patience_seconds` | segundos para consertar a Proteção | 30 | 5 | 3600 |
 | `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
+| `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
+| `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
 | `drills.blocks_per_second` | blocos por segundo da broca de Arquimedes | 16 | 1 | 16 |
 | `drills.sheets` | folhas da broca de Riemann | 6 | 1 | 6 |
 | `drills.seconds_per_sheet` | segundos por folha | 64 | 64 | 3600 |

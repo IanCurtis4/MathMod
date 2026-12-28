@@ -16,6 +16,7 @@ import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import com.mojang.datafixers.util.Either;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -213,6 +214,28 @@ public final class CavalieriLathe {
         return new ProgramExecutionResult(true, KEY + "starts", List.of(open.blocks(), next.piece().height()), Map.of(), Map.of());
     }
 
+    /**
+     * The whole solid for a sheet, or why it does not go on one. What the structure keeps for itself is a part of it, because it
+     * goes up somewhere else.
+     */
+    public static Either<FoldedSolid, ProgramExecutionResult> fold(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, RitualAltar altar) {
+        Work work = Work.of(level, anchor, slice, drawing, altar.rule());
+        if (work.refusal() != null) {
+            return Either.right(work.refusal());
+        }
+        int most = Ranges.FOLDED_BLOCKS.count();
+        int blocks = 0;
+        for (int y = 0; y < work.piece().height() && blocks <= most; y++) {
+            blocks += work.piece().parts(y).size();
+        }
+        return blocks > most ? Either.right(ProgramExecutionResult.failure("fold.mathmod.solid.too_large", most)) : Either.left(new FoldedSolid(drawing, work.mould().blocks()));
+    }
+
+    /** What as many blocks cost here. */
+    public static CirclePrice price(Slice slice, int blocks) {
+        return price(slice).times(Math.ceilDiv(blocks, Prices.LATHE_BLOCKS.count()));
+    }
+
     /** What is built stays, and so does what was paid. */
     public ProgramExecutionResult stop(ServerLevel level, BlockPos anchor) {
         halt();
@@ -312,7 +335,7 @@ public final class CavalieriLathe {
                 }
                 BlockState state = work.mould().at(part);
                 Item item = state.getBlock().asItem();
-                if (!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, Direction.UP, new ItemStack(item))) {
+                if (!mayPut(level, player, pos, state)) {
                     return guarded(player);
                 }
                 if (!level.isUnobstructed(null, state.getCollisionShape(level, pos).move(pos.getX(), pos.getY(), pos.getZ()))) {
@@ -367,7 +390,7 @@ public final class CavalieriLathe {
     }
 
     /** True for a place where a hand could put a block without taking anything away: no fluids and no chalk. */
-    private static boolean empty(ServerLevel level, BlockPos pos) {
+    static boolean empty(ServerLevel level, BlockPos pos) {
         if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
             return false;
         }
@@ -375,8 +398,12 @@ public final class CavalieriLathe {
         return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 
+    static boolean mayPut(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
+        return level.mayInteract(player, pos) && player.mayUseItemAt(pos, Direction.UP, new ItemStack(state.getBlock().asItem()));
+    }
+
     /** One block, as if the player had put it there. False when something else forbids it, which leaves everything as it was. */
-    private static boolean put(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+    static boolean put(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
         BlockState old = level.getBlockState(pos);
         if (!level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_ALL)) {

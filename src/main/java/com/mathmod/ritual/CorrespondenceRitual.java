@@ -31,10 +31,12 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
@@ -132,6 +134,28 @@ public final class CorrespondenceRitual {
             ring(lighter, anchor, circle);
         }
         return result;
+    }
+
+    /** Gives the states of a folded altar once, to all around whoever unfolds it. */
+    public static ProgramExecutionResult unfold(ServerPlayer caster, CircleReading circle) {
+        ServerLevel level = caster.serverLevel();
+        Optional<ProgramExecutionResult> refusal = ProgramExecutor.refusal(circle, level);
+        if (refusal.isPresent()) {
+            return refusal.get();
+        }
+        double reach = Ranges.FOLDED_ALTAR.now() * DimensionConstantsServices.forLevel(level).rangeScale();
+        Set<LivingEntity> given = new HashSet<>();
+        for (Phrase phrase : circle.phrases()) {
+            for (LivingEntity creature : served(level, caster.position(), 0.0D, reach, phrase)) {
+                ProgramExecutor.keep(circle.only(phrase), level, caster.blockPosition(), creature);
+                given.add(creature);
+            }
+        }
+        if (given.isEmpty()) {
+            return ProgramExecutionResult.failure("fold.mathmod.nobody", Math.round(reach));
+        }
+        ring(caster, caster.blockPosition(), reach);
+        return new ProgramExecutionResult(true, "fold.mathmod.given", List.of(given.size()), Map.of(), Map.of());
     }
 
     /** What {@link #light} would say now. Nothing is spent. */
@@ -236,7 +260,10 @@ public final class CorrespondenceRitual {
         double rangeScale = DimensionConstantsServices.forLevel(level).rangeScale();
         double until = circle.until(rangeScale);
         double from = circle.from(rangeScale);
-        Vec3 center = Vec3.atCenterOf(anchor);
+        return served(level, Vec3.atCenterOf(anchor), from, until, phrase);
+    }
+
+    private static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase) {
         List<LivingEntity> found = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
                 creature -> creature.isAlive() && !creature.isSpectator() && is(phrase.who(), creature)
                         && creature.distanceToSqr(center) <= until * until && creature.distanceToSqr(center) >= from * from));

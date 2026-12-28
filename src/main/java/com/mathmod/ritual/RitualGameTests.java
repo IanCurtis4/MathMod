@@ -596,7 +596,7 @@ public final class RitualGameTests {
     // ---- the altar
 
     /** The square of the state, with half of the longest time, inside the smallest circle. */
-    private static ChalkDrawing square(Sign who, Sign state) {
+    static ChalkDrawing square(Sign who, Sign state) {
         ChalkDrawing drawing = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -OUTER), false).drawing();
         for (int side = 0; side < 4; side++) {
             drawing = drawing.line(corner(side), corner(side + 1), false).drawing();

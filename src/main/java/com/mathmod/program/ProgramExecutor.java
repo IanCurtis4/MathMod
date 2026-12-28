@@ -264,6 +264,35 @@ public final class ProgramExecutor {
         }
     }
 
+    /**
+     * Enacts a circle around whoever holds it on a folded sheet. A place has paid for it already.
+     *
+     * @param gain how many times stronger a choir made its waves there, or 1
+     */
+    public static ProgramExecutionResult executeFolded(CircleReading circle, ServerPlayer caster, double gain) {
+        ServerLevel level = caster.serverLevel();
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level);
+        if (refusal.isPresent()) {
+            return refusal.get();
+        }
+        ProgramGraph graph = CircleProgram.of(circle);
+        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        try {
+            new Runtime(graph, level, caster, caster.position(), null, constants, true).checkOutput();
+            Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, constants, false);
+            runtime.gain = gain;
+            runtime.evaluate(graph.outputNodeId());
+            return ProgramExecutionResult.success("fold.mathmod.cast", runtime.saturations());
+        } catch (ProgramExecutionException exception) {
+            return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());
+        }
+    }
+
+    /** Ticks of rest after a circle, as after a talisman with the same proof. */
+    public static int rest(CircleReading circle) {
+        return CastCooldown.ticks(ProgramStorage.validate(CircleProgram.of(circle)).budgetUsed());
+    }
+
     /** Another mod may still forbid it while the blocks go, so it is paid once they are there. */
     private static ProgramExecutionResult changeBlocks(ServerLevel level, BlockPos anchorPos, ServerPlayer toucher, CirclePrice price, boolean seals, boolean really, Runnable act) {
         ProgramExecutionResult done = ProgramExecutionResult.success("block.mathmod.rune_anchor.circle." + (seals ? "sealed" : "carried"));

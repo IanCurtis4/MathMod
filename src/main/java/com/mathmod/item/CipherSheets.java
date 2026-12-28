@@ -8,6 +8,7 @@ import com.mathmod.cipher.CipherLimits;
 import com.mathmod.cipher.SheetCipher;
 import com.mathmod.cipher.WorldCipher;
 import com.mathmod.cipher.WorldCiphers;
+import com.mathmod.fold.FoldedMagic;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.registry.ModAttachments;
@@ -42,7 +43,7 @@ public final class CipherSheets {
     }
 
     public static boolean isBlank(ItemStack stack) {
-        return stack.is(ModItems.RITUAL_SHEET.get()) && on(stack).isEmpty() && RitualSheetItem.errand(stack).isEmpty();
+        return stack.is(ModItems.RITUAL_SHEET.get()) && on(stack).isEmpty() && RitualSheetItem.errand(stack).isEmpty() && !FoldedMagic.isOn(stack);
     }
 
     /** A sheet with it. Empty when it is too long for one. */
@@ -167,6 +168,11 @@ public final class CipherSheets {
 
     static Component maker(SheetCipher sheet, Cipher cipher) {
         return sheet.world() ? Component.translatableWithFallback(key(cipher) + ".author", cipher.author()) : Component.literal(cipher.author());
+    }
+
+    /** Its name on a folded sheet. Only those of the world have a namespace, and their names follow the language. */
+    public static Component name(Cipher cipher) {
+        return cipher.id().indexOf(':') < 0 ? Component.literal(cipher.name()) : Component.translatableWithFallback(key(cipher), cipher.name());
     }
 
     private static String key(Cipher cipher) {

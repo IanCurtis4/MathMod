@@ -94,6 +94,11 @@ public final class CirclePayment {
         return take(level, anchor, price, "departed");
     }
 
+    /** Pays for a magic that leaves the place on a sheet. */
+    public static ProgramExecutionResult fold(ServerLevel level, BlockPos anchor, CirclePrice price) {
+        return take(level, anchor, price, "folded");
+    }
+
     /** Pays for sealed blocks that have just gone somewhere else. */
     public static ProgramExecutionResult carry(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return take(level, anchor, price, "carried");

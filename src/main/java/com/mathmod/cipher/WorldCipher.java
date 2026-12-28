@@ -2,6 +2,7 @@ package com.mathmod.cipher;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mathmod.drawing.Foldable;
 import com.mathmod.drawing.PlaceGlyph;
 import com.mojang.serialization.JsonOps;
 
@@ -20,15 +21,17 @@ import java.util.TreeMap;
  * @param makers  by language too
  * @param taught  the rituals and giant ruins that teach it, by the names of their epiphanies
  * @param sale    empty for one that nobody sells
+ * @param folded  what a sheet costs that casts it once and teaches nothing. Empty when nobody sells that
  */
-public record WorldCipher(Cipher cipher, Map<String, String> names, Map<String, String> makers, Set<String> taught, Optional<Sale> sale) {
+public record WorldCipher(Cipher cipher, Map<String, String> names, Map<String, String> makers, Set<String> taught, Optional<Sale> sale, Optional<Sale> folded) {
     public static final String USUAL_LANGUAGE = "en_us";
-    private static final Set<String> FIELDS = Set.of("schema_version", "name", "author", "look", "gaps", "function", "taught_by", "sold");
+    private static final Set<String> FIELDS = Set.of("schema_version", "name", "author", "look", "gaps", "function", "taught_by", "sold", "sold_folded");
     private static final Set<String> SOLD = Set.of("villager_level", "emeralds", "max_uses", "villager_xp");
 
     /** What a Mathemagician asks for it. Balance, and a starting point. */
     public record Sale(int level, int emeralds, int uses, int experience) {
         public static final Sale DEFAULT = new Sale(2, 8, 3, 10);
+        public static final Sale FOLDED = new Sale(2, 3, 4, 5);
 
         public Sale {
             between("villager_level", level, 1, 5);
@@ -102,13 +105,20 @@ public record WorldCipher(Cipher cipher, Map<String, String> names, Map<String, 
                 taught.add(name);
             }
         }
-        Optional<Sale> sale = Optional.empty();
-        if (json.has("sold")) {
-            JsonObject sold = object(json.get("sold"), "sold", SOLD);
-            sale = Optional.of(new Sale(whole(sold, "villager_level", Sale.DEFAULT.level), whole(sold, "emeralds", Sale.DEFAULT.emeralds),
-                    whole(sold, "max_uses", Sale.DEFAULT.uses), whole(sold, "villager_xp", Sale.DEFAULT.experience)));
+        Optional<Sale> folded = sale(json, "sold_folded", Sale.FOLDED);
+        if (folded.isPresent() && Foldable.refusal(cipher.reading(false)).isPresent()) {
+            throw new IllegalArgumentException("sold_folded: it needs its place, so it does not fold");
         }
-        return new WorldCipher(cipher, names, makers, taught, sale);
+        return new WorldCipher(cipher, names, makers, taught, sale(json, "sold", Sale.DEFAULT), folded);
+    }
+
+    private static Optional<Sale> sale(JsonObject json, String field, Sale usual) {
+        if (!json.has(field)) {
+            return Optional.empty();
+        }
+        JsonObject sold = object(json.get(field), field, SOLD);
+        return Optional.of(new Sale(whole(sold, "villager_level", usual.level), whole(sold, "emeralds", usual.emeralds),
+                whole(sold, "max_uses", usual.uses), whole(sold, "villager_xp", usual.experience)));
     }
 
     /** One text for each language, or a single one for all of them. */

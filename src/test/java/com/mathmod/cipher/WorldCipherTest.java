@@ -98,7 +98,8 @@ class WorldCipherTest {
                 json -> json.replace("\"how_much\",\"type\"", "\"state\",\"type\""),
                 json -> json.replace("#", "."),
                 json -> json.replace("triangulation", "nowhere"),
-                json -> json.replace("\"emeralds\":8", "\"emeralds\":0"))) {
+                json -> json.replace("\"emeralds\":8", "\"emeralds\":0"),
+                json -> json.replace("\"emeralds\":3", "\"emeralds\":65"))) {
             assertThrows(IllegalArgumentException.class, () -> changed(json -> {
                 assertTrue(!mistake.apply(json).equals(json), "the mistake is made");
                 return mistake.apply(json);
@@ -121,6 +122,14 @@ class WorldCipherTest {
         assertEquals(3, warnings.size());
         WorldCiphers.publish(Map.of(), warnings::add);
         assertEquals(List.of(), WorldCiphers.all(), "a file that is gone takes its Cipher with it");
+    }
+
+    @Test
+    void oneThatSpeaksOfItsPlaceIsNotSoldFolded() throws Exception {
+        JsonObject count = files().get("census");
+        assertTrue(read("census", count).folded().isEmpty() && read("tide", files().get("tide")).folded().isPresent());
+        count.add("sold_folded", new JsonObject());
+        assertTrue(assertThrows(IllegalArgumentException.class, () -> read("census", count)).getMessage().startsWith("sold_folded"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mathmod.client;
 
+import com.mathmod.fold.FoldedMagic;
 import com.mathmod.MathMod;
 import com.mathmod.client.screen.CipherPictureTooltip;
 import com.mathmod.client.screen.ProofDeskScreen;
@@ -15,6 +16,9 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.screen.RuneProgrammerMenu;
 import org.jetbrains.annotations.Nullable;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -73,6 +77,13 @@ public final class MathModClient {
     @SubscribeEvent
     public static void bendArcs(ModelEvent.ModifyBakingResult event) {
         event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(ModBlocks.GREAT_ARC.get().defaultBlockState()), (place, plain) -> new GreatArcModel(plain));
+    }
+
+    /** A folded sheet looks like a letter, so that nobody takes it for one that teaches. */
+    @SubscribeEvent
+    public static void registerItemLooks(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(ModItems.RITUAL_SHEET.get(), ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "folded"),
+                (stack, level, holder, seed) -> FoldedMagic.isOn(stack) ? 1.0F : 0.0F));
     }
 
     @SubscribeEvent

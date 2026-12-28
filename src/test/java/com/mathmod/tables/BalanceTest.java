@@ -64,6 +64,7 @@ class BalanceTest {
             chalk.per_symbol 1
             chalk.per_sigil 1
             rituals.altar_lasts_times 20
+            rituals.folded_times 2
             rituals.witness_press_ticks 20
             lathe.blocks_per_payment 64
             lathe.points_per_payment 4
@@ -125,6 +126,8 @@ class BalanceTest {
             great_figures.reach 128
             great_figures.ward_patience_seconds 30
             lathe.blocks_per_second 64
+            folded.altar_reach 8
+            folded.solid_blocks 128
             drills.blocks_per_second 16
             drills.sheets 6
             drills.seconds_per_sheet 64

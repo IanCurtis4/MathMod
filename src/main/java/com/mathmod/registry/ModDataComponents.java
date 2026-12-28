@@ -123,6 +123,13 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.fromCodec(SheetCipher.CODEC))
                     .cacheEncoding());
 
+    /** The magic that a folded sheet carries. {@code FoldedMagic} reads it, and one of a later version stays as it is. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> FOLDED_MAGIC =
+            DATA_COMPONENTS.registerComponentType("folded_magic", builder -> builder
+                    .persistent(CustomData.CODEC)
+                    .networkSynchronized(CustomData.STREAM_CODEC)
+                    .cacheEncoding());
+
     private ModDataComponents() {
     }
 

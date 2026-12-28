@@ -1,0 +1,37 @@
+{
+  "name": "Folded Sheet",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:ritual_sheet",
+  "sortnum": 18,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "An altar does not fit in a pocket, but what it does once fits on a $(thing)Ritual Sheet$().$(br2)To fold is to use a blank sheet on the Anchor of a magic that is ready. The place works and pays there, more than for a common use, and nothing happens yet. The magic stays on the sheet."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Casting it",
+      "text": "Use the sheet in the air, anywhere. The magic happens once, with you in the middle, and the sheet is spent. Then you rest as after a talisman.$(br2)If it is refused, the sheet stays folded. On an Anchor it does not open."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What goes on it",
+      "text": "$(li)A $(l:environment/circles)circle$(/l): the same effect.$(li)An $(l:rituals/correspondence_altar)altar$(/l): its state, once, for whoever is near you.$(li)The $(l:rituals/harmonic_choir)Choir$(/l): its wave, as strong as the chord that it played.$(li)A corner of a $(l:rituals/triangulation)Triangulation$(/l): the way back to it, as far as its line goes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shadow and Lathe",
+      "text": "$(li)The $(l:rituals/eratosthenes_gnomon)Gnomon$(/l): the long trip, to where you look. The sheet is only spent when you arrive.$(li)The $(l:rituals/cavalieri_lathe)Lathe$(/l): a small solid, all of it at once, at the block you look at. Its blocks come from your inventory."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What does not fold",
+      "text": "$(li)What always works in one place: networks, great figures, Rolls and Chambers.$(li)What speaks of its place: counts, signals, notes and named points.$(li)Sealing, and taking sealed blocks.$(li)A ritual that is not ready."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ciphers",
+      "text": "On an Anchor with a Cipher, the sheet copies the Cipher, to teach it. $(thing)Sneak$() to fold it instead: the sheet shows the symbol, casts the magic and teaches nothing.$(br2)The Mathemagician sells some that are folded already. They cost less than learning."
+    }
+  ]
+}

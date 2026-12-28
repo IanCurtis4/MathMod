@@ -39,7 +39,7 @@ public enum Ritual {
     }
 
     /** Empty for a circle that only acts once, whatever stands around it. */
-    static Optional<Ritual> of(CircleReading circle) {
+    public static Optional<Ritual> of(CircleReading circle) {
         return circle.slice().isPresent() ? Optional.of(LATHE)
                 : KeptCircle.of(circle).isPresent() ? Optional.of(CORRESPONDENCE)
                 : SightLine.of(circle).isPresent() ? Optional.of(TRIANGULATION)
@@ -60,6 +60,11 @@ public enum Ritual {
     /** The structure that the ritual needs around its Anchor. */
     public String rule() {
         return "mathmod:" + id();
+    }
+
+    /** What an Anchor says when something of the ritual is missing. */
+    public String incomplete() {
+        return key() + "incomplete";
     }
 
     /** How its messages start. */

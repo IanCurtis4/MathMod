@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import com.mathmod.fold.FoldedMagic;
+import com.mathmod.fold.Folding;
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
@@ -341,6 +343,47 @@ public final class CavalieriLatheGameTests {
             helper.assertTrue(left(level, center) < blocks, "and goes on: " + left(level, center));
             RitualGameTests.off(RitualSwitch.LATHE, () -> anchor.execute(level, player));
             helper.assertTrue(!anchor.lathe().turns(), "a touch stops it all the same");
+        });
+    }
+
+    @GameTest(template = "empty")
+    public static void aSmallSolidGoesAwayOnASheet(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        far(helper, 11, center -> {
+            RuneAnchorBlockEntity anchor = lathe(level, center, circles(2.0D));
+            ServerPlayer player = FoldedMagicGameTests.holding(helper, center, 1);
+            player.setGameMode(GameType.CREATIVE);
+            ItemStack blank = player.getMainHandItem();
+            refused(helper, Folding.fold(player, blank, anchor), "fold.mathmod.solid.too_large", "a dome is too much for a sheet");
+            clearMould(level, center);
+            anchor.setDrawing(circles(1.0D));
+            for (int y = 1; y <= 3; y++) {
+                level.setBlockAndUpdate(center.offset(0, y, -1), Blocks.BRICKS.defaultBlockState());
+            }
+            ProgramExecutionResult folds = Folding.fold(player, blank, anchor);
+            helper.assertTrue(folds.success(), "one that stands inside of the structure is fine for a sheet: " + folds);
+            ItemStack folded = FoldedMagicGameTests.sheet(player);
+            FoldedSolid solid = FoldedMagic.on(folded).orElseThrow().solid().orElseThrow();
+            int size = solid.size();
+            helper.assertTrue(size % 3 == 0 && size > 3 && solid.items().equals(Map.of("minecraft:bricks", size)), "a hollow tower with three layers: " + solid.items());
+
+            player.setGameMode(GameType.SURVIVAL);
+            BlockPos base = center.offset(0, 20, 0);
+            BlockPos.betweenClosed(base.offset(-3, -1, -3), base.offset(3, -1, 3)).forEach(pos -> quietly(level, pos, Blocks.STONE));
+            player.moveTo(base.getX() + 0.5D, base.getY(), base.getZ() + 5.5D, 180.0F, 0.0F);
+            player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atBottomCenterOf(base));
+            refused(helper, Folding.cast(player, folded), "fold.mathmod.solid.missing", "its blocks come from the inventory");
+            helper.assertTrue(folded.getCount() == 1 && level.isEmptyBlock(base.offset(1, 0, 0)), "nothing went up");
+            Pig pig = RitualGameTests.pig(level, base.offset(1, 0, 0));
+            player.getInventory().add(new ItemStack(Items.BRICKS, 64));
+            refused(helper, Folding.cast(player, folded), "fold.mathmod.solid.in_the_way", "nobody gets walled in");
+            pig.discard();
+            ProgramExecutionResult cast = Folding.cast(player, folded);
+            helper.assertTrue(cast.success() && folded.isEmpty() && player.getInventory().countItem(Items.BRICKS) == 64 - size, "all of it at once: " + cast);
+            for (int y = 0; y < 3; y++) {
+                helper.assertTrue(at(level, base, 1, y, 0).is(Blocks.BRICKS) && at(level, base, 0, y, -1).is(Blocks.BRICKS) && at(level, base, 0, y, 0).isAir(), "hollow, layer " + y);
+            }
+            BlockPos.betweenClosed(base.offset(-3, -1, -3), base.offset(3, 3, 3)).forEach(pos -> quietly(level, pos, Blocks.AIR));
         });
     }
 

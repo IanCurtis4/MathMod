@@ -62,6 +62,10 @@
   "lathe": {
     "blocks_per_second": 64
   },
+  "folded": {
+    "altar_reach": 8,
+    "solid_blocks": 128
+  },
   "drills": {
     "blocks_per_second": 16,
     "sheets": 6,

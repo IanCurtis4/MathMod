@@ -12,7 +12,9 @@ import com.mathmod.ritual.Survey.Corner;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.TerrainRefusal;
+import com.mathmod.program.ProgramMessageComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -174,6 +176,35 @@ public final class TriangulationCorner {
             AnchorCircle.glow(level, there, other.drawing());
         }
         return result;
+    }
+
+    /**
+     * Brings somebody back to the corner where their sheet was folded, as far as its line goes. The corner must still stand.
+     *
+     * @param line what the line said there
+     */
+    public static ProgramExecutionResult back(ServerPlayer player, GlobalPos home, SightLine line) {
+        ServerLevel level = player.serverLevel();
+        if (level.dimension() != home.dimension()) {
+            return ProgramExecutionResult.failure("fold.mathmod.home.elsewhere", ProgramMessageComponents.dimension(home.dimension().location().toString()));
+        }
+        BlockPos there = home.pos();
+        long distance = Math.round(Math.sqrt(there.distSqr(player.blockPosition())));
+        long reach = Math.round(reach(level, line));
+        if (distance > reach) {
+            return ProgramExecutionResult.failure("fold.mathmod.home.far", distance, reach);
+        }
+        load(level, there, LANDING * 2);
+        if (!(level.getBlockEntity(there) instanceof RuneAnchorBlockEntity corner) || TriangulationNet.of(level).at(there).isEmpty() || standing(level, corner).isEmpty()) {
+            return ProgramExecutionResult.failure("fold.mathmod.home.fell");
+        }
+        Optional<Vec3> landing = landing(level, player, player.blockPosition(), there);
+        if (landing.isEmpty()) {
+            return failure("no_room", distance);
+        }
+        Journey.carry(level, player, landing.get());
+        AnchorCircle.glow(level, there, corner.drawing());
+        return new ProgramExecutionResult(true, "fold.mathmod.home.back", List.of(distance), Map.of(), Map.of());
     }
 
     /** The sealed blocks go to the same places around the other Anchor, and whoever sends them stays. */
@@ -359,7 +390,7 @@ public final class TriangulationCorner {
         level.playSound(null, anchor, sound, SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
-    private static double reach(ServerLevel level, SightLine line) {
+    static double reach(ServerLevel level, SightLine line) {
         return line.reach(DimensionConstantsServices.forLevel(level).rangeScale());
     }
 

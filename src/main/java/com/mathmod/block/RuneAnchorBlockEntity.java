@@ -787,7 +787,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return proved && cipher == null && !hasProgram() && great == null;
     }
 
-    private void glow(ServerLevel level) {
+    public void glow(ServerLevel level) {
         AnchorCircle.glow(level, worldPosition, drawing);
         if (cipher != null) {
             CipherFloor.glow(level, worldPosition, cipher);
@@ -855,17 +855,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (!circle().speaks() && altar.isEmpty()) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.empty");
         }
-        if (circle().trouble() != null) {
-            return AnchorCircle.refusal(circle().trouble());
+        Optional<ProgramExecutionResult> silent = silent(level);
+        if (silent.isPresent()) {
+            return silent.get();
         }
-        CircleReading now = now(level).orElse(null);
-        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(now == null ? circle() : now);
-        if (off.isPresent()) {
-            return off.get();
-        }
-        if (now == null) {
-            return countsNothing(level);
-        }
+        CircleReading now = now(level).orElseThrow();
         ProgramExecutionResult result = altar
                 .map(standing -> switch (standing.ritual()) {
                     case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(now), standing, toucher);
@@ -882,6 +876,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             setChanged();
         }
         return result;
+    }
+
+    /** Why the circle here says nothing that could happen now. Empty when {@link #now} has something to say. */
+    public Optional<ProgramExecutionResult> silent(ServerLevel level) {
+        if (circle().trouble() != null) {
+            return Optional.of(AnchorCircle.refusal(circle().trouble()));
+        }
+        CircleReading now = now(level).orElse(null);
+        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(now == null ? circle() : now);
+        return off.isPresent() || now != null ? off : Optional.of(countsNothing(level));
     }
 
     private ProgramExecutionResult countsNothing(ServerLevel level) {
@@ -993,17 +997,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (hasProgram() || great != null || isChamber() || network().speaks()) {
             return ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
         }
-        if (circle().trouble() != null) {
-            return AnchorCircle.refusal(circle().trouble());
+        Optional<ProgramExecutionResult> silent = silent(level);
+        if (silent.isPresent()) {
+            return silent.get();
         }
-        CircleReading now = now(level).orElse(null);
-        Optional<ProgramExecutionResult> off = TurnedOffRunes.refusal(now == null ? circle() : now);
-        if (off.isPresent()) {
-            return off.get();
-        }
-        if (now == null) {
-            return countsNothing(level);
-        }
+        CircleReading now = now(level).orElseThrow();
         RitualAltar altar = altar(level).orElse(null);
         if (altar == null) {
             return ProgramExecutor.rehearseCircle(now, level, worldPosition, toucher);

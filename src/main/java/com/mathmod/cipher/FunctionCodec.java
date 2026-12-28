@@ -28,10 +28,10 @@ import java.util.Optional;
 import java.util.function.Function;
 
 /**
- * How the function of a Cipher is saved: as a tree in which each node says its type, and each question keeps its own answer.
+ * How the function of a Cipher, or of a folded sheet, is saved: as a tree in which each node says its type, and each question keeps its own answer.
  * A later version can put a new type of node anywhere. This one does not read such a tree, and {@link KeptCipher} keeps it.
  */
-final class FunctionCodec {
+public final class FunctionCodec {
     private static final String TYPE = "type";
     private static final String CIRCLE = "circle";
     /** The blocks of some mods have long names. */
@@ -73,7 +73,7 @@ final class FunctionCodec {
                     COPY.optionalFieldOf("cipher", "").forGetter(ChalkFunction::call)).apply(circle, ChalkFunction::new)))
             : unknown(type));
     /** Only what the reader of chalk allows. */
-    static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().withoutFiles().fits() ? DataResult.success(function)
+    public static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().withoutFiles().fits() ? DataResult.success(function)
             : DataResult.error(() -> "Chalk cannot say this function"));
 
     private FunctionCodec() {

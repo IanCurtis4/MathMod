@@ -47,6 +47,7 @@
   },
   "rituals": {
     "altar_lasts_times": 20,
+    "folded_times": 2,
     "witness_press_ticks": 20
   },
   "lathe": {

@@ -1,5 +1,7 @@
 package com.mathmod.item;
 
+import com.mathmod.fold.FoldedMagic;
+import com.mathmod.fold.Folding;
 import com.mathmod.screen.RuneProgrammerMenu;
 import com.mathmod.program.ProgramStorage;
 import io.netty.buffer.Unpooled;
@@ -500,6 +502,43 @@ public final class CipherGameTests {
         reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
         CipherScribe.write(reader, center, lift.id(), true);
         helper.assertTrue(anchor.hasCipher() && !anchor.hides(reader) && enacted(helper, anchor, reader, offering, shards).distanceTo(lifted) < 0.0001D, "it lifts the other player as much, for the same price");
+        finish(helper, center, offering);
+    }
+
+    /** Whoever sneaks folds a Cipher instead of copying it. The sheet shows it, casts it and teaches nothing. */
+    @GameTest(template = "empty", batch = BATCH + 17)
+    public static void cipherIsFoldedByWhoeverSneaks(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer maker = player(helper, center);
+        Cipher lift = learned(maker, ARROW);
+        CipherScribe.write(maker, center, lift.id(), true);
+        ItemEntity offering = drop(level, center);
+        maker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 2));
+        use(maker, center, true);
+        ItemStack folded = maker.getInventory().items.stream().filter(FoldedMagic::isOn).findFirst().orElse(ItemStack.EMPTY);
+        Cipher kept = FoldedMagic.on(folded).flatMap(FoldedMagic::cipher).orElse(null);
+        helper.assertTrue(kept != null && kept.name().equals(lift.name()) && kept.drawn().equals(lift.drawn()) && sheets(maker).isEmpty(), "it carries the Cipher: " + maker.getInventory().items);
+        helper.assertTrue(offering.getItem().getCount() < 64 && maker.getMainHandItem().getCount() == 1, "it was paid there");
+
+        ServerPlayer stranger = player(helper, center);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get()));
+        use(stranger, center, true);
+        helper.assertTrue(stranger.getInventory().items.stream().noneMatch(FoldedMagic::isOn), "nobody folds what they do not know");
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, folded.copyWithCount(1));
+        use(stranger, center, false);
+        helper.assertTrue(FoldedMagic.isOn(stranger.getMainHandItem()), "at an Anchor it is not cast");
+        stranger.gameMode.useItem(stranger, level, stranger.getMainHandItem(), InteractionHand.MAIN_HAND);
+        helper.assertTrue(stranger.getDeltaMovement().y > 0.1D && stranger.getMainHandItem().isEmpty() && CipherScribe.book(stranger).ciphers().isEmpty(), "it lifts whoever casts it, who learns nothing");
+
+        // A count speaks of its place, and an Anchor without a drawing of nothing.
+        RuneAnchorBlockEntity other = anchor(level, center.above(2));
+        for (String why : List.of("empty", "tells")) {
+            ProgramExecutionResult no = Folding.fold(maker, maker.getMainHandItem(), other);
+            helper.assertTrue(no.messageKey().equals("fold.mathmod." + why) && maker.getMainHandItem().getCount() == 1, why + ": " + no);
+            other.setDrawing(count().drawing());
+        }
         finish(helper, center, offering);
     }
 

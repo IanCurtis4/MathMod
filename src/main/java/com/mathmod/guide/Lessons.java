@@ -88,7 +88,7 @@ public final class Lessons {
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
-            correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(),
+            correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
@@ -510,12 +510,12 @@ public final class Lessons {
 
     /** What the Choir sings, small enough to stay among its note blocks, for a place where the ground around belongs to others. */
     public static ChalkDrawing smallSong() {
-        return song(2.0D).drawing().withoutGuides();
+        return song("choir", 2.0D).drawing().withoutGuides();
     }
 
-    private static LessonBuilder song(double size) {
+    private static LessonBuilder song(String id, double size) {
         Spot wave = corner(3, size, 0);
-        return new LessonBuilder("choir", Group.RITUALS)
+        return new LessonBuilder(id, Group.RITUALS)
                 .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(size), false)
                 .step(Tool.COMPASS).circle(wave, north(size - 1.0D)).circle(wave, north(size - 2.0D))
                 .step(Tool.CHALK).mark(corner(3, size, 1), Sign.SELF, 0).mark(corner(3, size, 2), Sign.UP, 0).mark(wave, Sign.WAVE, 0)
@@ -524,16 +524,29 @@ public final class Lessons {
 
     private static Lesson choir() {
         Spot wave = corner(3, 3.0D, 0);
-        LessonBuilder lesson = song(3.0D)
-                .step(Tool.BLOCKS).structure("rituals/harmonic_choir")
-                .step(Tool.HAND);
+        LessonBuilder lesson = tuned(song("choir", 3.0D).step(Tool.BLOCKS).structure("rituals/harmonic_choir").step(Tool.HAND));
+        Spot place = new Spot(1.5D, 0.0D);
+        return lesson.step(Tool.HAND).lit().flies(Body.PLAYER, place, place, 7.0D).dial(wave, 100, "4x").build();
+    }
+
+    /** What the choir sings goes away on a sheet, and pushes somebody far from it. */
+    private static Lesson fold() {
+        LessonBuilder lesson = tuned(song("fold", 3.0D).step(Tool.BLOCKS).structure("rituals/harmonic_choir"));
+        Spot beside = new Spot(1.5D, 0.0D);
+        Spot away = new Spot(9.0D, 0.0D);
+        return lesson.step(Tool.SHEET).points(Spot.CENTER).stands(Body.PLAYER, beside)
+                .step(Tool.HAND).jumps(beside, away)
+                .step(Tool.SHEET).flies(Body.PLAYER, away, away, 7.0D)
+                .build();
+    }
+
+    private static LessonBuilder tuned(LessonBuilder lesson) {
         int[] notes = {0, 12, 19, 24};
         int[][] places = {{-4, -4}, {4, -4}, {4, 4}, {-4, 4}};
         for (int i = 0; i < notes.length; i++) {
             lesson.turn(places[i][0], 2, places[i][1], "minecraft:note_block[note=" + notes[i] + "]").label(new Place(places[i][0], 3.6D, places[i][1]), Integer.toString(notes[i]));
         }
-        Spot place = new Spot(1.5D, 0.0D);
-        return lesson.step(Tool.HAND).lit().flies(Body.PLAYER, place, place, 7.0D).dial(wave, 100, "4x").build();
+        return lesson;
     }
 
     private static Lesson triangulation() {

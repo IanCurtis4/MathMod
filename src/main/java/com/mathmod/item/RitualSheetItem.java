@@ -7,7 +7,13 @@ import com.mathmod.cipher.SheetCipher;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.fold.FoldedMagic;
+import com.mathmod.fold.FoldedWords;
+import com.mathmod.fold.Folding;
 import com.mathmod.network.OpenSheetPayload;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.ritual.RitualAltar;
 import com.mathmod.registry.ModDataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +38,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Paper for one thing: the phrase of a network, which then sticks to any block, or a Cipher, which whoever reads it learns.
+ * Paper for one thing: the phrase of a network, which then sticks to any block, a Cipher, which whoever reads it learns, or a
+ * folded magic, which whoever holds it casts once.
  */
 public class RitualSheetItem extends BlockItem {
     public RitualSheetItem(Block block, Properties properties) {
@@ -53,8 +60,15 @@ public class RitualSheetItem extends BlockItem {
         Level level = context.getLevel();
         if (level.getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity anchor) {
             if (player instanceof ServerPlayer reader) {
-                if (CipherSheets.on(stack).isPresent()) {
+                if (FoldedMagic.isOn(stack)) {
+                    // On an Anchor it would be spent by mistake, by whoever folds one after the other.
+                    player.displayClientMessage(Component.translatable("fold.mathmod.already"), true);
+                } else if (CipherSheets.on(stack).isPresent()) {
                     CipherSheets.read(reader, stack);
+                } else if (anchor.hides(reader)) {
+                    player.displayClientMessage(anchor.cipherLine(reader), true);
+                } else if (folds(player, anchor)) {
+                    fold(reader, stack, anchor);
                 } else if (anchor.hasCipher()) {
                     CipherSheets.copy(reader, stack, anchor);
                 } else {
@@ -79,6 +93,13 @@ public class RitualSheetItem extends BlockItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (FoldedMagic.isOn(stack)) {
+            if (player instanceof ServerPlayer caster) {
+                ProgramExecutionResult result = Folding.cast(caster, stack);
+                caster.displayClientMessage(ProgramMessageComponents.executionResult(result), true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         boolean blank = CipherSheets.isBlank(stack);
         if (!blank && CipherSheets.on(stack).isEmpty()) {
             return InteractionResultHolder.pass(stack);
@@ -96,6 +117,10 @@ public class RitualSheetItem extends BlockItem {
     /** One with a Cipher has its name, because all sheets have the same picture. */
     @Override
     public Component getName(ItemStack stack) {
+        if (FoldedMagic.isOn(stack)) {
+            return FoldedMagic.on(stack).map(FoldedWords::name).<Component>map(name -> Component.translatable("item.mathmod.ritual_sheet.folded", name))
+                    .orElseGet(() -> Component.translatable("item.mathmod.ritual_sheet.folded_unknown"));
+        }
         SheetCipher sheet = CipherSheets.on(stack).orElse(null);
         return sheet == null ? super.getName(stack) : sheet.cipher().<Component>map(cipher -> Component.translatable("item.mathmod.ritual_sheet.named", CipherSheets.name(sheet, cipher)))
                 .orElseGet(() -> super.getName(stack));
@@ -104,12 +129,24 @@ public class RitualSheetItem extends BlockItem {
     /** It shines, to be told from a blank one. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return CipherSheets.on(stack).isPresent() || super.isFoil(stack);
+        return CipherSheets.on(stack).isPresent() || FoldedMagic.isOn(stack) || super.isFoil(stack);
     }
 
     @Override
     public Optional<TooltipComponent> getTooltipImage(ItemStack stack) {
-        return CipherSheets.on(stack).flatMap(SheetCipher::cipher).map(CipherPicture::new);
+        return CipherSheets.on(stack).flatMap(SheetCipher::cipher).or(() -> FoldedMagic.on(stack).flatMap(FoldedMagic::cipher)).map(CipherPicture::new);
+    }
+
+    /** A Cipher is copied, and a phrase of a network too. Anything else is folded, and so is a Cipher for whoever sneaks. */
+    private static boolean folds(Player player, RuneAnchorBlockEntity anchor) {
+        return !anchor.network().speaks() && (!anchor.hasCipher() || player.isSecondaryUseActive());
+    }
+
+    private static void fold(ServerPlayer player, ItemStack stack, RuneAnchorBlockEntity anchor) {
+        ProgramExecutionResult result = Folding.fold(player, stack, anchor);
+        Optional<RitualAltar> incomplete = result.success() || anchor.turnedOff(player.serverLevel()).isPresent() ? Optional.empty()
+                : anchor.altar(player.serverLevel()).filter(altar -> !altar.complete());
+        incomplete.ifPresentOrElse(altar -> altar.report(player, anchor.getBlockPos()), () -> player.displayClientMessage(ProgramMessageComponents.executionResult(result), true));
     }
 
     /** Copies onto one sheet of the stack. @return what to tell the player */
@@ -146,6 +183,13 @@ public class RitualSheetItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        if (FoldedMagic.isOn(stack)) {
+            FoldedMagic.on(stack).map(FoldedWords::lines).orElseGet(() -> List.of(Component.translatable("fold.mathmod.later"))).forEach(line -> lines.add(ItemTooltipStyles.detail(line.copy())));
+            if (FoldedMagic.on(stack).isPresent()) {
+                lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.cast")));
+            }
+            return;
+        }
         SheetCipher sheet = CipherSheets.on(stack).orElse(null);
         if (sheet != null) {
             // It says whose it is and how it looks. What it does is for whoever reads it.
@@ -170,5 +214,6 @@ public class RitualSheetItem extends BlockItem {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.choose")));
         }
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.copy")));
+        lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.fold")));
     }
 }

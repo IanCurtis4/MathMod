@@ -9,12 +9,15 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.fold.Folding;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.util.NamespacedId;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -235,6 +238,47 @@ public final class EratosthenesGnomonGameTests {
             helper.assertTrue(!anchor.gnomon().beat(end, center, anchor, MORNING) && anchor.execute(end).messageKey().equals(KEY + "no_sun"), "but there is no sun that moves");
         } finally {
             finish(end, center, null);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aFoldedShadowTakesTheTripFromAnywhere(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = gnomon(helper, line(1, Sign.TURN_1, Sign.TURN_3));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = FoldedMagicGameTests.holding(helper, center, 1);
+        player.setGameMode(GameType.CREATIVE);
+        ItemStack blank = player.getMainHandItem();
+        try {
+            helper.assertTrue(Folding.fold(player, blank, anchor).messageKey().equals("fold.mathmod.unmeasured"), "no shadow is measured yet");
+            measure(level, anchor, MORNING, AFTERNOON);
+            helper.assertTrue(Folding.fold(player, blank, anchor).success(), "both hours are known");
+            ItemStack folded = FoldedMagicGameTests.sheet(player);
+            player.setGameMode(GameType.SURVIVAL);
+            player.setItemInHand(InteractionHand.MAIN_HAND, folded);
+            BlockPos from = center.offset(0, 0, 40);
+            BlockPos goal = from.offset(64, 0, 0);
+            load(level, goal);
+
+            stand(player, from, EAST);
+            helper.assertTrue(Folding.cast(player, folded).messageKey().equals(KEY + "leaves") && FoldedTrips.waits(player) && folded.getCount() == 1, "nothing is spent before they arrive");
+            player.moveTo(from.getX() + 12.0D, from.getY(), from.getZ());
+            FoldedTrips.beat(player);
+            helper.assertTrue(!FoldedTrips.waits(player) && folded.getCount() == 1, "whoever walks away stays, with the sheet");
+
+            stand(player, from, EAST);
+            Folding.cast(player, folded);
+            player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            FoldedTrips.beat(player);
+            helper.assertTrue(!FoldedTrips.waits(player) && !near(player, goal), "nobody travels on a sheet that they gave away");
+
+            player.setItemInHand(InteractionHand.MAIN_HAND, folded);
+            Folding.cast(player, folded);
+            FoldedTrips.beat(player);
+            helper.assertTrue(near(player, goal) && folded.isEmpty() && level.noCollision(player), "64 blocks to the east of where they stood: " + player.position());
+        } finally {
+            finish(level, center, player);
         }
         helper.succeed();
     }
