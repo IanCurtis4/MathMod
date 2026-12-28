@@ -210,7 +210,8 @@ public final class RitualGauges {
         ErrandReport report = center.map(found -> found.report(pos, index)).orElse(ErrandReport.of(State.ASLEEP));
         Mood mood = report.state().mood();
         Optional<Spot> what = corner(formula, index, errand.kind().questions().getFirst());
-        Mark matter = errand.what();
+        // Heat is made out of the energy of the network, so that is what there is of it.
+        Mark matter = errand.heats() ? new Mark(Spot.CENTER, Sign.SPARK, 0) : errand.what();
         if (closely && center.isPresent() && !UNCOUNTED.contains(matter.sign())) {
             long count = center.get().store().count(level, matter, () -> ItemStock.of(center.get().store().open(level)));
             what.ifPresent(spot -> gauges.add(Gauge.of(spot, mood, Kind.IN_NETWORK, count)));

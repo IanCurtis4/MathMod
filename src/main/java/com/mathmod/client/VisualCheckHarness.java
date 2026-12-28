@@ -6526,7 +6526,7 @@ public final class VisualCheckHarness {
         goTo(minecraft, Level.OVERWORLD);
         BlockPos center = STAGE.offset(0, 0, 10);
         BlockPos oven = STAGE.offset(9, 0, 4);
-        BlockPos beam = STAGE.offset(2, 0, -1);
+        BlockPos beam = STAGE.offset(-11, 0, 9);
         networkStage(minecraft, center, STAGE.offset(6, 1, 10), STAGE.offset(-6, 2, 3));
         server(minecraft, player -> {
             ServerLevel level = player.serverLevel();
