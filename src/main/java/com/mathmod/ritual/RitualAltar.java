@@ -77,7 +77,7 @@ public record RitualAltar(Ritual ritual, StructureRule rule, List<Lack> lacks, T
             Optional<? extends Testimony> testimony = switch (ritual) {
                 case CORRESPONDENCE, NETWORK, TRIANGULATION -> Witnesses.best(pedestals(level, anchor, built), tier.level(), ritual);
                 case CHOIR -> Voices.best(noteBlocks(level, anchor, built));
-                case GNOMON -> Needle.best(gnomons(level, anchor, built));
+                case GNOMON, SUN -> Needle.best(gnomons(level, anchor, built));
                 case LATHE -> Blade.best(stonecutters(level, anchor, built));
             };
             return testimony.map(found -> new RitualAltar(ritual, rule, StructureScan.lacks(level, anchor, rule, built), found, tier));

@@ -593,6 +593,17 @@ public final class BuiltInRunes {
                 .purity(RunePurity.EFFECT)
                 .build());
 
+        // Only a Gnomon does it, because it is the sun of everybody.
+        registry.register(builtIn("mathmod:carry_sun")
+                .tier(RuneTier.REFINED)
+                .input("player", RuneType.PLAYER)
+                .input("hour", RuneType.NUMBER)
+                .output(RuneType.UNIT)
+                .budgetCost(8)
+                .executorKey("carry_sun")
+                .purity(RunePurity.EFFECT)
+                .build());
+
         registry.register(builtIn("mathmod:seal_block")
                 .tier(RuneTier.REFINED)
                 .input("hit", RuneType.RAY_HIT)

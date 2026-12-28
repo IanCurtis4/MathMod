@@ -32,6 +32,8 @@ import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.SunCourse;
+import com.mathmod.ritual.SunHour;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationNet;
 import com.mathmod.scene.RitualScenes;
@@ -301,6 +303,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             KeptCircle.of(anchor.now(player.serverLevel()).orElse(anchor.circle())).ifPresent(kept -> lines.addAll(anchor.ritual().describe(player, anchor.getBlockPos(), kept)));
             SightLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.corner().describe(player, anchor.getBlockPos(), line)));
             SunLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.gnomon().describe(player, anchor, line)));
+            SunHour.of(anchor.circle()).ifPresent(hour -> lines.addAll(SunCourse.describe(player, anchor, hour)));
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {

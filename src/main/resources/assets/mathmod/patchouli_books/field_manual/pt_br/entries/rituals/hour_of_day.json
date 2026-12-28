@@ -1,0 +1,27 @@
+{
+  "name": "Hora do dia",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:gnomon",
+  "sortnum": 19,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O $(l:rituals/eratosthenes_gnomon)Gnômon de Eratóstenes$(/l) lê o sol. Com outra linha de giz, a mesma estrutura o empurra.$(br2)Ponha $(thing)Sol$() em uma ponta e uma volta na outra. A volta diz a hora: nascer do sol, meio da manhã, meio-dia, meio da tarde ou pôr do sol."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O caminho",
+      "text": "Use a Âncora, e o sol corre até lá. Ele só anda para a frente: do meio-dia ao nascer do sol, passa pela noite.$(br2)Cada oitavo de volta do caminho custa Duração. A Âncora diz o preço de agora. Dormir continua grátis: aqui se paga por escolher a hora."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A hora é de todos",
+      "text": "Sozinho no mundo, basta tocar. Com mais gente, é como pular a noite: precisam concordar tantos quantos precisariam dormir.$(br2)Quem toca concorda. Quem assinou um $(l:rituals/great_figures)Rol$() ligado por giz à Âncora também. Todos leem quem levou o sol, e até onde."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que não muda",
+      "text": "Plantas, fornalhas e o Resto seguem outro relógio, e não ganham nada com isso.$(br2)A sombra não é medida enquanto o sol corre. Redstone, rede e Folha não o levam: precisa da mão de alguém."
+    }
+  ]
+}

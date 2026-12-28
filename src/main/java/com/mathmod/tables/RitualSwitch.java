@@ -16,7 +16,7 @@ import java.util.Set;
  * then stays as it is, takes nothing and does nothing, until its ritual is back.
  */
 public enum RitualSwitch {
-    CORRESPONDENCE, NETWORK, TRIANGULATION, CHOIR, GNOMON, LATHE,
+    CORRESPONDENCE, NETWORK, TRIANGULATION, CHOIR, GNOMON, SUN, LATHE,
     /** Blocks that a line or a triangle takes to a chest. */
     BLOCK_HAUL,
     /** Blocks that a hexagon turns into others by a recipe. */

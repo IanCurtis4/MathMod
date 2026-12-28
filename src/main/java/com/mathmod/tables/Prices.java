@@ -63,6 +63,9 @@ public enum Prices implements Knob {
     FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),
 
+    /** For each eighth of a turn that the sun is taken. */
+    SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
+
     LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),
     LATHE_POINTS("lathe.points_per_payment", 1, 1000, true),
 

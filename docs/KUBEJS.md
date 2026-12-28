@@ -374,6 +374,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
+| `sun.duration_per_eighth` | duração para levar o sol um oitavo de volta | 4 | 1 | 64 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
 | `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
@@ -441,6 +442,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
 | `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
+| `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |
 | `drills.blocks_per_second` | blocos por segundo da broca de Arquimedes | 16 | 1 | 16 |
 | `drills.sheets` | folhas da broca de Riemann | 6 | 1 | 6 |
 | `drills.seconds_per_sheet` | segundos por folha | 64 | 64 | 3600 |
@@ -584,7 +586,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `chamber`, `block_haul` (levar blocos) e `block_turn` (transformar blocos).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `chamber`, `block_haul` (levar blocos) e `block_turn` (transformar blocos).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

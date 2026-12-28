@@ -47,7 +47,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.correspondence.title", "correspondence"), Map.entry("ritual.mathmod.network.title", "center"),
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
-            Map.entry("ritual.mathmod.block_turn.title", "turn"),
+            Map.entry("ritual.mathmod.block_turn.title", "turn"), Map.entry("ritual.mathmod.sun.title", "sun"),
             Map.entry("ritual.mathmod.lathe.title", "lathe"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
@@ -88,7 +88,7 @@ public final class Lessons {
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
-            correspondence(), wake(), choir(), triangulation(), gnomon(), lathe(), fold(),
+            correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
@@ -132,7 +132,7 @@ public final class Lessons {
         }
         if (circle.found()) {
             return of(switch (circle.phrases().getFirst().kind()) {
-                case CARRY -> circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
+                case CARRY -> circle.phrases().getFirst().carriesSun() ? "sun" : circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
                 case PUSH -> circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
                 case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
@@ -571,6 +571,16 @@ public final class Lessons {
                 .step(Tool.BLOCKS).structure("rituals/eratosthenes_gnomon")
                 .step(Tool.HAND).lit().dial(gaze, 100, "2/2")
                 .step(Tool.HAND).jumps(new Spot(2.0D, -1.5D), new Spot(7.0D, 0.0D)).beam(new Spot(7.0D, 0.0D))
+                .build();
+    }
+
+    private static Lesson sun() {
+        return new LessonBuilder("sun", Group.RITUALS)
+                .step(Tool.RULER).lines(north(2.0D), north(-2.0D))
+                .step(Tool.CHALK).mark(north(2.0D), Sign.SUN, 0).mark(north(-2.0D), Sign.TURN_4, 0)
+                .step(Tool.BLOCKS).structure("rituals/eratosthenes_gnomon")
+                .step(Tool.CHALK)
+                .step(Tool.HAND).lit()
                 .build();
     }
 

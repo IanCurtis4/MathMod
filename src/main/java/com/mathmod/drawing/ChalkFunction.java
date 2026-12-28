@@ -428,6 +428,9 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             phrase = with(with(with(phrase, Question.WHO, new Answer.Symbol(who, 0)),
                     Question.LEVEL, given.hasLevel() ? phrase.answer(Question.LEVEL) : USUAL), Question.HOW_LONG, given.lasts() ? phrase.answer(Question.HOW_LONG) : USUAL);
             next = next.with(slot, phrase);
+        } else if (slot.question() == Question.WHO && phrase.kind() == Kind.CARRY && (sign == Sign.SUN) != (phrase(slot).who() == Sign.SUN)) {
+            // The sun goes to an hour, and all others go where somebody looks.
+            next = next.with(slot, with(phrase, Question.HOW_FAR, sign == Sign.SUN ? new Answer.Symbol(Sign.TURN_2, 0) : new Answer.Symbol(Sign.GAZE, USUAL_DOTS)));
         } else if (slot.question() == Question.MEASURE) {
             phrase = with(phrase, Question.TOGETHER, USUAL);
             next = next.with(slot, sign == Sign.PLACE || phrase.becomes() != Sign.FLAG ? phrase : becoming(phrase, Sign.SIGNAL));

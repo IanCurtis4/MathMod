@@ -37,6 +37,7 @@ public record CostLedgerLine(
     public static final String HARDNESS = "hardness";
     public static final String PROPERTY = "property";
     public static final String SEAL = "seal";
+    public static final String SUN = "sun";
 
     public CostLedgerLine(CostAxis axis, String nodeId, String runeId, String source, int amount, String origin) {
         this(axis, nodeId, runeId, source, amount, origin, 0);

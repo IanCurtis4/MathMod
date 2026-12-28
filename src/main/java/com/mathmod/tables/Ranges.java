@@ -72,6 +72,9 @@ public enum Ranges implements Knob {
     /** Blocks of a folded solid, which go up in one tick. */
     FOLDED_BLOCKS("folded.solid_blocks", 1, 128, true),
 
+    /** How long the sun takes for an eighth of a turn. With more it would hardly be faster than by itself. */
+    SUN_SECONDS("sun.seconds_per_eighth", 1, 60, true),
+
     DRILL_PACE("drills.blocks_per_second", 1, 16, true),
     SHEETS("drills.sheets", 1, 6, true),
     /** Less would look at more blocks in one second. A bet keeps the terms with which it began. */

@@ -3,7 +3,7 @@ package com.mathmod.ritual;
 /** Where the sun stands and shadows fall. Turns count from the sunrise in the east: a quarter is noon, and half is the sunset. */
 final class Sunlight {
     /** How near to an hour the sun has to be. About nine seconds to each side. */
-    private static final double NEAR = 1.0D / 128.0D;
+    static final double NEAR = 1.0D / 128.0D;
     /** The longest leap between two looks that still counts as the sun going by. */
     private static final double LEAP = 1.0D / 16.0D;
 

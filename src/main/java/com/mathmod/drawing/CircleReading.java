@@ -457,8 +457,12 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (from == null || to == null || !unread.contains(from) || !unread.contains(to)) {
                 return Optional.empty();
             }
-            Mark who = to.sign() == Sign.GAZE ? from : to;
+            Mark who = to.sign() == Sign.GAZE || to.sign().group() == Sign.Group.TURN ? from : to;
             Mark far = who == from ? to : from;
+            if ((who.sign() == Sign.SUN) != (far.sign().group() == Sign.Group.TURN)) {
+                // The sun only goes to an hour, and nothing else goes to one.
+                throw new Unreadable(Problem.WRONG_SIGN, far.spot(), Phrase.Question.HOW_FAR);
+            }
             Phrase.Answer carried = answer(Phrase.Kind.CARRY, Phrase.Question.WHO, who.spot());
             Phrase.Answer reach = answer(Phrase.Kind.CARRY, Phrase.Question.HOW_FAR, far.spot());
             if (who.sign() == Sign.SELF && !turns(far).isEmpty()) {
@@ -518,11 +522,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
         private static boolean answers(Phrase.Kind kind, Phrase.Question question, Sign sign) {
             return switch (question) {
-                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED
+                case WHO -> sign == Sign.SELF || (kind == Phrase.Kind.CARRY ? sign == Sign.FLAG || sign == Sign.SEALED || sign == Sign.SUN
                         : sign == Sign.CREATURES || sign == Sign.FOES || kind == Phrase.Kind.KEEP && sign == Sign.BLOCK);
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
-                case HOW_FAR -> sign == Sign.GAZE;
+                case HOW_FAR -> sign == Sign.GAZE || sign.group() == Sign.Group.TURN;
                 case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || sign == Sign.CIPHER;
                 case STATE -> sign.group() == Sign.Group.STATE;
                 case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || sign == Sign.CIPHER;

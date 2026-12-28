@@ -215,6 +215,9 @@ public final class ProgramExecutor {
         if (refusal.isPresent()) {
             return refusal.get();
         }
+        if (circle.phrases().getFirst().carriesSun()) {
+            return ProgramExecutionResult.failure("ritual.mathmod.sun.needs_gnomon");
+        }
         ProgramGraph graph = graph(circle, level, anchorPos);
         boolean carries = SealHaul.says(circle);
         boolean seals = SealCircle.says(circle);
@@ -667,6 +670,7 @@ public final class ProgramExecutor {
                 case "raycast_block" -> raycastBlock(node);
                 case "ray_hit_position" -> rayHitPosition(node);
                 case "blink_self_to_hit" -> blinkSelfToHit(node);
+                case "carry_sun" -> throw new ProgramExecutionException("ritual.mathmod.sun.needs_gnomon");
                 case "carry_sealed" -> carrySealed(node);
                 case "anchor_origin" -> origin;
                 case "consume_nearby_item" -> consumeNearbyItem(node);

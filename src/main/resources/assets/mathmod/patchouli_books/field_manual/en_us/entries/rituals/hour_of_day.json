@@ -1,0 +1,27 @@
+{
+  "name": "Hour of the Day",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:gnomon",
+  "sortnum": 19,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The $(l:rituals/eratosthenes_gnomon)Gnomon of Eratosthenes$(/l) reads the sun. With another chalk line, the same structure pushes it.$(br2)Put $(thing)Sun$() on one end and a turn on the other. The turn says the hour: sunrise, midmorning, noon, midafternoon or sunset."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The way",
+      "text": "Use the Anchor, and the sun runs there. It only goes forward: from noon to sunrise it goes through the night.$(br2)Each eighth of a turn on the way costs Duration. The Anchor tells the price of now. Sleeping is still free: here you pay for choosing the hour."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The hour of everybody",
+      "text": "Alone in the world, a touch is enough. With more people it is like skipping the night: as many have to agree as would have to sleep.$(br2)Whoever touches it agrees. So does whoever signed a $(l:rituals/great_figures)Roll$() that chalk joins to the Anchor. Everybody reads who took the sun, and where to."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What does not change",
+      "text": "Plants, furnaces and Remainder follow another clock, and win nothing by it.$(br2)No shadow is measured while the sun runs. Redstone, networks and sheets do not take it: it needs the hand of somebody."
+    }
+  ]
+}

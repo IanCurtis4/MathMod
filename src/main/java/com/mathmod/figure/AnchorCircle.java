@@ -153,6 +153,9 @@ public final class AnchorCircle {
     }
 
     private static Component carry(Phrase phrase) {
+        if (phrase.carriesSun()) {
+            return words("carry_sun", PieceLinks.piece(Question.HOW_FAR, words("hour." + phrase.hour())));
+        }
         Component blocks = PieceLinks.piece(Question.HOW_FAR,
                 ProgramMessageComponents.number(phrase.dots(Question.HOW_FAR, CircleProgram.USUAL_DOTS) * Ranges.BLINK.now() / CircleProgram.DOTS));
         if (phrase.answer(Question.HOW_FAR) instanceof Answer.Gathered hours) {

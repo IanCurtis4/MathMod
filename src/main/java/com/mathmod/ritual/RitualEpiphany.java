@@ -45,7 +45,8 @@ public final class RitualEpiphany {
             case NETWORK -> discovery(KnowledgeDefinitions.LEDGER_OF_REMAINDERS);
             case GNOMON, TRIANGULATION -> discovery(KnowledgeDefinitions.ROTATED_HORIZON);
             case CHOIR -> KnowledgeDefinitions.epiphany(KnowledgeDefinitions.HARMONIC_MOTION).map(EpiphanyDefinition::grants).orElse(List.of());
-            case LATHE -> List.of();
+            // It is the other half of what the shadows teach.
+            case SUN, LATHE -> List.of();
         };
     }
 

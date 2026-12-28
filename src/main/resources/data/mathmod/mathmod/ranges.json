@@ -66,6 +66,9 @@
     "altar_reach": 8,
     "solid_blocks": 128
   },
+  "sun": {
+    "seconds_per_eighth": 10
+  },
   "drills": {
     "blocks_per_second": 16,
     "sheets": 6,

@@ -3,6 +3,7 @@ package com.mathmod.acquisition;
 import com.mathmod.MathMod;
 import com.mathmod.ritual.ChamberRule;
 import com.mathmod.ritual.PeopleRule;
+import com.mathmod.ritual.SunRule;
 import com.mathmod.manuscript.ManuscriptDefinitions;
 import java.util.List;
 import net.neoforged.fml.config.ModConfig;
@@ -24,6 +25,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.BooleanValue WARD_PUSHES_OUTSIDERS;
     private static final ModConfigSpec.EnumValue<ChamberRule> CHAMBER_OPENS_FOR;
     private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
+    private static final ModConfigSpec.EnumValue<SunRule> HOUR_OF_DAY_NEEDS;
     private static final ModConfigSpec.BooleanValue SEAL_ACCEPTS_ONLY_ALLOWED;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SEAL_REFUSED_MODS;
     /** Mods whose machines are parts of something bigger, or remember where they stand. */
@@ -67,6 +69,16 @@ public final class MathModServerConfig {
                         "Magic that a player starts by hand, or by stepping on a trigger, is not automatic.")
                 .defineEnum("automaticMagicOnPeople", PeopleRule.USUAL);
         builder.pop();
+        builder.push("hour_of_day");
+        HOUR_OF_DAY_NEEDS = builder.comment(
+                        "Who has to agree before the ritual of the sun takes it to another hour. Whoever touches the Anchor agrees, and so do those who signed a Roll that chalk joins to it.",
+                        "Only players in dimensions where the sun moves are asked, and no spectators.",
+                        "AS_SLEEPING: as many as the game rule playersSleepingPercentage asks to skip a night.",
+                        "EVERYBODY: all of them.",
+                        "ANYONE: the one who touches it is enough.",
+                        "To turn the ritual off, use data/mathmod/mathmod/rituals/sun.json.")
+                .defineEnum("hourOfDayNeeds", SunRule.USUAL);
+        builder.pop();
         builder.push("seal");
         SEAL_ACCEPTS_ONLY_ALLOWED = builder.comment(
                         "What the Seal takes with all that is in it. False: every block that keeps something, but those in the block tag mathmod:seal_refused",
@@ -97,6 +109,10 @@ public final class MathModServerConfig {
 
     public static PeopleRule automaticMagicOnPeople() {
         return SPEC.isLoaded() ? AUTOMATIC_MAGIC_ON_PEOPLE.get() : PeopleRule.USUAL;
+    }
+
+    public static SunRule hourOfDayNeeds() {
+        return SPEC.isLoaded() ? HOUR_OF_DAY_NEEDS.get() : SunRule.USUAL;
     }
 
     public static boolean sealAcceptsOnlyAllowed() {

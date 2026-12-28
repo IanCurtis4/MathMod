@@ -88,6 +88,9 @@ public final class CircleProgram {
     // ---- line
 
     private String carry(Phrase phrase) {
+        if (phrase.carriesSun()) {
+            return node("carry_sun", Map.of(), "player", self(), "hour", number(phrase.hour()));
+        }
         String range = number(eighths(phrase, Question.HOW_FAR, Ranges.BLINK.now()));
         String hit = node("raycast_block", Map.of(), "player", self(), "range", range);
         if (phrase.carriesSealed()) {

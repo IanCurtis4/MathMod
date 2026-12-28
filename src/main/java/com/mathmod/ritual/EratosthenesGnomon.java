@@ -211,7 +211,8 @@ public final class EratosthenesGnomon {
         if (beats++ % LOOK_BEATS == 0 && RitualAltar.loaded(level, anchor)) {
             altar = block.altar(level).filter(RitualAltar::complete).filter(standing -> sunMoves(level)).orElse(null);
         }
-        boolean news = altar != null && !Senses.rainsAt(level, anchor) && measure(level, anchor, line, now);
+        // Whoever takes the sun around does not measure it.
+        boolean news = altar != null && !SunCourse.runs(level.getServer()) && !Senses.rainsAt(level, anchor) && measure(level, anchor, line, now);
         sun = now;
         ready = altar != null && knows(line);
         if (altar != null) {

@@ -167,6 +167,16 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
         return kind == Kind.CARRY && who() == Sign.SEALED;
     }
 
+    /** True for a line that takes the sun to an hour. */
+    public boolean carriesSun() {
+        return kind == Kind.CARRY && who() == Sign.SUN;
+    }
+
+    /** That hour, in eighths of a turn since the sun rose. Only for a line that {@linkplain #carriesSun() takes the sun}. */
+    public int hour() {
+        return sign(Question.HOW_FAR, Sign.TURN_2).ordinal() - Sign.TURN_0.ordinal();
+    }
+
     /** True for a square that seals the blocks of one kind where they stand. */
     public boolean sealsBlocks() {
         return kind == Kind.KEEP && state() == Sign.SEALED;

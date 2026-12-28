@@ -64,3 +64,57 @@ A pessoa pode mudar qualquer uma: agachar para dobrar uma Cifra; a venda pelo ma
 - `fold/`: `FoldedMagic` (o que a Folha guarda, no formato das Cifras), `Folding` (dobrar e lançar), `FoldedWords` (a dica).
 - `drawing/Foldable` (o que fala do lugar), `ritual/FoldedSolid` (a peça), `ritual/FoldedTrips` (a viagem que espera), e um método em cada ritual.
 - Testes: `FoldedMagicGameTests`, e um em cada teste de Triangulação, Gnômon, Torno, Cifras e matemágico. Capturas: grupo `folded`.
+
+## Parte 2: a hora do dia
+
+O Gnômon de Eratóstenes lê o sol. Com outra linha de giz, a mesma estrutura o leva a uma hora.
+
+### O desenho
+
+- Uma linha com *Sol* em uma ponta e uma volta na outra, na estrutura do Gnômon completa, com céu aberto em cima.
+- A volta diz a hora: começo da volta, nascer do sol; um oitavo, meio da manhã; um quarto, meio-dia; três oitavos, meio da tarde; meia volta, pôr do sol. A noite não se escolhe.
+- *Sol* só vale nessa linha. Sem a estrutura, ela não faz nada.
+
+### A corrida
+
+- O sol só anda para a frente. Do meio-dia ao nascer do sol, passa pela noite, e o dia seguinte conta como novo.
+- Cada oitavo de volta leva `sun.seconds_per_eighth` segundos e custa `sun.duration_per_eighth` de Duração. Um oitavo começado paga inteiro. Do meio-dia ao pôr do sol são 8 de Resto, ou 2 ametistas.
+- Só o relógio do dia corre. Plantas, fornalhas e o Resto seguem o tempo do jogo, e não ganham nada.
+- Enquanto o sol corre, nenhum Gnômon mede a sombra, e nenhuma outra hora é aceita.
+- Uma hora fora do caminho, por comando ou por quem dorme, encerra a corrida. O passo do dia volta ao que era.
+- Com o dia parado pela regra `doDaylightCycle`, ou em uma dimensão sem sol que ande, a Âncora recusa e diz por quê. Nenhuma recusa cobra.
+
+### O acordo
+
+- A hora é de todos. Contam as pessoas nas dimensões em que o sol anda, menos os espectadores.
+- Concorda quem toca. Concorda também quem assinou um Rol ligado por giz à Âncora e está no mundo.
+- Quantos precisam concordar é escolha do servidor, em `hour_of_day.hourOfDayNeeds`: `AS_SLEEPING` (o de fábrica: tantos quantos a regra `playersSleepingPercentage` pede para pular a noite), `EVERYBODY` ou `ANYONE`.
+- Todos leem quem levou o sol, e até que hora.
+
+### Escolhas nossas
+
+A pessoa pode mudar qualquer uma: a assinatura no Rol vale como acordo permanente, até ser retirada; só há horas entre o nascer e o pôr do sol; o preço de 4 e os 10 segundos por oitavo, que vieram da proposta; e um Gnômon pode medir a sombra na hora aonde o sol foi levado, porque ela foi paga.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | No céu, quando alguém do servidor a usa, com o nome de quem foi. Também na lição *Levar o sol a uma hora* e no manual |
+| 2. Tradição, e para quê | Medidores: quem mede a hora também a escolhe. É só um ponto de vista |
+| 3. Como quebra | Um teto sobre o Gnômon, ou um lado diferente do outro. A ruína do Gnômon já ensina os dois |
+| 4. O que o lugar muda | Precisa de céu aberto e de um sol que ande |
+| 5. O que a acorda | Só a mão, porque muda o dia de todos |
+| 6. Quem paga sem ninguém | Ninguém: sem uma pessoa, ela não acontece |
+| 7. O que diz para fora | O sol correndo, o aviso a todos, e quantos concordam, na Âncora |
+| 8. O que a limita | O acordo, o preço pelo caminho, uma corrida por vez, e o servidor pode desligá-la |
+| 9. O que se edita | `sun.duration_per_eighth`, `sun.seconds_per_eighth`, `rituals/sun.json` e `hourOfDayNeeds` |
+
+### O que ficou de fora
+
+- Escolher a lua, a chuva ou uma hora da noite.
+- Dobrar esta magia em uma Folha.
+
+### Classes
+
+- `ritual/SunHour` (o desenho e o caminho), `ritual/SunRule` (quantos concordam), `ritual/SunCourse` (a corrida, guardada com o mundo).
+- Testes: `SunHourTest` e `SunCourseGameTests`. Capturas: grupo `sun`.

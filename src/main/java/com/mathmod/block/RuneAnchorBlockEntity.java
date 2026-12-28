@@ -71,6 +71,8 @@ import com.mathmod.ritual.GreatRuinEpiphany;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.SunCourse;
+import com.mathmod.ritual.SunHour;
 import com.mathmod.ritual.SunLine;
 import com.mathmod.ritual.TriangulationCorner;
 import com.mathmod.runes.ProgramGraph;
@@ -713,6 +715,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (ritualPaid()) {
             return CirclePayment.again(price);
         }
+        Optional<SunHour> hour = SunHour.of(circle());
+        if (hour.isPresent()) {
+            return SunCourse.price(level, hour.get());
+        }
         return SunLine.of(circle()).filter(line -> altar(level).isPresent()).map(EratosthenesGnomon::price).orElse(price);
     }
 
@@ -866,6 +872,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), standing, toucher);
                     case CHOIR -> choir.touch(level, worldPosition, now, standing, toucher);
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
+                    case SUN -> SunCourse.touch(level, worldPosition, SunHour.of(circle()).orElseThrow(), standing, toucher);
                     case NETWORK -> throw new IllegalStateException("a drawing about matter has its own way");
                     case LATHE -> lathe.touch(level, worldPosition, circle().slice().orElseThrow(), drawing, standing, toucher);
                 })

@@ -39,6 +39,7 @@ import com.mathmod.worldgen.VillageHouses;
 import com.mathmod.worldgen.MathemagicianVillageElement;
 import com.mathmod.ruin.ProofHouse;
 import com.mathmod.ruin.SanctuaryPlan;
+import com.mathmod.ritual.SunCourse;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.MathMod;
 import com.mathmod.client.screen.CiphersScreen;
@@ -401,6 +402,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("passed")) {
             passed(minecraft);
+        }
+        if (wanted("sun")) {
+            sun(minecraft);
         }
         if (wanted("folded")) {
             folded(minecraft);
@@ -1876,6 +1880,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/block_haul", new int[]{0, 2, 4}),
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
+                Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
@@ -6390,6 +6395,68 @@ public final class VisualCheckHarness {
         shot("rituals-gnomon-landed");
         goTo(minecraft, Level.OVERWORLD);
         server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The same Gnomon with the line that takes the sun: its words, its screen, the window of the chalk, the way from noon to sunset, and the lesson. */
+    private static void sun(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        Lesson lesson = Lessons.of("sun");
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get());
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(true, level.getServer());
+            tiles(level);
+            BlockPos roof = anchor.offset(0, 4, -4);
+            BlockPos.betweenClosed(roof, roof.above(40)).forEach(pos -> level.removeBlock(pos, false));
+            needle(level, anchor);
+            level.setDayTime(6_000L);
+            drawn(level, anchor, lesson.steps().getLast().after());
+        });
+        ritual(minecraft, anchor, "sun-words", VisualCheckHarness::inspect);
+        for (int[] size : SIZES) {
+            scene(minecraft, anchor, "sun", size, 1.0D);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, anchor);
+            useItem(minecraft, anchor, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable(Sign.SUN.translationKey()));
+            shot("sun-window-who-" + size[0]);
+            slot(minecraft, Component.translatable(Sign.TURN_4.translationKey()));
+            shot("sun-window-hour-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            offering(player.serverLevel(), anchor, 32);
+            player.serverLevel().setDayTime(6_000L);
+        });
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, new Vec3(anchor.getX() + 8.5D, 202.0D, anchor.getZ() + 0.5D), 90.0F, -12.0F);
+        use(minecraft, anchor, 3);
+        shot("sun-leaves");
+        run(240, () -> { });
+        shot("sun-on-its-way");
+        STEPS.add(() -> waited > 600 || !SunCourse.runs(minecraft.getSingleplayerServer()));
+        run(20, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("sun-sunset");
+        server(minecraft, player -> expect(Math.floorMod(player.serverLevel().getDayTime(), 24_000L) > 11_000L && Math.floorMod(player.serverLevel().getDayTime(), 24_000L) < 14_000L, "the sun sets"));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "sun-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.serverLevel().getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, player.server);
+            player.serverLevel().setDayTime(3_000L);
+            tiles(player.serverLevel());
+        });
     }
 
     /** The structure of the manual, with a line that asks for the morning and noon. */

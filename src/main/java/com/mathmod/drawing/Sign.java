@@ -12,6 +12,8 @@ public enum Sign {
     ORE(Group.WHO, "formula/icon_ore", 16, 16),
     /** Those who signed. It stands alone in the middle of a circle, where people sign. */
     ROLL(Group.WHO, "formula/icon_roll", 16, 16),
+    /** A line takes it to an hour, which is a turn on the other end. */
+    SUN(Group.WHO, "formula/icon_sun", 16, 16),
 
     UP(Group.WHERE, "formula/icon_push", 16, 16),
     GAZE(Group.WHERE, "formula/icon_gaze", 16, 16),

@@ -115,6 +115,8 @@ final class MagnitudeCosts {
             case "blink_self_to_hit", "carry_sealed" -> List.of(new Demand(ProgramQuantities.SPACE,
                     Math.min(Prices.MOST_BLINK_SPACE.count(), ceil(Math.min(Ranges.BLINK.now(), bounds.rayRange(id, "hit")) / Prices.BLINK_BLOCKS_PER_SPACE.now())),
                     CostLedgerLine.DISTANCE));
+            // For an eighth of a turn. How many there are is up to where the sun stands.
+            case "carry_sun" -> List.of(new Demand(ProgramQuantities.DURATION, Prices.SUN_DURATION.count(), CostLedgerLine.SUN));
             case "disintegrate_region" -> {
                 // The written solid says the price, not what happens to stand there, so it is known before the cast.
                 double sixteenths = Math.max(1.0D, ceil(Math.min(Ranges.CARVED_BLOCKS.count(), bounds.volume(id, "region")) / Prices.CARVED_BLOCKS_PER_SPACE.now()));

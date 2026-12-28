@@ -50,6 +50,9 @@
     "folded_times": 2,
     "witness_press_ticks": 20
   },
+  "sun": {
+    "duration_per_eighth": 4
+  },
   "lathe": {
     "blocks_per_payment": 64,
     "points_per_payment": 4

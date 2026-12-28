@@ -168,6 +168,7 @@ public final class FormulaComposer {
                     effectKey(ProofFormula.Effect.BLINK), take(nodeId), target(input(nodeId, "player")),
                     argument(input(nodeId, "hit")));
             case "seal_blocks" -> equality(runeIcon(node), runeKey(node), take(nodeId), null, argument(input(nodeId, "center")));
+            case "carry_sun" -> equality(runeIcon(node), runeKey(node), take(nodeId), null, argument(input(nodeId, "hour")));
             case "carry_sealed" -> equality(runeIcon(node), runeKey(node), take(nodeId), null, argument(input(nodeId, "hit")));
             case "debug_marker" -> equality(effectBody(ProofFormula.Effect.MARK, density),
                     effectKey(ProofFormula.Effect.MARK), take(nodeId), null, argument(input(nodeId, "position")));

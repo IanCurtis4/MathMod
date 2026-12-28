@@ -85,6 +85,7 @@ public final class ProgramExecutionPolicy {
             "ray_hit_position",
             "blink_self_to_hit",
             "carry_sealed",
+            "carry_sun",
             "anchor_origin",
             "consume_nearby_item",
             "spawn_item",
