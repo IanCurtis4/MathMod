@@ -25,9 +25,13 @@ import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.ChalkPurse;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.Matters;
+import com.mathmod.network.RitualSceneRequestPayload;
 import com.mathmod.network.WriteFunctionPayload;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
+import com.mathmod.scene.Above;
+import com.mathmod.scene.RitualScene;
+import java.util.Objects;
 import net.minecraft.util.FastColor;
 import java.util.stream.Stream;
 import java.util.Comparator;
@@ -83,6 +87,9 @@ public final class ChalkFunctionScreen extends Screen {
     private static final int INDENT = 12;
     private static final int SCROLL_STEP = 14;
     private static final int LOOK_AGAIN_TICKS = 10;
+    /** Only while a piece stands over the Anchor, whose numbers the server knows. */
+    private static final int ASK_TICKS = 20;
+    private static final int NODE = 22;
 
     private record Area(int x, int y, int width, int height) {
         private int right() {
@@ -135,6 +142,12 @@ public final class ChalkFunctionScreen extends Screen {
     @Nullable
     private Set<String> usable;
     private int ticks;
+    /** The steps give way to the nodes of the piece in the air. */
+    private boolean airShows;
+    private boolean pieceStands;
+    /** The ritual as the server sees it, once it was asked. Only for a piece in the air. */
+    @Nullable
+    private Above above;
     private int left;
     private int top;
     private int panelWidth;
@@ -187,6 +200,24 @@ public final class ChalkFunctionScreen extends Screen {
         return choice.chosen() || usable == null ? List.of() : ChalkPieces.missing(choice.then(), usable);
     }
 
+    /** News about the ritual around the Anchor. */
+    void show(RitualScene scene) {
+        Above next = scene.pos().equals(anchor) ? scene.above().orElse(null) : above;
+        if (!Objects.equals(next, above)) {
+            above = next;
+            if (airShows) {
+                rebuild();
+            }
+        }
+    }
+
+    /** From the steps to the piece in the air, or back. */
+    public void showAir(boolean shows) {
+        airShows = shows;
+        steps.scroll = 0;
+        rebuild();
+    }
+
     /** What is built now, for the check of the screens. */
     public ChalkFunction function() {
         return function;
@@ -236,7 +267,11 @@ public final class ChalkFunctionScreen extends Screen {
         int high = panelHeight - TOP - MARGIN;
         int first = narrow ? (inside - GAP) * 54 / 100 : (inside - 2 * GAP) * 38 / 100;
         int second = narrow ? inside - GAP - first : (inside - 2 * GAP) * 31 / 100;
-        steps.area = new Area(left + MARGIN, top + TOP, first, high);
+        boolean piece = entity.solid().isPresent();
+        airShows &= piece;
+        pieceStands = piece;
+        int tabs = piece ? TAB + 3 : 0;
+        steps.area = new Area(left + MARGIN, top + TOP + tabs, first, high - tabs);
         int middleX = steps.area.right() + GAP;
         int under = narrow ? TAB + 3 : 0;
         ground = narrow ? new Area(middleX, top + TOP + under, second, high - under)
@@ -246,7 +281,16 @@ public final class ChalkFunctionScreen extends Screen {
         options.area = new Area(middleX, top + TOP + under + 12, second, high - under - 12 - dots);
 
         header();
-        addSteps();
+        if (piece) {
+            int half = (first - 2) / 2;
+            addRenderableWidget(MathButton.tab(left + MARGIN, top + TOP, half, TAB, text("tab.steps"), pressed -> showAir(false), () -> !airShows));
+            addRenderableWidget(MathButton.tab(left + MARGIN + first - half, top + TOP, half, TAB, text("tab.above"), pressed -> showAir(true), () -> airShows));
+        }
+        if (airShows) {
+            addNodes();
+        } else {
+            addSteps();
+        }
         if (narrow) {
             int half = (second - 2) / 2;
             addRenderableWidget(MathButton.tab(middleX, top + TOP, half, TAB, text("tab.options"), pressed -> turn(false), () -> !floorShows));
@@ -417,6 +461,62 @@ public final class ChalkFunctionScreen extends Screen {
         }
         if (!inscribed.isEmpty()) {
             y = paragraph(text("silent"), y + PARAGRAPH, MathGuiTheme.CORAL_SOFT);
+        }
+        steps.length = y;
+        steps.scroll = Math.clamp(steps.scroll, 0, steps.most());
+    }
+
+    // ---- the piece in the air
+
+    /** Each node with its value, what it does and what is wrong, and then what all of them make of the circle. */
+    private void addNodes() {
+        steps.words.clear();
+        if (above == null) {
+            steps.length = paragraph(text("above.wait"), 0, MathGuiTheme.MUTED);
+            steps.scroll = 0;
+            return;
+        }
+        int wide = steps.area.width() - 4;
+        Component model = text("above.model");
+        List<FormattedCharSequence> asks = font.split((FormattedText) model, wide - 10);
+        addRenderableWidget(new Piece(steps, "model", steps.area.x(), 0, wide, 6 + asks.size() * LINE, model, () -> RitualSceneScreen.ask(anchor)) {
+            @Override
+            void paint(GuiGraphics graphics, int atX, int atY, boolean lit) {
+                graphics.fill(atX, atY, atX + width, atY + height, lit ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE);
+                graphics.renderOutline(atX, atY, width, height, lit ? MathGuiTheme.IVORY : MathGuiTheme.TEAL);
+                for (int i = 0; i < asks.size(); i++) {
+                    graphics.drawString(font, asks.get(i), atX + 5, atY + 4 + i * LINE, MathGuiTheme.TEAL, false);
+                }
+            }
+        });
+        int y = 6 + asks.size() * LINE + PARAGRAPH;
+        for (Above.Told told : above.nodes()) {
+            boolean near = ChalkItem.reaches(minecraft.player, told.at());
+            Component name = FormulaPanel.name(told);
+            Piece row = addRenderableWidget(new Piece(steps, told.at(), steps.area.x(), y, wide, NODE, name, () -> {
+                if (near) {
+                    NodeSignScreen.open(told.at(), this);
+                }
+            }) {
+                @Override
+                void paint(GuiGraphics graphics, int atX, int atY, boolean lit) {
+                    graphics.fill(atX, atY, atX + width, atY + height, lit && near ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE);
+                    graphics.renderOutline(atX, atY, width, height, told.warns().isPresent() ? MathGuiTheme.CORAL_SOFT : lit ? MathGuiTheme.IVORY : MathGuiTheme.BORDER_STRONG);
+                    told.mark().ifPresent(mark -> FormulaPanel.symbol(graphics, mark, atX + 11, atY + NODE / 2, 9));
+                    int now = font.width(told.now());
+                    graphics.drawString(font, cut(getMessage(), width - 31 - now), atX + 23, atY + 7, told.mark().isPresent() ? MathGuiTheme.IVORY : MathGuiTheme.MUTED, false);
+                    graphics.drawString(font, told.now(), atX + width - 4 - now, atY + 7, MathGuiTheme.TEAL, false);
+                }
+            });
+            row.setTooltip(Tooltip.create(name.copy().append("\n").append(MathGuiTheme.tooltipSecondary(text(near ? "above.write" : "above.far").copy()))));
+            y = paragraph(told.says(), y + NODE + 2, MathGuiTheme.MUTED);
+            if (told.warns().isPresent()) {
+                y = paragraph(told.warns().get(), y, MathGuiTheme.CORAL_SOFT);
+            }
+            y += PARAGRAPH;
+        }
+        for (Component line : above.lines()) {
+            y = paragraph(line, y, MathGuiTheme.GOLD) + 2;
         }
         steps.length = y;
         steps.scroll = Math.clamp(steps.scroll, 0, steps.most());
@@ -658,9 +758,15 @@ public final class ChalkFunctionScreen extends Screen {
         RuneAnchorBlockEntity entity = entity();
         if (entity == null || !ChalkItem.reaches(minecraft.player, anchor) || !ChalkItem.inscribes(ChalkItem.held(minecraft.player))) {
             onClose();
-        } else if (entity.drawing() != seen || entity.plan() != planned || chalk != chalkHeld() || ++ticks % LOOK_AGAIN_TICKS == 0 && !points.equals(points())) {
+            return;
+        }
+        if (entity.solid().isPresent() && ticks % ASK_TICKS == 0) {
+            PacketDistributor.sendToServer(new RitualSceneRequestPayload(anchor, RitualSceneRequestPayload.Ask.SCENE));
+        }
+        if (entity.drawing() != seen || entity.plan() != planned || chalk != chalkHeld() || ticks % LOOK_AGAIN_TICKS == 0 && !points.equals(points()) || entity.solid().isPresent() != pieceStands) {
             rebuild();
         }
+        ticks++;
     }
 
     @Override

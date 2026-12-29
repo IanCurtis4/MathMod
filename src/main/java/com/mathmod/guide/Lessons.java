@@ -435,7 +435,8 @@ public final class Lessons {
     private static Lesson heeds() {
         List<Node> nodes = List.of(new Node(-5, 4, -5), new Node(5, 4, -5), new Node(5, 4, 5), new Node(-5, 4, 5));
         LessonBuilder lesson = new LessonBuilder("heeds", Group.RITUALS)
-                .step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D)).figure(new Shape(5, 1), Spot.CENTER, north(2.0D), false)
+                // Without a circle of its own it counts as far as it can, which is past the Anchor of the push.
+                .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(2.0D), false)
                 .step(Tool.CHALK).mark(corner(5, 2.0D, 0), Sign.FOES, 0).mark(corner(5, 2.0D, 1), Sign.COUNT, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
                 .step(Tool.BLOCKS).leaves(5, -5)
                 .step(Tool.COMPASS).circle(Spot.CENTER, north(3.0D)).figure(new Shape(3, 1), Spot.CENTER, north(2.0D), false)

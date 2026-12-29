@@ -49,7 +49,7 @@ import java.util.Optional;
  */
 public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing,
                           ChalkPlan plan, boolean speaks, int radius, int height, List<Gap> gaps, List<Gauge> gauges, Effect effect,
-                          List<RitualLink> links, Optional<Great> great) {
+                          List<RitualLink> links, Optional<Great> great, Optional<Above> above) {
     /** The most places that are shown as missing or wrong. */
     static final int MOST_GAPS = 64;
     private static final int MOST_WORDS = 64;
@@ -119,7 +119,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
 
     public RitualScene(BlockPos pos, boolean sheet, Component title, List<Component> words, ChalkDrawing drawing, ChalkPlan plan, boolean speaks, int radius, int height,
                        List<Gap> gaps, List<Gauge> gauges, Effect effect, List<RitualLink> links) {
-        this(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, effect, links, Optional.empty());
+        this(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, effect, links, Optional.empty(), Optional.empty());
     }
 
     public RitualScene {
@@ -130,11 +130,16 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
     }
 
     public RitualScene with(List<Gauge> now) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect, links, great);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, now, effect, links, great, above);
     }
 
     public RitualScene with(Effect next) {
-        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links, great);
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, next, links, great, above);
+    }
+
+    /** The same with a piece over it, or without one. */
+    public RitualScene under(Optional<Above> piece) {
+        return new RitualScene(pos, sheet, title, words, drawing, plan, speaks, radius, height, gaps, gauges, effect, links, great, piece);
     }
 
     /** For a model of the place: the chalk and the news where they are on the floor, and no exact line over the blocks. */
@@ -143,7 +148,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
     }
 
     private RitualScene with(ChalkDrawing chalk) {
-        return new RitualScene(pos, sheet, title, words, chalk, plan, speaks, radius, height, gaps, gauges, effect, links, great);
+        return new RitualScene(pos, sheet, title, words, chalk, plan, speaks, radius, height, gaps, gauges, effect, links, great, above);
     }
 
     private void write(RegistryFriendlyByteBuf buffer) {
@@ -161,6 +166,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
         Effect.STREAM_CODEC.encode(buffer, effect);
         RitualLink.LIST.encode(buffer, links);
         ByteBufCodecs.optional(Great.STREAM_CODEC).encode(buffer, great);
+        ByteBufCodecs.optional(Above.STREAM_CODEC).encode(buffer, above);
     }
 
     private static RitualScene read(RegistryFriendlyByteBuf buffer) {
@@ -168,7 +174,8 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
                 ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list(MOST_WORDS)).decode(buffer), DRAWING.decode(buffer),
                 AnchorDrawing.loadPlan(ByteBufCodecs.COMPOUND_TAG.decode(buffer)), buffer.readBoolean(),
                 buffer.readVarInt(), buffer.readVarInt(), Gap.STREAM_CODEC.apply(ByteBufCodecs.list(MOST_GAPS)).decode(buffer), Gauge.LIST.decode(buffer),
-                Effect.STREAM_CODEC.decode(buffer), RitualLink.LIST.decode(buffer), ByteBufCodecs.optional(Great.STREAM_CODEC).decode(buffer));
+                Effect.STREAM_CODEC.decode(buffer), RitualLink.LIST.decode(buffer), ByteBufCodecs.optional(Great.STREAM_CODEC).decode(buffer),
+                ByteBufCodecs.optional(Above.STREAM_CODEC).decode(buffer));
         // Sides that long are no strokes of a common drawing, which would leave them out.
         return told.great.map(whole -> told.with(whole.figure().sides(true, whole.rooms()))).orElse(told);
     }

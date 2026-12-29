@@ -65,6 +65,8 @@ public final class RitualLinks {
         RitualLinks found = new RitualLinks(player, anchor.getBlockPos());
         found.whole();
         found.waves(anchor);
+        found.add(Role.READ, PieceAbove.read(found.level, anchor), null);
+        found.add(Role.HEEDED, PieceAbove.readers(found.level, found.pos), null);
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             found.great(anchor.great().get());
         } else if (!anchor.hasProgram()) {

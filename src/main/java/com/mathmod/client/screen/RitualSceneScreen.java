@@ -25,6 +25,7 @@ import com.mathmod.library.RitualTags;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualSceneRequestPayload;
 import com.mathmod.network.RitualSceneRequestPayload.Ask;
+import com.mathmod.scene.Above;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualLink;
@@ -123,6 +124,8 @@ public final class RitualSceneScreen extends Screen {
     private float pitch = 52.0F;
     private float zoom = 1.0F;
     private boolean narrow;
+    /** False while the model leaves out the piece in the air. */
+    private boolean airShows = true;
     /** What stands beside the model, or in its place in a narrow window. */
     private Side side = Side.MODEL;
     /** True when the last page was the list, and not the formula. */
@@ -182,7 +185,8 @@ public final class RitualSceneScreen extends Screen {
 
     /** What the models show. The words, and what a click asks for, are about the drawing that the lines stand for. */
     private RitualScene placed() {
-        return byHand == null ? scene : scene.onFloor(byHand.read(), byHand.floor());
+        RitualScene shown = byHand == null ? scene : scene.onFloor(byHand.read(), byHand.floor());
+        return airShows ? shown : shown.under(Optional.empty());
     }
 
     private void write() {
@@ -196,8 +200,10 @@ public final class RitualSceneScreen extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof RitualSceneScreen screen && screen.scene.pos().equals(scene.pos())) {
             screen.news(scene);
+        } else if (!open && minecraft.screen instanceof ChalkFunctionScreen chalk) {
+            chalk.show(scene);
         } else if (open && minecraft.level != null) {
-            RitualSceneScreen next = new RitualSceneScreen(minecraft, scene, minecraft.screen instanceof NetworkBoardScreen board ? board : null);
+            RitualSceneScreen next = new RitualSceneScreen(minecraft, scene, minecraft.screen instanceof NetworkBoardScreen || minecraft.screen instanceof ChalkFunctionScreen ? minecraft.screen : null);
             if (minecraft.screen instanceof RitualSceneScreen screen) {
                 next.follow(screen);
             }
@@ -218,6 +224,10 @@ public final class RitualSceneScreen extends Screen {
         listed = last.listed;
         scroll = listed ? last.scroll : 0;
         otherScroll = listed ? 0 : last.otherScroll;
+        if (!last.airShows) {
+            airShows = false;
+            model.show(placed());
+        }
         yaw = last.yaw;
         pitch = last.pitch;
     }
@@ -329,6 +339,7 @@ public final class RitualSceneScreen extends Screen {
             name = next.title();
         }
         boolean other = !next.drawing().equals(scene.drawing());
+        boolean piece = next.above().isPresent() != scene.above().isPresent();
         scene = next;
         byHand = byHand(minecraft);
         if (other) {
@@ -339,6 +350,9 @@ public final class RitualSceneScreen extends Screen {
             effect.show(placed());
         }
         formula.show(next);
+        if (piece) {
+            rebuildWidgets();
+        }
         scroll = Math.clamp(scroll, 0, mostScroll());
     }
 
@@ -396,6 +410,11 @@ public final class RitualSceneScreen extends Screen {
                 }, MathButton.Tone.INSPECTION));
                 rehearse.setTooltip(Tooltip.create(text("rehearse_wave")));
             }
+            if (scene.above().isPresent() && effect == null) {
+                MathButton air = addRenderableWidget(MathButton.iconAction(x + modelWidth - 89, top + TOP + 3, 86, BUTTON_HEIGHT, text(airShows ? "above.shown" : "above.hidden"), text(airShows ? "above.shown" : "above.hidden"),
+                        button -> showAir(!airShows), MathButton.Tone.INSPECTION));
+                air.setTooltip(Tooltip.create(text("above.hint")));
+            }
             MathButton guide = addRenderableWidget(MathButton.iconAction(x + 170, y, 14, BUTTON_HEIGHT, Component.translatable("guide.mathmod.screen.open"),
                     Component.literal("?"), button -> GuideScreen.open(lesson()), MathButton.Tone.NEUTRAL));
             guide.setTooltip(Tooltip.create(guide.getMessage()));
@@ -421,6 +440,18 @@ public final class RitualSceneScreen extends Screen {
             put.setTooltip(Tooltip.create(Component.translatable("screen.mathmod.library.tag_hint")));
         }
         scroll = Math.clamp(scroll, 0, mostScroll());
+    }
+
+    /** With the piece in the air, or only the floor. */
+    public void showAir(boolean shows) {
+        airShows = shows;
+        model.show(placed());
+        rebuildWidgets();
+    }
+
+    /** Chooses a node of the piece in the air. */
+    public void chooseNode(BlockPos node) {
+        formula.chooseNode(node);
     }
 
     private void tool(int x, int y, int width, String name, String icon, Runnable action) {
@@ -727,6 +758,10 @@ public final class RitualSceneScreen extends Screen {
         return effect == null && overModel(x, y) ? model.spotAt(x, y, formula.spots().stream().map(this::real).toList()).map(spot -> byHand == null ? spot : byHand.read().meant(spot)) : Optional.empty();
     }
 
+    private Optional<Above.Told> nodeAt(double x, double y) {
+        return effect == null && overModel(x, y) ? model.nodeAt(x, y) : Optional.empty();
+    }
+
     @Nullable
     private Spot real(@Nullable Spot spot) {
         return byHand == null || spot == null ? spot : byHand.read().real(spot);
@@ -847,7 +882,15 @@ public final class RitualSceneScreen extends Screen {
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (held == Held.MODEL && dragged < CLICK) {
-            cornerAt(mouseX, mouseY).ifPresent(spot -> {
+            Optional<Above.Told> node = nodeAt(mouseX, mouseY);
+            node.ifPresent(told -> {
+                if (libraryShows()) {
+                    turnTo(Side.FORMULA);
+                }
+                formula.chooseNode(told.at());
+                scroll = 0;
+            });
+            cornerAt(mouseX, mouseY).filter(spot -> node.isEmpty()).ifPresent(spot -> {
                 if (libraryShows()) {
                     turnTo(Side.FORMULA);
                 }
@@ -977,16 +1020,20 @@ public final class RitualSceneScreen extends Screen {
             }
             return;
         }
-        Mark lit = held == Held.NOTHING ? symbolAt(mouseX, mouseY).orElse(null) : null;
+        Above.Told node = held == Held.NOTHING ? nodeAt(mouseX, mouseY).orElse(null) : null;
+        Mark lit = held == Held.NOTHING && node == null ? symbolAt(mouseX, mouseY).orElse(null) : null;
         double now = plays ? Math.min(writing.ticks(), time + partialTick) : time;
-        Spot corner = held == Held.NOTHING ? cornerAt(mouseX, mouseY).or(() -> Optional.ofNullable(lit).map(Mark::spot)).orElse(null) : null;
+        Spot corner = held == Held.NOTHING && node == null ? cornerAt(mouseX, mouseY).or(() -> Optional.ofNullable(lit).map(Mark::spot)).orElse(null) : null;
         boolean over = overWords(mouseX, mouseY);
         SceneModel.Lit pointed = formula.lit(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D, corner);
+        model.point(node != null ? node.at() : formula.node(over ? pageX(mouseX) : -1.0D, over ? pageY(mouseY) : -1.0D));
         model.render(graphics, x + 1, y + 1, modelWidth - 2, modelHeight() - 2, yaw, pitch, zoom, writing.at(now),
                 new SceneModel.Lit(real(pointed.hovered()), real(pointed.chosen()), pointed.reach()), partialTick);
         time(graphics, mouseX, mouseY, caption(), writing.pieces().isEmpty() ? 1.0D : now / writing.ticks(),
                 IntStream.range(0, writing.pieces().size()).mapToObj(piece -> writing.start(piece) / writing.ticks()).toList());
-        if (lit != null) {
+        if (node != null) {
+            setTooltipForNextRenderPass(FormulaPanel.about(node).stream().flatMap(line -> font.split(line, 200).stream()).toList());
+        } else if (lit != null) {
             setTooltipForNextRenderPass(FormulaPanel.told(FormulaPanel.name(lit), scene.gauges(), lit.spot()));
         }
     }

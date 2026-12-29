@@ -5,6 +5,7 @@ import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.errand.NetworkWords;
@@ -23,6 +24,7 @@ import com.mathmod.network.LibraryPayload;
 import com.mathmod.network.RitualScenePayload;
 import com.mathmod.network.RitualStatePayload;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.ritual.PieceAbove;
 import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.RitualEffects;
@@ -123,7 +125,7 @@ public final class RitualScenes {
 
     public static Optional<RitualScene> read(ServerPlayer player, BlockPos pos) {
         return switch (player.serverLevel().getBlockEntity(pos)) {
-            case RuneAnchorBlockEntity anchor -> Optional.of(anchor(player, anchor));
+            case RuneAnchorBlockEntity anchor -> Optional.of(anchor(player, anchor).under(PieceAbove.of(player.serverLevel(), anchor)));
             case RitualSheetBlockEntity sheet -> sheet.errand().map(errand -> {
                 List<Component> words = new ArrayList<>(List.of(PieceLinks.figure(0, NetworkWords.errand(errand))));
                 if (!errand.stores()) {
@@ -152,7 +154,7 @@ public final class RitualScenes {
                 + (anchor.isGroundWork() ? anchor.network().harvest().isPresent() ? "haul" : "turn" : !anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
         return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : anchor.alloy().isPresent() ? AlloyWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
-                altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
+                Stream.concat(altar.map(standing -> gaps(pos, standing)).orElse(List.of()).stream(), lost(anchor)).limit(RitualScene.MOST_GAPS).toList(), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));
     }
 
@@ -187,7 +189,7 @@ public final class RitualScenes {
         Optional<GreatProfile> profile = anchor.profile();
         return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
                 (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.top() + 1).orElse(1), Stream.concat(gaps.stream(), over(level, anchor)).toList(), RitualGauges.of(level, anchor, true), Effect.NONE, RitualLinks.of(player, anchor),
-                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile, anchor.isSpread(), anchor.spread().verb())));
+                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile, anchor.isSpread(), anchor.spread().verb())), Optional.empty());
     }
 
     /** What breaks the symmetry, and what answers for the ritual but not as it should. */
@@ -197,6 +199,12 @@ public final class RitualScenes {
                 altar.testimony().agree() ? Stream.<Gap>empty()
                         : altar.testimony().wrong().stream().map(cell -> new Gap(StructureScan.at(anchor, cell), Blocks.AIR, true)))
                 .limit(RitualScene.MOST_GAPS).toList();
+    }
+
+    /** Chalk that is gone from a piece that still holds. */
+    private static Stream<Gap> lost(RuneAnchorBlockEntity anchor) {
+        return anchor.solid().stream().flatMap(form -> form.lost().stream().map(node -> new Gap(SolidPieces.place(anchor.getBlockPos(), node),
+                (form.nodes().contains(node) ? ModBlocks.CHALK_NODE : ModBlocks.CHALK_BAR).get(), false)));
     }
 
     private static Gap gap(BlockPos anchor, Built.Mismatch mismatch) {

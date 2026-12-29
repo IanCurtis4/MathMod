@@ -20,10 +20,12 @@ import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.scene.Gauge;
 import com.mathmod.network.RollErasePayload;
 import com.mathmod.great.RollWords;
+import com.mathmod.scene.Above;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualLink;
 import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScene;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -79,7 +81,11 @@ final class FormulaPanel {
     }
 
     /** @param key the part that lights up with it, or {@code null} */
-    private record Box(int x, int y, int width, int height, boolean chosen, boolean golden, @Nullable Key key, Component name, Painter painter, Runnable press) {
+    private record Box(int x, int y, int width, int height, boolean chosen, boolean golden, @Nullable Key key, Component name, Painter painter, Runnable press, @Nullable BlockPos node) {
+        private Box(int x, int y, int width, int height, boolean chosen, boolean golden, @Nullable Key key, Component name, Painter painter, Runnable press) {
+            this(x, y, width, height, chosen, golden, key, name, painter, press, null);
+        }
+
         private boolean contains(double atX, double atY) {
             return atX >= x && atX < x + width && atY >= y && atY < y + height;
         }
@@ -97,6 +103,9 @@ final class FormulaPanel {
     private final List<Line> lines = new ArrayList<>();
     @Nullable
     private Key chosen;
+    /** The node of the piece in the air that is chosen, and then no corner is. */
+    @Nullable
+    private BlockPos node;
     private boolean code;
     private int height;
 
@@ -110,6 +119,7 @@ final class FormulaPanel {
         this.enter = enter;
         if (before != null) {
             chosen = before.chosen;
+            node = before.node;
             code = before.code;
         }
         show(scene);
@@ -120,6 +130,9 @@ final class FormulaPanel {
         formula = next.great().map(great -> great.formula(next.links())).orElseGet(() -> next.speaks() ? Formula.of(next.drawing()) : Formula.EMPTY);
         if (chosen != null && parts().stream().noneMatch(chosen::same)) {
             chosen = null;
+        }
+        if (node != null && told(node).isEmpty()) {
+            node = null;
         }
         lay();
     }
@@ -173,7 +186,85 @@ final class FormulaPanel {
 
     private void choose(Key key) {
         chosen = key.same(chosen) ? null : key;
+        node = null;
         lay();
+    }
+
+    // ---- the piece in the air
+
+    private Optional<Above.Told> told(BlockPos at) {
+        return scene.above().flatMap(above -> above.at(at));
+    }
+
+    void chooseNode(BlockPos at) {
+        node = at.equals(node) ? null : at;
+        chosen = null;
+        lay();
+    }
+
+    /** The node to light up in the model: the one under the pointer, or the chosen one. */
+    @Nullable
+    BlockPos node(double x, double y) {
+        return boxes.stream().filter(box -> box.contains(x, y) && box.node() != null).findFirst().map(Box::node).orElse(node);
+    }
+
+    static Component name(Above.Told told) {
+        return told.mark().map(FormulaPanel::name).orElseGet(() -> text("above.empty"));
+    }
+
+    /** Its name, its value now, what it does, and what is wrong with it. */
+    static List<Component> about(Above.Told told) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(name(told));
+        if (!told.now().isEmpty()) {
+            lines.add(text("above.now", told.now()));
+        }
+        lines.add(MathGuiTheme.tooltipSecondary(told.says().copy()));
+        told.warns().ifPresent(warns -> lines.add(MathGuiTheme.tooltip(warns.copy(), MathGuiTheme.CORAL_SOFT)));
+        return lines;
+    }
+
+    private int above(int y) {
+        List<Above.Told> nodes = scene.above().map(Above::nodes).orElse(List.of());
+        if (nodes.isEmpty()) {
+            return y;
+        }
+        y = words(text("above"), y, MathGuiTheme.TEAL, -1) + 1;
+        int across = Math.max(1, width / (PIECE + 1));
+        int high = PIECE + VALUE;
+        for (int i = 0; i < nodes.size(); i++) {
+            Above.Told told = nodes.get(i);
+            Component tip = about(told).stream().reduce((one, other) -> one.copy().append("\n").append(other)).orElseThrow();
+            boxes.add(new Box(i % across * (PIECE + 1), y + i / across * (high + 1), PIECE, high, told.at().equals(node), told.warns().isPresent(), null, tip, (graphics, left, top) -> {
+                told.mark().ifPresentOrElse(mark -> symbol(graphics, mark, left + PIECE / 2, top + PIECE / 2, 10),
+                        () -> graphics.drawCenteredString(font, "_", left + PIECE / 2, top + PIECE / 2 - 4, MathGuiTheme.MUTED));
+                value(graphics, told.now(), left + PIECE / 2, top + PIECE - 1);
+            }, () -> chooseNode(told.at()), told.at()));
+        }
+        y += (nodes.size() + across - 1) / across * (high + 1) + PARAGRAPH;
+        Above.Told told = node == null ? null : told(node).orElse(null);
+        if (told != null) {
+            y = words(name(told), y, MathGuiTheme.IVORY, -1);
+            if (!told.now().isEmpty()) {
+                y = words(text("above.now", told.now()), y, MathGuiTheme.TEAL, -1);
+            }
+            y = words(told.says(), y, MathGuiTheme.MUTED, -1);
+            if (told.warns().isPresent()) {
+                y = words(told.warns().get(), y, MathGuiTheme.CORAL_SOFT, -1);
+            }
+            for (RitualLink link : scene.links()) {
+                if (isRead(link)) {
+                    y = link(link, y + GAP);
+                }
+            }
+            y += PARAGRAPH;
+        }
+        return y;
+    }
+
+    /** The way into the drawing that the chosen node reads stands right under it. */
+    private boolean isRead(RitualLink link) {
+        return node != null && link.role() == Role.READ && link.to().isPresent() && told(node).flatMap(Above.Told::reads).equals(link.to());
     }
 
     void read(boolean asFunction) {
@@ -241,12 +332,14 @@ final class FormulaPanel {
         lines.clear();
         int y = 0;
         if (!formula.clauses().isEmpty()) {
-            y = pieces(y);
-            y = chosen == null ? words(text("choose"), y, MathGuiTheme.MUTED, -1) + PARAGRAPH : tray(chosen, y);
+            y = above(pieces(y));
+            y = node != null ? y : chosen == null ? words(text("choose"), y, MathGuiTheme.MUTED, -1) + PARAGRAPH : tray(chosen, y);
             int half = (width - 2) / 2;
             tab(0, y, half, false);
             tab(half + 2, y, half, true);
             y += TAB + PARAGRAPH;
+        } else {
+            y = above(y);
         }
         List<Component> said = code && !formula.clauses().isEmpty() ? FormulaCode.of(scene, formula) : scene.words();
         for (Component line : said) {
@@ -259,7 +352,7 @@ final class FormulaPanel {
         }
         Role role = null;
         for (RitualLink link : scene.links()) {
-            if (!onChosen(link)) {
+            if (!onChosen(link) && !isRead(link)) {
                 y = role == link.role() ? y : words(text("link." + Gauge.id(link.role())), y + GAP, MathGuiTheme.TEAL, -1) + GAP;
                 role = link.role();
                 y = link(link, y);
@@ -384,7 +477,7 @@ final class FormulaPanel {
             String sign = formula.at(key.spot()).filter(piece -> piece.inner().isPresent()).isPresent() ? "( )" : "_";
             graphics.drawCenteredString(font, sign, x + PIECE / 2, y + PIECE / 2 - 4, MathGuiTheme.MUTED);
         }
-        gauge.ifPresent(now -> value(graphics, now, x + PIECE / 2, y + PIECE - 4));
+        gauge.ifPresent(now -> value(graphics, now.value(), x + PIECE / 2, y + PIECE - 4));
     }
 
     /** What a ring shows on the floor is a bar here, as under a worn tool. */
@@ -396,15 +489,15 @@ final class FormulaPanel {
     }
 
     /** Smaller letters when it is long. */
-    private void value(GuiGraphics graphics, Gauge gauge, int middle, int y) {
-        if (gauge.value().isEmpty()) {
+    private void value(GuiGraphics graphics, String value, int middle, int y) {
+        if (value.isEmpty()) {
             return;
         }
-        float scale = Math.min(1.0F, (PIECE - 2) / (float) font.width(gauge.value()));
+        float scale = Math.min(1.0F, (PIECE - 2) / (float) font.width(value));
         graphics.pose().pushPose();
-        graphics.pose().translate(middle - font.width(gauge.value()) * scale / 2.0F, y + 4 * (1.0F - scale), 0.0F);
+        graphics.pose().translate(middle - font.width(value) * scale / 2.0F, y + 4 * (1.0F - scale), 0.0F);
         graphics.pose().scale(scale, scale, 1.0F);
-        graphics.drawString(font, gauge.value(), 0, 0, MathGuiTheme.IVORY, false);
+        graphics.drawString(font, value, 0, 0, MathGuiTheme.IVORY, false);
         graphics.pose().popPose();
     }
 

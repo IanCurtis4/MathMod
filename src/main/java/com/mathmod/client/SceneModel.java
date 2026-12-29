@@ -3,16 +3,22 @@ package com.mathmod.client;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Formula;
+import com.mathmod.drawing.FormulaEdits;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.presentation.MathSemanticColors;
+import com.mathmod.scene.Above;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualLink;
 import com.mathmod.scene.RitualScene;
+import java.util.HashMap;
+import java.util.Map;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -126,6 +132,13 @@ public final class SceneModel implements AutoCloseable {
     private List<DrawnPixels.Run> litCircle = List.of();
     /** True when nothing of the drawing is still to be written. */
     private boolean whole;
+    /** Where each node of the piece in the air has its threads to, counted from the corner of the Anchor. */
+    private Map<BlockPos, List<Vector3f>> threads = Map.of();
+    private Map<Above.Told, List<DrawnPixels.Run>> counts = Map.of();
+    private List<DrawnPixels.Run> acts = List.of();
+    /** The node that the screen points at. */
+    @Nullable
+    private BlockPos node;
     /** From blocks, counted from the corner of the Anchor, to the screen, as in the last frame. */
     private Matrix4f view = new Matrix4f();
 
@@ -150,7 +163,45 @@ public final class SceneModel implements AutoCloseable {
         shown = null;
         circle = ChalkFloor.circle(next.plan());
         place = where;
+        above();
         look();
+    }
+
+    /** A part hangs on what it changes in the drawing, and a count on the Anchor that it reads. */
+    private void above() {
+        Above above = scene.above().orElse(null);
+        threads = new HashMap<>();
+        counts = new HashMap<>();
+        acts = above == null || above.acts() == 0.0D ? List.of() : ChalkFloor.circle(above.acts());
+        if (above == null) {
+            return;
+        }
+        Formula formula = scene.speaks() && scene.great().isEmpty() ? Formula.of(scene.drawing()) : Formula.EMPTY;
+        double reach = scene.great().isPresent() ? 0.0D : FormulaEdits.reach(scene.drawing()).orElse(0.0D);
+        for (Above.Told told : above.nodes()) {
+            Spot from = new Spot(told.at().getX() - scene.pos().getX(), told.at().getZ() - scene.pos().getZ());
+            List<Vector3f> ends = new ArrayList<>();
+            told.mark().filter(mark -> isPart(mark.sign())).ifPresent(mark -> {
+                List<Spot> spots = mark.sign() == Sign.PART_REACH ? reach > 0.0D && Math.hypot(from.x(), from.z()) > 0.1D ? List.of(Spot.CENTER.toward(from, reach / Math.hypot(from.x(), from.z()))) : List.of()
+                        : formula.clauses().stream().flatMap(clause -> clause.pieces().stream())
+                                .filter(piece -> mark.sign() == Sign.PART_WAY ? piece.question().equals("where") : piece.question().equals("how_much") || piece.question().equals("level")).map(Formula.Piece::spot).toList();
+                (spots.isEmpty() ? List.of(Spot.CENTER) : spots).forEach(spot -> ends.add(new Vector3f((float) spot.x() + 0.5F, spot.same(Spot.CENTER) ? 1.0F : ChalkFloor.HEIGHT, (float) spot.z() + 0.5F)));
+            });
+            told.reads().ifPresent(pos -> {
+                if (!pos.equals(told.at())) {
+                    ends.add(new Vector3f(pos.getX() - scene.pos().getX() + 0.5F, pos.getY() - scene.pos().getY() + 1.0F, pos.getZ() - scene.pos().getZ() + 0.5F));
+                }
+                if (told.reach() > 0.0D) {
+                    counts.put(told, ChalkFloor.circle(told.reach()));
+                }
+            });
+            threads.put(told.at(), ends);
+        }
+    }
+
+    /** Lights up a node of the piece, or none. */
+    public void point(@Nullable BlockPos at) {
+        node = at;
     }
 
     /** How the ritual goes now, in the same place. */
@@ -242,6 +293,10 @@ public final class SceneModel implements AutoCloseable {
             corners(pose, buffers, Billboard.of(yaw, pitch, scale));
         }
         buffers.endBatch();
+        if (scene.above().isPresent()) {
+            above(scene.above().get(), pose, buffers, Billboard.of(yaw, pitch, scale));
+            buffers.endBatch();
+        }
         if (extra != null) {
             extra.air(pose, buffers, yaw, pitch, scale, partialTick);
             buffers.endBatch();
@@ -451,6 +506,84 @@ public final class SceneModel implements AutoCloseable {
             pose.popPose();
         }
         pose.popPose();
+    }
+
+    /** The symbols of the nodes with their values, the threads, and how far each count looks. */
+    private void above(Above above, PoseStack pose, MultiBufferSource buffers, Billboard signs) {
+        for (Above.Told told : above.nodes()) {
+            pose.pushPose();
+            translate(pose, told.at());
+            pose.translate(0.5D, 1.2D + signs.half(), 0.5D);
+            signs.face(pose);
+            told.mark().ifPresent(mark -> signs.thing(pose, buffers, mark, level));
+            String value = !told.now().isEmpty() ? told.now() : told.mark().map(Mark::dots).filter(dots -> dots > 0).map(dots -> Integer.toString(dots)).orElse("");
+            if (!value.isEmpty()) {
+                pose.translate(0.0F, signs.half() + 6.0F * signs.pixel(), 0.0F);
+                signs.label(pose, buffers, value);
+            }
+            pose.popPose();
+            List<DrawnPixels.Run> count = counts.getOrDefault(told, List.of());
+            if (!count.isEmpty()) {
+                pose.pushPose();
+                translate(pose, told.reads().orElseThrow());
+                pose.translate(0.5F, ChalkFloor.HEIGHT, 0.5F);
+                ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
+                count.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, told.warns().isPresent() ? MathSemanticColors.CORAL : MathSemanticColors.TEAL, 0.014F));
+                pose.popPose();
+            }
+        }
+        if (!acts.isEmpty()) {
+            pose.pushPose();
+            pose.translate(0.5F, ChalkFloor.HEIGHT, 0.5F);
+            ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(ChalkFloor.TEXTURE)), ChalkFloor.Light.FULL);
+            acts.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.GOLD, 0.016F));
+            pose.popPose();
+        }
+        pose.pushPose();
+        // As for the frames of what is missing.
+        pose.last().normal().set(pose.last().pose());
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        for (Above.Told told : above.nodes()) {
+            Vector3f from = new Vector3f(told.at().getX() - scene.pos().getX() + 0.5F, told.at().getY() - scene.pos().getY(), told.at().getZ() - scene.pos().getZ() + 0.5F);
+            boolean part = told.mark().filter(mark -> isPart(mark.sign())).isPresent();
+            threads.getOrDefault(told.at(), List.of()).forEach(to -> thread(pose, lines, from, to, part ? MathSemanticColors.GOLD : told.warns().isPresent() ? MathSemanticColors.CORAL : MathSemanticColors.TEAL));
+            if (told.at().equals(node)) {
+                pose.pushPose();
+                translate(pose, told.at());
+                int color = MathSemanticColors.BLUE;
+                LevelRenderer.renderLineBox(pose, lines, -0.05D, -0.05D, -0.05D, 1.05D, 1.05D, 1.05D, (color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, 1.0F);
+                pose.popPose();
+            }
+        }
+        pose.popPose();
+    }
+
+    private static boolean isPart(Sign sign) {
+        return sign == Sign.PART_WAY || sign == Sign.PART_REACH || sign == Sign.PART_STRENGTH;
+    }
+
+    private static void thread(PoseStack pose, VertexConsumer lines, Vector3f from, Vector3f to, int color) {
+        Vector3f way = to.sub(from, new Vector3f()).normalize();
+        for (Vector3f end : List.of(from, to)) {
+            lines.addVertex(pose.last(), end.x(), end.y(), end.z()).setColor(MathSemanticColors.opaque(color)).setNormal(pose.last(), way.x(), way.y(), way.z());
+        }
+    }
+
+    /** The node of the piece in the air under a point of the screen, or its symbol. */
+    public Optional<Above.Told> nodeAt(double mouseX, double mouseY) {
+        double near = Math.max(SYMBOL * new Vector3f(view.m00(), view.m01(), view.m02()).length(), FAR_SYMBOL);
+        Above.Told found = null;
+        for (Above.Told told : scene.above().map(Above::nodes).orElse(List.of())) {
+            for (float up : new float[]{0.5F, 1.5F}) {
+                Vector3f at = view.transformPosition(new Vector3f(told.at().getX() - scene.pos().getX() + 0.5F, told.at().getY() - scene.pos().getY() + up, told.at().getZ() - scene.pos().getZ() + 0.5F));
+                double distance = Math.hypot(at.x() - mouseX, at.y() - mouseY);
+                if (distance < near) {
+                    near = distance;
+                    found = told;
+                }
+            }
+        }
+        return Optional.ofNullable(found);
     }
 
     /** The finished symbol under a point of the screen. */

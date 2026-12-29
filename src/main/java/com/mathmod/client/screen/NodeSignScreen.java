@@ -65,6 +65,8 @@ public final class NodeSignScreen extends Screen {
     private int top;
     /** The symbol that waits for its dots. */
     private Sign waiting;
+    /** The window that this one came from, or {@code null}. */
+    private Screen before;
 
     private NodeSignScreen(BlockPos node) {
         super(Component.translatable(KEY + "title"));
@@ -75,6 +77,17 @@ public final class NodeSignScreen extends Screen {
         NodeSignScreen screen = new NodeSignScreen(node);
         screen.waiting = screen.drawn().map(Mark::sign).filter(Sign::measured).orElse(null);
         Minecraft.getInstance().setScreen(screen);
+    }
+
+    /** From another window, which comes back afterwards. */
+    static void open(BlockPos node, Screen before) {
+        open(node);
+        ((NodeSignScreen) Minecraft.getInstance().screen).before = before;
+    }
+
+    @Override
+    public void onClose() {
+        minecraft.setScreen(before);
     }
 
     private Optional<Mark> drawn() {

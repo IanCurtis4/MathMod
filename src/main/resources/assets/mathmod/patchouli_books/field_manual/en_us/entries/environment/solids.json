@@ -203,6 +203,11 @@
       "type": "patchouli:text",
       "title": "To count rooms",
       "text": "On common ground, four rooms meet at a corner. With $(thing)three$(), room is missing: whoever goes straight on comes back. With $(thing)five$(), there is too much: more fits inside than outside.$(br2)It is the strength of nodes that the plumb line measures: 2 points at a corner of three, and 2 less than none at one of five. On a ring, they add up to zero."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "See it whole",
+      "text": "The $(thing)model$() of the Anchor shows the whole ritual: the piece, its symbols, the value of each node now, and the drawings that it reads.$(br2)Gold thread: the part that changes. Blue thread: what it reads. Coral: the count does not reach this Anchor.$(br2)In the $(thing)chalk window$(), the tab $(thing)In the air$() explains each node."
     }
   ]
 }

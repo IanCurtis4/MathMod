@@ -112,6 +112,10 @@ O quadrado é o *reagir*. Vale a conta dividida pela Quantidade, no máximo 1, e
 
 Se o nó não acha um número, a peça não muda nada. O alcance e a força nunca ficam abaixo de 1/8 do escrito.
 
+### A conta precisa alcançar a Âncora
+
+Um desenho que conta com um círculo menor do que a distância até a Âncora da peça não vê quem chega só nela, e a magia fica em 1/8. A tela, a janela do giz e o toque na Âncora avisam. A lição *reagir* conta sem círculo em volta: ela alcança 8 blocos e cobre as duas Âncoras. O ritual inteiro aparece na maquete e na janela: veja o fim de `docs/E10_RITUAL_SCREEN.md`.
+
 ### A Proteção sob uma peça
 
 A casca segue o alcance, e o empurrão segue a força. O rumo não diz nada ali. A casca anda no máximo meio bloco por tick, para levar quem está no caminho em vez de pular por cima. O jogo de cada pessoa faz a mesma conta, então a linha no chão anda junto.

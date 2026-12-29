@@ -208,3 +208,23 @@ A tela pergunta ao servidor quando a magia muda e a cada meio segundo. Como ao i
 ### Classes
 
 `SpellEffects` (lê a prova), `ProgramExecutor.foresee` (as regras de verdade), `SpellEffectRequestPayload`, `SpellEffectPayload`, `SpellEffectPane` (tempo, giro e texto), `EffectModel` (o desenho, o mesmo dos rituais) e `EffectWords`. Testes: `ProofDeskGameTests.theDeskForeseesWhatACastWouldDo`, `ProofDeskLayoutTest` e o grupo `spells` da verificação visual.
+
+## O ritual inteiro: a peça no ar (29/12/2026)
+
+Pedido de quem decide: a peça no ar era uma caixa-preta, e um ritual deve se ver como uma coisa só, com os rituais auxiliares. A magia do chão continua funcionando sem a peça.
+
+### Regras
+
+- **Na maquete,** a peça aparece com o símbolo e o valor de agora sobre cada nó. O fio dourado vai do nó até a parte do chão que ele muda. O fio azul vai até o desenho que ele lê, com um anel até onde esse desenho conta. Os dois viram coral quando a conta não alcança a Âncora da peça. Um anel dourado mostra até onde o círculo age agora, quando a peça muda o alcance.
+- **O botão** *Ritual inteiro* / *Só o chão* mostra ou esconde a peça. Acima da altura comum só aparecem a peça e o que ela lê, para uma árvore não tapar nada.
+- **Na fórmula,** a fileira *Peça no ar* tem um quadro por nó. Escolher um, ali ou na maquete, diz o nome, o valor, o que ele faz, o que está errado e o caminho até o desenho que ele lê. A Âncora lida mostra o caminho de volta.
+- **Na janela do giz,** a aba *No ar* só existe quando há uma peça. Ela explica cada nó, abre a janela dele quando ele está ao alcance do giz, e leva à maquete.
+- **Só leitura.** Os valores vêm do servidor, uma vez por segundo, pela mesma conta que a magia usa. Uma Cifra em um nó mostra só o que conta, e não o desenho dela.
+
+### As nove perguntas
+
+1. Na maquete e na janela, na primeira vez em que se abre uma Âncora com uma peça. 2. Não se aplica: é uma tela. 3. Uma peça quebrada some da tela, e o chão segue. 4. Os valores são os do lugar. 5. Nada novo acorda. 6. Olhar não gasta nada. 7. Ela diz por que a magia está fraca. 8. Não se aplica. 9. Os alcances vêm dos arquivos de faixas; os textos, do pacote de idioma.
+
+### Classes
+
+`Above` (o que o servidor conta), `PieceAbove` (quem lê o mundo), `OverheadWords`, `RitualLinks` (papéis `READ` e `HEEDED`), `SceneModel`, `ScenePlace`, `FormulaPanel` e `ChalkFunctionScreen`. Testes: `SolidPieceGameTests.aNodeCountsWithAWholeMagic` e o grupo `above`.

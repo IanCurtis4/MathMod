@@ -5,6 +5,8 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.RitualScene;
+import java.util.stream.Stream;
+import java.util.stream.Collectors;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -42,6 +44,9 @@ final class ScenePlace implements BlockAndTintGetter {
     private final boolean round;
     /** Blocks of the world that this place shows as if they were gone. */
     private Set<BlockPos> gone = Set.of();
+    /** From this layer on, only the piece in the air and what it reads show, so that no tree hides them. */
+    private int clear = Integer.MAX_VALUE;
+    private Set<BlockPos> read = Set.of();
 
     /** Blocks that stand nowhere in the world. */
     record Stage(Map<BlockPos, BlockState> blocks, Map<BlockPos, BlockEntity> entities) {
@@ -62,7 +67,12 @@ final class ScenePlace implements BlockAndTintGetter {
         BlockPos middle = scene.pos();
         boolean here = !scene.sheet() && level.isLoaded(middle) && level.getBlockState(middle).is(ModBlocks.RUNE_ANCHOR.get());
         Stage stage = here ? null : new Stage(Map.of(middle, scene.sheet() ? carrier(level, middle) : ModBlocks.RUNE_ANCHOR.get().defaultBlockState()), Map.of());
-        return new ScenePlace(level, middle, stage, reach(scene), -1, scene.radius() == 0 ? PLAIN_HEIGHT : scene.height(), scene.great().isPresent());
+        int high = scene.radius() == 0 ? PLAIN_HEIGHT : scene.height();
+        int all = Math.max(high, scene.above().stream().flatMap(above -> above.nodes().stream()).mapToInt(told -> told.at().getY() - middle.getY() + 1).max().orElse(high));
+        ScenePlace place = new ScenePlace(level, middle, stage, reach(scene), -1, all, scene.great().isPresent());
+        place.clear = high;
+        place.read = scene.above().stream().flatMap(above -> above.nodes().stream()).flatMap(told -> told.reads().stream()).flatMap(pos -> Stream.of(pos, pos.below())).collect(Collectors.toSet());
+        return place;
     }
 
     /**
@@ -83,13 +93,17 @@ final class ScenePlace implements BlockAndTintGetter {
     /** Blocks from the middle to the edge of a model that holds the whole drawing. */
     static int reach(RitualScene scene) {
         double drawn = Math.max(Math.max(1.0D, scene.drawing().extent()), Math.max(new ChalkDrawing(scene.plan().strokes(), scene.plan().marks()).extent(), scene.plan().circle().map(ChalkPlan.Resize::to).orElse(0.0D)));
-        return Math.max(scene.radius(), (int) Math.ceil(drawn)) + MARGIN;
+        int over = scene.above().stream().flatMap(above -> above.nodes().stream()).flatMap(told -> Stream.concat(Stream.of(told.at()), told.reads().stream()))
+                .mapToInt(pos -> Math.max(Math.abs(pos.getX() - scene.pos().getX()), Math.abs(pos.getZ() - scene.pos().getZ()))).max().orElse(0);
+        return Math.max(over, Math.max(scene.radius(), (int) Math.ceil(drawn))) + MARGIN;
     }
 
     /** The same place without some of its blocks. */
     ScenePlace without(Set<BlockPos> blocks) {
         ScenePlace place = new ScenePlace(level, middle, stage, reach, low, high, round);
         place.gone = Set.copyOf(blocks);
+        place.clear = clear;
+        place.read = read;
         return place;
     }
 
@@ -126,6 +140,9 @@ final class ScenePlace implements BlockAndTintGetter {
     @Override
     public BlockState getBlockState(BlockPos pos) {
         if (!holds(pos) || gone.contains(pos)) {
+            return Blocks.AIR.defaultBlockState();
+        }
+        if (stage == null && pos.getY() - middle.getY() >= clear && !read.contains(pos) && !level.getBlockState(pos).is(ModBlocks.SOLID_PIECE.get())) {
             return Blocks.AIR.defaultBlockState();
         }
         return stage == null ? round ? seen(pos) : level.getBlockState(pos)

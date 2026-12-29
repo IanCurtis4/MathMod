@@ -39,6 +39,10 @@ public record RitualLink(Role role, Optional<BlockPos> to, Mark symbol, Componen
         WHOLE,
         /** The Center that this drawing belongs to. */
         NETWORK,
+        /** The piece over this one reads it. */
+        READ,
+        /** Its piece reads this one. */
+        HEEDED,
         /** It gives a value to a corner of this one. */
         SOURCE,
         /** It takes a value from this one. */

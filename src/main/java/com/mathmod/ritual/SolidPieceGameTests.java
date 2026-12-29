@@ -23,9 +23,15 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.scene.Above;
+import com.mathmod.scene.RitualLink;
+import com.mathmod.scene.RitualScene;
+import com.mathmod.scene.RitualScenes;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.world.entity.EntityType;
 import java.util.stream.Stream;
 import java.util.HashSet;
@@ -439,6 +445,16 @@ public final class SolidPieceGameTests {
         });
         helper.runAfterDelay(1 + 2 * PRESS_TICKS + 5, () -> {
             helper.assertTrue(anchor.share(level, Sign.PART_REACH) == 0.25D, "two of eight: " + anchor.share(level, Sign.PART_REACH));
+            Above above = PieceAbove.of(level, anchor).orElseThrow();
+            Above.Told counted = above.at(heard).orElseThrow();
+            helper.assertTrue(counted.now().equals("2") && counted.reads().equals(Optional.of(below)) && counted.reach() == 5.0D && counted.warns().isPresent(), "the node tells its number, and that five blocks do not reach seven: " + counted);
+            helper.assertTrue(above.at(SolidPieces.place(middle, nodes.get(0))).orElseThrow().now().equals("25%") && above.lines().toString().contains("too_far"), "and the other one its share: " + above);
+            helper.assertTrue(RitualLinks.of(player, anchor).stream().filter(link -> link.role() == RitualLink.Role.READ).count() == 1
+                    && RitualLinks.of(player, (RuneAnchorBlockEntity) level.getBlockEntity(below)).stream().filter(link -> link.role() == RitualLink.Role.HEEDED).count() == 1, "each of them leads to the other");
+            RitualScene scene = RitualScenes.read(player, middle).orElseThrow();
+            RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+            RitualScene.STREAM_CODEC.encode(buffer, scene);
+            helper.assertTrue(RitualScene.STREAM_CODEC.decode(buffer).above().equals(Optional.of(above)) && !buffer.isReadable(), "the client gets the same: " + scene.above());
             ItemStack sheet = CipherSheets.sheet(new Cipher("counted", "Medida", "Ada", Optional.empty(), List.of(), counts), false).orElseThrow();
             sheet.setCount(2);
             player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
@@ -449,6 +465,8 @@ public final class SolidPieceGameTests {
         helper.runAfterDelay(1 + 2 * PRESS_TICKS + 10, () -> {
             // Three blocks to the side and five down are within the six of the Cipher.
             helper.assertTrue(anchor.share(level, Sign.PART_REACH) == 0.125D, "it counts around the node: " + anchor.sense().value() + ", " + anchor.share(level, Sign.PART_REACH));
+            Above.Told counted = PieceAbove.of(level, anchor).orElseThrow().at(heard).orElseThrow();
+            helper.assertTrue(counted.now().equals("1") && counted.reads().equals(Optional.of(heard)) && counted.reach() == 6.0D, "and tells so: " + counted);
             helper.assertTrue(RitualGameTests.reloaded(level, anchor).solid().equals(anchor.solid()), "it is saved");
             anchor.undoSolid();
             nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));

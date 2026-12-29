@@ -7,6 +7,7 @@ import com.mathmod.program.ChoirCast;
 import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.Passage;
+import com.mathmod.ritual.PieceAbove;
 import com.mathmod.ritual.SlowPlace;
 import com.mathmod.solid.Carrying;
 import com.mathmod.solid.Doorway;
@@ -128,6 +129,7 @@ public final class OverheadWords {
             lines.add(heard.isEmpty() ? Component.translatable(KEY + "heard_nothing") : over.part() == Sign.PART_WAY || over.role() == Overhead.Role.TIME
                     ? Component.translatable(KEY + "heard", anchor.sense().value().orElse(0))
                     : Component.translatable(KEY + "heard_share", anchor.sense().value().orElse(0), Math.round(100.0D * over.share(level.getGameTime(), heard.getAsDouble()))));
+            PieceAbove.tooFar(level, anchor, over).ifPresent(lines::add);
         }
         if (anchor.great().isPresent() && over != null) {
             lines.add(Component.translatable(KEY + (over.part() == Sign.PART_WAY ? "ward_no_way" : "ward")));

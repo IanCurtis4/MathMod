@@ -203,6 +203,11 @@
       "type": "patchouli:text",
       "title": "Contar as salas",
       "text": "No chão comum, quatro salas se tocam em um canto. Com $(thing)três$(), falta espaço: quem segue em frente volta. Com $(thing)cinco$(), sobra: cabe mais por dentro do que por fora.$(br2)É a força dos nós, que o prumo mede: 2 pontos em um canto de três, e 2 a menos em um de cinco. Em um anel, a soma é zero."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ver tudo junto",
+      "text": "A $(thing)maquete$() da Âncora mostra o ritual inteiro: a peça, os símbolos, o valor de cada nó agora e os desenhos que ele lê.$(br2)Fio dourado: a parte que muda. Fio azul: o que ele lê. Coral: a conta não chega até esta Âncora.$(br2)Na $(thing)janela do giz$(), a aba $(thing)No ar$() explica cada nó."
     }
   ]
 }
