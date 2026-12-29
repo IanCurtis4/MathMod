@@ -500,6 +500,9 @@ public final class VisualCheckHarness {
         if (wanted("doorway")) {
             doorway(minecraft);
         }
+        if (wanted("shoal")) {
+            shoal(minecraft);
+        }
         if (wanted("structure")) {
             structure(minecraft);
         }
@@ -1903,7 +1906,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5524,6 +5527,69 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 0.6D, "doorway-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** Two arrows that left together, one of them in a shoal, with pigs and an item, then what the Anchor says, the window and the lesson. */
+    private static void shoal(Minecraft minecraft) {
+        BlockPos middle = new BlockPos(0, -60, 1300);
+        Node top = new Node(0, 7, 0);
+        List<Node> base = List.of(new Node(-4, 2, -4), new Node(4, 2, -4), new Node(4, 2, 4), new Node(-4, 2, 4));
+        Lesson lesson = Lessons.of("shoal");
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 7.0D, -18.0D), 0.0F, 15.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-20, -1, -12), middle.offset(20, -1, 12)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            level.setBlockAndUpdate(middle.north(3), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(middle.north(3))).add(64);
+            for (int i = 0; i < 4; i++) {
+                level.setBlockAndUpdate(SolidPieces.place(middle, base.get(i)), Blocks.DIAMOND_BLOCK.defaultBlockState());
+                for (Node end : List.of(top, base.get((i + 1) % 4))) {
+                    Node.between(base.get(i), end).forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                }
+            }
+            level.setBlockAndUpdate(SolidPieces.place(middle, top), Blocks.DIAMOND_BLOCK.defaultBlockState());
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            anchor.writeNode(top, new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
+            anchor.writeNode(base.get(0), new Mark(Spot.CENTER, Sign.CREATURES, 0));
+            anchor.writeNode(base.get(1), new Mark(Spot.CENTER, Sign.AMOUNT, 7));
+            anchor.execute(level, player);
+        });
+        STEPS.add(() -> waited > 20);
+        server(minecraft, player -> {
+            for (double z : new double[]{-5.0D, -11.0D}) {
+                net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(net.minecraft.world.entity.EntityType.ARROW, player.serverLevel());
+                arrow.setPos(middle.getCenter().add(5.0D, 2.0D, z));
+                arrow.setNoGravity(true);
+                arrow.setDeltaMovement(-0.4D, 0.0D, 0.0D);
+                player.serverLevel().addFreshEntity(arrow);
+            }
+        });
+        STEPS.add(() -> waited > 20);
+        shot("shoal-arrows");
+        server(minecraft, player -> RuneAnchorBlock.describe(player, (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).forEach(player::sendSystemMessage));
+        STEPS.add(() -> waited > 10);
+        shot("shoal-words");
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 8)));
+        STEPS.add(() -> waited > 10);
+        run(4, () -> NodeSignScreen.open(SolidPieces.place(middle, base.get(0))));
+        shot("shoal-window");
+        close(minecraft);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "shoal-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

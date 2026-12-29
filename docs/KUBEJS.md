@@ -397,6 +397,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `doorway.passages_for_another_dimension` | quantas travessias conta uma ida a outra dimensão | 4 | 1 | 64 |
 | `structure.blocks_per_remainder` | blocos de uma estrutura levados por 1 de Resto | 32 | 0,25 | 4096 |
 | `structure.times_outside` | vezes o preço, quando a volta passa por fora do mundo | 2 | 1 | 64 |
+| `shoal.remainder_per_thing` | Resto por coisa em um baixio, a cada 20 minutos, vezes a energia dela (γ − 1) | 3,66 | 0 | 1024 |
 | `riemann_drill.points_per_payment` | Resto por pagamento, na primeira folha | 4 | 1 | 1000 |
 | `riemann_drill.seconds_between_payments` | segundos entre dois pagamentos | 8 | 1 | 64 |
 | `riemann_drill.times_per_sheet` | vezes o preço da folha anterior | 2 | 1 | 2 |
@@ -420,6 +421,9 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `creatures.list` | criaturas por busca | 8 | 1 | 8 |
 | `creatures.pulse_radius` | raio do pulso | 6 | 0,5 | 12 |
 | `creatures.pulse_strength` | força do pulso | 1,25 | 0,05 | 3,75 |
+| `shoal.reach` | raio de um baixio | 8 | 1 | 16 |
+| `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
+| `shoal.slowest_pace` | o ritmo mais lento que uma coisa pode ter, somando todos os baixios | 0,25 | 0,25 | 1 |
 | `blocks.search_radius` | raio da busca de blocos | 5 | 2 | 5 |
 | `blocks.list` | blocos por busca | 64 | 16 | 64 |
 | `blocks.changed_at_once` | blocos mudados por vez | 128 | 1 | 128 |
@@ -621,7 +625,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens) e `structure` (levar uma estrutura).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal` (baixios).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
@@ -659,6 +663,7 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 | `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
 | etiqueta de bloco `mathmod:moves_with_structures` | não é selado sozinho, mas vai com uma estrutura inteira. Já traz placas, camas, estandartes e cabeças |
 | etiqueta de bloco `mathmod:structure_refused` | impede que a estrutura vá. Já traz portais e geradores |
+| etiqueta de criatura `mathmod:keeps_its_time` | nunca muda de ritmo em um baixio. Já traz os chefes |
 
 - **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.
 - **O preço** está em `prices.json`. Para tirar a magia, desligue a runa `mathmod:seal_block`. Para que o giz não sele vários de uma vez, desligue `mathmod:seal_blocks`. Para que ele não leve blocos selados, desligue `mathmod:carry_sealed`.

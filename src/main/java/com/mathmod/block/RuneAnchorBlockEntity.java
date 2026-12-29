@@ -79,6 +79,7 @@ import com.mathmod.ritual.Passage;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.SlowPlace;
 import com.mathmod.ritual.SunCourse;
 import com.mathmod.ritual.SunHour;
 import com.mathmod.ritual.SunLine;
@@ -92,6 +93,7 @@ import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
+import com.mathmod.solid.Shoal;
 import com.mathmod.solid.SolidForm;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
@@ -177,6 +179,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String HAUL_TAG = "block_haul";
     private static final String TURN_TAG = "block_turn";
     private static final String PASSAGE_TAG = "doorway";
+    private static final String SLOW_TAG = "shoal";
     private static final String VEIL_TAG = "veil";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
@@ -239,6 +242,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final BlockTurn turn = new BlockTurn();
     private final Passage passage = new Passage();
     private final Carriage carriage = new Carriage();
+    private final SlowPlace slow = new SlowPlace();
     /** On clients: whether the doorway over it is open. */
     private boolean veiled;
     private final GreatChamber chamber = new GreatChamber();
@@ -404,6 +408,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public AnchorState state(ServerLevel level) {
         if (isDoorway()) {
             return passage.shines() ? AnchorState.WORKS : passage.open() ? AnchorState.WAITS : AnchorState.resting(true, true, refusal);
+        }
+        if (isShoal()) {
+            return slow.shines() ? AnchorState.WORKS : slow.on() ? AnchorState.WAITS : AnchorState.resting(true, true, refusal);
         }
         if (ground().digs()) {
             return ground().shines() ? AnchorState.WORKS : AnchorState.WAITS;
@@ -635,7 +642,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || isDoorway() || carrying().isPresent() || great != null || isRoll() || isChamber() || circle().speaks();
+        return hasProgram() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -660,6 +667,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (carrying().isPresent()) {
             return Optional.of(RitualSwitch.STRUCTURE);
         }
+        if (isShoal()) {
+            return Optional.of(RitualSwitch.SHOAL);
+        }
         if (great == null && isRoll()) {
             return Optional.empty();
         }
@@ -681,7 +691,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open();
+        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open() || slow.on();
     }
 
     public GreatWard ward() {
@@ -819,6 +829,24 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return carriage;
     }
 
+    /** What the piece in the air does to the clocks around it. */
+    public Optional<Shoal> shoal() {
+        return solid().flatMap(SolidForm::shoal).map(Shoal.Found::said);
+    }
+
+    public Optional<Shoal.Problem> shoalProblem() {
+        return solid().flatMap(SolidForm::shoal).map(Shoal.Found::problem);
+    }
+
+    /** True when a touch is about that piece, whatever is drawn below it. */
+    public boolean isShoal() {
+        return slow.on() || shoal().isPresent();
+    }
+
+    public SlowPlace slow() {
+        return slow;
+    }
+
     public Optional<Doorway.Problem> doorwayProblem() {
         return solid().flatMap(SolidForm::doorway).map(Doorway.Found::problem);
     }
@@ -899,7 +927,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || moved.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -998,6 +1026,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             ProgramExecutionResult result = carriage.touch(level, this, toucher);
             if (result.success()) {
                 shine(level);
+            }
+            return result;
+        }
+        if (isShoal()) {
+            ProgramExecutionResult result = slow.touch(level, this);
+            if (result.success()) {
+                shine(level);
+                setChanged();
             }
             return result;
         }
@@ -1178,7 +1214,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open();
+        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open() || slow.on();
     }
 
     /**
@@ -1548,7 +1584,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
     static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
         anchor.passage.tick(level, anchor);
-        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null && !anchor.passage.open()) {
+        if (anchor.slow.tick(level, anchor)) {
+            anchor.setChanged();
+        }
+        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null && !anchor.passage.open() && !anchor.slow.on()) {
             return;
         }
         int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
@@ -1726,6 +1765,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         haul.load(tag.getCompound(HAUL_TAG));
         turn.load(tag.getCompound(TURN_TAG));
         passage.load(tag.getCompound(PASSAGE_TAG));
+        slow.load(tag.getCompound(SLOW_TAG));
         veiled = tag.getBoolean(VEIL_TAG);
         if (veiled) {
             // Only clients are told this.
@@ -1802,6 +1842,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         haul.save().ifPresent(saved -> tag.put(HAUL_TAG, saved));
         turn.save().ifPresent(saved -> tag.put(TURN_TAG, saved));
+        slow.save().ifPresent(saved -> tag.put(SLOW_TAG, saved));
         passage.save().ifPresent(saved -> tag.put(PASSAGE_TAG, saved));
         if (cipher != null) {
             WrittenCipher.CODEC.encodeStart(NbtOps.INSTANCE, cipher).result().ifPresent(saved -> tag.put(CIPHER_TAG, saved));

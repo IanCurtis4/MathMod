@@ -95,7 +95,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -523,6 +523,22 @@ public final class Lessons {
         lesson.holds(0, 10, -4, Sign.TOWARD).holds(0, 10, 4, Sign.TURN_2).label(new Place(-8, 1, 0), "C");
         return lesson.trip("minecraft:gold_block", new Place(7, 1, 1), new Place(-9, 1, -1)).trip("minecraft:gold_block", new Place(9, 1, -1), new Place(-7, 1, 1))
                 .trip("minecraft:oak_planks", new Place(8, 0, 0), new Place(-8, 0, 0)).build();
+    }
+
+    /** A pyramid: a square that keeps, and triangles that take along. The way is on its top. */
+    private static Lesson shoal() {
+        Node top = new Node(0, 8, 0);
+        List<Node> base = List.of(new Node(-4, 2, -4), new Node(4, 2, -4), new Node(4, 2, 4), new Node(-4, 2, 4));
+        LessonBuilder lesson = new LessonBuilder("shoal", Group.RITUALS).step(Tool.BLOCKS).put(0, 8, 0, "minecraft:amethyst_block");
+        for (int i = 0; i < base.size(); i++) {
+            Node node = base.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "minecraft:amethyst_block");
+            Stream.of(top, base.get((i + 1) % base.size())).flatMap(end -> Node.between(node, end).stream()).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        lesson.step(Tool.CHALK).holds(0, 8, 0, Sign.OUTSIDE);
+        lesson.step(Tool.CHALK).holds(0, 8, 0, Sign.OUTSIDE).holds(-4, 2, -4, Sign.CREATURES).holds(4, 2, -4, Sign.AMOUNT);
+        return lesson.step(Tool.HAND).holds(0, 8, 0, Sign.OUTSIDE).holds(-4, 2, -4, Sign.CREATURES).holds(4, 2, -4, Sign.AMOUNT).area(8.0D)
+                .trip("minecraft:arrow", new Place(-7, 3, 1), new Place(0, 3, 1)).build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

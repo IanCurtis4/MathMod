@@ -102,3 +102,30 @@ O mundo é salvo logo depois de cada saída e volta, para que uma queda de luz n
 
 - **Transfigurar** ficou de fora: *Transformar* já troca blocos no lugar.
 - **Outra dimensão** ficou de fora: um ponto só vale na dimensão dele.
+
+## Parte 4: baixios temporais
+
+Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propostas/BAIXIOS-temporais.md`. Pronta aqui: a primeira das quatro partes, para criaturas, flechas e itens. O código é `solid/Shoal` (a leitura e a conta), `ritual/SlowPlace` (o baixio) e `pace/Paces` (os relógios).
+
+- **A forma:** fechada, em pé sobre um só quadrado, com triângulos em todos os outros lados e uma ponta em cima. O quadrado mantém, e os triângulos levam. A pirâmide é a menor, e não há lista. Todos os nós são preciosos.
+- **Os nós:** em cima, *Fora*. Na base, em qualquer canto: quem viaja (*Criaturas* ou *Hostis*), a velocidade (1 a 7 pontos, 4 sem nada, ou um prumo ou uma Cifra que conta) e o tempo (cada ponto é um minuto).
+- **A conta:** ritmo² + (pontos ÷ 8)² = 1. Com 7 pontos, 48% do ritmo. Dois baixios no mesmo lugar somam como a relatividade soma, e o ritmo nunca passa de ¼.
+- **O relógio:** cada coisa junta uma parte de cada tique. Quando junta um inteiro, vive esse tique. Por isso andar, cair, queimar e envelhecer ficam lentos juntos, sem uma regra para cada um.
+- **Preço:** 3,66 × (γ − 1) de Resto por coisa a cada 20 minutos, de uma Cisterna perto. O primeiro Resto é pago ao ligar. Sem ninguém dentro, nada se gasta. Sem Resto, ele espera.
+- **Não mudam de ritmo:** pessoas, o que leva uma pessoa, chefes e a etiqueta `mathmod:keeps_its_time`.
+- **Servidor cansado:** com um tique médio acima de 45 ms, o baixio para e não cobra.
+- **Na tela:** flechas e itens lentos são desenhados no caminho entre dois tiques deles. Criaturas seguem as posições que o servidor manda.
+
+É uma exceção à regra de não alterar o ritmo do jogo: o baixio é local, tem preço e tem teto.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: baixio* e no manual, *Peças no ar*. A ruína da flecha que não caiu ficou para depois.
+2. **Que tradição:** proposta, os Medidores de horizonte.
+3. **Quando quebra:** o baixio acaba, e os relógios voltam a andar juntos.
+4. **O lugar:** nada muda.
+5. **O que acorda:** a mão, um gatilho de giz, redstone ou outra magia. Só a mão o desliga antes da hora.
+6. **Quem paga:** a Cisterna.
+7. **O que diz para fora:** a Âncora conta o ritmo, o preço e quantas coisas leva. O comparador lê o estado.
+8. **O que limita:** 8 blocos, 8 coisas, 7 pontos e ¼ do ritmo.
+9. **KubeJS:** `shoal.remainder_per_thing`, as três faixas `shoal`, `shoal` em `rituals/` e a etiqueta.

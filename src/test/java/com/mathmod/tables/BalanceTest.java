@@ -72,6 +72,7 @@ class BalanceTest {
             doorway.passages_for_another_dimension 4
             structure.blocks_per_remainder 32
             structure.times_outside 2
+            shoal.remainder_per_thing 3.66
             sun.duration_per_eighth 4
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
@@ -108,6 +109,9 @@ class BalanceTest {
             creatures.list 8
             creatures.pulse_radius 6
             creatures.pulse_strength 1.25
+            shoal.reach 8
+            shoal.things 8
+            shoal.slowest_pace 0.25
             blocks.search_radius 5
             blocks.list 64
             blocks.changed_at_once 128

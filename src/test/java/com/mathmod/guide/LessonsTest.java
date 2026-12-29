@@ -105,7 +105,7 @@ class LessonsTest {
                     assertEquals(lesson, Lessons.like("", lesson.id().equals("chain") ? lesson.steps().get(2).after() : drawing));
                 }
                 // Nothing is drawn below a piece that does not speak of it.
-                case RITUALS -> assertTrue(Set.of("doorway", "structure").contains(lesson.id()) || circle.found() || circle.slice().isPresent() || network.found(), () -> lesson.id() + ": " + circle.trouble());
+                case RITUALS -> assertTrue(Set.of("doorway", "structure", "shoal").contains(lesson.id()) || circle.found() || circle.slice().isPresent() || network.found(), () -> lesson.id() + ": " + circle.trouble());
                 case NETWORK -> {
                     assertTrue(network.found(), () -> lesson.id() + ": " + network.trouble());
                     if (!Set.of("sheet", "union").contains(lesson.id())) {

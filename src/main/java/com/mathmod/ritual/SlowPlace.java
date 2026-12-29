@@ -1,0 +1,239 @@
+package com.mathmod.ritual;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
+import com.mathmod.drawing.Sign;
+import com.mathmod.pace.Paces;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.solid.Shoal;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
+import com.mathmod.tables.RitualSwitch;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalInt;
+
+/** A {@link Shoal} at work: whatever it takes along the fourth axis lives through fewer ticks. */
+public final class SlowPlace {
+    public static final String KEY = "ritual.mathmod.shoal.";
+    /** Things that keep their own time everywhere. Nobody who plays is ever slowed, and nothing that carries them. */
+    public static final TagKey<EntityType<?>> KEEPS = TagKey.create(Registries.ENTITY_TYPE, MathMod.id("keeps_its_time"));
+    private static final int MINUTE = 1200;
+    /** A price is for so many minutes. */
+    private static final int PRICED_MINUTES = 20;
+    private static final int LOOK_TICKS = 20;
+    /** Of the fifty that a tick may take. A server that is this busy has no time to give or to take. */
+    private static final double BUSY_NANOS = 45.0E6D;
+    private static final String ON_TAG = "on";
+    private static final String LEFT_TAG = "left";
+    private static final String ENDS_TAG = "ends";
+
+    private boolean on;
+    /** A part of one Remainder that is paid already. */
+    private double left;
+    /** Ticks until it ends by itself, or 0 for never. */
+    private int ends;
+
+    // Not saved.
+    private int dots = -1;
+    private int taken;
+    private long poorUntil;
+    private boolean poor;
+
+    public boolean on() {
+        return on;
+    }
+
+    public boolean shines() {
+        return on && !poor && RitualSwitch.SHOAL.on();
+    }
+
+    private static ProgramExecutionResult no(String key, Object... arguments) {
+        return ProgramExecutionResult.failure(KEY + key, arguments);
+    }
+
+    public static Component problem(Shoal.Problem problem) {
+        return Component.translatable(KEY + "problem." + problem.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Starts it, or ends it. */
+    public ProgramExecutionResult touch(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        BlockPos pos = anchor.getBlockPos();
+        if (on) {
+            on = false;
+            level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
+            return ProgramExecutionResult.success(KEY + "ended");
+        }
+        Shoal said = anchor.shoal().orElse(null);
+        if (said == null) {
+            return no("problem." + anchor.shoalProblem().orElse(Shoal.Problem.NO_WAY).name().toLowerCase(Locale.ROOT));
+        }
+        if (!Carriage.precious(level, anchor)) {
+            return no("precious");
+        }
+        if (left <= 0.0D && !pay(level, pos)) {
+            return no("cistern_empty");
+        }
+        on = true;
+        poor = false;
+        ends = said.time() * MINUTE;
+        dots = speed(level, pos, said);
+        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.8F, 0.6F);
+        return ProgramExecutionResult.success(KEY + "began");
+    }
+
+    private boolean pay(ServerLevel level, BlockPos pos) {
+        if (!Passage.pay(level, pos, 1)) {
+            return false;
+        }
+        left += 1.0D;
+        return true;
+    }
+
+    /** As it is written, or as its node counts. */
+    private static int speed(ServerLevel level, BlockPos pos, Shoal said) {
+        if (said.heard() == null) {
+            return said.dots();
+        }
+        OptionalInt count = NodeSense.count(level, pos, SolidPieces.place(pos, said.heard()), said.said());
+        return Math.clamp(count.orElse(0), 0, Shoal.FASTEST);
+    }
+
+    /** After everything in the world had its tick, so it is about the next one. @return true when something has to be saved */
+    public boolean tick(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        if (!on) {
+            return false;
+        }
+        Shoal said = anchor.shoal().orElse(null);
+        if (said == null) {
+            on = false;
+            return true;
+        }
+        long now = level.getGameTime();
+        BlockPos pos = anchor.getBlockPos();
+        if (dots < 0 || Math.floorMod(now + pos.hashCode(), (long) LOOK_TICKS) == 0) {
+            dots = speed(level, pos, said);
+        }
+        taken = 0;
+        if (!RitualSwitch.SHOAL.on() || level.getServer().getAverageTickTimeNanos() > BUSY_NANOS || now < poorUntil) {
+            return false;
+        }
+        if (ends > 0 && --ends == 0) {
+            on = false;
+            level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
+            return true;
+        }
+        List<Entity> inside = dots == 0 ? List.of() : inside(level, pos, said.who());
+        double speed = dots / (double) Shoal.LIGHT;
+        double price = inside.size() * Shoal.energy(speed) * Prices.SHOAL_THING.now() / (PRICED_MINUTES * MINUTE);
+        boolean paid = false;
+        if (price > left) {
+            paid = pay(level, pos);
+            poor = !paid;
+            if (poor) {
+                poorUntil = now + LOOK_TICKS;
+                return false;
+            }
+        }
+        poor = false;
+        left -= price;
+        taken = inside.size();
+        inside.forEach(entity -> Paces.push(level, entity, speed));
+        return paid;
+    }
+
+    /** The nearest ones first. */
+    private static List<Entity> inside(ServerLevel level, BlockPos pos, Sign who) {
+        Vec3 middle = pos.getCenter();
+        double reach = Ranges.SHOAL_REACH.now();
+        List<Entity> found = new ArrayList<>(level.getEntities((Entity) null, new AABB(pos).inflate(reach),
+                entity -> goes(entity, who) && entity.position().distanceToSqr(middle) <= reach * reach));
+        found.sort(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
+        return found.subList(0, Math.min(found.size(), Ranges.SHOAL_THINGS.count()));
+    }
+
+    private static boolean goes(Entity entity, Sign who) {
+        if (entity instanceof Player || entity.isPassenger() || entity.hasPassenger(rider -> rider instanceof Player) || entity.getType().is(KEEPS)) {
+            return false;
+        }
+        if (who == Sign.FOES) {
+            return entity instanceof Monster || entity instanceof Projectile shot && shot.getOwner() instanceof Monster;
+        }
+        return entity instanceof LivingEntity || entity instanceof Projectile || entity instanceof ItemEntity;
+    }
+
+    /** What it does, how it is and what it costs, for a player who inspects it. */
+    public List<Component> describe(RuneAnchorBlockEntity anchor) {
+        Shoal said = anchor.shoal().orElse(null);
+        if (said == null) {
+            return anchor.shoalProblem().map(problem -> List.of(problem(problem))).orElse(List.of());
+        }
+        List<Component> lines = new ArrayList<>();
+        lines.add(line(said));
+        int now = said.heard() == null ? said.dots() : Math.max(0, dots);
+        if (said.heard() != null && on) {
+            lines.add(Component.translatable(KEY + "counts", now, percent(now)));
+        }
+        lines.add(Component.translatable(KEY + "price", number(Shoal.energy((said.heard() == null ? now : Shoal.FASTEST) / (double) Shoal.LIGHT) * Prices.SHOAL_THING.now()), PRICED_MINUTES));
+        if (on) {
+            lines.add(poor ? Component.translatable(KEY + "poor") : Component.translatable(KEY + "takes", taken, Ranges.SHOAL_THINGS.count()));
+            if (ends > 0) {
+                lines.add(Component.translatable(KEY + "ends", Math.ceilDiv(ends, MINUTE)));
+            }
+        }
+        return lines;
+    }
+
+    public static Component line(Shoal said) {
+        Component who = Component.translatable(said.who().translationKey());
+        return said.heard() != null ? Component.translatable(KEY + "line_counts", who) : Component.translatable(KEY + "line", who, said.dots(), percent(said.dots()));
+    }
+
+    private static long percent(int dots) {
+        return Math.round(100.0D * Shoal.pace(dots / (double) Shoal.LIGHT));
+    }
+
+    private static Component number(double value) {
+        return com.mathmod.program.ProgramMessageComponents.number(Math.round(value * 10.0D) / 10.0D);
+    }
+
+    public Optional<CompoundTag> save() {
+        if (!on && left <= 0.0D) {
+            return Optional.empty();
+        }
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean(ON_TAG, on);
+        tag.putDouble(LEFT_TAG, left);
+        tag.putInt(ENDS_TAG, ends);
+        return Optional.of(tag);
+    }
+
+    public void load(CompoundTag tag) {
+        on = tag.getBoolean(ON_TAG);
+        left = Math.clamp(tag.getDouble(LEFT_TAG), 0.0D, 2.0D);
+        ends = Math.max(0, tag.getInt(ENDS_TAG));
+    }
+}

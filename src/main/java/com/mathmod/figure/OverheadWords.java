@@ -6,11 +6,13 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.Passage;
+import com.mathmod.ritual.SlowPlace;
 import com.mathmod.solid.Carrying;
 import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Rewriting;
+import com.mathmod.solid.Shoal;
 import com.mathmod.solid.SolidForm;
 import net.minecraft.network.chat.ComponentUtils;
 import java.util.OptionalDouble;
@@ -41,6 +43,10 @@ public final class OverheadWords {
         Carrying.Found takes = form.carrying().orElse(null);
         if (takes != null) {
             return takes.said() == null ? Carriage.problem(takes.problem()) : Carriage.line(takes.said());
+        }
+        Shoal.Found slows = form.shoal().orElse(null);
+        if (slows != null) {
+            return slows.said() == null ? SlowPlace.problem(slows.problem()) : SlowPlace.line(slows.said());
         }
         Rewriting.Found writes = form.rewriting().orElse(null);
         if (writes != null) {

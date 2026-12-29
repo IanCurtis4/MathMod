@@ -219,7 +219,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if ((anchor.hasProgram() || !anchor.isDoorway() && anchor.carrying().isEmpty())
+                    if ((anchor.hasProgram() || !anchor.isDoorway() && !anchor.isShoal() && anchor.carrying().isEmpty())
                             && (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole()))) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
@@ -280,6 +280,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         if (!anchor.hasProgram() && anchor.carrying().isPresent()) {
             return anchor.carriage().describe(player, anchor);
+        }
+        if (!anchor.hasProgram() && anchor.isShoal()) {
+            return anchor.slow().describe(anchor);
         }
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();

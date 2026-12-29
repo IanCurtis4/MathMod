@@ -133,6 +133,26 @@
       "type": "patchouli:text",
       "title": "Fora do mundo",
       "text": "Com $(thing)Fora$(), a volta passa pelo quarto eixo, e o que está ao longo da aresta de baixo sai do mundo.$(li)Um quarto: some, e fica guardado no lugar.$(li)Dois quartos: volta espelhado.$(li)Quatro: como era.$(br2)Pede blocos preciosos em todos os nós e custa o dobro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Baixio",
+      "text": "Uma peça fechada, em pé sobre um $(thing)quadrado$(), com triângulos em todos os lados e uma ponta em cima, muda o relógio do que está perto. A menor é uma pirâmide.$(br2)Todos os nós são preciosos. No de cima vai $(thing)Fora$(). A mão vazia liga e desliga."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A conta do relógio",
+      "text": "Todos gastam 1 por tique, entre andar e viver:$(br2)$(thing)ritmo² + (pontos ÷ 8)² = 1$()$(br2)4 pontos deixam 87% do ritmo, 6 deixam 66% e 7 deixam 48%. Com 8, a luz, não sobraria nada.$(br2)Dois baixios juntos somam menos que a conta simples: 4 com 4 dá 6,4."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os nós do baixio",
+      "text": "Na base, em qualquer ordem:$(li)$(thing)Criaturas$(), ou só $(thing)Hostis$().$(li)Uma $(thing)Quantidade$(), de 1 a 7. Vazio, 4.$(li)O $(thing)prumo$(), para contar os pontos em um desenho.$(li)$(thing)Tempo$(): cada ponto é um minuto.$(br2)Leva as 8 coisas mais perto, a até 8 blocos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que fica lento",
+      "text": "Criaturas, flechas e itens: andar, cair, queimar e crescer.$(br2)Pessoas, chefes e o que leva uma pessoa seguem no ritmo de sempre.$(br2)Quem paga é uma Cisterna perto. A 7 pontos, cada coisa gasta 3,9 de Resto em 20 minutos. Sem ninguém dentro, nada."
     }
   ]
 }

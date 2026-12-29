@@ -75,6 +75,11 @@ public final class SolidForm {
         return itself().isPresent() ? Optional.empty() : Carrying.read(reading().solid(), marks);
     }
 
+    /** What it says when it takes things along the fourth axis and keeps them where they are. */
+    public Optional<Shoal.Found> shoal() {
+        return itself().isPresent() ? Optional.empty() : Shoal.read(reading().solid(), marks);
+    }
+
     /** What it says when it is a hexagon, which writes instead of moving something. */
     public Optional<Rewriting.Found> rewriting() {
         return itself().isPresent() ? Optional.empty() : Rewriting.read(reading().solid(), marks);

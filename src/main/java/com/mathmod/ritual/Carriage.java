@@ -87,7 +87,7 @@ public final class Carriage {
                 ? new Look(null, Component.translatable(KEY + "too_many", plan.ways().size(), Ranges.STRUCTURE_BLOCKS.count())) : new Look(plan, null);
     }
 
-    private static boolean precious(ServerLevel level, RuneAnchorBlockEntity anchor) {
+    static boolean precious(ServerLevel level, RuneAnchorBlockEntity anchor) {
         for (Node node : anchor.solid().orElseThrow().nodes()) {
             if (!(level.getBlockEntity(SolidPieces.place(anchor.getBlockPos(), node)) instanceof SolidPieceBlockEntity piece) || !SolidPieces.isPrecious(piece.block())) {
                 return false;

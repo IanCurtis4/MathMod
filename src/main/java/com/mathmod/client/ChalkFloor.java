@@ -54,6 +54,8 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     private static final int PLATE_SIZE = 14;
     /** Clockwise from the top, on the rim of a block. */
     private static final int[][] FACE_DOTS = {{2, -8}, {6, -4}, {6, 2}, {2, 6}, {-4, 6}, {-8, 2}, {-8, -4}, {-4, -8}};
+    /** The same for a node with nothing but dots, away from its frame. */
+    private static final int[][] INNER_DOTS = {{1, -6}, {4, -3}, {4, 1}, {1, 4}, {-3, 4}, {-6, 1}, {-6, -3}, {-3, -6}};
     private static final int FRAME = 13;
     private static final long GUIDE_MILLIS = 900L;
 
@@ -189,8 +191,9 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     /** The plate, and the dots around the symbol. */
     void faceDots(Mark mark, int light) {
         quad(-PLATE_SIZE / 2, -PLATE_SIZE / 2, PLATE_SIZE, PLATE_SIZE, 0.5F, 0.5F, 0.5F, 0.5F, PLATE, light, SIGN_HEIGHT);
+        int[][] places = mark.sign().texture().isPresent() ? FACE_DOTS : INNER_DOTS;
         for (int i = 0; mark.sign().measured() && i < Mark.MOST_DOTS; i++) {
-            quad(FACE_DOTS[i][0], FACE_DOTS[i][1], 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, i < mark.dots() ? MathSemanticColors.TEAL : EMPTY_DOT, light, 3.0F * SIGN_HEIGHT);
+            quad(places[i][0], places[i][1], 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, i < mark.dots() ? MathSemanticColors.TEAL : EMPTY_DOT, light, 3.0F * SIGN_HEIGHT);
         }
     }
 

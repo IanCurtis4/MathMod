@@ -119,5 +119,10 @@
     "shared_inventories": 512,
     "chambers": 8,
     "call_pause_seconds": 10
+  },
+  "shoal": {
+    "reach": 8.0,
+    "things": 8,
+    "slowest_pace": 0.25
   }
 }

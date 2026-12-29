@@ -108,5 +108,8 @@
     "sheet_times": 2,
     "liquid_per_item": 125,
     "energy_per_item": 1000
+  },
+  "shoal": {
+    "remainder_per_thing": 3.66
   }
 }

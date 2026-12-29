@@ -34,7 +34,7 @@ public final class NodeSignScreen extends Screen {
     private static final int ROW = 34;
     private static final int NAME = 11;
     /** The points of the place that fit in a row, the nearest ones. */
-    private static final int POINTS = 11;
+    private static final int POINTS = 6;
 
     /** What stands together, and where. */
     private enum Group {
@@ -44,7 +44,8 @@ public final class NodeSignScreen extends Screen {
         AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT, Sign.PLUMB),
         /** Only a hexagon asks for these. */
         WAY(LEFT, 2, Sign.UP, Sign.AWAY, Sign.STEP),
-        AGAIN(RIGHT, 2, Sign.ITSELF);
+        AGAIN(RIGHT, 2, Sign.ITSELF),
+        WHO(RIGHT, 3, Sign.CREATURES, Sign.FOES);
 
         private final int x;
         private final int y;

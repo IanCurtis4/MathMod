@@ -77,6 +77,9 @@ public enum Prices implements Knob {
     /** How many times that for a turn through the fourth axis. */
     STRUCTURE_OUTSIDE("structure.times_outside", 1, 64, true),
 
+    /** Remainder that keeps one thing going along the fourth axis for 20 minutes, for each rest that its energy is. */
+    SHOAL_THING("shoal.remainder_per_thing", 0.0D, 1024.0D, false),
+
     /** For each eighth of a turn that the sun is taken. */
     SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
 

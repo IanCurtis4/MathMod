@@ -133,6 +133,26 @@
       "type": "patchouli:text",
       "title": "Out of the world",
       "text": "With $(thing)Outside$(), the turn goes through the fourth axis, and what is along the lowest edge leaves the world.$(li)One quarter: gone, and kept in its place.$(li)Two: back, mirrored.$(li)Four: as it was.$(br2)It needs precious blocks on every node and costs double."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shoal",
+      "text": "A closed piece that stands on a $(thing)square$(), with triangles on every side and one point on top, changes the clocks around it. The smallest is a pyramid.$(br2)All its nodes are precious. The top one has $(thing)Outside$(). The empty hand starts and ends it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Reckon with clocks",
+      "text": "Everyone spends 1 a tick, on going and on living:$(br2)$(thing)pace² + (dots ÷ 8)² = 1$()$(br2)4 dots leave 87% of the pace, 6 leave 66% and 7 leave 48%. With 8, light, nothing would be left.$(br2)Two shoals together make less than a plain sum: 4 and 4 are 6.4."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nodes of a shoal",
+      "text": "On the base, in any order:$(li)$(thing)Creatures$(), or only $(thing)Foes$().$(li)An $(thing)Amount$(), from 1 to 7. Empty, 4.$(li)The $(thing)plumb line$(), to count the dots in a drawing.$(li)$(thing)Time$(): each dot is a minute.$(br2)It takes the 8 nearest things, up to 8 blocks away."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What gets slow",
+      "text": "Creatures, arrows and items: walking, falling, burning and growing.$(br2)People, bosses and whatever carries a person keep their usual pace.$(br2)A Cistern nearby pays. At 7 dots, each thing takes 3.9 Remainder in 20 minutes. With nobody inside, nothing."
     }
   ]
 }

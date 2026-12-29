@@ -211,7 +211,7 @@ Já listados no COMPILADO (§6.1 e §6.2): `matrix3`, `apply_affine`, passo de N
 
 | Ideia | Motivo |
 |---|---|
-| Alterar tick rate, gravidade global ou clima global | afeta todos os jogadores; só como comando admin |
+| Alterar tick rate, gravidade global ou clima global | afeta todos os jogadores; só como comando admin. Exceção, de 27/12/2026: o baixio temporal (`docs/E13_DIMENSOES.md`), que é local, tem preço e teto, e nunca muda o ritmo de uma pessoa |
 | Teleporte entre dimensões | força carregamento de chunk |
 | Programas que reexecutam a cada tick | "programas temporais" fora da 1.0 |
 | Acelerar random tick (crescer plantas) | possível no futuro, mas é mutação de bloco; depende do P14 |

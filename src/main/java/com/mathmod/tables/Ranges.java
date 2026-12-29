@@ -19,6 +19,11 @@ public enum Ranges implements Knob {
     PULSE_RADIUS("creatures.pulse_radius", 0.5D, 12.0D, false),
     PULSE_STRENGTH("creatures.pulse_strength", 0.05D, 3.75D, false),
 
+    /** A piece that slows things: how far from its Anchor, how many of them, and how slow at the very least. */
+    SHOAL_REACH("shoal.reach", 1.0D, 16.0D, false),
+    SHOAL_THINGS("shoal.things", 1, 64, true),
+    SHOAL_SLOWEST("shoal.slowest_pace", 0.25D, 1.0D, false),
+
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */
     BLOCK_LIST("blocks.list", 16, 64, true),
