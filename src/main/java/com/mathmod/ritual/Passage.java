@@ -128,9 +128,18 @@ public final class Passage {
         return ProgramExecutionResult.success(KEY + (net.across(now, place(level, pos)).isPresent() ? "opened" : "opened_alone"));
     }
 
-    private static boolean pay(ServerLevel level, BlockPos pos, int remainder) {
+    static boolean pay(ServerLevel level, BlockPos pos, int remainder) {
+        return payer(level, pos, remainder).filter(cistern -> cistern.take(remainder)).isPresent();
+    }
+
+    /** True when {@link #pay} would find so much now. */
+    static boolean has(ServerLevel level, BlockPos pos, int remainder) {
+        return payer(level, pos, remainder).isPresent();
+    }
+
+    private static Optional<RemainderCisternBlockEntity> payer(ServerLevel level, BlockPos pos, int remainder) {
         return NetworkCenters.of(level, pos).flatMap(center -> center.payer(level)).filter(cistern -> cistern.amount() >= remainder)
-                .or(() -> RemainderCisternBlockEntity.nearest(level, pos, null, near -> near.amount() >= remainder)).filter(cistern -> cistern.take(remainder)).isPresent();
+                .or(() -> RemainderCisternBlockEntity.nearest(level, pos, null, near -> near.amount() >= remainder));
     }
 
     /** Nobody comes out here any more. What is paid stays for the next time. */

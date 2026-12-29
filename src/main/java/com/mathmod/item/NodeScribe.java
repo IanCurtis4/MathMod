@@ -9,6 +9,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.network.OpenNodePayload;
+import com.mathmod.place.PlaceValues;
 import com.mathmod.ritual.NodeSense;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
@@ -38,7 +39,7 @@ public final class NodeScribe {
     }
 
     /** What the window asks for. */
-    public static void draw(ServerPlayer player, BlockPos pos, Sign sign, int dots) {
+    public static void draw(ServerPlayer player, BlockPos pos, Sign sign, int dots, String name) {
         // The copy of a Cipher comes on a sheet.
         if (!ChalkItem.mayChalk(player, pos) || !Overhead.takes(sign) || sign == Sign.CIPHER) {
             return;
@@ -48,7 +49,11 @@ public final class NodeScribe {
             ChalkItem.tell(player, "sign_lost");
             return;
         }
-        Mark mark = new Mark(Spot.CENTER, sign, dots);
+        if (sign == Sign.TOWARD && PlaceValues.named(player.serverLevel(), anchor.getBlockPos(), name).isEmpty()) {
+            ChalkItem.tell(player, "node_no_point");
+            return;
+        }
+        Mark mark = new Mark(Spot.CENTER, sign, dots, name);
         SolidPieceBlockEntity.Piece piece = piece(player, pos).piece();
         Mark before = anchor.solid().orElseThrow().marks().get(piece.at());
         // Dots are only a touch of the same chalk.

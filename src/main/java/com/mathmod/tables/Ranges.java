@@ -24,6 +24,9 @@ public enum Ranges implements Knob {
     BLOCK_LIST("blocks.list", 16, 64, true),
     CARVED_BLOCKS("blocks.changed_at_once", 1, 128, true),
     CARVED_HARDNESS("blocks.hardest", 0.5D, 50.0D, false),
+    /** The longest side of a structure that a piece in the air takes, and the most blocks in it. */
+    STRUCTURE_SIDE("blocks.structure_side", 1, 32, true),
+    STRUCTURE_BLOCKS("blocks.structure_at_once", 1, 32768, true),
     /** How far a drawing takes blocks from, whatever its circle says. */
     HAUL_REACH("blocks.haul_reach", 1, 16, true),
     HAUL_PACE("blocks.hauled_per_second", 1, 16, true),

@@ -20,6 +20,8 @@
     "list": 64,
     "changed_at_once": 128,
     "hardest": 5,
+    "structure_side": 32,
+    "structure_at_once": 4096,
     "haul_reach": 16,
     "hauled_per_second": 16,
     "turn_reach": 16,

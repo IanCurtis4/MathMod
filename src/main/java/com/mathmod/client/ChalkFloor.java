@@ -181,6 +181,11 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         quad(-sign.width() / 2, -sign.height() / 2, sign.width(), sign.height(), 0.0F, 0.0F, 1.0F, 1.0F, AS_IT_IS, light, 2.0F * SIGN_HEIGHT);
     }
 
+    /** The symbol of a point of the place, where another symbol would be. */
+    void faceGlyph(String name, int light) {
+        glyph(name, 0, 0, 1, AS_IT_IS, light, 2.0F * SIGN_HEIGHT);
+    }
+
     /** The plate, and the dots around the symbol. */
     void faceDots(Mark mark, int light) {
         quad(-PLATE_SIZE / 2, -PLATE_SIZE / 2, PLATE_SIZE, PLATE_SIZE, 0.5F, 0.5F, 0.5F, 0.5F, PLATE, light, SIGN_HEIGHT);

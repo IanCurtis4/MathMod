@@ -70,6 +70,8 @@ class BalanceTest {
             doorway.remainder_to_open 16
             doorway.passages_per_remainder 8
             doorway.passages_for_another_dimension 4
+            structure.blocks_per_remainder 32
+            structure.times_outside 2
             sun.duration_per_eighth 4
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
@@ -110,6 +112,8 @@ class BalanceTest {
             blocks.list 64
             blocks.changed_at_once 128
             blocks.hardest 5
+            blocks.structure_side 32
+            blocks.structure_at_once 4096
             blocks.haul_reach 16
             blocks.hauled_per_second 16
             blocks.turn_reach 16

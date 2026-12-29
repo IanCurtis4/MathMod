@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieceBlockEntity;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -35,8 +36,12 @@ final class SolidPieceRenderer implements BlockEntityRenderer<SolidPieceBlockEnt
             pose.mulPose(side.getRotation());
             pose.translate(0.0D, 0.5D, 0.0D);
             ChalkFloor.Light even = new ChalkFloor.Light(cell -> light, light);
-            mark.sign().texture().map(MathMod::id).ifPresent(texture -> floor(pose, buffers, texture, even).faceSign(mark.sign(), light));
-            floor(pose, buffers, ChalkFloor.TEXTURE, even).faceDots(mark, light);
+            mark.sign().texture().filter(texture -> mark.sign() != Sign.TOWARD).map(MathMod::id).ifPresent(texture -> floor(pose, buffers, texture, even).faceSign(mark.sign(), light));
+            ChalkFloor plate = floor(pose, buffers, ChalkFloor.TEXTURE, even);
+            plate.faceDots(mark, light);
+            if (mark.sign() == Sign.TOWARD) {
+                plate.faceGlyph(mark.matter(), light);
+            }
             pose.popPose();
         }
     }

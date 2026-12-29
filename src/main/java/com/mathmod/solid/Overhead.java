@@ -101,6 +101,8 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
                     return Found.not(Problem.TWICE, node);
                 }
                 heard = node;
+            } else if (mark.sign() == Sign.OUTSIDE || mark.sign() == Sign.PLACE || mark.sign() == Sign.TOWARD) {
+                return Found.not(Problem.WRONG_SIGN, node);
             } else if (mark.sign().group() == Sign.Group.PART) {
                 if (part != null) {
                     return Found.not(Problem.TWO_PARTS, node);
@@ -173,7 +175,7 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
 
     /** True for the symbols that a node can have. */
     public static boolean takes(Sign sign) {
-        return sign.group() == Sign.Group.PART || sign == Sign.CIPHER || sign.group() == Sign.Group.TURN || sign == Sign.WAVE || sign == Sign.STEP || sign == Sign.TIME || sign == Sign.AMOUNT
+        return sign.group() == Sign.Group.PART || sign == Sign.CIPHER || sign.group() == Sign.Group.TURN || sign == Sign.WAVE || sign == Sign.STEP || sign == Sign.TIME || sign == Sign.AMOUNT || sign == Sign.TOWARD || sign == Sign.PLACE
                 || Rewriting.isWay(sign);
     }
 

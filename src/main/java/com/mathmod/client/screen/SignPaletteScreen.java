@@ -529,7 +529,7 @@ public final class SignPaletteScreen extends Screen {
             this(x, y, new Mark(Spot.CENTER, sign, 0), many, name, selected, press);
         }
 
-        private Tile(int x, int y, Mark mark, int many, Component name, BooleanSupplier selected, Runnable press) {
+        Tile(int x, int y, Mark mark, int many, Component name, BooleanSupplier selected, Runnable press) {
             super(x, y, TILE, TILE, name);
             this.sign = mark.sign();
             this.mark = mark;
@@ -560,6 +560,10 @@ public final class SignPaletteScreen extends Screen {
                 return;
             }
             if (sign == Sign.MATTER) {
+                return;
+            }
+            if (sign == Sign.TOWARD && !mark.matter().isEmpty()) {
+                PlaceGlyphs.draw(graphics, mark.matter(), getX() + TILE / 2, getY() + TILE / 2, 2, MathGuiTheme.IVORY);
                 return;
             }
             if (sign.texture().isPresent()) {

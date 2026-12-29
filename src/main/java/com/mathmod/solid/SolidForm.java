@@ -70,6 +70,11 @@ public final class SolidForm {
         return itself().isPresent() ? Optional.empty() : Doorway.read(reading().solid(), marks);
     }
 
+    /** What it says when it takes a structure somewhere. */
+    public Optional<Carrying.Found> carrying() {
+        return itself().isPresent() ? Optional.empty() : Carrying.read(reading().solid(), marks);
+    }
+
     /** What it says when it is a hexagon, which writes instead of moving something. */
     public Optional<Rewriting.Found> rewriting() {
         return itself().isPresent() ? Optional.empty() : Rewriting.read(reading().solid(), marks);

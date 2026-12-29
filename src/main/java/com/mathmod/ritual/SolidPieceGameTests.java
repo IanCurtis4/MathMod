@@ -331,12 +331,12 @@ public final class SolidPieceGameTests {
             helper.assertTrue(anchor.solid().isPresent() && anchor.overhead().isEmpty(), "a triangle that says nothing yet");
             ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 5);
             player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
-            NodeScribe.draw(player, SolidPieces.place(middle, bars.getFirst()), Sign.PART_WAY, 0);
-            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.HEAL, 0);
+            NodeScribe.draw(player, SolidPieces.place(middle, bars.getFirst()), Sign.PART_WAY, 0, "");
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.HEAL, 0, "");
             helper.assertTrue(anchor.solid().get().marks().isEmpty() && chalk.getCount() == 5, "an edge takes none, and a node no other symbol");
-            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_WAY, 0);
-            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 4);
-            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 8);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_WAY, 0, "");
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 4, "");
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 8, "");
             helper.assertTrue(anchor.overhead().filter(over -> over.ticks() == 160).isPresent() && chalk.getCount() == 3, "around once in 8 seconds, for two symbols: " + chalk.getCount());
 
             // The same way as the proof of the circle at this moment.
@@ -403,7 +403,7 @@ public final class SolidPieceGameTests {
         List<Pig> pigs = new ArrayList<>();
         helper.runAfterDelay(1, () -> {
             use(player, middle);
-            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_REACH, 0);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_REACH, 0, "");
             helper.assertTrue(anchor.solid().get().marks().isEmpty(), "without chalk nobody writes");
             anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_REACH, 0));
         });

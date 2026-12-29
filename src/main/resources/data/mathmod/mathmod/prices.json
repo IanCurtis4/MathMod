@@ -94,6 +94,10 @@
     "passages_per_remainder": 8,
     "passages_for_another_dimension": 4
   },
+  "structure": {
+    "blocks_per_remainder": 32,
+    "times_outside": 2
+  },
   "riemann_drill": {
     "points_per_payment": 4,
     "seconds_between_payments": 8,

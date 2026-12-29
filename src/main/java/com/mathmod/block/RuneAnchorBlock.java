@@ -28,6 +28,7 @@ import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
+import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.GreatDrill;
 import com.mathmod.ritual.GreatSpread;
 import com.mathmod.ritual.GroundWork;
@@ -218,7 +219,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if ((anchor.hasProgram() || !anchor.isDoorway())
+                    if ((anchor.hasProgram() || !anchor.isDoorway() && anchor.carrying().isEmpty())
                             && (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole()))) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
@@ -232,7 +233,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
-                            !GreatDrill.shows(result) && !GroundWork.shows(result)
+                            !GreatDrill.shows(result) && !GroundWork.shows(result) && !Carriage.shows(result)
                     ));
                     if (!result.success() && !anchor.hasProgram() && anchor.missingPixel().isPresent()) {
                         AnchorCircle.pointAt(serverPlayer, pos, anchor.missingPixel().get());
@@ -276,6 +277,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     private static List<Component> describeDrawing(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (!anchor.hasProgram() && anchor.isDoorway()) {
             return anchor.passage().describe(player.serverLevel(), anchor);
+        }
+        if (!anchor.hasProgram() && anchor.carrying().isPresent()) {
+            return anchor.carriage().describe(player, anchor);
         }
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();

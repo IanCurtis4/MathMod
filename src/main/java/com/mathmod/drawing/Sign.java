@@ -116,7 +116,9 @@ public enum Sign {
     /** On a node: the number that the drawing under it counts. */
     PLUMB(Group.PART, "formula/plumb", 11, 11),
     /** On a node: the magic below once more, in a part of its space. Its dots are into how many the side is cut. */
-    ITSELF(Group.PART, "formula/itself", 11, 11);
+    ITSELF(Group.PART, "formula/itself", 11, 11),
+    /** The fourth axis. Only a piece in the air turns something around it. */
+    OUTSIDE(Group.PART, "formula/outside", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {

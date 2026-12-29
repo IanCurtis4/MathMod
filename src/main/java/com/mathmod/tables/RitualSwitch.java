@@ -23,6 +23,8 @@ public enum RitualSwitch {
     BLOCK_TURN,
     /** Two pieces in the air that are just alike. */
     DOORWAY,
+    /** A piece in the air that takes a structure somewhere. */
+    STRUCTURE,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** A Cipher that acts on everybody inside of a great figure. */
     SPREAD(true),

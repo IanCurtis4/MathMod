@@ -95,7 +95,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -496,6 +496,33 @@ public final class Lessons {
         }
         return lesson.step(Tool.CHALK).holds(0, 11, 0, Sign.STEP)
                 .step(Tool.HAND).holds(0, 11, 0, Sign.STEP).build();
+    }
+
+    /** A piece that stands on an edge. Its ends are two corners, and the others say where to and how far around. */
+    private static Lesson structure() {
+        List<Node> nodes = List.of(new Node(-4, 2, 0), new Node(4, 2, 0), new Node(0, 10, -4), new Node(0, 10, 4));
+        LessonBuilder lesson = new LessonBuilder("structure", Group.RITUALS).step(Tool.BLOCKS);
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node");
+            nodes.subList(i + 1, nodes.size()).forEach(end -> Node.between(node, end).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar")));
+        }
+        for (int x = 7; x <= 9; x++) {
+            for (int z = -1; z <= 1; z++) {
+                lesson.put(x, 0, z, "minecraft:oak_planks");
+            }
+        }
+        lesson.put(7, 1, 1, "minecraft:gold_block").put(9, 1, -1, "minecraft:gold_block");
+        for (int more = 0; more < 2; more++) {
+            lesson.step(more == 0 ? Tool.CHALK : Tool.HAND).holds(-4, 2, 0, Sign.TOWARD).holds(4, 2, 0, Sign.TOWARD)
+                    .label(new Place(7, 2, 1), "A").label(new Place(9, 2, -1), "B");
+            if (more == 0) {
+                lesson.step(Tool.CHALK).holds(-4, 2, 0, Sign.TOWARD).holds(4, 2, 0, Sign.TOWARD).holds(0, 10, -4, Sign.TOWARD).holds(0, 10, 4, Sign.TURN_2).label(new Place(-8, 1, 0), "C");
+            }
+        }
+        lesson.holds(0, 10, -4, Sign.TOWARD).holds(0, 10, 4, Sign.TURN_2).label(new Place(-8, 1, 0), "C");
+        return lesson.trip("minecraft:gold_block", new Place(7, 1, 1), new Place(-9, 1, -1)).trip("minecraft:gold_block", new Place(9, 1, -1), new Place(-7, 1, 1))
+                .trip("minecraft:oak_planks", new Place(8, 0, 0), new Place(-8, 0, 0)).build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

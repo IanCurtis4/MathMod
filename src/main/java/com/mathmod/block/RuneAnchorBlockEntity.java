@@ -56,6 +56,7 @@ import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.BlockHaul;
 import com.mathmod.ritual.BlockTurn;
+import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.CavalieriLathe;
 import com.mathmod.ritual.CorrespondenceRitual;
 import com.mathmod.ritual.EratosthenesGnomon;
@@ -86,6 +87,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.solid.Carrying;
 import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Node;
@@ -236,6 +238,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final BlockHaul haul = new BlockHaul();
     private final BlockTurn turn = new BlockTurn();
     private final Passage passage = new Passage();
+    private final Carriage carriage = new Carriage();
     /** On clients: whether the doorway over it is open. */
     private boolean veiled;
     private final GreatChamber chamber = new GreatChamber();
@@ -632,7 +635,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || isDoorway() || great != null || isRoll() || isChamber() || circle().speaks();
+        return hasProgram() || isDoorway() || carrying().isPresent() || great != null || isRoll() || isChamber() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -653,6 +656,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (isDoorway()) {
             return Optional.of(RitualSwitch.DOORWAY);
+        }
+        if (carrying().isPresent()) {
+            return Optional.of(RitualSwitch.STRUCTURE);
         }
         if (great == null && isRoll()) {
             return Optional.empty();
@@ -802,6 +808,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The piece in the air, when things can go through it. */
     public Optional<Doorway> doorway() {
         return solid().flatMap(SolidForm::doorway).map(Doorway.Found::said);
+    }
+
+    /** What the piece in the air takes somewhere, whatever is drawn below it. */
+    public Optional<Carrying> carrying() {
+        return solid().flatMap(SolidForm::carrying).map(Carrying.Found::said);
+    }
+
+    public Carriage carriage() {
+        return carriage;
     }
 
     public Optional<Doorway.Problem> doorwayProblem() {
@@ -976,6 +991,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 shine(level);
                 setChanged();
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+            return result;
+        }
+        if (carrying().isPresent()) {
+            ProgramExecutionResult result = carriage.touch(level, this, toucher);
+            if (result.success()) {
+                shine(level);
             }
             return result;
         }
@@ -1207,7 +1229,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (isLit()) {
             return true;
         }
-        if (isRoll() || isDrill() || isGroundWork() || isDoorway()) {
+        if (isRoll() || isDrill() || isGroundWork() || isDoorway() || carrying().isPresent()) {
             // Nobody signs by a step, or lets a drill dig without a look at its way.
             return false;
         }

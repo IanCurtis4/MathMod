@@ -118,7 +118,7 @@ public final class SealWork {
     }
 
     /** Nothing when its mod cannot save it, in which case nobody could give it back either. */
-    private static Optional<CompoundTag> saved(ServerLevel level, BlockEntity keeper) {
+    static Optional<CompoundTag> saved(ServerLevel level, BlockEntity keeper) {
         try {
             return Optional.of(keeper.saveWithId(level.registryAccess()));
         } catch (RuntimeException exception) {
@@ -252,7 +252,7 @@ public final class SealWork {
     }
 
     /** Nobody keeps a window to something that is not there any more. */
-    private static void closeMenus(ServerLevel level, BlockEntity keeper) {
+    static void closeMenus(ServerLevel level, BlockEntity keeper) {
         for (ServerPlayer player : level.players()) {
             AbstractContainerMenu menu = player.containerMenu;
             if (menu != player.inventoryMenu && player.blockPosition().closerThan(keeper.getBlockPos(), MENU_REACH) && mayShow(menu, keeper)) {
@@ -324,7 +324,7 @@ public final class SealWork {
     }
 
     /** Puts a block and all that is in it, without a word to its neighbours. */
-    private static boolean put(ServerLevel level, BlockPos pos, BlockState state, CompoundTag data) {
+    static boolean put(ServerLevel level, BlockPos pos, BlockState state, CompoundTag data) {
         level.setBlock(pos, state, SILENT);
         if (!level.getBlockState(pos).is(state.getBlock())) {
             return false;

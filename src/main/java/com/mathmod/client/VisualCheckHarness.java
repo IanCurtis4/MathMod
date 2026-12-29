@@ -500,6 +500,9 @@ public final class VisualCheckHarness {
         if (wanted("doorway")) {
             doorway(minecraft);
         }
+        if (wanted("structure")) {
+            structure(minecraft);
+        }
         if (wanted("outline")) {
             outline(minecraft);
         }
@@ -1900,7 +1903,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5521,6 +5524,78 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 0.6D, "doorway-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A small house that is shown where it would go, then goes there, twists, and the window of a node and the lesson. */
+    private static void structure(Minecraft minecraft) {
+        BlockPos middle = new BlockPos(0, -60, 1200);
+        BlockPos low = middle.offset(9, 0, -3);
+        List<Node> nodes = List.of(new Node(-5, 2, 0), new Node(5, 2, 0), new Node(0, 12, -5), new Node(0, 12, 5));
+        Lesson lesson = Lessons.of("structure");
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 14.0D, -24.0D), 0.0F, 25.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-20, -1, -12), middle.offset(20, -1, 12)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            level.setBlockAndUpdate(middle.north(3), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(middle.north(3))).add(64);
+            for (int i = 0; i < 4; i++) {
+                level.setBlockAndUpdate(SolidPieces.place(middle, nodes.get(i)), Blocks.DIAMOND_BLOCK.defaultBlockState());
+                for (int j = i + 1; j < 4; j++) {
+                    Node.between(nodes.get(i), nodes.get(j)).forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                }
+            }
+            for (BlockPos pos : BlockPos.betweenClosed(low, low.offset(6, 5, 6))) {
+                int x = pos.getX() - low.getX();
+                int y = pos.getY() - low.getY();
+                int z = pos.getZ() - low.getZ();
+                boolean wall = x == 0 || x == 6 || z == 0 || z == 6;
+                boolean corner = (x == 0 || x == 6) && (z == 0 || z == 6);
+                if (y == 0 || y == 5 || wall) {
+                    level.setBlockAndUpdate(pos.immutable(), (corner ? Blocks.OAK_LOG : y == 5 ? Blocks.BRICKS : y == 0 ? Blocks.COBBLESTONE : x == 0 ? Blocks.RED_WOOL : y == 2 && wall ? Blocks.GLASS : Blocks.OAK_PLANKS).defaultBlockState());
+                }
+            }
+            Map<String, BlockPos> points = Map.of("a", low, "b", low.offset(6, 5, 6), "casa", middle.offset(-13, 0, 0));
+            int at = -2;
+            for (Map.Entry<String, BlockPos> point : points.entrySet()) {
+                BlockPos sigil = middle.offset(at++ * 2, 0, -7);
+                level.setBlockAndUpdate(sigil, ModBlocks.PLACE_SIGIL.get().defaultBlockState());
+                ((PlaceSigilBlockEntity) level.getBlockEntity(sigil)).write(new PlaceValue(point.getKey(), new PlaceValue.Point(point.getValue(), level.dimension())));
+            }
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.TOWARD, 0, "a"));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.TOWARD, 0, "b"));
+            anchor.writeNode(nodes.get(2), new Mark(Spot.CENTER, Sign.TOWARD, 0, "casa"));
+            anchor.writeNode(nodes.get(3), new Mark(Spot.CENTER, Sign.TURN_1, 0));
+        });
+        STEPS.add(() -> waited > 20);
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).execute(player.serverLevel(), player));
+        STEPS.add(() -> waited > 8);
+        shot("structure-look");
+        STEPS.add(() -> waited > 40);
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).execute(player.serverLevel(), player));
+        STEPS.add(() -> waited > 60);
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("structure-turned");
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 8)));
+        STEPS.add(() -> waited > 10);
+        run(4, () -> NodeSignScreen.open(SolidPieces.place(middle, nodes.get(2))));
+        shot("structure-window");
+        close(minecraft);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "structure-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

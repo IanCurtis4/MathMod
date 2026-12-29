@@ -1,0 +1,10 @@
+{
+  "values": [
+    "#minecraft:portals",
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "minecraft:moving_piston",
+    "minecraft:piston_head"
+  ]
+}

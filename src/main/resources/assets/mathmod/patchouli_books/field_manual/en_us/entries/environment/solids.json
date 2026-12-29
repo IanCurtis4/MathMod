@@ -113,6 +113,26 @@
       "type": "patchouli:text",
       "title": "What goes through",
       "text": "People, creatures, items, arrows and carts go at once, and on in the same direction.$(br2)The other side may be in another dimension. Each of those counts as 4.$(br2)To go in again, leave the doorway first. A third piece with the same address does not open."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Take a structure",
+      "text": "A closed piece of only $(thing)triangles$() that stands on an $(thing)edge$() takes a whole structure. The smallest has 4 nodes.$(br2)Write a $(thing)point of the place$() on each node of the lowest edge. It is the diagonal of the box that the piece takes, up to 32 blocks a side."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where to, and how",
+      "text": "On the other nodes, in any order:$(li)A $(thing)point$(): the middle of its floor goes there.$(li)A $(thing)turn$(): it turns around its middle.$(li)$(thing)Place$() with the turn: it twists, none at the floor and all at the top.$(br2)The first touch is a rehearsal, for free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nothing is lost",
+      "text": "A turn slides whole rows three times, each along itself. So two blocks never land in one place.$(br2)Chests and machines go with what is in them, by the rules of the $(thing)Seal$(). A door or a bed that would come apart stops it all, and nothing is spent."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Out of the world",
+      "text": "With $(thing)Outside$(), the turn goes through the fourth axis, and what is along the lowest edge leaves the world.$(li)One quarter: gone, and kept in its place.$(li)Two: back, mirrored.$(li)Four: as it was.$(br2)It needs precious blocks on every node and costs double."
     }
   ]
 }

@@ -55,3 +55,50 @@ Com uma peça no ar sobre um Torno de Cavalieri e *Eu mesma* nos nós, o Torno e
 7. **O que diz para fora:** a Âncora conta o lado do cubo e os blocos que faltam.
 8. **O que limita:** 32 blocos de raio e 64 de altura.
 9. **KubeJS:** os preços e o ritmo do Torno.
+
+## Parte 3: quarto eixo
+
+Uma peça fechada no ar, só de triângulos, em pé sobre uma aresta, leva uma estrutura inteira. O tetraedro apoiado em uma aresta é a menor. Não há lista de formas: a conta é `solid/Carrying`.
+
+- **O que ela pega:** cada nó da aresta de baixo guarda um ponto do lugar. Os dois pontos são cantos opostos de uma caixa, com até 32 blocos de lado e 4096 blocos dentro.
+- **O que ela faz** está nos outros nós, em qualquer ordem:
+  - **um ponto:** o meio do chão da estrutura vai para lá, a até 64 blocos da Âncora;
+  - **voltas:** ela gira em torno do meio, em oitavos, no sentido do relógio;
+  - ***Lugar*** junto de uma volta: ela torce, nada no chão e tudo no topo;
+  - ***Fora*** junto de uma volta: a volta passa pelo quarto eixo.
+- **Dois toques:** o primeiro é um ensaio de graça. Mostra onde cada bloco ficaria, o preço e o que está no caminho. O segundo, entre 1,5 segundo e 1 minuto depois, faz. É tudo ou nada: uma recusa não muda nem cobra. Só uma pessoa a acorda.
+- **Preço:** 1 de Resto a cada 32 blocos, de uma Cisterna perto. Com *Fora*, o dobro.
+
+### Por que nada se perde
+
+Uma volta são três deslizes, e em cada um a fileira inteira anda ao longo dela mesma, um número inteiro de blocos (`solid/Shears`). Uma fileira que desliza não junta dois blocos, e três deslizes também não. Em quartos de volta, o resultado é exato.
+
+### Fora do mundo
+
+A volta troca o rumo da aresta de baixo pelo rumo *fora*. Um quarto leva tudo para fora: a estrutura some e fica guardada na dimensão, ligada à caixa. Dois quartos a trazem de volta espelhada. Quatro a deixam como era. É o mesmo que virar uma luva plana: dentro da mesa ela nunca vira a outra mão, e por cima da mesa vira. Só valem quartos inteiros, e todos os nós precisam ser preciosos.
+
+O mundo é salvo logo depois de cada saída e volta, para que uma queda de luz não perca nem dobre a estrutura.
+
+### O que não vai
+
+- **Recusam o trabalho todo:** peças do MathMod, o que tem dureza infinita, o que o Selo recusa, `mathmod:structure_refused`, um bloco ou uma criatura no caminho, e uma porta, uma cama ou um baú duplo que se partiria na volta.
+- **Ficam onde estão:** ar, líquidos e os pontos do lugar.
+- **Baús e máquinas** vão com o conteúdo, pelas regras do Selo.
+- **Quadros e molduras** não são blocos. Eles caem quando a parede sai.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: estrutura* e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Compositores, pelos grupos de voltas.
+3. **Quando quebra:** o que está fora continua guardado. Uma peça igual, com os mesmos dois pontos, o traz de volta.
+4. **O lugar:** os pontos são os do lugar. Nada mais muda.
+5. **O que acorda:** só a mão, duas vezes.
+6. **Quem paga:** a Cisterna.
+7. **O que diz para fora:** a Âncora conta os blocos, a caixa, o que fará e o preço.
+8. **O que limita:** 32 de lado, 4096 blocos, 64 de distância e uma dimensão só.
+9. **KubeJS:** dois preços, duas faixas, `structure` em `rituals/` e as etiquetas `moves_with_structures` e `structure_refused`.
+
+### Diferente da proposta
+
+- **Transfigurar** ficou de fora: *Transformar* já troca blocos no lugar.
+- **Outra dimensão** ficou de fora: um ponto só vale na dimensão dele.

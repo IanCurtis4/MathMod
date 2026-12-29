@@ -113,6 +113,26 @@
       "type": "patchouli:text",
       "title": "O que atravessa",
       "text": "Pessoas, criaturas, itens, flechas e carrinhos passam na hora e seguem na mesma direção.$(br2)O outro lado pode ficar em outra dimensão. Cada ida dessas conta como 4.$(br2)Para entrar de novo, saia da passagem antes. Uma terceira peça com o mesmo endereço não abre."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Levar uma estrutura",
+      "text": "Uma peça fechada, só de $(thing)triângulos$(), em pé sobre uma $(thing)aresta$(), leva uma estrutura inteira. A menor tem 4 nós.$(br2)Escreva um $(thing)ponto do lugar$() em cada nó da aresta de baixo. Ela é a diagonal da caixa que a peça pega, com até 32 blocos de lado."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Para onde, e como",
+      "text": "Nos outros nós, em qualquer ordem:$(li)Um $(thing)ponto$(): o meio do chão da estrutura vai para lá.$(li)Uma $(thing)volta$(): ela gira em torno do meio.$(li)$(thing)Lugar$() junto da volta: ela torce, nada no chão e tudo no topo.$(br2)O primeiro toque é um ensaio, de graça."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nada se perde",
+      "text": "A volta desliza fileiras inteiras três vezes, cada uma ao longo dela mesma. Por isso dois blocos nunca caem no mesmo lugar.$(br2)Baús e máquinas vão com o que têm dentro, pelas regras do $(thing)Selo$(). Uma porta ou uma cama que se partiria impede tudo, e nada é gasto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fora do mundo",
+      "text": "Com $(thing)Fora$(), a volta passa pelo quarto eixo, e o que está ao longo da aresta de baixo sai do mundo.$(li)Um quarto: some, e fica guardado no lugar.$(li)Dois quartos: volta espelhado.$(li)Quatro: como era.$(br2)Pede blocos preciosos em todos os nós e custa o dobro."
     }
   ]
 }

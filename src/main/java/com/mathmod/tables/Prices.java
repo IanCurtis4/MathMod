@@ -72,6 +72,11 @@ public enum Prices implements Knob {
     /** One that ends in another dimension counts as so many. */
     DOORWAY_FAR("doorway.passages_for_another_dimension", 1, 64, true),
 
+    /** Blocks of a structure that one Remainder takes somewhere, however far. */
+    STRUCTURE_BLOCKS("structure.blocks_per_remainder", 0.25D, 4096.0D, false),
+    /** How many times that for a turn through the fourth axis. */
+    STRUCTURE_OUTSIDE("structure.times_outside", 1, 64, true),
+
     /** For each eighth of a turn that the sun is taken. */
     SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
 

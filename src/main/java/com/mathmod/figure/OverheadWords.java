@@ -3,8 +3,10 @@ package com.mathmod.figure;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.Passage;
+import com.mathmod.solid.Carrying;
 import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Overhead;
@@ -35,6 +37,10 @@ public final class OverheadWords {
         Doorway.Found door = form.doorway().orElse(null);
         if (door != null) {
             return door.said() == null ? Component.translatable(Passage.KEY + "problem." + door.problem().name().toLowerCase(Locale.ROOT)) : Component.translatable(Passage.KEY + "ready");
+        }
+        Carrying.Found takes = form.carrying().orElse(null);
+        if (takes != null) {
+            return takes.said() == null ? Carriage.problem(takes.problem()) : Carriage.line(takes.said());
         }
         Rewriting.Found writes = form.rewriting().orElse(null);
         if (writes != null) {
