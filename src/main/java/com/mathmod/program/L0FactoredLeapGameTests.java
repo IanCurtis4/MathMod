@@ -96,7 +96,7 @@ public final class L0FactoredLeapGameTests {
     }
     @GameTest(template = "empty") public static void factoredLeapStaleKnowledgeRejectsWithoutMutation(GameTestHelper helper) {
         ItemStack stack = talisman(), before = stack.copy(); AtomicInteger calls = new AtomicInteger();
-        var result = inscribe(stack, () -> calls.getAndIncrement() == 0 ? PlayerKnowledge.empty() : PlayerKnowledge.empty().withSchemaVersion(4), () -> false);
+        var result = inscribe(stack, () -> calls.getAndIncrement() == 0 ? PlayerKnowledge.empty() : PlayerKnowledge.empty().withSchemaVersion(PlayerKnowledge.CURRENT_SCHEMA_VERSION + 1), () -> false);
         helper.assertTrue(result == ScopedCommitResult.KNOWLEDGE_STALE && ItemStack.isSameItemSameComponents(before, stack), "changed player knowledge must reject before mutation"); helper.succeed();
     }
     @GameTest(template = "empty") public static void factoredLeapStaleMaterialsRejectsWithoutMutation(GameTestHelper helper) {

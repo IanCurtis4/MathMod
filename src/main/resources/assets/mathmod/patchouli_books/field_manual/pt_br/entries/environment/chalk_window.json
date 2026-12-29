@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "O que ela sabe",
+      "text": "A janela só abrevia o que você já fez. Ela abre depois do seu $(thing)primeiro círculo que funcionar$(), riscado à mão.$(br2)Cada símbolo e cada figura entra nela quando você os usa uma vez. Uma Cifra, um manuscrito ou uma epifania também ensinam os que trazem.$(br2)O que falta aparece apagado e diz como aprender. À mão, tudo pode ser riscado desde o começo."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Guia e giz",
       "text": "$(li)$(thing)Só a guia$(): deixa no chão uma guia dourada, de graça. Giz por cima traça uma peça de cada vez.$(li)$(thing)Riscar no chão$(): traça tudo, com o mesmo giz que as ferramentas gastariam.$(br2)Nada se apaga sozinho. O que sobra fica vermelho na planta: agachado, apague com o giz."
     },

@@ -6,6 +6,8 @@ import com.mathmod.guide.Lessons;
 import com.mathmod.guide.Playback;
 import com.mathmod.guide.Step;
 import com.mathmod.tables.RitualSwitch;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -90,6 +92,13 @@ public final class GuideScreen extends Screen {
     private int followed;
     @Nullable
     private MathButton play;
+    /** Set when white chalk was used on an Anchor before its window opens for the player. */
+    @Nullable
+    private First first;
+
+    /** The Anchor, with the ready theorem that it has or nothing. */
+    private record First(BlockPos anchor, String theorem) {
+    }
 
     private GuideScreen(Lesson lesson, @Nullable Screen before) {
         super(Component.translatable(lesson.titleKey()));
@@ -103,6 +112,15 @@ public final class GuideScreen extends Screen {
         if (minecraft.level != null) {
             minecraft.setScreen(new GuideScreen(lesson, minecraft.screen));
         }
+    }
+
+    /** In the place of the window of the chalk, for somebody who has not made any circle work. What the window leads to stays within reach. */
+    static void openFirst(Lesson lesson, BlockPos anchor, String theorem) {
+        Minecraft minecraft = Minecraft.getInstance();
+        GuideScreen guide = new GuideScreen(lesson, null);
+        guide.first = new First(anchor, theorem);
+        guide.side = Side.STEPS;
+        minecraft.setScreen(guide);
     }
 
     private void turnTo(Lesson next) {
@@ -158,6 +176,19 @@ public final class GuideScreen extends Screen {
             tool(x + modelWidth - 18, y, Component.translatable("screen.mathmod.ritual_scene.nearer"), "+", () -> zoom(1));
             label();
         }
+        if (first != null) {
+            int end = left + MARGIN + modelWidth - 42;
+            int y = top + panelHeight - MARGIN - BUTTON_HEIGHT;
+            for (boolean theorems : new boolean[]{true, false}) {
+                Component name = FunctionWords.text(theorems ? "theorems" : "signs");
+                int wide = font.width(name) + 8;
+                end -= wide;
+                MathButton button = MathButton.iconAction(end, y, wide, BUTTON_HEIGHT, name, name, pressed -> SignPaletteScreen.open(first.anchor(), first.theorem(), theorems), MathButton.Tone.NEUTRAL);
+                button.setTooltip(Tooltip.create(FunctionWords.text((theorems ? "theorems" : "signs") + ".hint")));
+                addRenderableWidget(button);
+                end -= 2;
+            }
+        }
         fill();
     }
 
@@ -195,8 +226,8 @@ public final class GuideScreen extends Screen {
                 }
             }
         } else {
-            if (isTurnedOff(lesson)) {
-                List<FormattedCharSequence> lines = font.split(text("turned_off"), room);
+            for (String note : Stream.of(isTurnedOff(lesson) ? "turned_off" : "", first == null ? "" : "first").filter(name -> !name.isEmpty()).toList()) {
+                List<FormattedCharSequence> lines = font.split(text(note), room);
                 next.add(new Row(y, LINE * lines.size() + GAP, lines, -1, null));
                 y += LINE * lines.size() + GAP;
             }
@@ -326,7 +357,8 @@ public final class GuideScreen extends Screen {
     }
 
     private int pageHeight() {
-        return panelHeight - TOP - MARGIN;
+        // In a narrow window the page makes room for the buttons under it.
+        return panelHeight - TOP - MARGIN - (narrow && first != null ? BUTTON_HEIGHT + 4 : 0);
     }
 
     private boolean overPage(double x, double y) {

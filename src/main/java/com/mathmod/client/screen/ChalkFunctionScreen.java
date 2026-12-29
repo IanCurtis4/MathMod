@@ -19,11 +19,15 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.Matters;
 import com.mathmod.network.WriteFunctionPayload;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
+import java.util.Comparator;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
@@ -121,6 +125,9 @@ public final class ChalkFunctionScreen extends Screen {
     private List<String> points = List.of();
     /** What the player knows. */
     private List<Cipher> ciphers = List.of();
+    /** What the window has learned from the player, or {@code null} for everything. */
+    @Nullable
+    private Set<String> usable;
     private int ticks;
     private int left;
     private int top;
@@ -149,9 +156,28 @@ public final class ChalkFunctionScreen extends Screen {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level != null && minecraft.level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity entity) {
             ChalkDrawing floor = entity.drawing();
-            ChalkFunction function = ChalkFunction.of(entity.plan().traced(floor)).or(() -> ChalkFunction.of(entity.said())).orElse(ChalkFunction.FIRST);
+            if (!ChalkPieces.opens(minecraft.player)) {
+                GuideScreen.openFirst(floor.marks().isEmpty() ? Lessons.of("jump") : Lessons.like("", floor), anchor, inscribed);
+                return;
+            }
+            ChalkFunction function = ChalkFunction.of(entity.plan().traced(floor)).or(() -> ChalkFunction.of(entity.said())).orElseGet(() -> first(minecraft.player, entity));
             minecraft.setScreen(new ChalkFunctionScreen(anchor, inscribed, function));
         }
+    }
+
+    /** The usual start, or one that the player knows. */
+    private static ChalkFunction first(Player player, RuneAnchorBlockEntity entity) {
+        Set<String> usable = ChalkPieces.usable(player, entity);
+        if (ChalkPieces.knowsAll(player) || ChalkPieces.missing(ChalkFunction.FIRST, usable).isEmpty()) {
+            return ChalkFunction.FIRST;
+        }
+        return ChalkFunction.FIRST.slots().stream().filter(slot -> slot.ask() == Ask.VERB).flatMap(slot -> ChalkFunction.FIRST.choices(slot).stream())
+                .map(Choice::then).filter(function -> ChalkPieces.missing(function, usable).isEmpty()).findFirst().orElse(ChalkFunction.FIRST);
+    }
+
+    /** What the window does not have yet for a choice. */
+    private List<String> missing(Choice choice) {
+        return choice.chosen() || usable == null ? List.of() : ChalkPieces.missing(choice.then(), usable);
     }
 
     /** What is built now, for the check of the screens. */
@@ -178,6 +204,7 @@ public final class ChalkFunctionScreen extends Screen {
         if (entity == null) {
             return;
         }
+        usable = ChalkPieces.knowsAll(minecraft.player) ? null : ChalkPieces.usable(minecraft.player, entity);
         points = points();
         ciphers = CipherScribe.book(minecraft.player).ciphers();
         slots = new ArrayList<>(function.slots());
@@ -434,25 +461,49 @@ public final class ChalkFunctionScreen extends Screen {
     private void addOptions() {
         options.words.clear();
         int y = 0;
-        for (Choice choice : function.choices(chosen, points, ciphers, blocks())) {
+        List<Choice> choices = new ArrayList<>(function.choices(chosen, points, ciphers, blocks()));
+        // What can be used now goes first.
+        choices.sort(Comparator.comparing(choice -> !missing(choice).isEmpty()));
+        boolean parted = false;
+        for (Choice choice : choices) {
+            List<String> missing = missing(choice);
+            boolean locked = !missing.isEmpty();
+            if (locked && !parted) {
+                parted = true;
+                y += y == 0 ? 0 : PARAGRAPH;
+                for (FormattedCharSequence line : font.split(text("unlearned"), options.area.width() - 5)) {
+                    options.words.add(new Words(line, 0, y, MathGuiTheme.GOLD));
+                    y += LINE;
+                }
+                y += 2;
+            }
             Component name = FunctionWords.name(chosen, choice);
             // A long name goes on in a second line, so that it is never cut.
             List<FormattedCharSequence> lines = font.split((FormattedText) name, options.area.width() - 4 - 23);
             int high = ROW + (lines.size() - 1) * LINE;
-            Piece row = addRenderableWidget(new Piece(options, List.of(chosen, name.getString()), options.area.x(), y, options.area.width() - 4, high - 1, name, () -> choose(choice)) {
+            Piece row = addRenderableWidget(new Piece(options, List.of(chosen, name.getString()), options.area.x(), y, options.area.width() - 4, high - 1, name, () -> {
+                if (!locked) {
+                    choose(choice);
+                }
+            }) {
                 @Override
                 void paint(GuiGraphics graphics, int atX, int atY, boolean lit) {
-                    graphics.fill(atX, atY, atX + width, atY + height, choice.chosen() ? MathGuiTheme.SURFACE_SELECTED : lit ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE);
+                    graphics.fill(atX, atY, atX + width, atY + height, choice.chosen() ? MathGuiTheme.SURFACE_SELECTED : lit && !locked ? MathGuiTheme.SURFACE_RAISED : MathGuiTheme.SURFACE);
                     if (lit || choice.chosen()) {
-                        graphics.renderOutline(atX, atY, width, height, lit ? MathGuiTheme.IVORY : MathGuiTheme.TEAL);
+                        graphics.renderOutline(atX, atY, width, height, locked ? MathGuiTheme.BORDER_STRONG : lit ? MathGuiTheme.IVORY : MathGuiTheme.TEAL);
                     }
                     icon(graphics, choice, atX + 10, atY + height / 2);
                     for (int i = 0; i < lines.size(); i++) {
-                        graphics.drawString(font, lines.get(i), atX + 21, atY + 4 + i * LINE, choice.none() ? MathGuiTheme.GOLD : choice.chosen() ? MathGuiTheme.TEAL : MathGuiTheme.IVORY, false);
+                        graphics.drawString(font, lines.get(i), atX + 21, atY + 4 + i * LINE, locked ? MathGuiTheme.MUTED : choice.none() ? MathGuiTheme.GOLD : choice.chosen() ? MathGuiTheme.TEAL : MathGuiTheme.IVORY, false);
+                    }
+                    if (locked) {
+                        // Over its picture too.
+                        graphics.fill(atX + 1, atY + 1, atX + 20, atY + height - 1, MathGuiTheme.LOCKED_VEIL);
                     }
                 }
             });
-            row.setTooltip(Tooltip.create(Component.empty().append(name).append("\n").append(MathGuiTheme.tooltipSecondary(FunctionWords.hint(chosen, choice).copy()))));
+            MutableComponent told = Component.empty().append(name).append("\n").append(MathGuiTheme.tooltipSecondary(FunctionWords.hint(chosen, choice).copy()));
+            row.setTooltip(Tooltip.create(locked ? told.append("\n").append(MathGuiTheme.tooltip(text("unlearned.how", ChalkPieces.names(missing)).copy(), MathGuiTheme.GOLD)) : told));
             y += high;
         }
         options.length = y;
@@ -616,6 +667,9 @@ public final class ChalkFunctionScreen extends Screen {
         scrollBar(graphics, steps);
         if (!narrow || !floorShows) {
             graphics.drawString(font, cut(FunctionWords.question(chosen), options.area.width()), options.area.x(), options.area.y() - 11, MathGuiTheme.TEAL, false);
+            graphics.enableScissor(options.area.x(), options.area.y(), options.area.right(), options.area.bottom());
+            options.words.forEach(words -> graphics.drawString(font, words.line(), options.area.x() + words.x(), options.area.y() + words.y() - options.scroll, words.color(), false));
+            graphics.disableScissor();
             scrollBar(graphics, options);
             if (!function.amounts(chosen).isEmpty()) {
                 graphics.drawString(font, text(chosen.ask() == Ask.NOTICE ? "dots_wait" : "dots"), options.area.x(), options.area.bottom() + 2, MathGuiTheme.MUTED, false);

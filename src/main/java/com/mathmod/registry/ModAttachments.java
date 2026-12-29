@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.MathMod;
 import com.mathmod.block.GnomonClock;
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.RitualTags;
@@ -47,6 +48,17 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(LearnedShapes.CODEC)
+                    )
+                    .build());
+
+    /** What the window of the chalk has learned from this player. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<ChalkPieces>> CHALK_PIECES =
+            ATTACHMENTS.register("chalk_pieces", () -> AttachmentType.builder(ChalkPieces::atFirst)
+                    .serialize(ChalkPieces.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(ChalkPieces.CODEC)
                     )
                     .build());
 

@@ -48,6 +48,15 @@ class PlayerKnowledgeTest {
         assertEquals(knowledge, decoded);
     }
 
+    /** The window of the chalk goes by this: whoever played before keeps all of it. */
+    @Test
+    void aSaveWithoutAVersionIsAnOldOneAndANewOneSaysItsVersion() {
+        PlayerKnowledge old = PlayerKnowledge.CODEC.parse(JsonOps.INSTANCE, new com.google.gson.JsonObject()).getOrThrow();
+        assertEquals(3, old.schemaVersion());
+        JsonElement fresh = PlayerKnowledge.CODEC.encodeStart(JsonOps.INSTANCE, PlayerKnowledge.empty()).getOrThrow();
+        assertEquals(PlayerKnowledge.empty(), PlayerKnowledge.CODEC.parse(JsonOps.INSTANCE, fresh).getOrThrow());
+    }
+
     @Test
     void migrationCanonicalizesAliasesAndAdvancesSchema() {
         NamespacedId oldId = id("old_hop");

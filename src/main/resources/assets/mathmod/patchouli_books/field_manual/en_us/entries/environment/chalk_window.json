@@ -10,6 +10,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "What it knows",
+      "text": "The window only makes short what you have done. It opens after your $(thing)first circle that works$(), drawn by hand.$(br2)Each symbol and figure is in it once you have used it. A Cipher, a manuscript or an epiphany also teaches what it is made of.$(br2)What is missing is dim and says how to learn it. By hand, all of it can be drawn from the start."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Guide and chalk",
       "text": "$(li)$(thing)Only the guide$(): leaves a golden guide on the floor, for free. Chalk over it traces one piece at a time.$(li)$(thing)Draw on the floor$(): traces all of it, with the same chalk that the tools would take.$(br2)Nothing is rubbed out by itself. What is left over is red on the plan: sneak and rub it out with chalk."
     },

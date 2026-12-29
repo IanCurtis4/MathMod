@@ -114,9 +114,15 @@ public final class CipherScribe {
             player.displayClientMessage(Component.translatable(problem.refusal().translationKey(), problem.other()), true);
             return;
         }
-        player.setData(ModAttachments.CIPHERS, book.with(next));
+        know(player, book.with(next), next);
         tell(player, id.isEmpty() ? "kept" : "changed", name);
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7F, 1.2F);
+    }
+
+    /** Puts a Cipher into the book. Whoever knows it knows what it is made of. */
+    static void know(ServerPlayer player, CipherBook book, Cipher cipher) {
+        player.setData(ModAttachments.CIPHERS, book);
+        ChalkPieces.learn(player, cipher.function());
     }
 
     /** What is written somewhere stays, because each Anchor has its own copy. */

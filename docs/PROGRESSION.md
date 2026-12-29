@@ -20,7 +20,7 @@ create or edit.
   already inscribed in an older world remains castable.
 - Core onboarding must not depend on random loot.
 - The server owns progression. Client screens only present synchronized state.
-- New schema-3 players see six advanced routes as legible conjectures.
+- New players see six advanced routes as legible conjectures.
 - Players migrated from schema 1 keep the P2/P3 catalog entries, while players
   migrated from schema 2 keep the four constructions newly gated by P6.
 
@@ -62,7 +62,9 @@ Study progress is limited to 4,096 entries and each counter is capped at 64.
 ## 4. Persistence And Synchronization
 
 - Attachment id: `mathmod:player_knowledge`.
-- Codec schema: version `3`.
+- Codec schema: version `4`. A save without a number is version 3, which never wrote it.
+- Attachment `mathmod:chalk_pieces`: what the chalk window has learned from a player
+  (`docs/E5_CHALK_GLYPHS.md`). Whoever comes from version 3 or older gets all of it. `clear` empties it too.
 - The attachment is copied on death.
 - NeoForge attachment synchronization sends the state only to its owning
   player.
@@ -103,7 +105,7 @@ schema version, total entries, and the complete list for each knowledge kind.
 
 Schema-1 players receive the P2/P3 compatibility grants and then the P6
 compatibility grants. Schema-2 players receive only the P6 grants, preserving
-their deliberate P2/P3 progress. New schema-3 players start with an empty
+their deliberate P2/P3 progress. New players start with an empty
 ledger.
 
 ## 7. P2: Harmonic Correspondence

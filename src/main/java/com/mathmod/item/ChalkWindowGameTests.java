@@ -1,7 +1,9 @@
 package com.mathmod.item;
 
 import com.mathmod.MathMod;
+import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
@@ -9,17 +11,26 @@ import com.mathmod.drawing.CircleReading.Notice;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
+import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
+import com.mathmod.knowledge.KnowledgeKind;
+import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.network.OpenFunctionPayload;
 import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.network.WriteFunctionPayload;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import com.mathmod.util.NamespacedId;
+import java.util.Set;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraft.world.entity.item.ItemEntity;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
 import net.minecraft.core.BlockPos;
@@ -247,6 +258,60 @@ public final class ChalkWindowGameTests {
             helper.assertTrue(refused, "a radius of " + radius + " must be refused");
         }
         helper.succeed();
+    }
+
+    /** Somebody who did nothing yet draws the first push by hand, and the window has its three symbols from then on. */
+    @GameTest(template = "empty", batch = BATCH + 8)
+    public static void windowLearnsWhatWorked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        helper.assertTrue(MathModServerConfig.windowLearns() && ChalkPieces.knowsAll(player), "the usual rule, and a player of the tests knows all");
+        ChalkPieces.forget(player);
+        ChalkFunction first = push(Sign.UP, 4);
+        helper.assertTrue(!ChalkPieces.opens(player), "nothing worked yet");
+        refused(helper, player, anchor, first, "a window that is not open");
+
+        ItemEntity offering = new ItemEntity(level, center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64), 0.0D, 0.0D, 0.0D);
+        offering.setNeverPickUp();
+        level.addFreshEntity(offering);
+        anchor.setDrawing(first.drawing());
+        helper.assertTrue(anchor.execute(level).success() || !ChalkPieces.opens(player), "nobody touched it");
+        helper.assertTrue(!ChalkPieces.opens(player), "what nobody touched teaches nobody");
+        helper.assertTrue(anchor.execute(level, player).success() && ChalkPieces.opens(player), "the first push opens the window");
+        helper.assertTrue(player.getData(ModAttachments.CHALK_PIECES).known().equals(Set.of("verb/push", "sign/self", "sign/up", "sign/impulse")), "with what it has: " + player.getData(ModAttachments.CHALK_PIECES));
+
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+        refused(helper, player, anchor, push(Sign.AHEAD, 4), "a symbol that was never used");
+        ChalkScribe.write(player, center, push(Sign.UP, 7), true);
+        helper.assertTrue(push(Sign.UP, 7).isSaidBy(anchor.drawing()), "what worked is made short, with any dots");
+        anchor.setDrawing(push(Sign.AHEAD, 4).drawing());
+        helper.assertTrue(ChalkPieces.missing(push(Sign.AHEAD, 4), ChalkPieces.usable(player, anchor)).isEmpty(), "what is on the floor can be built on");
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+
+        // The other ways: a Cipher, the rune of a manuscript, a figure of the compass, and a game from before.
+        CipherScribe.know(player, CipherScribe.book(player), new Cipher("ahead", "Avante", "", Optional.empty(), List.of(), push(Sign.AHEAD, 4)));
+        helper.assertTrue(ChalkPieces.missing(push(Sign.AHEAD, 4), ChalkPieces.usable(player, anchor)).isEmpty(), "a Cipher teaches what it is made of");
+        helper.assertTrue(!ChalkPieces.usable(player, anchor).contains("sign/parsimony"), "not yet");
+        KnowledgeService.grant(player, KnowledgeKind.RUNE, NamespacedId.of(MathMod.MOD_ID, "parsimony_plan"));
+        LearnedShapes.learn(player, new Shape(5, 2));
+        helper.assertTrue(ChalkPieces.usable(player, anchor).containsAll(List.of("sign/parsimony", "frame/5_2")), "a rune and a figure do too: " + ChalkPieces.usable(player, anchor));
+        ChalkPieces.forget(player);
+        KnowledgeService.replace(player, PlayerKnowledge.empty().withSchemaVersion(3));
+        KnowledgeService.migrate(player);
+        helper.assertTrue(player.getData(ModAttachments.CHALK_PIECES).all(), "whoever played before loses nothing");
+        ChalkPieces.forget(player);
+        KnowledgeService.migrate(player);
+        helper.assertTrue(!ChalkPieces.opens(player), "and nobody gets it twice");
+
+        ModConfigSpec.BooleanValue option = MathModServerConfig.SPEC.getValues().get("chalk_window.windowLearns");
+        option.set(false);
+        boolean opens = ChalkPieces.opens(player);
+        option.set(true);
+        helper.assertTrue(opens, "a server may turn it off");
+        offering.discard();
+        finish(helper, center);
     }
 
     private static void refused(GameTestHelper helper, ServerPlayer player, RuneAnchorBlockEntity anchor, ChalkFunction function, String who) {

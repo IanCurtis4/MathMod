@@ -26,6 +26,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.EnumValue<ChamberRule> CHAMBER_OPENS_FOR;
     private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
     private static final ModConfigSpec.EnumValue<SunRule> HOUR_OF_DAY_NEEDS;
+    private static final ModConfigSpec.BooleanValue WINDOW_LEARNS;
     private static final ModConfigSpec.BooleanValue SEAL_ACCEPTS_ONLY_ALLOWED;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SEAL_REFUSED_MODS;
     /** Mods whose machines are parts of something bigger, or remember where they stand. */
@@ -79,6 +80,13 @@ public final class MathModServerConfig {
                         "To turn the ritual off, use data/mathmod/mathmod/rituals/sun.json.")
                 .defineEnum("hourOfDayNeeds", SunRule.USUAL);
         builder.pop();
+        builder.push("chalk_window");
+        WINDOW_LEARNS = builder.comment(
+                        "True: the window of the chalk opens after the first circle that works, and has each symbol and figure once the player has used it.",
+                        "Every symbol can be drawn by hand from the start all the same. Whoever played before this existed keeps the whole window.",
+                        "False: the window has everything for everybody.")
+                .define("windowLearns", true);
+        builder.pop();
         builder.push("seal");
         SEAL_ACCEPTS_ONLY_ALLOWED = builder.comment(
                         "What the Seal takes with all that is in it. False: every block that keeps something, but those in the block tag mathmod:seal_refused",
@@ -113,6 +121,10 @@ public final class MathModServerConfig {
 
     public static SunRule hourOfDayNeeds() {
         return SPEC.isLoaded() ? HOUR_OF_DAY_NEEDS.get() : SunRule.USUAL;
+    }
+
+    public static boolean windowLearns() {
+        return SPEC.isLoaded() && WINDOW_LEARNS.get();
     }
 
     public static boolean sealAcceptsOnlyAllowed() {

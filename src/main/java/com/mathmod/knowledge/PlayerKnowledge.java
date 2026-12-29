@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.mathmod.util.NamespacedId;
+import java.util.Optional;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +25,9 @@ public record PlayerKnowledge(
         Set<NamespacedId> unlockedTheorems,
         Map<NamespacedId, Integer> studyProgress
 ) {
-    public static final int CURRENT_SCHEMA_VERSION = 3;
+    public static final int CURRENT_SCHEMA_VERSION = 4;
+    /** What a save without a number has, because the third version was never written down. */
+    private static final int UNWRITTEN_SCHEMA_VERSION = 3;
     public static final int MAX_IDS_PER_KIND = 2_048;
     public static final int MAX_PROGRESS_ENTRIES = 4_096;
     public static final int MAX_PROGRESS_VALUE = 64;
@@ -40,7 +43,7 @@ public record PlayerKnowledge(
             );
 
     public static final Codec<PlayerKnowledge> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.INT.optionalFieldOf("schema_version", CURRENT_SCHEMA_VERSION).forGetter(PlayerKnowledge::schemaVersion),
+            Codec.INT.optionalFieldOf("schema_version").xmap(version -> version.orElse(UNWRITTEN_SCHEMA_VERSION), Optional::of).forGetter(PlayerKnowledge::schemaVersion),
             ID_SET_CODEC.optionalFieldOf("known_materials", Set.of()).forGetter(PlayerKnowledge::knownMaterials),
             ID_SET_CODEC.optionalFieldOf("observed_correlations", Set.of()).forGetter(PlayerKnowledge::observedCorrelations),
             ID_SET_CODEC.optionalFieldOf("completed_epiphanies", Set.of()).forGetter(PlayerKnowledge::completedEpiphanies),

@@ -73,6 +73,9 @@ MathMod.knowledgeAlias(
 )
 ```
 
+The chalk window learns from each player. The server option `chalk_window.windowLearns` turns that off
+(`docs/E5_CHALK_GLYPHS.md`). A rune that an epiphany or a discovery grants also teaches the symbol that looks like it.
+
 ## Item Selectors
 
 Runtime constants that consume items, such as the `item` constant on `mathmod:consume_nearby_item`, accept simple item selectors:

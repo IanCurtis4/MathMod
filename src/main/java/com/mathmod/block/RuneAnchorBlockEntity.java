@@ -54,6 +54,7 @@ import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.program.ChoirCast;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
@@ -1012,6 +1013,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         ProgramExecutionResult result = enact(level, toucher);
         if (result.success() && starts) {
             prove(level);
+        }
+        if (toucher != null && result.success() && starts && isProved() && !isShown()) {
+            ChalkFunction.of(said()).ifPresent(function -> ChalkPieces.learn(toucher, function));
         }
         learn(level, toucher, result);
         refusal = result.success() || isRoll() ? null : result;

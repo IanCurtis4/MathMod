@@ -60,7 +60,7 @@ public final class L0ScopedSourcePersistenceGameTests {
   ItemStack talisman=new ItemStack(ModItems.PROGRAMMED_TALISMAN.get()); talisman.set(ModDataComponents.PROGRAM.get(),graph()); ItemStack before=talisman.copy();
   java.util.concurrent.atomic.AtomicInteger calls=new java.util.concurrent.atomic.AtomicInteger();
   MathModRuneBootstrap.bootstrap();
-  var outcome=new ScopedFunctionalInscriptionService(MathModRuneBootstrap.registry()).inscribe(functionalPush(),"stale",new ScopedCommitAuthority(()->talisman,()->calls.getAndIncrement()==0?com.mathmod.knowledge.PlayerKnowledge.empty():com.mathmod.knowledge.PlayerKnowledge.empty().withSchemaVersion(4),()->false));
+  var outcome=new ScopedFunctionalInscriptionService(MathModRuneBootstrap.registry()).inscribe(functionalPush(),"stale",new ScopedCommitAuthority(()->talisman,()->calls.getAndIncrement()==0?com.mathmod.knowledge.PlayerKnowledge.empty():com.mathmod.knowledge.PlayerKnowledge.empty().withSchemaVersion(com.mathmod.knowledge.PlayerKnowledge.CURRENT_SCHEMA_VERSION + 1),()->false));
   helper.assertTrue(outcome==ScopedCommitResult.KNOWLEDGE_STALE,"knowledge changed after compilation must be stale");
   helper.assertTrue(ItemStack.isSameItemSameComponents(before,talisman),"stale knowledge must not mutate target"); helper.succeed();
  }

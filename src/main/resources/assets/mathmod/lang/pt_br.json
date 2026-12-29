@@ -2743,7 +2743,7 @@
   "guide.mathmod.pass.5": "Agora a outra pessoa risca a mesma Cifra na Âncora dela.",
   "guide.mathmod.pass.6": "Ametista e um toque: a magia é a mesma, pelo mesmo preço.",
   "guide.mathmod.jump.title": "Triângulo: empurrar",
-  "guide.mathmod.jump.1": "Giz branco na Âncora abre a janela, já com esta magia: “Riscar no chão” traça tudo. À mão: o compasso, com o triângulo aprendido.",
+  "guide.mathmod.jump.1": "Trace três lados com a régua, em volta da Âncora. O compasso faz o triângulo de uma vez, depois que você fechar um.",
   "guide.mathmod.jump.2": "Quem: Eu. Para onde: Para cima. Quanto: Impulso, com dois pontos.",
   "guide.mathmod.jump.3": "Jogue uma ametista ao lado e use a Âncora com a mão vazia. Você salta.",
   "guide.mathmod.sweep.title": "Triângulo: varrer",
@@ -4378,5 +4378,16 @@
   "item.mathmod.chalk.needs_wax": "A água levaria este giz. Encerado, ele fica.",
   "item.mathmod.chalk.needs_still": "Nem a cera segura um traço em água corrente. Risque em água parada.",
   "item.mathmod.chalk.write_wet": "Há água em parte do desenho. Escreva com giz encerado.",
-  "block.mathmod.rune_anchor.circle.fall_waxed": "Sem apoio: há giz encerado no desenho, e a cera isola. O que cai não entra."
+  "block.mathmod.rune_anchor.circle.fall_waxed": "Sem apoio: há giz encerado no desenho, e a cera isola. O que cai não entra.",
+  "chalk_piece.mathmod.join": "duas figuras juntas",
+  "chalk_piece.mathmod.circle": "círculo em volta",
+  "chalk_piece.mathmod.ring": "segundo círculo",
+  "chalk_piece.mathmod.inner": "medida em um canto",
+  "chalk_piece.mathmod.turn": "voltas",
+  "chalk_piece.mathmod.opened": "Seu círculo funcionou, e a janela do giz abre para você: use giz branco em uma Âncora. Ela já conhece: %s.",
+  "chalk_piece.mathmod.learned": "A janela do giz aprendeu: %s.",
+  "item.mathmod.chalk.write_unlearned": "A janela ainda não conhece: %s. Risque à mão e faça funcionar uma vez.",
+  "screen.mathmod.chalk_function.unlearned": "Ainda só à mão",
+  "screen.mathmod.chalk_function.unlearned.how": "Falta usar: %s. Risque à mão, com régua, compasso e a paleta de símbolos. Quando funcionar uma vez, entra aqui.",
+  "guide.mathmod.screen.first": "A janela do giz só abrevia o que você já fez. Risque este círculo à mão e toque a Âncora. Quando ele funcionar, a janela abre."
 }

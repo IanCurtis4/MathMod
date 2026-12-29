@@ -24,7 +24,7 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | Traço de bloco a bloco, perto de uma Âncora | Abre a paleta de símbolos, com *Canto vazio* e *Só linha* | Apaga o símbolo, e depois o traço |
 | Traço longe de uma Âncora, ou em volta de uma com teorema | Pergunta: *Canto* ou *Só linha* | Apaga |
 | Ponto de um desenho | Abre a paleta de símbolos | Apaga |
-| Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas* | Apaga o teorema |
+| Âncora sem desenho | Abre a **janela do giz**, com o botão *Teoremas*. Antes do primeiro círculo de quem joga, abre a lição do triângulo | Apaga o teorema |
 | Âncora com um círculo que ela lê | Abre a janela do giz, com o que está riscado | Apaga o símbolo do meio, e depois o teorema |
 | Âncora com desenho pela metade, de rede, de Rol ou de Câmara | Abre a paleta do meio, com os botões *Função* e *Teoremas prontos* | O mesmo |
 | Âncora com uma Cifra, ou um pixel dela | Diz qual é, ou o pixel que falta | Apaga a Cifra, ou o pixel |
@@ -93,7 +93,7 @@ Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` 
 - **Nada se apaga sozinho.** Giz que a função não usa fica vermelho na planta, e *Riscar* espera até alguém apagá-lo. Trocar um símbolo ou o raio do círculo de fora é a exceção de sempre: o novo toma o lugar do antigo.
 - **Ela não risca** por cima de bloco, sem chão firme, no desenho de outra Âncora, no giz antigo de uma ruína, nem com giz a menos. Tudo ou nada: ou o desenho sai inteiro, ou nada muda.
 - **O servidor faz a conta de novo.** O cliente manda só a função escolhida, nunca blocos. O servidor confere o giz branco na mão, o alcance, a permissão, o chão e a quantidade, e refaz o desenho.
-- **Figuras aprendidas:** a janela não pede que a figura já tenha sido fechada com a régua. O giz, sim, é o mesmo.
+- **Figuras aprendidas:** as do compasso também valem na janela (veja *A janela aprende com a mão*). O giz é o mesmo.
 - **Teclado:** Tab e setas andam, Enter escolhe, 1 a 8 mudam os pontos, Esc ou a tecla do inventário fecha.
 - **Janelas estreitas** (menos de 400 pontos) mostram as opções e o chão em abas.
 
@@ -109,6 +109,24 @@ Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` 
 | 8. O que a limita | 48 traços, 32 símbolos, 8 blocos de raio e três etapas |
 
 **Guardar a função como Cifra** está em `docs/CIFRAS.md`.
+
+### A janela aprende com a mão (29/12/2026)
+
+Do plano de progressão de 28/12/2026 (escolhas nossas). **Só se abrevia o que já se fez. Nenhum desenho fica trancado:** à mão, com régua, compasso e a paleta, todo símbolo vale desde o começo.
+
+- **Ela abre depois do primeiro círculo que funcionar,** tocado por quem joga. Antes, giz branco na Âncora abre a lição do triângulo, com *Símbolos* e *Teoremas* ao alcance.
+- **Cada peça entra quando funciona uma vez:** um símbolo, o que uma figura faz, a figura que gira, o círculo de fora, o de dentro, duas figuras juntas, uma medida em um canto, e as voltas, que contam como uma só. Uma mensagem diz o que entrou.
+- **Uma figura traz os símbolos com que ela começa,** ou haveria figura conhecida que ninguém poderia abrir. Um quadrado traz *Eu* e *Rapidez*; o Passo traz o hexágono.
+- **Outros caminhos:** guardar ou aprender uma Cifra ensina as peças dela; uma runa de manuscrito ou de epifania ensina o símbolo com o mesmo desenho; uma figura que o compasso já faz também conta.
+- **O que está no chão vale ali,** mesmo que outra pessoa tenha riscado.
+- **Pontos do lugar e Cifras nunca faltam,** porque só a janela os escreve.
+- **O que falta vem por último, apagado,** sob *Ainda só à mão*. Ao passar o mouse, diz o que falta usar e como.
+- **Quem já jogava não perde nada:** um jogador salvo antes disto (versão 3 ou menos do conhecimento) recebe tudo, também o que vier depois. No criativo, a janela é inteira.
+- **O servidor confere:** uma função com peça que falta é recusada, com o nome dela.
+- **Opção do servidor:** `chalk_window.windowLearns`, ligada de fábrica. Desligada, a janela é inteira para todos.
+- **Não ensina ninguém:** magia que ninguém tocou, e a Âncora de mostra de uma aldeia.
+
+Classes: `Pieces` (de que uma função é feita) e `ChalkPieces` (o que cada pessoa já usou). Testes: `PiecesTest` e `windowLearnsWhatWorked`. Capturas: grupo `learning`.
 
 **Ficou de fora:** "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
 

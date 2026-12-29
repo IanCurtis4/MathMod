@@ -91,7 +91,7 @@ public final class L0FunctionalProjectionGameTests {
         ScopedFunctionalProjectionService.AuthoritySnapshot captured = new ScopedFunctionalProjectionService.AuthoritySnapshot(
                 PlayerKnowledge.empty(), MathModRuneBootstrap.registry().generation(), KnowledgeDefinitions.snapshot(), ProgramResources.materials());
         assertStale(helper, talisman, captured, new ScopedFunctionalProjectionService.AuthoritySnapshot(
-                PlayerKnowledge.empty().withSchemaVersion(4), captured.runeGeneration(), captured.definitions(), captured.materials()), "knowledge");
+                PlayerKnowledge.empty().withSchemaVersion(PlayerKnowledge.CURRENT_SCHEMA_VERSION + 1), captured.runeGeneration(), captured.definitions(), captured.materials()), "knowledge");
         assertStale(helper, talisman, captured, new ScopedFunctionalProjectionService.AuthoritySnapshot(
                 captured.knowledge(), captured.runeGeneration() + 1, captured.definitions(), captured.materials()), "rune generation");
         assertStale(helper, talisman, captured, new ScopedFunctionalProjectionService.AuthoritySnapshot(

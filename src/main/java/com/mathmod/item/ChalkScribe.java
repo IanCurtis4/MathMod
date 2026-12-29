@@ -12,6 +12,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.place.PlaceValues;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -149,6 +150,13 @@ public final class ChalkScribe {
         if (!CipherScribe.knowsInside(player, anchor, function)) {
             ChalkItem.tell(player, "write_unknown_cipher");
             return;
+        }
+        if (!ChalkPieces.knowsAll(player)) {
+            List<String> missing = ChalkPieces.missing(function, ChalkPieces.usable(player, anchor));
+            if (!ChalkPieces.opens(player) || !missing.isEmpty()) {
+                player.displayClientMessage(Component.translatable(KEY + "write_unlearned", ChalkPieces.names(missing)), true);
+                return;
+            }
         }
         Work work = work(player, anchor, function);
         if (!chalk) {

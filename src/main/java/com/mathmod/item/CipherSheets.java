@@ -15,7 +15,6 @@ import com.mathmod.figure.OverheadWords;
 import com.mathmod.fold.FoldedMagic;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
-import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.ritual.NodeSense;
@@ -162,7 +161,7 @@ public final class CipherSheets {
             player.displayClientMessage(Component.translatable(KEY + "clash." + problem.refusal().name().toLowerCase(Locale.ROOT), problem.other()), true);
             return;
         }
-        player.setData(ModAttachments.CIPHERS, book.with(cipher));
+        CipherScribe.know(player, book.with(cipher), cipher);
         stack.consume(1, player);
         player.displayClientMessage(cipher.author().isEmpty() ? text("learned", cipher.name()) : text("learned.by", cipher.name(), cipher.author()), true);
         turnPage(player);
@@ -199,7 +198,7 @@ public final class CipherSheets {
                 continue;
             }
             if (book.clash(cipher, CipherLimits.current()).isEmpty()) {
-                player.setData(ModAttachments.CIPHERS, book.with(cipher));
+                CipherScribe.know(player, book.with(cipher), cipher);
                 player.sendSystemMessage(text("taught", cipher.name(), cipher.author()));
             } else {
                 sheet(taught.cipher(), true).ifPresent(player.getInventory()::placeItemBackInInventory);

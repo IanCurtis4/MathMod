@@ -2743,7 +2743,7 @@
   "guide.mathmod.pass.5": "Now the other person draws the same Cipher around their own Anchor.",
   "guide.mathmod.pass.6": "Amethyst and a touch: the magic is the same, for the same price.",
   "guide.mathmod.jump.title": "Triangle: push",
-  "guide.mathmod.jump.1": "White chalk on the Anchor opens a window with this spell: “Draw on the floor” traces it. By hand: the compass and a learned triangle.",
+  "guide.mathmod.jump.1": "Draw three sides with the ruler, around the Anchor. The compass makes the triangle at once, after you have closed one.",
   "guide.mathmod.jump.2": "Who: I. Where to: Up. How much: Impulse, with two dots.",
   "guide.mathmod.jump.3": "Drop an amethyst shard beside it and use the Anchor with an empty hand. You jump.",
   "guide.mathmod.sweep.title": "Triangle: sweep",
@@ -4378,5 +4378,16 @@
   "item.mathmod.chalk.needs_wax": "Water would take this chalk away. Waxed chalk stays.",
   "item.mathmod.chalk.needs_still": "Not even wax holds a line in running water. Draw in still water.",
   "item.mathmod.chalk.write_wet": "There is water on part of the drawing. Write with waxed chalk.",
-  "block.mathmod.rune_anchor.circle.fall_waxed": "No support: there is waxed chalk in the drawing, and wax closes it off. What falls does not get in."
+  "block.mathmod.rune_anchor.circle.fall_waxed": "No support: there is waxed chalk in the drawing, and wax closes it off. What falls does not get in.",
+  "chalk_piece.mathmod.join": "two figures together",
+  "chalk_piece.mathmod.circle": "circle around",
+  "chalk_piece.mathmod.ring": "second circle",
+  "chalk_piece.mathmod.inner": "measure on a corner",
+  "chalk_piece.mathmod.turn": "turns",
+  "chalk_piece.mathmod.opened": "Your circle worked, and the chalk window opens for you: use white chalk on an Anchor. It already knows: %s.",
+  "chalk_piece.mathmod.learned": "The chalk window learned: %s.",
+  "item.mathmod.chalk.write_unlearned": "The window does not know this yet: %s. Draw it by hand and make it work once.",
+  "screen.mathmod.chalk_function.unlearned": "By hand only, for now",
+  "screen.mathmod.chalk_function.unlearned.how": "Not used yet: %s. Draw it by hand, with ruler, compass and the palette of symbols. Once it works, it is here.",
+  "guide.mathmod.screen.first": "The chalk window only makes short what you have done. Draw this circle by hand and touch the Anchor. Once it works, the window opens."
 }

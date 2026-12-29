@@ -98,6 +98,7 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
@@ -361,6 +362,8 @@ public final class VisualCheckHarness {
             }
             return;
         }
+        // Only one group is about somebody who did nothing yet.
+        server(minecraft, ChalkPieces::learnAll);
         if (wanted("desk")) {
             desk(minecraft);
         }
@@ -423,6 +426,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("fall")) {
             fall(minecraft);
+        }
+        if (wanted("learning")) {
+            learning(minecraft);
         }
         if (wanted("waxed")) {
             waxed(minecraft);
@@ -1935,7 +1941,7 @@ public final class VisualCheckHarness {
                 Map.entry("basics/world_anchors", new int[]{0, 4, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
-                Map.entry("environment/chalk_window", new int[]{0, 2, 4}),
+                Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
@@ -3480,6 +3486,61 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** The window of the chalk for somebody who did nothing yet, after a first push, and after a bigger circle. */
+    private static void learning(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos fresh = STAGE.offset(0, 0, 10);
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 64);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            ChalkPieces.forget(player);
+            drawn(player.serverLevel(), fresh, ChalkDrawing.EMPTY);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, fresh);
+            useItem(minecraft, fresh, chalk);
+            run(6, () -> expect(minecraft.screen instanceof GuideScreen, "white chalk opens the lesson"));
+            shot("learning-lesson-" + size[0]);
+            pressWidget(minecraft, "screen.mathmod.chalk_function.signs");
+            run(4, () -> expect(minecraft.screen instanceof SignPaletteScreen, "the palette is within reach"));
+            shot("learning-palette-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), fresh, Lessons.of("jump").steps().getLast().after());
+            ChalkFunction.of(Lessons.of("jump").steps().getLast().after()).ifPresent(function -> ChalkPieces.learn(player, function));
+        });
+        run(6, () -> { });
+        shot("learning-opened");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            useItem(minecraft, fresh, chalk);
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "the window is open"));
+            slot(minecraft, Component.translatable(Sign.UP.translationKey()));
+            shot("learning-window-" + size[0]);
+            run(5, () -> hover(minecraft, last(minecraft, Component.translatable(Sign.AHEAD.translationKey()).getString())));
+            shot("learning-tooltip-" + size[0]);
+            option(minecraft, Component.translatable(Sign.AHEAD.translationKey()));
+            run(2, () -> expect(((ChalkFunctionScreen) minecraft.screen).function().phrases().getFirst().where() == Sign.UP, "what was not used cannot be chosen"));
+            slot(minecraft, Component.translatable("screen.mathmod.chalk_function.verb.push"));
+            shot("learning-verbs-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            ChalkFunction.of(Lessons.of("sweep").steps().getLast().after()).ifPresent(function -> ChalkPieces.learn(player, function));
+            drawn(player.serverLevel(), fresh, ChalkDrawing.EMPTY);
+        });
+        useItem(minecraft, fresh, chalk);
+        run(4, () -> { });
+        shot("learning-more");
+        close(minecraft);
+        server(minecraft, ChalkPieces::learnAll);
     }
 
     /** A push in waxed chalk beside the same fall, on land and then on the floor of a pool, with lines by hand. */

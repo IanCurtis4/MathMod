@@ -1,11 +1,15 @@
 package com.mathmod.knowledge;
 
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.util.NamespacedId;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
 public final class KnowledgeService {
+    /** Whoever played before this version has the whole window of the chalk. */
+    private static final int WINDOW_LEARNS_SINCE = 4;
+
     private KnowledgeService() {
     }
 
@@ -28,12 +32,16 @@ public final class KnowledgeService {
     }
 
     public static boolean clear(ServerPlayer player) {
+        ChalkPieces.forget(player);
         PlayerKnowledge current = get(player);
         return replaceIfChanged(player, current, current.clear());
     }
 
     public static boolean migrate(ServerPlayer player) {
         PlayerKnowledge current = get(player);
+        if (current.schemaVersion() < WINDOW_LEARNS_SINCE) {
+            ChalkPieces.learnAll(player);
+        }
         return replaceIfChanged(
                 player,
                 current,

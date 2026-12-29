@@ -150,6 +150,11 @@ public enum Sign {
         return Optional.ofNullable(texture).map(path -> "textures/gui/" + path + ".png");
     }
 
+    /** The name of the rune of the Proof Desk that it looks like, if any. */
+    public Optional<String> rune() {
+        return Optional.ofNullable(texture).filter(path -> path.startsWith("runes/")).map(path -> path.substring("runes/".length()));
+    }
+
     public int width() {
         return width;
     }
