@@ -85,7 +85,7 @@ public record Doorway(Solid solid, Node low, Node top, Mark sign) {
      * @param matter the block of a node
      */
     public String address(Function<Node, String> matter) {
-        StringBuilder address = new StringBuilder(sign.sign().id()).append(sign.dots());
+        StringBuilder address = new StringBuilder(sign.sign().id()).append(sign.dots()).append(sign.matter());
         solid.nodes().forEach(node -> place(address.append('|'), node).append(matter.apply(node)));
         solid.edges().stream().map(edge -> place(place(new StringBuilder("|-"), edge.from()), edge.to()).toString()).sorted().forEach(address::append);
         return address.toString();

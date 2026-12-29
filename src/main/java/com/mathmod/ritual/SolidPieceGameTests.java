@@ -19,6 +19,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.CipherSheets;
 import com.mathmod.item.NodeScribe;
+import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
@@ -227,6 +228,8 @@ public final class SolidPieceGameTests {
         BlockPos here = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 150, (origin.getZ() & ~15) + 8);
         BlockPos there = here.above(20);
         List<BlockPos> sides = List.of(here, there);
+        // One that failed leaves its pieces in the world, and they keep their address.
+        String address = Long.toString(System.nanoTime(), 36);
         Node top = new Node(0, 13, 0);
         Node hangs = new Node(6, 7, 0);
         List<Node> nodes = List.of(new Node(0, 1, 0), top, new Node(0, 7, -6), hangs, new Node(0, 7, 6), new Node(-6, 7, 0));
@@ -245,11 +248,12 @@ public final class SolidPieceGameTests {
             bars.forEach(node -> put(level, SolidPieces.place(side, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
             RuneAnchorBlockEntity each = (RuneAnchorBlockEntity) level.getBlockEntity(side);
             SolidPieces.fuse(level, each, SolidPieces.find(level, side).form(), player);
-            each.writeNode(top, new Mark(Spot.CENTER, Sign.TIME, 0));
+            each.writeNode(top, new Mark(Spot.CENTER, Sign.TOWARD, 0, address));
         }
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(here);
         BlockPos below = here.east(6);
-        put(level, below.below(), Blocks.STONE.defaultBlockState());
+        // Chalk goes with the floor under it.
+        BlockPos.betweenClosed(below.offset(-5, -1, -5), below.offset(5, -1, 5)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
         put(level, below, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
         RuneAnchorBlockEntity drawn = (RuneAnchorBlockEntity) level.getBlockEntity(below);
         drawn.setDrawing(Lessons.of("roll").steps().getLast().after());
@@ -261,7 +265,11 @@ public final class SolidPieceGameTests {
         pig.setNoGravity(true);
 
         helper.runAfterDelay(2, () -> {
-            helper.assertTrue(drawn.isRoll() && anchor.execute(level, player).success() && ((RuneAnchorBlockEntity) level.getBlockEntity(there)).execute(level, player).success(), "it opens over a Roll");
+            helper.assertTrue(drawn.isRoll(), "a Roll hangs below");
+            for (BlockPos side : sides) {
+                ProgramExecutionResult opened = ((RuneAnchorBlockEntity) level.getBlockEntity(side)).execute(level, player);
+                helper.assertTrue(opened.success(), "it opens over a Roll: " + opened);
+            }
         });
         helper.runAfterDelay(5, () -> player.setPos(in));
         helper.runAfterDelay(8, () -> {
@@ -273,6 +281,12 @@ public final class SolidPieceGameTests {
         helper.runAfterDelay(14, () -> {
             helper.assertTrue(player.position().y > there.getY() && player.position().z > there.getZ(), "who has signed goes: " + player.position());
             player.setPos(out);
+            drawn.setDrawing(ChalkDrawing.EMPTY);
+        });
+        helper.runAfterDelay(16, () -> pig.setPos(in));
+        helper.runAfterDelay(19, () -> {
+            helper.assertTrue(pig.position().distanceTo(in) < 0.1D, "a Roll that is gone lets nobody in, and at once: " + pig.position());
+            pig.setPos(out);
             // Now something that counts creatures near it, and there are none.
             drawn.setDrawing(Lessons.of("measure").steps().getLast().after());
         });
@@ -290,7 +304,7 @@ public final class SolidPieceGameTests {
                 bars.forEach(node -> put(level, SolidPieces.place(side, node), Blocks.AIR.defaultBlockState()));
             }
             level.setBlockAndUpdate(below, Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(below.below(), Blocks.AIR.defaultBlockState());
+            BlockPos.betweenClosed(below.offset(-5, -1, -5), below.offset(5, -1, 5)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
             level.getEntitiesOfClass(ItemEntity.class, new AABB(here).inflate(20.0D, 60.0D, 20.0D)).forEach(ItemEntity::discard);
             RitualGameTests.finish(level, here, player, pig);
             helper.succeed();

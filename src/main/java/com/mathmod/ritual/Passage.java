@@ -262,7 +262,8 @@ public final class Passage {
     /** @return why it stays here, or nothing when it is on the other side */
     private Optional<Component> pass(ServerLevel level, RuneAnchorBlockEntity anchor, Doorway door, Entity entity) {
         BlockPos pos = anchor.getBlockPos();
-        if (!lets) {
+        // Looked at again for each one: a Roll that is gone since the last look must not let everybody in.
+        if (!lets || !lets(level, pos, anchor)) {
             return Optional.of(Component.translatable(KEY + "waits"));
         }
         if (entity instanceof ServerPlayer player && !knows(level, anchor, player)) {
