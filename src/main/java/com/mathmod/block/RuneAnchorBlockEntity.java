@@ -54,6 +54,7 @@ import com.mathmod.program.ProgramResources;
 import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
+import com.mathmod.program.ChoirCast;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.BlockHaul;
@@ -97,6 +98,7 @@ import com.mathmod.solid.Itself;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Shoal;
+import com.mathmod.solid.Singing;
 import com.mathmod.solid.SolidForm;
 import com.mathmod.solid.WorldCube;
 import com.mathmod.tables.RitualSwitch;
@@ -540,6 +542,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return solid().flatMap(SolidForm::itself).map(Itself.Found::said);
     }
 
+    /** The magics that act from the nodes of the piece over it. */
+    public Optional<Singing> singing() {
+        return hasProgram() ? Optional.empty() : solid().flatMap(SolidForm::singing);
+    }
+
     /** What the piece over it says about this circle. */
     public Optional<Overhead> overhead() {
         return solid().map(form -> form.overhead().said());
@@ -651,7 +658,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || alloy().isPresent() || circle().speaks();
+        return hasProgram() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent() || isShoal() || singing().isPresent() || great != null || isRoll() || isChamber() || alloy().isPresent() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -681,6 +688,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (isShoal()) {
             return Optional.of(RitualSwitch.SHOAL);
+        }
+        if (singing().isPresent()) {
+            return Optional.of(RitualSwitch.SOLID_CHOIR);
         }
         if (great == null && isRoll()) {
             return Optional.empty();
@@ -1086,6 +1096,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             }
             return result;
         }
+        if (singing().isPresent()) {
+            ProgramExecutionResult result = ChoirCast.of(level, worldPosition, singing().get(), toucher).act();
+            if (result.success()) {
+                glow(level);
+            }
+            return result;
+        }
         if (isSpread()) {
             ProgramExecutionResult result = GreatSpread.touch(level, this, toucher);
             if (result.success()) {
@@ -1283,6 +1300,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (acting().isPresent()) {
             return actOnEach(level, acting().get(), toucher, false);
+        }
+        if (singing().isPresent()) {
+            return ChoirCast.of(level, worldPosition, singing().get(), toucher).rehearse();
         }
         if (isSpread()) {
             return GreatSpread.rehearse(level, this, toucher);

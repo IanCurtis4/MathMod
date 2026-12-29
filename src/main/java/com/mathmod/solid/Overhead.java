@@ -12,6 +12,7 @@ import com.mathmod.drawing.Sign;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntUnaryOperator;
 
 /**
  * What a flat piece in the air says about the circle under it. A line gives a part of that circle another value, and a triangle
@@ -292,7 +293,17 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
         return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call());
     }
 
+    /** A circle whose strength has other dots. @param dots of those that are written */
+    public static CircleReading dotted(CircleReading circle, IntUnaryOperator dots) {
+        return new CircleReading(circle.phrases().stream().map(phrase -> dotted(phrase, dots)).toList(), circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(),
+                circle.notice(), circle.call());
+    }
+
     private static Phrase weaker(Phrase phrase, double share) {
+        return dotted(phrase, written -> Math.max(1, (int) Math.round(written * share)));
+    }
+
+    private static Phrase dotted(Phrase phrase, IntUnaryOperator dots) {
         Question question = phrase.kind() == Phrase.Kind.PUSH ? Question.HOW_MUCH : phrase.kind() == Phrase.Kind.KEEP ? Question.LEVEL : null;
         // What is counted or read there is already a function of something else.
         if (question == null || !(phrase.answer(question) instanceof Answer.Usual
@@ -302,7 +313,7 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
         int written = phrase.answer(question) instanceof Answer.Symbol symbol && symbol.dots() > 0 ? symbol.dots() : ChalkFunction.USUAL_DOTS;
         List<Answer> answers = new ArrayList<>(phrase.answers());
         answers.set(phrase.kind().questions().indexOf(question),
-                new Answer.Symbol(question == Question.HOW_MUCH ? Sign.IMPULSE : Sign.AMOUNT, Math.max(1, (int) Math.round(written * share))));
+                new Answer.Symbol(question == Question.HOW_MUCH ? Sign.IMPULSE : Sign.AMOUNT, dots.applyAsInt(written)));
         return new Phrase(phrase.kind(), phrase.center(), answers, phrase.becomes(), phrase.color(), phrase.byHand(), phrase.support());
     }
 }

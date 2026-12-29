@@ -17,6 +17,7 @@ public final class SolidForm {
     private final Map<Node, Mark> marks;
     private SolidReading reading;
     private Overhead.Found overhead;
+    private Optional<Singing> singing;
 
     public SolidForm(Collection<Node> nodes, Collection<Node> chalk) {
         this(nodes, chalk, Map.of());
@@ -88,6 +89,14 @@ public final class SolidForm {
     /** What it says when it is a hexagon, which writes instead of moving something. */
     public Optional<Rewriting.Found> rewriting() {
         return itself().isPresent() ? Optional.empty() : Rewriting.read(reading().solid(), marks);
+    }
+
+    /** The magics that act from its nodes, when it has nothing else on them. */
+    public Optional<Singing> singing() {
+        if (singing == null) {
+            singing = Singing.read(reading().solid(), marks);
+        }
+        return singing;
     }
 
     /** What it says about the circle under it. */

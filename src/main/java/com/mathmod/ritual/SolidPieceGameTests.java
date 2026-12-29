@@ -26,6 +26,7 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
+import net.minecraft.world.entity.EntityType;
 import java.util.stream.Stream;
 import java.util.HashSet;
 import java.util.Set;
@@ -502,6 +503,79 @@ public final class SolidPieceGameTests {
             RitualGameTests.finish(level, middle, player);
             helper.succeed();
         });
+    }
+
+    /** Eight alike magics on a cube push harder than one alone, and another one among them makes them weaker. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void alikeNodesSingTogether(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        List<Node> nodes = new ArrayList<>();
+        List<Node> bars = new ArrayList<>();
+        cube(nodes, bars);
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        List<Pig> pigs = new ArrayList<>();
+        double[] alone = new double[1];
+
+        helper.runAfterDelay(1, () -> {
+            use(player, middle);
+            helper.assertTrue(anchor.solid().isPresent(), "the cube is one piece");
+            write(player, SolidPieces.place(middle, nodes.getFirst()), lifting(Sign.UP));
+            helper.assertTrue(anchor.singing().filter(sings -> sings.voices().size() == 1).isPresent(), "a magic that acts goes on a node: " + anchor.solid().get().marks().keySet());
+            nodes.forEach(node -> {
+                Pig pig = EntityType.PIG.create(level);
+                pig.setNoGravity(true);
+                pig.setNoAi(true);
+                pig.moveTo(SolidPieces.place(middle, node).getBottomCenter().add(0.0D, 1.1D, 0.0D));
+                level.addFreshEntity(pig);
+                pigs.add(pig);
+            });
+        });
+        helper.runAfterDelay(3, () -> {
+            ProgramExecutionResult poor = anchor.execute(level, player);
+            helper.assertTrue(!poor.success() && poor.messageKey().endsWith("missing_payment"), "somebody has to pay: " + poor.messageKey());
+            anchor.offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            ProgramExecutionResult one = anchor.execute(level, player);
+            alone[0] = pigs.getFirst().getDeltaMovement().y;
+            helper.assertTrue(one.success() && alone[0] > 0.0D && pigs.getLast().getDeltaMovement().y == 0.0D, "it acts from its own node: " + one.messageKey() + " " + alone[0]);
+            int paid = 64 - anchor.offerings().getStackInSlot(0).getCount();
+            pigs.forEach(pig -> pig.setDeltaMovement(Vec3.ZERO));
+            nodes.stream().skip(1).forEach(node -> write(player, SolidPieces.place(middle, node), lifting(Sign.UP)));
+            anchor.offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            ProgramExecutionResult all = anchor.execute(level, player);
+            helper.assertTrue(all.success() && pigs.stream().allMatch(pig -> Math.abs(pig.getDeltaMovement().y / alone[0] - 2.5D) < 0.05D),
+                    "all of them are two and a half times stronger: " + all.messageKey() + " " + pigs.getLast().getDeltaMovement().y / alone[0]);
+            helper.assertTrue(64 - anchor.offerings().getStackInSlot(0).getCount() <= 8 * paid, "and what they add to each other is free");
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).singing().equals(anchor.singing()), "it is saved");
+            pigs.forEach(pig -> pig.setDeltaMovement(Vec3.ZERO));
+            write(player, SolidPieces.place(middle, nodes.getFirst()), lifting(Sign.AWAY));
+            anchor.offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            helper.assertTrue(anchor.execute(level, player).success(), "different ones still act");
+            double split = pigs.getLast().getDeltaMovement().y / alone[0];
+            helper.assertTrue(split >= 1.0D && split < 2.4D, "but the choir is split: " + split);
+            pigs.forEach(Pig::discard);
+            anchor.undoSolid();
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    private static Cipher lifting(Sign way) {
+        return new Cipher("lifting", "Erguer", "Ada", Optional.empty(), List.of(), new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER,
+                List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(way, 0), new Phrase.Answer.Symbol(Sign.IMPULSE, 6)), null)), List.of(), 3.0D, 0.0D, Optional.empty()));
+    }
+
+    private static void write(ServerPlayer player, BlockPos node, Cipher cipher) {
+        ItemStack sheet = CipherSheets.sheet(cipher, false).orElseThrow();
+        player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
+        player.gameMode.useItemOn(player, player.serverLevel(), sheet, InteractionHand.MAIN_HAND, new BlockHitResult(node.getCenter(), Direction.UP, node, false));
     }
 
     private static void sheets(ServerPlayer player, BlockPos pos, int count) {

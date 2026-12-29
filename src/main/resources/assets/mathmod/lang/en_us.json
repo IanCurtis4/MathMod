@@ -4351,5 +4351,15 @@
   "alloy.mathmod.digs.iron": "Digs what iron does",
   "alloy.mathmod.digs.diamond": "Digs what diamond does",
   "alloy.mathmod.fireproof": "Lava does not burn it",
-  "alloy.mathmod.catalyst": "Pedestal: counts as %1$s. Lives: %2$s of %3$s"
+  "alloy.mathmod.catalyst": "Pedestal: counts as %1$s. Lives: %2$s of %3$s",
+  "solid.mathmod.choir.line": "The piece sings: %s nodes have a magic, and each acts from its own node.",
+  "solid.mathmod.choir.voices": "%1$s × %2$s: choir of %3$s, node of %4$s points, gain %5$s. Up to %6$s points of strength each",
+  "solid.mathmod.choir.split": "Different magics, or empty nodes, split the choir. Alike on nodes that a turn swaps, they sing together.",
+  "solid.mathmod.choir.mute": "A flat node or a saddle has no strength, and its magic stays mute.",
+  "solid.mathmod.choir.only_counts": "One of the Ciphers does not act on creatures by strength, so it does not sing here.",
+  "solid.mathmod.choir.silent": "Silent: %s.",
+  "solid.mathmod.choir.would": "Would sing: %s.",
+  "solid.mathmod.choir.done": "Sang: %s.%s",
+  "ritual.mathmod.solid_choir.title": "Choir of a Piece in the Air",
+  "item.mathmod.chalk.node_sings": "A node of a closed piece takes a Cipher that counts, or one that pushes creatures or gives them a state, without gaps."
 }

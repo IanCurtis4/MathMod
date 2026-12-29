@@ -1,0 +1,28 @@
+{
+  "name": "Coro da peça no ar",
+  "category": "mathmod:environment",
+  "icon": "mathmod:plumb",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Uma magia em cada nó",
+      "text": "Em uma $(l:environment/solids)peça fechada$(/l), uma $(thing)Folha$() com uma Cifra que empurra criaturas, ou lhes dá um estado, cabe em um nó. Ela age $(thing)a partir daquele nó$().$(br2)Um toque na Âncora faz todas agirem juntas. O círculo do chão não age enquanto a peça canta. Só Cifras podem estar nos nós."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A força do nó",
+      "text": "Cada nó tem os $(thing)pontos$() que o prumo diz: quanto mais pontudo, mais pontos. Uma magia nunca passa deles sozinha.$(br2)Em um cubo são 2 em cada nó. Em um tetraedro, 4. Um nó plano ou em sela fica mudo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O coro",
+      "text": "Um $(thing)giro$() que deixa a peça igual, com as magias junto, troca alguns nós de lugar. Os que ele troca formam um $(thing)coro$(), e cada voz fica mais forte.$(br2)Cada vez que o coro dobra, a força ganha metade da primeira: 2 vozes, 1,5 vez; 4 vozes, 2; 8 vozes, 2,5. O limite é 4 vezes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Iguais ou diferentes",
+      "text": "Oito magias iguais em um cubo são um coro de 8: de 2 pontos, cada uma vai a 5. Troque uma, e sobram dois coros de 3 e duas vozes sós.$(br2)Iguais dão força, e diferentes dão escolha. Agache e toque a Âncora: ela diz cada coro, o reforço e o preço antes.$(br2)Cada voz paga o que vale sozinha. O reforço é de graça."
+    }
+  ]
+}

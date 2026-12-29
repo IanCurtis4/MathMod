@@ -151,6 +151,10 @@
     "fastest_pace": 4.0,
     "extra_ticks": 64
   },
+  "solid_choir": {
+    "for_each_doubling": 0.5,
+    "most_times": 4
+  },
   "world": {
     "for_each_player": 2,
     "radius": 512,

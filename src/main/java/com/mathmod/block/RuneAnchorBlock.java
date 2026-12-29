@@ -25,6 +25,7 @@ import com.mathmod.item.CipherScribe;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.PlumbItem;
 import com.mathmod.item.SealedChamberItem;
+import com.mathmod.program.ChoirCast;
 import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
@@ -223,7 +224,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if ((anchor.hasProgram() || !anchor.leadsHome() && anchor.world().isEmpty() && !anchor.isDoorway() && !anchor.isShoal() && anchor.carrying().isEmpty())
+                    if ((anchor.hasProgram() || !anchor.leadsHome() && anchor.world().isEmpty() && !anchor.isDoorway() && !anchor.isShoal() && anchor.carrying().isEmpty() && anchor.singing().isEmpty())
                             && (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole()))) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
@@ -293,6 +294,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         if (!anchor.hasProgram() && anchor.isShoal()) {
             return anchor.slow().describe(anchor);
+        }
+        if (anchor.singing().isPresent()) {
+            return ChoirCast.describe(player.serverLevel(), anchor.getBlockPos(), anchor.singing().get(), player);
         }
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();

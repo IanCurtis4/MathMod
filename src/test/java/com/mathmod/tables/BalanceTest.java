@@ -134,6 +134,8 @@ class BalanceTest {
             shoal.slowest_pace 0.25
             shoal.fastest_pace 4
             shoal.extra_ticks 64
+            solid_choir.for_each_doubling 0.5
+            solid_choir.most_times 4
             world.for_each_player 2
             world.radius 512
             world.room 15

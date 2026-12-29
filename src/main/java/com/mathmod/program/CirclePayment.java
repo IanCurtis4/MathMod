@@ -55,6 +55,11 @@ public final class CirclePayment {
                 .reduce((one, other) -> one.plus(other, CirclePayment::spent)).orElseThrow();
     }
 
+    /** What some circles cost that act at once. */
+    static CirclePrice together(List<CircleReading> circles) {
+        return circles.stream().map(CirclePayment::price).reduce((one, other) -> one.plus(other, CirclePayment::spent)).orElseThrow();
+    }
+
     /** Pays for all of them, or for none. */
     static ProgramExecutionResult each(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return take(level, anchor, price, "each");

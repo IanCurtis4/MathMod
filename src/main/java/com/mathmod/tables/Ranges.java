@@ -28,6 +28,10 @@ public enum Ranges implements Knob {
     SHOAL_FASTEST("shoal.fastest_pace", 1.0D, 16.0D, false),
     SHOAL_EXTRA("shoal.extra_ticks", 0, 1024, true),
 
+    /** What each doubling of the voices of a piece adds to all of them, and how many times stronger they get at the most. */
+    SOLID_CHOIR_DOUBLED("solid_choir.for_each_doubling", 0.0D, 4.0D, false),
+    SOLID_CHOIR_MOST("solid_choir.most_times", 1.0D, 8.0D, false),
+
     /** Worlds that one player can make, and blocks from the middle of one to its end. */
     WORLDS_EACH("world.for_each_player", 0, 64, true),
     WORLD_RADIUS("world.radius", 64, 4096, true),

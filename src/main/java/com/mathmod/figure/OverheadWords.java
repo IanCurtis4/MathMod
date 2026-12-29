@@ -3,6 +3,7 @@ package com.mathmod.figure;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.program.ChoirCast;
 import com.mathmod.ritual.Carriage;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.Passage;
@@ -58,6 +59,9 @@ public final class OverheadWords {
         if (writes != null) {
             return writes.said() == null ? Component.translatable(KEY + "rewrite.problem." + writes.problem().name().toLowerCase(Locale.ROOT))
                     : Component.translatable(KEY + "rewrite", ComponentUtils.formatList(writes.said().swaps().stream().map(OverheadWords::swap).toList(), Component.literal("; ")));
+        }
+        if (form.singing().isPresent()) {
+            return Component.translatable(ChoirCast.KEY + "line", form.singing().get().voices().size());
         }
         Overhead.Found found = form.overhead();
         return found.said() != null ? said(found.said()) : Component.translatable(KEY + "problem." + found.problem().name().toLowerCase(Locale.ROOT));

@@ -29,6 +29,8 @@ public enum RitualSwitch {
     SHOAL,
     /** A piece in the air that takes a structure somewhere. */
     STRUCTURE,
+    /** The magics on the nodes of a piece in the air. */
+    SOLID_CHOIR,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** The crucible. What is in it stays there. */
     MELTING(true),

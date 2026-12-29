@@ -269,6 +269,42 @@ public final class ProgramExecutor {
     }
 
     /**
+     * One of some circles that act at once, for which somebody else pays.
+     *
+     * @param really false to change nothing
+     * @return why it can do nothing now, or empty
+     */
+    static Optional<ProgramExecutionResult> voice(CircleReading circle, ServerLevel level, BlockPos at, @Nullable ServerPlayer toucher, boolean really) {
+        Optional<ProgramExecutionResult> refusal = refusal(circle, level).or(() -> forgotten(circle, level, at));
+        if (refusal.isPresent()) {
+            return refusal;
+        }
+        ProgramGraph graph = graph(circle, level, at);
+        ServerPlayer caster = toucher;
+        if (caster == null && graph.nodes().stream().anyMatch(node -> node.runeId().equals("mathmod:self_player"))) {
+            AutomaticMagic.Self self = AutomaticMagic.self(level, at, circle);
+            if (self.person() == null) {
+                return Optional.of(self.refusal());
+            }
+            caster = self.person();
+        }
+        Vec3 origin = Vec3.atCenterOf(at);
+        DimensionConstants constants = DimensionConstantsServices.forPlace(level, origin);
+        try {
+            new Runtime(graph, level, caster, origin, at, constants, true).checkOutput();
+            if (really) {
+                new Runtime(graph, level, caster, origin, at, constants, false).enact(null);
+                if (toucher == null && caster != null) {
+                    AutomaticMagic.tell(caster);
+                }
+            }
+            return Optional.empty();
+        } catch (ProgramExecutionException exception) {
+            return Optional.of(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
+        }
+    }
+
+    /**
      * Enacts a circle around whoever holds it on a folded sheet. A place has paid for it already.
      *
      * @param gain how many times stronger a choir made its waves there, or 1

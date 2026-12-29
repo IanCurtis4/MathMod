@@ -10,6 +10,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.network.OpenNodePayload;
 import com.mathmod.place.PlaceValues;
+import com.mathmod.program.ChoirCast;
 import com.mathmod.ritual.NodeSense;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
@@ -75,14 +76,14 @@ public final class NodeScribe {
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
     }
 
-    /** A sheet goes on the node, with the Cipher that counts there. */
+    /** A sheet goes on the node, with a Cipher that counts there or, on a closed piece, acts from there. */
     static void sheet(ServerPlayer player, BlockPos pos, ItemStack stack) {
         RuneAnchorBlockEntity anchor = anchor(player, pos);
         Cipher cipher = CipherSheets.on(stack).flatMap(SheetCipher::cipher).orElse(null);
         if (anchor == null) {
             ChalkItem.tell(player, "node_only");
-        } else if (cipher == null || !cipher.counts()) {
-            ChalkItem.tell(player, "node_counts");
+        } else if (cipher == null || !cipher.counts() && !(closed(anchor) && ChoirCast.sings(cipher))) {
+            ChalkItem.tell(player, closed(anchor) ? "node_sings" : "node_counts");
         } else if (CipherText.of(cipher).length() > CipherText.MOST_LETTERS) {
             ChalkItem.tell(player, "node_long");
         } else {
@@ -90,6 +91,11 @@ public final class NodeScribe {
             stack.consume(1, player);
             player.level().playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);
         }
+    }
+
+    /** Only a node of a closed piece is pointed, and has a strength of its own. */
+    private static boolean closed(RuneAnchorBlockEntity anchor) {
+        return anchor.solid().map(form -> form.reading().solid()).filter(Solid::closed).isPresent();
     }
 
     /** The plumb line hangs from that node. @return false when nothing there can take it */

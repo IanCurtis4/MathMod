@@ -430,6 +430,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `world.for_each_player` | mundos próprios que cada pessoa pode fazer | 2 | 0 | 64 |
 | `world.radius` | blocos do meio de um mundo novo até o fim, arredondados para baixo até uma potência de dois | 512 | 64 | 4096 |
 | `world.room` | blocos de uma parede à outra de uma sala, quando a peça é o chão. Um número par ganha mais um | 15 | 7 | 63 |
+| `solid_choir.for_each_doubling` | o que cada dobra das vozes de uma peça no ar soma à força de todas | 0,5 | 0 | 4 |
+| `solid_choir.most_times` | o maior reforço de um coro da peça no ar | 4 | 1 | 8 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |
 | `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.machines` | máquinas que um baixio atrasa por vez | 8 | 1 | 64 |
@@ -652,7 +654,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal`, `world` (mundo próprio) (baixios).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) e `solid_choir` (coro da peça no ar).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

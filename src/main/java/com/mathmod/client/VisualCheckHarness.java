@@ -503,6 +503,9 @@ public final class VisualCheckHarness {
         if (wanted("itself")) {
             itself(minecraft);
         }
+        if (wanted("solidchoir")) {
+            solidChoir(minecraft);
+        }
         if (wanted("fractals")) {
             fractals(minecraft);
         }
@@ -1930,6 +1933,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/solid_choir", new int[]{0, 2}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -5461,6 +5465,64 @@ public final class VisualCheckHarness {
     }
 
     /** A Lathe under two pieces in the air: what goes up, and what the Anchor says of it before. */
+    private static Cipher lifting(String name, Sign way) {
+        return new Cipher(name, name, "Ada", Optional.empty(), List.of(), new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER,
+                List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(way, 0), new Phrase.Answer.Symbol(Sign.IMPULSE, 6)), null)), List.of(), 5.0D, 0.0D, Optional.empty()));
+    }
+
+    /** A cube with the same magic on each node, then with another one on one of them. */
+    private static void solidChoir(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        BlockPos middle = new BlockPos(0, -60, 1200);
+        List<Node> nodes = new ArrayList<>();
+        for (int bits = 0; bits < 8; bits++) {
+            nodes.add(new Node((bits & 1) * 8 - 4, 3 + (bits >> 1 & 1) * 8, (bits >> 2 & 1) * 8 - 4));
+        }
+        stand(minecraft, middle.getCenter().add(0.5D, 5.0D, -17.0D), 0.0F, 8.0F);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            BlockPos.betweenClosed(middle.offset(-10, -1, -10), middle.offset(10, -1, 10)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            for (int bits = 0; bits < 8; bits++) {
+                for (int bit = 1; bit < 8; bit *= 2) {
+                    if ((bits & bit) == 0) {
+                        Node.between(nodes.get(bits), nodes.get(bits | bit)).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                    }
+                }
+            }
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            nodes.forEach(node -> {
+                anchor.writeNode(node, new Mark(Spot.CENTER, Sign.CIPHER, 0, CipherText.of(lifting("Erguer", Sign.UP))));
+                Pig pig = EntityType.PIG.create(level);
+                pig.setNoAi(true);
+                pig.moveTo(middle.getX() + node.x() * 0.8D + 0.5D, middle.getY(), middle.getZ() + node.z() * 0.8D + 0.5D);
+                level.addFreshEntity(pig);
+            });
+            RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+        });
+        run(20, () -> { });
+        shot("solidchoir-alike");
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            anchor.writeNode(nodes.getFirst(), new Mark(Spot.CENTER, Sign.CIPHER, 0, CipherText.of(lifting("Afastar", Sign.AWAY))));
+            RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+        });
+        run(20, () -> { });
+        shot("solidchoir-split");
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.serverLevel().getEntitiesOfClass(Pig.class, new net.minecraft.world.phys.AABB(middle).inflate(16.0D)).forEach(Pig::discard);
+            player.setGameMode(GameType.SURVIVAL);
+        });
+    }
+
     private static void fractals(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         resize(minecraft, SIZES[0]);

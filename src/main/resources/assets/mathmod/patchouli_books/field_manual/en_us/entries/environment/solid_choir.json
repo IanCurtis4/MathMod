@@ -1,0 +1,28 @@
+{
+  "name": "Choir of a Piece in the Air",
+  "category": "mathmod:environment",
+  "icon": "mathmod:plumb",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A magic on each node",
+      "text": "On a $(l:environment/solids)closed piece$(/l), a $(thing)Sheet$() with a Cipher that pushes creatures, or gives them a state, fits on a node. It acts $(thing)from that node$().$(br2)A touch of the Anchor makes all of them act at once. The circle on the floor does not act while the piece sings. Only Ciphers can be on the nodes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The strength of a node",
+      "text": "Each node has the $(thing)points$() that the plumb line tells: the more pointed, the more points. Alone, a magic never goes beyond them.$(br2)A cube has 2 on each node. A tetrahedron has 4. A flat node or a saddle stays mute."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The choir",
+      "text": "A $(thing)turn$() that leaves the piece alike, with its magics, swaps some nodes. Those that it swaps are a $(thing)choir$(), and each voice gets stronger.$(br2)Each time that a choir doubles, half of the first strength is added: 2 voices, 1.5 times; 4 voices, 2; 8 voices, 2.5. The limit is 4 times."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Alike or different",
+      "text": "Eight alike magics on a cube are a choir of 8: from 2 points, each one goes to 5. Swap one, and two choirs of 3 and two single voices are left.$(br2)Alike gives strength, and different gives choice. Sneak and touch the Anchor: it tells each choir, its gain and the price before.$(br2)Each voice pays what it is worth alone. What is added is free."
+    }
+  ]
+}
