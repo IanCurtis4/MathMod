@@ -65,6 +65,13 @@ public enum Prices implements Knob {
     FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),
 
+    /** Remainder that opens one side of a doorway. It stays open. */
+    DOORWAY_OPENS("doorway.remainder_to_open", 1, 1024, true),
+    /** What one Remainder is for, on the side where they go in. */
+    DOORWAY_PASSAGES("doorway.passages_per_remainder", 1, 4096, true),
+    /** One that ends in another dimension counts as so many. */
+    DOORWAY_FAR("doorway.passages_for_another_dimension", 1, 64, true),
+
     /** For each eighth of a turn that the sun is taken. */
     SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
 

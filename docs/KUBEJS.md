@@ -392,6 +392,9 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `block_haul.points_per_payment_with_filling` | Resto por pagamento, quando outro bloco fica no lugar | 5 | 1 | 1000 |
 | `block_turn.blocks_per_payment` | blocos transformados no lugar por pagamento | 64 | 1 | 4096 |
 | `block_turn.points_per_payment` | Resto por pagamento, ao transformar blocos | 4 | 1 | 1000 |
+| `doorway.remainder_to_open` | Resto para abrir um lado de uma passagem | 16 | 1 | 1024 |
+| `doorway.passages_per_remainder` | travessias por 1 de Resto | 8 | 1 | 4096 |
+| `doorway.passages_for_another_dimension` | quantas travessias conta uma ida a outra dimensão | 4 | 1 | 64 |
 | `riemann_drill.points_per_payment` | Resto por pagamento, na primeira folha | 4 | 1 | 1000 |
 | `riemann_drill.seconds_between_payments` | segundos entre dois pagamentos | 8 | 1 | 64 |
 | `riemann_drill.times_per_sheet` | vezes o preço da folha anterior | 2 | 1 | 2 |
@@ -614,7 +617,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos) e `block_turn` (transformar blocos).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos) e `doorway` (passagens).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

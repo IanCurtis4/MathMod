@@ -93,6 +93,26 @@
       "type": "patchouli:text",
       "title": "The sum stays",
       "text": "Use the plumb line on the Anchor and it adds up all nodes. A piece without a hole always has $(thing)16$(): to bend it only changes where the strength is.$(br2)Few nodes, strong points. Many nodes, weak points.$(br2)Each hole through the piece takes 16 away. That is how the plumb line counts holes: it does not look for them, it only adds up the nodes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Doorways",
+      "text": "A closed piece that stands on one point, ends in one point and is the same after half a turn can be a $(thing)doorway$(). Each node has one straight across, and that is why it works: what goes in on one side comes out on the other.$(br2)The smallest has 6 nodes and 8 triangles."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The address",
+      "text": "Write a symbol on the top node. Two pieces that are alike are one doorway: the same form, the same blocks on the nodes and the same symbol on top.$(br2)Open both with an empty hand. Each side takes Remainder from a Cistern near it: 16 to open, and then 1 for every 8 passages."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who goes",
+      "text": "Hang the $(thing)plumb line$() from a node on the side.$(br2)Over a $(thing)Roll$(), only those who signed go through.$(br2)Over a drawing that counts, the doorway waits while the count is zero.$(br2)This is for those who go in on this side. The other side has its own nodes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What goes through",
+      "text": "People, creatures, items, arrows and carts go at once, and on in the same direction.$(br2)The other side may be in another dimension. Each of those counts as 4.$(br2)To go in again, leave the doorway first. A third piece with the same address does not open."
     }
   ]
 }

@@ -4,6 +4,8 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.ritual.MovedPush;
+import com.mathmod.ritual.Passage;
+import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Rewriting;
@@ -29,6 +31,10 @@ public final class OverheadWords {
         Itself.Found again = form.itself().orElse(null);
         if (again != null) {
             return again.said() == null ? Component.translatable(KEY + "itself.problem." + again.problem().name().toLowerCase(Locale.ROOT)) : itself(again.said());
+        }
+        Doorway.Found door = form.doorway().orElse(null);
+        if (door != null) {
+            return door.said() == null ? Component.translatable(Passage.KEY + "problem." + door.problem().name().toLowerCase(Locale.ROOT)) : Component.translatable(Passage.KEY + "ready");
         }
         Rewriting.Found writes = form.rewriting().orElse(null);
         if (writes != null) {

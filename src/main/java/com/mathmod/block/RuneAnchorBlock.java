@@ -152,6 +152,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 popResource(level, pos, anchor.chamber().seal(serverLevel, pos));
                 anchor.written().flatMap(WrittenCipher::floor).ifPresent(pixels -> CipherFloor.erase(serverLevel, pos, pixels));
                 anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
+                anchor.passage().forget(serverLevel, pos);
                 anchor.solid().ifPresent(solid -> SolidPieces.restore(serverLevel, pos, solid, null));
             }
             TriangulationNet.of(serverLevel).remove(pos);
@@ -217,7 +218,8 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole())) {
+                    if ((anchor.hasProgram() || !anchor.isDoorway())
+                            && (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole()))) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
                         List<Component> lines = describe(serverPlayer, anchor);
@@ -272,6 +274,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     }
 
     private static List<Component> describeDrawing(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (!anchor.hasProgram() && anchor.isDoorway()) {
+            return anchor.passage().describe(player.serverLevel(), anchor);
+        }
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),

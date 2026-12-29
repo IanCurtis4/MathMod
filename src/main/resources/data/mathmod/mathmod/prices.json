@@ -89,6 +89,11 @@
     "blocks_per_payment": 64,
     "points_per_payment": 4
   },
+  "doorway": {
+    "remainder_to_open": 16,
+    "passages_per_remainder": 8,
+    "passages_for_another_dimension": 4
+  },
   "riemann_drill": {
     "points_per_payment": 4,
     "seconds_between_payments": 8,

@@ -93,6 +93,26 @@
       "type": "patchouli:text",
       "title": "A soma não muda",
       "text": "Use o prumo na Âncora e ele soma todos os nós. Uma peça sem furo soma sempre $(thing)16$(): entortar só muda onde a força está.$(br2)Poucos nós, pontas fortes. Muitos nós, pontas fracas.$(br2)Cada furo que atravessa a peça tira 16. É assim que o prumo conta os furos: ele não olha para eles, só soma os nós."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Passagens",
+      "text": "Uma peça fechada que se apoia em uma ponta, acaba em uma ponta e fica igual depois de meia volta serve de $(thing)passagem$(). Cada nó tem outro do lado oposto, e é por isso que funciona: o que entra por um lado sai pelo outro.$(br2)A menor é a de 6 nós e 8 triângulos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O endereço",
+      "text": "Escreva um símbolo no nó de cima. Duas peças iguais são uma passagem só: a mesma forma, os mesmos blocos nos nós e o mesmo símbolo em cima.$(br2)Abra as duas com a mão vazia. Cada lado gasta o Resto de uma Cisterna perto dele: 16 para abrir, e depois 1 a cada 8 travessias."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem passa",
+      "text": "Pendure o $(thing)prumo$() em um nó do lado.$(br2)Sobre um $(thing)Rol$(), só passa quem assinou.$(br2)Sobre um desenho que conta, a passagem espera enquanto a conta for zero.$(br2)Vale para quem entra por este lado. O outro lado tem os nós dele."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que atravessa",
+      "text": "Pessoas, criaturas, itens, flechas e carrinhos passam na hora e seguem na mesma direção.$(br2)O outro lado pode ficar em outra dimensão. Cada ida dessas conta como 4.$(br2)Para entrar de novo, saia da passagem antes. Uma terceira peça com o mesmo endereço não abre."
     }
   ]
 }

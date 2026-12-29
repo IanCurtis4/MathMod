@@ -21,6 +21,8 @@ public enum RitualSwitch {
     BLOCK_HAUL,
     /** Blocks that a hexagon turns into others by a recipe. */
     BLOCK_TURN,
+    /** Two pieces in the air that are just alike. */
+    DOORWAY,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** A Cipher that acts on everybody inside of a great figure. */
     SPREAD(true),

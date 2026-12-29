@@ -65,6 +65,11 @@ public final class SolidForm {
         return Itself.read(reading().solid(), marks);
     }
 
+    /** What it says when things can go through it. */
+    public Optional<Doorway.Found> doorway() {
+        return itself().isPresent() ? Optional.empty() : Doorway.read(reading().solid(), marks);
+    }
+
     /** What it says when it is a hexagon, which writes instead of moving something. */
     public Optional<Rewriting.Found> rewriting() {
         return itself().isPresent() ? Optional.empty() : Rewriting.read(reading().solid(), marks);

@@ -74,6 +74,7 @@ import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.GreatRuinEpiphany;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.NodeSense;
+import com.mathmod.ritual.Passage;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
@@ -85,6 +86,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.solid.Doorway;
 import com.mathmod.solid.Itself;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
@@ -172,6 +174,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String DESCENT_TAG = "descent";
     private static final String HAUL_TAG = "block_haul";
     private static final String TURN_TAG = "block_turn";
+    private static final String PASSAGE_TAG = "doorway";
+    private static final String VEIL_TAG = "veil";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
     private static final String PERSON_TAG = "person";
@@ -231,6 +235,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final GreatDescent descent = new GreatDescent();
     private final BlockHaul haul = new BlockHaul();
     private final BlockTurn turn = new BlockTurn();
+    private final Passage passage = new Passage();
+    /** On clients: whether the doorway over it is open. */
+    private boolean veiled;
     private final GreatChamber chamber = new GreatChamber();
     private final IItemHandler chamberItems = chamber.handler(this);
     /** What the server told about the Ward, or on the server what it told last. Not saved. */
@@ -238,6 +245,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private WardView wardView;
     /** The Anchors of the client that show a Ward. Only its own thread uses this. */
     private static final Set<RuneAnchorBlockEntity> WARDS = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Set<RuneAnchorBlockEntity> DOORWAYS = Collections.newSetFromMap(new WeakHashMap<>());
     /** Who signed here. It counts while the drawing of a Roll lies around, and stays when rain washes that off. */
     private Roll roll = Roll.EMPTY;
     /** How the ritual goes, as everybody near sees it on the floor. Not saved. */
@@ -391,6 +399,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     // ---- what a comparator reads
 
     public AnchorState state(ServerLevel level) {
+        if (isDoorway()) {
+            return passage.shines() ? AnchorState.WORKS : passage.open() ? AnchorState.WAITS : AnchorState.resting(true, true, refusal);
+        }
         if (ground().digs()) {
             return ground().shines() ? AnchorState.WORKS : AnchorState.WAITS;
         }
@@ -621,7 +632,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || great != null || isRoll() || isChamber() || circle().speaks();
+        return hasProgram() || isDoorway() || great != null || isRoll() || isChamber() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -637,7 +648,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     }
 
     private Optional<RitualSwitch> ritualHere(ServerLevel level) {
-        if (hasProgram() || great == null && isRoll()) {
+        if (hasProgram()) {
+            return Optional.empty();
+        }
+        if (isDoorway()) {
+            return Optional.of(RitualSwitch.DOORWAY);
+        }
+        if (great == null && isRoll()) {
             return Optional.empty();
         }
         if (isSpread()) {
@@ -658,7 +675,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs();
+        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open();
     }
 
     public GreatWard ward() {
@@ -772,6 +789,30 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return new ArrayList<>(WARDS);
     }
 
+    /** The Anchors around a player on the client with an open doorway. */
+    public static List<RuneAnchorBlockEntity> shownDoorways() {
+        DOORWAYS.removeIf(anchor -> anchor.isRemoved() || !anchor.veiled);
+        return new ArrayList<>(DOORWAYS);
+    }
+
+    public Passage passage() {
+        return passage;
+    }
+
+    /** The piece in the air, when things can go through it. */
+    public Optional<Doorway> doorway() {
+        return solid().flatMap(SolidForm::doorway).map(Doorway.Found::said);
+    }
+
+    public Optional<Doorway.Problem> doorwayProblem() {
+        return solid().flatMap(SolidForm::doorway).map(Doorway.Found::problem);
+    }
+
+    /** True when a touch is about the doorway, whatever is drawn below it. */
+    public boolean isDoorway() {
+        return passage.open() || doorway().isPresent();
+    }
+
     public Optional<WardView> wardView() {
         return Optional.ofNullable(wardView);
     }
@@ -843,7 +884,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || moved.shines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || ground().shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -928,6 +969,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         Optional<RitualSwitch> none = turnedOff(level);
         if (none.isPresent() && !ends()) {
             return none.get().refusal();
+        }
+        if (isDoorway()) {
+            ProgramExecutionResult result = passage.touch(level, this, toucher);
+            if (result.success()) {
+                shine(level);
+                setChanged();
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+            }
+            return result;
         }
         if (isSpread()) {
             ProgramExecutionResult result = GreatSpread.touch(level, this, toucher);
@@ -1106,7 +1156,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs();
+        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open();
     }
 
     /**
@@ -1157,7 +1207,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (isLit()) {
             return true;
         }
-        if (isRoll() || isDrill() || isGroundWork()) {
+        if (isRoll() || isDrill() || isGroundWork() || isDoorway()) {
             // Nobody signs by a step, or lets a drill dig without a look at its way.
             return false;
         }
@@ -1283,6 +1333,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** @param next {@code null} for none. The blocks are not changed */
     public void setSolid(@Nullable SolidForm next) {
         solid = next;
+        if (level instanceof ServerLevel serverLevel && passage.open() && doorway().isEmpty()) {
+            passage.forget(serverLevel, worldPosition);
+            shine(serverLevel);
+        }
         setChanged();
         if (level != null && !level.isClientSide) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
@@ -1471,7 +1525,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** Chalk goes with the floor under it, and rain washes it off about as fast as a chalk line made of blocks. */
     static void serverTick(ServerLevel level, BlockPos pos, RuneAnchorBlockEntity anchor) {
-        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null) {
+        anchor.passage.tick(level, anchor);
+        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null && !anchor.passage.open()) {
             return;
         }
         int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
@@ -1535,6 +1590,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (haul.beat(level, this) | turn.beat(level, this)) {
             setChanged();
         }
+        if (passage.beat(level, this)) {
+            setChanged();
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
         if (chamber.beat(level, this)) {
             setChanged();
         }
@@ -1585,6 +1644,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             }
         }
         saveProfile(tag);
+        if (passage.shines()) {
+            tag.putBoolean(VEIL_TAG, true);
+        }
         if (!gauges.isEmpty()) {
             tag.put(GAUGES_TAG, Gauge.save(gauges));
         }
@@ -1641,6 +1703,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         descent.load(tag.getCompound(DESCENT_TAG));
         haul.load(tag.getCompound(HAUL_TAG));
         turn.load(tag.getCompound(TURN_TAG));
+        passage.load(tag.getCompound(PASSAGE_TAG));
+        veiled = tag.getBoolean(VEIL_TAG);
+        if (veiled) {
+            // Only clients are told this.
+            DOORWAYS.add(this);
+        }
         chamber.load(tag.getCompound(CHAMBER_TAG));
         wardView = tag.contains(VIEW_TAG) ? WardView.load(tag.getCompound(VIEW_TAG)).orElse(null) : null;
         if (wardView != null) {
@@ -1712,6 +1780,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         haul.save().ifPresent(saved -> tag.put(HAUL_TAG, saved));
         turn.save().ifPresent(saved -> tag.put(TURN_TAG, saved));
+        passage.save().ifPresent(saved -> tag.put(PASSAGE_TAG, saved));
         if (cipher != null) {
             WrittenCipher.CODEC.encodeStart(NbtOps.INSTANCE, cipher).result().ifPresent(saved -> tag.put(CIPHER_TAG, saved));
         }

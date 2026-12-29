@@ -65,8 +65,11 @@ public final class NodeSense {
     }
 
     private static OptionalInt read(ServerLevel level, BlockPos middle, Overhead over) {
-        BlockPos node = SolidPieces.place(middle, over.heard());
-        Mark mark = over.said();
+        return count(level, middle, SolidPieces.place(middle, over.heard()), over.said());
+    }
+
+    /** The number of a node with that symbol, now. */
+    static OptionalInt count(ServerLevel level, BlockPos middle, BlockPos node, Mark mark) {
         if (mark.sign() == Sign.CIPHER) {
             return CipherText.read(mark.matter()).map(cipher -> OptionalInt.of(CipherValues.of(cipher, level, node))).orElse(OptionalInt.empty());
         }
@@ -93,9 +96,18 @@ public final class NodeSense {
 
     /** The first Anchor under a node, when what it says is a number. Never the one that the piece stands over. */
     public static Optional<RuneAnchorBlockEntity> below(ServerLevel level, BlockPos middle, BlockPos node) {
+        return first(level, middle, node).filter(NodeSense::counts);
+    }
+
+    /** The same for the drawing that people sign. */
+    public static Optional<RuneAnchorBlockEntity> signed(ServerLevel level, BlockPos middle, BlockPos node) {
+        return first(level, middle, node).filter(RuneAnchorBlockEntity::isRoll);
+    }
+
+    private static Optional<RuneAnchorBlockEntity> first(ServerLevel level, BlockPos middle, BlockPos node) {
         for (int down = 1; down <= THREAD; down++) {
             if (level.getBlockEntity(node.below(down)) instanceof RuneAnchorBlockEntity drawn) {
-                return node.below(down).equals(middle) || !counts(drawn) ? Optional.empty() : Optional.of(drawn);
+                return node.below(down).equals(middle) ? Optional.empty() : Optional.of(drawn);
             }
         }
         return Optional.empty();

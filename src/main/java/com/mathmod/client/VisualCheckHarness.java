@@ -494,6 +494,9 @@ public final class VisualCheckHarness {
         if (wanted("itself")) {
             itself(minecraft);
         }
+        if (wanted("doorway")) {
+            doorway(minecraft);
+        }
         if (wanted("outline")) {
             outline(minecraft);
         }
@@ -1894,7 +1897,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5421,6 +5424,66 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** Two octahedra, one of them in the Nether, a walk from there, the words and the lesson. */
+    private static void doorway(Minecraft minecraft) {
+        BlockPos here = new BlockPos(0, -60, 880);
+        BlockPos there = new BlockPos(0, 200, 24);
+        Lesson lesson = Lessons.of("doorway");
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, here.getCenter().add(0.0D, 4.0D, -17.0D), 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(here.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> octahedron(player, here, Blocks.DEEPSLATE_TILES));
+        STEPS.add(() -> waited > 20);
+        shot("doorway-alone");
+        goTo(minecraft, Level.NETHER);
+        stand(minecraft, there.getCenter().add(0.0D, 4.0D, -17.0D), 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(there.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> octahedron(player, there, Blocks.NETHER_BRICKS));
+        STEPS.add(() -> waited > 20);
+        shot("doorway-nether");
+        server(minecraft, player -> RuneAnchorBlock.describe(player, (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(there)).forEach(player::sendSystemMessage));
+        STEPS.add(() -> waited > 10);
+        shot("doorway-words");
+        server(minecraft, player -> player.connection.teleport(0.5D, 206.0D, 21.5D, 0.0F, 0.0F));
+        STEPS.add(() -> minecraft.level != null && minecraft.level.dimension() == Level.OVERWORLD && minecraft.screen == null && waited > 40);
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        shot("doorway-out");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "doorway-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static void octahedron(ServerPlayer player, BlockPos middle, Block floor) {
+        ServerLevel level = player.serverLevel();
+        player.getInventory().clearContent();
+        BlockPos.betweenClosed(middle.offset(-9, -1, -9), middle.offset(9, -1, 9)).forEach(pos -> level.setBlockAndUpdate(pos, floor.defaultBlockState()));
+        level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        level.setBlockAndUpdate(middle.east(3), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.east(3))).add(64);
+        List<Node> ends = List.of(new Node(0, 1, 0), new Node(0, 13, 0));
+        List<Node> around = List.of(new Node(0, 7, -6), new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0));
+        for (int i = 0; i < around.size(); i++) {
+            Node node = around.get(i);
+            List.of(ends.get(0), ends.get(1), around.get((i + 1) % around.size())).forEach(end -> Node.between(node, end)
+                    .forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState())));
+        }
+        ends.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        around.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), Blocks.AMETHYST_BLOCK.defaultBlockState()));
+        around.stream().filter(node -> !SolidPieces.isPrecious(level.getBlockState(SolidPieces.place(middle, node))))
+                .forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+        anchor.writeNode(ends.get(1), new Mark(Spot.CENTER, Sign.STEP, 0));
+        anchor.execute(level, player);
     }
 
     /** A Ward under a square, first with nobody hostile and then with four, and the lesson. */

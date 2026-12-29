@@ -82,7 +82,7 @@ public final class NodeScribe {
         if (anchor == null) {
             return false;
         }
-        boolean found = NodeSense.below(player.serverLevel(), anchor.getBlockPos(), pos).isPresent();
+        boolean found = NodeSense.below(player.serverLevel(), anchor.getBlockPos(), pos).or(() -> NodeSense.signed(player.serverLevel(), anchor.getBlockPos(), pos)).isPresent();
         if (found) {
             anchor.writeNode(piece(player, pos).piece().at(), new Mark(Spot.CENTER, Sign.PLUMB, 0));
             player.level().playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);

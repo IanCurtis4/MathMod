@@ -67,6 +67,9 @@ class BalanceTest {
             rituals.moved_seconds 30
             rituals.folded_times 2
             rituals.witness_press_ticks 20
+            doorway.remainder_to_open 16
+            doorway.passages_per_remainder 8
+            doorway.passages_for_another_dimension 4
             sun.duration_per_eighth 4
             disc.remainder_per_square 1
             disc.fuel_per_batch 1

@@ -28,6 +28,7 @@ import com.mathmod.guide.Step.Tool;
 import com.mathmod.ritual.Piece;
 import com.mathmod.solid.Node;
 import com.mathmod.structure.Cell;
+import java.util.stream.Stream;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -94,7 +95,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -479,6 +480,22 @@ public final class Lessons {
         lesson.step(Tool.HAND);
         nodes.forEach(node -> lesson.holds(node.x(), node.y(), node.z(), Sign.ITSELF));
         return lesson.build();
+    }
+
+    /** A piece that stands on a point. The symbol on its top is the address. */
+    private static Lesson doorway() {
+        Node low = new Node(0, 1, 0);
+        Node top = new Node(0, 11, 0);
+        List<Node> around = List.of(new Node(0, 6, -5), new Node(5, 6, 0), new Node(0, 6, 5), new Node(-5, 6, 0));
+        LessonBuilder lesson = new LessonBuilder("doorway", Group.RITUALS).step(Tool.BLOCKS);
+        List.of(low, top).forEach(node -> lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node"));
+        around.forEach(node -> lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node"));
+        for (int i = 0; i < around.size(); i++) {
+            Node node = around.get(i);
+            Stream.of(low, top, around.get((i + 1) % around.size())).flatMap(end -> Node.between(node, end).stream()).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        return lesson.step(Tool.CHALK).holds(0, 11, 0, Sign.STEP)
+                .step(Tool.HAND).holds(0, 11, 0, Sign.STEP).build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

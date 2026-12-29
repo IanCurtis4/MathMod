@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
@@ -24,6 +25,9 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
+import java.util.stream.Stream;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
@@ -116,6 +120,179 @@ public final class SolidPieceGameTests {
             bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
             RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    /** What goes into one side of a doorway comes out across from there on the other one, and goes on. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void whatGoesInComesOutOfTheOther(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos here = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 60, (origin.getZ() & ~15) + 8);
+        BlockPos there = here.above(18);
+        BlockPos third = here.above(36);
+        List<BlockPos> sides = List.of(here, there, third);
+        Node top = new Node(0, 13, 0);
+        List<Node> nodes = List.of(new Node(0, 1, 0), top, new Node(0, 7, -6), new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0));
+        Set<Node> bars = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            Node node = nodes.get(2 + i);
+            Stream.of(nodes.get(0), top, nodes.get(2 + (i + 1) % 4)).forEach(end -> bars.addAll(Node.between(node, end)));
+        }
+        for (BlockPos side : sides) {
+            put(level, side, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            put(level, side.east(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            nodes.forEach(node -> put(level, SolidPieces.place(side, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(side, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        }
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(here);
+        RuneAnchorBlockEntity other = (RuneAnchorBlockEntity) level.getBlockEntity(there);
+        RuneAnchorBlockEntity last = (RuneAnchorBlockEntity) level.getBlockEntity(third);
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(here.east());
+        ServerPlayer player = RitualGameTests.player(helper, here);
+        Pig pig = RitualGameTests.pig(level, here.above(5).north(4));
+        pig.setNoAi(true);
+        pig.setNoGravity(true);
+        Pig late = RitualGameTests.pig(level, here.offset(5, 0, 5));
+
+        for (int i = 0; i < 3; i++) {
+            BlockPos side = sides.get(i);
+            helper.runAfterDelay(2 + PRESS_TICKS * (i + 1), () -> {
+                player.setPos(side.getCenter().add(8.0D, 0.0D, 8.0D));
+                use(player, side);
+            });
+        }
+        helper.runAfterDelay(40, () -> {
+            sides.forEach(side -> helper.assertTrue(((RuneAnchorBlockEntity) level.getBlockEntity(side)).solid().isPresent(), "each is a piece"));
+            helper.assertTrue(!anchor.isDoorway() && anchor.doorwayProblem().isPresent(), "without a symbol on top it has no address");
+            sides.forEach(side -> ((RuneAnchorBlockEntity) level.getBlockEntity(side)).writeNode(top, new Mark(Spot.CENTER, Sign.STEP, 2)));
+            helper.assertFalse(anchor.execute(level, player).success(), "to open it takes a full Cistern");
+            sides.forEach(side -> ((RemainderCisternBlockEntity) level.getBlockEntity(side.east())).add(17));
+            helper.assertFalse(anchor.execute(level).success(), "nobody opens it from afar");
+            helper.assertTrue(anchor.execute(level, player).messageKey().endsWith("opened_alone"), "one side waits");
+            helper.assertTrue(other.execute(level, player).messageKey().endsWith("opened"), "two of them are one doorway");
+            helper.assertTrue(last.execute(level, player).messageKey().endsWith("taken") && !last.passage().open(), "and a third one is not let in");
+            helper.assertTrue(cistern.amount() == 1 && RitualGameTests.reloaded(level, anchor).passage().open(), "it is paid and saved");
+        });
+        helper.runAfterDelay(45, () -> {
+            helper.assertTrue(pig.distanceToSqr(here.getCenter()) < 100.0D, "whoever stood in it stays");
+            pig.setPos(here.getCenter().add(0.0D, 0.0D, -9.0D));
+        });
+        helper.runAfterDelay(48, () -> pig.setPos(here.getCenter().add(1.0D, 6.0D, -3.0D)));
+        helper.runAfterDelay(51, () -> {
+            Vec3 out = there.getCenter().add(-1.0D, 6.0D, 3.0D);
+            helper.assertTrue(pig.position().distanceTo(out) < 0.1D, "straight across, on the other side: " + pig.position() + ", " + out);
+            helper.assertTrue(cistern.amount() == 0, "one Remainder: " + cistern.amount());
+        });
+        helper.runAfterDelay(56, () -> {
+            helper.assertTrue(pig.position().y > there.getY(), "it does not go back before it has left");
+            // The way back, whose own Cistern pays.
+            pig.setPos(there.getCenter().add(0.0D, 0.0D, 9.0D));
+        });
+        helper.runAfterDelay(59, () -> pig.setPos(there.getCenter().add(0.0D, 6.0D, 3.0D)));
+        helper.runAfterDelay(62, () -> {
+            helper.assertTrue(pig.position().distanceTo(here.getCenter().add(0.0D, 6.0D, -3.0D)) < 0.1D, "and back: " + pig.position());
+            pig.discard();
+            ItemEntity item = RitualGameTests.drop(level, here.above(5).south(2), Items.AMETHYST_SHARD, 3);
+            item.setNoGravity(true);
+        });
+        helper.runAfterDelay(66, () -> {
+            helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class, new AABB(there.above(5)).inflate(5.0D, 3.0D, 5.0D)).stream().anyMatch(item -> item.getItem().getCount() == 3), "items go too");
+            level.destroyBlock(SolidPieces.place(there, bars.iterator().next()), false);
+            helper.assertTrue(other.solid().isEmpty() && !other.passage().open() && anchor.passage().open(), "without the piece that side is gone");
+            late.setNoAi(true);
+            late.setNoGravity(true);
+            late.setPos(here.getCenter().add(0.0D, 6.0D, 0.0D));
+        });
+        helper.runAfterDelay(70, () -> {
+            helper.assertTrue(late.position().distanceTo(here.getCenter().add(0.0D, 6.0D, 0.0D)) < 0.1D, "and nobody is sent into nothing");
+            for (BlockPos side : sides) {
+                level.setBlockAndUpdate(side, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(side.east(), Blocks.AIR.defaultBlockState());
+                nodes.forEach(node -> put(level, SolidPieces.place(side, node), Blocks.AIR.defaultBlockState()));
+                bars.forEach(node -> put(level, SolidPieces.place(side, node), Blocks.AIR.defaultBlockState()));
+            }
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(here).inflate(20.0D, 60.0D, 20.0D)).forEach(ItemEntity::discard);
+            RitualGameTests.finish(level, here, player, late);
+            helper.succeed();
+        });
+    }
+
+    /** The nodes of one side say who goes in there, and when. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void theNodesOfADoorwaySayWhoGoes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos here = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 150, (origin.getZ() & ~15) + 8);
+        BlockPos there = here.above(20);
+        List<BlockPos> sides = List.of(here, there);
+        Node top = new Node(0, 13, 0);
+        Node hangs = new Node(6, 7, 0);
+        List<Node> nodes = List.of(new Node(0, 1, 0), top, new Node(0, 7, -6), hangs, new Node(0, 7, 6), new Node(-6, 7, 0));
+        Set<Node> bars = new HashSet<>();
+        for (int i = 0; i < 4; i++) {
+            Node node = nodes.get(2 + i);
+            Stream.of(nodes.get(0), top, nodes.get(2 + (i + 1) % 4)).forEach(end -> bars.addAll(Node.between(node, end)));
+        }
+        ServerPlayer player = RitualGameTests.player(helper, here);
+        player.setNoGravity(true);
+        for (BlockPos side : sides) {
+            put(level, side, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            put(level, side.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(side.west())).add(64);
+            nodes.forEach(node -> put(level, SolidPieces.place(side, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(side, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            RuneAnchorBlockEntity each = (RuneAnchorBlockEntity) level.getBlockEntity(side);
+            SolidPieces.fuse(level, each, SolidPieces.find(level, side).form(), player);
+            each.writeNode(top, new Mark(Spot.CENTER, Sign.TIME, 0));
+        }
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(here);
+        BlockPos below = here.east(6);
+        put(level, below.below(), Blocks.STONE.defaultBlockState());
+        put(level, below, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity drawn = (RuneAnchorBlockEntity) level.getBlockEntity(below);
+        drawn.setDrawing(Lessons.of("roll").steps().getLast().after());
+        anchor.writeNode(hangs, new Mark(Spot.CENTER, Sign.PLUMB, 0));
+        Vec3 out = here.getCenter().add(0.0D, 3.0D, -12.0D);
+        Vec3 in = here.getCenter().add(0.0D, 6.0D, -3.0D);
+        player.setPos(out);
+        Pig pig = RitualGameTests.pig(level, here.offset(0, 4, -12));
+        pig.setNoGravity(true);
+
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(drawn.isRoll() && anchor.execute(level, player).success() && ((RuneAnchorBlockEntity) level.getBlockEntity(there)).execute(level, player).success(), "it opens over a Roll");
+        });
+        helper.runAfterDelay(5, () -> player.setPos(in));
+        helper.runAfterDelay(8, () -> {
+            helper.assertTrue(player.position().distanceTo(in) < 0.1D, "who has not signed stays: " + player.position());
+            player.setPos(out);
+            drawn.setRoll(drawn.roll().signed(player.getUUID(), "Dev"));
+        });
+        helper.runAfterDelay(11, () -> player.setPos(in));
+        helper.runAfterDelay(14, () -> {
+            helper.assertTrue(player.position().y > there.getY() && player.position().z > there.getZ(), "who has signed goes: " + player.position());
+            player.setPos(out);
+            // Now something that counts creatures near it, and there are none.
+            drawn.setDrawing(Lessons.of("measure").steps().getLast().after());
+        });
+        helper.runAfterDelay(50, () -> pig.setPos(in));
+        helper.runAfterDelay(53, () -> {
+            helper.assertTrue(pig.position().distanceTo(in) < 0.1D && anchor.passage().open(), "it waits while the count is zero: " + pig.position());
+            anchor.writeNode(hangs, null);
+        });
+        helper.runAfterDelay(90, () -> {
+            helper.assertTrue(pig.position().y > there.getY(), "without the node all go again: " + pig.position());
+            for (BlockPos side : sides) {
+                level.setBlockAndUpdate(side, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(side.west(), Blocks.AIR.defaultBlockState());
+                nodes.forEach(node -> put(level, SolidPieces.place(side, node), Blocks.AIR.defaultBlockState()));
+                bars.forEach(node -> put(level, SolidPieces.place(side, node), Blocks.AIR.defaultBlockState()));
+            }
+            level.setBlockAndUpdate(below, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(below.below(), Blocks.AIR.defaultBlockState());
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(here).inflate(20.0D, 60.0D, 20.0D)).forEach(ItemEntity::discard);
+            RitualGameTests.finish(level, here, player, pig);
             helper.succeed();
         });
     }
