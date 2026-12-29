@@ -163,6 +163,101 @@ public final class ShoalGameTests {
         });
     }
 
+    /** As near to light as it gets, a clock still goes at a quarter. */
+    @GameTest(template = "empty", batch = "shoal_refined", timeoutTicks = 200)
+    public static void refinedItStillGoesOn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 90, (origin.getZ() & ~15) + 8);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        player.setNoGravity(true);
+        RuneAnchorBlockEntity anchor = pyramid(level, middle, player, Sign.CREATURES, 7);
+        anchor.writeNode(BASE.get(1), new Mark(Spot.CENTER, Sign.REFINE, 0));
+        anchor.writeNode(BASE.get(3), new Mark(Spot.CENTER, Sign.REFINE, 0));
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.west())).add(5);
+        ItemEntity item = new ItemEntity(level, middle.getX() + 0.5D, middle.getY() + 2.5D, middle.getZ() - 1.5D, new ItemStack(Items.STICK), 0.0D, 0.0D, 0.0D);
+        item.setNoGravity(true);
+        item.setNeverPickUp();
+        level.addFreshEntity(item);
+        helper.runAfterDelay(2, () -> helper.assertTrue(anchor.execute(level, player).success(), "it starts"));
+        int[] age = new int[1];
+        helper.runAfterDelay(6, () -> age[0] = item.getAge());
+        helper.runAfterDelay(86, () -> {
+            helper.assertTrue(Paces.of(level, item) == 0.25D && Math.abs(item.getAge() - age[0] - 20) <= 1, "a quarter, and never nothing: " + (item.getAge() - age[0]));
+            int before = item.getAge();
+            helper.assertTrue(Paces.hurry(level, item) && Paces.hurry(level, item) && Paces.hurry(level, item) && item.getAge() == before + 3, "a tick that was given is lived through");
+            helper.assertTrue(!Paces.hurry(level, item) && item.getAge() == before + 3, "four times the pace is the most");
+            clear(level, middle, anchor);
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    /** Two that travel lose as many ticks as the one that stays gets. */
+    @GameTest(template = "empty", batch = "shoal_twins", timeoutTicks = 500)
+    public static void whatTwoLoseOneGets(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 60, (origin.getZ() & ~15) + 8);
+        List<Node> top = List.of(new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0), new Node(0, 7, -6));
+        List<Node> nodes = new ArrayList<>(BASE);
+        nodes.addAll(top);
+        List<Node> bars = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            bars.addAll(Node.between(BASE.get(i), BASE.get((i + 1) % 4)));
+            bars.addAll(Node.between(top.get(i), top.get((i + 1) % 4)));
+            bars.addAll(Node.between(top.get(i), BASE.get((i + 1) % 4)));
+            bars.addAll(Node.between(top.get(i), BASE.get((i + 2) % 4)));
+        }
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        player.setNoGravity(true);
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        put(level, middle.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.west())).add(5);
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+        anchor.writeNode(BASE.get(0), new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
+        anchor.writeNode(BASE.get(1), new Mark(Spot.CENTER, Sign.WORKING, 0));
+        anchor.writeNode(BASE.get(2), new Mark(Spot.CENTER, Sign.AMOUNT, 7));
+        anchor.writeNode(top.get(0), new Mark(Spot.CENTER, Sign.WORKING, 0));
+        List<BlockPos> places = List.of(middle.east(), middle.east(3), middle.south(3), middle.north(3));
+        List<FurnaceBlockEntity> furnaces = places.stream().map(pos -> {
+            put(level, pos, Blocks.FURNACE.defaultBlockState());
+            return (FurnaceBlockEntity) level.getBlockEntity(pos);
+        }).toList();
+        furnaces.subList(0, 3).forEach(furnace -> {
+            furnace.setItem(0, new ItemStack(Items.RAW_IRON, 16));
+            furnace.setItem(1, new ItemStack(Items.COAL, 4));
+        });
+        helper.runAfterDelay(2, () -> helper.assertTrue(anchor.execute(level, player).success(), "it starts"));
+        long[] start = new long[3];
+        helper.runAfterDelay(40, () -> {
+            for (int i = 0; i < 3; i++) {
+                start[i] = ticks(level, furnaces.get(i));
+            }
+        });
+        helper.runAfterDelay(440, () -> {
+            long stays = ticks(level, furnaces.get(0)) - start[0];
+            long one = ticks(level, furnaces.get(1)) - start[1];
+            long two = ticks(level, furnaces.get(2)) - start[2];
+            helper.assertTrue(Math.abs(stays - 400L * (1.0D + 2.0D * (1.0D - PACE))) <= 4.0D, "two that travel double the pace of the third: " + stays);
+            helper.assertTrue(Math.abs(stays + one + two - 1200L) <= 3L, "no tick comes out of nothing: " + stays + " + " + one + " + " + two);
+            helper.assertTrue(ticks(level, furnaces.get(3)) == 0L, "one that rests gives and gets nothing");
+            places.forEach(pos -> {
+                ((FurnaceBlockEntity) level.getBlockEntity(pos)).clearContent();
+                put(level, pos, Blocks.AIR.defaultBlockState());
+            });
+            anchor.undoSolid();
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            clear(level, middle, anchor);
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
     /** How long it has smelted since it was lit. */
     private static long ticks(ServerLevel level, FurnaceBlockEntity furnace) {
         return furnace.getItem(2).getCount() * 200L + furnace.saveWithoutMetadata(level.registryAccess()).getShort("CookTime");

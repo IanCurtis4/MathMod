@@ -113,6 +113,8 @@ class BalanceTest {
             shoal.things 8
             shoal.machines 8
             shoal.slowest_pace 0.25
+            shoal.fastest_pace 4
+            shoal.extra_ticks 64
             blocks.search_radius 5
             blocks.list 64
             blocks.changed_at_once 128

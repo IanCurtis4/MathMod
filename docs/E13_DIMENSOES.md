@@ -105,7 +105,7 @@ O mundo é salvo logo depois de cada saída e volta, para que uma queda de luz n
 
 ## Parte 4: baixios temporais
 
-Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propostas/BAIXIOS-temporais.md`. Prontas aqui: a primeira e a segunda das quatro partes, para criaturas, flechas, itens e máquinas. O código é `solid/Shoal` (a leitura e a conta), `ritual/SlowPlace` (o baixio) e `pace/Paces` (os relógios).
+Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propostas/BAIXIOS-temporais.md`. Prontas aqui: as quatro partes, para criaturas, flechas, itens e máquinas. O código é `solid/Shoal` (a leitura e a conta), `ritual/SlowPlace` (o baixio) e `pace/Paces` (os relógios).
 
 - **A forma:** fechada, em pé sobre um só quadrado, com triângulos em todos os outros lados e uma ponta em cima. O quadrado mantém, e os triângulos levam. A pirâmide é a menor, e não há lista. Todos os nós são preciosos.
 - **Os nós:** em cima, *Fora*. Na base, em qualquer canto: quem viaja (*Criaturas* ou *Hostis*), a velocidade (1 a 7 pontos, 4 sem nada, ou um prumo ou uma Cifra que conta) e o tempo (cada ponto é um minuto).
@@ -126,6 +126,19 @@ Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propo
 - **O remendo:** `mixin/BoundTickingBlockEntityMixin`, o primeiro do mod. Não há evento para o tique de um bloco. Ele só envolve a chamada do tique, para conviver com outros mods que fazem o mesmo.
 - **Ordem:** um empurrão vale a partir do tique seguinte. Sem isso, uma máquina entre dois baixios sentiria só um deles.
 - **Fora do alcance:** máquinas que olham o relógio do mundo em vez de contar os próprios tiques.
+
+### O par de gêmeos
+
+- **A forma:** um segundo quadrado em cima, com triângulos entre os dois. O antiprisma é a menor. São dois lugares que mantêm: o de baixo viaja, o de cima fica.
+- **Os nós:** embaixo, *Fora*, quem viaja e quantos pontos. Em cima, quem fica, quantos ficam (1 sem nada) e um ponto do lugar, se o meio não for a Âncora.
+- **Quem fica:** os mais perto do meio, porque o meio de um giro não anda. Máquina cede só a máquina, e criatura a criatura.
+- **A conta:** cada tique que um viajante não vive entra em uma soma, e quem fica vive esses tiques, um de cada vez. A soma dos ritmos não muda.
+- **Tetos:** 4 vezes o ritmo para cada um, e 64 tiques a mais por tique no servidor inteiro. O que ninguém pode receber espera, até 64, e o resto se perde. Sem ninguém para receber, tudo se perde.
+- **Só trabalha quem trabalha:** uma máquina parada não cede nem recebe.
+
+### Aprimorar
+
+*Refinar* em um nó de baixo corta pela metade o que falta para a luz. Um dá 7½ e dois dão 7¾, que é ¼ do ritmo. Dois baixios no mesmo lugar também somam, sem nunca chegar à luz.
 
 ### As perguntas
 

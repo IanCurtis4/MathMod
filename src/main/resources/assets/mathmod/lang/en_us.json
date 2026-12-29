@@ -4191,7 +4191,7 @@
   "ritual.mathmod.shoal.takes": "It takes %1$s of up to %2$s things.",
   "ritual.mathmod.shoal.ends": "It ends in %1$s min.",
   "ritual.mathmod.shoal.title": "Shoal",
-  "screen.mathmod.node_sign.group.who": "Who, in a shoal",
+  "screen.mathmod.node_sign.group.who": "In a shoal",
   "screen.mathmod.node_sign.creatures": "Creatures, arrows and items. Never people.",
   "screen.mathmod.node_sign.foes": "Only monsters, and what they shoot.",
   "guide.mathmod.shoal.title": "Piece in the air: shoal",
@@ -4200,5 +4200,17 @@
   "guide.mathmod.shoal.3": "On a node of the base, who travels. On another, with how many dots. 8 dots are light, and nobody gets there.",
   "guide.mathmod.shoal.4": "Whoever goes faster outside lives through fewer ticks. At 7 dots, the arrow flies at half the pace.",
   "ritual.mathmod.shoal.machines": "Machines at work",
-  "screen.mathmod.node_sign.working": "Machines that work right now: the nearest ones."
+  "screen.mathmod.node_sign.working": "Machines that work right now: the nearest ones.",
+  "ritual.mathmod.shoal.problem.no_stay": "A node of the upper face has to say who stays.",
+  "ritual.mathmod.shoal.problem.not_alike": "A machine gives time only to a machine, and a creature to a creature.",
+  "ritual.mathmod.shoal.stays": "Who stays: up to %1$s, %2$s, the nearest to the Anchor. They get the time that the others lose.",
+  "ritual.mathmod.shoal.stays_at": "Who stays: up to %1$s, %2$s, the nearest to the point %3$s. They get the time that the others lose.",
+  "ritual.mathmod.shoal.stays_now": "Now %1$s stay, at %2$s times the pace.",
+  "ritual.mathmod.shoal.no_point": "Nobody around here knows the point %s.",
+  "screen.mathmod.node_sign.refine": "In a shoal: halves what is missing to light. 7 dots become 7.5.",
+  "guide.mathmod.twins.title": "Piece in the air: twins",
+  "guide.mathmod.twins.1": "A square below, another above, turned, and triangles between them. Those are two places that keep. Use the plumb line.",
+  "guide.mathmod.twins.2": "Below, who travels: Outside, Working for machines, and how many dots.",
+  "guide.mathmod.twins.3": "Above, who stays. The middle of a turn stands still: the nearest to the Anchor stays, or to a point of the place.",
+  "guide.mathmod.twins.4": "Each tick that the travellers do not live through goes to who stays. At 7 dots, two furnaces double the pace of a third."
 }

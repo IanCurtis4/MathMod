@@ -124,6 +124,8 @@
     "reach": 8.0,
     "things": 8,
     "machines": 8,
-    "slowest_pace": 0.25
+    "slowest_pace": 0.25,
+    "fastest_pace": 4.0,
+    "extra_ticks": 64
   }
 }

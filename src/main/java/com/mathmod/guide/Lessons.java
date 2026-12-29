@@ -95,7 +95,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -539,6 +539,24 @@ public final class Lessons {
         lesson.step(Tool.CHALK).holds(0, 8, 0, Sign.OUTSIDE).holds(-4, 2, -4, Sign.CREATURES).holds(4, 2, -4, Sign.AMOUNT);
         return lesson.step(Tool.HAND).holds(0, 8, 0, Sign.OUTSIDE).holds(-4, 2, -4, Sign.CREATURES).holds(4, 2, -4, Sign.AMOUNT).area(8.0D)
                 .trip("minecraft:arrow", new Place(-7, 3, 1), new Place(0, 3, 1)).build();
+    }
+
+    /** Two squares with triangles between them: what is kept below travels, and what is kept above gets its time. */
+    private static Lesson twins() {
+        List<Node> base = List.of(new Node(-4, 2, -4), new Node(4, 2, -4), new Node(4, 2, 4), new Node(-4, 2, 4));
+        List<Node> top = List.of(new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0), new Node(0, 7, -6));
+        LessonBuilder lesson = new LessonBuilder("twins", Group.RITUALS).step(Tool.BLOCKS);
+        Stream.concat(base.stream(), top.stream()).forEach(node -> lesson.put(node.x(), node.y(), node.z(), "minecraft:amethyst_block"));
+        for (int i = 0; i < 4; i++) {
+            Node low = base.get(i);
+            Node up = top.get(i);
+            Stream.of(Node.between(low, base.get((i + 1) % 4)), Node.between(up, top.get((i + 1) % 4)), Node.between(up, base.get((i + 1) % 4)), Node.between(up, base.get((i + 2) % 4)))
+                    .flatMap(List::stream).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        lesson.step(Tool.CHALK).holds(-4, 2, -4, Sign.OUTSIDE).holds(4, 2, -4, Sign.WORKING).holds(4, 2, 4, Sign.AMOUNT);
+        lesson.step(Tool.CHALK).holds(-4, 2, -4, Sign.OUTSIDE).holds(4, 2, -4, Sign.WORKING).holds(4, 2, 4, Sign.AMOUNT).holds(0, 7, -6, Sign.WORKING);
+        return lesson.step(Tool.HAND).holds(-4, 2, -4, Sign.OUTSIDE).holds(4, 2, -4, Sign.WORKING).holds(4, 2, 4, Sign.AMOUNT).holds(0, 7, -6, Sign.WORKING)
+                .put(1, 0, 0, "minecraft:furnace").put(3, 0, 0, "minecraft:furnace").put(-3, 0, 0, "minecraft:furnace").build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

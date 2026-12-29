@@ -425,6 +425,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.machines` | máquinas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.slowest_pace` | o ritmo mais lento que uma coisa pode ter, somando todos os baixios | 0,25 | 0,25 | 1 |
+| `shoal.fastest_pace` | o ritmo mais rápido de quem recebe o tempo dos outros | 4 | 1 | 16 |
+| `shoal.extra_ticks` | tiques a mais por tique, somando todos os baixios do servidor | 64 | 0 | 1024 |
 | `blocks.search_radius` | raio da busca de blocos | 5 | 2 | 5 |
 | `blocks.list` | blocos por busca | 64 | 16 | 64 |
 | `blocks.changed_at_once` | blocos mudados por vez | 128 | 1 | 128 |

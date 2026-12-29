@@ -158,6 +158,16 @@
       "type": "patchouli:text",
       "title": "Máquinas em um baixio",
       "text": "Com $(thing)Trabalhando$() em um nó da base, o baixio leva as 8 máquinas mais perto que trabalham agora.$(br2)O progresso e o combustível atrasam juntos: cada lingote gasta o mesmo carvão. A 7 pontos, ele leva 2,07 vezes mais tempo.$(br2)Uma máquina parada não perde nada e não custa nada. Blocos do MathMod seguem no ritmo de sempre."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O par de gêmeos",
+      "text": "Com um segundo $(thing)quadrado$() em cima, a peça mantém em dois lugares. $(thing)Fora$() vai em um nó de baixo, com quem viaja. Em cima vai quem $(thing)fica$().$(br2)Cada tique que um viajante perde passa para quem fica: a soma não muda. A 7 pontos, duas máquinas dobram o ritmo de uma terceira."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem fica",
+      "text": "Ficam os mais perto da Âncora: 1, ou tantos quantos os pontos em cima. Com um $(thing)ponto do lugar$(), os mais perto dele.$(br2)Máquina só cede a máquina, e criatura a criatura. Ninguém passa de 4 vezes o ritmo.$(br2)$(thing)Refinar$() em um nó de baixo corta pela metade o que falta para a luz: 7, 7,5 e 7,75."
     }
   ]
 }

@@ -24,6 +24,9 @@ public enum Ranges implements Knob {
     SHOAL_THINGS("shoal.things", 1, 64, true),
     SHOAL_MACHINES("shoal.machines", 1, 64, true),
     SHOAL_SLOWEST("shoal.slowest_pace", 0.25D, 1.0D, false),
+    /** And how fast at the most, for one that gets the time of others, and ticks more than usual for all of them in one tick. */
+    SHOAL_FASTEST("shoal.fastest_pace", 1.0D, 16.0D, false),
+    SHOAL_EXTRA("shoal.extra_ticks", 0, 1024, true),
 
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */

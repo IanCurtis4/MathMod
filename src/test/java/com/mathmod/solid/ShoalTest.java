@@ -46,8 +46,8 @@ class ShoalTest {
     @Test
     void aPyramidSaysWhoAndHowFastFromAnyCorner() {
         Shoal said = read(mark(Sign.OUTSIDE, 0), mark(Sign.TIME, 3), mark(Sign.FOES, 0), mark(Sign.AMOUNT, 7)).said();
-        assertEquals(new Shoal(Sign.FOES, 7, null, null, 3), said);
-        assertEquals(new Shoal(Sign.CREATURES, 4, null, null, 0), read(mark(Sign.OUTSIDE, 0), mark(Sign.CREATURES, 0)).said());
+        assertEquals(new Shoal(Sign.FOES, 7, null, null, 3, 0, null), said);
+        assertEquals(new Shoal(Sign.CREATURES, 4, null, null, 0, 0, null), read(mark(Sign.OUTSIDE, 0), mark(Sign.CREATURES, 0)).said());
         Shoal counts = read(mark(Sign.OUTSIDE, 0), mark(Sign.CREATURES, 0), mark(Sign.PLUMB, 0)).said();
         assertEquals(BASE.get(1), counts.heard());
     }
@@ -74,5 +74,46 @@ class ShoalTest {
         assertEquals(3.9D, Shoal.energy(7.0D / 8.0D) * 3.66D, 0.05D);
         assertEquals(6.4D, 8.0D * Shoal.together(0.5D, 0.5D), 1.0E-9D);
         assertTrue(Shoal.together(0.99D, 0.99D) < 1.0D);
+    }
+
+    @Test
+    void aSecondSquareSaysWhoStays() {
+        List<Node> top = List.of(new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0), new Node(0, 7, -6));
+        List<Node> nodes = new ArrayList<>(BASE);
+        nodes.addAll(top);
+        List<Node> chalk = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            chalk.addAll(Node.between(BASE.get(i), BASE.get((i + 1) % 4)));
+            chalk.addAll(Node.between(top.get(i), top.get((i + 1) % 4)));
+        }
+        // Each upper corner stands over the middle of a side.
+        int[][] under = {{1, 2}, {2, 3}, {3, 0}, {0, 1}};
+        for (int i = 0; i < 4; i++) {
+            for (int j : under[i]) {
+                chalk.addAll(Node.between(top.get(i), BASE.get(j)));
+            }
+        }
+        Solid solid = SolidReading.read(nodes, chalk).solid();
+        Map<Node, Mark> marks = new HashMap<>(Map.of(BASE.get(0), mark(Sign.OUTSIDE, 0), BASE.get(1), mark(Sign.WORKING, 0), BASE.get(2), mark(Sign.AMOUNT, 7)));
+        assertEquals(Shoal.Problem.NO_STAY, Shoal.read(solid, marks).orElseThrow().problem());
+        marks.put(top.get(3), mark(Sign.CREATURES, 0));
+        assertEquals(Shoal.Problem.NOT_ALIKE, Shoal.read(solid, marks).orElseThrow().problem());
+        marks.put(top.get(3), mark(Sign.WORKING, 0));
+        assertEquals(new Shoal(Sign.WORKING, 7, null, null, 0, 0, new Shoal.Stays(Sign.WORKING, 1, "")), Shoal.read(solid, marks).orElseThrow().said());
+        marks.put(top.get(0), new Mark(Spot.CENTER, Sign.TOWARD, 0, "forja"));
+        marks.put(top.get(1), mark(Sign.AMOUNT, 2));
+        assertEquals(new Shoal.Stays(Sign.WORKING, 2, "forja"), Shoal.read(solid, marks).orElseThrow().said().stays());
+        marks.remove(BASE.get(0));
+        assertEquals(Shoal.Problem.NO_WAY, Shoal.read(solid, marks).orElseThrow().problem());
+    }
+
+    @Test
+    void eachHalfComesNearerToLight() {
+        Shoal once = read(mark(Sign.OUTSIDE, 0), mark(Sign.CREATURES, 0), mark(Sign.REFINE, 0), mark(Sign.AMOUNT, 7)).said();
+        Shoal twice = read(mark(Sign.OUTSIDE, 0), mark(Sign.CREATURES, 0), mark(Sign.REFINE, 0), mark(Sign.AMOUNT, 7), mark(Sign.REFINE, 0)).said();
+        assertEquals(7.5D, 8.0D * once.speed(once.dots()), 1.0E-9D);
+        assertEquals(7.75D, 8.0D * twice.speed(twice.dots()), 1.0E-9D);
+        assertEquals(0.25D, Shoal.pace(twice.speed(7)), 2.0E-3D);
+        assertEquals(0.0D, twice.speed(0));
     }
 }

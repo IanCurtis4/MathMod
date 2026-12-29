@@ -4191,7 +4191,7 @@
   "ritual.mathmod.shoal.takes": "Leva %1$s de até %2$s coisas.",
   "ritual.mathmod.shoal.ends": "Acaba em %1$s min.",
   "ritual.mathmod.shoal.title": "Baixio",
-  "screen.mathmod.node_sign.group.who": "Quem, em baixio",
+  "screen.mathmod.node_sign.group.who": "Em baixio",
   "screen.mathmod.node_sign.creatures": "Criaturas, flechas e itens. Nunca pessoas.",
   "screen.mathmod.node_sign.foes": "Só monstros, e o que eles atiram.",
   "guide.mathmod.shoal.title": "Peça no ar: baixio",
@@ -4200,5 +4200,17 @@
   "guide.mathmod.shoal.3": "Em um nó da base, quem viaja. Em outro, com quantos pontos. 8 pontos são a luz, e ninguém chega lá.",
   "guide.mathmod.shoal.4": "Quem anda mais por fora vive menos tiques. A 7 pontos, a flecha voa a metade do ritmo.",
   "ritual.mathmod.shoal.machines": "Máquinas que trabalham",
-  "screen.mathmod.node_sign.working": "Máquinas que trabalham agora: as mais perto."
+  "screen.mathmod.node_sign.working": "Máquinas que trabalham agora: as mais perto.",
+  "ritual.mathmod.shoal.problem.no_stay": "Falta dizer quem fica, em um nó da face de cima.",
+  "ritual.mathmod.shoal.problem.not_alike": "Máquina só cede tempo a máquina, e criatura a criatura.",
+  "ritual.mathmod.shoal.stays": "Quem fica: até %1$s, %2$s, os mais perto da Âncora. O tempo que os outros perdem passa para eles.",
+  "ritual.mathmod.shoal.stays_at": "Quem fica: até %1$s, %2$s, os mais perto do ponto %3$s. O tempo que os outros perdem passa para eles.",
+  "ritual.mathmod.shoal.stays_now": "Ficam %1$s agora, a %2$s vezes o ritmo.",
+  "ritual.mathmod.shoal.no_point": "Ninguém por aqui conhece o ponto %s.",
+  "screen.mathmod.node_sign.refine": "Em baixio: corta pela metade o que falta para a luz. 7 pontos viram 7,5.",
+  "guide.mathmod.twins.title": "Peça no ar: gêmeos",
+  "guide.mathmod.twins.1": "Um quadrado embaixo, outro em cima, girado, e triângulos entre os dois. São dois lugares que mantêm. Use o prumo.",
+  "guide.mathmod.twins.2": "Embaixo, quem viaja: Fora, Trabalhando para as máquinas, e quantos pontos.",
+  "guide.mathmod.twins.3": "Em cima, quem fica. O meio de um giro não anda: fica quem está mais perto da Âncora, ou de um ponto do lugar.",
+  "guide.mathmod.twins.4": "Cada tique que os viajantes não vivem passa para quem fica. A 7 pontos, duas fornalhas dobram o ritmo da terceira."
 }

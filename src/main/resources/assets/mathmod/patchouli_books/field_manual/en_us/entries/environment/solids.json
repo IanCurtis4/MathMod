@@ -158,6 +158,16 @@
       "type": "patchouli:text",
       "title": "Machines in a shoal",
       "text": "With $(thing)Working$() on a node of the base, the shoal takes the 8 nearest machines that work right now.$(br2)Progress and fuel fall behind together: each ingot takes the same coal. At 7 dots, it takes 2.07 times as long.$(br2)A machine that rests loses nothing and costs nothing. MathMod blocks keep their usual pace."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A pair of twins",
+      "text": "With a second $(thing)square$() on top, the piece keeps in two places. $(thing)Outside$() goes on a node below, with who travels. Above goes who $(thing)stays$().$(br2)Each tick that a traveller loses goes to who stays: the sum never changes. At 7 dots, two machines double the pace of a third."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who stays",
+      "text": "The nearest to the Anchor stay: 1, or as many as the dots above. With a $(thing)point of the place$(), the nearest to it.$(br2)A machine gives only to a machine, and a creature to a creature. Nobody gets past 4 times the pace.$(br2)$(thing)Refine$() on a node below halves what is missing to light: 7, 7.5 and 7.75."
     }
   ]
 }

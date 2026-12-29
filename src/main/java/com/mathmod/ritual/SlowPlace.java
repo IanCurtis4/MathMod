@@ -67,9 +67,17 @@ public final class SlowPlace {
 
     // Not saved.
     private int dots = -1;
-    /** Machines at work, as it saw them last. */
+    /** Machines that could work, as it saw them last. */
     private List<BlockEntity> machines = List.of();
+    /** From where it is told who is near enough to stay, or {@code null} when nobody knows that point. */
+    @Nullable
+    private BlockPos middle;
+    /** Whose turn it is to get a tick. */
+    private int next;
+    private final Paces.Given given = new Paces.Given();
     private int taken;
+    private int kept;
+    private double hurry = 1.0D;
     private long poorUntil;
     private boolean poor;
 
@@ -147,8 +155,11 @@ public final class SlowPlace {
         if (dots < 0 || Math.floorMod(now + pos.hashCode(), (long) LOOK_TICKS) == 0) {
             dots = speed(level, pos, said);
             machines = said.who() == Sign.WORKING ? machines(level, pos) : List.of();
+            middle = said.stays() == null || said.stays().point().isEmpty() ? pos : Carriage.point(level, pos, said.stays().point()).orElse(null);
         }
         taken = 0;
+        kept = 0;
+        hurry = 1.0D;
         if (!RitualSwitch.SHOAL.on() || level.getServer().getAverageTickTimeNanos() > BUSY_NANOS || now < poorUntil) {
             return false;
         }
@@ -157,8 +168,10 @@ public final class SlowPlace {
             level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
             return true;
         }
-        List<?> inside = dots == 0 ? List.of() : said.who() == Sign.WORKING ? machines.stream().filter(block -> !block.isRemoved()).toList() : inside(level, pos, said.who());
-        double speed = dots / (double) Shoal.LIGHT;
+        List<?> stay = dots == 0 || said.stays() == null || middle == null ? List.of() : stay(level, pos, said.stays(), said.who());
+        int most = (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count();
+        List<?> inside = dots == 0 ? List.of() : all(level, pos, said.who()).stream().filter(thing -> !stay.contains(thing)).limit(most).toList();
+        double speed = said.speed(dots);
         double price = inside.size() * Shoal.energy(speed) * Prices.SHOAL_THING.now() / (PRICED_MINUTES * MINUTE);
         boolean paid = false;
         if (price > left) {
@@ -172,8 +185,55 @@ public final class SlowPlace {
         poor = false;
         left -= price;
         taken = inside.size();
-        inside.forEach(thing -> Paces.push(level, thing, speed));
+        inside.forEach(thing -> Paces.push(level, thing, speed, said.stays() == null ? null : given));
+        kept = stay.size();
+        hand(level, stay, taken * (1.0D - Shoal.pace(speed)));
         return paid;
+    }
+
+    /** Who stays is the nearest to the middle. One that another shoal takes along travels, whatever this one says. */
+    private List<?> stay(ServerLevel level, BlockPos pos, Shoal.Stays stays, Sign travel) {
+        Vec3 from = middle.getCenter();
+        return all(level, pos, stays.who()).stream().filter(thing -> Paces.of(level, thing) >= 1.0D || taken(thing))
+                .filter(thing -> stays.who() == travel || !(thing instanceof Entity entity) || goes(entity, Sign.FOES) == (stays.who() == Sign.FOES))
+                .sorted(Comparator.comparingDouble(thing -> at(thing).distanceToSqr(from))).limit(stays.many()).toList();
+    }
+
+    /** True for one that this shoal took along itself, which can stay as soon as it is the nearest. */
+    private boolean taken(Object thing) {
+        return Paces.gives(thing, given);
+    }
+
+    private static Vec3 at(Object thing) {
+        return thing instanceof Entity entity ? entity.position() : ((BlockEntity) thing).getBlockPos().getCenter();
+    }
+
+    /** Hands on the ticks that the travellers lost, one after the other. */
+    private void hand(ServerLevel level, List<?> stay, double rate) {
+        if (stay.isEmpty()) {
+            given.keep(0);
+            return;
+        }
+        hurry = Math.min(Ranges.SHOAL_FASTEST.now(), 1.0D + rate / stay.size());
+        stay.forEach(thing -> Paces.keep(level, thing, hurry));
+        int refused = 0;
+        while (given.ticks() > 0 && refused < stay.size()) {
+            Object thing = stay.get(Math.floorMod(next++, stay.size()));
+            boolean there = thing instanceof Entity entity ? !entity.isRemoved() : works(level, (BlockEntity) thing);
+            if (there && Paces.hurry(level, thing)) {
+                given.take();
+                refused = 0;
+            } else {
+                refused++;
+            }
+        }
+        // What nobody can take now waits for a moment, and the rest is lost.
+        given.keep(Ranges.SHOAL_EXTRA.count());
+    }
+
+    /** All that it could take along or keep, the nearest ones first. */
+    private List<?> all(ServerLevel level, BlockPos pos, Sign who) {
+        return who == Sign.WORKING ? machines.stream().filter(block -> works(level, block)).toList() : inside(level, pos, who);
     }
 
     /** The nearest ones first. */
@@ -183,10 +243,10 @@ public final class SlowPlace {
         List<Entity> found = new ArrayList<>(level.getEntities((Entity) null, new AABB(pos).inflate(reach),
                 entity -> goes(entity, who) && entity.position().distanceToSqr(middle) <= reach * reach));
         found.sort(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
-        return found.subList(0, Math.min(found.size(), Ranges.SHOAL_THINGS.count()));
+        return found;
     }
 
-    /** The nearest ones that show that they work. Those that rest have no time to lose, and pay nothing. */
+    /** The nearest ones first. Only those that show that they work go along: the others have no time to lose, and pay nothing. */
     private static List<BlockEntity> machines(ServerLevel level, BlockPos pos) {
         double reach = Ranges.SHOAL_REACH.now();
         int far = (int) Math.ceil(reach);
@@ -198,7 +258,11 @@ public final class SlowPlace {
             }
         });
         found.sort(Comparator.comparingDouble(block -> block.getBlockPos().distSqr(pos)));
-        return found.stream().filter(block -> BlockWork.works(level, block.getBlockPos()).orElse(0) > 0).limit(Ranges.SHOAL_MACHINES.count()).toList();
+        return found;
+    }
+
+    private static boolean works(ServerLevel level, BlockEntity block) {
+        return !block.isRemoved() && BlockWork.works(level, block.getBlockPos()).orElse(0) > 0;
     }
 
     /** Blocks of this mod keep their time. Otherwise a Gnomon could pay for the shoal that hurries it. */
@@ -226,13 +290,23 @@ public final class SlowPlace {
         }
         List<Component> lines = new ArrayList<>();
         lines.add(line(said));
+        if (said.stays() != null) {
+            Component who = who(said.stays().who());
+            lines.add(said.stays().point().isEmpty() ? Component.translatable(KEY + "stays", said.stays().many(), who) : Component.translatable(KEY + "stays_at", said.stays().many(), who, said.stays().point()));
+            if (on && middle == null) {
+                lines.add(Component.translatable(KEY + "no_point", said.stays().point()));
+            }
+        }
         int now = said.heard() == null ? said.dots() : Math.max(0, dots);
         if (said.heard() != null && on) {
-            lines.add(Component.translatable(KEY + "counts", now, percent(now)));
+            lines.add(Component.translatable(KEY + "counts", now, percent(said.speed(now))));
         }
-        lines.add(Component.translatable(KEY + "price", number(Shoal.energy((said.heard() == null ? now : Shoal.FASTEST) / (double) Shoal.LIGHT) * Prices.SHOAL_THING.now()), PRICED_MINUTES));
+        lines.add(Component.translatable(KEY + "price", number(Shoal.energy(said.speed(said.heard() == null ? now : Shoal.FASTEST)) * Prices.SHOAL_THING.now()), PRICED_MINUTES));
         if (on) {
             lines.add(poor ? Component.translatable(KEY + "poor") : Component.translatable(KEY + "takes", taken, (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count()));
+            if (said.stays() != null && !poor) {
+                lines.add(Component.translatable(KEY + "stays_now", kept, number(hurry)));
+            }
             if (ends > 0) {
                 lines.add(Component.translatable(KEY + "ends", Math.ceilDiv(ends, MINUTE)));
             }
@@ -241,12 +315,16 @@ public final class SlowPlace {
     }
 
     public static Component line(Shoal said) {
-        Component who = Component.translatable(said.who() == Sign.WORKING ? KEY + "machines" : said.who().translationKey());
-        return said.heard() != null ? Component.translatable(KEY + "line_counts", who) : Component.translatable(KEY + "line", who, said.dots(), percent(said.dots()));
+        Component who = who(said.who());
+        return said.heard() != null ? Component.translatable(KEY + "line_counts", who) : Component.translatable(KEY + "line", who, com.mathmod.program.ProgramMessageComponents.number(said.speed(said.dots()) * Shoal.LIGHT), percent(said.speed(said.dots())));
     }
 
-    private static long percent(int dots) {
-        return Math.round(100.0D * Shoal.pace(dots / (double) Shoal.LIGHT));
+    private static Component who(Sign who) {
+        return Component.translatable(who == Sign.WORKING ? KEY + "machines" : who.translationKey());
+    }
+
+    private static long percent(double speed) {
+        return Math.round(100.0D * Math.max(Ranges.SHOAL_SLOWEST.now(), Shoal.pace(speed)));
     }
 
     private static Component number(double value) {

@@ -64,7 +64,7 @@ public final class Carriage {
         return Component.translatable(KEY + "problem." + problem.name().toLowerCase(java.util.Locale.ROOT));
     }
 
-    private static Optional<BlockPos> point(ServerLevel level, BlockPos anchor, String name) {
+    static Optional<BlockPos> point(ServerLevel level, BlockPos anchor, String name) {
         return PlaceValues.named(level, anchor, name).flatMap(known -> known.value().held() instanceof PlaceValue.Point point && point.dimension() == level.dimension() ? Optional.of(point.at()) : Optional.empty());
     }
 

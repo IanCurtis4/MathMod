@@ -2,6 +2,8 @@ package com.mathmod.client;
 
 import com.mathmod.MathMod;
 import com.mathmod.pace.Paces;
+import net.minecraft.client.multiplayer.ClientLevel;
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -18,7 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Arrows and items with a slow clock, as somebody sees them. This side moves them by itself, so it skips the same ticks, and
+ * Arrows and items with a slow or a quick clock, as somebody sees them. This side moves them by itself, so it skips the same ticks, and
  * draws them on the way in between. Creatures go where the server says, which is slow already.
  */
 @EventBusSubscriber(modid = MathMod.MOD_ID, value = Dist.CLIENT)
@@ -38,7 +40,7 @@ public final class SeenPaces {
     }
 
     public static void hear(int entity, double pace) {
-        if (pace >= 1.0D) {
+        if (pace == 1.0D) {
             SEEN.remove(entity);
             return;
         }
@@ -52,7 +54,24 @@ public final class SeenPaces {
         if (Minecraft.getInstance().level == null) {
             SEEN.clear();
         } else if (!Minecraft.getInstance().isPaused()) {
+            hurry(Minecraft.getInstance().level);
             SEEN.values().removeIf(seen -> --seen.left < 0);
+        }
+    }
+
+    /** The ticks that others gave to things. */
+    private static void hurry(ClientLevel level) {
+        for (Map.Entry<Integer, Seen> entry : List.copyOf(SEEN.entrySet())) {
+            Seen seen = entry.getValue();
+            Entity entity = seen.pace > 1.0D ? level.getEntity(entry.getKey()) : null;
+            if (entity == null || entity instanceof LivingEntity) {
+                continue;
+            }
+            Vec3 from = seen.from;
+            for (seen.saved += seen.pace - 1.0D; seen.saved >= 1.0D && !entity.isRemoved(); seen.saved -= 1.0D) {
+                level.tickNonPassenger(entity);
+            }
+            seen.from = from;
         }
     }
 
@@ -61,6 +80,10 @@ public final class SeenPaces {
         Entity entity = event.getEntity();
         Seen seen = SEEN.isEmpty() || !entity.level().isClientSide || entity instanceof LivingEntity ? null : SEEN.get(entity.getId());
         if (seen == null) {
+            return;
+        }
+        if (seen.pace > 1.0D) {
+            seen.from = entity.position();
             return;
         }
         seen.saved += seen.pace;
@@ -85,7 +108,7 @@ public final class SeenPaces {
                 return;
             }
             MOVED.put(entity, new Vec3[]{entity.position(), new Vec3(entity.xOld, entity.yOld, entity.zOld)});
-            Vec3 at = seen.from.lerp(entity.position(), Math.min(1.0D, seen.saved + seen.pace * partial));
+            Vec3 at = seen.from.lerp(entity.position(), seen.pace > 1.0D ? partial : Math.min(1.0D, seen.saved + seen.pace * partial));
             put(entity, at, at);
         });
     }
