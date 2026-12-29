@@ -173,16 +173,21 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
 
     /** The value of a drawing from 0 to 8, or nothing when it does not say one. */
     static OptionalInt dots(ServerLevel level, RuneAnchorBlockEntity drawn) {
+        return dots(level, drawn, drawn.circle());
+    }
+
+    /** @param circle what its circle says now */
+    static OptionalInt dots(ServerLevel level, RuneAnchorBlockEntity drawn, CircleReading circle) {
         if (drawn.network().found()) {
             return OptionalInt.of(NetworkCenters.of(level, drawn.getBlockPos()).map(center -> center.values().greatest(drawn.getBlockPos()).orElse(0)).orElse(0));
         }
-        if (drawn.circle().phrases().getFirst().becomes() != Sign.SIGNAL) {
+        if (circle.phrases().getFirst().becomes() != Sign.SIGNAL) {
             return OptionalInt.empty();
         }
-        if (TurnedOffRunes.refusal(drawn.circle()).isPresent()) {
+        if (TurnedOffRunes.refusal(circle).isPresent()) {
             return OptionalInt.of(0);
         }
-        return OptionalInt.of((int) Math.clamp(Math.floor(ProgramExecutor.measured(drawn.circle(), level, drawn.getBlockPos())), 0.0D, CircleProgram.DOTS));
+        return OptionalInt.of((int) Math.clamp(Math.floor(ProgramExecutor.measured(circle, level, drawn.getBlockPos())), 0.0D, CircleProgram.DOTS));
     }
 
     /** False at level 0, when the shell does nothing. */

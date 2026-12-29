@@ -1,6 +1,7 @@
 package com.mathmod.solid;
 
 import com.mathmod.drawing.Mark;
+import java.util.Optional;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
@@ -57,6 +58,11 @@ public final class SolidForm {
             reading = SolidReading.read(nodes, chalk);
         }
         return reading;
+    }
+
+    /** What it says when it is a hexagon, which writes instead of moving something. */
+    public Optional<Rewriting.Found> rewriting() {
+        return Rewriting.read(reading().solid(), marks);
     }
 
     /** What it says about the circle under it. */

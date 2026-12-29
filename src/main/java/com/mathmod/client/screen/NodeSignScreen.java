@@ -23,7 +23,7 @@ import java.util.Optional;
 public final class NodeSignScreen extends Screen {
     private static final String KEY = "screen.mathmod.node_sign.";
     private static final int WIDTH = 236;
-    private static final int HEIGHT = 138;
+    private static final int HEIGHT = 172;
     private static final int TILE = 18;
     private static final int LEFT = 12;
     private static final int RIGHT = 126;
@@ -36,7 +36,9 @@ public final class NodeSignScreen extends Screen {
         PART(LEFT, 0, Sign.PART_WAY, Sign.PART_REACH, Sign.PART_STRENGTH),
         MOTION(RIGHT, 0, Sign.WAVE, Sign.STEP),
         TURN(LEFT, 1, Sign.TURN_1, Sign.TURN_2, Sign.TURN_3, Sign.TURN_4),
-        AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT, Sign.PLUMB);
+        AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT, Sign.PLUMB),
+        /** Only a hexagon asks for these. */
+        WAY(LEFT, 2, Sign.UP, Sign.AWAY, Sign.STEP);
 
         private final int x;
         private final int y;
@@ -84,13 +86,13 @@ public final class NodeSignScreen extends Screen {
                 SignPaletteScreen.Tile tile = new SignPaletteScreen.Tile(left + group.x + i * TILE, top + group.y + NAME, sign, 5, Component.translatable(sign.translationKey()),
                         () -> choose(sign), () -> waiting == null ? drawn().filter(mark -> mark.sign() == sign).isPresent() : waiting == sign);
                 tile.setTooltip(Tooltip.create(Component.empty().append(tile.getMessage()).append("\n")
-                        .append(MathGuiTheme.tooltipSecondary(Component.translatable(sign.group() == Sign.Group.PART ? sign.hintKey() : KEY + sign.id())))));
+                        .append(MathGuiTheme.tooltipSecondary(Component.translatable(sign.group() == Sign.Group.PART ? sign.hintKey() : KEY + (group == Group.WAY ? "way." : "") + sign.id())))));
                 addRenderableWidget(tile);
             }
         }
         for (int i = 0; i <= Mark.MOST_DOTS; i++) {
             int many = i;
-            SignPaletteScreen.Tile tile = new SignPaletteScreen.Tile(left + LEFT + i * TILE, top + TOP + 2 * ROW + NAME, Sign.AMOUNT, i,
+            SignPaletteScreen.Tile tile = new SignPaletteScreen.Tile(left + LEFT + i * TILE, top + TOP + 3 * ROW + NAME, Sign.AMOUNT, i,
                     i == 0 ? Component.translatable("screen.mathmod.sign_palette.no_dots") : Component.translatable("screen.mathmod.sign_palette.dots", i, Mark.MOST_DOTS),
                     () -> draw(waiting, many), () -> drawn().filter(mark -> mark.sign() == waiting && mark.dots() == many).isPresent());
             tile.setTooltip(Tooltip.create(tile.getMessage()));
@@ -155,6 +157,6 @@ public final class NodeSignScreen extends Screen {
             graphics.drawString(font, Component.translatable(KEY + "group." + group.name().toLowerCase(java.util.Locale.ROOT)), left + group.x, top + group.y, MathGuiTheme.TEAL, false);
         }
         Component below = waiting == null ? Component.translatable(KEY + "choose") : Component.translatable(KEY + "how_many." + waiting.id());
-        graphics.drawString(font, below, left + LEFT, top + TOP + 2 * ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
+        graphics.drawString(font, below, left + LEFT, top + TOP + 3 * ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
     }
 }

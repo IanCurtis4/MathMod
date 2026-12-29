@@ -173,7 +173,8 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
 
     /** True for the symbols that a node can have. */
     public static boolean takes(Sign sign) {
-        return sign.group() == Sign.Group.PART || sign == Sign.CIPHER || sign.group() == Sign.Group.TURN || sign == Sign.WAVE || sign == Sign.STEP || sign == Sign.TIME || sign == Sign.AMOUNT;
+        return sign.group() == Sign.Group.PART || sign == Sign.CIPHER || sign.group() == Sign.Group.TURN || sign == Sign.WAVE || sign == Sign.STEP || sign == Sign.TIME || sign == Sign.AMOUNT
+                || Rewriting.isWay(sign);
     }
 
     private static boolean stays(Sign part, Sign sign) {

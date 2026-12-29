@@ -23,6 +23,10 @@ public final class NodeSense {
     /** Blocks that a plumb line reaches below its node. */
     public static final int THREAD = 16;
     private static final int LOOK_TICKS = 20;
+    /** A magic, one about it, and one about that. */
+    private static final int FLOORS = 3;
+    /** How deep the look goes that is going on. Only the server looks, and one after the other. */
+    private static int floor;
 
     // Not saved. After the world was loaded it starts from what it sees.
     private Overhead known;
@@ -66,7 +70,25 @@ public final class NodeSense {
         if (mark.sign() == Sign.CIPHER) {
             return CipherText.read(mark.matter()).map(cipher -> OptionalInt.of(CipherValues.of(cipher, level, node))).orElse(OptionalInt.empty());
         }
-        return below(level, middle, node).map(drawn -> WardPlan.dots(level, drawn)).orElse(OptionalInt.empty());
+        return below(level, middle, node).map(drawn -> told(level, drawn)).orElse(OptionalInt.empty());
+    }
+
+    /** The number of a drawing now. A piece over that drawing counts too, up to {@link #FLOORS}, so two that ask each other come to an end. */
+    static OptionalInt told(ServerLevel level, RuneAnchorBlockEntity drawn) {
+        if (floor >= FLOORS - 1) {
+            return WardPlan.dots(level, drawn, drawn.circle());
+        }
+        floor++;
+        try {
+            return WardPlan.dots(level, drawn, drawn.now(level).orElse(drawn.circle()));
+        } finally {
+            floor--;
+        }
+    }
+
+    /** The number of what a node hangs over, now. */
+    public static OptionalInt under(ServerLevel level, BlockPos middle, BlockPos node) {
+        return below(level, middle, node).map(drawn -> told(level, drawn)).orElse(OptionalInt.empty());
     }
 
     /** The first Anchor under a node, when what it says is a number. Never the one that the piece stands over. */

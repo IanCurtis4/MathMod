@@ -2,19 +2,28 @@ package com.mathmod.item;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.CipherLimits;
 import com.mathmod.cipher.SheetCipher;
 import com.mathmod.cipher.WorldCipher;
 import com.mathmod.cipher.WorldCiphers;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.PlaceGlyph;
+import com.mathmod.figure.OverheadWords;
 import com.mathmod.fold.FoldedMagic;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.ritual.NodeSense;
+import com.mathmod.solid.Rewriting;
+import com.mathmod.solid.SolidForm;
 import com.mathmod.util.NamespacedId;
+import java.util.UUID;
+import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -90,6 +99,46 @@ public final class CipherSheets {
         player.getInventory().placeItemBackInInventory(copy);
         tell(player, "written", cipher.name());
         turnPage(player);
+    }
+
+    /**
+     * Under a hexagon in the air: a copy of the magic on this Anchor, with other answers. It is a Cipher of its own, so nothing
+     * changes for those who know the first one.
+     */
+    static void rewrite(ServerPlayer player, ItemStack stack, RuneAnchorBlockEntity anchor) {
+        SolidForm form = anchor.solid().orElseThrow();
+        Rewriting says = form.rewriting().orElseThrow().said();
+        if (says == null) {
+            player.displayClientMessage(OverheadWords.line(form), true);
+            return;
+        }
+        ChalkFunction before = anchor.circle().found() && anchor.missingPixel().isEmpty() && !anchor.network().speaks() ? ChalkFunction.dyed(anchor.circle()).orElse(null) : null;
+        if (before == null) {
+            tell(player, "rewrite.nothing");
+            return;
+        }
+        ChalkFunction after = says.of(before, node -> NodeSense.under(player.serverLevel(), anchor.getBlockPos(), SolidPieces.place(anchor.getBlockPos(), node))).orElse(null);
+        if (after == null) {
+            tell(player, "rewrite.no_change");
+            return;
+        }
+        // A name is what somebody could have typed, so it is no key.
+        String name = anchor.written().flatMap(there -> there.kept().cipher()).map(written -> PlaceGlyph.next(written.name()))
+                .orElse(player.clientInformation().language().startsWith("pt") ? "Reescrita" : "Rewritten");
+        List<Cipher> own = CipherScribe.book(player).ciphers();
+        while (taken(own, name)) {
+            name = PlaceGlyph.next(name);
+        }
+        Cipher next = new Cipher(UUID.randomUUID().toString(), name, player.getGameProfile().getName(), Optional.empty(), List.of(), after);
+        if (sheet(next, false).flatMap(CipherSheets::on).flatMap(SheetCipher::cipher).isEmpty()) {
+            tell(player, "too_long", next.name());
+            return;
+        }
+        write(player, stack, next);
+    }
+
+    private static boolean taken(List<Cipher> own, String name) {
+        return own.stream().anyMatch(cipher -> PlaceGlyph.same(cipher.name(), name));
     }
 
     // ---- reading

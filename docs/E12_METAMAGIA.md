@@ -136,3 +136,46 @@ Paga-se a casca escrita. Uma menor gasta o tempo pago conforme a sua área: com 
 7. **O que diz para fora:** a Âncora conta o número do nó e a parte que vale agora.
 8. **O que limita:** nunca passa do escrito, não mede em cadeia (o desenho de baixo é lido sem a peça dele) e não força o terreno a carregar.
 9. **KubeJS:** preços e faixas são os do ritual e da Proteção. O resto sai do desenho.
+
+## Parte 4: reescrever, e os três andares
+
+Um hexágono no ar não muda a magia de baixo. Ele a copia com respostas novas. O leitor é `solid.Rewriting`, sem Minecraft; quem escreve a Folha é `item.CipherSheets.rewrite`.
+
+### Como se escreve
+
+Um nó diz o que muda, e o **nó oposto** diz a resposta. São três diagonais, então cabem três trocas.
+
+| O que muda | Resposta |
+| --- | --- |
+| Rumo | cima, longe ou norte |
+| Alcance | uma Quantidade, em blocos, ou um fio de prumo |
+| Força (ou nível) | uma Quantidade, um fio de prumo ou uma Cifra que conta, que entra inteira |
+| Tempo | uma Quantidade ou um fio de prumo |
+
+O fio de prumo dá o número daquele momento, que fica escrito. Uma Cifra continua contando depois.
+
+Uma Folha em branco usada na Âncora sai com uma Cifra nova, com nome próprio ("Erguer 2") e o nome de quem a fez. Ela se lê, se ensina e se escreve como qualquer outra. O chão não muda. Se a troca não muda nada, ou se ninguém poderia escrever o resultado, a Folha não é gasta e a mensagem diz por quê.
+
+### Três andares
+
+O fio de prumo lê o desenho de baixo como ele está agora, já com a peça que houver sobre ele. Uma magia, uma sobre ela, e uma sobre essa: no terceiro andar a leitura para. Por isso duas peças que perguntam uma à outra também terminam.
+
+### Escolhas, que podem mudar
+
+- Só estes três rumos, que não precisam de mais nada para valer.
+- A troca vale para todas as frases do círculo que fazem aquela pergunta.
+- O preço é a Folha.
+- A cópia sai em giz branco, sem os Vãos da primeira.
+- Quem não conhece a Cifra de uma Âncora também não a copia por aqui.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: reescrever* e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Compositores.
+3. **Quando quebra:** nada se perde. A Folha escrita não depende da peça.
+4. **O lugar:** só pelo fio de prumo, que lê o que está embaixo.
+5. **O que acorda:** a Folha na mão de alguém. Nada acontece sozinho.
+6. **Quem paga:** quem traz a Folha.
+7. **O que diz para fora:** a Âncora conta as trocas em palavras antes de escrever.
+8. **O que limita:** o que cabe em uma Folha, e o que o giz consegue escrever.
+9. **KubeJS:** a receita da Folha e os limites das Cifras, que já são dados.

@@ -1,10 +1,13 @@
 package com.mathmod.figure;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.solid.Overhead;
+import com.mathmod.solid.Rewriting;
 import com.mathmod.solid.SolidForm;
+import net.minecraft.network.chat.ComponentUtils;
 import java.util.OptionalDouble;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +25,11 @@ public final class OverheadWords {
     }
 
     public static Component line(SolidForm form) {
+        Rewriting.Found writes = form.rewriting().orElse(null);
+        if (writes != null) {
+            return writes.said() == null ? Component.translatable(KEY + "rewrite.problem." + writes.problem().name().toLowerCase(Locale.ROOT))
+                    : Component.translatable(KEY + "rewrite", ComponentUtils.formatList(writes.said().swaps().stream().map(OverheadWords::swap).toList(), Component.literal("; ")));
+        }
         Overhead.Found found = form.overhead();
         return found.said() != null ? said(found.said()) : Component.translatable(KEY + "problem." + found.problem().name().toLowerCase(Locale.ROOT));
     }
@@ -41,6 +49,12 @@ public final class OverheadWords {
         }
         String how = over.ticks() == 0 ? "stays" : over.motion() != null && over.motion().sign() == Sign.STEP ? "step" : "wave";
         return Component.translatable(KEY + (over.part() == Sign.PART_REACH ? "reach." : "strength.") + how, there, seconds);
+    }
+
+    private static Component swap(Rewriting.Swap swap) {
+        Mark answer = swap.answer();
+        return Component.translatable(KEY + "rewrite.pair", Component.translatable(swap.part().translationKey()), answer.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(answer.dots()))
+                : answer.sign() == Sign.STEP ? Component.translatable(KEY + "rewrite.north") : Component.translatable(answer.sign().translationKey()));
     }
 
     /** A Ward, with what a piece over it makes of it. */

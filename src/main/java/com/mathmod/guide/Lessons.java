@@ -94,7 +94,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -443,6 +443,23 @@ public final class Lessons {
 
     private static LessonBuilder heeding(LessonBuilder lesson) {
         return lesson.holds(-5, 4, -5, Sign.PART_STRENGTH).holds(5, 4, -5, Sign.PLUMB).holds(5, 4, 5, Sign.AMOUNT).holds(-5, 4, 5, Sign.TIME);
+    }
+
+    /** A hexagon in the air: a node asks, and the one across from it answers. */
+    private static Lesson rewrites() {
+        List<Node> nodes = List.of(new Node(-6, 3, 0), new Node(-3, 3, -5), new Node(3, 3, -5), new Node(6, 3, 0), new Node(3, 3, 5), new Node(-3, 3, 5));
+        LessonBuilder lesson = new LessonBuilder("rewrites", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node");
+            Node.between(node, nodes.get((i + 1) % nodes.size())).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        return lesson.step(Tool.CHALK).holds(-6, 3, 0, Sign.PART_WAY)
+                .step(Tool.CHALK).holds(-6, 3, 0, Sign.PART_WAY).holds(6, 3, 0, Sign.AWAY)
+                .step(Tool.HAND).holds(-6, 3, 0, Sign.PART_WAY).holds(6, 3, 0, Sign.AWAY).build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

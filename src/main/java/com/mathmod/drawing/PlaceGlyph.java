@@ -30,6 +30,19 @@ public final class PlaceGlyph {
         return seen.length() <= MOST_LETTERS ? seen : seen.substring(0, cut(seen)).strip();
     }
 
+    /** The name of the next one of a kind: "Lift", "Lift 2", "Lift 3". It always fits. */
+    public static String next(String name) {
+        int space = name.lastIndexOf(' ');
+        String end = name.substring(space + 1);
+        boolean counted = space > 0 && end.matches("[1-9][0-9]{0,3}");
+        String number = " " + (counted ? Integer.parseInt(end) + 1 : 2);
+        String kind = clean(counted ? name.substring(0, space) : name);
+        while (kind.length() + number.length() > MOST_LETTERS) {
+            kind = kind.substring(0, kind.offsetByCodePoints(kind.length(), -1));
+        }
+        return kind.strip() + number;
+    }
+
     /** Never between the two halves of one letter. */
     private static int cut(String name) {
         return Character.isHighSurrogate(name.charAt(MOST_LETTERS - 1)) ? MOST_LETTERS - 1 : MOST_LETTERS;

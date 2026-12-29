@@ -5,6 +5,7 @@ import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.SheetCipher;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
@@ -212,12 +213,13 @@ public final class SolidPieceGameTests {
         BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT + 15, (origin.getZ() & ~15) + 8);
         put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
-        List<Node> nodes = List.of(new Node(-3, 5, 0), new Node(3, 5, 0));
+        // The circle that counts reaches 5 blocks, so the Anchor in the middle must be farther than that, or it stands on the chalk.
+        List<Node> nodes = List.of(new Node(-3, 5, 0), new Node(7, 5, 0));
         List<Node> bars = Node.between(nodes.get(0), nodes.get(1));
         nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
         bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
         BlockPos heard = SolidPieces.place(middle, nodes.get(1));
-        BlockPos below = middle.east(3);
+        BlockPos below = middle.east(7);
         ServerPlayer player = RitualGameTests.player(helper, middle);
         ChalkFunction counts = new ChalkFunction(List.of(new Phrase(Phrase.Kind.MEASURE, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.COUNT, 0),
                 new Phrase.Answer.Usual(), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), Sign.SIGNAL)), List.of(), 6.0D, 0.0D, Optional.empty());
@@ -231,7 +233,7 @@ public final class SolidPieceGameTests {
         helper.runAfterDelay(1 + PRESS_TICKS, () -> {
             use(player, heard);
             helper.assertTrue(anchor.solid().get().marks().size() == 1, "nothing counts below that node");
-            BlockPos.betweenClosed(below.offset(-6, -1, -6), below.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
+            BlockPos.betweenClosed(below.offset(-9, -1, -9), below.offset(9, -1, 9)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
             put(level, below, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
             ((RuneAnchorBlockEntity) level.getBlockEntity(below)).setDrawing(Lessons.of("measure").steps().getLast().after());
         });
@@ -259,10 +261,62 @@ public final class SolidPieceGameTests {
             nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             put(level, below, Blocks.AIR.defaultBlockState());
-            BlockPos.betweenClosed(below.offset(-6, -1, -6), below.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
+            BlockPos.betweenClosed(below.offset(-9, -1, -9), below.offset(9, -1, 9)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
             RitualGameTests.finish(level, middle, player, pigs.getFirst());
             helper.succeed();
         });
+    }
+
+    /** A hexagon in the air: a blank sheet takes the magic below with other answers, and the floor stays as it is. */
+    @GameTest(template = "empty", batch = "solid_hexagon", timeoutTicks = 200)
+    public static void aHexagonWritesAMagicAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT + 30, (origin.getZ() & ~15) + 8);
+        BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        ChalkFunction lift = new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.UP, 0),
+                new Phrase.Answer.Symbol(Sign.IMPULSE, 6)), null)), List.of(), 5.0D, 0.0D, Optional.empty());
+        anchor.setDrawing(lift.drawing());
+        List<Node> nodes = List.of(new Node(-6, 5, 0), new Node(-3, 5, -5), new Node(3, 5, -5), new Node(6, 5, 0), new Node(3, 5, 5), new Node(-3, 5, 5));
+        List<Node> bars = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            bars.addAll(Node.between(nodes.get(i), nodes.get((i + 1) % 6)));
+        }
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        helper.runAfterDelay(1, () -> {
+            use(player, middle);
+            helper.assertTrue(anchor.solid().isPresent(), "a hexagon stands");
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WAY, 0));
+            sheets(player, middle, 2);
+            helper.assertTrue(player.getMainHandItem().getCount() == 2, "half a pair writes nothing");
+            anchor.writeNode(nodes.get(3), new Mark(Spot.CENTER, Sign.AWAY, 0));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.AMOUNT, 2));
+            anchor.writeNode(nodes.get(4), new Mark(Spot.CENTER, Sign.PART_STRENGTH, 0));
+        });
+        helper.runAfterDelay(1 + PRESS_TICKS, () -> {
+            sheets(player, middle, 2);
+            Cipher written = player.getInventory().items.stream().flatMap(stack -> CipherSheets.on(stack).stream()).findFirst().flatMap(SheetCipher::cipher).orElse(null);
+            helper.assertTrue(written != null && player.getMainHandItem().getCount() == 1, "a sheet has it: " + player.getMainHandItem());
+            Phrase phrase = written.function().phrases().getFirst();
+            helper.assertTrue(phrase.where() == Sign.AWAY && phrase.dots(Phrase.Question.HOW_MUCH, 0) == 2 && phrase.who() == Sign.CREATURES && written.function().until() == 5.0D, "with both answers: " + written);
+            helper.assertTrue(ChalkFunction.of(anchor.drawing()).filter(lift::equals).isPresent(), "the floor stays as it was");
+            anchor.undoSolid();
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    private static void sheets(ServerPlayer player, BlockPos pos, int count) {
+        ItemStack blank = new ItemStack(ModItems.RITUAL_SHEET.get(), count);
+        player.setItemInHand(InteractionHand.MAIN_HAND, blank);
+        player.gameMode.useItemOn(player, player.serverLevel(), blank, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
     }
 
     private static void cube(List<Node> nodes, List<Node> bars) {

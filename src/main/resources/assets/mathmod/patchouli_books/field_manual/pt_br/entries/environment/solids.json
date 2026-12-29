@@ -63,6 +63,16 @@
       "type": "patchouli:text",
       "title": "Quadrado: reagir",
       "text": "Quatro nós: a parte, o nó que conta, uma Quantidade e um Tempo.$(br2)O círculo chega ao que está escrito quando a conta chega à Quantidade, e leva o Tempo para ir de nada a tudo. Sem elas, valem 8.$(br2)Assim uma $(thing)Proteção$() cresce com os hostis, e uma casca menor gasta menos. Conte dentro dela: hostis fora do círculo que conta não entram."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hexágono: reescrever",
+      "text": "O hexágono copia a magia de baixo com respostas novas. Um nó diz o que muda, e o $(thing)nó oposto$() diz a resposta. Cabem três pares.$(br2)$(li)$(thing)Rumo$(): cima, longe ou norte.$(li)$(thing)Alcance$(), $(thing)Força$() e $(thing)Tempo$(): uma Quantidade, ou um fio de prumo, que dá o número daquele momento.$(li)$(thing)Força$() aceita também uma Cifra, que entra inteira."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A Folha que sai",
+      "text": "Use uma $(thing)Folha em branco$() na Âncora. Ela sai com uma Cifra nova, que se lê, se ensina e se escreve como outra qualquer. O chão não muda.$(br2)Uma peça pode falar de um desenho que está sob outra peça, em até $(thing)três andares$(): uma magia, uma sobre ela, e uma sobre essa."
     }
   ]
 }

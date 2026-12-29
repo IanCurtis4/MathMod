@@ -63,6 +63,16 @@
       "type": "patchouli:text",
       "title": "Square: heeding",
       "text": "Four nodes: the part, the node that counts, an Amount and a Time.$(br2)The circle is all that is written when the count reaches the Amount, and it takes the Time to go from nothing to all. Without them, both are 8.$(br2)So a $(thing)Ward$() grows with who is hostile, and a smaller shell uses less. Whoever is outside of the circle that counts is not counted."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hexagon: writing again",
+      "text": "The hexagon copies the magic below with new answers. A node says what changes, and the $(thing)node across$() says the answer. There is room for three pairs.$(br2)$(li)$(thing)Way$(): up, away or north.$(li)$(thing)Reach$(), $(thing)Strength$() and $(thing)Time$(): an Amount, or a plumb line, which gives the number of that moment.$(li)$(thing)Strength$() also takes a Cipher, which goes in whole."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The sheet that comes out",
+      "text": "Use a $(thing)blank sheet$() on the Anchor. It comes out with a new Cipher, to be read, taught and written like any other. The floor does not change.$(br2)A piece can speak of a drawing that is under another piece, up to $(thing)three floors$(): a magic, one about it, and one about that."
     }
   ]
 }

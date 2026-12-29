@@ -488,6 +488,9 @@ public final class VisualCheckHarness {
         if (wanted("heeds")) {
             heeds(minecraft);
         }
+        if (wanted("rewrites")) {
+            rewrites(minecraft);
+        }
         if (wanted("outline")) {
             outline(minecraft);
         }
@@ -1888,7 +1891,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5289,6 +5292,65 @@ public final class VisualCheckHarness {
     }
 
     /** A triangle whose way goes around, over a push: the window of a node, its symbols, what the Anchor says, and two moments of it. */
+    /** A hexagon over a circle: its symbols, the window, the words, the sheet that comes out, and the lesson. */
+    private static void rewrites(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 640);
+        Lesson lesson = Lessons.of("rewrites");
+        List<Node> nodes = List.of(new Node(-6, 5, 0), new Node(-3, 5, -5), new Node(3, 5, -5), new Node(6, 5, 0), new Node(3, 5, 5), new Node(-3, 5, 5));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 6.0D, -11.0D), 0.0F, 24.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-9, -1, -9), middle.offset(9, -1, 9)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            drawn(level, middle, lesson.steps().getLast().after());
+            for (int i = 0; i < nodes.size(); i++) {
+                Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            }
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WAY, 0));
+            anchor.writeNode(nodes.get(3), new Mark(Spot.CENTER, Sign.AWAY, 0));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.PART_STRENGTH, 0));
+            anchor.writeNode(nodes.get(4), new Mark(Spot.CENTER, Sign.AMOUNT, 7));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+        });
+        STEPS.add(() -> waited > 20);
+        shot("rewrites-piece");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            for (int node = 3; node < 5; node++) {
+                BlockPos at = SolidPieces.place(middle, nodes.get(node));
+                run(4, () -> NodeSignScreen.open(at));
+                shot("rewrites-window-" + size[0] + "-" + node);
+                close(minecraft);
+            }
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, middle, "rewrites");
+        close(minecraft);
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        stand(minecraft, middle.getCenter().add(0.0D, 6.0D, -11.0D), 0.0F, 24.0F);
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RITUAL_SHEET.get(), 2));
+            player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(middle.getCenter(), Direction.UP, middle, false));
+        });
+        STEPS.add(() -> waited > 10);
+        shot("rewrites-sheet");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "rewrites-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
     /** A Ward under a square, first with nobody hostile and then with four, and the lesson. */
     private static void heeds(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);

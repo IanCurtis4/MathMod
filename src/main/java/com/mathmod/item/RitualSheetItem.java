@@ -16,6 +16,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.registry.ModDataComponents;
+import com.mathmod.solid.SolidForm;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -74,6 +75,8 @@ public class RitualSheetItem extends BlockItem {
                     CipherSheets.read(reader, stack);
                 } else if (anchor.hides(reader)) {
                     player.displayClientMessage(anchor.cipherLine(reader), true);
+                } else if (anchor.solid().flatMap(SolidForm::rewriting).isPresent()) {
+                    CipherSheets.rewrite(reader, stack, anchor);
                 } else if (folds(player, anchor)) {
                     fold(reader, stack, anchor);
                 } else if (anchor.hasCipher()) {
