@@ -112,7 +112,7 @@ public final class RitualEffects {
 
     private static Effect kept(ServerPlayer viewer, BlockPos anchor, KeptCircle circle) {
         ServerLevel level = viewer.serverLevel();
-        double scale = DimensionConstantsServices.forLevel(level).rangeScale();
+        double scale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)).rangeScale();
         List<Phrase> phrases = circle.reading().phrases();
         List<List<LivingEntity>> served = phrases.stream().map(phrase -> CorrespondenceRitual.served(level, anchor, circle, phrase)).toList();
         List<Body> bodies = around(viewer, anchor, circle.until(scale)).stream().map(creature -> {
@@ -143,7 +143,7 @@ public final class RitualEffects {
         BlockPos pos = anchor.getBlockPos();
         Foresight seen = ProgramExecutor.foresee(circle, level, pos, viewer, anchor.choir().shines() ? anchor.choir().gain() : 1.0D);
         boolean wide = circle.phrases().stream().anyMatch(phrase -> phrase.who() != Sign.SELF);
-        double until = wide ? until(circle, DimensionConstantsServices.forLevel(level)) : 0.0D;
+        double until = wide ? until(circle, DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(pos))) : 0.0D;
         List<LivingEntity> near = around(viewer, pos, until);
         seen.reached().stream().filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).filter(creature -> !near.contains(creature)).forEach(near::add);
         List<Body> bodies = near.stream().map(creature -> {

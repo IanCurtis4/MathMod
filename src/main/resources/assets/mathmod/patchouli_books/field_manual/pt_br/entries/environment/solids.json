@@ -171,6 +171,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "A distância muda",
+      "text": "Com $(thing)Lugar$() como quem viaja, o baixio leva o próprio lugar. O que atrasa um relógio também encurta um caminho: a 7 pontos, cada bloco conta como 0,48, e a magia vai 2,07 vezes mais longe.$(br2)Vale para círculos, talismãs e Âncoras a até 8 blocos. O preço é o de uma coisa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O lugar que fica",
+      "text": "No par de gêmeos, $(thing)Lugar$() embaixo e em cima diz o contrário: quem mede é o que fica. Cada bloco conta como 2,07, e toda magia que começa ali alcança menos da metade.$(br2)Dois baixios destes não se somam: vale o que muda mais. O tamanho das estruturas e das redes não muda."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Mundos próprios",
       "text": "Um $(thing)cubo$(), ou outra peça só de quadrados, mantém para todos os lados. Com $(thing)Fora$() em um nó de cima, o que ele mantém é um mundo inteiro.$(br2)Fazê-lo custa 32 de Resto, ou 64 com minérios, de uma só Cisterna. Entrar de novo não custa nada. O mesmo cubo leva ao mesmo mundo, em qualquer lugar."
     },

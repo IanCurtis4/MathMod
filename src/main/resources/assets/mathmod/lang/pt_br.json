@@ -4132,7 +4132,7 @@
   "ritual.mathmod.lathe.itself_low": "A peça do ar está no caminho. Suba-a para %s blocos acima da Âncora, ou os blocos dela ficam no lugar dos da peça.",
   "chalk_sign.mathmod.outside": "Fora",
   "chalk_sign.mathmod.outside.hint": "O quarto eixo. A volta passa por fora do mundo.",
-  "screen.mathmod.node_sign.place": "A volta cresce com a altura: nada no chão, inteira no topo. Em um mundo: a própria peça é o chão.",
+  "screen.mathmod.node_sign.place": "A volta cresce com a altura: nada no chão, inteira no topo. Em um mundo: a própria peça é o chão. Em um baixio: o lugar viaja, e a distância muda.",
   "screen.mathmod.node_sign.points": "Ponto deste lugar",
   "screen.mathmod.node_sign.no_points": "Nenhum ponto perto",
   "screen.mathmod.node_sign.toward": "Na aresta de baixo, um canto da estrutura. Em outro nó, para onde ela vai.",
@@ -4265,5 +4265,8 @@
   "guide.mathmod.rooms.1": "Uma peça só de quadrados, com nós preciosos. O cubo é a menor.",
   "guide.mathmod.rooms.2": "Fora e Lugar, em dois nós de cima: o mundo é a própria peça, vista por fora. Os nós de baixo ficam vazios.",
   "guide.mathmod.rooms.3": "Cada quadrado é uma sala, e cada aresta é uma porta. Os dois lados de uma porta têm a mesma cor.",
-  "guide.mathmod.rooms.4": "No cubo, três salas se tocam em cada canto: quem segue em frente volta em quatro portas. Conte outras peças."
+  "guide.mathmod.rooms.4": "No cubo, três salas se tocam em cada canto: quem segue em frente volta em quatro portas. Conte outras peças.",
+  "ritual.mathmod.shoal.place": "Lugar que viaja: aqui, cada bloco conta como %1$s, e a magia alcança %2$s vezes o usual.",
+  "ritual.mathmod.shoal.place_counts": "Lugar que viaja com tantos pontos quantos o nó conta, até 7. A distância muda com eles.",
+  "ritual.mathmod.shoal.place_on": "Vale para a magia que começa até %s blocos daqui."
 }

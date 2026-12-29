@@ -4132,7 +4132,7 @@
   "ritual.mathmod.lathe.itself_low": "The piece in the air is in the way. Move it to %s blocks above the Anchor, or its blocks take the place of those of the solid.",
   "chalk_sign.mathmod.outside": "Outside",
   "chalk_sign.mathmod.outside.hint": "The fourth axis. The turn goes out of the world.",
-  "screen.mathmod.node_sign.place": "The turn grows with the height: none at the floor, all of it at the top.",
+  "screen.mathmod.node_sign.place": "The turn grows with the height: none at the floor, all of it at the top. In a world: the piece itself is the ground. In a shoal: the place travels, and distance changes.",
   "screen.mathmod.node_sign.points": "Point of this place",
   "screen.mathmod.node_sign.no_points": "No point near",
   "screen.mathmod.node_sign.toward": "On the lowest edge, a corner of the structure. On another node, where it goes.",
@@ -4265,5 +4265,8 @@
   "guide.mathmod.rooms.1": "A piece of squares alone, with precious nodes. The cube is the smallest one.",
   "guide.mathmod.rooms.2": "Outside and Place, on two upper nodes: the world is the piece itself, from outside. The lower nodes stay empty.",
   "guide.mathmod.rooms.3": "Each square is a room, and each edge is a door. Both sides of a door have the same color.",
-  "guide.mathmod.rooms.4": "On a cube, three rooms meet at each corner: straight on, you are back after four doors. Count on other pieces."
+  "guide.mathmod.rooms.4": "On a cube, three rooms meet at each corner: straight on, you are back after four doors. Count on other pieces.",
+  "ritual.mathmod.shoal.place": "A place that travels: here each block counts as %1$s, and magic reaches %2$s times as far as usual.",
+  "ritual.mathmod.shoal.place_counts": "A place that travels with as many dots as the node counts, up to 7. Distance changes with them.",
+  "ritual.mathmod.shoal.place_on": "It is so for magic that starts up to %s blocks from here."
 }

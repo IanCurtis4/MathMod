@@ -171,6 +171,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Distance changes",
+      "text": "With $(thing)Place$() as the one who travels, the shoal takes the place itself along. What slows a clock also shortens a way: at 7 dots, each block counts as 0.48, and magic goes 2.07 times as far.$(br2)It is so for circles, talismans and Anchors up to 8 blocks away. The price is the one of a single thing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The place that stays",
+      "text": "In a pair of twins, $(thing)Place$() below and above says the opposite: the one who measures stays. Each block counts as 2.07, and all magic that starts there reaches less than half as far.$(br2)Two of these do not add up: the one that changes most counts. The size of structures and networks does not change."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Own worlds",
       "text": "A $(thing)cube$(), or another piece of squares alone, keeps on every side. With $(thing)Outside$() on an upper node, what it keeps is a whole world.$(br2)To make it costs 32 Remainder, or 64 with ores, from one Cistern. To go in again costs nothing. The same cube leads to the same world, wherever it stands."
     },

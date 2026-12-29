@@ -158,8 +158,12 @@ public record Shoal(Sign who, int dots, Node heard, Mark said, int time, int hal
             if (kept == null) {
                 return Found.not(Problem.NO_STAY, null);
             }
-            if ((kept == Sign.WORKING) != (who == Sign.WORKING)) {
+            if ((kept == Sign.WORKING) != (who == Sign.WORKING) || (kept == Sign.PLACE) != (who == Sign.PLACE)) {
                 return Found.not(Problem.NOT_ALIKE, null);
+            }
+            if (kept == Sign.PLACE && said.size() > 1) {
+                // There is only one place here.
+                return Found.not(Problem.WRONG_SIGN, null);
             }
             stays = new Stays(kept, many, point);
         }
@@ -172,8 +176,18 @@ public record Shoal(Sign who, int dots, Node heard, Mark said, int time, int hal
         return dots <= 0 ? 0.0D : 1.0D - (LIGHT - dots) / (double) LIGHT / (1 << halves);
     }
 
+    /**
+     * When the place itself travels, a length along the way gets shorter just as a clock gets slower. Whoever measures from a place
+     * that stays sees the opposite.
+     *
+     * @return how many times as far magic reaches there
+     */
+    public double stretch(double speed) {
+        return stays == null ? 1.0D / pace(speed) : pace(speed);
+    }
+
     private static boolean isWho(Sign sign) {
-        return sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.WORKING;
+        return sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.WORKING || sign == Sign.PLACE;
     }
 
     /** Ticks that a clock still has for each tick of the world, at a part of the speed of light. The squares of both are always one together. */

@@ -17,7 +17,7 @@ public final class PlayerCastModifiers {
         return new CastModifiers(
                 parsimonyLevel,
                 conservationLevel * Prices.CONSERVATION_CHANCE.now(),
-                com.mathmod.dimension.DimensionConstantsServices.forLevel(entity.level()),
+                com.mathmod.dimension.DimensionConstantsServices.forPlace(entity.level(), entity.position()),
                 WitnessPedestals.catalysts(entity)
         );
     }

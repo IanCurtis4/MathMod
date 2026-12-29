@@ -4,10 +4,12 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
+import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.pace.Paces;
+import com.mathmod.program.PlayerCastModifiers;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.solid.Node;
 import net.minecraft.world.phys.AABB;
@@ -270,6 +272,32 @@ public final class ShoalGameTests {
             bars.addAll(Node.between(BASE.get(i), TOP));
         }
         return bars;
+    }
+
+    /** Magic that starts at such a place reaches farther, and what starts elsewhere does not. */
+    @GameTest(template = "empty", batch = "shoal_place", timeoutTicks = 200)
+    public static void aPlaceThatTravelsIsShorter(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 30, (origin.getZ() & ~15) + 8);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        player.setNoGravity(true);
+        RuneAnchorBlockEntity anchor = pyramid(level, middle, player, Sign.PLACE, 7);
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.west())).add(5);
+        double usual = DimensionConstantsServices.forLevel(level).rangeScale();
+        helper.runAfterDelay(2, () -> helper.assertTrue(anchor.execute(level, player).success(), "it starts"));
+        helper.runAfterDelay(10, () -> {
+            double near = DimensionConstantsServices.forPlace(level, middle.above(3).getCenter()).rangeScale();
+            helper.assertTrue(Math.abs(near / usual - 1.0D / PACE) < 0.02D, "twice as far: " + near);
+            helper.assertTrue(PlayerCastModifiers.snapshot(player).constants().rangeScale() == near, "also for a talisman");
+            helper.assertTrue(DimensionConstantsServices.forPlace(level, middle.above(12).getCenter()).rangeScale() == usual, "not farther away");
+            helper.assertTrue(Paces.of(level, player) == 1.0D, "and no clock changes");
+            helper.assertTrue(anchor.execute(level, player).success(), "it ends");
+            helper.assertTrue(DimensionConstantsServices.forPlace(level, middle.getCenter()).rangeScale() == usual, "at once");
+            clear(level, middle, anchor);
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
     }
 
     private static RuneAnchorBlockEntity pyramid(ServerLevel level, BlockPos middle, ServerPlayer player, Sign who, int dots) {

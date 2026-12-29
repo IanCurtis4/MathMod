@@ -141,7 +141,7 @@ public final class MovedPush {
         if (second) {
             share = share(anchor.written(level).orElse(now), now);
         }
-        double scale = DimensionConstantsServices.forLevel(level).rangeScale();
+        double scale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(pos)).rangeScale();
         double until = CorrespondenceRitual.plainReach(now.until()) * scale;
         List<List<LivingEntity>> found = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, phrase)).toList();
         if (found.stream().allMatch(List::isEmpty)) {

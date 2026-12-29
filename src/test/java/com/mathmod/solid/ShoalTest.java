@@ -116,4 +116,14 @@ class ShoalTest {
         assertEquals(0.25D, Shoal.pace(twice.speed(7)), 2.0E-3D);
         assertEquals(0.0D, twice.speed(0));
     }
+
+    @Test
+    void aPlaceThatTravelsGetsShorterAsItsClockGetsSlower() {
+        Shoal said = read(mark(Sign.OUTSIDE, 0), mark(Sign.PLACE, 0), mark(Sign.AMOUNT, 7)).said();
+        assertEquals(Sign.PLACE, said.who());
+        assertEquals(1.0D, said.stretch(said.speed(7)) * Shoal.pace(said.speed(7)), 1.0E-9D);
+        assertEquals(2.066D, said.stretch(said.speed(7)), 0.001D);
+        Shoal stays = new Shoal(Sign.PLACE, 7, null, null, 0, 0, new Shoal.Stays(Sign.PLACE, 1, ""));
+        assertEquals(0.484D, stays.stretch(stays.speed(7)), 0.001D);
+    }
 }

@@ -162,7 +162,7 @@ public final class ProgramExecutor {
     }
 
     public static ProgramExecutionResult executeFromAnchor(ProgramGraph graph, ServerLevel level, Vec3 origin) {
-        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        DimensionConstants constants = DimensionConstantsServices.forPlace(level, origin);
         Optional<ProgramExecutionResult> refusal = CastCheck.refusal(new CastCheck.Cast(graph, constants, 0, "block.mathmod.rune_anchor.execute_invalid"));
         if (refusal.isPresent()) {
             return refusal.get();
@@ -237,7 +237,7 @@ public final class ProgramExecutor {
         if (notes && measured(circle, level, anchorPos) < 1.0D) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.counts_nothing");
         }
-        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        DimensionConstants constants = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos));
         Vec3 origin = Vec3.atCenterOf(anchorPos);
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
@@ -280,7 +280,7 @@ public final class ProgramExecutor {
             return refusal.get();
         }
         ProgramGraph graph = CircleProgram.of(circle);
-        DimensionConstants constants = DimensionConstantsServices.forLevel(level);
+        DimensionConstants constants = DimensionConstantsServices.forPlace(level, caster.position());
         try {
             new Runtime(graph, level, caster, caster.position(), null, constants, true).checkOutput();
             Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, constants, false);
@@ -356,7 +356,7 @@ public final class ProgramExecutor {
         }
         try {
             Runtime runtime = new Runtime(graph(circle, level, anchorPos), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
-                    DimensionConstantsServices.forLevel(level), true);
+                    DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos)), true);
             runtime.gain = gain;
             return runtime.foresee();
         } catch (ProgramExecutionException exception) {
@@ -408,7 +408,7 @@ public final class ProgramExecutor {
 
     private static Runtime on(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, boolean preview, boolean soft) {
         Runtime runtime = new Runtime(CircleProgram.onEach(circle, points(level, anchorPos)), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
-                DimensionConstantsServices.forLevel(level), preview);
+                DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos)), preview);
         runtime.valuesByNode.put(CircleProgram.EACH, List.of(target));
         runtime.soft = soft;
         return runtime;
@@ -434,7 +434,7 @@ public final class ProgramExecutor {
         ServerPlayer caster = target instanceof ServerPlayer player ? player : null;
         try {
             new Runtime(CircleProgram.of(circle), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
-                    DimensionConstantsServices.forLevel(level), false).keepFor(target);
+                    DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos)), false).keepFor(target);
         } catch (ProgramExecutionException exception) {
             // This creature cannot have the state now. The altar looks again at its next beat.
         }
@@ -444,7 +444,7 @@ public final class ProgramExecutor {
     public static double measured(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
         try {
             Runtime runtime = new Runtime(CircleProgram.of(circle), level, null, Vec3.atCenterOf(anchorPos), anchorPos,
-                    DimensionConstantsServices.forLevel(level), true);
+                    DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos)), true);
             return runtime.evaluate(runtime.source(runtime.graph.outputNodeId(), "power")) instanceof Number number ? number.doubleValue() : 0.0D;
         } catch (ProgramExecutionException exception) {
             // As a mean of nothing.

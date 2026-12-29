@@ -3,6 +3,7 @@ package com.mathmod.ritual;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
+import com.mathmod.dimension.StretchedPlaces;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.BlockWork;
 import com.mathmod.pace.Paces;
@@ -102,6 +103,7 @@ public final class SlowPlace {
         BlockPos pos = anchor.getBlockPos();
         if (on) {
             on = false;
+            StretchedPlaces.forget(level, pos);
             level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
             return ProgramExecutionResult.success(KEY + "ended");
         }
@@ -168,9 +170,11 @@ public final class SlowPlace {
             level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
             return true;
         }
-        List<?> stay = dots == 0 || said.stays() == null || middle == null ? List.of() : stay(level, pos, said.stays(), said.who());
+        boolean place = said.who() == Sign.PLACE;
+        List<?> stay = place || dots == 0 || said.stays() == null || middle == null ? List.of() : stay(level, pos, said.stays(), said.who());
         int most = (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count();
-        List<?> inside = dots == 0 ? List.of() : all(level, pos, said.who()).stream().filter(thing -> !stay.contains(thing)).limit(most).toList();
+        // A place is one thing, whoever is in it.
+        List<?> inside = dots == 0 ? List.of() : place ? List.of(pos) : all(level, pos, said.who()).stream().filter(thing -> !stay.contains(thing)).limit(most).toList();
         double speed = said.speed(dots);
         double price = inside.size() * Shoal.energy(speed) * Prices.SHOAL_THING.now() / (PRICED_MINUTES * MINUTE);
         boolean paid = false;
@@ -185,6 +189,12 @@ public final class SlowPlace {
         poor = false;
         left -= price;
         taken = inside.size();
+        if (place) {
+            if (taken > 0) {
+                StretchedPlaces.tell(level, pos, Ranges.SHOAL_REACH.now(), stretch(said, dots));
+            }
+            return paid;
+        }
         inside.forEach(thing -> Paces.push(level, thing, speed, said.stays() == null ? null : given));
         kept = stay.size();
         hand(level, stay, taken * (1.0D - Shoal.pace(speed)));
@@ -290,7 +300,7 @@ public final class SlowPlace {
         }
         List<Component> lines = new ArrayList<>();
         lines.add(line(said));
-        if (said.stays() != null) {
+        if (said.stays() != null && said.who() != Sign.PLACE) {
             Component who = who(said.stays().who());
             lines.add(said.stays().point().isEmpty() ? Component.translatable(KEY + "stays", said.stays().many(), who) : Component.translatable(KEY + "stays_at", said.stays().many(), who, said.stays().point()));
             if (on && middle == null) {
@@ -299,12 +309,12 @@ public final class SlowPlace {
         }
         int now = said.heard() == null ? said.dots() : Math.max(0, dots);
         if (said.heard() != null && on) {
-            lines.add(Component.translatable(KEY + "counts", now, percent(said.speed(now))));
+            lines.add(said.who() == Sign.PLACE ? line(said, now) : Component.translatable(KEY + "counts", now, percent(said.speed(now))));
         }
         lines.add(Component.translatable(KEY + "price", number(Shoal.energy(said.speed(said.heard() == null ? now : Shoal.FASTEST)) * Prices.SHOAL_THING.now()), PRICED_MINUTES));
         if (on) {
-            lines.add(poor ? Component.translatable(KEY + "poor") : Component.translatable(KEY + "takes", taken, (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count()));
-            if (said.stays() != null && !poor) {
+            lines.add(poor ? Component.translatable(KEY + "poor") : said.who() == Sign.PLACE ? Component.translatable(KEY + "place_on", Math.round(Ranges.SHOAL_REACH.now())) : Component.translatable(KEY + "takes", taken, (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count()));
+            if (said.stays() != null && !poor && said.who() != Sign.PLACE) {
                 lines.add(Component.translatable(KEY + "stays_now", kept, number(hurry)));
             }
             if (ends > 0) {
@@ -314,7 +324,24 @@ public final class SlowPlace {
         return lines;
     }
 
+    /** Never more than what a whole dimension could say. */
+    private static double stretch(Shoal said, int dots) {
+        return Math.clamp(said.stretch(said.speed(dots)), Ranges.SHOAL_SLOWEST.now(), 1.0D / Ranges.SHOAL_SLOWEST.now());
+    }
+
+    private static Component line(Shoal said, int dots) {
+        double times = stretch(said, dots);
+        return Component.translatable(KEY + "place", hundredths(1.0D / times), hundredths(times));
+    }
+
+    private static Component hundredths(double value) {
+        return com.mathmod.program.ProgramMessageComponents.number(Math.round(value * 100.0D) / 100.0D);
+    }
+
     public static Component line(Shoal said) {
+        if (said.who() == Sign.PLACE) {
+            return said.heard() != null ? Component.translatable(KEY + "place_counts") : line(said, said.dots());
+        }
         Component who = who(said.who());
         return said.heard() != null ? Component.translatable(KEY + "line_counts", who) : Component.translatable(KEY + "line", who, com.mathmod.program.ProgramMessageComponents.number(said.speed(said.dots()) * Shoal.LIGHT), percent(said.speed(said.dots())));
     }

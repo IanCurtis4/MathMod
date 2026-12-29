@@ -145,7 +145,7 @@ public final class CorrespondenceRitual {
         if (refusal.isPresent()) {
             return refusal.get();
         }
-        double reach = Ranges.FOLDED_ALTAR.now() * DimensionConstantsServices.forLevel(level).rangeScale();
+        double reach = Ranges.FOLDED_ALTAR.now() * DimensionConstantsServices.forPlace(level, caster.position()).rangeScale();
         Set<LivingEntity> given = new HashSet<>();
         for (Phrase phrase : circle.phrases()) {
             for (LivingEntity creature : served(level, caster.position(), 0.0D, reach, phrase)) {
@@ -261,7 +261,7 @@ public final class CorrespondenceRitual {
 
     /** "I" is every player in the area. Of the others, only the nearest ones, as many as one proof can hold. */
     static List<LivingEntity> served(ServerLevel level, BlockPos anchor, KeptCircle circle, Phrase phrase) {
-        double rangeScale = DimensionConstantsServices.forLevel(level).rangeScale();
+        double rangeScale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)).rangeScale();
         double until = circle.until(rangeScale);
         double from = circle.from(rangeScale);
         Itself itself = level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity drawn ? drawn.itself().orElse(null) : null;
@@ -309,7 +309,7 @@ public final class CorrespondenceRitual {
     public List<Component> describe(ServerPlayer player, BlockPos anchor, KeptCircle circle) {
         Optional<RitualAltar> altar = RitualAltar.read(player.serverLevel(), anchor, circle.reading());
         List<Component> lines = new ArrayList<>();
-        long reach = Math.round(circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale()));
+        long reach = Math.round(circle.until(DimensionConstantsServices.forPlace(player.serverLevel(), Vec3.atCenterOf(anchor)).rangeScale()));
         if (lit) {
             ring(player, anchor, circle);
             TurnedOffRunes.refusal(circle.reading()).map(ProgramMessageComponents::executionResult).ifPresent(lines::add);
@@ -364,7 +364,7 @@ public final class CorrespondenceRitual {
 
     /** Shows one player where the area ends. */
     private static void ring(ServerPlayer player, BlockPos anchor, KeptCircle circle) {
-        ring(player, anchor, circle.until(DimensionConstantsServices.forLevel(player.serverLevel()).rangeScale()));
+        ring(player, anchor, circle.until(DimensionConstantsServices.forPlace(player.serverLevel(), Vec3.atCenterOf(anchor)).rangeScale()));
     }
 
     static void ring(ServerPlayer player, BlockPos anchor, double reach) {

@@ -1,6 +1,7 @@
 package com.mathmod.dimension;
 
 import com.mathmod.solid.WorldCube;
+import net.minecraft.world.phys.Vec3;
 import java.util.Set;
 import java.util.Optional;
 import net.minecraft.world.level.Level;
@@ -22,6 +23,11 @@ public final class DimensionConstantsServices {
 
     public static DimensionConstants forLevel(Level level) {
         return resolve(level.isClientSide ? client : server, level.dimension().location().toString());
+    }
+
+    /** The same for magic that starts at a point, which may be in a {@link StretchedPlaces stretched place}. */
+    public static DimensionConstants forPlace(Level level, Vec3 point) {
+        return StretchedPlaces.at(level, point, forLevel(level));
     }
 
     /** A dimension without a profile inherits the Overworld one, which is neutral unless a pack changes it. */

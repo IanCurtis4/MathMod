@@ -65,7 +65,7 @@ public final class AutomaticMagic {
         if (rolls.isEmpty() && !anyone) {
             return Self.refused("block.mathmod.rune_anchor.circle.needs_player");
         }
-        double until = RitualEffects.until(circle, DimensionConstantsServices.forLevel(level));
+        double until = RitualEffects.until(circle, DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)));
         double from = circle.from();
         Vec3 center = Vec3.atCenterOf(anchor);
         return level.players().stream().filter(player -> player.isAlive() && !player.isSpectator() && allows(false, rolls, player))

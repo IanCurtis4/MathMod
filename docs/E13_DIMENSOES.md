@@ -197,3 +197,14 @@ A curvatura se escreve contando salas em volta de um canto. A peça no ar é que
 A fita de Möbius ficou de fora: ela é uma peça aberta, e o leitor de mundos só aceita as fechadas. Ver através da porta também: a proposta já previa um véu.
 
 As nove respostas são as da parte 5, com `world.room` nas faixas e a lição *Peça no ar: salas*.
+
+## Parte 7: distância esticada
+
+É o baixio da parte 4, com *Lugar* como quem viaja. O que viaja é o próprio lugar. Pela mesma conta que atrasa o relógio, o caminho encurta: a 7 pontos, cada bloco conta como 0,48, e a magia alcança 2,07 vezes o usual. O código é `solid/Shoal.stretch` e `dimension/StretchedPlaces`.
+
+- **O contrário:** no par de gêmeos, *Lugar* embaixo e em cima. Quem mede é o que fica, e cada bloco conta como 2,07.
+- **Para quem vale:** a magia que começa a até 8 blocos da Âncora, de um círculo, de um talismã ou de uma Âncora com teorema. É a constante da dimensão, só naquele pedaço, e se multiplica por ela, entre 0,1 e 4 no total.
+- **Não muda:** o tamanho das estruturas, das redes, das linhas de medir e da procura por uma Cisterna.
+- **Dois no mesmo lugar** não se somam: vale o que muda mais.
+- **Preço, tempo e *Refinar*:** os do baixio, como uma coisa só, com ou sem ninguém dentro.
+- **Prévia:** o que a tela do jogador calcula sozinha ainda mostra o alcance comum. Quem decide é o servidor.
