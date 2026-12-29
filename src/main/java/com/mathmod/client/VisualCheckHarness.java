@@ -521,6 +521,9 @@ public final class VisualCheckHarness {
         if (wanted("chamber")) {
             chamber(minecraft);
         }
+        if (wanted("melting")) {
+            melting(minecraft);
+        }
         if (wanted("drill")) {
             drill(minecraft);
         }
@@ -1955,6 +1958,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/melting", new int[]{0, 2, 4}),
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
@@ -7639,6 +7643,88 @@ public final class VisualCheckHarness {
         }
         close(minecraft);
         server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The crucible from its first screen to the ingots, and both kinds of them in the hand and in slots. */
+    private static void melting(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(60, -60, 620);
+        GreatFigure figure = new GreatFigure(new Shape(6, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3, 4, 5));
+        GreatProfile arc = new GreatProfile(true, 5);
+        BlockPos store = GreatFigures.place(middle, figure, 1);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 9.0D, -28.0D), 0.0F, 22.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -20), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            player.getInventory().clearContent();
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setGreat(figure);
+            anchor.setProfile(arc);
+            arc.cells(GreatProfile.Drawn.FIRST).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, arc, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.FIRST, player);
+            drawn(level, GreatFigures.place(middle, figure, 0), Lessons.of("alloy").steps().getLast().after());
+            drawn(level, store, Lessons.of("center").steps().getLast().after());
+            level.setBlockAndUpdate(store.above(), Blocks.BARREL.defaultBlockState());
+            Container barrel = (Container) level.getBlockEntity(store.above());
+            barrel.setItem(0, new ItemStack(Items.IRON_INGOT, 32));
+            barrel.setItem(1, new ItemStack(Items.AMETHYST_SHARD, 32));
+            barrel.setItem(2, new ItemStack(Items.COAL, 8));
+        });
+        wardScene(minecraft, middle, "melting-glass", SIZES[0]);
+        server(minecraft, player -> {
+            BlockPos cistern = GreatFigures.place(middle, figure, 3);
+            player.serverLevel().setBlockAndUpdate(cistern, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(cistern)).add(64);
+        });
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "melting-ready", size);
+        }
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 9.0D, -28.0D), 0.0F, 22.0F);
+        use(minecraft, middle, 2);
+        STEPS.add(() -> waited > 100);
+        shot("melting-lit");
+        wardScene(minecraft, middle, "melting-melts", SIZES[0]);
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            for (int i = 0; i < 60 && anchor.melter().lit(); i++) {
+                anchor.beat(player.serverLevel());
+            }
+            Container barrel = (Container) player.serverLevel().getBlockEntity(store.above());
+            expect(barrel.countItem(ModItems.ALLOY_INGOT.get()) == 64, "the alloy is in the store: " + barrel.countItem(ModItems.ALLOY_INGOT.get()));
+            for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
+                if (barrel.getItem(slot).is(ModItems.ALLOY_INGOT.get())) {
+                    ItemStack glass = barrel.getItem(slot).copy();
+                    var found = glass.get(com.mathmod.registry.ModDataComponents.ALLOY.get());
+                    player.getInventory().setItem(0, barrel.getItem(slot).copy());
+                    glass.set(com.mathmod.registry.ModDataComponents.ALLOY.get(), new com.mathmod.alloy.AlloyContent(found.shares(), false, found.sheet()));
+                    player.getInventory().setItem(1, glass);
+                }
+            }
+        });
+        server(minecraft, player -> {
+            player.setShiftKeyDown(true);
+            player.serverLevel().getBlockState(middle).useWithoutItem(player.serverLevel(), player, new BlockHitResult(Vec3.atCenterOf(middle), Direction.NORTH, middle, false));
+            player.setShiftKeyDown(false);
+        });
+        STEPS.add(() -> minecraft.screen instanceof RitualSceneScreen && waited > 15);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("scenes-melting-function");
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
+        close(minecraft);
+        run(4, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(minecraft.player)));
+        run(6, () -> { });
+        shot("melting-ingots");
+        close(minecraft);
+        Lesson lesson = Lessons.of("melting");
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, "melting-" + (step + 1));
+        }
+        close(minecraft);
     }
 
     private static void disc(Minecraft minecraft) {

@@ -94,6 +94,13 @@ public enum Prices implements Knob {
     /** Energy in place of the fuel. */
     DISC_ENERGY("disc.energy_per_batch", 1, 1_000_000, true),
 
+    /** Heat for eight ingots of an alloy, as fuel or as energy. */
+    MELT_FUEL("melt.fuel_per_eight", 1, 64, true),
+    MELT_ENERGY("melt.energy_per_eight", 1, 1_000_000, true),
+    /** Remainder for eight ingots. The order of a crystal is worth more. */
+    MELT_GLASS("melt.remainder_for_glass", 0, 1024, true),
+    MELT_CRYSTAL("melt.remainder_for_crystal", 0, 1024, true),
+
     /** Energy in the fuel for each tick that a furnace would burn on it. Coal burns for 1600. */
     ENGINE_PER_TICK("engine.energy_per_burn_tick", 1, 1000, true),
     /** Energy in one Remainder. It is order already, so an engine loses nothing of it. */

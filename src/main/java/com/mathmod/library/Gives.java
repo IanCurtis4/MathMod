@@ -16,6 +16,8 @@ public enum Gives {
     REMAINDER,
     /** What a figure between Anchors does, which no corner takes: rituals only go one level deep. */
     GREAT,
+    /** What melts into an alloy. */
+    MIXTURE,
     NOTHING;
 
     /** @param sheet true for a sheet, which has no Anchor and so stands on no corner */
@@ -27,6 +29,7 @@ public enum Gives {
             case TRAVEL -> WAY;
             case GREAT -> GREAT;
             case ROLL -> PEOPLE;
+            case MIX -> MIXTURE;
             case SUN, SOLID, THEOREM, DRAWING -> NOTHING;
         };
     }

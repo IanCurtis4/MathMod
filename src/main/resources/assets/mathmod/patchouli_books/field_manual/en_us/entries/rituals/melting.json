@@ -1,0 +1,37 @@
+{
+  "name": "Crucible",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:alloy_ingot",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "The great hexagon melts what a $(l:rituals/disc)Disc that joins$(/l) says.$(br2)Build it like every $(l:rituals/great_figures)great figure$(/l): six corners, the sides traced, and an upright arc.$(br2)A touch lights it, and another puts it out. Redstone and networks work too.$(br2)The alloy has the figures that the Disc showed."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What has to be there",
+      "text": "$(li)$(thing)Of what:$() the Anchor with the Disc that joins.$(li)$(thing)Where to:$() the next corner, clockwise. A $(l:rituals/chambers)Chamber$(/l), or the drawing of a $(l:rituals/network_center)Network Center$(/l) with a chest against it. The materials come from there, and the alloy goes back."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The other corners",
+      "text": "$(li)$(thing)With what heat:$() another store, with coal or energy. Empty: the same chest.$(li)$(thing)With what order:$() a $(l:environment/remainder)Cistern$(/l). Empty: only glass.$(li)$(thing)How much at once:$() a number. 8 fills the crucible, and 0 is rest. Empty: full.$(li)$(thing)Until how many:$() a number of stacks. Empty: one filling."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The crucible",
+      "text": "The arc is the crucible. When it turns it makes a solid, whose volume says how much fits: 1 ingot for every 8 blocks.$(br2)Every 8 ingots pay one coal, or energy, and Remainder: 1 for glass and 8 for a crystal, because keeping an order has a price.$(br2)A comparator reads how much has melted."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When something lacks",
+      "text": "Without heat or Remainder it waits for 30 seconds. Then it gets cold: the materials go back to the chest, and what was paid is lost.$(li)A full chest: the alloy waits inside.$(li)Breaking the figure gives back what is in it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Taking it apart",
+      "text": "A $(l:rituals/disc)Disc that parts$(/l) with the alloy ingot separates 8 of them into their materials. The one that there is the most of loses a part, which turns to Dregs.$(br2)An alloy does not go into another alloy."
+    }
+  ]
+}

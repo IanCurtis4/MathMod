@@ -104,6 +104,14 @@ public enum Ranges implements Knob {
     ALLOY_CRYSTAL("alloy.crystal_times", 1.0D, 2.0D, false),
     DISC_SECONDS("disc.seconds_per_batch", 1, 600, true),
 
+    /** Blocks in the solid of a crucible for each ingot that it melts at once. */
+    MELT_BLOCKS("melt.blocks_per_ingot", 0.125D, 512.0D, false),
+    MELT_SECONDS("melt.seconds_per_eight", 1, 600, true),
+    /** How long it stays hot without heat or order. */
+    MELT_WAIT("melt.seconds_until_cold", 1, 3600, true),
+    /** Ingots for each dot on the corner that says until when. */
+    MELT_GOAL("melt.ingots_per_dot", 1, 4096, true),
+
     /** The most energy that an engine gives in one second. */
     ENGINE_PACE("engine.energy_per_second", 1, 10_000_000, true),
     /** How hot a fuel burns that has no entry in the data map. */

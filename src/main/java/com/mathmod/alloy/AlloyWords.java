@@ -4,12 +4,17 @@ import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.Mark;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorFigure;
+import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.tables.Ranges;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /** Says what a material is like, and what a mixture would be. */
 public final class AlloyWords {
@@ -38,8 +43,36 @@ public final class AlloyWords {
         return lines;
     }
 
+    /** Why a disc melts into nothing. */
+    public static ProgramExecutionResult refusal(Sheets.Found found) {
+        return found.wrong() == null ? ProgramExecutionResult.failure(KEY + "one_kind")
+                : ProgramExecutionResult.failure(KEY + (found.wrong().group() ? "wide" : "no_sheet"), NetworkWords.matter(found.wrong()), AnchorFigure.place(found.wrong().spot()));
+    }
+
+    public static Component name(AlloyContent content) {
+        MutableComponent names = Component.empty();
+        for (int i = 0; i < content.shares().size(); i++) {
+            Component name = content.shares().get(i).name();
+            names = i == 0 ? name.copy() : Component.translatable(KEY + (i == content.shares().size() - 1 ? "names.last" : "names"), names, name);
+        }
+        return Component.translatable(KEY + (content.crystal() ? "name.crystal" : "name.glass"), names);
+    }
+
+    public static List<Component> content(AlloyContent content) {
+        List<Component> lines = new ArrayList<>();
+        content.shares().forEach(share -> lines.add(Component.translatable(KEY + "part", share.eighths(), share.name())));
+        lines.add(Component.translatable(KEY + "sheet_hint"));
+        return lines;
+    }
+
     private static Component part(Mark mark, int eighths) {
         return Component.translatable(KEY + "part", eighths, NetworkWords.matter(mark));
+    }
+
+    /** The sheet of a material, or of an alloy. */
+    public static Optional<Sheet> sheetOf(ItemStack stack) {
+        AlloyContent content = stack.get(ModDataComponents.ALLOY.get());
+        return content != null ? Optional.of(content.sheet()) : Sheets.of(stack.getItem());
     }
 
     public static List<Component> sheet(Sheet sheet) {

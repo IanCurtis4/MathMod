@@ -57,7 +57,7 @@ public final class GreatWords {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
                     PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner, reading.verb().filter(GreatVerb::spreads).isPresent())))));
         }
-        lines.add(reading.verb().filter(GreatVerb::spreads).isPresent() ? spread(figure, upright) : is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.outline().isPresent() || profile.motion().moves()
+        lines.add(reading.verb().filter(GreatVerb::spreads).isPresent() ? spread(figure, upright) : is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : is(reading, GreatVerb.MELTING) ? crucible(upright) : upright.profile().map(profile -> profile.outline().isPresent() || profile.motion().moves()
                 ? OutlineWords.shell(!profile.stands() ? "guide" : profile.drawn() == GreatProfile.Drawn.ALL ? "whole" : "half", profile, figure, upright.missing(), false) : profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
@@ -82,6 +82,11 @@ public final class GreatWords {
     private static Component pole(GreatFigure figure, Upright upright) {
         return upright.profile().map(profile -> profile.stands() ? words("pole.stands", Math.round(profile.reach(figure)))
                 : words("pole.guide", Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("tip.none"));
+    }
+
+    private static Component crucible(Upright upright) {
+        return upright.profile().map(profile -> profile.stands() ? words("crucible.stands", Math.round(profile.volume()))
+                : words("crucible.guide", Math.round(profile.volume()), upright.missing())).orElseGet(() -> words("arc.none"));
     }
 
     private static Component tip(GreatFigure figure, Upright upright) {

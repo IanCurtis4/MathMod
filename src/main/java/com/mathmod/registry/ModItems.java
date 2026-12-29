@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.alloy.AlloyIngotItem;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
@@ -145,6 +146,9 @@ public final class ModItems {
 
     /** What is left of raw matter when a disc took its entropy away. It ages what it is put on. */
     public static final DeferredItem<DregsItem> DREGS = ITEMS.register("dregs", () -> new DregsItem(new Item.Properties()));
+
+    /** What the crucible pours. The stack says of what. */
+    public static final DeferredItem<AlloyIngotItem> ALLOY_INGOT = ITEMS.register("alloy_ingot", () -> new AlloyIngotItem(new Item.Properties()));
 
     /** What the Witness Press makes, by quantity, in presentation order. */
     public static final Map<String, DeferredItem<PreparedWitnessItem>> PREPARED_WITNESSES = preparedWitnesses();

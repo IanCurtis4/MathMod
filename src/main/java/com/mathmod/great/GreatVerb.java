@@ -18,6 +18,8 @@ public enum GreatVerb {
     DRILL(new Shape(3, 1), Question.WHERE_TO, Question.PACE, Question.WHAT),
     /** The same with a pole over it: a drill that goes down, sheet by sheet, and may lose all. Without the pole nobody means it. */
     DESCENT(new Shape(3, 1), Question.WHERE_TO, Question.SHEETS, Question.WHAT),
+    /** Melts what a disc says, in the solid that the outline over it makes. */
+    MELTING(new Shape(6, 1), Question.OF_WHAT, Question.MELTS_INTO, Question.HEAT, Question.ORDER, Question.AT_ONCE, Question.UNTIL),
     /** A Cipher that pushes stands in the middle. The corners ask what its triangle asks, and an empty one leaves the answer of the Cipher. */
     SPREAD_PUSH(new Shape(3, 1), Question.WHOM, Question.WAY, Question.HOW_MUCH),
     /** The same for a Cipher that gives a state, with the questions of its square. */
@@ -41,6 +43,14 @@ public enum GreatVerb {
         SHEETS(Gives.VALUE, false),
         /** A list of what may go into the Chambers, or of the blocks that a drill takes. */
         WHAT(Gives.VALUE, false),
+        /** The disc that joins. */
+        OF_WHAT(Gives.MIXTURE, true),
+        /** Where the materials are and the alloy goes. It has no usual answer either, but the disc is where the reading starts. */
+        MELTS_INTO(Gives.STORE, false),
+        HEAT(Gives.STORE, false),
+        ORDER(Gives.REMAINDER, false),
+        AT_ONCE(Gives.VALUE, false),
+        UNTIL(Gives.VALUE, false),
         /** The arguments of a Cipher. */
         WHOM(Gives.PEOPLE, false),
         WAY(Gives.ACTION, false),

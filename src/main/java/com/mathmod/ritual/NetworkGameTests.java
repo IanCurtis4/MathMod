@@ -2,12 +2,15 @@ package com.mathmod.ritual;
 
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
+import com.mathmod.alloy.AlloyContent;
+import com.mathmod.alloy.Sheets;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
+import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
@@ -984,6 +987,25 @@ public final class NetworkGameTests {
             beats(level, anchor, 4);
             helper.assertTrue(count(level, barrel, Items.OAK_PLANKS) == 16 && count(level, barrel, Items.OAK_LOG) == 3 && anchor.center().ordered(planks.getBlockPos(), 0) == 0,
                     "eight more, once: " + count(level, barrel, Items.OAK_PLANKS));
+        });
+    }
+
+    /** Eight ingots of an alloy are its materials again, and one part of eight is dregs. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aDiscTakesAnAlloyApart(GameTestHelper helper) {
+        far(helper, 55, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(40);
+            BlockPos barrel = center.below();
+            RuneAnchorBlockEntity disc = floor(level, center.offset(0, 0, 6), disc(matter("mathmod:alloy_ingot"), 4));
+            AlloyDisc mixed = AlloyDisc.of(Lessons.of("alloy").steps().getLast().after()).orElseThrow();
+            ((Container) level.getBlockEntity(barrel)).setItem(5, GreatMelter.ingot(AlloyContent.of(mixed, Sheets.mix(mixed).mixture().orElseThrow(), true)).copyWithCount(8));
+            put(level, barrel, Items.COAL, 1);
+            anchor.execute(level);
+            beats(level, anchor, Ranges.DISC_SECONDS.count());
+            helper.assertTrue(count(level, barrel, Items.IRON_INGOT) + count(level, barrel, Items.AMETHYST_SHARD) == 7 && count(level, barrel, ModItems.DREGS.get()) == 1
+                    && count(level, barrel, ModItems.ALLOY_INGOT.get()) == 0, "seven parts come back: " + count(level, barrel, Items.IRON_INGOT) + ", " + count(level, barrel, Items.AMETHYST_SHARD) + ", " + state(disc));
         });
     }
 

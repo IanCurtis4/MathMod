@@ -13,6 +13,8 @@ public enum Does {
     ROLL,
     /** A solid that keeps items. */
     CHAMBER,
+    /** A disc that joins materials. */
+    MIX,
     /** What an inscribed theorem says. */
     THEOREM,
     /** Chalk that says nothing, or nothing that can be read. */

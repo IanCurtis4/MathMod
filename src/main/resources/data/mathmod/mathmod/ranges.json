@@ -77,6 +77,12 @@
     "more_per_eighth": 2,
     "seconds_per_batch": 10
   },
+  "melt": {
+    "blocks_per_ingot": 8,
+    "seconds_per_eight": 5,
+    "seconds_until_cold": 30,
+    "ingots_per_dot": 64
+  },
   "engine": {
     "energy_per_second": 64000,
     "usual_heat": 5,

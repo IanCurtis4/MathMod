@@ -295,9 +295,48 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 - **Cada qualidade** é a média das partes, puxada pela ligação na direção do melhor material. A ligação é 4·e·(1 − e)·`alloy.bond`, em que *e* é a Entropia dividida por 8. Densidade e fragilidade ficam na média.
 - **Cristal:** o Disco fica igual depois de meia-volta. A ligação é `alloy.crystal_times` vezes mais forte. O resto é vidro.
 - **Aspecto:** de quem tem 2 oitavos ou mais.
-- Agachar e tocar a Âncora mostra as contas. Um Disco sozinho não funde nada.
+- Agachar e tocar a Âncora mostra as contas. Um Disco sozinho não funde nada: quem funde é o cadinho, na parte 6.
 
 ### Classes
 
 - Sem Minecraft: `alloy/Sheet`, `alloy/Mixture`, `drawing/AlloyDisc`. Com ele: `alloy/Sheets` (o mapa), `alloy/AlloyWords`, `client/SheetTooltip`.
 - Testes: `MixtureTest`, `NetworkReadingTest` e `AlloyGameTests`. Capturas: grupo `alloy`.
+
+## Parte 6: fundir
+
+### O cadinho
+
+- **Onde:** um hexágono grande, com os lados traçados e um arco ou perfil em pé.
+- **Cantos, no sentido do relógio:** *De quê* (o Disco de juntar), *Para onde* (Câmara, ou Âncora com um baú encostado), *Com que calor*, *Com que ordem* (Cisterna), *Quanto por vez* (0 a 8, a parte do cadinho) e *Até ter quantos*. Só os dois primeiros não podem faltar.
+- **De onde sai:** os materiais saem do depósito *Para onde*, e a liga volta para ele.
+- **Quanto cabe:** o volume da peça em pé dividido por `melt.blocks_per_ingot`, em grupos de 8.
+- **Preço:** a cada 8 lingotes, calor (combustível ou energia) e Resto, `melt.remainder_for_glass` ou `melt.remainder_for_crystal`.
+- **Vidro ou cristal:** um Disco com a ordem de um cristal só dá cristal se houver uma Cisterna no canto da ordem. Sem ela, qualquer Cisterna perto ou o altar paga por vidro.
+- **Falta calor ou Resto:** espera `melt.seconds_until_cold` segundos e esfria. Os materiais voltam, e o que foi pago se perde.
+- **Nada some:** com o baú cheio, a liga espera dentro. Apagar, quebrar a figura ou a Âncora devolve o que está dentro.
+- **Sem meta,** funde uma fornada e se apaga. Com meta, continua aceso e repõe.
+
+### O lingote
+
+- Guarda os oitavos, a ficha e se é cristal. A cor é a da mistura. As contas são as que o Disco mostrou.
+- Não é uma barra comum (`c:ingots`), e não entra em outra liga.
+- *Partir*, no meio de um Disco, separa 8 lingotes nos 8 oitavos, menos um do material que mais há, que vira Borra.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na lição e no manual. Nenhuma ruína mostra ainda |
+| 2. Tradição, e para quê | Construtores: fazer o material que a obra pede. É só um ponto de vista |
+| 3. Como quebra | Esfria sem calor ou sem Resto, e diz o que falta |
+| 4. O que o lugar muda | Nada por enquanto |
+| 5. O que a acorda | A mão, a redstone ou a rede |
+| 6. Quem paga sem ninguém | A Cisterna e o combustível, ou a energia, dos depósitos |
+| 7. O que diz para fora | O comparador lê quanto já fundiu; o meio solta lava em gotas |
+| 8. O que a limita | O tamanho da peça em pé e o tempo por 8 lingotes |
+| 9. O que se edita | Os números `melt.*`, o mapa `mathmod:material_sheet`, a etiqueta `mathmod:disc_fuel` e o interruptor `melting` |
+
+### Classes
+
+- `ritual/GreatMelter` e `MeltPlan`, `alloy/AlloyContent`, `AlloyIngotItem` e `Alloys`, `errand/Burner`.
+- Testes: `GreatReadingTest`, `GreatMelterGameTests` e `NetworkGameTests`. Capturas: grupo `melting`.

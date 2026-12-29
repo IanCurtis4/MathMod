@@ -493,7 +493,7 @@ public final class RitualSceneScreen extends Screen {
                 return;
             }
             if (profile.closes()) {
-                ShellRehearsal.start(minecraft.level, scene.pos(), GreatShell.of(profile, great.figure()));
+                ShellRehearsal.start(minecraft.level, scene.pos(), great.figure().shape().equals(GreatVerb.MELTING.shape()) && !great.cipher() ? GreatShell.solid(profile) : GreatShell.of(profile, great.figure()));
             }
         }));
         chamber().ifPresent(profile -> {

@@ -12,9 +12,11 @@ import com.mathmod.client.screen.NetworkBoardScreen;
 import com.mathmod.item.CipherPicture;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.screen.RuneProgrammerMenu;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraft.resources.ResourceLocation;
@@ -84,8 +86,16 @@ public final class MathModClient {
     /** A folded sheet looks like a letter, so that nobody takes it for one that teaches. */
     @SubscribeEvent
     public static void registerItemLooks(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(ModItems.ALLOY_INGOT.get(), MathMod.id("crystal"),
+                (stack, level, holder, seed) -> stack.has(ModDataComponents.ALLOY.get()) && stack.get(ModDataComponents.ALLOY.get()).crystal() ? 1.0F : 0.0F));
         event.enqueueWork(() -> ItemProperties.register(ModItems.RITUAL_SHEET.get(), ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "folded"),
                 (stack, level, holder, seed) -> FoldedMagic.isOn(stack) ? 1.0F : 0.0F));
+    }
+
+    /** The metal of an alloy has the color of what is in it. */
+    @SubscribeEvent
+    public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> layer == 0 && stack.has(ModDataComponents.ALLOY.get()) ? 0xFF000000 | stack.get(ModDataComponents.ALLOY.get()).sheet().color() : -1, ModItems.ALLOY_INGOT.get());
     }
 
     @SubscribeEvent

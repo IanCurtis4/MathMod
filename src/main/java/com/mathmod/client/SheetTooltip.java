@@ -2,7 +2,6 @@ package com.mathmod.client;
 
 import com.mathmod.MathMod;
 import com.mathmod.alloy.AlloyWords;
-import com.mathmod.alloy.Sheets;
 import com.mathmod.client.screen.MathGuiTheme;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.api.distmarker.Dist;
@@ -19,7 +18,7 @@ public final class SheetTooltip {
     @SubscribeEvent
     public static void tooltip(ItemTooltipEvent event) {
         if (event.getEntity() != null && Screen.hasShiftDown()) {
-            Sheets.of(event.getItemStack().getItem()).ifPresent(sheet -> AlloyWords.sheet(sheet).forEach(line -> event.getToolTip().add(MathGuiTheme.tooltipSecondary(line.copy()))));
+            AlloyWords.sheetOf(event.getItemStack()).ifPresent(sheet -> AlloyWords.sheet(sheet).forEach(line -> event.getToolTip().add(MathGuiTheme.tooltipSecondary(line.copy()))));
         }
     }
 }

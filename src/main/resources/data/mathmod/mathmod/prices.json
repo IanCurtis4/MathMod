@@ -59,6 +59,12 @@
     "fuel_per_batch": 1,
     "energy_per_batch": 64000
   },
+  "melt": {
+    "fuel_per_eight": 1,
+    "energy_per_eight": 64000,
+    "remainder_for_glass": 1,
+    "remainder_for_crystal": 8
+  },
   "engine": {
     "energy_per_burn_tick": 40,
     "energy_per_remainder": 64000

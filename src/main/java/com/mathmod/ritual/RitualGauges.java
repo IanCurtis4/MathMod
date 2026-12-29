@@ -63,7 +63,7 @@ public final class RitualGauges {
                 return List.of();
             }
             GreatReading reading = GreatFigures.read(level, anchor.getBlockPos(), anchor.great().get());
-            return anchor.isDescent() ? anchor.descent().gauges(anchor.great().get(), reading) : anchor.isDrill() ? anchor.drill().gauges(anchor.great().get(), reading) : anchor.isNexus(level) ? anchor.center().nexusGauges(level, anchor.great().get(), reading) : anchor.ward().gauges(level, anchor.great().get(), reading);
+            return anchor.isMelter() ? anchor.melter().gauges(anchor.great().get(), reading) : anchor.isDescent() ? anchor.descent().gauges(anchor.great().get(), reading) : anchor.isDrill() ? anchor.drill().gauges(anchor.great().get(), reading) : anchor.isNexus(level) ? anchor.center().nexusGauges(level, anchor.great().get(), reading) : anchor.ward().gauges(level, anchor.great().get(), reading);
         }
         if (anchor.isChamber()) {
             return anchor.chamber().gauge(level, anchor, Spot.CENTER).stream().toList();

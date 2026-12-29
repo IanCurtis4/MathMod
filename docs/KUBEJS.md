@@ -378,6 +378,10 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `disc.remainder_per_square` | Resto de uma leva do Disco, vezes o quadrado dos oitavos de Entropia | 1 | 1 | 64 |
 | `disc.fuel_per_batch` | itens de combustível por leva | 1 | 1 | 64 |
 | `disc.energy_per_batch` | energia por leva, no lugar do combustível | 64000 | 1 | 1000000 |
+| `melt.fuel_per_eight` | itens de combustível por 8 lingotes de liga | 1 | 1 | 64 |
+| `melt.energy_per_eight` | energia por 8 lingotes, no lugar do combustível | 64000 | 1 | 1000000 |
+| `melt.remainder_for_glass` | Resto por 8 lingotes de vidro | 1 | 0 | 1024 |
+| `melt.remainder_for_crystal` | Resto por 8 lingotes de cristal | 8 | 0 | 1024 |
 | `engine.energy_per_burn_tick` | energia no combustível, por tick que uma fornalha queimaria com ele | 40 | 1 | 1000 |
 | `engine.energy_per_remainder` | energia em 1 de Resto, no motor | 64000 | 1 | 10000000 |
 | `circle.energy_per_point` | energia por ponto de uma figura em giz amarelo | 64000 | 1 | 10000000 |
@@ -476,6 +480,10 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `alloy.bond` | parte do caminho até o melhor material, na melhor mistura | 0,5 | 0 | 1 |
 | `alloy.crystal_times` | quantas vezes mais um cristal puxa | 1,5 | 1 | 2 |
 | `disc.seconds_per_batch` | segundos entre duas levas | 10 | 1 | 600 |
+| `melt.blocks_per_ingot` | blocos do cadinho por lingote | 8 | 0,125 | 512 |
+| `melt.seconds_per_eight` | segundos para fundir 8 lingotes | 5 | 1 | 600 |
+| `melt.seconds_until_cold` | segundos sem calor ou sem Resto até esfriar | 30 | 1 | 3600 |
+| `melt.ingots_per_dot` | lingotes por ponto no canto *Até ter quantos* | 64 | 1 | 4096 |
 | `engine.energy_per_second` | o máximo que um motor dá por segundo | 64000 | 1 | 10000000 |
 | `engine.usual_heat` | o quente de um combustível que não está no mapa | 5 | 1 | 64 |
 | `engine.air_cold` | o frio do ar | 4 | 0 | 64 |
@@ -635,7 +643,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal`, `world` (mundo próprio) (baixios).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal`, `world` (mundo próprio) (baixios).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
@@ -690,7 +698,8 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | --- | --- |
 | etiqueta comum de item `c:raw_materials` | só o que está nela é purificado, e só se uma fornalha fizer algo dela |
 | etiqueta de item `mathmod:not_purified` | nunca é purificado. Vem vazia |
-| etiqueta de item `mathmod:disc_fuel` | o que aquece uma leva. Vem com `#minecraft:coals` |
+| etiqueta de item `mathmod:disc_fuel` | o que aquece uma leva do Disco e o cadinho. Vem com `#minecraft:coals` |
+| mapa de dados de item `mathmod:material_sheet` | a ficha de cada material que funde, por item ou etiqueta: `density`, `strength`, `brittleness`, `elasticity`, `heat`, `magic`, `color` (`"#rrggbb"`) e, se quiser, `aspect` |
 | etiqueta de bloco `mathmod:beam_passes` | o que o feixe atravessa. Vem com os vidros |
 | etiqueta de bloco `mathmod:beam_turns` | o que vira o feixe. Vem com a ametista |
 | `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |

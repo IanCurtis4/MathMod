@@ -41,7 +41,7 @@ public final class Sheets {
     }, RuneAspect::id);
     private static final Codec<Integer> COLOR = Codec.STRING.comapFlatMap(text -> text.matches("#[0-9a-fA-F]{6}") ? DataResult.success(Integer.parseInt(text.substring(1), 16))
             : DataResult.error(() -> "A color is written like #d8d8d8, not " + text), color -> String.format("#%06x", color));
-    private static final Codec<Sheet> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+    static final Codec<Sheet> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             LARGE.fieldOf("density").forGetter(Sheet::density), LARGE.fieldOf("strength").forGetter(Sheet::strength),
             PART.fieldOf("brittleness").forGetter(Sheet::brittleness), PART.fieldOf("elasticity").forGetter(Sheet::elasticity),
             LARGE.fieldOf("heat").forGetter(Sheet::heat), LARGE.fieldOf("magic").forGetter(Sheet::magic),

@@ -153,6 +153,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 for (int slot = 0; slot < anchor.offerings().getSlots(); slot++) {
                     popResource(level, pos, anchor.offerings().getStackInSlot(slot));
                 }
+                anchor.melter().forget(serverLevel, pos);
                 popResource(level, pos, anchor.chamber().seal(serverLevel, pos));
                 anchor.written().flatMap(WrittenCipher::floor).ifPresent(pixels -> CipherFloor.erase(serverLevel, pos, pixels));
                 anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
@@ -296,7 +297,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.isSpread() ? GreatSpread.describe(player, anchor) : anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : OverheadWords.ward(player.serverLevel(), anchor));
+                    anchor.isSpread() ? GreatSpread.describe(player, anchor) : anchor.isMelter() ? anchor.melter().describe(player.serverLevel(), anchor) : anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : OverheadWords.ward(player.serverLevel(), anchor));
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);

@@ -30,6 +30,8 @@ public enum RitualSwitch {
     /** A piece in the air that takes a structure somewhere. */
     STRUCTURE,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
+    /** The crucible. What is in it stays there. */
+    MELTING(true),
     /** A Cipher that acts on everybody inside of a great figure. */
     SPREAD(true),
     /** One that has something in it opens all the same, so nobody loses what is theirs. */

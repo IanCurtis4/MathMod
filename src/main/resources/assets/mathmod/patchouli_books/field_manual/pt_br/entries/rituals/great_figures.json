@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Cada canto é um desenho inteiro, com a própria Âncora.$(br2)No meio vai uma Âncora rúnica sem giz e sem teorema. A do primeiro canto fica longe dela, na mesma altura. O compasso diz se a distância serve.$(br2)O quadrado grande é a $(thing)Proteção$() ou, com uma Câmara em um canto, o $(l:rituals/chambers)Nexus$(/l). O triângulo é a $(l:rituals/drill)broca de Arquimedes$(/l) ou a $(l:rituals/descent)de Riemann$(/l)."
+      "text": "Cada canto é um desenho inteiro, com a própria Âncora.$(br2)No meio vai uma Âncora rúnica sem giz e sem teorema. A do primeiro canto fica longe dela, na mesma altura. O compasso diz se a distância serve.$(br2)O quadrado grande é a $(thing)Proteção$() ou, com uma Câmara em um canto, o $(l:rituals/chambers)Nexus$(/l). O triângulo é a $(l:rituals/drill)broca de Arquimedes$(/l) ou a $(l:rituals/descent)de Riemann$(/l). O hexágono é o $(l:rituals/melting)cadinho$(/l)."
     },
     {
       "type": "patchouli:text",

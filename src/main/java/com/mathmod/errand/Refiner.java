@@ -1,6 +1,7 @@
 package com.mathmod.errand;
 
 import com.mathmod.MathMod;
+import com.mathmod.alloy.Alloys;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -40,7 +41,6 @@ record Refiner(Level level, ItemStore store, Purse purse, Consumer<ItemStack> lo
     static final int BATCH = 8;
     /** Raw matter that a pack keeps out, such as one that something makes out of ingots again. */
     private static final TagKey<Item> NOT_PURIFIED = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "not_purified"));
-    private static final TagKey<Item> FUEL = TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, "disc_fuel"));
 
     ErrandReport part(Errand errand) {
         int most = Ranges.DISC_ORDER.count();
@@ -55,7 +55,7 @@ record Refiner(Level level, ItemStore store, Purse purse, Consumer<ItemStack> lo
             return ErrandReport.missing(errand.what().matter());
         }
         // The kind that there is the most of, so that a group takes turns.
-        ItemStack raw = named.stream().filter(kind -> result(level, kind).isPresent()).max(Comparator.comparingInt(stock.kinds()::getInt)).orElse(null);
+        ItemStack raw = named.stream().filter(kind -> result(level, kind).isPresent() || Alloys.isIn(kind)).max(Comparator.comparingInt(stock.kinds()::getInt)).orElse(null);
         if (raw == null) {
             return ErrandReport.of(State.NOT_RAW);
         }
@@ -66,18 +66,14 @@ record Refiner(Level level, ItemStore store, Purse purse, Consumer<ItemStack> lo
         if (!purse.covers(remainder)) {
             return new ErrandReport(State.NO_ORDER, remainder);
         }
-        ItemStack one = result(level, raw).orElseThrow();
-        int made = one.getCount() * (BATCH + errand.order() * Ranges.DISC_MORE.count());
-        List<ItemStack> out = new ArrayList<>();
-        for (int left = made; left > 0; left -= one.getMaxStackSize()) {
-            out.add(one.copyWithCount(Math.min(left, one.getMaxStackSize())));
-        }
+        List<ItemStack> out = new ArrayList<>(Alloys.isIn(raw) ? Alloys.parts(raw) : more(result(level, raw).orElseThrow(), errand.order()));
+        int made = out.stream().mapToInt(ItemStack::getCount).sum();
         out.add(new ItemStack(ModItems.DREGS.get()));
         // Everything is asked for a place before anything is taken.
         if (!Carrier.fits(inventories, out)) {
             return ErrandReport.of(State.NO_ROOM);
         }
-        ItemStack fuel = stock.kinds().keySet().stream().filter(kind -> kind.is(FUEL) && stock.kinds().getInt(kind) >= Prices.DISC_FUEL.count()).findFirst().orElse(null);
+        ItemStack fuel = stock.kinds().keySet().stream().filter(kind -> kind.is(Burner.FUEL) && stock.kinds().getInt(kind) >= Prices.DISC_FUEL.count()).findFirst().orElse(null);
         List<Vessel> batteries = fuel == null ? store.vessels(level, Substance.SPARK) : List.of();
         if (fuel == null && !burn(batteries, Prices.DISC_ENERGY.count(), true)) {
             return ErrandReport.of(State.NO_HEAT);
@@ -93,6 +89,14 @@ record Refiner(Level level, ItemStore store, Purse purse, Consumer<ItemStack> lo
         purse.pay(remainder);
         out.forEach(stack -> put(inventories, stack));
         return new ErrandReport(State.PARTED, made);
+    }
+
+    private static List<ItemStack> more(ItemStack one, int order) {
+        List<ItemStack> out = new ArrayList<>();
+        for (int left = one.getCount() * (BATCH + order * Ranges.DISC_MORE.count()); left > 0; left -= one.getMaxStackSize()) {
+            out.add(one.copyWithCount(Math.min(left, one.getMaxStackSize())));
+        }
+        return out;
     }
 
     private void put(List<IItemHandler> inventories, ItemStack stack) {
@@ -144,8 +148,9 @@ record Refiner(Level level, ItemStore store, Purse purse, Consumer<ItemStack> lo
     /** What would come out of what the store has now, and the dregs. */
     static List<Mark> results(Level level, ItemStore store, Mark what) {
         List<Mark> all = new ArrayList<>();
-        ItemStock.of(store.open(level)).kinds().keySet().stream().filter(ErrandPost.matter(what)).map(kind -> result(level, kind))
-                .flatMap(Optional::stream).findFirst().ifPresent(made -> all.add(mark(made.getItem())));
+        ItemStock.of(store.open(level)).kinds().keySet().stream().filter(ErrandPost.matter(what))
+                .map(kind -> Alloys.isIn(kind) ? Alloys.parts(kind) : result(level, kind).stream().toList())
+                .filter(made -> !made.isEmpty()).findFirst().ifPresent(made -> made.forEach(stack -> all.add(mark(stack.getItem()))));
         all.add(mark(ModItems.DREGS.get()));
         return all;
     }

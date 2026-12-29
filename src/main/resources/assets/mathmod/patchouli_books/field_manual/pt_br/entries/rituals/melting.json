@@ -1,0 +1,37 @@
+{
+  "name": "Cadinho",
+  "category": "mathmod:rituals",
+  "icon": "mathmod:alloy_ingot",
+  "sortnum": 21,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O hexágono grande funde o que um $(l:rituals/disc)Disco de juntar$(/l) diz.$(br2)Monte-o como toda $(l:rituals/great_figures)figura grande$(/l): seis cantos, os lados traçados e um arco em pé.$(br2)Um toque acende, outro apaga. Redstone e rede também servem.$(br2)A liga sai com as contas que o Disco mostrou."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que não pode faltar",
+      "text": "$(li)$(thing)De quê:$() a Âncora com o Disco de juntar.$(li)$(thing)Para onde:$() o canto seguinte, no sentido do relógio. Uma $(l:rituals/chambers)Câmara$(/l), ou o desenho do $(l:rituals/network_center)Centro da rede$(/l) com um baú encostado. Os materiais saem dali, e a liga volta para lá."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os outros cantos",
+      "text": "$(li)$(thing)Com que calor:$() outro depósito, com carvão ou energia. Vazio: o mesmo baú.$(li)$(thing)Com que ordem:$() uma $(l:environment/remainder)Cisterna$(/l). Vazio: só sai vidro.$(li)$(thing)Quanto por vez:$() um número. 8 enche o cadinho, e 0 é repouso. Vazio: cheio.$(li)$(thing)Até ter quantos:$() um número de pilhas. Vazio: uma fornada."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O cadinho",
+      "text": "O arco é o cadinho. Ao girar, ele forma uma peça, e o volume dela diz quanto cabe: 1 lingote a cada 8 blocos.$(br2)A cada 8 lingotes ele paga um carvão, ou energia, e Resto: 1 para o vidro e 8 para o cristal, porque guardar uma ordem custa.$(br2)Um comparador lê quanto já fundiu."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando falta algo",
+      "text": "Sem calor ou sem Resto, ele espera 30 segundos. Depois esfria: os materiais voltam para o baú, e o que já foi pago se perde.$(li)Baú cheio: a liga espera dentro.$(li)Quebrar a figura devolve o que está dentro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Desfazer",
+      "text": "Um $(l:rituals/disc)Disco de partir$(/l) com o lingote de liga separa 8 deles nos materiais. O material que mais há perde uma parte, que vira Borra.$(br2)Uma liga não entra em outra liga."
+    }
+  ]
+}

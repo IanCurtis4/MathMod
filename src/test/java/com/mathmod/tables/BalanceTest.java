@@ -79,6 +79,10 @@ class BalanceTest {
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
             disc.energy_per_batch 64000
+            melt.fuel_per_eight 1
+            melt.energy_per_eight 64000
+            melt.remainder_for_glass 1
+            melt.remainder_for_crystal 8
             engine.energy_per_burn_tick 40
             engine.energy_per_remainder 64000
             circle.energy_per_point 64000
@@ -164,6 +168,10 @@ class BalanceTest {
             disc.most_entropy 4
             disc.more_per_eighth 2
             disc.seconds_per_batch 10
+            melt.blocks_per_ingot 8
+            melt.seconds_per_eight 5
+            melt.seconds_until_cold 30
+            melt.ingots_per_dot 64
             engine.energy_per_second 64000
             engine.usual_heat 5
             engine.air_cold 4

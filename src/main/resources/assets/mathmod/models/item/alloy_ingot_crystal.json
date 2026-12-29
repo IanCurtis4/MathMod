@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "mathmod:item/alloy_ingot",
+    "layer1": "mathmod:item/alloy_ingot_facets"
+  }
+}

@@ -1,6 +1,7 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.alloy.AlloyContent;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.program.GuidedWorkspaceState;
 import com.mathmod.program.ResourceSelection;
@@ -128,6 +129,13 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("folded_magic", builder -> builder
                     .persistent(CustomData.CODEC)
                     .networkSynchronized(CustomData.STREAM_CODEC)
+                    .cacheEncoding());
+
+    /** What an alloy is made of and what it is like. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<AlloyContent>> ALLOY =
+            DATA_COMPONENTS.registerComponentType("alloy", builder -> builder
+                    .persistent(AlloyContent.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(AlloyContent.CODEC))
                     .cacheEncoding());
 
     private ModDataComponents() {

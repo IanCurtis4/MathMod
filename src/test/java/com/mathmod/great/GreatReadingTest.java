@@ -114,6 +114,16 @@ class GreatReadingTest {
     }
 
     @Test
+    void theDiscStartsTheCrucible() {
+        GreatFigure hexagon = new GreatFigure(new Shape(6, 1), new Cell(0, -20), Set.of(0, 1, 2, 3, 4, 5));
+        GreatReading reading = read(hexagon, null, Gives.VALUE, Gives.MIXTURE, Gives.STORE, null, Gives.REMAINDER);
+        assertEquals(Optional.of(GreatVerb.MELTING), reading.verb());
+        assertEquals(List.of(Question.AT_ONCE, Question.UNTIL, Question.OF_WHAT, Question.MELTS_INTO, Question.HEAT, Question.ORDER), asked(reading));
+        assertNull(reading.trouble());
+        assertEquals(Problem.NO_START, read(hexagon, null, Gives.STORE, null, null, null, null).trouble().problem());
+    }
+
+    @Test
     void aFigureWithoutAVerbStillShowsItsCorners() {
         GreatFigure pentagon = new GreatFigure(new Shape(5, 1), new Cell(0, -20), Set.of(0, 1, 2, 3, 4));
         GreatReading reading = read(pentagon, null, Gives.VALUE, null, null, null);

@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Each corner is a whole drawing with an Anchor of its own.$(br2)In the middle goes an Anchor without chalk or theorem. The first corner is far from it, at its level. The compass says if the distance fits.$(br2)The square is the $(thing)Ward$() or, with a Chamber on a corner, the $(l:rituals/chambers)Nexus$(/l). The triangle is the $(l:rituals/drill)drill of Archimedes$(/l) or $(l:rituals/descent)of Riemann$(/l)."
+      "text": "Each corner is a whole drawing with an Anchor of its own.$(br2)In the middle goes an Anchor without chalk or theorem. The first corner is far from it, at its level. The compass says if the distance fits.$(br2)The square is the $(thing)Ward$() or, with a Chamber on a corner, the $(l:rituals/chambers)Nexus$(/l). The triangle is the $(l:rituals/drill)drill of Archimedes$(/l) or $(l:rituals/descent)of Riemann$(/l). The hexagon is the $(l:rituals/melting)crucible$(/l)."
     },
     {
       "type": "patchouli:text",
