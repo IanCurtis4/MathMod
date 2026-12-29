@@ -87,6 +87,8 @@ public final class SunCourseGameTests {
         int usual = sleeping.get();
         RuneAnchorBlockEntity anchor = gnomon(helper, Sign.TURN_0);
         BlockPos center = anchor.getBlockPos();
+        // Other tests leave more players than one Roll has room for.
+        SunCourse.people(server).forEach(server.getPlayerList()::remove);
         ServerPlayer player = RitualGameTests.player(helper, center);
         ServerPlayer other = RitualGameTests.player(helper, center);
         // Outside of the structure, which has to be the same on both sides.
