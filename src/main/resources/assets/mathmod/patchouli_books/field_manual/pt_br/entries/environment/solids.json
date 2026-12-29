@@ -1,0 +1,38 @@
+{
+  "name": "Peças no ar",
+  "category": "mathmod:environment",
+  "icon": "mathmod:plumb",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "O giz também se escreve no ar. $(thing)Barras$() fazem as arestas, e $(thing)nós$() fazem os cantos.$(br2)Um $(thing)prumo$(), usado na Âncora embaixo, junta tudo em uma peça só. Nada se gasta: agache e use o prumo, ou quebre uma parte, e os blocos voltam."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk_bar",
+      "recipe2": "mathmod:chalk_node"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:plumb",
+      "title": "Prumo",
+      "text": "O prumo não se gasta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Como se lê",
+      "text": "$(li)Aresta: uma fileira reta e inteira, de 5 blocos ou mais, de um nó a outro.$(li)Face: um contorno plano de arestas, sem outra aresta no meio.$(br2)Só isso. Não há lista de formas: um cubo, uma casa e uma forma que só você fez são lidos do mesmo jeito."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Aberta ou fechada",
+      "text": "Uma peça é $(thing)fechada$() quando cada aresta tem uma face de cada lado. Só ela tem dentro e fora.$(br2)Uma linha, um triângulo e um cubo sem tampa também são peças. Se algo falta, os blocos que não encaixam brilham."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tamanho e nós",
+      "text": "Até 60 nós e 32 faces, a até 24 blocos da Âncora para os lados e 48 para cima.$(br2)Um bloco de diamante, esmeralda, lápis-lazúli, ametista ou outra gema também serve de nó. Arestas inclinadas também valem: as barras se tocam pelos cantos."
+    }
+  ]
+}

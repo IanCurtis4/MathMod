@@ -8,6 +8,7 @@ import com.mathmod.item.DregsItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.PlumbItem;
 import com.mathmod.item.PreparedWitnessItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RitualSheetItem;
@@ -47,6 +48,18 @@ public final class ModItems {
     public static final DeferredItem<InstrumentItem> RULER = instrument("ruler", InstrumentItem.Kind.RULER);
     public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
     public static final DeferredItem<InstrumentItem> SET_SQUARE = instrument("set_square", InstrumentItem.Kind.SET_SQUARE);
+
+    public static final DeferredItem<PlumbItem> PLUMB = ITEMS.register("plumb", () -> new PlumbItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<DescribedBlockItem> CHALK_BAR = ITEMS.register(
+            "chalk_bar",
+            () -> new DescribedBlockItem(ModBlocks.CHALK_BAR.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<DescribedBlockItem> CHALK_NODE = ITEMS.register(
+            "chalk_node",
+            () -> new DescribedBlockItem(ModBlocks.CHALK_NODE.get(), new Item.Properties())
+    );
 
     public static final DeferredItem<RuneAnchorItem> RUNE_ANCHOR = ITEMS.register(
             "rune_anchor",

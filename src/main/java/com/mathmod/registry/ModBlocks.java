@@ -12,9 +12,11 @@ import com.mathmod.block.PlaceSigilBlock;
 import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.SolidPieceBlock;
 import com.mathmod.block.WitnessPedestalBlock;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.seal.SealedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.block.SoundType;
@@ -110,6 +112,24 @@ public final class ModBlocks {
                     .noLootTable())
     );
 
+    /** Pressed chalk, for the edges of a piece in the air. */
+    public static final DeferredBlock<Block> CHALK_BAR = BLOCKS.register("chalk_bar", () -> new Block(pressedChalk()));
+
+    /** Pressed chalk, for the corners of a piece in the air. */
+    public static final DeferredBlock<Block> CHALK_NODE = BLOCKS.register("chalk_node", () -> new Block(pressedChalk()));
+
+    /** A block of a piece in the air. A plumb line makes it out of chalk that stands, so it has no item. */
+    public static final DeferredBlock<SolidPieceBlock> SOLID_PIECE = BLOCKS.register(
+            "solid_piece",
+            () -> new SolidPieceBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SNOW)
+                    .strength(0.5F)
+                    .noOcclusion()
+                    .dynamicShape()
+                    .pushReaction(PushReaction.BLOCK)
+                    .noLootTable())
+    );
+
     /** Stuck on the side of another block. */
     public static final DeferredBlock<CipherPixelBlock> CIPHER_PIXEL = BLOCKS.register(
             "cipher_pixel",
@@ -163,6 +183,10 @@ public final class ModBlocks {
                     .sound(SoundType.DEEPSLATE)
                     .noOcclusion())
     );
+
+    private static BlockBehaviour.Properties pressedChalk() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.5F).sound(SoundType.CALCITE);
+    }
 
     private ModBlocks() {
     }

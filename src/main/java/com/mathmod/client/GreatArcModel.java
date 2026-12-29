@@ -20,7 +20,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.neoforged.neoforge.client.model.pipeline.QuadBakingVertexConsumer;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -38,7 +37,6 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
     /** Half the width of the chalk, and how far it is above the beam. */
     private static final float CHALK = 1.0F / 16.0F;
     private static final float OVER = 0.004F;
-    private static final int WHITE = 0xFFFFFF;
     private static final ChunkRenderTypeSet CUTOUT = ChunkRenderTypeSet.of(RenderType.cutout());
 
     /** Which slices of the outline go through each block. Resources that are loaded again make a new model. */
@@ -121,12 +119,12 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
         float high = 0.5F + HALF;
         double[] outward = profile.outward(slice);
         Vector3f out = turned(profile, (float) outward[0], (float) outward[1], 0.0F);
-        quad(quads, sprite, WHITE, out, new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
+        BarQuads.quad(quads, sprite, out, new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
                 at(piece, from, far, -HALF), at(piece, to, far, -HALF), at(piece, to, far, HALF), at(piece, from, far, HALF));
-        quad(quads, sprite, WHITE, out.negate(new Vector3f()), new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
+        BarQuads.quad(quads, sprite, out.negate(new Vector3f()), new float[][]{{left, low}, {right, low}, {right, high}, {left, high}},
                 at(piece, from, near, -HALF), at(piece, to, near, -HALF), at(piece, to, near, HALF), at(piece, from, near, HALF));
         for (int way = -1; way <= 1; way += 2) {
-            quad(quads, sprite, WHITE, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, high}, {right, high}, {right, low}, {left, low}},
+            BarQuads.quad(quads, sprite, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, high}, {right, high}, {right, low}, {left, low}},
                     at(piece, from, near, way * HALF), at(piece, to, near, way * HALF), at(piece, to, far, way * HALF), at(piece, from, far, way * HALF));
         }
         // Half of an outline ends at its lowest and its highest place, where the cuts are upright.
@@ -145,7 +143,7 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
     private static void end(List<BakedQuad> quads, TextureAtlasSprite sprite, Piece piece, int cut, float across) {
         float near = -HALF;
         float far = HALF;
-        quad(quads, sprite, WHITE, turned(piece.profile(), across, 0.0F, 0.0F), new float[][]{{0.5F - HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F + HALF}, {0.5F - HALF, 0.5F + HALF}},
+        BarQuads.quad(quads, sprite, turned(piece.profile(), across, 0.0F, 0.0F), new float[][]{{0.5F - HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F - HALF}, {0.5F + HALF, 0.5F + HALF}, {0.5F - HALF, 0.5F + HALF}},
                 at(piece, cut, near, -HALF), at(piece, cut, near, HALF), at(piece, cut, far, HALF), at(piece, cut, far, -HALF));
     }
 
@@ -157,7 +155,7 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
         // Another row of the texture for each slice, so that the gaps in the chalk are not all alike.
         float row = Math.floorMod(slice * 5, 14) / 16.0F;
         float left = slice % 2 * 0.5F;
-        quad(quads, sprite, MathSemanticColors.IVORY, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, row}, {left + 0.5F, row}, {left + 0.5F, row + 2.0F * CHALK}, {left, row + 2.0F * CHALK}},
+        BarQuads.quad(quads, sprite, MathSemanticColors.IVORY, turned(profile, 0.0F, 0.0F, way), new float[][]{{left, row}, {left + 0.5F, row}, {left + 0.5F, row + 2.0F * CHALK}, {left, row + 2.0F * CHALK}},
                 at(piece, from, -CHALK, depth), at(piece, to, -CHALK, depth), at(piece, to, CHALK, depth), at(piece, from, CHALK, depth));
     }
 
@@ -169,25 +167,6 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
 
     private static Vector3f turned(GreatProfile profile, float across, float up, float depth) {
         return profile.alongX() ? new Vector3f(across, up, depth) : new Vector3f(depth, up, across);
-    }
-
-    /** Four corners in one or the other direction around, whichever faces along the normal. */
-    private static void quad(List<BakedQuad> quads, TextureAtlasSprite sprite, int color, Vector3f normal, float[][] uvs, Vector3f... corners) {
-        Vector3f faces = corners[1].sub(corners[0], new Vector3f()).cross(corners[2].sub(corners[0], new Vector3f()));
-        boolean turns = faces.dot(normal) < 0.0F;
-        // As the game shades the faces of a block, but without a step from one slice to the next.
-        float shade = normal.x() * normal.x() * 0.6F + normal.z() * normal.z() * 0.8F + normal.y() * normal.y() * (normal.y() > 0.0F ? 1.0F : 0.5F);
-        QuadBakingVertexConsumer quad = new QuadBakingVertexConsumer();
-        quad.setSprite(sprite);
-        quad.setDirection(Direction.getNearest(normal.x(), normal.y(), normal.z()));
-        quad.setShade(false);
-        for (int i = 0; i < 4; i++) {
-            int corner = turns ? 3 - i : i;
-            quad.addVertex(corners[corner].x(), corners[corner].y(), corners[corner].z())
-                    .setColor((int) ((color >> 16 & 0xFF) * shade), (int) ((color >> 8 & 0xFF) * shade), (int) ((color & 0xFF) * shade), 0xFF)
-                    .setUv(sprite.getU(uvs[corner][0]), sprite.getV(uvs[corner][1])).setUv2(0, 0).setNormal(normal.x(), normal.y(), normal.z());
-        }
-        quads.add(quad.bakeQuad());
     }
 
     @Override

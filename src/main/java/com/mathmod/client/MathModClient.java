@@ -77,6 +77,7 @@ public final class MathModClient {
     @SubscribeEvent
     public static void bendArcs(ModelEvent.ModifyBakingResult event) {
         event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(ModBlocks.GREAT_ARC.get().defaultBlockState()), (place, plain) -> new GreatArcModel(plain));
+        event.getModels().computeIfPresent(BlockModelShaper.stateToModelLocation(ModBlocks.SOLID_PIECE.get().defaultBlockState()), (place, plain) -> new SolidPieceModel(plain));
     }
 
     /** A folded sheet looks like a letter, so that nobody takes it for one that teaches. */

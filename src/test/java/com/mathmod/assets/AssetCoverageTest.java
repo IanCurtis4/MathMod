@@ -35,6 +35,7 @@ import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
+import com.mathmod.solid.SolidReading;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.PropertyTable;
 import org.junit.jupiter.api.Test;
@@ -460,6 +461,25 @@ class AssetCoverageTest {
         assertEquals(8, dyes.size(), "each colour needs a dye of its own");
         for (String text : Set.of("tooltip.quantity", "tooltip.dyed", "tooltip.action.instrument", "tooltip.action.erase_drawn", "only_white", "dyed_by_hand")) {
             assertBilingualKey(english, portuguese, "item.mathmod.chalk." + text);
+        }
+    }
+
+    @Test
+    void everythingThePlumbLineSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        assertTexture16("textures/item/plumb.png");
+        assertTexture16("textures/block/chalk_bar.png");
+        assertTexture16("textures/block/chalk_node.png");
+        for (SolidReading.Fault fault : SolidReading.Fault.values()) {
+            assertBilingualKey(english, portuguese, "item.mathmod.plumb.fault." + fault.name().toLowerCase(Locale.ROOT));
+        }
+        for (String line : Set.of("", ".tooltip", ".tooltip.use", ".tooltip.undo", ".no_anchor", ".nothing_stands", ".undone", ".guarded", ".search.nothing", ".search.not_loaded",
+                ".search.too_large", ".parts", ".closed", ".closed_with_hole", ".flat", ".open")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.plumb" + line);
+        }
+        for (String block : Set.of("chalk_bar", "chalk_bar.tooltip", "chalk_node", "chalk_node.tooltip", "solid_piece")) {
+            assertBilingualKey(english, portuguese, "block.mathmod." + block);
         }
     }
 

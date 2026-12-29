@@ -1,0 +1,38 @@
+{
+  "name": "Pieces in the Air",
+  "category": "mathmod:environment",
+  "icon": "mathmod:plumb",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Chalk can also be written in the air. $(thing)Bars$() are the edges, and $(thing)nodes$() are the corners.$(br2)A $(thing)plumb line$(), used on the Anchor below, joins it all into one piece. Nothing is spent: sneak and use the plumb line, or break a part, and the blocks come back."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk_bar",
+      "recipe2": "mathmod:chalk_node"
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:plumb",
+      "title": "Plumb Line",
+      "text": "The plumb line is not used up."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "How it is read",
+      "text": "$(li)Edge: a straight, whole row of 5 blocks or more, from node to node.$(li)Side: a flat ring of edges, with no other edge across it.$(br2)That is all. There is no list of shapes: a cube, a house and a form that only you made are read the same way."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Open or closed",
+      "text": "A piece is $(thing)closed$() when every edge has a side to its left and to its right. Only then is there an inside.$(br2)A line, a triangle and a cube without a lid are pieces too. If something is missing, the blocks that do not fit glow."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Size and nodes",
+      "text": "Up to 60 nodes and 32 sides, up to 24 blocks from the Anchor to each side and 48 up.$(br2)A block of diamond, emerald, lapis lazuli, amethyst or another gem is a node too. Slanted rows count: the bars touch at their corners."
+    }
+  ]
+}

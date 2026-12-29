@@ -8,6 +8,7 @@ import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieceBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.block.WitnessPressBlockEntity;
 import com.mathmod.seal.SealedBlockEntity;
@@ -92,6 +93,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("sealed_block", () -> new BlockEntityType<>(
                     SealedBlockEntity::new,
                     Set.of(ModBlocks.SEALED_BLOCK.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SolidPieceBlockEntity>> SOLID_PIECE =
+            BLOCK_ENTITIES.register("solid_piece", () -> new BlockEntityType<>(
+                    SolidPieceBlockEntity::new,
+                    Set.of(ModBlocks.SOLID_PIECE.get()),
                     null
             ));
 

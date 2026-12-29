@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "CC",
+    "CC"
+  ],
+  "key": {
+    "C": {
+      "item": "mathmod:chalk"
+    }
+  },
+  "result": {
+    "id": "mathmod:chalk_bar",
+    "count": 4
+  }
+}

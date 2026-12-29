@@ -83,6 +83,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.solid.SolidForm;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mojang.serialization.DataResult;
@@ -150,6 +151,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public static final String SHOWN_TAG = "shown";
     private static final String GREAT_TAG = "great";
     private static final String PROFILE_TAG = "profile";
+    private static final String SOLID_TAG = "solid";
     private static final String GAUGES_TAG = "state";
     public static final String RITUAL_TAG = "correspondence";
     public static final String CORNER_TAG = "triangulation";
@@ -210,6 +212,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What stands over a great figure or over a Chamber, or its guide. */
     @Nullable
     private GreatProfile profile;
+    /** The piece in the air over this Anchor, or {@code null}. */
+    @Nullable
+    private SolidForm solid;
     /** The blocks under each side of it. */
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     private final GreatWard ward = new GreatWard();
@@ -1202,6 +1207,27 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
     }
 
+    public Optional<SolidForm> solid() {
+        return Optional.ofNullable(solid);
+    }
+
+    /** @param next {@code null} for none. The blocks are not changed */
+    public void setSolid(@Nullable SolidForm next) {
+        solid = next;
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    /** The piece in the air becomes blocks again. */
+    public void undoSolid() {
+        if (solid != null && level instanceof ServerLevel serverLevel) {
+            SolidPieces.restore(serverLevel, worldPosition, solid, null);
+            setSolid(null);
+        }
+    }
+
     /** Chalk goes with the floor under it, but not with the rain: nobody can build a roof over a figure that large. */
     private void checkGreatFloor(ServerLevel level) {
         GreatFigure left = great;
@@ -1219,6 +1245,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void checkArc(ServerLevel level) {
         if (profile != null && profile.stands() && !GreatArcs.whole(level, worldPosition, profile)) {
             undoArc();
+        }
+        if (solid != null && !SolidPieces.whole(level, worldPosition, solid)) {
+            undoSolid();
         }
     }
 
@@ -1499,6 +1528,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             GreatArcs.save(profile, saved);
             tag.put(PROFILE_TAG, saved);
         }
+        if (solid != null) {
+            tag.put(SOLID_TAG, SolidPieces.save(solid));
+        }
     }
 
     @Nullable
@@ -1525,6 +1557,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         great = GreatFigures.load(tag.getCompound(GREAT_TAG)).orElse(null);
         greatFloor.clear();
         profile = GreatArcs.load(tag.getCompound(PROFILE_TAG)).orElse(null);
+        SolidForm loaded = SolidPieces.load(tag.getCompound(SOLID_TAG));
+        solid = loaded != null && loaded.equals(solid) ? solid : loaded;
         shown = tag.getBoolean(SHOWN_TAG);
         gauges = Gauge.load(tag.getList(GAUGES_TAG, Tag.TAG_COMPOUND));
         ward.load(tag.getCompound(WARD_TAG));

@@ -21,6 +21,7 @@ import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.PlumbItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
@@ -150,6 +151,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 popResource(level, pos, anchor.chamber().seal(serverLevel, pos));
                 anchor.written().flatMap(WrittenCipher::floor).ifPresent(pixels -> CipherFloor.erase(serverLevel, pos, pixels));
                 anchor.profile().filter(GreatProfile::stands).ifPresent(profile -> GreatArcs.restore(serverLevel, pos, profile, null));
+                anchor.solid().ifPresent(solid -> SolidPieces.restore(serverLevel, pos, solid, null));
             }
             TriangulationNet.of(serverLevel).remove(pos);
             NetworkCenters.drop(serverLevel, pos);
@@ -181,7 +183,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
-        if (stack.getItem() instanceof InstrumentItem) {
+        if (stack.getItem() instanceof InstrumentItem || stack.getItem() instanceof PlumbItem) {
             // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }

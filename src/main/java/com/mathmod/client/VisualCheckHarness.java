@@ -24,6 +24,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.errand.PropertyWords;
 import com.mathmod.place.PlaceValues;
 import com.mathmod.place.PlaceValue;
@@ -122,6 +123,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneAspect;
 import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.solid.Node;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Property;
@@ -478,6 +480,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("spread")) {
             spread(minecraft);
+        }
+        if (wanted("solid")) {
+            solid(minecraft);
         }
         if (wanted("outline")) {
             outline(minecraft);
@@ -1879,6 +1884,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/solids", new int[]{0, 2, 4}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5239,6 +5245,42 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** An icosahedron of chalk with corners of diamond, as blocks and as one piece, from far and from near. */
+    private static void solid(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 480);
+        List<Node> nodes = new ArrayList<>();
+        for (int one = -5; one <= 5; one += 10) {
+            for (int other = -8; other <= 8; other += 16) {
+                nodes.addAll(List.of(new Node(0, 12 + one, other), new Node(one, 12 + other, 0), new Node(other, 12, one)));
+            }
+        }
+        Set<Node> bars = new HashSet<>();
+        nodes.forEach(from -> nodes.stream().filter(to -> !to.equals(from) && from.to(to).length() < 11.0D).forEach(to -> bars.addAll(Node.between(from, to))));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(0.0D, 6.0D, -24.0D), 0.0F, -10.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            bars.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), (node.y() == 20 ? Blocks.DIAMOND_BLOCK : ModBlocks.CHALK_NODE.get()).defaultBlockState()));
+        });
+        STEPS.add(() -> waited > 20);
+        shot("solid-blocks");
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PLUMB.get()));
+            player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(middle.getCenter(), Direction.UP, middle, false));
+        });
+        STEPS.add(() -> waited > 20);
+        shot("solid-piece");
+        stand(minecraft, middle.getCenter().add(-3.0D, 17.0D, -9.0D), -20.0F, -5.0F);
+        STEPS.add(() -> waited > 20);
+        shot("solid-near");
     }
 
     /** A circle beside the axis: its middle, its size, where the set square takes it, the scene, and the shells of one arm and of two. */

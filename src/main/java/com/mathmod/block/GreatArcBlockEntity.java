@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 /** Remembers the block that a piece of an arc is made of, and which piece it is. */
-public class GreatArcBlockEntity extends BlockEntity {
+public class GreatArcBlockEntity extends BlockEntity implements FusedBlock.Fused {
     public static final ModelProperty<Piece> PIECE = new ModelProperty<>();
     private static final String BLOCK_TAG = "block";
     private static final String ACROSS_TAG = "across";
@@ -53,7 +53,13 @@ public class GreatArcBlockEntity extends BlockEntity {
         return piece;
     }
 
+    @Override
+    public boolean known() {
+        return piece != null;
+    }
+
     /** What it is made of. */
+    @Override
     public BlockState block() {
         return piece == null ? Blocks.STONE.defaultBlockState() : piece.block();
     }
