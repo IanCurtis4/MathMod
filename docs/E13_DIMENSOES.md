@@ -182,3 +182,18 @@ A chuva segue a do mundo comum. Aspectos bloqueados, que a proposta punha entre 
 7. **O que diz para fora:** a Âncora conta a fórmula, as leis e o preço.
 8. **O que limita:** 2 mundos por pessoa, o raio e as etiquetas de blocos.
 9. **KubeJS:** os preços `world`, as faixas `world`, `world` em `rituals/`, as etiquetas `mathmod:world_ground` e `mathmod:world_ores`, os biomas `mathmod:own_world*` e os tipos de dimensão `mathmod:own_world*`.
+
+## Parte 6: salas não euclidianas
+
+A curvatura se escreve contando salas em volta de um canto. A peça no ar é quem conta: cada quadrado dela vira uma sala, e cada aresta, uma porta para o quadrado vizinho. O código é `solid/Rooms` (as portas e o passo por elas), com o gerador e a lista da parte 5.
+
+- **A forma:** a de um mundo próprio, com *Lugar* em outro nó de cima. A peça passa a ser o chão. Os nós de baixo ficam vazios. Aqui ela pode ter furos: um anel de cubos é um toro. Não há lista de espaços.
+- **As salas:** quadrados comuns de 15 blocos, com teto de vidro a 8 de altura e quatro portas. Os dois lados de uma porta têm a mesma cor (são 13 cores, que se repetem em peças grandes). Atrás da porta há um véu preto.
+- **Passar:** pessoas, criaturas e itens. Quem passa do meio da parede sai no meio da parede da outra sala, com a mesma velocidade e o olhar já virado para dentro. Nada mais entorta.
+- **O que se conta:** com três salas em um canto, como no cubo, seguir em frente traz de volta em quatro portas. Com cinco, como no canto de dentro de um L de três cubos, cabe mais por dentro do que por fora. É a mesma força dos nós que o prumo mede.
+- **Leis, preço, porta de volta e limites:** os da parte 5. Não há parede no fim nem *Eu mesma* em cima.
+- **Fora de onde há alguém,** uma sala dorme, como qualquer pedaço do mundo. Uma criatura que atravessa sozinha para uma sala dormindo espera ali.
+
+A fita de Möbius ficou de fora: ela é uma peça aberta, e o leitor de mundos só aceita as fechadas. Ver através da porta também: a proposta já previa um véu.
+
+As nove respostas são as da parte 5, com `world.room` nas faixas e a lição *Peça no ar: salas*.

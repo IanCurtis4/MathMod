@@ -503,7 +503,10 @@ public final class VisualCheckHarness {
         if (wanted("shoal")) {
             shoal(minecraft);
         }
-        if (wanted("world")) {
+        if (wanted("rooms")) {
+            rooms(minecraft);
+        }
+        if (wanted("ownworld")) {
             ownWorld(minecraft);
         }
         if (wanted("structure")) {
@@ -1909,7 +1912,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5607,6 +5610,82 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
     }
 
+    private static RuneAnchorBlockEntity cubeOver(ServerLevel level, BlockPos middle, List<Node> low, List<Node> high, ServerPlayer player) {
+        for (int i = 0; i < 4; i++) {
+            for (Node node : List.of(low.get(i), high.get(i))) {
+                level.setBlockAndUpdate(SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState());
+            }
+            java.util.stream.Stream.of(Node.between(low.get(i), low.get((i + 1) % 4)), Node.between(high.get(i), high.get((i + 1) % 4)), Node.between(low.get(i), high.get(i))).flatMap(List::stream)
+                    .forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        }
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+        return anchor;
+    }
+
+    /** The outside of a cube: the first room, the way through a door as somebody walks it, and the lesson. */
+    private static void rooms(Minecraft minecraft) {
+        BlockPos middle = new BlockPos(0, -60, 1500);
+        List<Node> low = List.of(new Node(-3, 2, -3), new Node(3, 2, -3), new Node(3, 2, 3), new Node(-3, 2, 3));
+        List<Node> high = low.stream().map(node -> new Node(node.x(), 8, node.z())).toList();
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(8.0D, 6.0D, -14.0D), 30.0F, 15.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            level.setBlockAndUpdate(middle.north(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(middle.north(2))).add(64);
+            RuneAnchorBlockEntity anchor = cubeOver(level, middle, low, high, player);
+            anchor.writeNode(high.get(0), new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
+            anchor.writeNode(high.get(1), new Mark(Spot.CENTER, Sign.PLACE, 0));
+            anchor.writeNode(high.get(2), new Mark(Spot.CENTER, Sign.TURN_2, 0));
+            RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+        });
+        STEPS.add(() -> waited > 20);
+        shot("rooms-words");
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).execute(player.serverLevel(), player));
+        STEPS.add(() -> minecraft.level != null && minecraft.screen == null && com.mathmod.world.OwnWorlds.isOne(minecraft.level) && waited > 100);
+        server(minecraft, player -> player.teleportTo(player.serverLevel(), 2.0D, 65.0D, 0.5D, -90.0F, 5.0F));
+        STEPS.add(() -> waited > 20);
+        shot("rooms-first");
+        for (int door = 1; door <= 4; door++) {
+            double[] last = {Double.NaN, 0.0D};
+            // A step that is much longer than a step is a door.
+            STEPS.add(() -> {
+                // The game lets go of all keys while its window is not in front.
+                minecraft.options.keyUp.setDown(true);
+                boolean through = !Double.isNaN(last[0]) && Math.abs(minecraft.player.getX() - last[0]) + Math.abs(minecraft.player.getZ() - last[1]) > 5.0D;
+                last[0] = minecraft.player.getX();
+                last[1] = minecraft.player.getZ();
+                return through || waited > 200;
+            });
+            STEPS.add(() -> {
+                minecraft.options.keyUp.setDown(true);
+                return waited > 8;
+            });
+            run(10, () -> {
+                minecraft.options.keyUp.setDown(false);
+                MathMod.LOGGER.info("Rooms: at {}, looking {}", minecraft.player.blockPosition(), minecraft.player.getYRot());
+            });
+            shot("rooms-door-" + door);
+        }
+        server(minecraft, player -> com.mathmod.world.OwnWorlds.leave(player));
+        STEPS.add(() -> minecraft.level != null && minecraft.screen == null && minecraft.level.dimension() == Level.OVERWORLD && waited > 60);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(Lessons.of("rooms")));
+            for (int step = 0; step < Lessons.of("rooms").steps().size(); step++) {
+                step(minecraft, step, 0.6D, "guide-rooms-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
     /** Two worlds out of one cube, then the game is closed and opened again in the second one. */
     private static void ownWorld(Minecraft minecraft) {
         BlockPos middle = new BlockPos(0, -60, 1400);
@@ -5622,15 +5701,7 @@ public final class VisualCheckHarness {
             level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
             level.setBlockAndUpdate(middle.north(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
             ((RemainderCisternBlockEntity) level.getBlockEntity(middle.north(2))).add(64);
-            for (int i = 0; i < 4; i++) {
-                for (Node node : List.of(low.get(i), high.get(i))) {
-                    level.setBlockAndUpdate(SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState());
-                }
-                java.util.stream.Stream.of(Node.between(low.get(i), low.get((i + 1) % 4)), Node.between(high.get(i), high.get((i + 1) % 4)), Node.between(low.get(i), high.get(i))).flatMap(List::stream)
-                        .forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState()));
-            }
-            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
-            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            RuneAnchorBlockEntity anchor = cubeOver(level, middle, low, high, player);
             anchor.writeNode(high.get(0), new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
             anchor.writeNode(high.get(1), new Mark(Spot.CENTER, Sign.TURN_2, 0));
             anchor.writeNode(high.get(2), new Mark(Spot.CENTER, Sign.BLOCK, 0, "minecraft:dirt"));

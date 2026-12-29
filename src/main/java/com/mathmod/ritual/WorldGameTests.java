@@ -11,6 +11,7 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.solid.Node;
 import com.mathmod.world.OwnWorlds;
 import com.mathmod.dimension.DimensionConstantsServices;
+import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -75,13 +76,8 @@ public final class WorldGameTests {
         BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
         ServerPlayer player = RitualGameTests.player(helper, middle);
         player.setNoGravity(true);
-        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
-        put(level, middle.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
-        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        RuneAnchorBlockEntity anchor = cube(level, middle, player);
         RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(middle.west());
-        nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
-        bars().forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
-        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
         anchor.writeNode(at(0, false), mark(Sign.WAVE, 3, ""));
         anchor.writeNode(at(1, false), mark(Sign.PLACE, 0, ""));
         anchor.writeNode(at(0, true), mark(Sign.OUTSIDE, 0, ""));
@@ -119,13 +115,84 @@ public final class WorldGameTests {
             helper.assertTrue(anchor.execute(level, player).success() && player.serverLevel() == world[0], "the second time costs nothing");
             helper.assertTrue(world[0].getBlockState(built[0]).is(Blocks.GOLD_BLOCK), "what was built is there");
             helper.assertTrue(OwnWorlds.leave(player).success(), "and out again");
-            anchor.undoSolid();
-            nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
-            bars().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
-            put(level, middle.west(), Blocks.AIR.defaultBlockState());
-            level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
+            clear(level, middle, anchor);
             RitualGameTests.finish(level, middle, player);
             helper.succeed();
         });
+    }
+
+    /** Straight on over the outside of a cube, through four doors and into the first room again. */
+    @GameTest(template = "empty", batch = "own_world_rooms", timeoutTicks = 600)
+    public static void straightOnComesBackWhereThreeRoomsMeet(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        player.setNoGravity(true);
+        RuneAnchorBlockEntity anchor = cube(level, middle, player);
+        anchor.writeNode(at(0, true), mark(Sign.OUTSIDE, 0, ""));
+        anchor.writeNode(at(1, true), mark(Sign.PLACE, 0, ""));
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.west())).add(32);
+        ServerLevel[] world = new ServerLevel[1];
+        Pig[] pig = new Pig[1];
+        java.util.Set<Long> rooms = new java.util.HashSet<>();
+        helper.runAfterDelay(2, () -> {
+            helper.assertTrue(anchor.execute(level, player).success(), "it opens");
+            world[0] = player.serverLevel();
+            // The pig goes alone, so its rooms have to be awake.
+            rooms(world[0], true);
+            pig[0] = RitualGameTests.pig(world[0], new BlockPos(3, 65, 0));
+            pig[0].setNoGravity(true);
+            pig[0].setDeltaMovement(1.0D, 0.0D, 0.0D);
+        });
+        int[] doors = new int[1];
+        for (int tick = 40; tick < 240; tick++) {
+            helper.runAfterDelay(tick, () -> {
+                if (doors[0] >= 4) {
+                    return;
+                }
+                Vec3 way = pig[0].getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize().scale(0.5D);
+                Vec3 to = pig[0].position().add(way);
+                Vec3 far = pig[0].position();
+                pig[0].setPos(to);
+                pig[0].setDeltaMovement(way);
+                rooms.add(Math.round(far.x / 33.0D));
+            });
+        }
+        helper.runAfterDelay(240, () -> {
+            helper.assertTrue(rooms.size() == 4, "it goes over four rooms of the six: " + rooms);
+            pig[0].discard();
+            rooms(world[0], false);
+            OwnWorlds.leave(player);
+            clear(level, middle, anchor);
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    private static void rooms(ServerLevel level, boolean awake) {
+        for (int x = -1; x <= 11; x++) {
+            for (int z = -1; z <= 0; z++) {
+                level.setChunkForced(x, z, awake);
+            }
+        }
+    }
+
+    private static RuneAnchorBlockEntity cube(ServerLevel level, BlockPos middle, ServerPlayer player) {
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        put(level, middle.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+        bars().forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+        return anchor;
+    }
+
+    private static void clear(ServerLevel level, BlockPos middle, RuneAnchorBlockEntity anchor) {
+        anchor.undoSolid();
+        nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+        bars().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+        put(level, middle.west(), Blocks.AIR.defaultBlockState());
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
     }
 }

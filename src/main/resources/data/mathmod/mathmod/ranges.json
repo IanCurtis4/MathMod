@@ -130,6 +130,7 @@
   },
   "world": {
     "for_each_player": 2,
-    "radius": 512
+    "radius": 512,
+    "room": 15
   }
 }

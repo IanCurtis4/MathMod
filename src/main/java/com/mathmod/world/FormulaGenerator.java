@@ -1,6 +1,7 @@
 package com.mathmod.world;
 
 import com.mathmod.MathMod;
+import com.mathmod.solid.Rooms;
 import com.mathmod.solid.WorldCube;
 import com.mathmod.solid.WorldFormula;
 import com.mojang.serialization.Codec;
@@ -46,11 +47,15 @@ public final class FormulaGenerator extends ChunkGenerator {
     public static final TagKey<Block> ORES = TagKey.create(Registries.BLOCK, MathMod.id("world_ores"));
     /** Ores come in lumps of two blocks to each side, and one in so many of those has some. */
     private static final int LUMP = 1;
+    private static final List<Block> FRAMES = List.of(Blocks.RED_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.PURPLE_CONCRETE,
+            Blocks.ORANGE_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.GREEN_CONCRETE, Blocks.PINK_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.BROWN_CONCRETE, Blocks.CYAN_CONCRETE, Blocks.MAGENTA_CONCRETE);
     private static final int RARE = 48;
 
     private final WorldCube cube;
     private final int radius;
     private final WorldFormula.At formula;
+    /** Not {@code null} for a piece that is walked on, whose size is then the one of a room. */
+    private final Rooms.At rooms;
     private final BlockState matter;
 
     public FormulaGenerator(BiomeSource biomes, String cube, int radius) {
@@ -58,12 +63,36 @@ public final class FormulaGenerator extends ChunkGenerator {
         this.cube = WorldCube.parse(cube);
         this.radius = radius;
         formula = this.cube.formula().at(radius);
+        rooms = this.cube.rooms() == null ? null : this.cube.rooms().at(radius);
         ResourceLocation id = ResourceLocation.tryParse(this.cube.block());
         matter = this.cube.block().isEmpty() || id == null ? Blocks.STONE.defaultBlockState() : BuiltInRegistries.BLOCK.getOptional(id).orElse(Blocks.STONE).defaultBlockState();
     }
 
-    public WorldFormula.At formula() {
-        return formula;
+    /** The highest block of a column to stand on, or -1. */
+    int top(int x, int z) {
+        return rooms != null ? rooms.top(x, z) : formula.top(x, z);
+    }
+
+    private int ceiling() {
+        return rooms != null ? Rooms.FLOOR + Rooms.ROOF : formula.ceiling();
+    }
+
+    private BlockState at(List<Block> ores, int x, int y, int z) {
+        if (rooms == null) {
+            return formula.solid(x, y, z) ? ore(ores, x, y, z) : Blocks.AIR.defaultBlockState();
+        }
+        return switch (rooms.part(x, y, z)) {
+            case NOTHING -> Blocks.AIR.defaultBlockState();
+            case MATTER -> ore(ores, x, y, z);
+            case GLASS -> Blocks.GLASS.defaultBlockState();
+            case VEIL -> Blocks.BLACK_CONCRETE.defaultBlockState();
+            // Both sides of one door have the same color.
+            case FRAME -> FRAMES.get(rooms.doorAt(x, z) % FRAMES.size()).defaultBlockState();
+        };
+    }
+
+    public Rooms.At rooms() {
+        return rooms;
     }
 
     BlockState matter() {
@@ -82,17 +111,17 @@ public final class FormulaGenerator extends ChunkGenerator {
         Heightmap surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
         List<Block> ores = cube.ore() ? BuiltInRegistries.BLOCK.getTag(ORES).stream().flatMap(tag -> tag.stream()).map(Holder::value).toList() : List.of();
         ChunkPos at = chunk.getPos();
-        int ceiling = formula.ceiling();
+        int ceiling = ceiling();
         for (int dx = 0; dx < 16; dx++) {
             for (int dz = 0; dz < 16; dz++) {
                 int x = at.getMinBlockX() + dx;
                 int z = at.getMinBlockZ() + dz;
-                if (!cube.around() && (x < -radius || x >= radius || z < -radius || z >= radius)) {
+                if (rooms == null && !cube.around() && (x < -radius || x >= radius || z < -radius || z >= radius)) {
                     continue;
                 }
                 for (int y = 0; y <= ceiling; y++) {
-                    if (formula.solid(x, y, z)) {
-                        BlockState state = ore(ores, x, y, z);
+                    BlockState state = at(ores, x, y, z);
+                    if (!state.isAir()) {
                         chunk.setBlockState(pos.set(x, y, z), state, false);
                         floor.update(dx, y, dz, state);
                         surface.update(dx, y, dz, state);
@@ -144,14 +173,14 @@ public final class FormulaGenerator extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        return formula.top(x, z) + 1;
+        return top(x, z) + 1;
     }
 
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
-        BlockState[] column = new BlockState[formula.ceiling() + 1];
+        BlockState[] column = new BlockState[ceiling() + 1];
         for (int y = 0; y < column.length; y++) {
-            column[y] = formula.solid(x, y, z) ? matter : Blocks.AIR.defaultBlockState();
+            column[y] = at(List.of(), x, y, z);
         }
         return new NoiseColumn(0, column);
     }

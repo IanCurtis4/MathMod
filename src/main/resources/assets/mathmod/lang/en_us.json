@@ -4257,5 +4257,13 @@
   "guide.mathmod.world.2": "Outside, on an upper node: what the cube keeps is outside of this world.",
   "guide.mathmod.world.3": "The lower nodes are the formula of the ground. Each wave goes the way of its node, and Place makes the sum a height.",
   "guide.mathmod.world.4": "The upper ones say the rest: the hour, the block, who lives there, how far magic goes and how it ends.",
-  "guide.mathmod.world.5": "Touch the Anchor to go in. Another Anchor there takes you back, and all that you build stays."
+  "guide.mathmod.world.5": "Touch the Anchor to go in. Another Anchor there takes you back, and all that you build stays.",
+  "ritual.mathmod.world.rooms": "World: the piece itself from outside, with %s rooms. Each edge is a door.",
+  "ritual.mathmod.world.corners": "Around each corner there are %s rooms.",
+  "ritual.mathmod.world.corners_mixed": "Around a corner there are %1$s to %2$s rooms.",
+  "guide.mathmod.rooms.title": "Piece in the air: rooms",
+  "guide.mathmod.rooms.1": "A piece of squares alone, with precious nodes. The cube is the smallest one.",
+  "guide.mathmod.rooms.2": "Outside and Place, on two upper nodes: the world is the piece itself, from outside. The lower nodes stay empty.",
+  "guide.mathmod.rooms.3": "Each square is a room, and each edge is a door. Both sides of a door have the same color.",
+  "guide.mathmod.rooms.4": "On a cube, three rooms meet at each corner: straight on, you are back after four doors. Count on other pieces."
 }

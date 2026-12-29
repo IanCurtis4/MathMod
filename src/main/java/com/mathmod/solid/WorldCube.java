@@ -20,9 +20,10 @@ import java.util.Set;
  * @param block   what it is made of, or "" for stone
  * @param ore     true with ores in it
  * @param law     how far magic reaches there, in quarters
+ * @param rooms   the piece itself as the ground, where each of its squares is a room, or {@code null}
  * @param around  true when whoever leaves it on one side comes back on the other one
  */
-public record WorldCube(WorldFormula formula, String sky, Sign life, String block, boolean ore, int law, boolean around) {
+public record WorldCube(WorldFormula formula, String sky, Sign life, String block, boolean ore, int law, boolean around, Rooms rooms) {
     public static final int USUAL_LAW = 4;
     /** The name of the dimension of one starts so, then comes its law and what tells it from others. */
     public static final String FOLDER = "world_";
@@ -50,11 +51,16 @@ public record WorldCube(WorldFormula formula, String sky, Sign life, String bloc
 
     /** Empty for a piece that is no world. */
     public static Optional<Found> read(Solid solid, Map<Node, Mark> marks) {
-        if (solid == null || !solid.closed() || solid.holes() != 0 || solid.rest() != Solid.Rest.FACE || solid.faces().stream().anyMatch(face -> face.corners() != SQUARE)) {
+        if (solid == null || !solid.closed() || solid.rest() != Solid.Rest.FACE || solid.faces().stream().anyMatch(face -> face.corners() != SQUARE)) {
             return Optional.empty();
         }
         int low = solid.nodes().first().y();
         if (solid.nodes().stream().filter(node -> node.y() != low).noneMatch(node -> marks.containsKey(node) && marks.get(node).sign() == Sign.OUTSIDE)) {
+            return Optional.empty();
+        }
+        boolean walked = solid.nodes().stream().anyMatch(node -> node.y() != low && marks.containsKey(node) && marks.get(node).sign() == Sign.PLACE);
+        // Around a hole, a piece keeps nothing. It can still be walked on.
+        if (solid.holes() != 0 && !walked) {
             return Optional.empty();
         }
         double x = solid.nodes().stream().mapToInt(Node::x).average().orElseThrow();
@@ -79,7 +85,10 @@ public record WorldCube(WorldFormula formula, String sky, Sign life, String bloc
             Sign sign = mark.sign();
             String question;
             if (node.y() == low) {
-                if (sign == Sign.WAVE || sign == Sign.STEP) {
+                if (walked) {
+                    // The piece is the ground, and needs no formula.
+                    return Found.not(Problem.WRONG_SIGN, node);
+                } else if (sign == Sign.WAVE || sign == Sign.STEP) {
                     waves.add(new WorldFormula.Wave(node.x() - x, node.y() - y, node.z() - z, mark.dots(), sign == Sign.STEP));
                     continue;
                 } else if (sign == Sign.PLACE) {
@@ -115,6 +124,8 @@ public record WorldCube(WorldFormula formula, String sky, Sign life, String bloc
                 // No dots at all would be no law.
                 law = mark.dots() == 0 ? USUAL_LAW : mark.dots();
                 question = "law";
+            } else if (sign == Sign.PLACE) {
+                question = "end";
             } else if (sign == Sign.ITSELF) {
                 around = true;
                 question = "end";
@@ -125,10 +136,10 @@ public record WorldCube(WorldFormula formula, String sky, Sign life, String bloc
                 return Found.not(Problem.TWICE, node);
             }
         }
-        if (waves.isEmpty() && !ground) {
+        if (waves.isEmpty() && !ground && !walked) {
             return Found.not(Problem.NO_FORMULA, null);
         }
-        return Optional.of(new Found(new WorldCube(new WorldFormula(waves, ground, level, parts), sky, life, block, ore, law, around), null, null));
+        return Optional.of(new Found(new WorldCube(new WorldFormula(waves, ground, level, parts), sky, life, block, ore, law, around, walked ? Rooms.of(solid) : null), null, null));
     }
 
     /** How far magic reaches in a dimension with that name, or nothing for one that nobody wrote. */
@@ -138,12 +149,12 @@ public record WorldCube(WorldFormula formula, String sky, Sign life, String bloc
 
     /** All that it says, for {@link #parse}. Two that say the same are the same. */
     public String text() {
-        return String.join("|", formula.text(), sky, life == null ? "" : life.id(), block, ore ? "ore" : "", Integer.toString(law), around ? "around" : "");
+        return String.join("|", formula.text(), sky, life == null ? "" : life.id(), block, ore ? "ore" : "", Integer.toString(law), around ? "around" : "") + (rooms == null ? "" : "|" + rooms.text());
     }
 
     public static WorldCube parse(String text) {
         String[] parts = text.split("\\|", -1);
         return new WorldCube(WorldFormula.parse(parts[0]), parts[1], parts[2].isEmpty() ? null : parts[2].equals(Sign.FOES.id()) ? Sign.FOES : Sign.CREATURES,
-                parts[3], !parts[4].isEmpty(), Integer.parseInt(parts[5]), !parts[6].isEmpty());
+                parts[3], !parts[4].isEmpty(), Integer.parseInt(parts[5]), !parts[6].isEmpty(), parts.length > 7 ? Rooms.parse(parts[7]) : null);
     }
 }

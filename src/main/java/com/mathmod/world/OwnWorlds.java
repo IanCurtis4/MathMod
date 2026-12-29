@@ -9,9 +9,12 @@ import com.mathmod.mixin.MinecraftServerAccessor;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.Passage;
+import com.mathmod.solid.Rooms;
 import com.mathmod.solid.WorldCube;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -141,7 +144,7 @@ public final class OwnWorlds extends SavedData {
                 return ProgramExecutionResult.failure(KEY + "cistern_empty", price(cube));
             }
             // Its ends meet only where the longest wave fits, so its size is a power of two.
-            known = new Known(cube.text(), Integer.highestOneBit(Ranges.WORLD_RADIUS.count()), player.getUUID(), new HashMap<>());
+            known = new Known(cube.text(), cube.rooms() != null ? Ranges.WORLD_ROOM.count() | 1 : Integer.highestOneBit(Ranges.WORLD_RADIUS.count()), player.getUUID(), new HashMap<>());
             all.worlds.put(name, known);
         }
         ServerLevel there = open(server, name, known);
@@ -175,7 +178,7 @@ public final class OwnWorlds extends SavedData {
     private static BlockPos arrival(ServerLevel level) {
         FormulaGenerator generator = (FormulaGenerator) level.getChunkSource().getGenerator();
         BlockPos floor = BlockPos.betweenClosedStream(-LOOK, 0, -LOOK, LOOK, 0, LOOK).map(BlockPos::immutable).sorted(java.util.Comparator.comparingDouble(pos -> pos.distSqr(BlockPos.ZERO)))
-                .map(pos -> pos.atY(generator.formula().top(pos.getX(), pos.getZ()))).filter(pos -> pos.getY() >= 0).findFirst().orElse(new BlockPos(0, 64, 0));
+                .map(pos -> pos.atY(generator.top(pos.getX(), pos.getZ()))).filter(pos -> pos.getY() >= 0).findFirst().orElse(new BlockPos(0, 64, 0));
         BlockPos middle = floor.above();
         ArrivalData data = level.getDataStorage().computeIfAbsent(ArrivalData.FACTORY, ArrivalData.ID);
         if (!data.built) {
@@ -221,7 +224,7 @@ public final class OwnWorlds extends SavedData {
         ServerLevel level = new ServerLevel(server, Util.backgroundExecutor(), ((MinecraftServerAccessor) server).mathmod$storage(),
                 new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key(name), new LevelStem(type, generator), Quiet.LISTENER, false,
                 BiomeManager.obfuscateSeed(server.getWorldData().worldGenOptions().seed()), List.of(), false, server.overworld().getRandomSequences());
-        if (!cube.around()) {
+        if (!cube.around() && cube.rooms() == null) {
             level.getWorldBorder().setSize(known.radius * 2.0D);
         }
         server.forgeGetWorldMap().put(key(name), level);
@@ -234,6 +237,30 @@ public final class OwnWorlds extends SavedData {
     public static void onStart(ServerStartingEvent event) {
         MinecraftServer server = event.getServer();
         of(server).worlds.forEach((name, known) -> open(server, name, known));
+    }
+
+    /** Everything that goes through a door of a piece that is walked on comes out of the one across the edge. */
+    @SubscribeEvent
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !isOne(level) || !(level.getChunkSource().getGenerator() instanceof FormulaGenerator generator) || generator.rooms() == null) {
+            return;
+        }
+        List<Entity> all = new java.util.ArrayList<>();
+        level.getAllEntities().forEach(all::add);
+        for (Entity entity : all) {
+            if (entity.isPassenger() || entity.isRemoved() || entity.getY() < Rooms.FLOOR || entity.getY() > Rooms.FLOOR + Rooms.ROOF) {
+                continue;
+            }
+            // The server knows only from the steps of a player how fast that one goes.
+            Vec3 way = entity instanceof ServerPlayer player ? player.getKnownMovement() : entity.getDeltaMovement();
+            Rooms.Step step = generator.rooms().step(entity.getX(), entity.getZ(), way.x, way.z);
+            if (step != null) {
+                level.getChunk(BlockPos.containing(step.x(), 0.0D, step.z()));
+                entity.teleportTo(level, step.x(), entity.getY(), step.z(), java.util.Set.of(), entity.getYRot() + step.turned(), entity.getXRot());
+                entity.setDeltaMovement(step.wayX(), way.y, step.wayZ());
+                entity.hurtMarked = true;
+            }
+        }
     }
 
     /** Whoever falls out of such a world comes out of it. Where it has no end, the other side begins. */

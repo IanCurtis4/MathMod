@@ -425,6 +425,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `creatures.pulse_strength` | força do pulso | 1,25 | 0,05 | 3,75 |
 | `world.for_each_player` | mundos próprios que cada pessoa pode fazer | 2 | 0 | 64 |
 | `world.radius` | blocos do meio de um mundo novo até o fim, arredondados para baixo até uma potência de dois | 512 | 64 | 4096 |
+| `world.room` | blocos de uma parede à outra de uma sala, quando a peça é o chão. Um número par ganha mais um | 15 | 7 | 63 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |
 | `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.machines` | máquinas que um baixio atrasa por vez | 8 | 1 | 64 |

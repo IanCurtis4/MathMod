@@ -31,6 +31,8 @@ public enum Ranges implements Knob {
     /** Worlds that one player can make, and blocks from the middle of one to its end. */
     WORLDS_EACH("world.for_each_player", 0, 64, true),
     WORLD_RADIUS("world.radius", 64, 4096, true),
+    /** Blocks from one wall of a room to the other. An even number gets one more, so that a door has a middle. */
+    WORLD_ROOM("world.room", 7, 63, true),
 
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */

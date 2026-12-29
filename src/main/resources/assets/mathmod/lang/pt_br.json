@@ -4132,7 +4132,7 @@
   "ritual.mathmod.lathe.itself_low": "A peça do ar está no caminho. Suba-a para %s blocos acima da Âncora, ou os blocos dela ficam no lugar dos da peça.",
   "chalk_sign.mathmod.outside": "Fora",
   "chalk_sign.mathmod.outside.hint": "O quarto eixo. A volta passa por fora do mundo.",
-  "screen.mathmod.node_sign.place": "A volta cresce com a altura: nada no chão, inteira no topo.",
+  "screen.mathmod.node_sign.place": "A volta cresce com a altura: nada no chão, inteira no topo. Em um mundo: a própria peça é o chão.",
   "screen.mathmod.node_sign.points": "Ponto deste lugar",
   "screen.mathmod.node_sign.no_points": "Nenhum ponto perto",
   "screen.mathmod.node_sign.toward": "Na aresta de baixo, um canto da estrutura. Em outro nó, para onde ela vai.",
@@ -4257,5 +4257,13 @@
   "guide.mathmod.world.2": "Fora, em um nó de cima: o que o cubo mantém fica fora deste mundo.",
   "guide.mathmod.world.3": "Os nós de baixo são a fórmula do chão. Cada onda vai no rumo do seu nó, e Lugar faz da soma uma altura.",
   "guide.mathmod.world.4": "Os de cima dizem o resto: a hora do sol, o bloco, quem vive lá, até onde a magia vai e como acaba.",
-  "guide.mathmod.world.5": "Toque na Âncora para entrar. Lá, outra Âncora traz você de volta, e tudo o que construir fica."
+  "guide.mathmod.world.5": "Toque na Âncora para entrar. Lá, outra Âncora traz você de volta, e tudo o que construir fica.",
+  "ritual.mathmod.world.rooms": "Mundo: a própria peça por fora, com %s salas. Cada aresta é uma porta.",
+  "ritual.mathmod.world.corners": "Em volta de cada canto há %s salas.",
+  "ritual.mathmod.world.corners_mixed": "Em volta de um canto há de %1$s a %2$s salas.",
+  "guide.mathmod.rooms.title": "Peça no ar: salas",
+  "guide.mathmod.rooms.1": "Uma peça só de quadrados, com nós preciosos. O cubo é a menor.",
+  "guide.mathmod.rooms.2": "Fora e Lugar, em dois nós de cima: o mundo é a própria peça, vista por fora. Os nós de baixo ficam vazios.",
+  "guide.mathmod.rooms.3": "Cada quadrado é uma sala, e cada aresta é uma porta. Os dois lados de uma porta têm a mesma cor.",
+  "guide.mathmod.rooms.4": "No cubo, três salas se tocam em cada canto: quem segue em frente volta em quatro portas. Conte outras peças."
 }

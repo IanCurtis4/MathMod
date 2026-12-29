@@ -24,6 +24,9 @@ public final class WorldWords {
     }
 
     public static Component line(WorldCube cube) {
+        if (cube.rooms() != null) {
+            return Component.translatable(OwnWorlds.KEY + "rooms", cube.rooms().count());
+        }
         WorldFormula formula = cube.formula();
         return Component.translatable(OwnWorlds.KEY + (formula.ground() ? "ground" : "volume"), formula.waves().size());
     }
@@ -36,6 +39,10 @@ public final class WorldWords {
         WorldCube cube = found.said();
         List<Component> lines = new ArrayList<>();
         lines.add(line(cube));
+        if (cube.rooms() != null) {
+            int[] corners = cube.rooms().corners();
+            lines.add(corners[0] == corners[1] ? Component.translatable(OwnWorlds.KEY + "corners", corners[0]) : Component.translatable(OwnWorlds.KEY + "corners_mixed", corners[0], corners[1]));
+        }
         if (cube.formula().parts() > 1 && !cube.formula().waves().isEmpty()) {
             lines.add(Component.translatable(OwnWorlds.KEY + "copies", cube.formula().parts()));
         }
@@ -46,7 +53,9 @@ public final class WorldWords {
         if (cube.law() != WorldCube.USUAL_LAW) {
             lines.add(Component.translatable(OwnWorlds.KEY + "law", ProgramMessageComponents.number(cube.law() / (double) WorldCube.USUAL_LAW)));
         }
-        lines.add(Component.translatable(OwnWorlds.KEY + (cube.around() ? "around" : "wall")));
+        if (cube.rooms() == null) {
+            lines.add(Component.translatable(OwnWorlds.KEY + (cube.around() ? "around" : "wall")));
+        }
         lines.add(OwnWorlds.known(level, anchor, cube) ? Component.translatable(OwnWorlds.KEY + "known") : Component.translatable(OwnWorlds.KEY + "price", OwnWorlds.price(cube)));
         return lines;
     }

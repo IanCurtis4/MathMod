@@ -183,6 +183,16 @@
       "type": "patchouli:text",
       "title": "As leis de um mundo",
       "text": "Em cima: uma $(thing)volta$() ou $(thing)Noite$() para o sol; $(thing)Criaturas$() ou $(thing)Hostis$(); $(thing)Bloco$() e $(thing)Minério$(); $(thing)Quanto$(), em quartos do alcance da magia.$(br2)Um mundo acaba em uma parede, a 512 blocos. Com $(thing)Eu mesma$() em cima, quem sai de um lado volta pelo outro. Quem cai para fora volta para casa. Cada um faz até 2."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Andar pela peça",
+      "text": "Com $(thing)Lugar$() ao lado de $(thing)Fora$(), o mundo é a própria peça. Cada $(thing)quadrado$() vira uma sala reta, e cada $(thing)aresta$(), uma porta para o quadrado vizinho.$(br2)A peça pode ter furos. Os nós de baixo ficam vazios. O preço é o mesmo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Contar as salas",
+      "text": "No chão comum, quatro salas se tocam em um canto. Com $(thing)três$(), falta espaço: quem segue em frente volta. Com $(thing)cinco$(), sobra: cabe mais por dentro do que por fora.$(br2)É a força dos nós, que o prumo mede: 2 pontos em um canto de três, e 2 a menos em um de cinco. Em um anel, a soma é zero."
     }
   ]
 }

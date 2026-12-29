@@ -119,6 +119,7 @@ class BalanceTest {
             shoal.extra_ticks 64
             world.for_each_player 2
             world.radius 512
+            world.room 15
             blocks.search_radius 5
             blocks.list 64
             blocks.changed_at_once 128

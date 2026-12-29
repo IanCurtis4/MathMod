@@ -183,6 +183,16 @@
       "type": "patchouli:text",
       "title": "The laws of a world",
       "text": "Above: a $(thing)turn$() or $(thing)Night$() for the sun; $(thing)Creatures$() or $(thing)Foes$(); $(thing)Block$() and $(thing)Ore$(); $(thing)How much$(), in quarters of how far magic reaches.$(br2)A world ends at a wall, 512 blocks out. With $(thing)Itself$() above, whoever leaves on one side comes back on the other. Whoever falls out comes home. Each player makes up to 2."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To walk on the piece",
+      "text": "With $(thing)Place$() next to $(thing)Outside$(), the world is the piece itself. Each $(thing)square$() becomes a straight room, and each $(thing)edge$() a door to the next square.$(br2)The piece may have holes. The lower nodes stay empty. The price is the same."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To count rooms",
+      "text": "On common ground, four rooms meet at a corner. With $(thing)three$(), room is missing: whoever goes straight on comes back. With $(thing)five$(), there is too much: more fits inside than outside.$(br2)It is the strength of nodes that the plumb line measures: 2 points at a corner of three, and 2 less than none at one of five. On a ring, they add up to zero."
     }
   ]
 }
