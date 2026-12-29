@@ -23,6 +23,16 @@
       "type": "patchouli:text",
       "title": "Iguais ou diferentes",
       "text": "Oito magias iguais em um cubo são um coro de 8: de 2 pontos, cada uma vai a 5. Troque uma, e sobram dois coros de 3 e duas vozes sós.$(br2)Iguais dão força, e diferentes dão escolha. Agache e toque a Âncora: ela diz cada coro, o reforço e o preço antes.$(br2)Cada voz paga o que vale sozinha. O reforço é de graça."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O furo que segura",
+      "text": "Quebre um pedaço de um cubo, e ele se desfaz em blocos. Uma peça com um $(thing)furo$(), como uma moldura de vigas, continua de pé.$(br2)O furo é da peça inteira: um pedaço que falta não o fecha. Só cortar a viga em toda a volta acaba com ele, e então ela se desfaz também."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ferida e conserto",
+      "text": "As faces junto do pedaço que falta se abrem, e os nós delas ficam mudos. Os coros também encolhem, porque menos giros deixam a peça igual.$(br2)Só o coro continua em uma peça ferida. Ponha giz no lugar vazio e use o $(thing)prumo$() na Âncora: a peça fica inteira de novo. O que estava em um nó perdido se foi."
     }
   ]
 }

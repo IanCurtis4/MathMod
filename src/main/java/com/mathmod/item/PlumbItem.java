@@ -8,6 +8,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Solid;
 import com.mathmod.solid.SolidReading;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -75,6 +76,16 @@ public class PlumbItem extends Item {
     }
 
     private static void hang(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (anchor.solid().isPresent() && !anchor.solid().get().lost().isEmpty()) {
+            int mended = SolidPieces.mend(player.serverLevel(), anchor, player);
+            Set<Node> lost = anchor.solid().get().lost();
+            lost.stream().limit(SHOWN).forEach(node -> shine(player, anchor.getBlockPos(), node));
+            tell(player, mended < 0 ? Component.translatable(KEY + "guarded") : lost.isEmpty() ? Component.translatable(KEY + "mended") : OverheadWords.wound(anchor.solid().get()));
+            if (mended > 0) {
+                sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F);
+            }
+            return;
+        }
         if (anchor.solid().isPresent()) {
             tell(player, Component.empty().append(words(anchor.solid().get().reading().solid())).append(" ").append(OverheadWords.line(anchor.solid().get())));
             return;

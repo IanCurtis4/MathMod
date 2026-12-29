@@ -506,6 +506,9 @@ public final class VisualCheckHarness {
         if (wanted("solidchoir")) {
             solidChoir(minecraft);
         }
+        if (wanted("solidring")) {
+            solidRing(minecraft);
+        }
         if (wanted("fractals")) {
             fractals(minecraft);
         }
@@ -1933,7 +1936,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solid_choir", new int[]{0, 2}),
+                Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -5521,6 +5524,52 @@ public final class VisualCheckHarness {
             player.serverLevel().getEntitiesOfClass(Pig.class, new net.minecraft.world.phys.AABB(middle).inflate(16.0D)).forEach(Pig::discard);
             player.setGameMode(GameType.SURVIVAL);
         });
+    }
+
+    /** A frame with eight alike magics that loses a bar, and the same one mended. */
+    private static void solidRing(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        BlockPos middle = new BlockPos(0, -60, 1300);
+        List<Node> nodes = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            int half = i < 8 ? 9 : 4;
+            nodes.add(new Node(i % 4 == 0 || i % 4 == 3 ? -half : half, i / 4 == 1 || i / 4 == 2 ? 10 : 4, i % 4 < 2 ? -half : half));
+        }
+        BlockPos gap = SolidPieces.place(middle, Node.between(nodes.get(0), nodes.get(1)).getFirst());
+        stand(minecraft, middle.getCenter().add(0.5D, 11.0D, -25.0D), 0.0F, 18.0F);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.setGameMode(GameType.CREATIVE);
+            player.getAbilities().flying = true;
+            player.onUpdateAbilities();
+            BlockPos.betweenClosed(middle.offset(-14, -1, -14), middle.offset(14, -1, 14)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            for (int i = 0; i < 16; i++) {
+                Node.between(nodes.get(i), nodes.get(i / 4 * 4 + (i + 1) % 4)).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                Node.between(nodes.get(i), nodes.get((i + 4) % 16)).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            }
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            nodes.subList(0, 8).forEach(node -> anchor.writeNode(node, new Mark(Spot.CENTER, Sign.CIPHER, 0, CipherText.of(lifting("Erguer", Sign.UP)))));
+            level.destroyBlock(gap, false);
+            RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+        });
+        run(20, () -> { });
+        shot("solidring-hurt");
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            level.setBlockAndUpdate(gap, ModBlocks.CHALK_BAR.get().defaultBlockState());
+            SolidPieces.mend(level, anchor, player);
+            RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+        });
+        run(20, () -> { });
+        shot("solidring-mended");
+        run(5, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> player.setGameMode(GameType.SURVIVAL));
     }
 
     private static void fractals(Minecraft minecraft) {

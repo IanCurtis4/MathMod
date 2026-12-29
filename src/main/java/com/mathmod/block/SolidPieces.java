@@ -54,6 +54,7 @@ public final class SolidPieces {
     private static final String SIGN_TAG = "sign";
     private static final String DOTS_TAG = "dots";
     private static final String MATTER_TAG = "matter";
+    private static final String LOST_TAG = "lost";
 
     /** What was found over an Anchor. */
     public enum Search {
@@ -186,7 +187,7 @@ public final class SolidPieces {
         left.forEach(piece -> level.setBlock(piece.getBlockPos(), piece.block(), Block.UPDATE_ALL));
     }
 
-    /** One part is gone, and a piece only holds as a whole. */
+    /** One part is gone. A piece only holds as a whole, unless a hole goes through it and still does. */
     static void broken(ServerLevel level, BlockPos pos, SolidPieceBlockEntity piece) {
         if (piece.leaves() || piece.piece() == null) {
             return;
@@ -194,15 +195,62 @@ public final class SolidPieces {
         BlockPos middle = piece.piece().middle(pos);
         if (level.getBlockEntity(middle) instanceof RuneAnchorBlockEntity anchor) {
             anchor.solid().ifPresent(form -> {
+                Set<Node> lost = new HashSet<>(form.lost());
+                lost.add(piece.piece().at());
+                SolidForm left = form.missing(lost);
+                if (left.holds()) {
+                    anchor.setSolid(left);
+                    return;
+                }
                 restore(level, middle, form, pos);
                 anchor.setSolid(null);
             });
         }
     }
 
+    /**
+     * Chalk that stands where a part is gone becomes that part again.
+     *
+     * @return how many did, or -1 when something forbids it
+     */
+    public static int mend(ServerLevel level, RuneAnchorBlockEntity anchor, ServerPlayer player) {
+        SolidForm form = anchor.solid().orElseThrow();
+        BlockPos middle = anchor.getBlockPos();
+        List<Node> back = form.lost().stream().filter(node -> {
+            BlockState state = level.getBlockState(place(middle, node));
+            return form.nodes().contains(node) ? isNode(state) : state.is(ModBlocks.CHALK_BAR.get());
+        }).toList();
+        if (!back.stream().allMatch(node -> level.mayInteract(player, place(middle, node)))) {
+            return -1;
+        }
+        List<BlockSnapshot> before = new ArrayList<>();
+        back.forEach(node -> {
+            BlockPos pos = place(middle, node);
+            BlockState block = level.getBlockState(pos);
+            before.add(BlockSnapshot.create(level.dimension(), level, pos));
+            level.setBlock(pos, ModBlocks.SOLID_PIECE.get().defaultBlockState(), Block.UPDATE_ALL);
+            if (level.getBlockEntity(pos) instanceof SolidPieceBlockEntity piece) {
+                piece.setPiece(new Piece(block, node, form.nodes().contains(node) ? List.of() : form.reading().solid().edges().stream().filter(edge -> edge.row().contains(node)).toList()));
+            }
+        });
+        if (!before.isEmpty() && EventHooks.onMultiBlockPlace(player, before, Direction.UP)) {
+            back.forEach(node -> {
+                if (level.getBlockEntity(place(middle, node)) instanceof SolidPieceBlockEntity piece) {
+                    piece.leave();
+                    level.setBlock(piece.getBlockPos(), piece.block(), Block.UPDATE_ALL);
+                }
+            });
+            return -1;
+        }
+        Set<Node> lost = new HashSet<>(form.lost());
+        back.forEach(lost::remove);
+        anchor.setSolid(form.missing(lost));
+        return back.size();
+    }
+
     /** True while every part that can be seen now is there. */
     static boolean whole(ServerLevel level, BlockPos middle, SolidForm form) {
-        return all(form).map(node -> place(middle, node)).allMatch(pos -> !level.isLoaded(pos) || level.getBlockState(pos).is(ModBlocks.SOLID_PIECE.get()));
+        return all(form).filter(node -> !form.lost().contains(node)).map(node -> place(middle, node)).allMatch(pos -> !level.isLoaded(pos) || level.getBlockState(pos).is(ModBlocks.SOLID_PIECE.get()));
     }
 
     static int[] numbers(List<Node> nodes) {
@@ -221,6 +269,9 @@ public final class SolidPieces {
         CompoundTag tag = new CompoundTag();
         tag.putIntArray(NODES_TAG, numbers(form.nodes()));
         tag.putIntArray(CHALK_TAG, numbers(form.chalk()));
+        if (!form.lost().isEmpty()) {
+            tag.putIntArray(LOST_TAG, numbers(List.copyOf(form.lost())));
+        }
         ListTag marks = new ListTag();
         form.marks().forEach((node, mark) -> {
             CompoundTag one = new CompoundTag();
@@ -248,7 +299,7 @@ public final class SolidPieces {
             nodes(one.getIntArray(NODES_TAG)).stream().filter(nodes::contains).findFirst().ifPresent(node -> Sign.fromId(one.getString(SIGN_TAG)).filter(Overhead::takes)
                     .ifPresent(sign -> marks.put(node, new Mark(Spot.CENTER, sign, one.getInt(DOTS_TAG), one.getString(MATTER_TAG)))));
         }
-        return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)), marks);
+        return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)), marks, nodes(tag.getIntArray(LOST_TAG)));
     }
 
     /** What is on the fourth axis needs a node of gems or metal at each corner. */

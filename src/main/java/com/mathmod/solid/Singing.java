@@ -47,15 +47,20 @@ public record Singing(SortedMap<Node, Voice> voices) {
     }
 
     public static Optional<Singing> read(Solid solid, Map<Node, Mark> marks) {
+        return read(solid, marks, Wound.NONE);
+    }
+
+    /** @param wound what is gone. Beside it nothing sings, and a turn has to leave it where it is */
+    public static Optional<Singing> read(Solid solid, Map<Node, Mark> marks, Wound wound) {
         if (solid == null || marks.isEmpty() || !solid.closed() || marks.values().stream().anyMatch(mark -> mark.sign() != Sign.CIPHER)) {
             return Optional.empty();
         }
         SortedMap<Node, Voice> voices = new TreeMap<>();
-        List<Set<Node>> choirs = Symmetry.choirs(solid, Symmetry.turns(solid), marks);
+        List<Set<Node>> choirs = Symmetry.choirs(solid, Symmetry.turns(solid).stream().filter(wound::stays).toList(), marks);
         for (Set<Node> choir : choirs) {
             for (Node node : choir) {
                 if (marks.containsKey(node)) {
-                    voices.put(node, new Voice(marks.get(node), solid.strength(node), choir.size()));
+                    voices.put(node, new Voice(marks.get(node), wound.nodes().contains(node) ? 0.0D : solid.strength(node), choir.size()));
                 }
             }
         }

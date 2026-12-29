@@ -97,6 +97,63 @@ class SymmetryTest {
         assertEquals(List.of(4, 4), sizes(cube, marks));
     }
 
+    /** A square frame of four beams. */
+    private static Solid ring() {
+        Set<Node> nodes = new HashSet<>();
+        Set<Node> chalk = new HashSet<>();
+        for (int i = 0; i < 16; i++) {
+            nodes.add(frame(i));
+            int next = i / 4 * 4 + (i + 1) % 4;
+            chalk.addAll(Node.between(frame(i), frame(next)));
+            // Outer below, outer above, inner above, inner below.
+            chalk.addAll(Node.between(frame(i), frame((i + 4) % 16)));
+        }
+        return SolidReading.read(nodes, chalk).solid();
+    }
+
+    private static Node frame(int i) {
+        int half = i < 8 ? 9 : 4;
+        return new Node(i % 4 == 0 || i % 4 == 3 ? -half : half, i / 4 == 1 || i / 4 == 2 ? 10 : 4, i % 4 < 2 ? -half : half);
+    }
+
+    private static Edge edge(int one, int other) {
+        return new Edge(frame(one), frame(other));
+    }
+
+    @Test
+    void aRingStaysARingWithAPartMissing() {
+        Solid ring = ring();
+        assertEquals(1, ring.holes());
+        assertEquals(1, Wound.NONE.holes(ring));
+        Node bar = edge(0, 4).row().getFirst();
+        Wound wound = Wound.of(ring, Set.of(bar));
+        assertEquals(2, wound.faces().size());
+        assertEquals(1, wound.holes(ring));
+        assertEquals(1, Wound.of(ring, Set.of(frame(0))).holes(ring), "also without a whole node");
+        // Cut all the way around one beam, it is only a bent stick.
+        Set<Node> cut = Set.of(edge(0, 1).row().getFirst(), edge(4, 5).row().getFirst(), edge(8, 9).row().getFirst(), edge(12, 13).row().getFirst());
+        assertEquals(0, Wound.of(ring, cut).holes(ring));
+        Solid cube = box(8, 8, 8);
+        assertEquals(0, Wound.of(cube, Set.of(cube.edges().iterator().next().row().getFirst())).holes(cube));
+    }
+
+    @Test
+    void aWoundMakesTheChoirWeaker() {
+        Solid ring = ring();
+        Map<Node, Mark> marks = new HashMap<>();
+        for (int i = 0; i < 8; i++) {
+            marks.put(frame(i), PUSH);
+        }
+        Singing whole = Singing.read(ring, marks).orElseThrow();
+        assertTrue(whole.voices().values().stream().allMatch(voice -> voice.choir() == 8 && Math.abs(voice.points() - 2.0D) < 1.0E-6D), () -> whole.voices().values().toString());
+        Singing hurt = Singing.read(ring, marks, Wound.of(ring, Set.of(edge(0, 4).row().getFirst()))).orElseThrow();
+        assertEquals(2, hurt.voices().values().stream().filter(voice -> !voice.mute()).count(), "only the far corner still sings");
+        assertTrue(hurt.voices().values().stream().filter(voice -> !voice.mute()).allMatch(voice -> voice.choir() == 2));
+        SolidForm form = new SolidForm(ring.nodes(), ring.edges().stream().flatMap(edge -> edge.row().stream()).toList(), marks);
+        assertTrue(form.holds() && form.missing(Set.of(frame(0))).holds());
+        assertEquals(7, form.missing(Set.of(frame(0))).marks().size(), "what was on a node goes with it");
+    }
+
     @Test
     void aChoirIsStrongerThanItsVoicesAlone() {
         Solid cube = box(8, 8, 8);

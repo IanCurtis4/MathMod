@@ -34,6 +34,11 @@ public final class OverheadWords {
     private OverheadWords() {
     }
 
+    /** What is gone, and why the piece still stands. */
+    public static Component wound(SolidForm form) {
+        return Component.translatable(KEY + "wound", form.lost().size());
+    }
+
     public static Component line(SolidForm form) {
         Itself.Found again = form.itself().orElse(null);
         if (again != null) {
@@ -59,6 +64,9 @@ public final class OverheadWords {
         if (writes != null) {
             return writes.said() == null ? Component.translatable(KEY + "rewrite.problem." + writes.problem().name().toLowerCase(Locale.ROOT))
                     : Component.translatable(KEY + "rewrite", ComponentUtils.formatList(writes.said().swaps().stream().map(OverheadWords::swap).toList(), Component.literal("; ")));
+        }
+        if (!form.lost().isEmpty() && form.singing().isEmpty()) {
+            return wound(form);
         }
         if (form.singing().isPresent()) {
             return Component.translatable(ChoirCast.KEY + "line", form.singing().get().voices().size());

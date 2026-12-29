@@ -4355,11 +4355,13 @@
   "solid.mathmod.choir.line": "A peça canta: %s nós têm uma magia, e cada uma age do seu nó.",
   "solid.mathmod.choir.voices": "%1$s × %2$s: coro de %3$s, nó de %4$s pontos, reforço %5$s. Até %6$s pontos de força cada uma",
   "solid.mathmod.choir.split": "Magias diferentes, ou nós vazios, dividem o coro. Iguais em nós que um giro troca, cantam juntas.",
-  "solid.mathmod.choir.mute": "Um nó plano ou em sela não tem força, e a magia dele fica muda.",
+  "solid.mathmod.choir.mute": "Um nó plano, em sela ou junto de um pedaço que falta não tem força: a magia dele fica muda.",
   "solid.mathmod.choir.only_counts": "Uma das Cifras não age em criaturas por força, então não canta aqui.",
   "solid.mathmod.choir.silent": "Em silêncio: %s.",
   "solid.mathmod.choir.would": "Cantariam: %s.",
   "solid.mathmod.choir.done": "Cantaram: %s.%s",
   "ritual.mathmod.solid_choir.title": "Coro da peça no ar",
-  "item.mathmod.chalk.node_sings": "Um nó de uma peça fechada aceita uma Cifra que conta, ou uma que empurra ou dá um estado a criaturas, sem Vãos."
+  "item.mathmod.chalk.node_sings": "Um nó de uma peça fechada aceita uma Cifra que conta, ou uma que empurra ou dá um estado a criaturas, sem Vãos.",
+  "solid.mathmod.wound": "Blocos que faltam na peça: %s. O furo dela continua, então ela segue, mais fraca. Ponha giz no lugar e use o prumo.",
+  "item.mathmod.plumb.mended": "A peça está inteira de novo."
 }

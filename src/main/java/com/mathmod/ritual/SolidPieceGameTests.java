@@ -510,7 +510,7 @@ public final class SolidPieceGameTests {
     public static void alikeNodesSingTogether(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 30, (origin.getZ() & ~15) + 8);
         put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
         ServerPlayer player = RitualGameTests.player(helper, middle);
@@ -560,6 +560,70 @@ public final class SolidPieceGameTests {
             helper.assertTrue(split >= 1.0D && split < 2.4D, "but the choir is split: " + split);
             pigs.forEach(Pig::discard);
             anchor.undoSolid();
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    /** A frame that loses a bar goes on, and one that is cut through is blocks again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aRingGoesOnWithoutAPart(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 100, (origin.getZ() & ~15) + 8);
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        List<Node> nodes = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            int half = i < 8 ? 9 : 4;
+            nodes.add(new Node(i % 4 == 0 || i % 4 == 3 ? -half : half, i / 4 == 1 || i / 4 == 2 ? 10 : 4, i % 4 < 2 ? -half : half));
+        }
+        Set<Node> bars = new HashSet<>();
+        for (int i = 0; i < 16; i++) {
+            bars.addAll(Node.between(nodes.get(i), nodes.get(i / 4 * 4 + (i + 1) % 4)));
+            bars.addAll(Node.between(nodes.get(i), nodes.get((i + 4) % 16)));
+        }
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        BlockPos gap = SolidPieces.place(middle, Node.between(nodes.get(0), nodes.get(4)).getFirst());
+
+        helper.runAfterDelay(1, () -> {
+            use(player, middle);
+            helper.assertTrue(anchor.solid().filter(form -> form.reading().solid().holes() == 1).isPresent(), "a frame is a ring");
+            nodes.subList(0, 8).forEach(node -> write(player, SolidPieces.place(middle, node), lifting(Sign.UP)));
+            helper.assertTrue(anchor.singing().filter(sings -> sings.voices().values().stream().allMatch(voice -> voice.choir() == 8)).isPresent(), "eight sing");
+            level.destroyBlock(gap, false);
+            helper.assertTrue(anchor.solid().filter(form -> form.lost().size() == 1).isPresent() && isPiece(level, middle, nodes.get(0)), "it goes on without a bar");
+            helper.assertTrue(anchor.singing().filter(sings -> sings.voices().values().stream().filter(voice -> !voice.mute()).count() == 2).isPresent(), "but weaker: " + anchor.singing());
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).solid().equals(anchor.solid()), "it is saved so");
+            Pig pig = EntityType.PIG.create(level);
+            pig.setNoGravity(true);
+            pig.setNoAi(true);
+            pig.moveTo(SolidPieces.place(middle, nodes.get(6)).getBottomCenter().add(0.0D, 1.1D, 0.0D));
+            level.addFreshEntity(pig);
+            anchor.offerings().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 64));
+            ProgramExecutionResult result = anchor.execute(level, player);
+            helper.assertTrue(result.success() && pig.getDeltaMovement().y > 0.0D, "the far corner still acts: " + result.messageKey());
+            pig.discard();
+        });
+        helper.runAfterDelay(1 + PRESS_TICKS, () -> {
+            use(player, middle);
+            helper.assertTrue(anchor.solid().orElseThrow().lost().size() == 1, "nothing stands there yet");
+            put(level, gap, ModBlocks.CHALK_BAR.get().defaultBlockState());
+        });
+        helper.runAfterDelay(1 + 2 * PRESS_TICKS, () -> {
+            use(player, middle);
+            helper.assertTrue(anchor.solid().orElseThrow().lost().isEmpty() && level.getBlockState(gap).is(ModBlocks.SOLID_PIECE.get()), "chalk and the plumb line mend it");
+            helper.assertTrue(anchor.singing().filter(sings -> sings.voices().values().stream().allMatch(voice -> voice.choir() == 8)).isPresent(), "and all eight sing again");
+            // Three cuts take all four sides of the beam.
+            for (int i = 0; i < 3; i++) {
+                helper.assertTrue(anchor.solid().isPresent(), "not cut through yet: " + i);
+                level.destroyBlock(SolidPieces.place(middle, Node.between(nodes.get(4 * i), nodes.get(4 * i + 1)).getFirst()), false);
+            }
+            helper.assertTrue(anchor.solid().isEmpty() && level.getBlockState(gap).is(ModBlocks.CHALK_BAR.get()), "cut through, there is no hole, and every block is back");
             nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             RitualGameTests.finish(level, middle, player);

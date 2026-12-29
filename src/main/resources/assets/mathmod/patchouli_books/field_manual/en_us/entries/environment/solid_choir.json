@@ -23,6 +23,16 @@
       "type": "patchouli:text",
       "title": "Alike or different",
       "text": "Eight alike magics on a cube are a choir of 8: from 2 points, each one goes to 5. Swap one, and two choirs of 3 and two single voices are left.$(br2)Alike gives strength, and different gives choice. Sneak and touch the Anchor: it tells each choir, its gain and the price before.$(br2)Each voice pays what it is worth alone. What is added is free."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The hole that holds",
+      "text": "Break a part of a cube, and it falls apart into blocks. A piece with a $(thing)hole$(), like a frame of beams, stays up.$(br2)The hole belongs to the whole piece: a missing part does not close it. Only a cut all the way around a beam ends it, and then it falls apart too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wounded and mended",
+      "text": "The sides beside the missing part open, and their nodes go mute. The choirs get smaller too, because fewer turns leave the piece alike.$(br2)Only the choir goes on in a wounded piece. Put chalk in the empty place and use the $(thing)plumb line$() on the Anchor: the piece is whole again. What was on a lost node is gone."
     }
   ]
 }

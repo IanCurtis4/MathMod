@@ -28,3 +28,26 @@ Uma peça fechada no ar (veja `E12_METAMAGIA.md`) com uma Cifra que age em seus 
 7. **O que diz para fora:** a Âncora conta cada coro, o reforço e o preço antes de agir.
 8. **O que limita:** 60 nós, 8 pontos por magia e os limites de cada runa.
 9. **KubeJS:** `solid_choir` em `ranges.json` e em `rituals/`.
+
+## Parte 2: o furo que segura
+
+Quebrar um pedaço de uma peça a desfaz. Uma peça fechada com furo continua, enquanto o furo ainda a atravessar. A conta é `solid/Wound`.
+
+- **A regra:** as faces junto do que falta se abrem. Do que sobra, com cada abertura pensada como fechada, contam-se os furos: vértices, arestas e faces, como em `Solid.euler`. Se ainda há um, a peça fica. Se a viga foi cortada em toda a volta, não há mais furo, e tudo volta a ser bloco. Não há lista de formas.
+- **Mais fraca:** os nós das faces abertas ficam mudos, e só valem os giros que deixam a ferida no lugar. Na moldura de quatro vigas, um pedaço a menos em uma quina deixa 2 vozes das 8, em um coro de 2.
+- **Só o coro continua.** Passagem, baixio, mundo e o que muda o círculo de baixo pedem a peça inteira.
+- **O que estava em um nó perdido se vai** com ele.
+- **Conserto:** giz no lugar vazio e o prumo na Âncora. O prumo também mostra onde falta. Conta como pôr blocos, para as proteções de terreno.
+
+### Escolhas, que podem mudar
+
+- Uma peça ferida não se desfaz com o tempo.
+- O conserto custa só o giz.
+
+### As perguntas
+
+As respostas são as da parte 1. **Quando quebra** muda: a peça com furo avisa quantos blocos faltam e segue. Não há número novo para o KubeJS, porque a regra não tem número.
+
+## O que ficou de fora
+
+Da proposta: espelhos e nós opostos, tocar a peça com blocos de nota, força negativa em sela, colar peças, o dual, a planificação, a ronda pelas arestas e o atraso pela superfície.

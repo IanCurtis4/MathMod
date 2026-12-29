@@ -296,7 +296,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             return anchor.slow().describe(anchor);
         }
         if (anchor.singing().isPresent()) {
-            return ChoirCast.describe(player.serverLevel(), anchor.getBlockPos(), anchor.singing().get(), player);
+            List<Component> sings = ChoirCast.describe(player.serverLevel(), anchor.getBlockPos(), anchor.singing().get(), player);
+            anchor.solid().filter(form -> !form.lost().isEmpty()).ifPresent(form -> sings.add(1, OverheadWords.wound(form)));
+            return sings;
         }
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();

@@ -44,6 +44,7 @@ public final class ChoirCast {
     private final List<Part> parts = new ArrayList<>();
     private int silent;
     private ProgramExecutionResult refusal;
+    private ProgramExecutionResult never;
 
     private ChoirCast(ServerLevel level, BlockPos anchor, @Nullable ServerPlayer toucher) {
         this.level = level;
@@ -71,7 +72,9 @@ public final class ChoirCast {
         BlockPos at = SolidPieces.place(anchor, node);
         Cipher cipher = CipherText.read(voice.said().matter()).filter(ChoirCast::sings).orElse(null);
         if (voice.mute() || cipher == null) {
-            no(ProgramExecutionResult.failure(KEY + (voice.mute() ? "mute" : "only_counts")));
+            // Whoever could sing has the better reason, so this one only counts when nobody could.
+            silent++;
+            never = ProgramExecutionResult.failure(KEY + (voice.mute() ? "mute" : "only_counts"));
             return;
         }
         CircleReading said = CipherValues.now(cipher.reading(false), level, at).orElse(null);
@@ -93,6 +96,10 @@ public final class ChoirCast {
         refusal = refusal == null ? why : refusal;
     }
 
+    private ProgramExecutionResult why() {
+        return refusal == null ? never : refusal;
+    }
+
     private CirclePrice price() {
         return CirclePayment.together(parts.stream().map(Part::alone).toList());
     }
@@ -103,14 +110,14 @@ public final class ChoirCast {
 
     /** What would come of {@link #act} now. */
     public ProgramExecutionResult rehearse() {
-        return parts.isEmpty() ? refusal : Optional.<ProgramExecutionResult>empty().or(() -> free() ? Optional.empty() : CirclePayment.refusal(level, anchor, price()))
+        return parts.isEmpty() ? why() : Optional.<ProgramExecutionResult>empty().or(() -> free() ? Optional.empty() : CirclePayment.refusal(level, anchor, price()))
                 .orElseGet(() -> new ProgramExecutionResult(true, KEY + "would", List.of(parts.size()), Map.of(), Map.of()));
     }
 
     /** Pays for all that sing and lets them, or does neither. */
     public ProgramExecutionResult act() {
         if (parts.isEmpty()) {
-            return refusal;
+            return why();
         }
         ProgramExecutionResult payment = free() ? null : CirclePayment.take(level, anchor, price());
         if (payment != null && !payment.success()) {
@@ -147,7 +154,10 @@ public final class ChoirCast {
             Cipher cipher = CipherText.read(voice.said().matter()).orElse(null);
             Component name = Component.literal(cipher == null ? "?" : cipher.name()).withStyle(ChatFormatting.AQUA);
             if (voice.mute() || cipher == null || !sings(cipher)) {
-                lines.add(Component.translatable(KEY + (voice.mute() ? "mute" : "only_counts")));
+                Component why = Component.translatable(KEY + (voice.mute() ? "mute" : "only_counts"));
+                if (!lines.contains(why)) {
+                    lines.add(why);
+                }
                 return;
             }
             double gain = gain(voice);
@@ -159,7 +169,7 @@ public final class ChoirCast {
         }
         ChoirCast cast = of(level, anchor, singing, reader);
         if (cast.parts.isEmpty()) {
-            lines.add(ProgramMessageComponents.executionResult(cast.refusal));
+            lines.add(ProgramMessageComponents.executionResult(cast.why()));
         } else {
             CirclePrice price = cast.price();
             lines.add(Component.translatable("errand.mathmod.act.price", CirclePayment.amethyst(price), price.points()));
