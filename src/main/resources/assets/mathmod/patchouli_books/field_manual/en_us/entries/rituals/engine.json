@@ -24,6 +24,16 @@
       "text": "Another fall works too. Dig a shaft below the Anchor, with another Anchor at the bottom, and name a $(thing)Block$() in place of the fuel. Each block that falls gives its weight times the height.$(br2)Height carries no disorder, so nothing is lost, in any dimension. But a fall wears the block: stone, cobblestone, gravel, sand, and nothing."
     },
     {
+      "type": "patchouli:text",
+      "title": "Matter is energy",
+      "text": "Under a $(l:environment/solids)closed solid in the air$(/l), with gems on all nodes and no symbols, a $(thing)Block$() does not have to fall: all of it is undone. Nothing comes back.$(br2)It gives its weight times the square of the speed of light. The light of this mod goes 1 block in a tick, as in the shoals. The price of a push uses the same count."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Giving form",
+      "text": "The other way works too. $(thing)Matter$() on a corner, $(thing)Here$() two corners on, and $(thing)Spark$() on the opposite one: Spark gathers and becomes a block.$(br2)It takes the energy that it is, and also $(thing)Remainder$(). Energy has no form, and form is order. The rarer it is, and the more magic it could pay for, the more Remainder. So remaking never wins. The Anchor tells the count."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "mathmod:accumulator",
       "text": "Keeps $(thing)Spark$() for the network and for machines. Its sides and a comparator say how much. Breaking it loses what is inside."

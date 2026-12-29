@@ -469,6 +469,9 @@ public final class VisualCheckHarness {
         if (wanted("height")) {
             height(minecraft);
         }
+        if (wanted("matter")) {
+            matter(minecraft);
+        }
         if (wanted("heat")) {
             heat(minecraft);
         }
@@ -2018,7 +2021,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
-                Map.entry("rituals/engine", new int[]{0, 2}),
+                Map.entry("rituals/engine", new int[]{0, 2, 4}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
@@ -8399,6 +8402,58 @@ public final class VisualCheckHarness {
         }
         resize(minecraft, SIZES[0]);
         server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The solid of the lesson over an Anchor that makes stone, what it says, and what it says of a block that it undoes. */
+    private static void matter(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos anchor = STAGE.offset(8, 0, 4);
+        Lesson lesson = Lessons.of("matter");
+        networkStage(minecraft, center, STAGE.offset(6, 1, 10), STAGE.offset(-6, 2, 3));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, anchor, lesson.steps().getLast().after());
+            List<Node> around = List.of(new Node(0, 6, -5), new Node(5, 6, 0), new Node(0, 6, 5), new Node(-5, 6, 0));
+            List<Node> ends = List.of(new Node(0, 1, 0), new Node(0, 11, 0));
+            for (int i = 0; i < 4; i++) {
+                for (Node end : List.of(ends.get(0), ends.get(1), around.get((i + 1) % 4))) {
+                    Node.between(around.get(i), end).forEach(bar -> level.setBlockAndUpdate(SolidPieces.place(anchor, bar), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                }
+            }
+            around.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(anchor, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+            ends.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(anchor, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+            SolidPieces.fuse(level, (RuneAnchorBlockEntity) level.getBlockEntity(anchor), SolidPieces.find(level, anchor).form(), player);
+            BlockPos battery = STAGE.offset(4, 0, 9);
+            level.setBlockAndUpdate(battery, ModBlocks.ACCUMULATOR.get().defaultBlockState());
+            sheet(level, battery, Direction.UP, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            level.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.BLOCK, battery, Direction.UP).receiveEnergy(512_000, false);
+        });
+        run(60, () -> { });
+        ritual(minecraft, anchor, "matter-words", VisualCheckHarness::inspect);
+        scene(minecraft, anchor, "matter", SIZES[1], 1.0D);
+        scene(minecraft, anchor, "matter", SIZES[0], 1.0D);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("matter-function");
+        close(minecraft);
+        server(minecraft, player -> drawn(player.serverLevel(), anchor, Lessons.of("height").steps().getLast().after()));
+        run(30, () -> { });
+        ritual(minecraft, anchor, "matter-undo-words", VisualCheckHarness::inspect);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "matter-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor)).undoSolid();
+            BlockPos.betweenClosed(anchor.offset(-5, 1, -5), anchor.offset(5, 11, 5)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            tiles(player.serverLevel());
+        });
     }
 
     /** The structure of the manual, with a line that asks for the morning and noon. */

@@ -73,6 +73,9 @@
     "energy_per_remainder": 64000,
     "energy_per_weight_and_block": 20
   },
+  "matter": {
+    "energy_per_weight": 233000
+  },
   "circle": {
     "energy_per_point": 64000
   },

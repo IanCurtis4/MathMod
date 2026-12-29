@@ -411,6 +411,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `engine.energy_per_burn_tick` | energia no combustível, por tick que uma fornalha queimaria com ele | 40 | 1 | 1000 |
 | `engine.energy_per_remainder` | energia em 1 de Resto, no motor | 64000 | 1 | 10000000 |
 | `engine.energy_per_weight_and_block` | energia por bloco de queda, para um peso de 1. Acima de 25, assar de novo a pedra que caiu dá lucro no Nether | 20 | 1 | 10000 |
+| `matter.energy_per_weight` | energia de um bloco desfeito ou condensado, para um peso de 1 | 233000 | 1 | 100000000 |
 | `circle.energy_per_point` | energia por ponto de uma figura em giz amarelo | 64000 | 1 | 10000000 |
 | `heat.energy_per_burn_tick` | energia que deixa uma fornalha acesa por um tick | 40 | 1 | 1000 |
 | `beam.energy_per_heart` | energia do feixe por coração | 8000 | 1 | 1000000 |
@@ -754,6 +755,7 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |
 | `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64. Também é o que *Calor* lê nele |
 | `data/mathmod/data_maps/block/fall_wear.json` | o bloco que sobra depois de uma queda no motor de altura. Sem linha, o bloco se perde, e um círculo de blocos também |
+| `data/mathmod/data_maps/block/remake_order.json` | os blocos que se condensam de energia, e o Resto da raridade de cada um, de 1 a 1024. O jogo soma sozinho a magia e a energia a mais que o bloco poderia dar. Receitas de máquinas de outros mods não entram nessa soma |
 | `data/mathmod/data_maps/block/block_heat.json` | o calor de cada bloco quente que *Calor* lê, de 0 a 64 |
 | `data/mathmod/data_maps/block/block_order.json` | a Ordem que um bloco diz por si, como o Monte de Borra, de 0 a 64 |
 | `data/mathmod/tags/worldgen/structure/ordered.json` | as estruturas do mundo que somam à Ordem |

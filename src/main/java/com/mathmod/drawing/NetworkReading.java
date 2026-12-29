@@ -445,7 +445,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             // What a hexagon is made of may be blocks, and then it is told in another way.
             boolean turns = kind == Kind.MAKE && symbol(corners.get(kind.questions().indexOf(Question.FROM))).filter(mark -> mark.sign() == Sign.BLOCK).isPresent();
             boolean burns = kind == Kind.MAKE && symbol(corners.getFirst()).filter(mark -> mark.sign() == Sign.SPARK).isPresent();
-            return about != null ? new Formula.Clause(about, pieces) : burns ? new Formula.Clause(turns ? "network.height" : "network.engine", pieces) : turns ? new Formula.Clause("network.turn", pieces) : Formula.Clause.of("network", kind, pieces);
+            boolean condenses = kind == Kind.MAKE && !burns && symbol(corners.get(kind.questions().indexOf(Question.FROM))).filter(mark -> mark.sign() == Sign.SPARK).isPresent();
+            return about != null ? new Formula.Clause(about, pieces) : condenses ? new Formula.Clause("network.condense", pieces) : burns ? new Formula.Clause(turns ? "network.height" : "network.engine", pieces) : turns ? new Formula.Clause("network.turn", pieces) : Formula.Clause.of("network", kind, pieces);
         }
 
         /** What comes out and what goes in are opposite corners. The place is two corners after what comes out. */
@@ -455,10 +456,12 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             if (other - one != 3) {
                 throw new Unreadable(Problem.TWO_STARTS, starts.get(1), null);
             }
-            // Energy only ever comes out, so nothing else has to be asked.
+            // Energy comes out, unless the other corner has a place as in a recipe.
             boolean energy = symbol(starts.get(0)).filter(mark -> mark.sign() == Sign.SPARK).isPresent();
             if (energy != symbol(starts.get(1)).filter(mark -> mark.sign() == Sign.SPARK).isPresent()) {
-                return energy ? starts.get(0) : starts.get(1);
+                int matter = energy ? other : one;
+                boolean condenses = symbol(corners.get((matter + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE).isPresent();
+                return energy == condenses ? starts.get(1) : starts.get(0);
             }
             boolean placeAfterOne = symbol(corners.get((one + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE || mark.sign() == Sign.BLOCK).isPresent();
             boolean placeAfterOther = symbol(corners.get((other + 2) % 6)).filter(mark -> mark.sign() == Sign.HERE || mark.sign() == Sign.BLOCK).isPresent();
@@ -565,7 +568,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                         // Who is there and what the sky does can only be counted.
                         || kind == Kind.STOCK && sign == Sign.ORDER || kind == Kind.COUNT && sign != Sign.SELF && sign != Sign.ORE);
                 case MADE -> sign == Sign.MATTER || sign == Sign.SPARK;
-                case FROM -> sign == Sign.MATTER || sign == Sign.BLOCK || sign == Sign.REMAINDER;
+                case FROM -> sign == Sign.SPARK || sign == Sign.MATTER || sign == Sign.BLOCK || sign == Sign.REMAINDER;
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER || kind == Kind.CARRY && sign == Sign.GAZE;
                 case HOW_MANY, AT_ONCE, OF_EACH, UNTIL -> sign == Sign.AMOUNT || sign == Sign.COUNT || sign == Sign.FULL;
                 case HOW_OFTEN -> sign == Sign.TIME || sign == Sign.AMOUNT;
@@ -660,6 +663,12 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                         // Nothing burns or falls by chance, so it has to be named. The cold is what touches the drawing.
                         require(errand, corners, Question.FROM, from == Sign.MATTER || from == Sign.REMAINDER || from == Sign.BLOCK);
                         require(errand, corners, Question.WHERE, errand.block().isEmpty());
+                        leaveEmpty(errand, corners, Question.OF_EACH);
+                        return;
+                    }
+                    if (errand.condenses()) {
+                        require(errand, corners, Question.WHERE, errand.block().isEmpty());
+                        leaveEmpty(errand, corners, Question.AT_ONCE);
                         leaveEmpty(errand, corners, Question.OF_EACH);
                         return;
                     }

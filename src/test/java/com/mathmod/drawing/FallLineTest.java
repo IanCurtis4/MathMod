@@ -97,6 +97,19 @@ class FallLineTest {
         assertEquals(NetworkReading.Problem.FALL_IDLE, NetworkReading.of(lined).trouble().problem());
     }
 
+    /** Spark goes in where a place is asked, and comes out where none is. */
+    @Test
+    void aPlaceTurnsEnergyIntoMatter() {
+        ChalkDrawing matter = Lessons.of("matter").steps().getLast().after();
+        NetworkReading makes = NetworkReading.of(matter);
+        assertTrue(makes.found() && makes.errands().getFirst().condenses() && !makes.errands().getFirst().burns(), "" + makes);
+        for (Mark mark : matter.marks()) {
+            matter = mark.sign() == Sign.HERE ? matter.without(mark) : matter;
+        }
+        NetworkReading burns = NetworkReading.of(matter);
+        assertTrue(burns.found() && burns.errands().getFirst().burns() && !burns.errands().getFirst().condenses(), "" + burns);
+    }
+
     private static ChalkDrawing exchanged(ChalkDrawing drawing, Sign sign) {
         for (Mark mark : drawing.marks()) {
             drawing = mark.sign() == Sign.HEAT ? drawing.mark(new Mark(mark.spot(), sign, 0)).drawing() : drawing;

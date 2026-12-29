@@ -87,6 +87,7 @@ class BalanceTest {
             engine.energy_per_burn_tick 40
             engine.energy_per_remainder 64000
             engine.energy_per_weight_and_block 20
+            matter.energy_per_weight 233000
             circle.energy_per_point 64000
             heat.energy_per_burn_tick 40
             beam.energy_per_heart 8000

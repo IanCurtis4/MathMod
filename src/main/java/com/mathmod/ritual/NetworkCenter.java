@@ -21,6 +21,7 @@ import com.mathmod.errand.HeightEngine;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
 import com.mathmod.errand.LogicPost;
+import com.mathmod.errand.MatterEngine;
 import com.mathmod.errand.NetworkValues;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
@@ -428,7 +429,7 @@ public final class NetworkCenter {
             order(post.pos(), post.index(), -report.number());
         }
         reports.put(post.id(), report);
-        if (report.state() == State.POWERED && post.errand().drops()) {
+        if (report.state() == State.POWERED && post.errand().drops() && !MatterEngine.holds(level, post.pos())) {
             HeightEngine.show(level, post.pos(), post.errand());
         } else if (report.state() == State.POWERED) {
             level.sendParticles(ParticleTypes.FLAME, post.pos().getX() + 0.5D, post.pos().getY() + 1.05D, post.pos().getZ() + 0.5D, 4, 0.2D, 0.02D, 0.2D, 0.01D);
@@ -599,7 +600,7 @@ public final class NetworkCenter {
     /** Asks an errand to make more, or fewer with a negative number. */
     public void order(BlockPos pos, int index, int more) {
         PostId said = new PostId(pos, index);
-        if (posts.stream().anyMatch(post -> post.id().equals(said) && post.errand().kind() == Errand.Kind.MAKE && !post.errand().burns())) {
+        if (posts.stream().anyMatch(post -> post.id().equals(said) && post.errand().kind() == Errand.Kind.MAKE && !post.errand().burns() && !post.errand().condenses())) {
             int left = Mth.clamp(ordered(pos, index) + more, 0, MOST_ORDERED);
             if (left == 0) {
                 orders.remove(said);

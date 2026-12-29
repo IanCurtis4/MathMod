@@ -255,6 +255,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         if (errand.keepsOrder()) {
             return new Route(List.of(pos), List.of(), List.of());
         }
+        if (errand.condenses()) {
+            return new Route(List.of(pos), errand.from().stream().toList(), List.of(errand.what()));
+        }
         if (errand.burns()) {
             return new Route(List.of(pos), errand.from().map(from -> errand.drops() ? new Mark(from.spot(), Sign.MATTER, 0, from.matter()) : from).stream().toList(), List.of(errand.what()));
         }
@@ -408,6 +411,11 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
                 return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(question)) : State.HELD);
             }
             amounts.add(ruled(errand, question) ? share(value.getAsInt()) : amount(errand, question, () -> ItemPlace.room(store.open(level))));
+        }
+        if (errand.condenses()) {
+            int most = (int) Math.clamp((long) Ranges.ENGINE_PACE.count() * pace / Judgement.YES * errand.times(), 1L, Integer.MAX_VALUE);
+            return level instanceof ServerLevel server ? MatterEngine.make(server, pos, store, made, most, amounts.getLast(), errand.times() > 1 ? Prices.HASTE_TIMES.count() : 1, purse)
+                    : ErrandReport.of(State.WAITS);
         }
         Mark from = errand.answer(Question.FROM) instanceof Answer.Symbol symbol ? symbol.mark() : null;
         Amount each = errand.amount(Question.OF_EACH);

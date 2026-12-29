@@ -63,6 +63,7 @@ public final class HeatEngine {
         event.register(WARM);
         event.register(Orders.BLOCKS);
         event.register(HeightEngine.WEAR);
+        event.register(MatterEngine.ORDER);
     }
 
     /** The coldest of what touches this place, of the air, and of the lower end of the line of heat on this drawing. */
@@ -116,9 +117,10 @@ public final class HeatEngine {
             return ErrandReport.of(State.NO_ROOM);
         }
         ErrandReport trouble = null;
+        boolean undone = errand.drops() && MatterEngine.holds(level, pos);
         while (purse.embers() < room && trouble == null) {
             int before = purse.embers();
-            trouble = errand.drops() ? HeightEngine.drop(level, pos, store, errand.from().orElseThrow(), dear, purse, lost)
+            trouble = undone ? MatterEngine.undo(level, store, errand.from().orElseThrow(), dear, purse) : errand.drops() ? HeightEngine.drop(level, pos, store, errand.from().orElseThrow(), dear, purse, lost)
                     : errand.from().orElseThrow().sign() == Sign.REMAINDER ? spend(purse, dear) : burn(level, pos, store, errand.from().orElseThrow(), dear, purse, lost);
             if (trouble == null && purse.embers() <= before) {
                 break;

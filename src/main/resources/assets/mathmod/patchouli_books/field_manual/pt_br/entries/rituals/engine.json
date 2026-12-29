@@ -24,6 +24,16 @@
       "text": "Outra queda também serve. Cave um poço sob a Âncora, com outra Âncora no fundo, e troque o combustível pelo símbolo de $(thing)Bloco$(). Cada bloco que cai rende o peso vezes a altura.$(br2)Altura não carrega desordem, então nada se perde, em qualquer dimensão. Mas a queda gasta o bloco: pedra, pedregulho, cascalho, areia e nada."
     },
     {
+      "type": "patchouli:text",
+      "title": "Matéria é energia",
+      "text": "Sob um sólido $(l:environment/solids)fechado no ar$(/l), com todos os nós de gemas e sem símbolos, um $(thing)Bloco$() não precisa cair: ele se desfaz por inteiro. Nada volta.$(br2)O quanto ele rende é o peso vezes o quadrado da velocidade da luz. A luz deste mod anda 1 bloco por instante, a mesma dos baixios. O preço de um empurrão usa a mesma conta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dar forma",
+      "text": "O contrário também vale. $(thing)Matéria$() em um canto, $(thing)Aqui$() dois cantos depois e $(thing)Faísca$() no oposto: a Faísca se junta e vira um bloco.$(br2)Ele pede a energia que ele é, e mais $(thing)Resto$(). Energia não tem forma, e a forma é ordem. Quanto mais raro, e quanto mais magia ele pagaria, mais Resto. Por isso, refazer nunca dá lucro. A Âncora diz a conta."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "mathmod:accumulator",
       "text": "Guarda $(thing)Faísca$() para a rede e para máquinas. Os lados e um comparador dizem quanto há. Quebrá-lo perde o que está dentro."

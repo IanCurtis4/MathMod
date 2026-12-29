@@ -167,6 +167,11 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return burns() && from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
     }
 
+    /** True for a hexagon that makes something out of nothing but energy. */
+    public boolean condenses() {
+        return !burns() && from().filter(from -> from.sign() == Sign.SPARK).isPresent();
+    }
+
     /** What it is made of, when the drawing says so. */
     public Optional<Mark> from() {
         return kind == Kind.MAKE && answer(Question.FROM) instanceof Answer.Symbol symbol ? Optional.of(symbol.mark()) : Optional.empty();

@@ -266,6 +266,32 @@ Feito em 29/12/2026 (`planos-queda`, parte 8). **O mesmo hexágono, com outra co
 
 **Escolhas nossas, que a pessoa pode mudar:** os 20 FE; o bloco gasto volta sozinho ao depósito, em vez de cair como item no fundo do poço; o magma vale o mesmo que o Nether.
 
+### Matéria e energia
+
+Feito em 29/12/2026 (`planos-queda`, parte 9). **O mesmo hexágono, sob um sólido fechado com todos os nós preciosos e sem símbolos.** O sólido é qualquer um que o leitor aceite.
+
+- **Desfazer:** *Faísca* em um canto e *Bloco* no oposto, como no motor de altura. Sob o sólido, o bloco não cai: vira peso × `matter.energy_per_weight`. Nada volta. Uma pedra rende uns 288 mil FE. A energia sai no ritmo do motor, e o resto fica como brasa.
+- **De onde vem o número:** um empurrão custa peso × velocidade² ÷ 0,55, e a luz do mod anda 1 bloco por tick. E = 2 ÷ 0,55 × peso, em pontos de 64.000 FE: 233.000 por peso.
+- **Condensar:** *Matéria* em um canto, *Aqui* dois cantos depois, *Faísca* no oposto. Junta a energia aos poucos, no ritmo do motor, e então cobra Resto de uma só Cisterna e põe um bloco no depósito. Se falta o Resto, a energia espera. O canto *até quanto* funciona; os outros dois ficam vazios.
+- **O que se condensa** está no mapa `remake_order`: só blocos comuns. Sem linha, não.
+- Só entra e sai o que não tem nome, conteúdo nem encantamento.
+
+**As travas.** O Resto de um bloco é a raridade dele, mais todos os pontos de magia que ele poderia pagar, mais a energia que ele daria a mais que a sua. Conta tudo o que ele vira por receitas de um só ingrediente, em até 6 passos: o bloco de ferro conta como 9 lingotes. Assim, um servidor pode pôr qualquer bloco na lista sem abrir uma torneira. `noBlockGivesBackWhatItTook` refaz a conta por outro caminho, com todas as receitas.
+
+**O que a trava não vê:** receitas de máquinas de outros mods, e as de vários ingredientes. Por isso o bloco de ametista custa 24, e não 8: em um triturador ele daria 4 estilhaços, que valem 16 de Resto.
+
+1. **Onde se vê primeiro?** Na lição *Matéria e energia* e em duas páginas do *Motor de Carnot*.
+2. **Quem ensina?** O manual e a Âncora, que diz a energia, o Resto e a magia que o bloco pagaria.
+3. **Como quebra?** Quebrar o sólido ou pôr um símbolo nele. O motor volta a ser de altura, e condensar para. A energia juntada fica.
+4. **O que liga?** O que liga a rede.
+5. **O que alimenta?** Blocos do depósito, ou as baterias dele e uma Cisterna.
+6. **O que se automatiza?** Os dois lados. Um gerador de pedregulho vira muita energia, até o ritmo do motor.
+7. **O que diz para fora?** O Acumulador e a Cisterna falam com o comparador.
+8. **Com outros?** Vale para blocos de outros mods com peso, e para a energia deles.
+9. **O que um pacote muda?** `matter.energy_per_weight` e o mapa `remake_order`.
+
+**Escolhas nossas, que a pessoa pode mudar:** refazer existe, e não só desfazer; o sólido inteiro de nós preciosos; a lista de 17 blocos; não há epifania própria.
+
 ### O forno e a radiação
 
 - Um **quadrado** com *Calor* e *Aqui*. Serve às fornalhas encostadas ou, com um círculo, a todas dentro dele, até 16. Um bloco no lugar de *Aqui* escolhe só aquele tipo.

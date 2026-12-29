@@ -6,11 +6,13 @@ import com.mathmod.alloy.AlloyContent;
 import com.mathmod.alloy.Sheets;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -26,6 +28,7 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.HeightEngine;
+import com.mathmod.errand.MatterEngine;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.Orders;
 import com.mathmod.errand.PostId;
@@ -44,6 +47,7 @@ import com.mathmod.library.RitualTags;
 import com.mathmod.library.Target;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramResources;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Effect;
 import com.mathmod.registry.ModDataComponents;
@@ -55,10 +59,15 @@ import com.mathmod.scene.RitualLink.Role;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
+import com.mathmod.solid.Node;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.stream.Stream;
+import java.util.ArrayList;
+import java.util.HashMap;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -1453,6 +1462,123 @@ public final class NetworkGameTests {
             beats(level, anchor, 1);
             helper.assertTrue(state(engine) == State.POWERED && count(level, center.below(), Items.SAND) == 0, "nothing is left of sand");
         });
+    }
+
+    /** Two nodes over an Anchor and four around it. */
+    private static Runnable eightFaces(ServerLevel level, RuneAnchorBlockEntity anchor, Block block) {
+        BlockPos pos = anchor.getBlockPos();
+        List<Node> around = List.of(new Node(0, 6, -5), new Node(5, 6, 0), new Node(0, 6, 5), new Node(-5, 6, 0));
+        List<Node> nodes = new ArrayList<>(around);
+        nodes.addAll(List.of(new Node(0, 1, 0), new Node(0, 11, 0)));
+        List<Node> bars = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            for (Node end : List.of(nodes.get(4), nodes.get(5), around.get((i + 1) % 4))) {
+                bars.addAll(Node.between(around.get(i), end));
+            }
+        }
+        nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(pos, node), block.defaultBlockState()));
+        bars.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(pos, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, pos).form(), FakePlayerFactory.getMinecraft(level));
+        return () -> {
+            anchor.undoSolid();
+            Stream.concat(nodes.stream(), bars.stream()).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(pos, node), Blocks.AIR.defaultBlockState()));
+        };
+    }
+
+    /** Under a solid of gems a block is undone into all of its energy, and the same energy with Remainder is that block again. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void matterIsEnergy(GameTestHelper helper) {
+        far(helper, 60, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(center.below(2));
+            int form = MatterEngine.order(level, Blocks.STONE);
+            int whole = MatterEngine.energy(Blocks.STONE);
+            cistern.add(8);
+            put(level, center.below(), Items.STONE, 1);
+            RuneAnchorBlockEntity engine = floor(level, center.offset(0, 0, 6), engine(block("minecraft:stone")));
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            Runnable gone = eightFaces(level, engine, Blocks.DIAMOND_BLOCK);
+            helper.assertTrue(MatterEngine.holds(level, engine.getBlockPos()), "a closed solid of gems");
+            anchor.execute(level);
+            beats(level, anchor, 12);
+            helper.assertTrue(battery.getEnergyStored() == whole && count(level, center.below(), Items.STONE) == 0 && count(level, center.below(), Items.COBBLESTONE) == 0,
+                    "one stone is all of its energy: " + state(engine) + ", " + battery.getEnergyStored() + " of " + whole);
+
+            engine.setDrawing(figure(6, matter("minecraft:stone"), null, sign(Sign.HERE), sign(Sign.SPARK), null, null));
+            helper.assertTrue(engine.network().found() && engine.network().errands().getFirst().condenses(), "it reads: " + engine.network());
+            cistern.take(cistern.amount());
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.GATHERING && count(level, center.below(), Items.STONE) == 0, "it takes some beats: " + state(engine));
+            beats(level, anchor, 8);
+            helper.assertTrue(state(engine) == State.NO_ORDER && battery.getEnergyStored() == 0, "energy has no form: " + state(engine) + ", " + battery.getEnergyStored());
+            cistern.add(form + 1);
+            beats(level, anchor, 1);
+            helper.assertTrue(count(level, center.below(), Items.STONE) == 1 && cistern.amount() <= 1, "and then it is a stone: " + state(engine) + ", " + cistern.amount());
+            beats(level, anchor, 2);
+            helper.assertTrue(count(level, center.below(), Items.STONE) == 1 && battery.getEnergyStored() == 0, "nothing is left over: " + state(engine));
+            String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), engine).stream().map(Component::toString).toList());
+            helper.assertTrue(told.contains("errand.mathmod.matter.make"), "the Anchor tells the count: " + told);
+
+            engine.setDrawing(figure(6, matter("minecraft:diamond_block"), null, sign(Sign.HERE), sign(Sign.SPARK), null, null));
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.NOT_LISTED, "nobody knows the order of this: " + state(engine));
+            gone.run();
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.NO_PIECE, "and nothing holds it together now: " + state(engine));
+        });
+    }
+
+    /** Whatever somebody makes of a block out of energy, it pays for less magic and gives no more energy than it took. */
+    @GameTest(template = "empty")
+    public static void noBlockGivesBackWhatItTook(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StringBuilder all = new StringBuilder();
+        int listed = 0;
+        for (Block block : BuiltInRegistries.BLOCK) {
+            int order = MatterEngine.order(level, block);
+            if (order == 0) {
+                continue;
+            }
+            listed++;
+            Inventory held = new Inventory(level, block.asItem());
+            all.append(BuiltInRegistries.BLOCK.getKey(block).getPath()).append(' ').append(order).append('/').append(held.points).append(' ');
+            helper.assertTrue(order > held.points, block + " takes " + order + " and pays " + held.points);
+            helper.assertTrue(held.energy <= MatterEngine.energy(block) + (double) order * Prices.ENGINE_REMAINDER.count(), block + " gives " + held.energy);
+        }
+        MathMod.LOGGER.info("Order of blocks out of energy: {}", all);
+        helper.assertTrue(listed >= 10, "the list has blocks: " + listed);
+        helper.succeed();
+    }
+
+    /** What one of a block becomes in the hands of somebody who tries each recipe of one item, again and again. */
+    private static final class Inventory {
+        private double points;
+        private double energy;
+
+        private Inventory(ServerLevel level, Item start) {
+            Map<Item, Double> has = new HashMap<>(Map.of(start, 1.0D));
+            for (int round = 0; round < 5; round++) {
+                for (RecipeHolder<?> holder : level.getRecipeManager().getRecipes()) {
+                    List<net.minecraft.world.item.crafting.Ingredient> takes = holder.value().isSpecial() ? List.of() : holder.value().getIngredients().stream().filter(one -> !one.isEmpty()).toList();
+                    if (takes.isEmpty() || !List.of(RecipeType.CRAFTING, RecipeType.STONECUTTING, RecipeType.SMELTING, RecipeType.BLASTING).contains(holder.value().getType())) {
+                        continue;
+                    }
+                    ItemStack made = holder.value().getResultItem(level.registryAccess());
+                    for (Map.Entry<Item, Double> one : List.copyOf(has.entrySet())) {
+                        if (takes.stream().allMatch(take -> take.test(new ItemStack(one.getKey())))) {
+                            has.merge(made.getItem(), one.getValue() * made.getCount() / takes.size(), Math::max);
+                        }
+                    }
+                }
+            }
+            has.forEach((item, many) -> {
+                int worth = ProgramResources.materialsMatching(new ItemStack(item)).stream().mapToInt(material -> material.attributes().values().stream().mapToInt(Integer::intValue).sum()).max().orElse(0);
+                points = Math.max(points, many * Math.max(worth, item == Items.AMETHYST_SHARD ? RemainderSettings.current().amethystPrice() : 0));
+                energy = Math.max(energy, many * Math.max(new ItemStack(item).getBurnTime(RecipeType.SMELTING) * (double) Prices.ENGINE_PER_TICK.count(), item instanceof BlockItem block ? MatterEngine.energy(block.getBlock()) : 0));
+            });
+        }
     }
 
     /** With a line of heat an oven pays for the way up from the place to the fire, and never less than a quarter. */

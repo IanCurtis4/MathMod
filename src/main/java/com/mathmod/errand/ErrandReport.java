@@ -104,6 +104,14 @@ public record ErrandReport(State state, int number, String matter) {
         IN_THE_WAY,
         /** The block is as light as the air. */
         NO_WEIGHT,
+        /** Over the Anchor is no closed piece with precious nodes. */
+        NO_PIECE,
+        /** Nobody says how much order this block is. */
+        NOT_LISTED,
+        /** It would take more Remainder than a Cistern holds. */
+        TOO_RARE,
+        /** So many percent of the energy for a block are there. */
+        GATHERING,
         /** No Cistern has all the Remainder of a batch. */
         NO_ORDER,
         /** Fewer than one batch of raw matter. */
@@ -119,9 +127,9 @@ public record ErrandReport(State state, int number, String matter) {
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH, VALUE, MADE, PARTED, POWERED, HEATING, BURNING, MAKING, ORDERED -> Mood.WORKS;
+                case CARRIED, ENOUGH, VALUE, MADE, PARTED, POWERED, HEATING, BURNING, MAKING, GATHERING, ORDERED -> Mood.WORKS;
                 case NOTHING_COOKS, NOTHING_LIT, NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED, TOO_FEW -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_FURNACE, TOO_FAR, NO_POWER, NO_BATTERY, NOT_FUEL, NO_COLD, NO_LANDING, IN_THE_WAY, NO_WEIGHT, NO_ORDER, NO_REMAINDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_FURNACE, TOO_FAR, NO_POWER, NO_BATTERY, NOT_FUEL, NO_COLD, NO_LANDING, IN_THE_WAY, NO_WEIGHT, NO_PIECE, NOT_LISTED, TOO_RARE, NO_ORDER, NO_REMAINDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
             };
         }
     }

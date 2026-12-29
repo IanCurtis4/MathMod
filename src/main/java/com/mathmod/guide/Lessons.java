@@ -102,7 +102,7 @@ public final class Lessons {
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
-            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), matter(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -138,7 +138,7 @@ public final class Lessons {
                 case CARRY, MOVE -> network.errands().getFirst().shines() ? "beam" : "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : network.errands().getFirst().heats() ? "oven" : network.errands().getFirst().keepsOrder() ? "order_square" : "keep";
                 case COUNT -> "judgement";
-                case MAKE -> network.errands().getFirst().drops() ? "height" : network.errands().getFirst().burns() ? "engine" : "make";
+                case MAKE -> network.errands().getFirst().drops() ? "height" : network.errands().getFirst().burns() ? "engine" : network.errands().getFirst().condenses() ? "matter" : "make";
                 case PART -> "disc";
             });
         }
@@ -494,16 +494,8 @@ public final class Lessons {
 
     /** A piece that stands on a point. The symbol on its top is the address. */
     private static Lesson doorway() {
-        Node low = new Node(0, 1, 0);
-        Node top = new Node(0, 11, 0);
-        List<Node> around = List.of(new Node(0, 6, -5), new Node(5, 6, 0), new Node(0, 6, 5), new Node(-5, 6, 0));
         LessonBuilder lesson = new LessonBuilder("doorway", Group.RITUALS).step(Tool.BLOCKS);
-        List.of(low, top).forEach(node -> lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node"));
-        around.forEach(node -> lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node"));
-        for (int i = 0; i < around.size(); i++) {
-            Node node = around.get(i);
-            Stream.of(low, top, around.get((i + 1) % around.size())).flatMap(end -> Node.between(node, end).stream()).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
-        }
+        eightFaces(lesson, "mathmod:chalk_node");
         return lesson.step(Tool.CHALK).holds(0, 11, 0, Sign.STEP)
                 .step(Tool.HAND).holds(0, 11, 0, Sign.STEP).build();
     }
@@ -1147,6 +1139,28 @@ public final class Lessons {
             lesson.trip("minecraft:stone", STORE, middle).trip("minecraft:cobblestone", middle, STORE);
         }
         return lesson.turn(4, 0, -3, "mathmod:accumulator[fill=2]").build();
+    }
+
+    /** Two nodes over the Anchor and four around, with a bar between those that are near. */
+    private static void eightFaces(LessonBuilder lesson, String block) {
+        Node low = new Node(0, 1, 0);
+        Node top = new Node(0, 11, 0);
+        List<Node> around = List.of(new Node(0, 6, -5), new Node(5, 6, 0), new Node(0, 6, 5), new Node(-5, 6, 0));
+        Stream.concat(Stream.of(low, top), around.stream()).forEach(node -> lesson.put(node.x(), node.y(), node.z(), block));
+        for (int i = 0; i < around.size(); i++) {
+            Node node = around.get(i);
+            Stream.of(low, top, around.get((i + 1) % around.size())).flatMap(end -> Node.between(node, end).stream()).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+    }
+
+    private static Lesson matter() {
+        LessonBuilder lesson = new LessonBuilder("matter", Group.NETWORK)
+                .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").put(4, 0, -3, "mathmod:accumulator[fill=4]")
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(6, 3.0D, 0), Sign.MATTER, 0, "minecraft:stone").mark(corner(6, 3.0D, 2), Sign.HERE, 0).mark(corner(6, 3.0D, 3), Sign.SPARK, 0)
+                .step(Tool.BLOCKS);
+        eightFaces(lesson, "minecraft:diamond_block");
+        return lesson.step(Tool.HAND).turn(4, 0, -3, "mathmod:accumulator[fill=2]").trip("minecraft:stone", new Place(0.0D, 1.0D, 0.0D), STORE).build();
     }
 
     private static Lesson oven() {
