@@ -14,6 +14,10 @@ public record GreatShell(GreatProfile profile, double reach) {
     /** Ticks for half a turn, which is enough for a whole circle. */
     private static final int HALF_TURN = 50;
     private static final int GROWTH = 80;
+    /** Blocks in a tick for a shell that changes its size. */
+    private static final double FASTEST = 0.5D;
+    private static final double SLOWEST = 0.02D;
+    private static final double EASE = 10.0D;
     /** Ticks for all the turns of a motion. */
     private static final int LONGEST = 240;
     /** Nearer to the axis than this share of the radius, the lower part of the shell is more of a floor than of a wall. */
@@ -41,6 +45,25 @@ public record GreatShell(GreatProfile profile, double reach) {
     /** The solid of an arc in its own size, as a Chamber has it. */
     public static GreatShell solid(GreatProfile profile) {
         return new GreatShell(profile, profile.radius());
+    }
+
+    /** The same shell with a part of its reach. It is never as small as its own drawing, where it would be a solid. */
+    public GreatShell sized(double share) {
+        return share >= 1.0D || solid() ? this : new GreatShell(profile, Math.max(reach * share, profile.radius() + 1.0D));
+    }
+
+    /**
+     * Where a shell is that goes from one size to another. It is slow enough to take along what it touches, and server and
+     * clients count alike.
+     */
+    public static double toward(double from, double to, long ticks) {
+        double now = from;
+        for (long i = 0; i < ticks && now != to; i++) {
+            double left = to - now;
+            double step = Math.clamp(Math.abs(left) / EASE, SLOWEST, FASTEST);
+            now = Math.abs(left) <= step ? to : now + Math.signum(left) * step;
+        }
+        return now;
     }
 
     /** Blocks from the axis to the farthest place of the whole shell. */

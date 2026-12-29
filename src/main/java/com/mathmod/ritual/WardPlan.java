@@ -41,9 +41,12 @@ import com.mathmod.tables.Ranges;
  * @param circle  what the shell does. There is always a push in it
  * @param level   from 0 to 8, or empty when the dots of the circle count
  * @param gain    how many times stronger a choir makes the pushes
+ * @param shell   as large as a piece over the middle leaves it
+ * @param whole   as large as it is written, which is what is paid
+ * @param force   how much a piece over the middle leaves of the pushes
  * @param cistern the one on the corner that pays. Without it, amethyst or Remainder around the middle pays
  */
-record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gain, Optional<BlockPos> cistern, GreatShell shell) {
+record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gain, Optional<BlockPos> cistern, GreatShell shell, GreatShell whole, double force) {
     private static final int HOUR = 60 * 60 * 20;
     private static final Phrase PUSH = new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Answer.Symbol(Sign.FOES, 0), new Answer.Usual(), new Answer.Usual()), null);
     private static final Phrase RESIST = new Phrase(Phrase.Kind.KEEP, Spot.CENTER,
@@ -126,7 +129,8 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
                 throw new Refused(refusal.get());
             }
         }
-        return new WardPlan(people, circle, value, gain, cistern, GreatShell.of(middle.profile().orElseThrow(), figure));
+        GreatShell whole = GreatShell.of(middle.profile().orElseThrow(), figure);
+        return new WardPlan(people, circle, value, gain, cistern, whole.sized(middle.share(level, Sign.PART_REACH)), whole, middle.share(level, Sign.PART_STRENGTH));
     }
 
     /** What is written on the corner of the state. A shell without a push of its own still pushes what is hostile. */
@@ -189,7 +193,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
     /** Blocks in a tick that a push gives. */
     double strength(Phrase push) {
         int dots = level.orElseGet(() -> push.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS));
-        return Math.min(Ranges.PUSH_SUNG.now(), dots * gain * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS);
+        return Math.min(Ranges.PUSH_SUNG.now(), dots * gain * force * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS);
     }
 
     /** The same state with the dots that the corner of the level says. */
@@ -203,7 +207,13 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
     }
 
     double perHour() {
-        return shell.perHour(RemainderSettings.current().wardRadius());
+        return whole.perHour(RemainderSettings.current().wardRadius());
+    }
+
+    /** What a beat uses of the time that is paid. A smaller shell uses less, as the area that it has. */
+    int used(GreatShell now) {
+        double radius = RemainderSettings.current().wardRadius();
+        return Math.max(1, (int) Math.round(CorrespondenceRitual.BEAT * Math.min(1.0D, now.perHour(radius) / whole.perHour(radius))));
     }
 
     /** Ticks that one unit of Remainder lasts. */

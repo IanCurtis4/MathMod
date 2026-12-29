@@ -6,10 +6,15 @@ import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels.Cell;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.figure.OverheadWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -29,9 +34,12 @@ import com.mathmod.scene.Gauge;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.solid.Node;
+import com.mathmod.solid.SolidForm;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import net.minecraft.world.phys.Vec3;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -62,6 +70,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 /** The Roll that people sign, and the Ward that asks it who passes. Its shell is so large that each of these tests runs by itself. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -420,6 +429,63 @@ public final class GreatWardGameTests {
         });
     }
 
+    /** A square in the air over the Ward. One of its nodes hangs over a circle that counts who is hostile. */
+    @GameTest(template = "empty", batch = BATCH + 26, timeoutTicks = 700)
+    public static void aWardGrowsWithWhatIsHostile(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed);
+        corner(level, middle, WHO, drawing("roll")).execute(level, signed);
+        BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+        put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(3);
+        BlockPos eye = middle.offset(5, 0, -5);
+        BlockPos.betweenClosed(eye.offset(-5, -1, -5), eye.offset(5, -1, 5)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE));
+        put(level, eye, ModBlocks.RUNE_ANCHOR.get());
+        ChalkDrawing counts = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -4.0D), false).drawing().figure(new Shape(5, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.WHITE).drawing()
+                .mark(new Mark(Spot.CENTER.at(3.0D, 0.0D), Sign.FOES, 0)).drawing().mark(new Mark(Spot.CENTER.at(3.0D, Math.PI * 0.4D), Sign.COUNT, 0)).drawing().mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing();
+        ((RuneAnchorBlockEntity) level.getBlockEntity(eye)).setDrawing(counts);
+        List<Node> nodes = List.of(new Node(-5, 14, -5), new Node(5, 14, -5), new Node(5, 14, 5), new Node(-5, 14, 5));
+        List<Node> bars = IntStream.range(0, 4).boxed().flatMap(side -> Node.between(nodes.get(side), nodes.get((side + 1) % 4)).stream()).toList();
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get()));
+        helper.assertTrue(SolidPieces.fuse(level, anchor, new SolidForm(nodes, bars), signed), "the square stands");
+        anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_REACH, 0));
+        anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.PLUMB, 0));
+        anchor.writeNode(nodes.get(2), new Mark(Spot.CENTER, Sign.AMOUNT, 4));
+        anchor.writeNode(nodes.get(3), new Mark(Spot.CENTER, Sign.TIME, 2));
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        int whole = anchor.ward().paid();
+        ticking(level, middle.offset(30, 0, 0), true);
+        Mob[] mobs = new Mob[3];
+        helper.runAfterDelay(FORMED, () -> {
+            helper.assertTrue(Math.abs(anchor.ward().reach() - 12.5D) < 0.01D, "nobody hostile: an eighth of what is written: " + anchor.ward().reach() + ", " + anchor.sense().value() + anchor.share(level, Sign.PART_REACH) + anchor.overhead());
+            helper.assertTrue(anchor.ward().paid() < whole && whole - anchor.ward().paid() <= 10, "and it hardly uses anything: " + whole + ", " + anchor.ward().paid());
+            mobs[0] = mob(level, EntityType.ZOMBIE, eye.offset(1, 0, 1));
+            mobs[1] = mob(level, EntityType.ZOMBIE, eye.offset(-1, 0, 1));
+            // In the way of the shell.
+            mobs[2] = mob(level, EntityType.ZOMBIE, middle.offset(30, 5, 0));
+        });
+        helper.runAfterDelay(FORMED + 160, () -> {
+            try {
+                helper.assertTrue(Math.abs(anchor.ward().reach() - 50.0D) < 0.5D, "two of four: half of what is written: " + anchor.ward().reach() + ", " + anchor.sense().value() + mobs[0].position());
+                helper.assertTrue(anchor.wardView().filter(view -> Math.abs(view.shell().reach() - 50.0D) < 0.5D).isPresent(), "everybody is told");
+                double away = mobs[2].position().distanceTo(Vec3.atCenterOf(middle));
+                helper.assertTrue(away > 48.0D, "the shell took along what stood in its way: " + away);
+                helper.assertTrue(mobs[0].isAlive() && mobs[0].position().distanceTo(eye.getCenter()) < 3.0D, "and not what was inside: " + mobs[0].position());
+                String told = String.join(" ", OverheadWords.ward(level, anchor).stream().map(Component::toString).toList());
+                helper.assertTrue(told.contains("reach.follows") && told.contains("heard_share"), "the Anchor tells it: " + told);
+            } finally {
+                ticking(level, middle.offset(30, 0, 0), false);
+                anchor.undoSolid();
+                Stream.concat(nodes.stream(), bars.stream()).forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR));
+                clear(level, middle, mobs, signed);
+            }
+            helper.succeed();
+        });
+    }
+
     /** A tube that goes around and up. It pushes away from itself, so also toward the axis, and between two turns there is nothing. */
     @GameTest(template = "empty", batch = BATCH + 25, timeoutTicks = 700)
     public static void aWardThatGoesUpAsAHelix(GameTestHelper helper) {
@@ -467,7 +533,8 @@ public final class GreatWardGameTests {
             from[0] = mobs[0].getZ();
             from[1] = mobs[1].getZ();
         });
-        helper.runAfterDelay(formed + BEAT, () -> {
+        // The beat that finds somebody inside can be the last tick of these, and then the push needs its own.
+        helper.runAfterDelay(formed + 2L * BEAT, () -> {
             try {
                 helper.assertTrue(anchor.wardView().filter(view -> view.state() == State.WORKS).isPresent(), "somebody of the Roll is in the tube: " + anchor.wardView());
                 helper.assertTrue(mobs[0].getZ() < from[0] - 1.0D, "its inner side pushes toward the axis: " + from[0] + ", " + mobs[0].position());

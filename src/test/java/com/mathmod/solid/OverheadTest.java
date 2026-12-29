@@ -90,6 +90,33 @@ class OverheadTest {
     }
 
     @Test
+    void aNodeThatCountsAnswersWhatIsMissing() {
+        Overhead line = said(piece(A, B), Map.of(A, mark(Sign.PART_REACH, 0), B, mark(Sign.PLUMB, 0)));
+        assertEquals(3.0D, line.at(PUSH, 5L, 0.5D).until(), 1.0E-9D);
+        assertEquals(0.75D, line.at(PUSH, 5L, 0.0D).until(), 1.0E-9D, "never nothing at all");
+        Overhead far = said(piece(A, B, C), Map.of(A, mark(Sign.PART_REACH, 0), B, mark(Sign.PLUMB, 0), C, mark(Sign.TIME, 2)));
+        assertEquals(Overhead.Role.HOW_FAR, far.role());
+        assertEquals(4.5D, far.at(PUSH, 20L, 0.25D).until(), 1.0E-9D);
+        assertEquals(6.0D, far.at(PUSH, 40L, 0.25D).until(), 1.0E-9D);
+        Overhead time = said(piece(A, B, C), Map.of(A, mark(Sign.PART_WAY, 0), B, mark(Sign.PLUMB, 0)));
+        assertEquals(0.25D, time.turn(20L, 0.5D), 1.0E-9D, "four seconds around");
+        assertEquals(0.0D, time.turn(20L, 0.0D), 1.0E-9D);
+        assertEquals(Problem.TWICE, Overhead.read(piece(A, B, C), Map.of(A, mark(Sign.PLUMB, 0), B, mark(Sign.PLUMB, 0))).problem());
+    }
+
+    @Test
+    void aSquareFollowsACount() {
+        Node[] four = {new Node(0, 6, 0), new Node(8, 6, 0), new Node(8, 6, 8), new Node(0, 6, 8)};
+        Overhead square = said(piece(four), Map.of(four[0], mark(Sign.PART_REACH, 0), four[1], mark(Sign.PLUMB, 0), four[2], mark(Sign.AMOUNT, 4), four[3], mark(Sign.TIME, 2)));
+        assertEquals(Overhead.Role.FOLLOWS, square.role());
+        assertEquals(four[1], square.heard());
+        assertEquals(4, square.most());
+        assertEquals(40, square.ticks());
+        assertEquals(3.0D, square.at(PUSH, 1L, 0.5D).until(), 1.0E-9D);
+        assertEquals(Problem.NO_COUNT, Overhead.read(piece(four), Map.of(four[0], mark(Sign.PART_REACH, 0))).problem());
+    }
+
+    @Test
     void whatIsWrongIsSaid() {
         Solid triangle = piece(A, B, C);
         assertEquals(Problem.EMPTY, Overhead.read(triangle, Map.of()).problem());

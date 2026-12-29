@@ -2,11 +2,17 @@ package com.mathmod.item;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieceBlockEntity;
+import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.CipherText;
+import com.mathmod.cipher.SheetCipher;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.network.OpenNodePayload;
+import com.mathmod.ritual.NodeSense;
 import com.mathmod.solid.Overhead;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -32,7 +38,8 @@ public final class NodeScribe {
 
     /** What the window asks for. */
     public static void draw(ServerPlayer player, BlockPos pos, Sign sign, int dots) {
-        if (!ChalkItem.mayChalk(player, pos) || !Overhead.takes(sign)) {
+        // The copy of a Cipher comes on a sheet.
+        if (!ChalkItem.mayChalk(player, pos) || !Overhead.takes(sign) || sign == Sign.CIPHER) {
             return;
         }
         RuneAnchorBlockEntity anchor = anchor(player, pos);
@@ -49,6 +56,38 @@ public final class NodeScribe {
         }
         anchor.writeNode(piece.at(), mark);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.6F, 1.2F);
+    }
+
+    /** A sheet goes on the node, with the Cipher that counts there. */
+    static void sheet(ServerPlayer player, BlockPos pos, ItemStack stack) {
+        RuneAnchorBlockEntity anchor = anchor(player, pos);
+        Cipher cipher = CipherSheets.on(stack).flatMap(SheetCipher::cipher).orElse(null);
+        if (anchor == null) {
+            ChalkItem.tell(player, "node_only");
+        } else if (cipher == null || !cipher.counts()) {
+            ChalkItem.tell(player, "node_counts");
+        } else if (CipherText.of(cipher).length() > CipherText.MOST_LETTERS) {
+            ChalkItem.tell(player, "node_long");
+        } else {
+            anchor.writeNode(piece(player, pos).piece().at(), new Mark(Spot.CENTER, Sign.CIPHER, 0, CipherText.of(cipher)));
+            stack.consume(1, player);
+            player.level().playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1.0F, 1.0F);
+        }
+    }
+
+    /** The plumb line hangs from that node. @return false when nothing there can take it */
+    static boolean hang(ServerPlayer player, BlockPos pos) {
+        RuneAnchorBlockEntity anchor = anchor(player, pos);
+        if (anchor == null) {
+            return false;
+        }
+        boolean found = NodeSense.below(player.serverLevel(), anchor.getBlockPos(), pos).isPresent();
+        if (found) {
+            anchor.writeNode(piece(player, pos).piece().at(), new Mark(Spot.CENTER, Sign.PLUMB, 0));
+            player.level().playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        }
+        player.displayClientMessage(Component.translatable("item.mathmod.plumb.node_" + (found ? "hangs" : "nothing"), NodeSense.THREAD), true);
+        return true;
     }
 
     private static SolidPieceBlockEntity piece(ServerPlayer player, BlockPos pos) {

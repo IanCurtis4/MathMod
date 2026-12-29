@@ -94,7 +94,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -418,6 +418,31 @@ public final class Lessons {
             }
         }
         return lesson.build();
+    }
+
+    /** A square in the air. One of its nodes hangs over a circle that counts, and the push below is as strong as that. */
+    private static Lesson heeds() {
+        List<Node> nodes = List.of(new Node(-5, 4, -5), new Node(5, 4, -5), new Node(5, 4, 5), new Node(-5, 4, 5));
+        LessonBuilder lesson = new LessonBuilder("heeds", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D)).figure(new Shape(5, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(5, 2.0D, 0), Sign.FOES, 0).mark(corner(5, 2.0D, 1), Sign.COUNT, 0).mark(Spot.CENTER, Sign.SIGNAL, 0)
+                .step(Tool.BLOCKS).leaves(5, -5)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(3.0D)).figure(new Shape(3, 1), Spot.CENTER, north(2.0D), false)
+                .mark(corner(3, 2.0D, 0), Sign.FOES, 0).mark(corner(3, 2.0D, 1), Sign.AWAY, 0).mark(corner(3, 2.0D, 2), Sign.IMPULSE, 8)
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node");
+            Node.between(node, nodes.get((i + 1) % nodes.size())).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        heeding(lesson.step(Tool.CHALK));
+        heeding(lesson.step(Tool.HAND).lit()).flies(Body.ZOMBIE, new Spot(2.0D, -1.5D), new Spot(3.0D, -2.25D), 0.1D);
+        return heeding(lesson.step(Tool.HAND).lit()).flies(Body.ZOMBIE, new Spot(2.0D, -1.5D), new Spot(7.0D, -5.25D), 0.4D)
+                .flies(Body.ZOMBIE, new Spot(2.5D, -2.5D), new Spot(6.5D, -6.5D), 0.4D).flies(Body.ZOMBIE, new Spot(1.5D, -2.5D), new Spot(4.0D, -7.0D), 0.4D).build();
+    }
+
+    private static LessonBuilder heeding(LessonBuilder lesson) {
+        return lesson.holds(-5, 4, -5, Sign.PART_STRENGTH).holds(5, 4, -5, Sign.PLUMB).holds(5, 4, 5, Sign.AMOUNT).holds(-5, 4, 5, Sign.TIME);
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

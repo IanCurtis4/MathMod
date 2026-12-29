@@ -73,6 +73,7 @@ import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.GreatRuinEpiphany;
 import com.mathmod.ritual.MovedPush;
+import com.mathmod.ritual.NodeSense;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
@@ -89,6 +90,7 @@ import com.mathmod.solid.Overhead;
 import com.mathmod.solid.SolidForm;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
+import java.util.OptionalDouble;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -220,6 +222,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     @Nullable
     private SolidForm solid;
     private final MovedPush moved = new MovedPush();
+    private final NodeSense sense = new NodeSense();
     /** The blocks under each side of it. */
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     private final GreatWard ward = new GreatWard();
@@ -476,7 +479,24 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What it says with the Ciphers that count in their places, as they count now. Empty while one of them counts nothing. */
     public Optional<CircleReading> now(ServerLevel level) {
         Overhead over = overhead().orElse(null);
-        return written(level).map(written -> over == null || !written.found() ? written : over.at(written, level.getGameTime()));
+        return written(level).map(written -> {
+            if (over == null || !written.found()) {
+                return written;
+            }
+            OptionalDouble heard = sense.heard(level, worldPosition, over);
+            return heard.isEmpty() ? written : over.at(written, level.getGameTime(), heard.getAsDouble());
+        });
+    }
+
+    /** How much a piece over it leaves of a part, up to 1. */
+    public double share(ServerLevel level, Sign part) {
+        Overhead over = overhead().filter(any -> any.part() == part).orElse(null);
+        OptionalDouble heard = over == null ? OptionalDouble.empty() : sense.heard(level, worldPosition, over);
+        return heard.isEmpty() ? 1.0D : over.share(level.getGameTime(), heard.getAsDouble());
+    }
+
+    public NodeSense sense() {
+        return sense;
     }
 
     /** The same without what a piece over it changes, which is what is paid. */
@@ -495,7 +515,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when the piece over it keeps the circle going. */
     public boolean isMovedPush(ServerLevel level) {
-        return !hasProgram() && great == null && !isRoll() && !isChamber() && !network().speaks() && overhead().filter(over -> over.ticks() > 0).isPresent()
+        return !hasProgram() && great == null && !isRoll() && !isChamber() && !network().speaks() && overhead().filter(Overhead::moves).isPresent()
                 && MovedPush.goesOn(circle()) && altar(level).isEmpty();
     }
 
@@ -781,7 +801,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
     public CirclePrice price(ServerLevel level) {
-        CirclePrice price = CirclePayment.price((overhead().filter(over -> over.ticks() > 0).isPresent() ? written(level) : now(level)).orElse(circle()));
+        CirclePrice price = CirclePayment.price((overhead().filter(Overhead::moves).isPresent() ? written(level) : now(level)).orElse(circle()));
         if (SealHaul.says(circle())) {
             // To mark a corner takes none of them away.
             boolean marks = altar(level).isPresent() && !corner.marked(level, worldPosition);

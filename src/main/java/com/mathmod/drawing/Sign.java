@@ -112,7 +112,9 @@ public enum Sign {
     /** The parts of a circle that a piece over it may move. Only the nodes of a piece take these. */
     PART_WAY(Group.PART, "formula/part_way", 11, 11),
     PART_REACH(Group.PART, "formula/part_reach", 11, 11),
-    PART_STRENGTH(Group.PART, "formula/part_strength", 11, 11);
+    PART_STRENGTH(Group.PART, "formula/part_strength", 11, 11),
+    /** On a node: the number that the drawing under it counts. */
+    PLUMB(Group.PART, "formula/plumb", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {

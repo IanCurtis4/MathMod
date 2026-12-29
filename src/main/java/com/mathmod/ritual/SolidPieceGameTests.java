@@ -4,19 +4,26 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
+import com.mathmod.cipher.Cipher;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.guide.Lessons;
+import com.mathmod.item.CipherSheets;
 import com.mathmod.item.NodeScribe;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.solid.Node;
+import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
+import java.util.Optional;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.item.Items;
@@ -193,6 +200,67 @@ public final class SolidPieceGameTests {
             BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
             level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
             RitualGameTests.finish(level, middle, player, pig, offering);
+            helper.succeed();
+        });
+    }
+
+    /** A line in the air: a node takes the number of the drawing under it, or that of a Cipher on a sheet. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aNodeCountsWithAWholeMagic(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT + 15, (origin.getZ() & ~15) + 8);
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        List<Node> nodes = List.of(new Node(-3, 5, 0), new Node(3, 5, 0));
+        List<Node> bars = Node.between(nodes.get(0), nodes.get(1));
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        BlockPos heard = SolidPieces.place(middle, nodes.get(1));
+        BlockPos below = middle.east(3);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        ChalkFunction counts = new ChalkFunction(List.of(new Phrase(Phrase.Kind.MEASURE, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.COUNT, 0),
+                new Phrase.Answer.Usual(), new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), Sign.SIGNAL)), List.of(), 6.0D, 0.0D, Optional.empty());
+        List<Pig> pigs = new ArrayList<>();
+        helper.runAfterDelay(1, () -> {
+            use(player, middle);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_REACH, 0);
+            helper.assertTrue(anchor.solid().get().marks().isEmpty(), "without chalk nobody writes");
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_REACH, 0));
+        });
+        helper.runAfterDelay(1 + PRESS_TICKS, () -> {
+            use(player, heard);
+            helper.assertTrue(anchor.solid().get().marks().size() == 1, "nothing counts below that node");
+            BlockPos.betweenClosed(below.offset(-6, -1, -6), below.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
+            put(level, below, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(below)).setDrawing(Lessons.of("measure").steps().getLast().after());
+        });
+        helper.runAfterDelay(1 + 2 * PRESS_TICKS, () -> {
+            use(player, heard);
+            helper.assertTrue(anchor.overhead().filter(over -> over.role() == Overhead.Role.VALUE).isPresent(), "the plumb line hangs from the node: " + anchor.solid().get().marks() + anchor.solid().get().overhead() + NodeSense.below(level, middle, heard) + ((RuneAnchorBlockEntity) level.getBlockEntity(below)).circle().phrases());
+            pigs.add(RitualGameTests.pig(level, below.south(2)));
+            pigs.add(RitualGameTests.pig(level, below.north(2)));
+            pigs.forEach(pig -> pig.setNoGravity(true));
+        });
+        helper.runAfterDelay(1 + 2 * PRESS_TICKS + 5, () -> {
+            helper.assertTrue(anchor.share(level, Sign.PART_REACH) == 0.25D, "two of eight: " + anchor.share(level, Sign.PART_REACH));
+            ItemStack sheet = CipherSheets.sheet(new Cipher("counted", "Medida", "Ada", Optional.empty(), List.of(), counts), false).orElseThrow();
+            sheet.setCount(2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, sheet);
+            player.gameMode.useItemOn(player, level, sheet, InteractionHand.MAIN_HAND, new BlockHitResult(heard.getCenter(), Direction.UP, heard, false));
+            helper.assertTrue(sheet.getCount() == 1 && anchor.overhead().filter(over -> over.said().sign() == Sign.CIPHER).isPresent(), "a sheet goes on the node: " + sheet);
+            pigs.removeFirst().discard();
+        });
+        helper.runAfterDelay(1 + 2 * PRESS_TICKS + 10, () -> {
+            // Three blocks to the side and five down are within the six of the Cipher.
+            helper.assertTrue(anchor.share(level, Sign.PART_REACH) == 0.125D, "it counts around the node: " + anchor.sense().value() + ", " + anchor.share(level, Sign.PART_REACH));
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).solid().equals(anchor.solid()), "it is saved");
+            anchor.undoSolid();
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            put(level, below, Blocks.AIR.defaultBlockState());
+            BlockPos.betweenClosed(below.offset(-6, -1, -6), below.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
+            RitualGameTests.finish(level, middle, player, pigs.getFirst());
             helper.succeed();
         });
     }

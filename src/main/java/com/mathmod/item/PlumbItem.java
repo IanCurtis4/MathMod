@@ -49,6 +49,9 @@ public class PlumbItem extends Item {
             return InteractionResult.FAIL;
         }
         if (user instanceof ServerPlayer player && !HeldButton.repeats(player)) {
+            if (!player.isSecondaryUseActive() && NodeScribe.hang(player, context.getClickedPos())) {
+                return InteractionResult.CONSUME;
+            }
             if (!(level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor)) {
                 tell(player, Component.translatable(KEY + "no_anchor"));
             } else if (player.isSecondaryUseActive()) {

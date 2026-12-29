@@ -48,6 +48,21 @@
       "type": "patchouli:text",
       "title": "O círculo que continua",
       "text": "Sob um triângulo, um círculo que só empurra fica aceso, até outro toque. É um $(thing)farol$().$(br2)Ele paga o preço do círculo inteiro a cada 30 s com alguém dentro. Quando a peça o deixa menor, o mesmo preço dura mais.$(br2)Um altar aceso também segue a peça. Outros círculos agem uma vez, com os valores daquele momento."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Um nó que conta",
+      "text": "Um nó pode levar uma magia inteira que dê um número, de 0 a 8.$(br2)$(li)$(thing)Fio de prumo$(): use o prumo no nó. Ele lê o desenho que conta bem abaixo, a até 16 blocos.$(li)$(thing)Cifra$(): use no nó uma Folha com uma Cifra que conta. Ela mede em volta do próprio nó, e a Folha fica ali."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que o número diz",
+      "text": "Ele responde o que falta na peça.$(br2)$(li)Na $(thing)linha$(), é o valor.$(li)No $(thing)triângulo$() com Tempo, é até onde vai a onda. Sem Tempo, é quantos segundos dura o ciclo.$(br2)Se o nó não acha um número, a peça não muda nada."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quadrado: reagir",
+      "text": "Quatro nós: a parte, o nó que conta, uma Quantidade e um Tempo.$(br2)O círculo chega ao que está escrito quando a conta chega à Quantidade, e leva o Tempo para ir de nada a tudo. Sem elas, valem 8.$(br2)Assim uma $(thing)Proteção$() cresce com os hostis, e uma casca menor gasta menos. Conte dentro dela: hostis fora do círculo que conta não entram."
     }
   ]
 }

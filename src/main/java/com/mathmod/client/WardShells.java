@@ -33,6 +33,12 @@ public final class WardShells {
     private record Ground(GreatShell shell, long seen, List<Vec3> line) {
     }
 
+    /** A shell on its way to another size, as the server counts it. */
+    private record Sized(GreatShell shell, long time) {
+    }
+
+    private static final Map<RuneAnchorBlockEntity, Sized> SIZES = new WeakHashMap<>();
+
     private WardShells() {
     }
 
@@ -53,7 +59,7 @@ public final class WardShells {
         BlockPos middle = anchor.getBlockPos();
         long now = minecraft.level.getGameTime();
         double ticks = now - view.start() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        GreatShell shell = view.shell();
+        GreatShell shell = sized(anchor, view.shell(), now);
         GreatShell.Moment moment = shell.at(ticks);
         MultiBufferSource.BufferSource buffers = minecraft.renderBuffers().bufferSource();
         Vec3 camera = event.getCamera().getPosition();
@@ -70,6 +76,17 @@ public final class WardShells {
             ShellDrawing.shell(shell, moment, pose, buffers, (float) Math.min(1.0D, left / FADES));
         }
         pose.popPose();
+    }
+
+    private static GreatShell sized(RuneAnchorBlockEntity anchor, GreatShell to, long now) {
+        Sized known = SIZES.get(anchor);
+        if (known != null && known.time() == now && known.shell().equals(to)) {
+            return to;
+        }
+        GreatShell shell = known == null || !known.shell().profile().equals(to.profile()) || now < known.time() ? to
+                : new GreatShell(to.profile(), GreatShell.toward(known.shell().reach(), to.reach(), now - known.time()));
+        SIZES.put(anchor, new Sized(shell, now));
+        return shell;
     }
 
     private static List<Vec3> ground(Minecraft minecraft, RuneAnchorBlockEntity anchor, GreatShell shell, long now) {

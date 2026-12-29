@@ -36,7 +36,7 @@ public final class NodeSignScreen extends Screen {
         PART(LEFT, 0, Sign.PART_WAY, Sign.PART_REACH, Sign.PART_STRENGTH),
         MOTION(RIGHT, 0, Sign.WAVE, Sign.STEP),
         TURN(LEFT, 1, Sign.TURN_1, Sign.TURN_2, Sign.TURN_3, Sign.TURN_4),
-        AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT);
+        AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT, Sign.PLUMB);
 
         private final int x;
         private final int y;

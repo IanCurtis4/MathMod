@@ -78,6 +78,9 @@ public final class GreatWard {
     @Nullable
     private WardPlan plan;
     private int beats;
+    /** The shell on its way to the size that the plan says. */
+    @Nullable
+    private GreatShell now;
     /** People of the Roll who are inside. */
     private int inside;
     private final KeptStates states = new KeptStates();
@@ -138,6 +141,7 @@ public final class GreatWard {
         unpaid = false;
         broken = 0;
         plan = null;
+        now = null;
         inside = 0;
         level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 1.0F, 0.8F);
     }
@@ -176,6 +180,9 @@ public final class GreatWard {
         if (plan == null || !formed(level)) {
             return true;
         }
+        if (this.now == null) {
+            grow();
+        }
         List<ServerPlayer> people = level.players().stream().filter(player -> player.isAlive() && !player.isSpectator() && plan.people().has(player.getUUID())
                 && holds(pos, player)).toList();
         inside = people.size();
@@ -207,13 +214,17 @@ public final class GreatWard {
             }
             unpaid = false;
         }
-        paid -= CorrespondenceRitual.BEAT;
+        paid -= plan.used(now);
         return true;
     }
 
     /** Pushes what touches the shell, and gives it what is kept on others. */
     public void tick(ServerLevel level, BlockPos pos) {
-        if (level.getGameTime() % PUSH_TICKS != 0L || plan == null || !works(level)) {
+        if (level.getGameTime() % PUSH_TICKS != 0L || plan == null) {
+            return;
+        }
+        grow();
+        if (!works(level)) {
             return;
         }
         boolean outsiders = MathModServerConfig.wardPushesOutsiders();
@@ -228,6 +239,20 @@ public final class GreatWard {
                 }
             }
         }
+    }
+
+    private void grow() {
+        GreatShell to = plan.shell();
+        if (now == null || !now.profile().equals(to.profile())) {
+            now = to;
+        } else if (now.reach() != to.reach()) {
+            now = new GreatShell(to.profile(), GreatShell.toward(now.reach(), to.reach(), PUSH_TICKS));
+        }
+    }
+
+    /** Blocks from the middle to the shell now. */
+    public double reach() {
+        return now == null ? 0.0D : now.reach();
     }
 
     private void act(ServerLevel level, BlockPos pos, LivingEntity creature) {
@@ -257,7 +282,7 @@ public final class GreatWard {
             }
         }
         Vec3 from = from(pos, creature);
-        double[] way = plan.shell().outward(from.x, from.y, from.z);
+        double[] way = now.outward(from.x, from.y, from.z);
         Vec3 out = new Vec3(way[0], way[1], way[2]);
         double lacks = strength - moved.getDeltaMovement().dot(out);
         if (lacks <= 0.0D) {
@@ -273,12 +298,12 @@ public final class GreatWard {
 
     private boolean touches(BlockPos pos, Entity entity) {
         Vec3 from = from(pos, entity);
-        return plan.shell().touches(from.x, from.y, from.z, SLACK);
+        return now != null && now.touches(from.x, from.y, from.z, SLACK);
     }
 
     private boolean holds(BlockPos pos, Entity entity) {
         Vec3 from = from(pos, entity);
-        return plan.shell().holds(from.x, from.y, from.z);
+        return now != null && now.holds(from.x, from.y, from.z);
     }
 
     private static Vec3 from(BlockPos pos, Entity entity) {

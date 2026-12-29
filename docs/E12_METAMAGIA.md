@@ -89,3 +89,50 @@ Paga-se o círculo escrito, e nunca mais que ele, porque a peça só tira ou gir
 7. **O que diz para fora:** a Âncora acesa e o comparador, como em um altar.
 8. **O que limita:** nunca passa do escrito, não força o terreno a carregar e não guarda histórico.
 9. **KubeJS:** o tempo que um preço rende. As outras contas saem do desenho.
+
+## Parte 3: uma magia inteira em um nó, e reagir
+
+Em uma peça plana, um nó responde uma pergunta. Por isso, uma magia inteira ali vale um número, de 0 a 8. Uma magia que age é assunto dos nós de um sólido, na E13. O leitor é `solid.Overhead`; quem mede é `ritual.NodeSense`.
+
+### Os dois jeitos de pôr uma magia no nó
+
+- **Fio de prumo:** o prumo usado no nó, ou o símbolo da janela do giz. O nó diz o número do primeiro desenho que conta bem abaixo dele, a até 16 blocos. A distância não é guardada: ele procura a cada segundo. A Âncora do meio nunca conta para a própria peça.
+- **Cifra:** uma Folha com uma Cifra que conta, usada no nó. Ela mede em volta do nó, e a Folha é gasta.
+
+### O que o número responde
+
+| Peça | Escrito | O número diz |
+| --- | --- | --- |
+| Linha | a parte | o valor, em oitavos |
+| Triângulo | a parte e um Tempo | até onde a onda vai |
+| Triângulo | a parte, com ou sem um movimento | quantos segundos dura o ciclo; 0 para |
+| Quadrado | a parte, uma Quantidade e um Tempo | quanto do escrito vale agora |
+
+O quadrado é o *reagir*. Vale a conta dividida pela Quantidade, no máximo 1, e ele leva o Tempo para ir de nada a tudo. Sem elas, valem 8.
+
+Se o nó não acha um número, a peça não muda nada. O alcance e a força nunca ficam abaixo de 1/8 do escrito.
+
+### A Proteção sob uma peça
+
+A casca segue o alcance, e o empurrão segue a força. O rumo não diz nada ali. A casca anda no máximo meio bloco por tick, para levar quem está no caminho em vez de pular por cima. O jogo de cada pessoa faz a mesma conta, então a linha no chão anda junto.
+
+Paga-se a casca escrita. Uma menor gasta o tempo pago conforme a sua área: com metade do raio, um quarto.
+
+### Escolhas, que podem mudar
+
+- 16 blocos de fio, uma medida por segundo, meio bloco por tick e o mínimo de 1/8.
+- Medir não custa nada, como nos cantos da Proteção.
+- Só conta quem está dentro do círculo que conta. Um círculo de contagem fora da casca pequena não é erro, mas ela pode empurrar os hostis dali.
+- Um círculo sem moldura não tem alcance escrito, e a Âncora diz isso.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: reagir* e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Compositores, porque uma magia é o valor de outra.
+3. **Quando quebra:** sem a peça, vale o que está no chão. A casca volta ao tamanho escrito no mesmo passo.
+4. **O lugar:** o que muda é o que está perto do nó ou do desenho abaixo dele.
+5. **O que acorda:** nada novo. A peça segue o número enquanto o ritual está aceso.
+6. **Quem paga:** quem paga o ritual de baixo.
+7. **O que diz para fora:** a Âncora conta o número do nó e a parte que vale agora.
+8. **O que limita:** nunca passa do escrito, não mede em cadeia (o desenho de baixo é lido sem a peça dele) e não força o terreno a carregar.
+9. **KubeJS:** preços e faixas são os do ritual e da Proteção. O resto sai do desenho.

@@ -13,6 +13,7 @@ import com.mathmod.fold.Folding;
 import com.mathmod.network.OpenSheetPayload;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.registry.ModDataComponents;
 import net.minecraft.network.chat.Component;
@@ -58,6 +59,12 @@ public class RitualSheetItem extends BlockItem {
             return InteractionResult.PASS;
         }
         Level level = context.getLevel();
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.SOLID_PIECE.get())) {
+            if (player instanceof ServerPlayer writer) {
+                NodeScribe.sheet(writer, context.getClickedPos(), stack);
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity anchor) {
             if (player instanceof ServerPlayer reader) {
                 if (FoldedMagic.isOn(stack)) {

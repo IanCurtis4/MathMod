@@ -485,6 +485,9 @@ public final class VisualCheckHarness {
         if (wanted("solid")) {
             solid(minecraft);
         }
+        if (wanted("heeds")) {
+            heeds(minecraft);
+        }
         if (wanted("outline")) {
             outline(minecraft);
         }
@@ -1885,7 +1888,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5286,6 +5289,98 @@ public final class VisualCheckHarness {
     }
 
     /** A triangle whose way goes around, over a push: the window of a node, its symbols, what the Anchor says, and two moments of it. */
+    /** A Ward under a square, first with nobody hostile and then with four, and the lesson. */
+    private static void heeds(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 580);
+        BlockPos eye = middle.offset(4, 0, -4);
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3));
+        GreatProfile circle = new GreatProfile(true, 3);
+        List<Node> nodes = List.of(new Node(-4, 7, -4), new Node(4, 7, -4), new Node(4, 7, 4), new Node(-4, 7, 4));
+        Vec3 before = middle.getCenter().add(0.0D, 7.0D, -22.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 12.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 50)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            BlockPos roll = GreatFigures.place(middle, figure, 0);
+            drawn(level, roll, Lessons.of("roll").steps().getLast().after());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(roll)).execute(level, player);
+            drawn(level, eye, signed(polygon(ring(4.0D), 5, 3.0D, 0.0D), 3.0D, 0.0D, new Mark(Spot.CENTER, Sign.FOES, 0), new Mark(Spot.CENTER, Sign.COUNT, 0), null, null, null)
+                    .mark(new Mark(Spot.CENTER, Sign.SIGNAL, 0)).drawing());
+            drawn(level, middle, ChalkDrawing.EMPTY);
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setGreat(figure);
+            anchor.setProfile(circle);
+            circle.cells().forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, circle, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+            for (int i = 0; i < nodes.size(); i++) {
+                Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            }
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_REACH, 0));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.PLUMB, 0));
+            anchor.writeNode(nodes.get(2), new Mark(Spot.CENTER, Sign.AMOUNT, 8));
+            anchor.writeNode(nodes.get(3), new Mark(Spot.CENTER, Sign.TIME, 4));
+            level.getServer().setDifficulty(Difficulty.EASY, true);
+            level.setBlockAndUpdate(GreatFigures.place(middle, figure, 3), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(GreatFigures.place(middle, figure, 3))).add(12);
+            anchor.execute(level, player);
+        });
+        STEPS.add(() -> waited > 170);
+        shot("heeds-nobody");
+        actingWords(minecraft, middle, "heeds");
+        close(minecraft);
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (int i = 0; i < 4; i++) {
+                Zombie zombie = EntityType.ZOMBIE.create(level);
+                zombie.moveTo(eye.getX() + 0.5D + 1.5D * Math.sin(1.57D * i), eye.getY(), eye.getZ() + 0.5D + 1.5D * Math.cos(1.57D * i), 180.0F, 0.0F);
+                zombie.setNoAi(true);
+                level.addFreshEntity(zombie);
+            }
+        });
+        stand(minecraft, before, 0.0F, 12.0F);
+        STEPS.add(() -> waited > 45);
+        shot("heeds-grows");
+        STEPS.add(() -> waited > 120);
+        shot("heeds-half");
+        actingWords(minecraft, middle, "heeds-half");
+        close(minecraft);
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "heeds", size);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+            player.serverLevel().getEntitiesOfClass(Zombie.class, new AABB(middle).inflate(60.0D)).forEach(Zombie::discard);
+            player.getServer().setDifficulty(Difficulty.PEACEFUL, true);
+        });
+        stand(minecraft, before.add(0.0D, -2.0D, 12.0D), 0.0F, 0.0F);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> NodeSignScreen.open(SolidPieces.place(middle, nodes.get(1))));
+            shot("heeds-window-" + size[0]);
+            close(minecraft);
+        }
+        server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).execute(player.serverLevel(), player));
+        Lesson lesson = Lessons.of("heeds");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "heeds-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
     private static void lighthouse(Minecraft minecraft) {
         BlockPos middle = new BlockPos(0, -60, 520);
         Lesson lesson = Lessons.of("lighthouse");

@@ -48,6 +48,21 @@
       "type": "patchouli:text",
       "title": "The circle that goes on",
       "text": "Below a triangle, a circle that only pushes stays lit until another touch. It is a $(thing)lighthouse$().$(br2)It pays the price of the whole circle for every 30 s with somebody inside. While the piece makes it smaller, the same price lasts longer.$(br2)A lit altar follows the piece too. Other circles act once, with the values of that moment."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A node that counts",
+      "text": "A node can take a whole magic that gives a number, from 0 to 8.$(br2)$(li)$(thing)Plumb line$(): use the plumb line on the node. It reads the drawing that counts right below, up to 16 blocks down.$(li)$(thing)Cipher$(): use a sheet with a Cipher that counts on the node. It measures around the node itself, and the sheet stays there."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What the number says",
+      "text": "It answers what is missing in the piece.$(br2)$(li)In a $(thing)line$() it is the value.$(li)In a $(thing)triangle$() with Time it is how far the wave goes. Without Time it is how many seconds a round takes.$(br2)When the node finds no number, the piece changes nothing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Square: heeding",
+      "text": "Four nodes: the part, the node that counts, an Amount and a Time.$(br2)The circle is all that is written when the count reaches the Amount, and it takes the Time to go from nothing to all. Without them, both are 8.$(br2)So a $(thing)Ward$() grows with who is hostile, and a smaller shell uses less. Whoever is outside of the circle that counts is not counted."
     }
   ]
 }

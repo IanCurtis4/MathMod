@@ -275,7 +275,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.isSpread() ? GreatSpread.describe(player, anchor) : anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
+                    anchor.isSpread() ? GreatSpread.describe(player, anchor) : anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : OverheadWords.ward(player.serverLevel(), anchor));
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);

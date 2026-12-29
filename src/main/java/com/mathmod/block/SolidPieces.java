@@ -53,6 +53,7 @@ public final class SolidPieces {
     private static final String MARKS_TAG = "marks";
     private static final String SIGN_TAG = "sign";
     private static final String DOTS_TAG = "dots";
+    private static final String MATTER_TAG = "matter";
 
     /** What was found over an Anchor. */
     public enum Search {
@@ -226,6 +227,9 @@ public final class SolidPieces {
             one.putIntArray(NODES_TAG, numbers(List.of(node)));
             one.putString(SIGN_TAG, mark.sign().id());
             one.putInt(DOTS_TAG, mark.dots());
+            if (!mark.matter().isEmpty()) {
+                one.putString(MATTER_TAG, mark.matter());
+            }
             marks.add(one);
         });
         if (!marks.isEmpty()) {
@@ -242,7 +246,7 @@ public final class SolidPieces {
         for (Tag any : tag.getList(MARKS_TAG, Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) any;
             nodes(one.getIntArray(NODES_TAG)).stream().filter(nodes::contains).findFirst().ifPresent(node -> Sign.fromId(one.getString(SIGN_TAG)).filter(Overhead::takes)
-                    .ifPresent(sign -> marks.put(node, new Mark(Spot.CENTER, sign, one.getInt(DOTS_TAG)))));
+                    .ifPresent(sign -> marks.put(node, new Mark(Spot.CENTER, sign, one.getInt(DOTS_TAG), one.getString(MATTER_TAG)))));
         }
         return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)), marks);
     }

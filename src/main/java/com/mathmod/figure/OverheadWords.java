@@ -5,6 +5,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.ritual.MovedPush;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.SolidForm;
+import java.util.OptionalDouble;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 
@@ -26,6 +27,10 @@ public final class OverheadWords {
     }
 
     private static Component said(Overhead over) {
+        if (over.role() != Overhead.Role.NONE) {
+            String part = over.part() == Sign.PART_WAY ? "way." : over.part() == Sign.PART_REACH ? "reach." : "strength.";
+            return Component.translatable(KEY + part + over.role().name().toLowerCase(Locale.ROOT), over.most(), over.ticks() / TICKS);
+        }
         int seconds = over.ticks() / TICKS;
         long there = Math.round(100.0D * over.share(over.ticks() / 2L));
         if (over.part() == Sign.PART_WAY) {
@@ -38,6 +43,13 @@ public final class OverheadWords {
         return Component.translatable(KEY + (over.part() == Sign.PART_REACH ? "reach." : "strength.") + how, there, seconds);
     }
 
+    /** A Ward, with what a piece over it makes of it. */
+    public static List<Component> ward(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        List<Component> lines = new ArrayList<>(anchor.ward().describe(level, anchor));
+        lines.addAll(describe(level, anchor));
+        return lines;
+    }
+
     /** For a circle that says something. */
     public static List<Component> describe(ServerLevel level, RuneAnchorBlockEntity anchor) {
         List<Component> lines = new ArrayList<>();
@@ -46,13 +58,29 @@ public final class OverheadWords {
         }
         lines.add(line(anchor.solid().get()));
         Overhead over = anchor.overhead().orElse(null);
-        if (over == null || over.ticks() == 0 || !anchor.circle().found()) {
+        if (over != null && over.role() != Overhead.Role.NONE) {
+            OptionalDouble heard = anchor.sense().heard(level, anchor.getBlockPos(), over);
+            lines.add(heard.isEmpty() ? Component.translatable(KEY + "heard_nothing") : over.part() == Sign.PART_WAY || over.role() == Overhead.Role.TIME
+                    ? Component.translatable(KEY + "heard", anchor.sense().value().orElse(0))
+                    : Component.translatable(KEY + "heard_share", anchor.sense().value().orElse(0), Math.round(100.0D * over.share(level.getGameTime(), heard.getAsDouble()))));
+        }
+        if (anchor.great().isPresent() && over != null) {
+            lines.add(Component.translatable(KEY + (over.part() == Sign.PART_WAY ? "ward_no_way" : "ward")));
+            return lines;
+        }
+        if (over != null && over.part() == Sign.PART_REACH && anchor.circle().found() && anchor.circle().until() == 0.0D) {
+            lines.add(Component.translatable(KEY + "no_circle"));
+        }
+        if (over == null || !over.moves() || !anchor.circle().found()) {
             return lines;
         }
         if (anchor.isMovedPush(level)) {
             lines.addAll(anchor.moved().describe());
         } else if (!anchor.ritual().lit() && anchor.altar(level).isEmpty()) {
             lines.add(Component.translatable(KEY + "once"));
+            return lines;
+        }
+        if (over.role() != Overhead.Role.NONE) {
             return lines;
         }
         anchor.written(level).map(written -> MovedPush.mean(written, over)).filter(mean -> mean < 100)
