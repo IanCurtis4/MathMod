@@ -60,9 +60,14 @@ public final class SolidForm {
         return reading;
     }
 
-    /** What it says when a node has *itself*, whatever its form is. */
+    /** What it says when there is a world in it. */
+    public Optional<WorldCube.Found> world() {
+        return WorldCube.read(reading().solid(), marks);
+    }
+
+    /** What it says when a node has *itself*, whatever its form is. In a world it is about that. */
     public Optional<Itself.Found> itself() {
-        return Itself.read(reading().solid(), marks);
+        return world().isPresent() ? Optional.empty() : Itself.read(reading().solid(), marks);
     }
 
     /** What it says when things can go through it. */

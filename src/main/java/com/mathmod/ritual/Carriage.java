@@ -88,12 +88,7 @@ public final class Carriage {
     }
 
     static boolean precious(ServerLevel level, RuneAnchorBlockEntity anchor) {
-        for (Node node : anchor.solid().orElseThrow().nodes()) {
-            if (!(level.getBlockEntity(SolidPieces.place(anchor.getBlockPos(), node)) instanceof SolidPieceBlockEntity piece) || !SolidPieces.isPrecious(piece.block())) {
-                return false;
-            }
-        }
-        return true;
+        return SolidPieces.areAllPrecious(level, anchor);
     }
 
     private static int price(Carrying said, Plan plan) {

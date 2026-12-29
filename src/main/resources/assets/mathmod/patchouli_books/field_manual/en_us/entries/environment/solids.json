@@ -168,6 +168,21 @@
       "type": "patchouli:text",
       "title": "Who stays",
       "text": "The nearest to the Anchor stay: 1, or as many as the dots above. With a $(thing)point of the place$(), the nearest to it.$(br2)A machine gives only to a machine, and a creature to a creature. Nobody gets past 4 times the pace.$(br2)$(thing)Refine$() on a node below halves what is missing to light: 7, 7.5 and 7.75."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Own worlds",
+      "text": "A $(thing)cube$(), or another piece of squares alone, keeps on every side. With $(thing)Outside$() on an upper node, what it keeps is a whole world.$(br2)To make it costs 32 Remainder, or 64 with ores, from one Cistern. To go in again costs nothing. The same cube leads to the same world, wherever it stands."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The ground formula",
+      "text": "Each $(thing)Wave$() on a lower node runs the way of that node: 1 dot is 8 blocks, and each other one doubles it. A $(thing)Step$() jumps instead. All are added.$(br2)With $(thing)Place$(), the sum is the height of the ground. Without it, there is a block where the sum is above zero: tunnels and islands. $(thing)How much$() raises or lowers all. $(thing)Itself$() repeats each wave, smaller."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The laws of a world",
+      "text": "Above: a $(thing)turn$() or $(thing)Night$() for the sun; $(thing)Creatures$() or $(thing)Foes$(); $(thing)Block$() and $(thing)Ore$(); $(thing)How much$(), in quarters of how far magic reaches.$(br2)A world ends at a wall, 512 blocks out. With $(thing)Itself$() above, whoever leaves on one side comes back on the other. Whoever falls out comes home. Each player makes up to 2."
     }
   ]
 }

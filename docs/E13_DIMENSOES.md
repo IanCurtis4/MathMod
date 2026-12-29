@@ -151,3 +151,34 @@ Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propo
 7. **O que diz para fora:** a Âncora conta o ritmo, o preço e quantas coisas leva. O comparador lê o estado.
 8. **O que limita:** 8 blocos, 8 coisas, 7 pontos e ¼ do ritmo.
 9. **KubeJS:** `shoal.remainder_per_thing`, as faixas `shoal`, `shoal` em `rituals/` e as duas etiquetas.
+
+## Parte 5: mundos próprios
+
+Um cubo no ar guarda um mundo inteiro. O código é `solid/WorldCube` (a leitura), `solid/WorldFormula` (a conta), `world/FormulaGenerator` (o terreno) e `world/OwnWorlds` (criar, entrar, sair e guardar).
+
+- **A forma:** fechada, sem furo, apoiada em uma face e só com quadrados. O quadrado mantém, e este mantém para todos os lados. O cubo é o menor, e não há lista. Com *Fora* em um nó de cima, o que ele mantém fica fora deste mundo. Para fazer um mundo novo, todos os nós são preciosos.
+- **Nós de baixo, a fórmula:** cada *Onda* corre do meio da peça para o seu nó. 1 ponto são 8 blocos, e cada outro dobra. *Degrau* pula em vez de subir. Todas se somam. *Quanto* sobe ou baixa tudo. *Eu mesma* repete cada onda, menor e mais fraca, até 4 blocos.
+- **Lugar:** com ele, a soma é a altura do chão. Sem ele, há bloco onde a soma passa de zero, e nascem túneis e ilhas.
+- **Nós de cima, as leis:** o sol (uma volta para uma hora parada, ou *Noite*); quem vive lá (*Criaturas* ou *Hostis*, ou ninguém); do que é feito (*Bloco*, com o bloco da outra mão, e *Minério*); até onde a magia vai (*Quanto*, em quartos); e como acaba (uma parede, ou *Eu mesma*: quem sai de um lado volta pelo outro). Cada pergunta cabe em qualquer nó de cima.
+- **As duas pontas:** cada onda cabe um número inteiro de vezes no mundo. Por isso o lado leste emenda com o oeste.
+- **Preço:** 32 de Resto, ou 64 com minérios, uma vez, de uma só Cisterna. Entrar de novo é de graça.
+- **O mesmo cubo:** o que os nós dizem e os blocos dos nós são o nome do mundo. Outro cubo igual, em qualquer lugar, leva ao mesmo mundo. Quebrar o cubo fecha a porta, e não apaga nada.
+- **Voltar:** uma Âncora já está lá e leva cada um aonde estava. Quem cai para fora também volta. Se ela for quebrada, a queda ou a morte ainda trazem de volta.
+- **Limites:** 2 mundos por pessoa e 512 blocos do meio até a parede. O raio usado é a maior potência de dois que cabe na faixa. Um mundo guarda o raio com que nasceu.
+- **Sem ninguém dentro,** nada carrega, como em qualquer dimensão.
+
+### O que ficou de fora
+
+A chuva segue a do mundo comum. Aspectos bloqueados, que a proposta punha entre as leis, não têm símbolo. A proposta usava as seis faces; usamos os oito nós, porque só nós recebem giz.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: mundo próprio* e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Construtores.
+3. **Quando quebra:** a porta fecha, e o mundo fica.
+4. **O lugar:** nada muda. A mesma peça serve em qualquer dimensão.
+5. **O que acorda:** só a mão.
+6. **Quem paga:** a Cisterna, só ao criar.
+7. **O que diz para fora:** a Âncora conta a fórmula, as leis e o preço.
+8. **O que limita:** 2 mundos por pessoa, o raio e as etiquetas de blocos.
+9. **KubeJS:** os preços `world`, as faixas `world`, `world` em `rituals/`, as etiquetas `mathmod:world_ground` e `mathmod:world_ores`, os biomas `mathmod:own_world*` e os tipos de dimensão `mathmod:own_world*`.

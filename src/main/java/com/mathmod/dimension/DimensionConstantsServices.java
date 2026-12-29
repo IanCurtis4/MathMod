@@ -1,5 +1,8 @@
 package com.mathmod.dimension;
 
+import com.mathmod.solid.WorldCube;
+import java.util.Set;
+import java.util.Optional;
 import net.minecraft.world.level.Level;
 
 import java.util.Map;
@@ -26,6 +29,10 @@ public final class DimensionConstantsServices {
         DimensionConstants own = profiles.get(dimensionId);
         if (own != null) {
             return own;
+        }
+        Optional<Double> written = WorldCube.law(dimensionId);
+        if (written.isPresent()) {
+            return new DimensionConstants(dimensionId, written.get(), Set.of());
         }
         DimensionConstants overworld = profiles.get(DimensionConstants.OVERWORLD);
         return overworld == null ? DimensionConstants.neutral(dimensionId) : overworld.in(dimensionId);

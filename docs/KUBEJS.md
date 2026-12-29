@@ -397,6 +397,8 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `doorway.passages_for_another_dimension` | quantas travessias conta uma ida a outra dimensão | 4 | 1 | 64 |
 | `structure.blocks_per_remainder` | blocos de uma estrutura levados por 1 de Resto | 32 | 0,25 | 4096 |
 | `structure.times_outside` | vezes o preço, quando a volta passa por fora do mundo | 2 | 1 | 64 |
+| `world.remainder_to_make` | Resto para fazer um mundo próprio | 32 | 0 | 1024 |
+| `world.remainder_for_ore` | Resto a mais, quando ele tem minérios. A soma tem que caber em uma Cisterna | 32 | 0 | 1024 |
 | `shoal.remainder_per_thing` | Resto por coisa em um baixio, a cada 20 minutos, vezes a energia dela (γ − 1) | 3,66 | 0 | 1024 |
 | `riemann_drill.points_per_payment` | Resto por pagamento, na primeira folha | 4 | 1 | 1000 |
 | `riemann_drill.seconds_between_payments` | segundos entre dois pagamentos | 8 | 1 | 64 |
@@ -421,6 +423,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `creatures.list` | criaturas por busca | 8 | 1 | 8 |
 | `creatures.pulse_radius` | raio do pulso | 6 | 0,5 | 12 |
 | `creatures.pulse_strength` | força do pulso | 1,25 | 0,05 | 3,75 |
+| `world.for_each_player` | mundos próprios que cada pessoa pode fazer | 2 | 0 | 64 |
+| `world.radius` | blocos do meio de um mundo novo até o fim, arredondados para baixo até uma potência de dois | 512 | 64 | 4096 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |
 | `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.machines` | máquinas que um baixio atrasa por vez | 8 | 1 | 64 |
@@ -628,7 +632,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal` (baixios).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) e `shoal`, `world` (mundo próprio) (baixios).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
@@ -664,6 +668,8 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 | etiqueta de bloco `mathmod:seal_allowed` | é aceito, mesmo que pareça um cano ou seja de um mod da lista |
 | `sealAcceptsOnlyAllowed`, no arquivo do servidor | `true`: só o que tem `mathmod:seal_allowed` |
 | `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
+| etiqueta de bloco `mathmod:world_ground` | de que um mundo próprio pode ser feito |
+| etiqueta de bloco `mathmod:world_ores` | os minérios de um mundo próprio |
 | etiqueta de bloco `mathmod:moves_with_structures` | não é selado sozinho, mas vai com uma estrutura inteira. Já traz placas, camas, estandartes e cabeças |
 | etiqueta de bloco `mathmod:structure_refused` | impede que a estrutura vá. Já traz portais e geradores |
 | etiqueta de bloco `mathmod:keeps_its_time` | máquinas que nunca mudam de ritmo. Já traz os geradores de monstros, os pistões em movimento e os portais do End |

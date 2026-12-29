@@ -23,6 +23,8 @@ public enum RitualSwitch {
     BLOCK_TURN,
     /** Two pieces in the air that are just alike. */
     DOORWAY,
+    /** A cube with a world in it. One that was made stays, but nobody goes in. */
+    WORLD,
     /** One that slows whatever is in it. */
     SHOAL,
     /** A piece in the air that takes a structure somewhere. */

@@ -14,6 +14,8 @@ import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Rewriting;
 import com.mathmod.solid.Shoal;
 import com.mathmod.solid.SolidForm;
+import com.mathmod.solid.WorldCube;
+import com.mathmod.world.WorldWords;
 import net.minecraft.network.chat.ComponentUtils;
 import java.util.OptionalDouble;
 import net.minecraft.network.chat.Component;
@@ -43,6 +45,10 @@ public final class OverheadWords {
         Carrying.Found takes = form.carrying().orElse(null);
         if (takes != null) {
             return takes.said() == null ? Carriage.problem(takes.problem()) : Carriage.line(takes.said());
+        }
+        WorldCube.Found world = form.world().orElse(null);
+        if (world != null) {
+            return world.said() == null ? WorldWords.problem(world.problem()) : WorldWords.line(world.said());
         }
         Shoal.Found slows = form.shoal().orElse(null);
         if (slows != null) {

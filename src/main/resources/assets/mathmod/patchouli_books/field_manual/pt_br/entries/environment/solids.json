@@ -168,6 +168,21 @@
       "type": "patchouli:text",
       "title": "Quem fica",
       "text": "Ficam os mais perto da Âncora: 1, ou tantos quantos os pontos em cima. Com um $(thing)ponto do lugar$(), os mais perto dele.$(br2)Máquina só cede a máquina, e criatura a criatura. Ninguém passa de 4 vezes o ritmo.$(br2)$(thing)Refinar$() em um nó de baixo corta pela metade o que falta para a luz: 7, 7,5 e 7,75."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mundos próprios",
+      "text": "Um $(thing)cubo$(), ou outra peça só de quadrados, mantém para todos os lados. Com $(thing)Fora$() em um nó de cima, o que ele mantém é um mundo inteiro.$(br2)Fazê-lo custa 32 de Resto, ou 64 com minérios, de uma só Cisterna. Entrar de novo não custa nada. O mesmo cubo leva ao mesmo mundo, em qualquer lugar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A fórmula do chão",
+      "text": "Cada $(thing)Onda$() em um nó de baixo corre no rumo dele: 1 ponto são 8 blocos, e cada outro dobra. $(thing)Degrau$() pula em vez de subir. Todas se somam.$(br2)Com $(thing)Lugar$(), a soma é a altura do chão. Sem ele, há bloco onde ela passa de zero: túneis e ilhas. $(thing)Quanto$() sobe ou baixa tudo. $(thing)Eu mesma$() repete cada onda, menor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As leis de um mundo",
+      "text": "Em cima: uma $(thing)volta$() ou $(thing)Noite$() para o sol; $(thing)Criaturas$() ou $(thing)Hostis$(); $(thing)Bloco$() e $(thing)Minério$(); $(thing)Quanto$(), em quartos do alcance da magia.$(br2)Um mundo acaba em uma parede, a 512 blocos. Com $(thing)Eu mesma$() em cima, quem sai de um lado volta pelo outro. Quem cai para fora volta para casa. Cada um faz até 2."
     }
   ]
 }

@@ -95,8 +95,10 @@ import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Shoal;
 import com.mathmod.solid.SolidForm;
+import com.mathmod.solid.WorldCube;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
+import com.mathmod.world.OwnWorlds;
 import java.util.OptionalDouble;
 import com.mojang.serialization.DataResult;
 import net.minecraft.core.BlockPos;
@@ -180,6 +182,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String TURN_TAG = "block_turn";
     private static final String PASSAGE_TAG = "doorway";
     private static final String SLOW_TAG = "shoal";
+    private static final String HOME_TAG = "leads_home";
     private static final String VEIL_TAG = "veil";
     private static final String VIEW_TAG = "ward_view";
     private static final String ROLL_TAG = "roll";
@@ -243,6 +246,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final Passage passage = new Passage();
     private final Carriage carriage = new Carriage();
     private final SlowPlace slow = new SlowPlace();
+    private boolean leadsHome;
     /** On clients: whether the doorway over it is open. */
     private boolean veiled;
     private final GreatChamber chamber = new GreatChamber();
@@ -642,7 +646,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || circle().speaks();
+        return hasProgram() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -658,8 +662,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     }
 
     private Optional<RitualSwitch> ritualHere(ServerLevel level) {
-        if (hasProgram()) {
+        if (hasProgram() || leadsHome) {
             return Optional.empty();
+        }
+        if (world().isPresent()) {
+            return Optional.of(RitualSwitch.WORLD);
         }
         if (isDoorway()) {
             return Optional.of(RitualSwitch.DOORWAY);
@@ -827,6 +834,21 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     public Carriage carriage() {
         return carriage;
+    }
+
+    /** The world that is in the piece in the air. */
+    public Optional<WorldCube.Found> world() {
+        return solid().flatMap(SolidForm::world);
+    }
+
+    /** From now on a touch takes everybody back who came into this world. */
+    public void leadHome() {
+        leadsHome = true;
+        setChanged();
+    }
+
+    public boolean leadsHome() {
+        return leadsHome;
     }
 
     /** What the piece in the air does to the clocks around it. */
@@ -1009,9 +1031,17 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (program != null) {
             return ProgramExecutor.executeFromAnchor(program, level, Vec3.atCenterOf(worldPosition));
         }
+        if (leadsHome) {
+            return toucher == null ? ProgramExecutionResult.failure(OwnWorlds.KEY + "in_person") : OwnWorlds.leave(toucher);
+        }
         Optional<RitualSwitch> none = turnedOff(level);
         if (none.isPresent() && !ends()) {
             return none.get().refusal();
+        }
+        if (world().isPresent()) {
+            WorldCube.Found found = world().get();
+            return found.said() == null ? ProgramExecutionResult.failure(OwnWorlds.KEY + "problem." + found.problem().name().toLowerCase(java.util.Locale.ROOT))
+                    : OwnWorlds.enter(level, this, found.said(), toucher);
         }
         if (isDoorway()) {
             ProgramExecutionResult result = passage.touch(level, this, toucher);
@@ -1265,7 +1295,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (isLit()) {
             return true;
         }
-        if (isRoll() || isDrill() || isGroundWork() || isDoorway() || carrying().isPresent()) {
+        if (isRoll() || isDrill() || isGroundWork() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent()) {
             // Nobody signs by a step, or lets a drill dig without a look at its way.
             return false;
         }
@@ -1766,6 +1796,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         turn.load(tag.getCompound(TURN_TAG));
         passage.load(tag.getCompound(PASSAGE_TAG));
         slow.load(tag.getCompound(SLOW_TAG));
+        leadsHome = tag.getBoolean(HOME_TAG);
         veiled = tag.getBoolean(VEIL_TAG);
         if (veiled) {
             // Only clients are told this.
@@ -1842,6 +1873,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         haul.save().ifPresent(saved -> tag.put(HAUL_TAG, saved));
         turn.save().ifPresent(saved -> tag.put(TURN_TAG, saved));
+        if (leadsHome) {
+            tag.putBoolean(HOME_TAG, true);
+        }
         slow.save().ifPresent(saved -> tag.put(SLOW_TAG, saved));
         passage.save().ifPresent(saved -> tag.put(PASSAGE_TAG, saved));
         if (cipher != null) {

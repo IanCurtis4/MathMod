@@ -13,6 +13,9 @@ import com.mathmod.place.PlaceValues;
 import com.mathmod.ritual.NodeSense;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Solid;
+import com.mathmod.world.OwnWorlds;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
@@ -52,6 +55,14 @@ public final class NodeScribe {
         if (sign == Sign.TOWARD && PlaceValues.named(player.serverLevel(), anchor.getBlockPos(), name).isEmpty()) {
             ChalkItem.tell(player, "node_no_point");
             return;
+        }
+        if (sign == Sign.BLOCK) {
+            // What the other hand holds, so that nobody types a name.
+            if (!(player.getOffhandItem().getItem() instanceof BlockItem block) || !block.getBlock().defaultBlockState().is(OwnWorlds.GROUND)) {
+                ChalkItem.tell(player, "node_no_block");
+                return;
+            }
+            name = BuiltInRegistries.BLOCK.getKey(block.getBlock()).toString();
         }
         Mark mark = new Mark(Spot.CENTER, sign, dots, name);
         SolidPieceBlockEntity.Piece piece = piece(player, pos).piece();

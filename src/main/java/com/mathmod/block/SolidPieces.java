@@ -250,4 +250,14 @@ public final class SolidPieces {
         }
         return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)), marks);
     }
+
+    /** What is on the fourth axis needs a node of gems or metal at each corner. */
+    public static boolean areAllPrecious(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        for (Node node : anchor.solid().orElseThrow().nodes()) {
+            if (!(level.getBlockEntity(place(anchor.getBlockPos(), node)) instanceof SolidPieceBlockEntity piece) || !isPrecious(piece.block())) {
+                return false;
+            }
+        }
+        return true;
+    }
 }

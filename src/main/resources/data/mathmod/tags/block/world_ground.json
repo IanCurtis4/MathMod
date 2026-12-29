@@ -1,0 +1,28 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:base_stone_nether",
+    "#minecraft:dirt",
+    "#minecraft:terracotta",
+    "#minecraft:wool",
+    "#minecraft:logs",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:end_stone",
+    "minecraft:calcite",
+    "minecraft:smooth_basalt",
+    "minecraft:dripstone_block",
+    "minecraft:clay",
+    "minecraft:snow_block",
+    "minecraft:packed_ice",
+    "minecraft:blue_ice",
+    "minecraft:glass",
+    "minecraft:glowstone",
+    "minecraft:prismarine",
+    "minecraft:soul_soil",
+    "minecraft:warped_nylium",
+    "minecraft:crimson_nylium",
+    "minecraft:cobblestone",
+    "minecraft:mossy_cobblestone"
+  ]
+}

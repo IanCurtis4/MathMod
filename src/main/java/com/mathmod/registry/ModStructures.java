@@ -1,10 +1,13 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.world.FormulaGenerator;
 import com.mathmod.worldgen.GreatRuinStructure;
 import com.mathmod.worldgen.MathemagicianHouseStructure;
 import com.mathmod.worldgen.MathemagicianVillageElement;
 import com.mathmod.worldgen.SmallRuinStructure;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import com.mojang.serialization.MapCodec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElementType;
@@ -31,11 +34,19 @@ public final class ModStructures {
     public static final DeferredHolder<StructurePoolElementType<?>, StructurePoolElementType<MathemagicianVillageElement>> MATHEMAGICIAN_IN_VILLAGE =
             POOL_ELEMENTS.register("mathemagician_house", () -> () -> MathemagicianVillageElement.CODEC);
 
+    public static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS =
+            DeferredRegister.create(Registries.CHUNK_GENERATOR, MathMod.MOD_ID);
+
+    static {
+        GENERATORS.register("formula", () -> FormulaGenerator.CODEC);
+    }
+
     private ModStructures() {
     }
 
     public static void register(IEventBus modEventBus) {
         STRUCTURE_TYPES.register(modEventBus);
         POOL_ELEMENTS.register(modEventBus);
+        GENERATORS.register(modEventBus);
     }
 }

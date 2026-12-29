@@ -73,6 +73,8 @@ class BalanceTest {
             structure.blocks_per_remainder 32
             structure.times_outside 2
             shoal.remainder_per_thing 3.66
+            world.remainder_to_make 32
+            world.remainder_for_ore 32
             sun.duration_per_eighth 4
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
@@ -115,6 +117,8 @@ class BalanceTest {
             shoal.slowest_pace 0.25
             shoal.fastest_pace 4
             shoal.extra_ticks 64
+            world.for_each_player 2
+            world.radius 512
             blocks.search_radius 5
             blocks.list 64
             blocks.changed_at_once 128

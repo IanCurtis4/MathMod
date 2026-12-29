@@ -28,6 +28,10 @@ public enum Ranges implements Knob {
     SHOAL_FASTEST("shoal.fastest_pace", 1.0D, 16.0D, false),
     SHOAL_EXTRA("shoal.extra_ticks", 0, 1024, true),
 
+    /** Worlds that one player can make, and blocks from the middle of one to its end. */
+    WORLDS_EACH("world.for_each_player", 0, 64, true),
+    WORLD_RADIUS("world.radius", 64, 4096, true),
+
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */
     BLOCK_LIST("blocks.list", 16, 64, true),

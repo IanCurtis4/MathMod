@@ -47,6 +47,8 @@ import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
+import com.mathmod.world.OwnWorlds;
+import com.mathmod.world.WorldWords;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -219,7 +221,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if ((anchor.hasProgram() || !anchor.isDoorway() && !anchor.isShoal() && anchor.carrying().isEmpty())
+                    if ((anchor.hasProgram() || !anchor.leadsHome() && anchor.world().isEmpty() && !anchor.isDoorway() && !anchor.isShoal() && anchor.carrying().isEmpty())
                             && (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole()))) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
@@ -275,6 +277,12 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     }
 
     private static List<Component> describeDrawing(ServerPlayer player, RuneAnchorBlockEntity anchor) {
+        if (anchor.leadsHome()) {
+            return List.of(Component.translatable(OwnWorlds.KEY + "leads_home"));
+        }
+        if (!anchor.hasProgram() && anchor.world().isPresent()) {
+            return WorldWords.describe(player.serverLevel(), anchor);
+        }
         if (!anchor.hasProgram() && anchor.isDoorway()) {
             return anchor.passage().describe(player.serverLevel(), anchor);
         }

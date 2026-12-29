@@ -95,7 +95,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -526,6 +526,23 @@ public final class Lessons {
     }
 
     /** A pyramid: a square that keeps, and triangles that take along. The way is on its top. */
+    private static Lesson world() {
+        List<Node> low = List.of(new Node(-3, 2, -3), new Node(3, 2, -3), new Node(3, 2, 3), new Node(-3, 2, 3));
+        LessonBuilder lesson = new LessonBuilder("world", Group.RITUALS).step(Tool.BLOCKS);
+        for (int i = 0; i < low.size(); i++) {
+            Node node = low.get(i);
+            Node next = low.get((i + 1) % low.size());
+            Node up = new Node(node.x(), 8, node.z());
+            Stream.of(node, up).forEach(end -> lesson.put(end.x(), end.y(), end.z(), "minecraft:amethyst_block"));
+            Stream.of(Node.between(node, next), Node.between(node, up), Node.between(up, new Node(next.x(), 8, next.z()))).flatMap(List::stream)
+                    .forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        lesson.step(Tool.CHALK).holds(-3, 8, -3, Sign.OUTSIDE);
+        lesson.step(Tool.CHALK).holds(-3, 8, -3, Sign.OUTSIDE).holds(-3, 2, -3, Sign.WAVE).holds(3, 2, -3, Sign.PLACE);
+        lesson.step(Tool.CHALK).holds(-3, 8, -3, Sign.OUTSIDE).holds(-3, 2, -3, Sign.WAVE).holds(3, 2, -3, Sign.PLACE).holds(3, 8, -3, Sign.TURN_2).holds(3, 8, 3, Sign.BLOCK);
+        return lesson.step(Tool.HAND).holds(-3, 8, -3, Sign.OUTSIDE).holds(-3, 2, -3, Sign.WAVE).holds(3, 2, -3, Sign.PLACE).holds(3, 8, -3, Sign.TURN_2).holds(3, 8, 3, Sign.BLOCK).build();
+    }
+
     private static Lesson shoal() {
         Node top = new Node(0, 8, 0);
         List<Node> base = List.of(new Node(-4, 2, -4), new Node(4, 2, -4), new Node(4, 2, 4), new Node(-4, 2, 4));

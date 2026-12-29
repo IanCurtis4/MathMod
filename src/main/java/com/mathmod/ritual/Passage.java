@@ -128,7 +128,7 @@ public final class Passage {
         return ProgramExecutionResult.success(KEY + (net.across(now, place(level, pos)).isPresent() ? "opened" : "opened_alone"));
     }
 
-    static boolean pay(ServerLevel level, BlockPos pos, int remainder) {
+    public static boolean pay(ServerLevel level, BlockPos pos, int remainder) {
         return payer(level, pos, remainder).filter(cistern -> cistern.take(remainder)).isPresent();
     }
 
