@@ -24,6 +24,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.client.screen.NodeSignScreen;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.errand.PropertyWords;
 import com.mathmod.place.PlaceValues;
@@ -1884,7 +1885,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5281,6 +5282,76 @@ public final class VisualCheckHarness {
         stand(minecraft, middle.getCenter().add(-3.0D, 17.0D, -9.0D), -20.0F, -5.0F);
         STEPS.add(() -> waited > 20);
         shot("solid-near");
+        lighthouse(minecraft);
+    }
+
+    /** A triangle whose way goes around, over a push: the window of a node, its symbols, what the Anchor says, and two moments of it. */
+    private static void lighthouse(Minecraft minecraft) {
+        BlockPos middle = new BlockPos(0, -60, 520);
+        Lesson lesson = Lessons.of("lighthouse");
+        List<Node> nodes = List.of(new Node(-4, 4, -3), new Node(4, 4, -3), new Node(0, 4, 4));
+        Vec3 before = middle.getCenter().add(0.0D, 2.0D, -11.0D);
+        stand(minecraft, before, 0.0F, -8.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-9, -1, -9), middle.offset(9, -1, 9)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setDrawing(lesson.steps().getLast().after());
+            for (int i = 0; i < nodes.size(); i++) {
+                Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+            }
+            nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.PLUMB.get()));
+            player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(middle.getCenter(), Direction.UP, middle, false));
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WAY, 0));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.TIME, 6));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+        });
+        STEPS.add(() -> waited > 20);
+        shot("node-signs");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            for (int node = 0; node < 2; node++) {
+                BlockPos at = SolidPieces.place(middle, nodes.get(node));
+                run(4, () -> NodeSignScreen.open(at));
+                shot("node-window-" + size[0] + "-" + node);
+                close(minecraft);
+            }
+        }
+        resize(minecraft, SIZES[0]);
+        actingWords(minecraft, middle, "node");
+        close(minecraft);
+        stand(minecraft, middle.getCenter().add(0.0D, 9.0D, -11.0D), 0.0F, 38.0F);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (int i = 0; i < 6; i++) {
+                Pig pig = EntityType.PIG.create(level);
+                pig.moveTo(middle.getX() + 0.5D + 3.0D * Math.sin(i), middle.getY(), middle.getZ() + 0.5D + 3.0D * Math.cos(i), 0.0F, 0.0F);
+                level.addFreshEntity(pig);
+            }
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).execute(level, player);
+        });
+        STEPS.add(() -> waited > 10);
+        shot("node-turns-1");
+        STEPS.add(() -> waited > 30);
+        shot("node-turns-2");
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            anchor.execute(player.serverLevel(), player);
+            player.serverLevel().getEntitiesOfClass(Pig.class, new AABB(middle).inflate(40.0D)).forEach(Pig::discard);
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "lighthouse-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
     }
 
     /** A circle beside the axis: its middle, its size, where the set square takes it, the scene, and the shells of one arm and of two. */

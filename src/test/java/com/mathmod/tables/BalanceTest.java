@@ -64,6 +64,7 @@ class BalanceTest {
             chalk.per_symbol 1
             chalk.per_sigil 1
             rituals.altar_lasts_times 20
+            rituals.moved_seconds 30
             rituals.folded_times 2
             rituals.witness_press_ticks 20
             sun.duration_per_eighth 4

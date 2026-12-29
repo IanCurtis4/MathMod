@@ -2,10 +2,16 @@ package com.mathmod.block;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.SolidPieceBlockEntity.Piece;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.solid.Edge;
 import com.mathmod.solid.Node;
+import com.mathmod.solid.Overhead;
 import com.mathmod.solid.SolidForm;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,6 +50,9 @@ public final class SolidPieces {
     private static final String STORAGE = "storage_blocks/";
     private static final String NODES_TAG = "nodes";
     private static final String CHALK_TAG = "chalk";
+    private static final String MARKS_TAG = "marks";
+    private static final String SIGN_TAG = "sign";
+    private static final String DOTS_TAG = "dots";
 
     /** What was found over an Anchor. */
     public enum Search {
@@ -211,6 +220,17 @@ public final class SolidPieces {
         CompoundTag tag = new CompoundTag();
         tag.putIntArray(NODES_TAG, numbers(form.nodes()));
         tag.putIntArray(CHALK_TAG, numbers(form.chalk()));
+        ListTag marks = new ListTag();
+        form.marks().forEach((node, mark) -> {
+            CompoundTag one = new CompoundTag();
+            one.putIntArray(NODES_TAG, numbers(List.of(node)));
+            one.putString(SIGN_TAG, mark.sign().id());
+            one.putInt(DOTS_TAG, mark.dots());
+            marks.add(one);
+        });
+        if (!marks.isEmpty()) {
+            tag.put(MARKS_TAG, marks);
+        }
         return tag;
     }
 
@@ -218,6 +238,12 @@ public final class SolidPieces {
     @Nullable
     static SolidForm load(CompoundTag tag) {
         List<Node> nodes = nodes(tag.getIntArray(NODES_TAG));
-        return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)));
+        Map<Node, Mark> marks = new HashMap<>();
+        for (Tag any : tag.getList(MARKS_TAG, Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) any;
+            nodes(one.getIntArray(NODES_TAG)).stream().filter(nodes::contains).findFirst().ifPresent(node -> Sign.fromId(one.getString(SIGN_TAG)).filter(Overhead::takes)
+                    .ifPresent(sign -> marks.put(node, new Mark(Spot.CENTER, sign, one.getInt(DOTS_TAG)))));
+        }
+        return nodes.isEmpty() ? null : new SolidForm(nodes, nodes(tag.getIntArray(CHALK_TAG)), marks);
     }
 }

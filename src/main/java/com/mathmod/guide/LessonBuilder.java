@@ -47,6 +47,7 @@ final class LessonBuilder {
     private final List<Trip> trips = new ArrayList<>();
     private final List<Dial> dials = new ArrayList<>();
     private final List<Label> labels = new ArrayList<>();
+    private final List<Show.Held> held = new ArrayList<>();
     private final List<Spot> beams = new ArrayList<>();
 
     LessonBuilder(String id, Lesson.Group group) {
@@ -70,7 +71,7 @@ final class LessonBuilder {
         if (tool == null) {
             return;
         }
-        steps.add(new Step(tool, before, drawing, acts, points, puts, new Show(until, actors, trips, dials, labels, beams)));
+        steps.add(new Step(tool, before, drawing, acts, points, puts, new Show(until, actors, trips, dials, labels, held, beams)));
         acts.clear();
         points.clear();
         puts.clear();
@@ -79,6 +80,7 @@ final class LessonBuilder {
         trips.clear();
         dials.clear();
         labels.clear();
+        held.clear();
         beams.clear();
         tool = null;
     }
@@ -301,6 +303,12 @@ final class LessonBuilder {
     /** @param place the middle of the words, from the floor under the Anchor */
     LessonBuilder label(Place place, String text) {
         labels.add(new Label(place, text));
+        return this;
+    }
+
+    /** A symbol over a block in the air. */
+    LessonBuilder holds(int x, int y, int z, Sign sign) {
+        held.add(new Show.Held(new Place(x, y + 1.5D, z), new Mark(Spot.CENTER, sign, 0)));
         return this;
     }
 

@@ -132,7 +132,7 @@ public final class RitualGauges {
         Mood mood = altar.shines() ? Mood.WORKS : Mood.STOPPED;
         List<Phrase> phrases = circle.reading().phrases();
         for (int i = 0; i < phrases.size(); i++) {
-            int served = altar.served(phrases.get(i));
+            int served = altar.served(i);
             Mood now = mood == Mood.WORKS && served == 0 ? Mood.WAITS : mood;
             spot(formula, i, "who").ifPresent(spot -> gauges.add(Gauge.of(spot, now, Kind.SERVED, served)));
             spot(formula, i, "state").ifPresent(spot -> gauges.add(Gauge.state(spot, now)));

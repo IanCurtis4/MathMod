@@ -32,6 +32,8 @@ import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualEdits;
 import com.mathmod.scene.RitualScene;
 import com.mathmod.scene.RitualScenes;
+import com.mathmod.solid.Node;
+import com.mathmod.solid.SolidForm;
 import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.structure.StructureScan;
@@ -122,6 +124,39 @@ public final class RitualGameTests {
             helper.assertTrue(again.messageKey().equals(KEY + "lit_again") && offering.getItem().getCount() == 64 - shards, "time already paid is not paid twice: " + again);
             helper.assertTrue(reloaded(level, loaded).ritual().lit(), "it is still lit after the world is loaded again");
         } finally {
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void aLineOverAnAltarMakesItSmaller(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 122, square(Sign.SELF, Sign.SWIFTNESS));
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        Node one = new Node(-3, 6, 0);
+        Node other = new Node(3, 6, 0);
+        SolidForm line = new SolidForm(List.of(one, other), Node.between(one, other)).with(one, new Mark(Spot.CENTER, Sign.PART_REACH, 0)).with(other, new Mark(Spot.CENTER, Sign.AMOUNT, 4));
+        try {
+            hold(level, center, Items.QUARTZ);
+            helper.assertTrue(anchor.execute(level, player).success(), "it must light");
+            int shards = offering.getItem().getCount();
+            player.moveTo(center.getX() + 5.0D, center.getY(), center.getZ() + 0.5D);
+            beat(level, anchor);
+            helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED), "the whole circle reaches 4 blocks and more");
+            player.removeAllEffects();
+            anchor.setSolid(line);
+            int paid = anchor.ritual().paid();
+            beat(level, anchor);
+            helper.assertTrue(anchor.ritual().lit() && !player.hasEffect(MobEffects.MOVEMENT_SPEED) && anchor.ritual().paid() == paid, "half of it does not");
+            player.moveTo(center.getX() + 2.5D, center.getY(), center.getZ() + 0.5D);
+            beat(level, anchor);
+            helper.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SPEED) && anchor.ritual().paid() >= paid - CorrespondenceRitual.BEAT && anchor.ritual().paid() < paid, "nearer it does, for no more than before");
+            helper.assertTrue(offering.getItem().getCount() == shards && reloaded(level, anchor).solid().equals(Optional.of(line)), "the symbols of the nodes are saved");
+        } finally {
+            anchor.setSolid(null);
             finish(level, center, offering, player);
         }
         helper.succeed();

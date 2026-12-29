@@ -12,8 +12,8 @@ import java.util.List;
  * @param until  how far its area reaches, or 0 without one
  * @param beams  where a light goes to from the Anchor, along the floor
  */
-public record Show(double until, List<Actor> actors, List<Trip> trips, List<Dial> dials, List<Label> labels, List<Spot> beams) {
-    public static final Show NOTHING = new Show(0.0D, List.of(), List.of(), List.of(), List.of(), List.of());
+public record Show(double until, List<Actor> actors, List<Trip> trips, List<Dial> dials, List<Label> labels, List<Held> held, List<Spot> beams) {
+    public static final Show NOTHING = new Show(0.0D, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 
     public enum Body { PLAYER, PIG, ZOMBIE }
 
@@ -51,11 +51,16 @@ public record Show(double until, List<Actor> actors, List<Trip> trips, List<Dial
     public record Label(Place place, String text) {
     }
 
+    /** A symbol in the air. */
+    public record Held(Place place, Mark mark) {
+    }
+
     public Show {
         actors = List.copyOf(actors);
         trips = List.copyOf(trips);
         dials = List.copyOf(dials);
         labels = List.copyOf(labels);
+        held = List.copyOf(held);
         beams = List.copyOf(beams);
     }
 }

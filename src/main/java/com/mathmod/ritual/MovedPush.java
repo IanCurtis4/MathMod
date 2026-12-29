@@ -1,0 +1,276 @@
+package com.mathmod.ritual;
+
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Phrase.Answer;
+import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.drawing.Sign;
+import com.mathmod.place.PlaceValues;
+import com.mathmod.program.CirclePayment;
+import com.mathmod.program.CircleProgram;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.program.ProgramExecutor;
+import com.mathmod.solid.Overhead;
+import com.mathmod.tables.Prices;
+import com.mathmod.tables.Ranges;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A circle of pushes under a piece that moves it. It goes on until somebody puts it out, and pays for each second in which it
+ * finds somebody as much as the circle asks for at that moment.
+ */
+public final class MovedPush {
+    /** Ticks between two looks at who is there. */
+    private static final int EVERY = 5;
+    private static final int SECOND = 20;
+    /** Seconds between two tries to pay. */
+    private static final int PAY_SECONDS = 5;
+    private static final int SPARKS = 7;
+    private static final String KEY = "solid.mathmod.push.";
+    private static final String LIT_TAG = "lit";
+    private static final String FREE_TAG = "free";
+    private static final String PAID_TAG = "paid";
+
+    private boolean lit;
+    /** Lit by a player in creative mode, who never pays. */
+    private boolean free;
+    /** Seconds of the whole circle that are paid for and not used. */
+    private double paid;
+
+    // Not saved.
+    private boolean unpaid;
+    private double share = 1.0D;
+
+    public boolean lit() {
+        return lit;
+    }
+
+    public boolean shines() {
+        return lit && !unpaid;
+    }
+
+    public double paid() {
+        return paid;
+    }
+
+    /**
+     * True for a circle that can go on by itself. A push of whoever touches it, or along their gaze, needs them, and a count has
+     * its own moment.
+     */
+    public static boolean goesOn(CircleReading circle) {
+        return circle.found() && circle.notice().isEmpty() && circle.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.PUSH && phrase.who() != Sign.SELF
+                && switch (phrase.where()) {
+                    case UP, STEP, TOWARD, AWAY, CHORD -> true;
+                    default -> false;
+                } && (phrase.answer(Question.HOW_MUCH) instanceof Answer.Usual || phrase.answer(Question.HOW_MUCH) instanceof Answer.Symbol));
+    }
+
+    /** Starts it, or says why not. A refusal costs nothing. */
+    public ProgramExecutionResult light(ServerLevel level, RuneAnchorBlockEntity anchor, @Nullable ServerPlayer lighter) {
+        BlockPos pos = anchor.getBlockPos();
+        Optional<ProgramExecutionResult> refusal = ProgramExecutor.refusal(anchor.now(level).orElseThrow(), level);
+        if (refusal.isPresent()) {
+            return refusal.get();
+        }
+        boolean creative = lighter != null && lighter.getAbilities().instabuild;
+        if (!creative && paid <= 0.0D) {
+            ProgramExecutionResult payment = CirclePayment.light(level, pos, CirclePayment.price(anchor.written(level).orElseThrow()));
+            if (!payment.success()) {
+                return payment;
+            }
+            paid += Prices.MOVED_SECONDS.count();
+        }
+        lit = true;
+        free = creative;
+        unpaid = false;
+        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 0.7F, 1.4F);
+        return new ProgramExecutionResult(true, KEY + "lit", List.of(Prices.MOVED_SECONDS.count()), Map.of(), Map.of());
+    }
+
+    /** What is paid stays. */
+    public ProgramExecutionResult putOut(ServerLevel level, BlockPos pos) {
+        lit = false;
+        free = false;
+        unpaid = false;
+        level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.7F, 1.4F);
+        return ProgramExecutionResult.success(KEY + "put_out");
+    }
+
+    /** The Anchor says something else now. */
+    public void forget(ServerLevel level, BlockPos pos) {
+        if (lit) {
+            putOut(level, pos);
+        }
+        paid = 0.0D;
+    }
+
+    /** @return true when something changed that has to be saved */
+    public boolean tick(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        long time = level.getGameTime();
+        if (!lit || time % EVERY != 0L) {
+            return false;
+        }
+        BlockPos pos = anchor.getBlockPos();
+        if (!anchor.isMovedPush(level)) {
+            putOut(level, pos);
+            return true;
+        }
+        CircleReading now = anchor.helped(level).orElse(null);
+        if (now == null) {
+            return false;
+        }
+        boolean second = time % SECOND == 0L;
+        if (second) {
+            share = share(anchor.written(level).orElse(now), now);
+        }
+        double scale = DimensionConstantsServices.forLevel(level).rangeScale();
+        double until = CorrespondenceRitual.plainReach(now.until()) * scale;
+        List<List<LivingEntity>> found = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, phrase)).toList();
+        if (found.stream().allMatch(List::isEmpty)) {
+            show(level, pos, now, until);
+            return false;
+        }
+        if (!free && !pays(level, anchor, second && time / SECOND % PAY_SECONDS == 0L)) {
+            return false;
+        }
+        for (int i = 0; i < found.size(); i++) {
+            Phrase phrase = now.phrases().get(i);
+            double strength = phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS) * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS;
+            for (LivingEntity creature : found.get(i)) {
+                way(level, pos, now, phrase, creature.position()).ifPresent(way -> push(creature, way, strength));
+            }
+        }
+        show(level, pos, now, until);
+        return true;
+    }
+
+    /** How much of the price of the whole circle this moment of it costs. */
+    private static double share(CircleReading written, CircleReading now) {
+        int whole = CirclePayment.price(written).points();
+        return whole == 0 ? 1.0D : Math.min(1.0D, CirclePayment.price(now).points() / (double) whole);
+    }
+
+    /** The mean of a whole round, in hundredths. */
+    public static int mean(CircleReading written, Overhead over) {
+        int beats = Math.max(1, over.ticks() / SECOND);
+        double sum = 0.0D;
+        for (int i = 0; i < beats; i++) {
+            sum += share(written, over.at(written, (long) i * SECOND));
+        }
+        return (int) Math.round(100.0D * sum / beats);
+    }
+
+    static double shareNow(CircleReading written, CircleReading now) {
+        return share(written, now);
+    }
+
+    private boolean pays(ServerLevel level, RuneAnchorBlockEntity anchor, boolean tries) {
+        if (paid <= 0.0D) {
+            if (unpaid && !tries) {
+                return false;
+            }
+            if (!CirclePayment.renew(level, anchor.getBlockPos(), CirclePayment.price(anchor.written(level).orElseThrow())).success()) {
+                if (!unpaid) {
+                    level.playSound(null, anchor.getBlockPos(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.BLOCKS, 1.0F, 0.7F);
+                }
+                unpaid = true;
+                return false;
+            }
+            unpaid = false;
+            paid += Prices.MOVED_SECONDS.count();
+        }
+        paid -= share * EVERY / SECOND;
+        return true;
+    }
+
+    /** Where a phrase pushes to from there, one block long. Clockwise from above is a turn to the right. */
+    static Optional<Vec3> way(ServerLevel level, BlockPos anchor, CircleReading circle, Phrase phrase, Vec3 from) {
+        if (phrase.where() == Sign.UP) {
+            return Optional.of(new Vec3(0.0D, 1.0D, 0.0D));
+        }
+        Vec3 way = switch (phrase.where()) {
+            case STEP -> new Vec3(0.0D, 0.0D, -1.0D);
+            case CHORD -> {
+                double angle = phrase.chord().orElseThrow().direction().orElse(0.0D);
+                yield new Vec3(Math.sin(angle), 0.0D, -Math.cos(angle));
+            }
+            case TOWARD -> PlaceValues.way(level, anchor, phrase.toward()).orElse(Vec3.ZERO);
+            default -> from.subtract(Vec3.atCenterOf(anchor)).multiply(1.0D, 0.0D, 1.0D).normalize();
+        };
+        double turn = circle.frames().stream().mapToDouble(frame -> 2.0D * Math.PI * frame.step() / frame.corners()).sum();
+        Vec3 turned = new Vec3(way.x * Math.cos(turn) - way.z * Math.sin(turn), way.y, way.x * Math.sin(turn) + way.z * Math.cos(turn));
+        return turned.lengthSqr() < 1.0E-6D ? Optional.empty() : Optional.of(turned);
+    }
+
+    /** What already goes out faster is left alone, so that pushes never add up. */
+    private static void push(LivingEntity creature, Vec3 way, double strength) {
+        Entity moved = creature.getRootVehicle();
+        if (moved instanceof ServerPlayer || moved.hasPassenger(rider -> rider instanceof ServerPlayer)) {
+            return;
+        }
+        double lacks = strength - moved.getDeltaMovement().dot(way);
+        if (lacks > 0.0D) {
+            moved.setDeltaMovement(moved.getDeltaMovement().add(way.scale(lacks)));
+            moved.hasImpulse = true;
+            moved.hurtMarked = true;
+        }
+    }
+
+    /** A ray that goes where the first push goes, which is what turns. */
+    private static void show(ServerLevel level, BlockPos pos, CircleReading now, double until) {
+        Vec3 heart = Vec3.atCenterOf(pos).add(0.0D, 1.0D, 0.0D);
+        Phrase first = now.phrases().getFirst();
+        if (first.where() == Sign.AWAY) {
+            level.sendParticles(ParticleTypes.END_ROD, heart.x, heart.y, heart.z, 2, until / 3.0D, 0.1D, until / 3.0D, 0.0D);
+            return;
+        }
+        way(level, pos, now, first, heart).ifPresent(way -> {
+            for (int i = 1; i <= SPARKS; i++) {
+                Vec3 at = heart.add(way.scale(until * i / SPARKS));
+                level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+        });
+    }
+
+    public List<Component> describe() {
+        List<Component> lines = new ArrayList<>();
+        if (lit) {
+            lines.add(free ? Component.translatable(KEY + "runs_free") : unpaid ? Component.translatable(KEY + "unpaid") : Component.translatable(KEY + "runs", (int) Math.ceil(Math.max(0.0D, paid))));
+        } else {
+            lines.add(Component.translatable(KEY + "ready", Prices.MOVED_SECONDS.count()));
+        }
+        return lines;
+    }
+
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean(LIT_TAG, lit);
+        tag.putBoolean(FREE_TAG, free);
+        tag.putDouble(PAID_TAG, paid);
+        return tag;
+    }
+
+    public void load(CompoundTag tag) {
+        lit = tag.getBoolean(LIT_TAG);
+        free = tag.getBoolean(FREE_TAG);
+        paid = Math.clamp(tag.getDouble(PAID_TAG), -1.0D, Prices.MOVED_SECONDS.count());
+    }
+}

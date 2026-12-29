@@ -271,8 +271,8 @@ class ChalkFunctionTest {
         }
         for (Sign sign : Sign.values()) {
             boolean circle = !sign.ofNetwork() && sign != Sign.ROLL && sign != Sign.CHAMBER || sign == Sign.NOTE || sign == Sign.BLOCK || sign == Sign.SUM || sign.ofPlace();
-            if (sign == Sign.CIPHER) {
-                // It needs a player who knows one.
+            if (sign == Sign.CIPHER || sign.group() == Sign.Group.PART) {
+                // Only the nodes of a piece take a part. A Cipher is not here either, because it needs a player who knows one.
                 continue;
             }
             if (sign == Sign.REFINE) {

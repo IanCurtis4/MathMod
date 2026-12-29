@@ -330,7 +330,7 @@ public final class SignPaletteScreen extends Screen {
     private void addSigns() {
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.PROPERTY).toList();
+                    .filter(sign -> sign.group() != Sign.Group.PART && (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.PROPERTY).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,
@@ -515,7 +515,7 @@ public final class SignPaletteScreen extends Screen {
     }
 
     /** A symbol, or a number of dots around nothing. */
-    private static final class Tile extends AbstractButton {
+    static final class Tile extends AbstractButton {
         /** Where the eight dots go in a tile, clockwise from north. */
         private static final int[][] DOTS = {{12, 3}, {15, 6}, {15, 12}, {12, 15}, {6, 15}, {3, 12}, {3, 6}, {6, 3}};
         private final Sign sign;
@@ -525,7 +525,7 @@ public final class SignPaletteScreen extends Screen {
         private final Runnable press;
         private final BooleanSupplier selected;
 
-        private Tile(int x, int y, Sign sign, int many, Component name, Runnable press, BooleanSupplier selected) {
+        Tile(int x, int y, Sign sign, int many, Component name, Runnable press, BooleanSupplier selected) {
             this(x, y, new Mark(Spot.CENTER, sign, 0), many, name, selected, press);
         }
 

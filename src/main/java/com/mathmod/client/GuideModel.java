@@ -253,6 +253,13 @@ public final class GuideModel implements SceneModel.Extra {
             signs.label(pose, buffers, label.text());
             pose.popPose();
         }
+        for (Show.Held held : step.show().held()) {
+            pose.pushPose();
+            pose.translate(held.place().x() + 0.5D, held.place().y(), held.place().z() + 0.5D);
+            signs.face(pose);
+            signs.thing(pose, buffers, held.mark(), level);
+            pose.popPose();
+        }
         if (step.show().until() > 0.0D) {
             EffectModel.wall(pose, buffers.getBuffer(RenderType.debugQuads()), step.show().until(), 110);
         }

@@ -26,6 +26,7 @@ import com.mathmod.guide.Show.Place;
 import com.mathmod.guide.Step.Put;
 import com.mathmod.guide.Step.Tool;
 import com.mathmod.ritual.Piece;
+import com.mathmod.solid.Node;
 import com.mathmod.structure.Cell;
 
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ public final class Lessons {
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
-            Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("accumulator", "engine"));
+            Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
     /** The symbol that the lesson about Ciphers gives to the circle that lifts. */
     public static final List<String> ARROW = List.of(
@@ -93,7 +94,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -393,6 +394,28 @@ public final class Lessons {
                 .step(Tool.HAND).area(6.0D);
         for (Spot pig : List.of(new Spot(-2.0D, -2.5D), new Spot(1.0D, 3.0D), new Spot(2.5D, -1.0D))) {
             lesson.flies(Body.PIG, pig, pig.at(5.0D, push), 0.8D);
+        }
+        return lesson.build();
+    }
+
+    /** The same push below a triangle in the air, which turns its way. */
+    private static Lesson lighthouse() {
+        List<Node> nodes = List.of(new Node(-3, 3, -2), new Node(3, 3, -2), new Node(0, 3, 3));
+        LessonBuilder lesson = new LessonBuilder("lighthouse", Group.RITUALS)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(6.0D)).figure(new Shape(6, 1), Spot.CENTER, north(6.0D), false).figure(new Shape(3, 1), Spot.CENTER, north(4.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 4.0D, 0), Sign.CREATURES, 0).mark(corner(3, 4.0D, 1), Sign.STEP, 0).mark(corner(3, 4.0D, 2), Sign.IMPULSE, 7)
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node");
+            Node.between(node, nodes.get((i + 1) % nodes.size())).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        lesson.step(Tool.CHALK).holds(-3, 3, -2, Sign.PART_WAY).holds(3, 3, -2, Sign.TIME);
+        for (int quarter = 0; quarter < 2; quarter++) {
+            lesson.step(Tool.HAND).lit().area(6.0D).holds(-3, 3, -2, Sign.PART_WAY).holds(3, 3, -2, Sign.TIME);
+            for (Spot pig : List.of(new Spot(-2.0D, -2.5D), new Spot(1.0D, 3.0D), new Spot(2.5D, -1.0D))) {
+                lesson.flies(Body.PIG, pig, pig.at(5.0D, Math.PI / 3.0D + quarter * Math.PI / 2.0D), 0.4D);
+            }
         }
         return lesson.build();
     }

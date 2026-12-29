@@ -30,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +77,7 @@ public final class CorrespondenceRitual {
     private int beats;
     private List<BlockPos> witnesses = List.of();
     /** How many creatures each part of the circle found on the last beat. */
-    private Map<Phrase, Integer> found = Map.of();
+    private List<Integer> found = List.of();
     private final KeptStates states = new KeptStates();
 
     public boolean lit() {
@@ -94,9 +93,9 @@ public final class CorrespondenceRitual {
         return free;
     }
 
-    /** How many creatures this part of the circle found on the last beat. */
-    int served(Phrase phrase) {
-        return found.getOrDefault(phrase, 0);
+    /** How many creatures this part of the circle found on the last beat. @param phrase counted from 0 */
+    int served(int phrase) {
+        return phrase < found.size() ? found.get(phrase) : 0;
     }
 
     /** Ticks that are paid for and not used. */
@@ -176,7 +175,7 @@ public final class CorrespondenceRitual {
         lit = false;
         free = false;
         automatic = false;
-        found = Map.of();
+        found = List.of();
         broken = byItself;
         sound(level, anchor, false);
     }
@@ -189,34 +188,36 @@ public final class CorrespondenceRitual {
         paid = 0;
     }
 
-    /** @return true when something changed that has to be saved */
-    public boolean beat(ServerLevel level, BlockPos anchor, CircleReading reading, ChalkDrawing drawing) {
+    /**
+     * @param reading as a piece in the air makes it now
+     * @param written as it is drawn, which is what is paid. A smaller circle uses it up slower
+     * @return true when something changed that has to be saved
+     */
+    public boolean beat(ServerLevel level, BlockPos anchor, CircleReading reading, CircleReading written, ChalkDrawing drawing) {
         KeptCircle circle = lit ? KeptCircle.of(reading).orElse(null) : null;
         if (circle == null) {
             return false;
         }
         boolean look = beats++ % LOOK_BEATS == 0;
-        if (look && !stands(level, anchor, circle)) {
+        if (look && !stands(level, anchor, new KeptCircle(written))) {
             goOut(level, anchor, true);
             return true;
         }
         // It stays lit, takes nothing and gives nothing, until the server has the ritual and the rune again.
         off = !RitualSwitch.CORRESPONDENCE.on() || TurnedOffRunes.refusal(circle.reading()).isPresent();
         if (off) {
-            found = Map.of();
+            found = List.of();
             return false;
         }
         Map<Phrase, List<LivingEntity>> served = new LinkedHashMap<>();
         List<Roll> rolls = automatic ? AutomaticMagic.rolls(level, anchor) : List.of();
         circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase).stream()
                 .filter(creature -> !automatic || !(creature instanceof ServerPlayer person) || AutomaticMagic.allows(true, rolls, person)).toList()));
-        Map<Phrase, Integer> counts = new HashMap<>();
-        served.forEach((phrase, creatures) -> counts.put(phrase, creatures.size()));
-        found = Map.copyOf(counts);
+        found = circle.reading().phrases().stream().map(phrase -> served.get(phrase).size()).toList();
         if (served.values().stream().allMatch(List::isEmpty)) {
             return false;
         }
-        if (!free && !pays(level, anchor, circle, look)) {
+        if (!free && !pays(level, anchor, new KeptCircle(written), reading, look)) {
             return false;
         }
         served.forEach((phrase, creatures) -> states.give(level, anchor, circle.reading(), phrase, creatures));
@@ -225,7 +226,7 @@ public final class CorrespondenceRitual {
     }
 
     /** Uses up one beat of what is paid, and pays for more when nothing is left. */
-    private boolean pays(ServerLevel level, BlockPos anchor, KeptCircle circle, boolean look) {
+    private boolean pays(ServerLevel level, BlockPos anchor, KeptCircle circle, CircleReading now, boolean look) {
         if (paid <= 0) {
             if (unpaid && !look) {
                 return false;
@@ -242,7 +243,7 @@ public final class CorrespondenceRitual {
             unpaid = false;
             paid = circle.period();
         }
-        paid -= BEAT;
+        paid -= now.equals(circle.reading()) ? BEAT : Math.max(1, (int) Math.round(BEAT * MovedPush.shareNow(circle.reading(), now)));
         return true;
     }
 
@@ -263,7 +264,7 @@ public final class CorrespondenceRitual {
         return served(level, Vec3.atCenterOf(anchor), from, until, phrase);
     }
 
-    private static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase) {
+    static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase) {
         List<LivingEntity> found = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
                 creature -> creature.isAlive() && !creature.isSpectator() && is(phrase.who(), creature)
                         && creature.distanceToSqr(center) <= until * until && creature.distanceToSqr(center) >= from * from));
@@ -272,6 +273,11 @@ public final class CorrespondenceRitual {
         }
         found.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
         return found.subList(0, Math.min(found.size(), Ranges.CREATURE_LIST.count()));
+    }
+
+    /** The radius of a circle without an altar, in blocks. @param until 0 without a circle */
+    static double plainReach(double until) {
+        return until > 0.0D ? Math.min(until, Ranges.CREATURE_SEARCH.now()) : Ranges.CREATURE_SEARCH.now();
     }
 
     static boolean is(Sign who, LivingEntity creature) {

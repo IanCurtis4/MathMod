@@ -995,6 +995,8 @@ Dependency leverage: **Medium**
 
 This requires a separate runtime contract.
 
+**What exists of it (E12, 2026-12-29):** a piece in the air may change one part of the circle below it with the time. The value is a function of the time of the world only, so nothing is remembered, and it never goes past what is written. A circle that only pushes goes on until it is touched again, pays by the time it is used, and stops with its piece, its Anchor or its chunk. The rules are in `docs/E12_METAMAGIA.md`.
+
 Potential concepts:
 
 - events;

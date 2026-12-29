@@ -3,6 +3,7 @@ package com.mathmod.item;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieceBlockEntity;
 import com.mathmod.block.SolidPieces;
+import com.mathmod.figure.OverheadWords;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Solid;
 import com.mathmod.solid.SolidReading;
@@ -71,7 +72,7 @@ public class PlumbItem extends Item {
 
     private static void hang(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (anchor.solid().isPresent()) {
-            tell(player, words(anchor.solid().get().reading().solid()));
+            tell(player, Component.empty().append(words(anchor.solid().get().reading().solid())).append(" ").append(OverheadWords.line(anchor.solid().get())));
             return;
         }
         SolidPieces.Found found = SolidPieces.find(player.serverLevel(), anchor.getBlockPos());

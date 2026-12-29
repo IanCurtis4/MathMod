@@ -33,6 +33,21 @@
       "type": "patchouli:text",
       "title": "Size and nodes",
       "text": "Up to 60 nodes and 32 sides, up to 24 blocks from the Anchor to each side and 48 up.$(br2)A block of diamond, emerald, lapis lazuli, amethyst or another gem is a node too. Slanted rows count: the bars touch at their corners."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Symbols on nodes",
+      "text": "Use chalk on a node and choose a symbol. The order does not matter: each node answers by the kind of its symbol.$(br2)One node says which $(thing)part$() of the circle below changes: its $(thing)way$(), its $(thing)reach$() or its $(thing)strength$(). The piece never goes past what is written on the floor. It only takes away, or turns."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Line and triangle",
+      "text": "$(li)$(thing)Line$(), two nodes: the part, and a value that stays, in eighths.$(li)$(thing)Triangle$(), three nodes: the part, a motion and a time. Each dot of the time is a second; without dots, 8.$(br2)Motions: $(thing)Wave$() goes and comes back slowly, $(thing)Step$() jumps, and a $(thing)turn$() turns the way. Without a motion the way goes all around."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The circle that goes on",
+      "text": "Below a triangle, a circle that only pushes stays lit until another touch. It is a $(thing)lighthouse$().$(br2)It pays the price of the whole circle for every 30 s with somebody inside. While the piece makes it smaller, the same price lasts longer.$(br2)A lit altar follows the piece too. Other circles act once, with the values of that moment."
     }
   ]
 }

@@ -1,18 +1,43 @@
 package com.mathmod.solid;
 
+import com.mathmod.drawing.Mark;
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeSet;
 
-/** The blocks of a piece that stands over an Anchor. What they are together is only worked out when somebody asks. */
+/** The blocks of a piece that stands over an Anchor, with the symbols on its nodes. What they are together is only worked out when somebody asks. */
 public final class SolidForm {
     private final List<Node> nodes;
     private final List<Node> chalk;
+    private final Map<Node, Mark> marks;
     private SolidReading reading;
+    private Overhead.Found overhead;
 
     public SolidForm(Collection<Node> nodes, Collection<Node> chalk) {
+        this(nodes, chalk, Map.of());
+    }
+
+    public SolidForm(Collection<Node> nodes, Collection<Node> chalk, Map<Node, Mark> marks) {
         this.nodes = List.copyOf(new TreeSet<>(nodes));
         this.chalk = List.copyOf(new TreeSet<>(chalk));
+        this.marks = Map.copyOf(marks);
+    }
+
+    /** @param mark {@code null} to leave the node without a symbol */
+    public SolidForm with(Node node, @Nullable Mark mark) {
+        Map<Node, Mark> next = new HashMap<>(marks);
+        if (mark == null) {
+            next.remove(node);
+        } else {
+            next.put(node, mark);
+        }
+        SolidForm form = new SolidForm(nodes, chalk, next);
+        form.reading = reading;
+        return form;
     }
 
     public List<Node> nodes() {
@@ -23,6 +48,10 @@ public final class SolidForm {
         return chalk;
     }
 
+    public Map<Node, Mark> marks() {
+        return marks;
+    }
+
     public SolidReading reading() {
         if (reading == null) {
             reading = SolidReading.read(nodes, chalk);
@@ -30,13 +59,21 @@ public final class SolidForm {
         return reading;
     }
 
+    /** What it says about the circle under it. */
+    public Overhead.Found overhead() {
+        if (overhead == null) {
+            overhead = reading().solid() == null ? new Overhead.Found(null, Overhead.Problem.EMPTY, null) : Overhead.read(reading().solid(), marks);
+        }
+        return overhead;
+    }
+
     @Override
     public boolean equals(Object other) {
-        return other instanceof SolidForm form && nodes.equals(form.nodes) && chalk.equals(form.chalk);
+        return other instanceof SolidForm form && nodes.equals(form.nodes) && chalk.equals(form.chalk) && marks.equals(form.marks);
     }
 
     @Override
     public int hashCode() {
-        return 31 * nodes.hashCode() + chalk.hashCode();
+        return 31 * (31 * nodes.hashCode() + chalk.hashCode()) + marks.hashCode();
     }
 }

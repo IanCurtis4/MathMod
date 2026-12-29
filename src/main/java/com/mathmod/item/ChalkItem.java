@@ -119,6 +119,12 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.SOLID_PIECE.get())) {
+            if (player instanceof ServerPlayer serverPlayer && !HeldButton.repeats(player)) {
+                NodeScribe.use(serverPlayer, context.getClickedPos(), context.isSecondaryUseActive());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (level.getBlockState(context.getClickedPos()).is(ModBlocks.PLACE_SIGIL.get())) {
             if (player instanceof ServerPlayer serverPlayer) {
                 if (context.isSecondaryUseActive()) {
@@ -413,7 +419,7 @@ public class ChalkItem extends ItemNameBlockItem {
     }
 
     /** True for a player with chalk in the hand who can still reach a place and change it. */
-    private static boolean mayChalk(ServerPlayer player, BlockPos place) {
+    static boolean mayChalk(ServerPlayer player, BlockPos place) {
         return !held(player).isEmpty() && player.getAbilities().mayBuild && reaches(player, place)
                 && player.level().isLoaded(place) && player.level().mayInteract(player, place);
     }

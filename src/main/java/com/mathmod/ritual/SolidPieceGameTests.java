@@ -1,12 +1,27 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
+import com.mathmod.drawing.ChalkColor;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.item.NodeScribe;
+import com.mathmod.program.ProgramExecutor;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Solid;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -93,6 +108,91 @@ public final class SolidPieceGameTests {
             bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
             RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    /** A triangle in the air over a push. Its way goes around, and the push goes on by itself. */
+    @GameTest(template = "empty", timeoutTicks = 300)
+    public static void aTriangleTurnsThePushBelowIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT + 30, (origin.getZ() & ~15) + 8);
+        BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.STONE.defaultBlockState()));
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        ChalkDrawing drawing = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -4.5D), false).drawing()
+                .figure(new Shape(6, 1), Spot.CENTER, new Spot(0.0D, -4.5D), false, ChalkColor.WHITE).drawing()
+                .figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.WHITE).drawing();
+        Sign[] signs = {Sign.CREATURES, Sign.STEP, Sign.IMPULSE};
+        for (int i = 0; i < signs.length; i++) {
+            drawing = drawing.mark(new Mark(Spot.CENTER.at(3.0D, Math.PI * 2.0D * i / 3.0D), signs[i], i == 2 ? 6 : 0)).drawing();
+        }
+        anchor.setDrawing(drawing);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        Pig pig = RitualGameTests.pig(level, middle.east(2));
+        ItemEntity offering = RitualGameTests.drop(level, middle, Items.AMETHYST_SHARD, 64);
+        List<Node> nodes = List.of(new Node(-4, 3, -3), new Node(4, 3, -3), new Node(0, 3, 4));
+        List<Node> bars = new ArrayList<>();
+        for (int i = 0; i < nodes.size(); i++) {
+            bars.addAll(Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())));
+        }
+        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+
+        helper.runAfterDelay(1, () -> {
+            helper.assertTrue(anchor.circle().found() && anchor.circle().frames().size() == 1, "a push to a side: " + anchor.circle());
+            use(player, middle);
+            helper.assertTrue(anchor.solid().isPresent() && anchor.overhead().isEmpty(), "a triangle that says nothing yet");
+            ItemStack chalk = new ItemStack(ModItems.CHALK.get(), 5);
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
+            NodeScribe.draw(player, SolidPieces.place(middle, bars.getFirst()), Sign.PART_WAY, 0);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.HEAL, 0);
+            helper.assertTrue(anchor.solid().get().marks().isEmpty() && chalk.getCount() == 5, "an edge takes none, and a node no other symbol");
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_WAY, 0);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 4);
+            NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 8);
+            helper.assertTrue(anchor.overhead().filter(over -> over.ticks() == 160).isPresent() && chalk.getCount() == 3, "around once in 8 seconds, for two symbols: " + chalk.getCount());
+
+            // The same way as the proof of the circle at this moment.
+            CircleReading now = anchor.now(level).orElseThrow();
+            player.setGameMode(GameType.CREATIVE);
+            helper.assertTrue(ProgramExecutor.executeCircle(now, level, middle, player).success(), "it is a circle like any other");
+            player.setGameMode(GameType.SURVIVAL);
+            Vec3 way = MovedPush.way(level, middle, now, now.phrases().getFirst(), pig.position()).orElseThrow();
+            helper.assertTrue(pig.getDeltaMovement().normalize().distanceTo(way) < 0.02D, "one way: " + way + ", " + pig.getDeltaMovement());
+
+            helper.assertTrue(anchor.execute(level, player).success() && anchor.moved().lit() && offering.getItem().getCount() < 64, "a touch lights it, and the place pays");
+            helper.assertTrue(RitualGameTests.reloaded(level, anchor).moved().lit() && RitualGameTests.reloaded(level, anchor).solid().equals(anchor.solid()), "it is saved");
+        });
+        int[] paid = new int[1];
+        for (int i = 0; i < 4; i++) {
+            int look = 10 + 40 * i;
+            helper.runAfterDelay(look, () -> {
+                paid[0] = offering.getItem().getCount();
+                pig.setDeltaMovement(Vec3.ZERO);
+            });
+            helper.runAfterDelay(look + 6, () -> {
+                CircleReading now = anchor.now(level).orElseThrow();
+                Vec3 way = MovedPush.way(level, middle, now, now.phrases().getFirst(), pig.position()).orElseThrow();
+                helper.assertTrue(pig.getDeltaMovement().length() > 0.2D && pig.getDeltaMovement().normalize().dot(way) > 0.9D, "it goes where the lighthouse points: " + pig.getDeltaMovement() + ", " + way);
+                helper.assertTrue(pig.getDeltaMovement().length() < 1.0D, "pushes do not add up: " + pig.getDeltaMovement());
+                helper.assertTrue(offering.getItem().getCount() == paid[0], "one price is for many pushes");
+            });
+        }
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(anchor.moved().paid() > 20.0D && anchor.moved().paid() < 25.0D, "seven seconds of thirty are used: " + anchor.moved().paid());
+            String told = String.join(" ", RuneAnchorBlock.describe(player, anchor).stream().map(Component::toString).toList());
+            helper.assertTrue(told.contains("way.whole") && told.contains("push.runs"), "the Anchor tells it: " + told);
+            level.destroyBlock(SolidPieces.place(middle, bars.getFirst()), false);
+        });
+        helper.runAfterDelay(160, () -> {
+            helper.assertTrue(anchor.solid().isEmpty() && !anchor.moved().lit() && !RitualGameTests.shines(level, middle), "without the piece it stops");
+            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+            BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
+            RitualGameTests.finish(level, middle, player, pig, offering);
             helper.succeed();
         });
     }

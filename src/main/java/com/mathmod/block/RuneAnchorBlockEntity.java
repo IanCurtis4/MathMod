@@ -72,6 +72,7 @@ import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.Ritual;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.GreatRuinEpiphany;
+import com.mathmod.ritual.MovedPush;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
@@ -83,6 +84,8 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.solid.Node;
+import com.mathmod.solid.Overhead;
 import com.mathmod.solid.SolidForm;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
@@ -152,6 +155,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String GREAT_TAG = "great";
     private static final String PROFILE_TAG = "profile";
     private static final String SOLID_TAG = "solid";
+    private static final String MOVED_TAG = "moved";
     private static final String GAUGES_TAG = "state";
     public static final String RITUAL_TAG = "correspondence";
     public static final String CORNER_TAG = "triangulation";
@@ -215,6 +219,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The piece in the air over this Anchor, or {@code null}. */
     @Nullable
     private SolidForm solid;
+    private final MovedPush moved = new MovedPush();
     /** The blocks under each side of it. */
     private final Map<Integer, List<DrawnPixels.Cell>> greatFloor = new HashMap<>();
     private final GreatWard ward = new GreatWard();
@@ -386,11 +391,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ground().shines() ? AnchorState.WORKS : AnchorState.WAITS;
         }
         boolean matter = !hasProgram() && great == null && network().speaks();
-        if (signalPower() > 0 || ritual.shines() || lathe.shines() || center.works() || ward.shines()
+        if (signalPower() > 0 || ritual.shines() || moved.shines() || lathe.shines() || center.works() || ward.shines()
                 || matter && network().trouble() == null && !isGroundWork() && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
             return AnchorState.WORKS;
         }
-        if (ritual.lit() || lathe.turns() || center.lit() || ward.lit()) {
+        if (ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit()) {
             return AnchorState.WAITS;
         }
         boolean readable = hasProgram() || great != null || isRoll() || (matter ? network().trouble() == null : circle().trouble() == null);
@@ -454,7 +459,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             if (!lathe.turns() && !drill.digs() && !descent.active() && !ground().digs()) {
                 trigger(level, null);
             }
-        } else if (program == null && (ritual.lit() || lathe.turns() || ward.lit() || chamber.lit() || drill.digs() || ground().digs())) {
+        } else if (program == null && (ritual.lit() || moved.lit() || lathe.turns() || ward.lit() || chamber.lit() || drill.digs() || ground().digs())) {
             execute(level);
         }
     }
@@ -470,7 +475,35 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What it says with the Ciphers that count in their places, as they count now. Empty while one of them counts nothing. */
     public Optional<CircleReading> now(ServerLevel level) {
+        Overhead over = overhead().orElse(null);
+        return written(level).map(written -> over == null || !written.found() ? written : over.at(written, level.getGameTime()));
+    }
+
+    /** The same without what a piece over it changes, which is what is paid. */
+    public Optional<CircleReading> written(ServerLevel level) {
         return CipherValues.now(circle(), level, worldPosition);
+    }
+
+    /** What the piece over it says about this circle. */
+    public Optional<Overhead> overhead() {
+        return solid().map(form -> form.overhead().said());
+    }
+
+    public MovedPush moved() {
+        return moved;
+    }
+
+    /** True when the piece over it keeps the circle going. */
+    public boolean isMovedPush(ServerLevel level) {
+        return !hasProgram() && great == null && !isRoll() && !isChamber() && !network().speaks() && overhead().filter(over -> over.ticks() > 0).isPresent()
+                && MovedPush.goesOn(circle()) && altar(level).isEmpty();
+    }
+
+    /** @param mark {@code null} to wipe it off */
+    public void writeNode(Node node, @Nullable Mark mark) {
+        if (solid != null) {
+            setSolid(solid.with(node, mark));
+        }
     }
 
     /** The same with what a fall adds to it, which is what acts. It belongs to this place, so what goes elsewhere takes {@link #now}. */
@@ -599,7 +632,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs();
+        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || drill.digs() || descent.ends() || ground().digs();
     }
 
     public GreatWard ward() {
@@ -748,7 +781,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
     public CirclePrice price(ServerLevel level) {
-        CirclePrice price = CirclePayment.price(now(level).orElse(circle()));
+        CirclePrice price = CirclePayment.price((overhead().filter(over -> over.ticks() > 0).isPresent() ? written(level) : now(level)).orElse(circle()));
         if (SealHaul.says(circle())) {
             // To mark a corner takes none of them away.
             boolean marks = altar(level).isPresent() && !corner.marked(level, worldPosition);
@@ -770,6 +803,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void forgetRitual() {
         if (level instanceof ServerLevel serverLevel) {
             ritual.forget(serverLevel, worldPosition);
+            moved.forget(serverLevel, worldPosition);
             corner.forget(serverLevel, worldPosition);
             choir.forget();
             gnomon.forget();
@@ -782,7 +816,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The block itself says from afar whether the altar is at work. */
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
-        boolean shines = ritual.shines() || corner.shines(level, worldPosition) || choir.shines()
+        boolean shines = ritual.shines() || moved.shines() || corner.shines(level, worldPosition) || choir.shines()
                 || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || drill.shines() || descent.shines() || ground().shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
@@ -808,7 +842,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         look(true);
         settleHand(level);
         // An altar that goes out has not acted.
-        boolean starts = !ritual.lit() && !lathe.turns();
+        boolean starts = !ritual.lit() && !moved.lit() && !lathe.turns();
         ProgramExecutionResult result = enact(level, toucher);
         if (result.success() && starts) {
             prove(level);
@@ -904,8 +938,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (network().speaks()) {
             return executeNetwork(level, toucher);
         }
-        if (ritual.lit() || lathe.turns()) {
-            ProgramExecutionResult out = ritual.lit() ? ritual.putOut(level, worldPosition) : lathe.stop(level, worldPosition);
+        if (ritual.lit() || moved.lit() || lathe.turns()) {
+            ProgramExecutionResult out = moved.lit() ? moved.putOut(level, worldPosition) : ritual.lit() ? ritual.putOut(level, worldPosition) : lathe.stop(level, worldPosition);
             shine(level);
             setChanged();
             return out;
@@ -918,11 +952,20 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (silent.isPresent()) {
             return silent.get();
         }
+        if (isMovedPush(level)) {
+            ProgramExecutionResult result = moved.light(level, this, toucher);
+            if (result.success()) {
+                glow(level);
+                shine(level);
+                setChanged();
+            }
+            return result;
+        }
         CircleReading now = helped(level).orElseThrow();
         ProgramExecutionResult result = altar
                 .map(standing -> switch (standing.ritual()) {
                     // What is kept has no end, and its level is no dot of a fall.
-                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(now(level).orElseThrow()), standing, toucher);
+                    case CORRESPONDENCE -> ritual.light(level, worldPosition, new KeptCircle(written(level).orElseThrow()), standing, toucher);
                     case TRIANGULATION -> corner.touch(level, worldPosition, new SightLine(circle()), standing, toucher);
                     case CHOIR -> choir.touch(level, worldPosition, now, standing, toucher);
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
@@ -1037,7 +1080,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs();
+        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs();
     }
 
     /**
@@ -1071,7 +1114,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ProgramExecutor.rehearseCircle(now, level, worldPosition, toucher);
         }
         return switch (altar.ritual()) {
-            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(now(level).orElseThrow()), altar, toucher);
+            case CORRESPONDENCE -> ritual.rehearse(level, worldPosition, new KeptCircle(written(level).orElseThrow()), altar, toucher);
             default -> ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");
         };
     }
@@ -1412,6 +1455,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (anchor.ward.lit()) {
             anchor.ward.tick(level, pos);
         }
+        if (anchor.moved.lit() && anchor.moved.tick(level, anchor)) {
+            anchor.setChanged();
+            if (!anchor.moved.lit()) {
+                anchor.shine(level);
+            }
+        }
         if (tick != 0) {
             return;
         }
@@ -1445,7 +1494,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** One beat of the ritual around this Anchor, if one is lit. */
     public void beat(ServerLevel level) {
         // While a Cipher counts nothing the altar waits, and what is paid stays.
-        if (ritual.lit() && now(level).filter(now -> ritual.beat(level, worldPosition, now, drawing)).isPresent()) {
+        if (ritual.lit() && now(level).filter(now -> ritual.beat(level, worldPosition, now, written(level).orElse(now), drawing)).isPresent()) {
             setChanged();
         }
         if (ward.beat(level, this)) {
@@ -1575,6 +1624,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         roll = new Roll(tag.getList(ROLL_TAG, Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(signed -> signed.hasUUID(PERSON_TAG))
                 .map(signed -> new Roll.Signature(signed.getUUID(PERSON_TAG), signed.getString(NAME_TAG))).limit(Roll.MOST).toList());
         ritual.load(tag.getCompound(RITUAL_TAG));
+        moved.load(tag.getCompound(MOVED_TAG));
         corner.load(tag.getCompound(CORNER_TAG));
         gnomon.load(tag.getCompound(SHADOWS_TAG));
         lathe.load(tag.getCompound(LATHE_TAG));
@@ -1669,6 +1719,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (!drawing.isEmpty() || cipher != null) {
             tag.put(RITUAL_TAG, ritual.save());
+            if (moved.lit() || moved.paid() != 0.0D) {
+                tag.put(MOVED_TAG, moved.save());
+            }
             tag.put(CORNER_TAG, corner.save());
             tag.put(SHADOWS_TAG, gnomon.save());
             tag.put(LATHE_TAG, lathe.save());

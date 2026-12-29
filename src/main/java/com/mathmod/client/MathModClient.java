@@ -54,6 +54,7 @@ public final class MathModClient {
         event.registerBlockEntityRenderer(ModBlockEntities.PLACE_SIGIL.get(), PlaceSigilRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RITUAL_SHEET.get(), RitualSheetRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.RUNE_ANCHOR.get(), RuneAnchorRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SOLID_PIECE.get(), SolidPieceRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.SEALED_BLOCK.get(), SealedBlockRenderer::new);
     }
 

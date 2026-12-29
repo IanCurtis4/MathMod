@@ -52,6 +52,8 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     /** Under the symbol in the middle, which would not be told from the face of the Anchor. */
     private static final int PLATE = 0x1C2028;
     private static final int PLATE_SIZE = 14;
+    /** Clockwise from the top, on the rim of a block. */
+    private static final int[][] FACE_DOTS = {{2, -8}, {6, -4}, {6, 2}, {2, 6}, {-4, 6}, {-8, 2}, {-8, -4}, {-4, -8}};
     private static final int FRAME = 13;
     private static final long GUIDE_MILLIS = 900L;
 
@@ -172,6 +174,19 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         // Those of the middle fall on the floor around the Anchor.
         DrawnPixels.dots(mark).forEach(dot -> quad(dot.x(), dot.z(), 2, 2, 0.5F, 0.5F, 0.5F, 0.5F,
                 dot.filled() ? MathSemanticColors.TEAL : EMPTY_DOT, light(mark), SIGN_HEIGHT));
+    }
+
+    /** The symbol on one side of a node, on a dark plate. That side is on top. */
+    void faceSign(Sign sign, int light) {
+        quad(-sign.width() / 2, -sign.height() / 2, sign.width(), sign.height(), 0.0F, 0.0F, 1.0F, 1.0F, AS_IT_IS, light, 2.0F * SIGN_HEIGHT);
+    }
+
+    /** The plate, and the dots around the symbol. */
+    void faceDots(Mark mark, int light) {
+        quad(-PLATE_SIZE / 2, -PLATE_SIZE / 2, PLATE_SIZE, PLATE_SIZE, 0.5F, 0.5F, 0.5F, 0.5F, PLATE, light, SIGN_HEIGHT);
+        for (int i = 0; mark.sign().measured() && i < Mark.MOST_DOTS; i++) {
+            quad(FACE_DOTS[i][0], FACE_DOTS[i][1], 2, 2, 0.5F, 0.5F, 0.5F, 0.5F, i < mark.dots() ? MathSemanticColors.TEAL : EMPTY_DOT, light, 3.0F * SIGN_HEIGHT);
+        }
     }
 
     static float above(Mark mark) {

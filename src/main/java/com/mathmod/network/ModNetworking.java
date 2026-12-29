@@ -30,6 +30,8 @@ public final class ModNetworking {
         registrar.playToClient(RitualScenePayload.TYPE, RitualScenePayload.STREAM_CODEC, RitualScenePayload::handle);
         registrar.playToServer(RitualTagPayload.TYPE, RitualTagPayload.STREAM_CODEC, RitualTagPayload::handle);
         registrar.playToClient(LibraryPayload.TYPE, LibraryPayload.STREAM_CODEC, LibraryPayload::handle);
+        registrar.playToClient(OpenNodePayload.TYPE, OpenNodePayload.STREAM_CODEC, OpenNodePayload::handle);
+        registrar.playToServer(DrawNodePayload.TYPE, DrawNodePayload.STREAM_CODEC, DrawNodePayload::handle);
         registrar.playToClient(OpenSignsPayload.TYPE, OpenSignsPayload.STREAM_CODEC, OpenSignsPayload::handle);
         registrar.playToClient(OpenFunctionPayload.TYPE, OpenFunctionPayload.STREAM_CODEC, OpenFunctionPayload::handle);
         registrar.playToServer(WriteFunctionPayload.TYPE, WriteFunctionPayload.STREAM_CODEC, WriteFunctionPayload::handle);

@@ -33,6 +33,21 @@
       "type": "patchouli:text",
       "title": "Tamanho e nós",
       "text": "Até 60 nós e 32 faces, a até 24 blocos da Âncora para os lados e 48 para cima.$(br2)Um bloco de diamante, esmeralda, lápis-lazúli, ametista ou outra gema também serve de nó. Arestas inclinadas também valem: as barras se tocam pelos cantos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Símbolos nos nós",
+      "text": "Use giz em um nó, e escolha um símbolo. A ordem não importa: cada nó responde pelo tipo do seu símbolo.$(br2)Um nó diz que $(thing)parte$() do círculo de baixo muda: o $(thing)rumo$(), o $(thing)alcance$() ou a $(thing)força$(). A peça nunca passa do que está escrito no chão, só tira ou gira."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Linha e triângulo",
+      "text": "$(li)$(thing)Linha$(), dois nós: a parte e um valor que fica, em oitavos.$(li)$(thing)Triângulo$(), três nós: a parte, um movimento e um tempo. Cada ponto do tempo é um segundo; sem pontos, 8.$(br2)Movimentos: $(thing)Onda$() vai e volta devagar, $(thing)Passo$() pula, e uma $(thing)volta$() gira o rumo. Sem movimento, o rumo dá a volta inteira."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O círculo que continua",
+      "text": "Sob um triângulo, um círculo que só empurra fica aceso, até outro toque. É um $(thing)farol$().$(br2)Ele paga o preço do círculo inteiro a cada 30 s com alguém dentro. Quando a peça o deixa menor, o mesmo preço dura mais.$(br2)Um altar aceso também segue a peça. Outros círculos agem uma vez, com os valores daquele momento."
     }
   ]
 }

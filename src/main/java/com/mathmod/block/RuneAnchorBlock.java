@@ -13,6 +13,7 @@ import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.figure.ChalkWave;
+import com.mathmod.figure.OverheadWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
@@ -312,6 +313,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             SunLine.of(anchor.circle()).ifPresent(line -> lines.addAll(anchor.gnomon().describe(player, anchor, line)));
             SunHour.of(anchor.circle()).ifPresent(hour -> lines.addAll(SunCourse.describe(player, anchor, hour)));
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
+            lines.addAll(OverheadWords.describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {

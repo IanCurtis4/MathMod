@@ -108,11 +108,15 @@ public enum Sign {
     /** Blocks that are closed with all that is in them. A square closes them, and a line takes them somewhere else. */
     SEALED(Group.STATE, "formula/sealed", 11, 11),
     /** One that a file describes. The {@link Mark} says which, and {@link Phrase#given} what it does. On the line of a list it is read. */
-    PROPERTY(Group.STATE, "formula/property", 11, 11);
+    PROPERTY(Group.STATE, "formula/property", 11, 11),
+    /** The parts of a circle that a piece over it may move. Only the nodes of a piece take these. */
+    PART_WAY(Group.PART, "formula/part_way", 11, 11),
+    PART_REACH(Group.PART, "formula/part_reach", 11, 11),
+    PART_STRENGTH(Group.PART, "formula/part_strength", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, LIMIT, STATE;
+        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, LIMIT, STATE, PART;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
