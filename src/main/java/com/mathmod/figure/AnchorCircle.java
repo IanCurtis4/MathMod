@@ -15,6 +15,7 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.Falls;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.Orders;
 import com.mathmod.errand.PropertyWords;
 import com.mathmod.errand.Senses;
 import com.mathmod.errand.Warmth;
@@ -138,9 +139,15 @@ public final class AnchorCircle {
                         .orElseGet(() -> words("sums_never", name(sign))));
                 return;
             }
+            if (sign == Sign.ORDER) {
+                lines.add(words("reads_now_from", name(sign), value, Mark.MOST_DOTS, Orders.at(level, anchor).why()));
+                return;
+            }
             Block from = sign == Sign.HEAT ? Warmth.at(level, anchor).from() : null;
             lines.add(from == null ? words("reads_now", name(sign), value, Mark.MOST_DOTS) : words("reads_now_from", name(sign), value, Mark.MOST_DOTS, from.getName()));
         });
+        CipherValues.ways(circle, level, anchor).forEach((read, way) -> lines.add(way.<Component>map(angle ->
+                words("climbs_now", name(read.what()), words("wind." + Math.floorMod(Math.round(angle / (Math.PI / 4.0D)), 8L)))).orElseGet(() -> words("climbs_never", name(read.what())))));
         return lines;
     }
 
@@ -156,19 +163,19 @@ public final class AnchorCircle {
 
     /** What a line reads on both ends. */
     public static Component fall(Falls falls) {
-        return falls.sign() == Sign.HEAT
-                ? words("falls_from", name(falls.sign()), falls.high().degree(), said(falls.high()), falls.low().degree(), said(falls.low()), falls.fall().percent())
-                : words("falls", name(falls.sign()), falls.high().degree(), falls.low().degree(), falls.fall().percent());
+        return words("falls_from", name(falls.sign()), falls.high().degree(), said(falls.high()), falls.low().degree(), said(falls.low()), falls.fall().percent());
     }
 
     private static Component said(Falls.End end) {
-        return end.from() == null ? words("falls_air") : end.from().getName();
+        return end.from() == null ? end.order() == null ? words("falls_air") : end.order().why() : end.from().getName();
     }
 
     /** Why a circle does nothing where one of its readings is 0. */
     public static Optional<ProgramExecutionResult> readsNothing(CircleReading circle, ServerLevel level, BlockPos anchor) {
         return CipherValues.places(circle, level, anchor).entrySet().stream().filter(read -> read.getValue() == 0).findFirst()
-                .map(read -> ProgramExecutionResult.failure(KEY + (read.getKey().sums() ? "sums_nothing" : "reads_nothing"), name(read.getKey().what())));
+                .map(read -> ProgramExecutionResult.failure(KEY + (read.getKey().sums() ? "sums_nothing" : "reads_nothing"), name(read.getKey().what())))
+                .or(() -> CipherValues.ways(circle, level, anchor).entrySet().stream().filter(way -> way.getValue().isEmpty()).findFirst()
+                        .map(way -> ProgramExecutionResult.failure(KEY + "climbs_nothing", name(way.getKey().what()))));
     }
 
     /** Shows the player the spot that keeps the circle from being read. */
@@ -223,7 +230,7 @@ public final class AnchorCircle {
     private static Component way(Phrase phrase, List<CircleReading.Frame> frames) {
         Sign where = phrase.where();
         Component way = phrase.chord().<Component>map(chord -> words("where.chord" + (chord.each() ? chord.refined() ? ".path" : ".each" : chord.refined() ? ".limit" : "") + (chord.each() && chord.step() < 0.0D ? ".back" : "")))
-                .orElseGet(() -> words("where." + where.id(), phrase.toward()));
+                .orElseGet(() -> phrase.climb().map(read -> words("where.climb", name(read.what()))).orElseGet(() -> words("where." + where.id(), phrase.toward())));
         if (where == Sign.UP || frames.isEmpty()) {
             return way;
         }

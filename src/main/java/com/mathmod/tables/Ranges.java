@@ -144,6 +144,10 @@ public enum Ranges implements Knob {
     /** The order of a place without resonance, and what a full one adds to it. */
     ORDER_USUAL("order.usual", 0, 8, true),
     ORDER_SPREAD("order.per_resonance", 0, 8, true),
+    /** What an old structure adds, a construction around a place, and a square without dots. */
+    ORDER_OLD("order.structure", 0, 8, true),
+    ORDER_BUILT("order.construction", 0, 8, true),
+    ORDER_KEPT("order.kept", 1, 8, true),
     /** From how much of a fall on, in percent, a circle gets one dot more, and two. */
     FALL_ONE("fall.one_dot_percent", 1, 101, true),
     FALL_TWO("fall.two_dots_percent", 1, 101, true),

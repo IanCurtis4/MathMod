@@ -271,7 +271,7 @@ final class FunctionLayout {
             }
             case Phrase.Answer.Symbol symbol -> mark(corner, symbol.sign(), symbol.dots(), symbol.matter());
             case Phrase.Answer.Along along -> mark(corner, Sign.CHORD, 0);
-            case Phrase.Answer.Summed summed -> mark(corner, Sign.SUM, 0);
+            case Phrase.Answer.Summed summed -> mark(corner, phrase.kind() == Phrase.Kind.PUSH && index == 1 ? Sign.CHORD : Sign.SUM, 0);
             case Phrase.Answer.Inner inner -> figure(inner.phrase(), corner, corner.at(INNER_RADIUS, Spot.CENTER.angleTo(corner)));
             case Phrase.Answer.Gathered gathered -> {
                 mark(corner, phrase.kind() == Phrase.Kind.CARRY ? Sign.GAZE : Sign.WAVE, gathered.dots());

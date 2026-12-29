@@ -32,7 +32,10 @@ public record Falls(Sign sign, End high, End low) {
     private static final Comparator<Vec3> ORDER = Comparator.comparingDouble(Vec3::x).thenComparingDouble(Vec3::z).thenComparingDouble(Vec3::y);
 
     /** @param from the block that says so, or {@code null} for the place itself */
-    public record End(int degree, @Nullable Block from) {
+    public record End(int degree, @Nullable Block from, @Nullable Orders order) {
+        private End(int degree, @Nullable Block from) {
+            this(degree, from, null);
+        }
     }
 
     public static Falls of(ServerLevel level, BlockPos anchor, FallLine line) {
@@ -48,19 +51,18 @@ public record Falls(Sign sign, End high, End low) {
     private static End end(ServerLevel level, BlockPos anchor, FallLine line, Spot spot) {
         Vec3 end = place(anchor, spot);
         BlockPos pos = BlockPos.containing(end);
-        if (line.sign() == Sign.ORDER) {
-            return new End(Senses.read(level, Sign.ORDER, pos), null);
-        }
-        int air = Warmth.air(level, pos);
-        End said = new End(air, null);
+        boolean ordered = line.sign() == Sign.ORDER;
+        Orders here = ordered ? Orders.here(level, pos, true) : null;
+        int air = ordered ? here.degree() : Warmth.air(level, pos);
+        End said = new End(air, null, here);
         List<Vec3> others = null;
         int reach = Ranges.FALL_REACH.count();
         for (BlockPos near : BlockPos.betweenClosed(pos.offset(-reach, -reach, -reach), pos.offset(reach, reach, reach))) {
-            Integer degree = level.isLoaded(near) ? Warmth.of(level.getBlockState(near)) : null;
+            Integer degree = !level.isLoaded(near) ? null : ordered ? Orders.of(level.getBlockState(near)) : Warmth.of(level.getBlockState(near));
             if (degree == null || !Warmth.farther(air, degree, said.degree)) {
                 continue;
             }
-            others = others == null ? ends(level, pos, reach) : others;
+            others = others == null ? ends(level, line.sign(), pos, reach) : others;
             if (nearest(near.getCenter(), end, others)) {
                 said = new End(degree, level.getBlockState(near).getBlock());
             }
@@ -83,8 +85,8 @@ public record Falls(Sign sign, End high, End low) {
         return true;
     }
 
-    /** The ends of every line about heat that could read the same blocks as an end here. */
-    private static List<Vec3> ends(ServerLevel level, BlockPos pos, int reach) {
+    /** The ends of every line about the same that could read the same blocks as an end here. */
+    private static List<Vec3> ends(ServerLevel level, Sign sign, BlockPos pos, int reach) {
         // From a block to another end, and from that to its Anchor.
         int far = 2 * reach + 1 + (int) Math.ceil(ChalkDrawing.REACH);
         List<Vec3> ends = new ArrayList<>();
@@ -96,7 +98,7 @@ public record Falls(Sign sign, End high, End low) {
                 }
                 for (var entity : chunk.getBlockEntities().values()) {
                     if (entity instanceof RuneAnchorBlockEntity anchor && Math.abs(anchor.getBlockPos().getY() - pos.getY()) <= 2 * reach) {
-                        anchor.fallLine().filter(line -> line.sign() == Sign.HEAT).ifPresent(line -> {
+                        anchor.fallLine().filter(line -> line.sign() == sign).ifPresent(line -> {
                             ends.add(place(anchor.getBlockPos(), line.from()));
                             ends.add(place(anchor.getBlockPos(), line.to()));
                         });

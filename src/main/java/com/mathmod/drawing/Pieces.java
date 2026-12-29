@@ -92,7 +92,12 @@ public final class Pieces {
                     }
                 }
                 case Answer.Summed summed -> {
-                    pieces.add(of(Sign.SUM));
+                    if (phrase.climb().isPresent()) {
+                        pieces.add(of(Sign.CHORD));
+                        pieces.add(of(Sign.REFINE));
+                    } else {
+                        pieces.add(of(Sign.SUM));
+                    }
                     pieces.add(of(summed.read().what()));
                 }
             }

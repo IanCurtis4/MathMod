@@ -2,6 +2,7 @@ package com.mathmod.program;
 
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherText;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
@@ -31,11 +32,22 @@ public final class CipherValues {
     }
 
     public static boolean has(CircleReading circle) {
-        return CipherText.copies(circle.phrases()).findAny().isPresent() || readings(circle).findAny().isPresent();
+        return CipherText.copies(circle.phrases()).findAny().isPresent() || readings(circle).findAny().isPresent() || climbs(circle).findAny().isPresent();
     }
 
     private static Stream<PlaceRead> readings(CircleReading circle) {
         return circle.phrases().stream().flatMap(phrase -> phrase.kind().questions().stream().flatMap(question -> phrase.reading(question).stream())).distinct();
+    }
+
+    private static Stream<PlaceRead> climbs(CircleReading circle) {
+        return circle.phrases().stream().flatMap(phrase -> phrase.climb().stream()).distinct();
+    }
+
+    /** The way in which order grows, as an angle, for each push that goes there. Nothing where it does not grow. */
+    public static Map<PlaceRead, Optional<Double>> ways(CircleReading circle, ServerLevel level, BlockPos anchor) {
+        Map<PlaceRead, Optional<Double>> all = new LinkedHashMap<>();
+        climbs(circle).forEach(read -> all.put(read, Senses.climb(level, read, anchor)));
+        return all;
     }
 
     /** Everything that the circle reads from the place, with its value now. */
@@ -60,20 +72,25 @@ public final class CipherValues {
         return all;
     }
 
-    /** The circle with the values in their places. Empty when one of them is 0, because then there is nothing to do. */
+    /** The circle with the values in their places. Empty when one of them is 0, or a way is missing, because then there is nothing to do. */
     public static Optional<CircleReading> now(CircleReading circle, ServerLevel level, BlockPos anchor) {
         if (!has(circle)) {
             return Optional.of(circle);
         }
         Map<Cipher, Integer> values = all(circle, level, anchor);
         Map<PlaceRead, Integer> places = places(circle, level, anchor);
-        if (values.containsValue(0) || places.containsValue(0)) {
+        Map<PlaceRead, Optional<Double>> ways = ways(circle, level, anchor);
+        if (values.containsValue(0) || places.containsValue(0) || ways.containsValue(Optional.<Double>empty())) {
             return Optional.empty();
         }
         List<Phrase> phrases = new ArrayList<>();
         for (Phrase phrase : circle.phrases()) {
             List<Answer> answers = new ArrayList<>();
             for (Question question : phrase.kind().questions()) {
+                if (question == Question.WHERE && phrase.climb().isPresent()) {
+                    answers.add(new Answer.Along(Chord.toward(ways.get(phrase.climb().get()).orElseThrow())));
+                    continue;
+                }
                 Cipher cipher = CipherText.read(phrase.cipher(question)).orElse(null);
                 Integer value = cipher != null ? values.get(cipher) : phrase.reading(question).map(places::get).orElse(null);
                 answers.add(value == null ? phrase.answer(question) : new Answer.Symbol(question == Question.HOW_MUCH ? Sign.IMPULSE : question == Question.HOW_LONG ? Sign.TIME : Sign.AMOUNT, value));

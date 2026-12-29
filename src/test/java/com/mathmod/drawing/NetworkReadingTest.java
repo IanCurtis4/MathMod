@@ -456,7 +456,9 @@ class NetworkReadingTest {
             assertTrue(only().readsPlace() && only().place() == Sign.HERE, "the sky is always the one over the drawing");
             assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(sky), null, sign(Sign.NETWORK), null, null);
             assertTrouble(Problem.NOT_ASKED, 5, 3, sign(sky), null, null, dots(Sign.AMOUNT, 3), null);
-            assertTrouble(Problem.WRONG_SIGN, 4, 0, sign(sky), sign(Sign.HERE), null, null);
+            if (sky != Sign.ORDER) {
+                assertTrouble(Problem.WRONG_SIGN, 4, 0, sign(sky), sign(Sign.HERE), null, null);
+            }
         }
         assertTrouble(Problem.WRONG_SIGN, 5, 0, sign(Sign.SELF), null, sign(Sign.HERE), null, null);
         assertTrouble(Problem.WRONG_SIGN, 5, 2, sign(Sign.ROLL), null, FURNACES, null, null);

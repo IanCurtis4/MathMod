@@ -70,6 +70,17 @@ No círculo, na janela do giz (que oferece um quarto de volta no círculo de for
 | 8. O que a limita | 8 cortes, 8 pontos por soma, 8 criaturas e o limite do empurrão |
 | 9. O que se edita por KubeJS ou datapack | O preço da runa `push_entities_along_plan` e o limite `push_creatures`, em `ranges.json`. Os 8 cortes ficam fechados: são custo do servidor |
 
+## Para onde uma leitura cresce (29/12/2026)
+
+A corda também mede o lugar. Com *Corda* em *para onde* e uma linha com *Ordem* no começo e *Refinar* no fim, a resposta é a direção em que a Ordem mais cresce ali.
+
+- O olhar compara os dois lados, norte e sul, leste e oeste, à distância que a linha diz. Depois encolhe de metade em metade, até 8 vezes, até a direção mudar menos de 1 grau.
+- Em um nó, em um fundo e onde tudo é igual, a resposta é nada: o círculo não age, nada é gasto, e a Âncora diz isso.
+- Só *Ordem* cresce aos poucos. *Calor* e as outras mudam em saltos, e a Âncora recusa.
+- A mesma linha pode responder também uma *Soma*.
+- Um olhar largo demais para o que está carregado não diz nada, e o próximo é a metade dele.
+- Classes: `PlaceRead.climb`, `Phrase.climb` e `Chord.toward`, sem Minecraft; `errand/Senses.climb`. Testes: `ClimbTest` e `FallGameTests.aPushFindsANode`. Capturas: grupo `order`.
+
 ## O que ficou de fora
 
 - Somar ao longo de um círculo, de uma área ou de um caminho com altura: só uma linha reta no chão.

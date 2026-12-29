@@ -1,6 +1,8 @@
 package com.mathmod.errand;
 
 import com.google.common.base.Suppliers;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Errand.Amount;
 import com.mathmod.drawing.Errand.Answer;
@@ -24,6 +26,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.items.IItemHandler;
 
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import net.minecraft.world.level.block.AbstractFurnaceBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -143,6 +146,23 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return (errand.times() > 1 ? Prices.HASTE_TIMES.count() : 1) * (sheet ? Prices.SHEET_TIMES.count() : 1);
     }
 
+    /** How much order a square adds. @param value what a corner says that something else rules */
+    static int orderKept(Errand errand, int value) {
+        return ruled(errand, Question.HOW_MANY) ? value : errand.answer(Question.HOW_MANY) instanceof Answer.Usual ? Ranges.ORDER_KEPT.count() : errand.amount(Question.HOW_MANY).dots();
+    }
+
+    /** Remainder for a minute of so much order. The second dot is harder than the first one. */
+    static int orderPrice(int dots) {
+        return Prices.ORDER_KEPT.count() * dots * dots;
+    }
+
+    /** How far its circle goes, or a few blocks without one. */
+    private double reach(ServerLevel level) {
+        double until = level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor
+                ? DrawnFigures.circles(anchor.said(), Spot.CENTER).stream().mapToDouble(Stroke.Circle::radius).max().orElse(0.0D) : 0.0D;
+        return until == 0.0D ? BlockPlaces.USUAL_REACH : until;
+    }
+
     /**
      * Everything that it does on one beat.
      *
@@ -164,6 +184,15 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         }
         if (errand.shines()) {
             return Beam.run(level, pos, errand, sheet, store);
+        }
+        if (errand.keepsOrder()) {
+            OptionalInt value = ruler(level, store, values, Question.HOW_MANY);
+            if (value.isEmpty() || value.getAsInt() == 0) {
+                return ErrandReport.of(value.isEmpty() ? silence(values, errand.answer(Question.HOW_MANY)) : State.HELD);
+            }
+            int dots = orderKept(errand, value.getAsInt());
+            int minute = orderPrice(dots) * (sheet ? Prices.SHEET_TIMES.count() : 1);
+            return Orders.keep(level, pos, dots, reach(level), minute, purse) ? new ErrandReport(State.ORDERED, dots) : new ErrandReport(State.NO_REMAINDER, minute);
         }
         if (errand.heats()) {
             OptionalInt value = ruler(level, store, values, Question.HOW_MANY);
@@ -222,6 +251,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             Mark spark = new Mark(Spot.CENTER, Sign.SPARK, 0);
             return new Route(errand.shines() ? List.of(pos) : near.stream().map(ItemPlace::pos)
                     .filter(place -> level.getBlockState(place).getBlock() instanceof AbstractFurnaceBlock).toList(), List.of(spark), List.of());
+        }
+        if (errand.keepsOrder()) {
+            return new Route(List.of(pos), List.of(), List.of());
         }
         if (errand.burns()) {
             return new Route(List.of(pos), errand.from().stream().toList(), List.of(errand.what()));

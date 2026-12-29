@@ -601,6 +601,50 @@ Calor carrega desordem: o calor dividido por quão quente ele está. Essa desord
 8. **Há abuso?** No máximo 2 pontos, nunca além de 8, e um bloco serve a uma ponta só. Se virar obrigação em todo ritual, o teto baixa em `ranges.json`.
 9. **O que um pacote muda?** `fall.one_dot_percent`, `fall.two_dots_percent`, `fall.reach`, e os mapas `block_heat` e `engine_cold`.
 
+## Lugares em ordem (29/12/2026)
+
+Toda magia gasta ordem. Onde ela já cai sozinha, a magia aproveita. A *Ordem* de um lugar passa a ser algo que se procura, se constrói e se gasta. Escolhas e números nossos, do plano de 28/12/2026.
+
+### De onde ela vem
+
+| O que | Quanto | Onde se muda |
+|---|---|---|
+| O campo do mundo | 4 + 3 × a ressonância | `order.usual`, `order.per_resonance` |
+| Estrutura antiga em volta | +2 | `order.structure` e a tag `mathmod:ordered` |
+| Construção em volta: quatro lados iguais, raio 4, altura 5, peso 12 | +2 | `order.construction` e a estrutura `mathmod:order` |
+| Quadrado que a mantém | +1 por ponto | `order.kept` e `order.remainder_per_square` |
+| Monte de Borra, ou outro bloco que fale por si | vale 2, no lugar de tudo | mapa `block_order` |
+
+- Tudo se soma e para em 8. A Âncora diz o número e cada parcela.
+- **Monte de Borra:** 9 Borras, e volta a ser 9. A Borra é a desordem que o Disco tirou do minério. O plano dizia Ordem 1; ficou 2, porque com 1 qualquer lugar comum já daria os 2 pontos de apoio, e um nó não serviria para nada.
+- **Quadrado com *Ordem* e *Aqui*:** vale no círculo em volta dele, ou em 4 blocos. Paga cada minuto adiantado, em Resto, o quadrado dos pontos. Dois quadrados não se somam: vale o mais forte.
+- **O Gnômon só lê o campo do mundo.** Senão Resto faria mais Resto.
+- Uma *Soma* em uma linha não procura construções em volta de cada fatia, por custo do servidor.
+
+### A linha de queda com *Ordem*
+
+Vale a mesma conta do Calor. De 4 a 2 cai metade: +1. De 8 a 2 caem três quartos: +2. Um monte serve só à ponta mais perto.
+
+### Achar um nó
+
+*Corda* no canto *para onde*, e uma linha com *Ordem* no começo e *Refinar* no fim. O empurrão vai para o lado em que a Ordem mais cresce, a partir do começo da linha. As regras estão em `docs/REFINAR.md`. Só o campo do mundo tem um lado: o que se constrói começa de uma vez.
+
+**Medido em 29/12/2026**, em um mundo de teste, em planícies e na altura 270, com uma amostra a cada 8 blocos em 512 por 512: 15 nós, a uns 100 blocos um do outro, com Ordem de 6,1 a 6,8. Em outros biomas e alturas o número muda, e isso não foi medido.
+
+### As nove perguntas
+
+1. **Quem encontra no mundo?** Estruturas antigas e nós, de quem explora.
+2. **Como se aprende?** Lições *Ordem que cai*, *Para onde a Ordem cresce* e *Quadrado: manter a Ordem*, a página *Um lugar em ordem* e o que a Âncora diz.
+3. **Serve à automação?** Sim: o quadrado é da rede, e o apoio vale com gatilhos.
+4. **Conversa com outras magias?** A mesma Ordem serve a empurrões, estados, tempo, somas e pentágonos da rede.
+5. **E com a redstone?** Pelo pentágono que lê *Ordem*, e por um pistão que tira o monte.
+6. **Como se ativa?** Construções e montes valem enquanto estão lá; o quadrado, enquanto a rede paga.
+7. **Quanto custa?** Blocos, Borras, ou 1, 4, 9... de Resto por minuto.
+8. **Há abuso?** O apoio para em 2 pontos, a Ordem para em 8, e o Gnômon não a sente.
+9. **O que um pacote muda?** A última coluna da tabela.
+
+E as três do plano: a explicação está no jogo, o número se lê na Âncora, e o monte, a linha e o quadrado servem a qualquer desenho.
+
 ## Oitava parte: giz colorido (E5.2)
 
 Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os materiais da grandeza dela no lugar da ametista. O efeito e o preço não mudam.

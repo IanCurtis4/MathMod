@@ -48,7 +48,7 @@ class PiecesTest {
             }
         }
         // These say what else they need: a second figure, a circle, a measure on a corner, the parts of a turn, or another symbol beside them.
-        assertEquals(Set.of(), without.stream().filter(one -> !one.matches(".*: (join|circle|ring|inner|turn|sign/refine)") && !one.contains(" SUM: ")).collect(java.util.stream.Collectors.toSet()));
+        assertEquals(Set.of(), without.stream().filter(one -> !one.matches(".*: (join|circle|ring|inner|turn|sign/refine)") && !one.contains(" SUM: ") && !one.endsWith("WHERE CHORD: sign/order")).collect(java.util.stream.Collectors.toSet()));
     }
 
     private static List<Choice> verbs(ChalkFunction function) {

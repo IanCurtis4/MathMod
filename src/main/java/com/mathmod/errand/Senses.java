@@ -6,11 +6,7 @@ import com.mathmod.drawing.Errand.Question;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Sign;
-import com.mathmod.environment.EnvironmentalFieldServices;
-import com.mathmod.field.SamplePoint;
-import com.mathmod.util.NamespacedId;
 import com.mathmod.errand.ErrandReport.State;
-import com.mathmod.tables.Ranges;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -36,7 +32,6 @@ import java.util.UUID;
 public final class Senses {
     /** How far "here" goes for living things, in blocks. */
     public static final double NEAR = 4.0D;
-    private static final NamespacedId RESONANCE = NamespacedId.of("mathmod", "resonance");
     /** What rain and snow are worth. A storm is worth all of it. */
     static final int RAIN = 4;
     /** The brightness of the sky at midnight and at noon, of 15. */
@@ -109,7 +104,7 @@ public final class Senses {
             return Warmth.at(level, pos).dots();
         }
         if (what == Sign.ORDER) {
-            return order(level, pos);
+            return Orders.at(level, pos).degree();
         }
         // An Anchor is a whole block, and the light is over it.
         BlockPos open = level.getBlockState(pos).is(ModBlocks.RUNE_ANCHOR.get()) ? pos.above() : pos;
@@ -130,19 +125,17 @@ public final class Senses {
     public static Optional<Double> sum(ServerLevel level, PlaceRead read, BlockPos anchor) {
         Map<BlockPos, Integer> blocks = new HashMap<>();
         return read.sum(spot -> blocks.computeIfAbsent(BlockPos.containing(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z()),
-                pos -> !level.isLoaded(pos) ? 0 : read.what() == Sign.HEAT ? Warmth.on(level, pos).dots() : read(level, read.what(), pos)));
+                pos -> !level.isLoaded(pos) ? 0 : read.what() == Sign.HEAT ? Warmth.on(level, pos).dots() : read.what() == Sign.ORDER ? Orders.on(level, pos).degree() : read(level, read.what(), pos)));
     }
 
-    /** Resonance goes from -1 to 1, and most places are near 0. */
-    private static int order(ServerLevel level, BlockPos pos) {
-        var session = EnvironmentalFieldServices.capture(level);
-        double resonance = session.snapshot().channel(EnvironmentalFieldServices.resolveChannel(RESONANCE)).isEmpty() ? 0.0D
-                : session.sample(RESONANCE, new SamplePoint(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D));
-        return order(resonance);
-    }
-
-    static int order(double resonance) {
-        return (int) Math.clamp(Math.round(Ranges.ORDER_USUAL.now() + Ranges.ORDER_SPREAD.now() * resonance), 0L, Judgement.YES);
+    /** The way in which order grows from the start of a line, as an angle clockwise from north. Only the field of the world has one: what is built starts at once. */
+    public static Optional<Double> climb(ServerLevel level, PlaceRead read, BlockPos anchor) {
+        return read.climb(spot -> {
+            double x = anchor.getX() + 0.5D + spot.x();
+            double z = anchor.getZ() + 0.5D + spot.z();
+            // A look that is too wide for what is loaded says nothing, and half of it is next.
+            return level.isLoaded(BlockPos.containing(x, anchor.getY(), z)) ? Orders.natural(level, x, anchor.getY() + 0.5D, z) : Double.NaN;
+        });
     }
 
     /** True while rain or snow falls on this place. It never does in a desert, whatever the weather of the world is. */

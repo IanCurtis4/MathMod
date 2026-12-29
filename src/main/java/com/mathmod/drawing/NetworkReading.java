@@ -340,7 +340,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         private static Errand paced(Errand errand, Answer pace) {
             // The store does nothing by itself, what changes the ground has a corner for its pace, and a block that already is so gains nothing from
             // being told again.
-            if (errand.stores() || errand.byHand() || (errand.heats() || errand.shines()) && pace instanceof Answer.Symbol || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
+            if (errand.stores() || errand.byHand() || (errand.heats() || errand.keepsOrder() || errand.shines()) && pace instanceof Answer.Symbol || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
                 throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
             }
             Errand paced = errand.at(pace);
@@ -432,6 +432,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             List<Formula.Piece> pieces = new ArrayList<>();
             if (kind == Kind.STOCK && symbol(corners.getFirst()).filter(mark -> mark.sign() == Sign.HEAT).isPresent()) {
                 about = "network.heat";
+            } else if (kind == Kind.STOCK && symbol(corners.getFirst()).filter(mark -> mark.sign() == Sign.ORDER).isPresent()) {
+                about = "network.order";
             } else if (kind == Kind.CARRY && symbol(corners.get(1)).filter(mark -> mark.sign() == Sign.GAZE).isPresent()) {
                 about = "network.beam";
             }
@@ -519,6 +521,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 case SIGNAL -> true;
                 case HEAT -> kind == Kind.STOCK || kind == Kind.COUNT;
                 case WORKING -> kind == Kind.CARRY || kind == Kind.MOVE;
+                // A place is kept in order, or asked how much it is.
+                case ORDER -> kind == Kind.STOCK || sign.starts();
                 default -> sign.starts();
             };
         }
@@ -559,7 +563,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             return switch (question) {
                 case WHAT -> named(kind, sign) || starts(kind, sign) && (sign.group() != Sign.Group.WHO && sign.group() != Sign.Group.SKY
                         // Who is there and what the sky does can only be counted.
-                        || kind == Kind.COUNT && sign != Sign.SELF && sign != Sign.ORE);
+                        || kind == Kind.STOCK && sign == Sign.ORDER || kind == Kind.COUNT && sign != Sign.SELF && sign != Sign.ORE);
                 case MADE -> sign == Sign.MATTER || sign == Sign.SPARK;
                 case FROM -> sign == Sign.MATTER || sign == Sign.BLOCK || sign == Sign.REMAINDER;
                 case WHERE_TO, WHERE -> sign.group() == Sign.Group.SITE && sign != Sign.CHAMBER || kind == Kind.CARRY && sign == Sign.GAZE;
@@ -606,8 +610,11 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     } else {
                         require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
                     }
-                    if (errand.heats()) {
+                    if (errand.heats() || errand.keepsOrder()) {
                         leaveEmpty(errand, corners, Question.HOW_OFTEN);
+                    }
+                    if (errand.keepsOrder()) {
+                        require(errand, corners, Question.WHERE, errand.block().isEmpty());
                     }
                 }
                 case COUNT -> {

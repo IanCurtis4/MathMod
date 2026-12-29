@@ -375,6 +375,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         if (now instanceof Answer.Along) {
             choices.add(new Choice(Sign.CHORD, 0, null, null, true, this));
         }
+        there().or(() -> line(slot)).map(read -> new Answer.Summed(new PlaceRead(Sign.ORDER, read.from(), read.to()))).ifPresent(climb ->
+                choices.add(new Choice(Sign.CHORD, 0, null, null, climb.equals(now), climb.equals(now) ? this : settled(slot, Sign.CHORD, climb))));
         for (boolean refined : new boolean[]{false, true}) {
             for (double step : new double[]{Chord.USUAL_STEP, -Chord.USUAL_STEP}) {
                 Answer along = new Answer.Along(new Chord(0, 0.0D, 0.0D, step, true, refined));
@@ -392,7 +394,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         if (slot.question() != Question.HOW_MUCH && slot.question() != Question.LEVEL && slot.question() != Question.HOW_LONG) {
             return;
         }
-        Optional<PlaceRead> there = phrases.stream().flatMap(phrase -> phrase.answers().stream()).flatMap(answer -> answer instanceof Answer.Summed summed ? Stream.of(summed.read()) : Stream.empty()).findFirst().or(() -> line(slot));
+        Optional<PlaceRead> there = there().or(() -> line(slot));
         for (Sign what : Sign.values()) {
             if (what.ofPlace() && there.isPresent()) {
                 Answer summed = new Answer.Summed(new PlaceRead(what, there.get().from(), there.get().to()));
@@ -402,10 +404,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
     }
 
+    /** The line of a reading that the drawing has already. */
+    private Optional<PlaceRead> there() {
+        return phrases.stream().flatMap(phrase -> phrase.answers().stream()).flatMap(answer -> answer instanceof Answer.Summed summed ? Stream.of(summed.read()) : Stream.empty()).findFirst();
+    }
+
     /** A line that fits beside what is drawn, on places where the ruler can start and end. */
     private Optional<PlaceRead> line(Slot slot) {
         List<Mark> marks = drawing().marks();
-        return IntStream.of(SUM_ENDS).boxed().flatMap(far -> IntStream.range(0, 4).mapToObj(quarter -> new PlaceRead(Sign.HEAT, quarter(far, quarter), quarter(far, quarter + 1))))
+        return IntStream.of(SUM_ENDS).boxed().flatMap(far -> IntStream.range(0, 4).mapToObj(quarter -> new PlaceRead(Sign.ORDER, quarter(far, quarter), quarter(far, quarter + 1))))
                 .filter(read -> marks.stream().allMatch(mark -> mark.spot().distanceTo(read.from()) > SUM_CLEAR - Spot.SAME && mark.spot().distanceTo(read.to()) > SUM_CLEAR - Spot.SAME))
                 .filter(read -> settled(slot, Sign.SUM, new Answer.Summed(read)).fits()).findFirst();
     }

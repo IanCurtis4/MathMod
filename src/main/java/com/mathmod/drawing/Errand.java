@@ -142,6 +142,11 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return kind == Kind.STOCK && what().sign() == Sign.HEAT;
     }
 
+    /** True for a square that keeps its place in order. */
+    public boolean keepsOrder() {
+        return kind == Kind.STOCK && what().sign() == Sign.ORDER;
+    }
+
     /** True for a line of energy that leaves toward where it points. */
     public boolean shines() {
         return kind == Kind.CARRY && what().sign() == Sign.SPARK && place() == Sign.GAZE;

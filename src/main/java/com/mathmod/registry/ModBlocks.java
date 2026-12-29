@@ -119,6 +119,12 @@ public final class ModBlocks {
     /** Pressed chalk, for the corners of a piece in the air. */
     public static final DeferredBlock<Block> CHALK_NODE = BLOCKS.register("chalk_node", () -> new Block(pressedChalk()));
 
+    /** Nine dregs in a heap. A place beside it is in disorder. */
+    public static final DeferredBlock<Block> DREGS_HEAP = BLOCKS.register("dregs_heap", () -> new Block(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_BROWN)
+            .strength(0.6F)
+            .sound(net.minecraft.world.level.block.SoundType.GRAVEL)));
+
     /** A block of a piece in the air. A plumb line makes it out of chalk that stands, so it has no item. */
     public static final DeferredBlock<SolidPieceBlock> SOLID_PIECE = BLOCKS.register(
             "solid_piece",

@@ -67,6 +67,11 @@ public final class ModItems {
             () -> new DescribedBlockItem(ModBlocks.CHALK_NODE.get(), new Item.Properties())
     );
 
+    public static final DeferredItem<DescribedBlockItem> DREGS_HEAP = ITEMS.register(
+            "dregs_heap",
+            () -> new DescribedBlockItem(ModBlocks.DREGS_HEAP.get(), new Item.Properties())
+    );
+
     public static final DeferredItem<RuneAnchorItem> RUNE_ANCHOR = ITEMS.register(
             "rune_anchor",
             () -> new RuneAnchorItem(ModBlocks.RUNE_ANCHOR.get(), new Item.Properties())

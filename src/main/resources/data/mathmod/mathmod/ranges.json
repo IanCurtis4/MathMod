@@ -93,7 +93,10 @@
   },
   "order": {
     "usual": 4,
-    "per_resonance": 3
+    "per_resonance": 3,
+    "structure": 2,
+    "construction": 2,
+    "kept": 2
   },
   "fall": {
     "one_dot_percent": 50,

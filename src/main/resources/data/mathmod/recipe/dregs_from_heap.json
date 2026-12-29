@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "mathmod:dregs_heap"
+    }
+  ],
+  "result": {
+    "id": "mathmod:dregs",
+    "count": 9
+  }
+}

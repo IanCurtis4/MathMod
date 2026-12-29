@@ -164,12 +164,17 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     }
 
     public Sign where() {
-        return answer(Question.WHERE) instanceof Answer.Along ? Sign.CHORD : sign(Question.WHERE, Sign.UP);
+        return answer(Question.WHERE) instanceof Answer.Along || climb().isPresent() ? Sign.CHORD : sign(Question.WHERE, Sign.UP);
     }
 
     /** The line that a push goes along, for one that does. */
     public Optional<Chord> chord() {
         return kind == Kind.PUSH && answer(Question.WHERE) instanceof Answer.Along along ? Optional.of(along.chord()) : Optional.empty();
+    }
+
+    /** The line that a push reads its direction from, for one that goes where the place grows. */
+    public Optional<PlaceRead> climb() {
+        return kind == Kind.PUSH && answer(Question.WHERE) instanceof Answer.Summed summed ? Optional.of(summed.read()) : Optional.empty();
     }
 
     /** The name of the point that it goes to, or nothing. */
@@ -184,7 +189,7 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
 
     /** What is read from the place for a corner, if anything. */
     public Optional<PlaceRead> reading(Question question) {
-        return !kind.questions().contains(question) ? Optional.empty() : answer(question) instanceof Answer.Summed summed ? Optional.of(summed.read())
+        return !kind.questions().contains(question) || question == Question.WHERE ? Optional.empty() : answer(question) instanceof Answer.Summed summed ? Optional.of(summed.read())
                 : answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofPlace() ? Optional.of(new PlaceRead(symbol.sign())) : Optional.empty();
     }
 

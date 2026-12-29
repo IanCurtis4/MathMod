@@ -29,6 +29,12 @@ public record Chord(int corners, double first, double from, double step, boolean
         step = grain(step);
     }
 
+    /** The path itself where it goes in this direction. */
+    public static Chord toward(double angle) {
+        double from = angle / TURN - 0.25D;
+        return new Chord(0, 0.0D, from - Math.floor(from), USUAL_STEP, false, true);
+    }
+
     private static double grain(double value) {
         // Adding 0 makes one zero of both.
         return Math.round(value * GRAIN) / GRAIN + 0.0D;

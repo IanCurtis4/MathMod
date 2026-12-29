@@ -42,6 +42,9 @@ import java.util.stream.IntStream;
 
 /** All that the guide teaches. The words are in the language files, one text for each step. */
 public final class Lessons {
+    /** Four pillars, each a quarter of a turn from the last one around the high end. */
+    public static final int[][] ORDER_PILLARS = {{10, 1}, {6, 3}, {4, -1}, {8, -3}};
+
     private static final String COAL = "minecraft:coal";
     private static final Stroke ACROSS = ChalkDrawing.DIRECTIONS.get(0);
     private static final Stroke DOWN = ChalkDrawing.DIRECTIONS.get(1);
@@ -70,7 +73,7 @@ public final class Lessons {
     private static final Map<String, String> ITEMS = Map.ofEntries(
             Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
-            Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
+            Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("dregs_heap", "order"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
     /** The symbol that the lesson about Ciphers gives to the circle that lifts. */
     public static final List<String> ARROW = List.of(
@@ -96,10 +99,10 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
-            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -133,7 +136,7 @@ public final class Lessons {
             }
             return of(network.list().flatMap(Listing::act).isPresent() ? "act" : network.list().isPresent() ? network.list().get().otherwise().isPresent() ? "maybe" : network.list().get().ofItems() ? "list" : "people" : network.judgement().isPresent() ? "judgement" : switch (network.errands().getFirst().kind()) {
                 case CARRY, MOVE -> network.errands().getFirst().shines() ? "beam" : "carry";
-                case STOCK -> network.errands().getFirst().stores() ? "center" : network.errands().getFirst().heats() ? "oven" : "keep";
+                case STOCK -> network.errands().getFirst().stores() ? "center" : network.errands().getFirst().heats() ? "oven" : network.errands().getFirst().keepsOrder() ? "order_square" : "keep";
                 case COUNT -> "judgement";
                 case MAKE -> network.errands().getFirst().burns() ? "engine" : "make";
                 case PART -> "disc";
@@ -144,10 +147,13 @@ public final class Lessons {
             return of("chain");
         }
         if (circle.found() && FallLine.in(drawing).line().isPresent()) {
-            return of("fall");
+            return of(FallLine.in(drawing).line().get().sign() == Sign.ORDER ? "order" : "fall");
         }
         if (circle.found()) {
             Phrase first = circle.phrases().getFirst();
+            if (first.climb().isPresent()) {
+                return of("climb");
+            }
             if (first.kind().questions().stream().anyMatch(question -> first.reading(question).isPresent())) {
                 return of(first.kind().questions().stream().anyMatch(question -> first.reading(question).filter(PlaceRead::sums).isPresent()) ? "sum" : "place");
             }
@@ -637,6 +643,39 @@ public final class Lessons {
                 .build();
     }
 
+    /** A push toward where order grows. The same line would also add it up. */
+    private static Lesson climb() {
+        Spot start = north(6.0D);
+        Spot end = Spot.CENTER.at(6.0D, Math.PI / 2.0D);
+        return new LessonBuilder("climb", Group.CIRCLES)
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.SELF, 0).mark(corner(3, 3.0D, 1), Sign.CHORD, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(start, end)
+                .step(Tool.CHALK).mark(start, Sign.ORDER, 0).mark(end, Sign.REFINE, 0)
+                .step(Tool.HAND).flies(Body.PLAYER, new Spot(-1.0D, 1.0D), new Spot(5.0D, 3.0D), 0.6D)
+                .build();
+    }
+
+    /** A line of order beside a push: a construction on its high end, and dregs on its low one. */
+    private static Lesson order() {
+        Spot pig = new Spot(2.0D, 1.5D);
+        Spot high = east(7.0D);
+        Spot low = north(7.0D);
+        LessonBuilder lesson = new LessonBuilder("order", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(high, low)
+                .step(Tool.CHALK).mark(high, Sign.ORDER, 0).mark(low, Sign.ORDER, 0)
+                .step(Tool.BLOCKS).put(0, 0, -9, "mathmod:dregs_heap")
+                .step(Tool.BLOCKS);
+        for (int[] pillar : ORDER_PILLARS) {
+            for (int y = 0; y < 4; y++) {
+                lesson.put(pillar[0], y, pillar[1], "minecraft:stone_bricks");
+            }
+        }
+        return lesson.step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 1.9D).build();
+    }
+
     /** A line beside a push, from something hot to something cold. */
     private static Lesson fall() {
         Spot pig = new Spot(2.0D, 1.5D);
@@ -1104,6 +1143,16 @@ public final class Lessons {
                 .step(Tool.COMPASS).figure(new Shape(4, 1), Spot.CENTER, north(2.0D), false)
                 .step(Tool.CHALK).mark(corner(4, 2.0D, 0), Sign.HEAT, 0).mark(corner(4, 2.0D, 1), Sign.HERE, 0)
                 .step(Tool.HAND).turn(-3, 0, 0, "minecraft:furnace[facing=east,lit=true]").turn(3, 0, 0, "minecraft:furnace[facing=west,lit=true]")
+                .build();
+    }
+
+    private static Lesson orderSquare() {
+        return new LessonBuilder("order_square", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(4.0D))
+                .step(Tool.COMPASS).figure(new Shape(4, 1), Spot.CENTER, north(2.0D), false)
+                .step(Tool.CHALK).mark(corner(4, 2.0D, 0), Sign.ORDER, 0).mark(corner(4, 2.0D, 1), Sign.HERE, 0)
+                .step(Tool.CHALK).mark(corner(4, 2.0D, 2), Sign.AMOUNT, 2)
+                .step(Tool.HAND).area(4.0D)
                 .build();
     }
 

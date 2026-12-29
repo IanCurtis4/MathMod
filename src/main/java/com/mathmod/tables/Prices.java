@@ -87,6 +87,8 @@ public enum Prices implements Knob {
     /** For each eighth of a turn that the sun is taken. */
     SUN_DURATION("sun.duration_per_eighth", 1, 64, true),
 
+    /** Remainder for a minute of a square that keeps order is this, times the square of its dots. */
+    ORDER_KEPT("order.remainder_per_square", 1, 64, true),
     /** Remainder for a batch of a disc is this, times the square of its slice of entropy. */
     DISC_REMAINDER("disc.remainder_per_square", 1, 64, true),
     /** Fuel for a batch. */

@@ -76,6 +76,7 @@ class BalanceTest {
             world.remainder_to_make 32
             world.remainder_for_ore 32
             sun.duration_per_eighth 4
+            order.remainder_per_square 1
             disc.remainder_per_square 1
             disc.fuel_per_batch 1
             disc.energy_per_batch 64000
@@ -193,6 +194,9 @@ class BalanceTest {
             engine.desert_air_cold 5
             order.usual 4
             order.per_resonance 3
+            order.structure 2
+            order.construction 2
+            order.kept 2
             fall.one_dot_percent 50
             fall.two_dots_percent 75
             fall.reach 2

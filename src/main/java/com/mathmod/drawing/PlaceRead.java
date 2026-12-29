@@ -19,6 +19,10 @@ public record PlaceRead(Sign what, Spot from, Spot to) {
     public static final int DOT = 8;
     /** A quarter of a dot. */
     private static final double STILL = DOT / 4.0D;
+    private static final double TURN = Math.PI * 2.0D;
+    private static final double ONE_DEGREE = TURN / 360.0D;
+    /** What grows less than this in one block does not grow. */
+    private static final double FLAT = 5.0E-4D;
 
     public PlaceRead {
         from = grain(from);
@@ -55,6 +59,18 @@ public record PlaceRead(Sign what, Spot from, Spot to) {
      */
     public Optional<Double> sum(ToDoubleFunction<Spot> value) {
         return Refining.of(width -> Optional.of(slices(value, (int) Math.round(length() / width))), length() / Math.ceil(length()), (one, other) -> Math.abs(one - other), STILL);
+    }
+
+    /**
+     * The way in which a reading grows the most, from the start of the line, as an angle clockwise from north. The line only says how
+     * far to look at first: the look is cut in half until the way hardly changes. Nothing on a top, in a hollow and where all is alike.
+     */
+    public Optional<Double> climb(ToDoubleFunction<Spot> value) {
+        return Refining.of(step -> {
+            double east = (value.applyAsDouble(new Spot(from.x() + step, from.z())) - value.applyAsDouble(new Spot(from.x() - step, from.z()))) / (2.0D * step);
+            double south = (value.applyAsDouble(new Spot(from.x(), from.z() + step)) - value.applyAsDouble(new Spot(from.x(), from.z() - step))) / (2.0D * step);
+            return Math.hypot(east, south) < FLAT ? Optional.empty() : Optional.of(((Math.atan2(east, -south) % TURN) + TURN) % TURN);
+        }, length(), (one, other) -> Math.abs(Math.IEEEremainder(one - other, TURN)), ONE_DEGREE);
     }
 
     private double slices(ToDoubleFunction<Spot> value, int many) {

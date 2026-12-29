@@ -378,3 +378,5 @@ O item só sai do chão quando o depósito já confirmou que cabe. Nada fica no 
 ### Classes
 
 `Senses` (o que se sente), `LooseItems` (o que está solto, como um inventário que só dá), `ErrandPost.gather` e `NetworkReading`. Testes: `NetworkReadingTest`, `SkyGameTests` e `SenseGameTests`, que faz as três lições clique a clique e uma corrente começada por uma rede. Capturas: grupo `senses`.
+
+**Manter a Ordem (29/12/2026):** um quadrado com *Ordem* e *Aqui* sobe a Ordem do lugar enquanto a rede paga. Regras em *Lugares em ordem*, em `docs/E5_CHALK_GLYPHS.md`.

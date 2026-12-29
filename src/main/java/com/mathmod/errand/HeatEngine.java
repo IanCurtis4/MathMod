@@ -51,7 +51,7 @@ public final class HeatEngine {
     private HeatEngine() {
     }
 
-    private static <T> DataMapType<T, Integer> degrees(String id, ResourceKey<Registry<T>> registry) {
+    static <T> DataMapType<T, Integer> degrees(String id, ResourceKey<Registry<T>> registry) {
         Codec<Integer> codec = Codec.intRange(0, 64);
         return DataMapType.builder(ResourceLocation.fromNamespaceAndPath(MathMod.MOD_ID, id), registry, codec).synced(codec, false).build();
     }
@@ -61,6 +61,7 @@ public final class HeatEngine {
         event.register(HEAT);
         event.register(COLD);
         event.register(WARM);
+        event.register(Orders.BLOCKS);
     }
 
     /** The coldest of what touches this place, of the air, and of the lower end of the line of heat on this drawing. */

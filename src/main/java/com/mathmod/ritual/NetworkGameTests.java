@@ -25,6 +25,7 @@ import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.errand.Orders;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Pourer;
 import com.mathmod.errand.Vessel;
@@ -184,6 +185,31 @@ public final class NetworkGameTests {
             helper.assertTrue(anchor.execute(level).success(), "it lights again once it is whole");
             anchor.setProgram(AnchorProgramPreset.ANCHOR_PULSE);
             helper.assertTrue(!anchor.center().lit(), "a theorem takes the place of the drawing");
+        });
+    }
+
+    /** A square keeps a place in order while a Cistern pays for each minute. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void aSquareKeepsOrderForRemainder(GameTestHelper helper) {
+        far(helper, 57, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos store = center.below();
+            level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(store.below(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(store.below());
+            BlockPos place = center.offset(5, 0, 0);
+            RuneAnchorBlockEntity floor = floor(level, place, figure(4, sign(Sign.ORDER), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 2), null));
+            anchor.execute(level);
+            cistern.add(3);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(floor) == State.NO_REMAINDER && cistern.amount() == 3 && Orders.at(level, place).kept() == 0, "two dots cost 4 a minute: " + state(floor));
+            cistern.add(3);
+            beats(level, anchor, 1);
+            helper.assertTrue(state(floor) == State.ORDERED && cistern.amount() == 2 && Orders.at(level, place).kept() == 2, "a minute is paid: " + state(floor) + ", " + cistern.amount());
+            beats(level, anchor, 3);
+            helper.assertTrue(state(floor) == State.ORDERED && cistern.amount() == 2, "and only once: " + cistern.amount());
+            helper.assertTrue(Orders.at(level, place.offset(0, 0, 12)).kept() == 0, "far away it does nothing");
         });
     }
 

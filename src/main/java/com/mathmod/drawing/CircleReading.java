@@ -94,7 +94,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         TWO_FALLS,
         FALL_AWAY,
         /** A line that reads the place, and no magic for it. */
-        FALL_ALONE
+        FALL_ALONE,
+        /** A chord on a line whose reading goes in leaps, so that it has no way in which it grows. */
+        CLIMB_SIGN
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -229,6 +231,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         private Chord chord;
         /** The line that the drawing reads the place along, or {@code null}. */
         private PlaceRead sum;
+        /** The line that says which way order grows, or {@code null}. */
+        private PlaceRead climb;
 
         private Reader(ChalkDrawing drawing, Collection<Spot> byHand) {
             this.drawing = drawing;
@@ -253,7 +257,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 if (!drawing.marks().isEmpty()) {
                     List<DrawnFigures.Figure> figures = DrawnFigures.figures(drawing, Spot.CENTER);
                     List<DrawnFigures.Figure> speaking = figures.stream().filter(figure -> speaks(figure, figures)).toList();
-                    DrawnFigures.Figure walked = chorded(Sign.CHORD) || unread.stream().anyMatch(mark -> mark.sign() == Sign.REFINE) ? chord(figures.stream().filter(figure -> !speaking.contains(figure)).toList()) : null;
+                    DrawnFigures.Figure walked = chorded(Sign.CHORD) && climb == null || unread.stream().anyMatch(mark -> mark.sign() == Sign.REFINE) ? chord(figures.stream().filter(figure -> !speaking.contains(figure)).toList()) : null;
                     figures.stream().filter(figure -> !speaking.contains(figure) && figure != walked)
                             .forEach(figure -> frames.add(new Frame(figure.corners(), figure.step())));
                     for (DrawnFigures.Figure figure : speaking) {
@@ -338,7 +342,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             if (lines.isEmpty() && !chorded(Sign.SUM)) {
                 return null;
             }
-            if (lines.size() != 1 || !chorded(Sign.SUM)) {
+            // The same line serves both: what it adds up to, and which way it grows.
+            boolean climbs = !lines.isEmpty() && chorded(Sign.CHORD)
+                    && DrawnFigures.lines(drawing).stream().noneMatch(line -> !lines.contains(line) && (ends(line, Sign.GAP) || ends(line, Sign.REFINE)));
+            if (lines.size() != 1 || !chorded(Sign.SUM) && !climbs) {
                 throw new Unreadable(Problem.NO_SUM, chorded(Sign.SUM) ? spotOf(Sign.SUM) : lines.getFirst().from(), null);
             }
             Stroke.Line line = lines.getFirst();
@@ -348,7 +355,12 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             Sign what = drawing.markAt(from, Spot.SAME).orElseThrow().sign();
             take(from);
             take(to);
-            return new PlaceRead(what, from, to);
+            PlaceRead read = new PlaceRead(what, from, to);
+            if (climbs && what != Sign.ORDER) {
+                throw new Unreadable(Problem.CLIMB_SIGN, from, null);
+            }
+            climb = climbs ? read : null;
+            return chorded(Sign.SUM) ? read : null;
         }
 
         private boolean reads(Stroke.Line line) {
@@ -632,7 +644,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             }
             unread.remove(mark);
             if (mark.sign() == Sign.CHORD) {
-                return new Phrase.Answer.Along(chord);
+                return climb == null ? new Phrase.Answer.Along(chord) : new Phrase.Answer.Summed(climb);
             }
             if (mark.sign() == Sign.SUM) {
                 return new Phrase.Answer.Summed(sum);

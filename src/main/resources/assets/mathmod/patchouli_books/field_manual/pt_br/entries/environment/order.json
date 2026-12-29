@@ -1,0 +1,37 @@
+{
+  "name": "Um lugar em ordem",
+  "category": "mathmod:environment",
+  "icon": "mathmod:dregs_heap",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Todo lugar tem uma $(thing)Ordem$(), de 0 a 8. O comum é 4. Ela muda com o bioma, a altura, a dimensão e um desenho secreto de cada mundo.$(br2)Agache e use a mão vazia em uma Âncora que lê a Ordem: ela diz o número e de onde ele vem.$(br2)Toda magia gasta ordem. Onde ela já cai sozinha, a magia aproveita o embalo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ordem que cai",
+      "text": "Uma $(l:environment/circles)linha de queda$() com $(thing)Ordem$() nas duas pontas vale como a de Calor: com metade de queda, +1 ponto na força ou no tempo; com três quartos, +2.$(br2)De 4 a 2 cai metade. De 8 a 2 caem três quartos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Para subir",
+      "text": "$(li)$(thing)Construção:$() quatro lados iguais em volta da ponta, até 4 blocos, com peso 12: +2.$(li)$(thing)Estrutura antiga:$() fortaleza, monumento, cidade antiga, mansão, templo do deserto e ruínas de matemagos: +2 dentro delas.$(li)$(thing)Quadrado$() em uma rede: +1 a cada ponto, pago em Resto a cada minuto.$(br2)Eles se somam ao lugar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Para baixar",
+      "text": "Nove Borras fazem um $(item)Monte de Borra$(). A Borra é a desordem que o $(l:rituals/disc)Disco$() tirou do minério, e perto dela a Ordem é 2.$(br2)A até 2 blocos de uma ponta ele fala por ela, no lugar de tudo o mais. Um bloco serve só à ponta mais perto."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Achar um nó",
+      "text": "Um $(thing)nó$() é onde a Ordem é mais alta que em toda a volta.$(br2)Trace uma linha com $(thing)Ordem$() em uma ponta e $(thing)Refinar$() na outra, e ponha $(thing)Corda$() no canto para onde$(). O empurrão vai para o lado em que a Ordem mais cresce. Repita até ela não crescer para lado nenhum."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Manter a Ordem",
+      "text": "Na rede, um quadrado com $(thing)Ordem$() e $(thing)Aqui$() sobe a Ordem dentro do círculo. Um minuto custa o quadrado dos pontos: 1, 4, 9 de Resto.$(br2)Dois quadrados não se somam: vale o mais forte. O Gnômon só lê o campo do mundo, e por isso Resto não gera mais Resto."
+    }
+  ]
+}

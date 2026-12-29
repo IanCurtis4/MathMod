@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:stronghold",
+    "minecraft:monument",
+    "minecraft:ancient_city",
+    "minecraft:mansion",
+    "minecraft:desert_pyramid",
+    "mathmod:great_ruin_dome",
+    "mathmod:great_ruin_hourglass",
+    "mathmod:great_ruin_meridians",
+    "mathmod:great_ruin_sum",
+    "mathmod:great_ruin_towers",
+    "mathmod:small_ruin_choir",
+    "mathmod:small_ruin_correspondence",
+    "mathmod:small_ruin_gnomon",
+    "mathmod:small_ruin_lathe",
+    "mathmod:small_ruin_network",
+    "mathmod:small_ruin_triangulation"
+  ]
+}

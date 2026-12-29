@@ -265,6 +265,11 @@ public final class NetworkWords {
             return ruled(errand, Question.HOW_MANY, errand.answer(Question.HOW_MANY) instanceof Answer.Usual ? words("heat", where)
                     : words("heat.reserve", where, ErrandPost.ruled(errand, Question.HOW_MANY) ? untiedAmount(errand, Question.HOW_MANY) : tied(errand, Question.HOW_MANY, Component.literal(Integer.toString(errand.amount(Question.HOW_MANY).dots())))));
         }
+        if (errand.keepsOrder()) {
+            boolean ruled = ErrandPost.ruled(errand, Question.HOW_MANY);
+            Component dots = ruled ? untiedAmount(errand, Question.HOW_MANY) : tied(errand, Question.HOW_MANY, Component.literal(Integer.toString(ErrandPost.orderKept(errand, 0))));
+            return ruled(errand, Question.HOW_MANY, ruled ? words("order.ruled", dots, Prices.ORDER_KEPT.count()) : words("order", dots, ErrandPost.orderPrice(ErrandPost.orderKept(errand, 0))));
+        }
         MutableComponent all = errand.writes() ? written(errand) : switch (errand.kind()) {
             case CARRY -> words("carry" + way, what);
             case MOVE -> ruled(errand, Question.HOW_MANY, words(errand.gathers() ? "gather" : "move" + way, what, amount(errand, Question.HOW_MANY)));
@@ -370,6 +375,9 @@ public final class NetworkWords {
         }
         if (errand.shines() || errand.heats()) {
             return words(errand.heats() ? "brief.heat" : "brief.beam");
+        }
+        if (errand.keepsOrder()) {
+            return words("brief.order");
         }
         if (errand.writes()) {
             return words(errand.what().sign() == Sign.SIGNAL ? "brief.signal" : "brief.block", value(errand));

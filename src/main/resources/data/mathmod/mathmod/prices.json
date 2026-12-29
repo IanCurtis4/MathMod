@@ -54,6 +54,9 @@
   "sun": {
     "duration_per_eighth": 4
   },
+  "order": {
+    "remainder_per_square": 1
+  },
   "disc": {
     "remainder_per_square": 1,
     "fuel_per_batch": 1,

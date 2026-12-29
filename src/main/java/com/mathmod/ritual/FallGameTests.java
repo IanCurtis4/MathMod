@@ -9,11 +9,16 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.errand.Falls;
 import com.mathmod.errand.HeatEngine;
+import com.mathmod.errand.Orders;
+import com.mathmod.errand.Purse;
+import com.mathmod.errand.Senses;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
@@ -121,6 +126,133 @@ public final class FallGameTests {
         clear(level, center);
         level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
         helper.succeed();
+    }
+
+    /** Order falls too, from what is built to a heap of dregs, and a Gnomon feels none of it. */
+    @GameTest(template = "empty", batch = "fall_order")
+    public static void aPoorPlaceIsPutInOrder(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(ends(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE), new Spot(-6.0D, -5.0D), new Spot(6.0D, -5.0D), Sign.ORDER));
+        Falls before = Falls.of(level, center, anchor.fallLine().orElseThrow());
+        double natural = Orders.natural(level, center.getX() - 5.5D, center.getY() + 0.5D, center.getZ() - 4.5D);
+        helper.assertTrue(before.fall().support() == 0, "a common place helps nobody: " + before);
+        int price = pushed(helper, anchor, pig, offering, 4, "a common place");
+        BlockPos heap = center.offset(7, 0, -6);
+        level.setBlockAndUpdate(heap, ModBlocks.DREGS_HEAP.get().defaultBlockState());
+        Falls dregs = Falls.of(level, center, anchor.fallLine().orElseThrow());
+        helper.assertTrue(dregs.low().degree() == 2 && dregs.low().from() == ModBlocks.DREGS_HEAP.get(), "a heap of dregs: " + dregs);
+        BlockPos end = center.offset(-6, 0, -5);
+        for (int x = -3; x <= 3; x += 6) {
+            for (int z = -3; z <= 3; z += 6) {
+                for (int y = 0; y < 4; y++) {
+                    level.setBlockAndUpdate(end.offset(x, y, z), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+        }
+        Orders built = Orders.at(level, end);
+        helper.assertTrue(built.built() == 2 && built.degree() == Math.clamp(Math.round(natural + 2.0D), 0, 8), "four pillars: " + built);
+        Falls falls = Falls.of(level, center, anchor.fallLine().orElseThrow());
+        helper.assertTrue(falls.fall().support() >= 1, "from the pillars to the dregs: " + falls);
+        helper.assertTrue(pushed(helper, anchor, pig, offering, 4 + falls.fall().support(), "helped") == price, "the same price");
+        level.setBlockAndUpdate(end.offset(3, 3, 3), Blocks.AIR.defaultBlockState());
+        helper.assertTrue(Orders.at(level, end).built() == 0, "one side is not like the others");
+        level.setBlockAndUpdate(end.offset(3, 3, 3), Blocks.STONE_BRICKS.defaultBlockState());
+
+        int[] paid = {0};
+        Purse purse = purse(paid, 4);
+        helper.assertTrue(Orders.keep(level, center, 2, 9.0D, 4, purse) && paid[0] == 4, "a minute is paid: " + paid[0]);
+        helper.assertTrue(Orders.keep(level, center, 2, 9.0D, 4, purse) && paid[0] == 4, "once");
+        Orders kept = Orders.at(level, end);
+        helper.assertTrue(kept.kept() == 2 && kept.degree() == Math.clamp(Math.round(natural + 4.0D), 0, 8), "with a square: " + kept);
+        helper.assertTrue(Orders.at(level, center.offset(0, 0, 40)).kept() == 0, "only inside of its circle");
+        helper.assertTrue(!Orders.keep(level, center, 3, 9.0D, 9, purse) && Orders.at(level, end).kept() == 0, "more order that nobody pays for");
+        helper.assertTrue(Orders.natural(level, end.getX() + 0.5D, end.getY() + 0.5D, end.getZ() + 0.5D) == natural, "the field stays as it was");
+        String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), anchor).stream().map(Component::toString).toList());
+        helper.assertTrue(told.contains("order.built") && told.contains("order.place"), "the Anchor says where it comes from: " + told);
+
+        for (int x = -3; x <= 3; x += 6) {
+            for (int z = -3; z <= 3; z += 6) {
+                for (int y = 0; y < 4; y++) {
+                    level.setBlockAndUpdate(end.offset(x, y, z), Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+        finish(helper, center, pig, offering);
+    }
+
+    private static Purse purse(int[] paid, int has) {
+        return new Purse() {
+            @Override
+            public int afford(int items) {
+                return items;
+            }
+
+            @Override
+            public void spend(int items) {
+            }
+
+            @Override
+            public boolean covers(int remainder) {
+                return has - paid[0] >= remainder;
+            }
+
+            @Override
+            public void pay(int remainder) {
+                paid[0] += remainder;
+            }
+
+            @Override
+            public boolean burn(int remainder) {
+                return false;
+            }
+
+            @Override
+            public int embers() {
+                return 0;
+            }
+
+            @Override
+            public void embers(int left) {
+            }
+        };
+    }
+
+    /** Whoever follows the push from one Anchor to the next gets to a node. */
+    @GameTest(template = "empty", batch = "fall_node")
+    public static void aPushFindsANode(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(figure(Sign.CREATURES, Sign.CHORD, Sign.IMPULSE).line(new Spot(0.0D, -6.0D), new Spot(6.0D, 0.0D), false).drawing()
+                .mark(new Mark(new Spot(0.0D, -6.0D), Sign.ORDER, 0)).drawing().mark(new Mark(new Spot(6.0D, 0.0D), Sign.REFINE, 0)).drawing());
+        PlaceRead read = anchor.circle().phrases().getFirst().climb().orElseThrow();
+        double angle = Senses.climb(level, read, center).orElseThrow();
+        ProgramExecutionResult result = anchor.execute(level);
+        Vec3 way = pig.getDeltaMovement();
+        helper.assertTrue(result.success() && Math.abs(Math.sin(angle) - way.x / way.horizontalDistance()) < 0.05D && Math.abs(-Math.cos(angle) - way.z / way.horizontalDistance()) < 0.05D,
+                "to where order grows, " + angle + ": " + way + ", " + result);
+        double x = center.getX();
+        double z = center.getZ();
+        double first = Orders.natural(level, x, HEIGHT, z);
+        double last = first;
+        for (int step = 0; step < 100; step++) {
+            BlockPos at = BlockPos.containing(x, HEIGHT, z);
+            var next = Senses.climb(level, new PlaceRead(Sign.ORDER, Spot.CENTER, new Spot(4.0D, 0.0D)), at);
+            if (next.isEmpty()) {
+                break;
+            }
+            x += 4.0D * Math.sin(next.get());
+            z -= 4.0D * Math.cos(next.get());
+            last = Math.max(last, Orders.natural(level, x, HEIGHT, z));
+        }
+        helper.assertTrue(last > first, "it goes up: " + first + ", " + last);
+        finish(helper, center, pig, offering);
     }
 
     /** Under still water a circle in waxed chalk acts. On land the same wax keeps out what falls. */

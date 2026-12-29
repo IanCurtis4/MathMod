@@ -1,0 +1,37 @@
+{
+  "name": "A place in order",
+  "category": "mathmod:environment",
+  "icon": "mathmod:dregs_heap",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Every place has an $(thing)Order$(), from 0 to 8. The usual one is 4. It changes with the biome, the height, the dimension and a secret pattern of each world.$(br2)Sneak and use an empty hand on an Anchor that reads Order: it tells the number and where it comes from.$(br2)All magic spends order. Where it falls by itself already, magic goes along."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Order that falls",
+      "text": "A $(l:environment/circles)fall line$() with $(thing)Order$() on both ends counts as one of Heat: with half of a fall, +1 dot of strength or time; with three quarters, +2.$(br2)From 4 to 2 half of it falls. From 8 to 2, three quarters."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To raise it",
+      "text": "$(li)$(thing)Construction:$() four sides alike around the end, up to 4 blocks, with a weight of 12: +2.$(li)$(thing)Old structure:$() stronghold, monument, ancient city, mansion, desert temple and ruins of mathemagicians: +2 inside of them.$(li)$(thing)Square$() in a network: +1 for each dot, paid in Remainder every minute.$(br2)They add to the place."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To lower it",
+      "text": "Nine dregs make a $(item)Heap of dregs$(). Dregs are the disorder that the $(l:rituals/disc)Disc$() took out of the ore, and near them Order is 2.$(br2)Up to 2 blocks from an end it speaks for it, in place of all else. A block only serves the end that is nearest."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To find a node",
+      "text": "A $(thing)node$() is where Order is higher than all around.$(br2)Draw a line with $(thing)Order$() on one end and $(thing)Refine$() on the other, and put $(thing)Chord$() on the corner where to$(). The push goes the way in which Order grows the most. Do it again until it grows to no side."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "To keep Order",
+      "text": "In a network, a square with $(thing)Order$() and $(thing)Here$() raises Order inside of its circle. A minute costs the square of its dots: 1, 4, 9 Remainder.$(br2)Two squares do not add up: the stronger one counts. The Gnomon only reads the field of the world, so Remainder makes no more Remainder."
+    }
+  ]
+}

@@ -378,6 +378,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
 | `sun.duration_per_eighth` | duração para levar o sol um oitavo de volta | 4 | 1 | 64 |
+| `order.remainder_per_square` | Resto por minuto de um quadrado que mantém a Ordem, vezes o quadrado dos pontos | 1 | 1 | 64 |
 | `disc.remainder_per_square` | Resto de uma leva do Disco, vezes o quadrado dos oitavos de Entropia | 1 | 1 | 64 |
 | `disc.fuel_per_batch` | itens de combustível por leva | 1 | 1 | 64 |
 | `disc.energy_per_batch` | energia por leva, no lugar do combustível | 64000 | 1 | 1000000 |
@@ -506,6 +507,9 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `engine.desert_air_cold` | o calor do ar onde nunca chove, como no deserto | 5 | 0 | 64 |
 | `order.usual` | a leitura de Ordem de um lugar comum | 4 | 0 | 8 |
 | `order.per_resonance` | quanto a ressonância mais forte soma ou tira | 3 | 0 | 8 |
+| `order.structure` | quanto uma estrutura antiga soma à Ordem | 2 | 0 | 8 |
+| `order.construction` | quanto uma construção com quatro lados iguais soma | 2 | 0 | 8 |
+| `order.kept` | pontos de um quadrado que não diz quanto | 2 | 1 | 8 |
 | `fall.one_dot_percent` | queda, em %, que dá 1 ponto de apoio. 101 desliga | 50 | 1 | 101 |
 | `fall.two_dots_percent` | queda, em %, que dá 2 pontos. 101 desliga | 75 | 1 | 101 |
 | `fall.reach` | até quantos blocos a ponta de uma linha lê | 2 | 1 | 4 |
@@ -721,6 +725,9 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |
 | `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64. Também é o que *Calor* lê nele |
 | `data/mathmod/data_maps/block/block_heat.json` | o calor de cada bloco quente que *Calor* lê, de 0 a 64 |
+| `data/mathmod/data_maps/block/block_order.json` | a Ordem que um bloco diz por si, como o Monte de Borra, de 0 a 64 |
+| `data/mathmod/tags/worldgen/structure/ordered.json` | as estruturas do mundo que somam à Ordem |
+| `data/mathmod/mathmod/structures/order.json` | o que conta como construção em volta: raio, altura, simetria e peso |
 | `data/mathmod/data_maps/block/dregs_aging.json` | o que a Borra faz de cada bloco: `dry` longe da água, `wet` perto dela. Um dos dois basta |
 
 - **O que sai** é a receita de fornalha do item bruto. Mude a receita, e o Disco muda junto.

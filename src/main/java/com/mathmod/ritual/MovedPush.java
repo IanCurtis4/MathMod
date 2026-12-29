@@ -209,7 +209,7 @@ public final class MovedPush {
         Vec3 way = switch (phrase.where()) {
             case STEP -> new Vec3(0.0D, 0.0D, -1.0D);
             case CHORD -> {
-                double angle = phrase.chord().orElseThrow().direction().orElse(0.0D);
+                double angle = phrase.chord().flatMap(com.mathmod.drawing.Chord::direction).orElse(0.0D);
                 yield new Vec3(Math.sin(angle), 0.0D, -Math.cos(angle));
             }
             case TOWARD -> PlaceValues.way(level, anchor, phrase.toward()).orElse(Vec3.ZERO);

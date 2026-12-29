@@ -169,7 +169,7 @@ public final class CircleProgram {
             case STEP -> vector(0, 0, -1);
             case CHORD -> {
                 // The reader of the drawing gives no circle whose chord has no direction.
-                double angle = phrase.chord().orElseThrow().direction().orElse(0.0D);
+                double angle = phrase.chord().flatMap(Chord::direction).orElse(0.0D);
                 yield vector(Math.sin(angle), 0, -Math.cos(angle));
             }
             case TOWARD -> {

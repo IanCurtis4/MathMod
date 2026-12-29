@@ -104,14 +104,18 @@ public record ErrandReport(State state, int number, String matter) {
         TOO_FEW,
         /** Neither fuel nor energy for a batch. */
         NO_HEAT,
+        /** A square keeps so much more order around it. */
+        ORDERED,
+        /** No Cistern has the Remainder for the next minute. */
+        NO_REMAINDER,
         /** The slice of entropy is larger than this server lets it be. */
         TOO_PURE;
 
         public Mood mood() {
             return switch (this) {
-                case CARRIED, ENOUGH, VALUE, MADE, PARTED, POWERED, HEATING, BURNING, MAKING -> Mood.WORKS;
+                case CARRIED, ENOUGH, VALUE, MADE, PARTED, POWERED, HEATING, BURNING, MAKING, ORDERED -> Mood.WORKS;
                 case NOTHING_COOKS, NOTHING_LIT, NOTHING_HERE, NOTHING_THERE, NO_ROOM, HELD, NOTHING, MISSING, NO_INPUT, BUSY, WAITS, NOTHING_LOOSE, NOT_SIGNED, TOO_FEW -> Mood.WAITS;
-                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_FURNACE, TOO_FAR, NO_POWER, NO_BATTERY, NOT_FUEL, NO_COLD, NO_ORDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
+                case NO_INVENTORY, IN_STORE, UNPAID, NO_VALUE, NO_MACHINE, NO_FUEL, NO_RECIPE, NO_SOURCE, NO_BENCH, CROWDED, ASLEEP, OFF, NO_STATE, NO_SKY, NOT_RAW, NO_FURNACE, TOO_FAR, NO_POWER, NO_BATTERY, NOT_FUEL, NO_COLD, NO_ORDER, NO_REMAINDER, NO_HEAT, TOO_PURE -> Mood.STOPPED;
             };
         }
     }

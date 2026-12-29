@@ -427,6 +427,9 @@ public final class VisualCheckHarness {
         if (wanted("fall")) {
             fall(minecraft);
         }
+        if (wanted("order")) {
+            order(minecraft);
+        }
         if (wanted("learning")) {
             learning(minecraft);
         }
@@ -1943,6 +1946,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/order", new int[]{0, 2, 4}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
@@ -3451,6 +3455,58 @@ public final class VisualCheckHarness {
     }
 
     /** A push beside a line from magma to blue ice, then to ice, and with only the air on one end. */
+    private static void order(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        Lesson lesson = Lessons.of("order");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), anchor, lesson.steps().getLast().after());
+            player.serverLevel().setBlockAndUpdate(anchor.offset(0, 0, -9), ModBlocks.DREGS_HEAP.get().defaultBlockState());
+            for (int[] pillar : Lessons.ORDER_PILLARS) {
+                for (int y = 0; y < 4; y++) {
+                    player.serverLevel().setBlockAndUpdate(anchor.offset(pillar[0], y, pillar[1]), Blocks.STONE_BRICKS.defaultBlockState());
+                }
+            }
+        });
+        above(minecraft, anchor);
+        shot("order-world");
+        actingWords(minecraft, anchor, "order");
+        server(minecraft, player -> {
+            // A block on chalk wipes it away.
+            for (int[] pillar : Lessons.ORDER_PILLARS) {
+                for (int y = 0; y < 4; y++) {
+                    player.serverLevel().setBlockAndUpdate(anchor.offset(pillar[0], y, pillar[1]), Blocks.AIR.defaultBlockState());
+                }
+            }
+            player.serverLevel().setBlockAndUpdate(anchor.offset(0, 0, -9), Blocks.AIR.defaultBlockState());
+            drawn(player.serverLevel(), anchor, Lessons.of("climb").steps().getLast().after());
+        });
+        near(minecraft, anchor);
+        run(20, () -> { });
+        actingWords(minecraft, anchor, "climb");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, anchor, "climb", size);
+            near(minecraft, anchor);
+            run(20, () -> { });
+            useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 64));
+            run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+            slot(minecraft, Component.translatable("screen.mathmod.chalk_function.climb", Component.translatable(Sign.ORDER.translationKey())));
+            shot("climb-window-" + size[0]);
+            close(minecraft);
+            for (String name : List.of("climb", "order", "order_square")) {
+                resize(minecraft, size);
+                run(4, () -> GuideScreen.open(Lessons.of(name)));
+                for (int step = 0; step < Lessons.of(name).steps().size(); step++) {
+                    step(minecraft, step, 1.0D, name + "-" + size[0] + "-" + (step + 1));
+                }
+                close(minecraft);
+            }
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
     private static void fall(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         BlockPos anchor = STAGE.offset(0, 0, 10);
