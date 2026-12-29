@@ -105,8 +105,13 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
      * @return empty when no line of blocks has a symbol of this Anchor, and then blocks say nothing
      */
     public static Optional<Freehand> read(ChalkDrawing drawing, Set<Cell> drawn, Set<Cell> marked, Set<Cell> signed) {
+        return read(drawing, drawn, marked, signed, Set.of());
+    }
+
+    /** @param waxed the ones in waxed chalk. One of them makes its whole line a waxed one */
+    public static Optional<Freehand> read(ChalkDrawing drawing, Set<Cell> drawn, Set<Cell> marked, Set<Cell> signed, Set<Cell> waxed) {
         List<Mark> marks = drawing.marks().stream().filter(mark -> onBlock(drawing, mark) && signed.contains(cell(mark.spot()))).toList();
-        return marks.isEmpty() ? Optional.empty() : Optional.of(new Reader(drawing, marks, marked, signed).read(drawn));
+        return marks.isEmpty() ? Optional.empty() : Optional.of(new Reader(drawing, marks, marked, signed, waxed).read(drawn));
     }
 
     private static final class Unreadable extends RuntimeException {
@@ -123,14 +128,16 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
         private final List<Mark> marks;
         private final Set<Cell> marked;
         private final Set<Cell> signed;
+        private final Set<Cell> waxed;
         private final List<Stroke> strokes;
         private final List<Corner> corners = new ArrayList<>();
 
-        private Reader(ChalkDrawing drawing, List<Mark> marks, Set<Cell> marked, Set<Cell> signed) {
+        private Reader(ChalkDrawing drawing, List<Mark> marks, Set<Cell> marked, Set<Cell> signed, Set<Cell> waxed) {
             this.drawing = drawing;
             this.marks = marks;
             this.marked = marked;
             this.signed = signed;
+            this.waxed = waxed;
             strokes = new ArrayList<>(drawing.strokes());
         }
 
@@ -179,13 +186,17 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
             // Any other line is a wire or an ornament, and says nothing here.
         }
 
+        private boolean waxed(Set<Cell> group) {
+            return group.stream().anyMatch(waxed::contains);
+        }
+
         private void addCircle(Set<Cell> group) {
             double radius = group.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).average().orElseThrow();
             Cell worst = group.stream().max(Comparator.comparingDouble(cell -> Math.abs(cell.distanceTo(0.0D, 0.0D) - radius))).orElseThrow();
             if (Math.abs(worst.distanceTo(0.0D, 0.0D) - radius) > ChalkFigure.TOLERANCE) {
                 throw new Unreadable(Problem.HAND_NOT_ROUND, worst);
             }
-            strokes.add(new Stroke.Circle(Spot.CENTER, radius, false, ChalkColor.WHITE));
+            strokes.add(new Stroke.Circle(Spot.CENTER, radius, false, ChalkColor.WHITE, waxed(group)));
         }
 
         private void addFigure(Set<Cell> group, List<Cell> ring, int asked) {
@@ -213,7 +224,7 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
                 corners.add(new Corner(spot, ring.get(i)));
             }
             for (int i = 0; i < exact.size(); i++) {
-                strokes.add(new Stroke.Line(exact.get(i), exact.get((i + figure.step()) % exact.size()), false));
+                strokes.add(new Stroke.Line(exact.get(i), exact.get((i + figure.step()) % exact.size()), false, ChalkColor.WHITE, waxed(group)));
             }
         }
 
@@ -227,7 +238,7 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
             }
             Cell from = waits ? middle : ends.getFirst();
             Cell to = ends.getLast();
-            Stroke.Line line = new Stroke.Line(new Spot(from.x(), from.z()), new Spot(to.x(), to.z()), false);
+            Stroke.Line line = new Stroke.Line(new Spot(from.x(), from.z()), new Spot(to.x(), to.z()), false, ChalkColor.WHITE, waxed(group));
             for (Cell cell : group) {
                 if (line.distanceTo(new Spot(cell.x(), cell.z())) > ChalkFigure.TOLERANCE) {
                     throw new Unreadable(Problem.HAND_STRAY, cell);

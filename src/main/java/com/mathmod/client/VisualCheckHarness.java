@@ -424,6 +424,9 @@ public final class VisualCheckHarness {
         if (wanted("fall")) {
             fall(minecraft);
         }
+        if (wanted("waxed")) {
+            waxed(minecraft);
+        }
         if (wanted("properties")) {
             properties(minecraft);
         }
@@ -1938,7 +1941,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38}),
-                Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
+                Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
                 Map.entry("lore/four_witnesses", new int[]{0}),
@@ -3473,6 +3476,79 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, "fall-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A push in waxed chalk beside the same fall, on land and then on the floor of a pool, with lines by hand. */
+    private static void waxed(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        ChalkDrawing plain = Lessons.of("fall").steps().getLast().after();
+        ChalkDrawing waxed = new ChalkDrawing(plain.strokes().stream().<Stroke>map(stroke -> switch (stroke) {
+            case Stroke.Line line -> new Stroke.Line(line.from(), line.to(), line.guide(), line.color(), true);
+            case Stroke.Circle circle -> new Stroke.Circle(circle.center(), circle.radius(), circle.guide(), circle.color(), true);
+        }).toList(), plain.marks());
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            drawn(player.serverLevel(), anchor, plain);
+            player.serverLevel().setBlockAndUpdate(anchor.north(8), Blocks.MAGMA_BLOCK.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(anchor.east(8), Blocks.BLUE_ICE.defaultBlockState());
+        });
+        above(minecraft, anchor);
+        shot("waxed-plain");
+        server(minecraft, player -> drawn(player.serverLevel(), anchor, waxed));
+        above(minecraft, anchor);
+        shot("waxed-land");
+        actingWords(minecraft, anchor, "waxed");
+        List<BlockPos> pool = new ArrayList<>();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            for (int x = -9; x <= 9; x++) {
+                for (int z = -9; z <= 9; z++) {
+                    for (int y = 0; y < 2; y++) {
+                        BlockPos pos = anchor.offset(x, y, z);
+                        if (level.getBlockState(pos).isAir()) {
+                            boolean rim = Math.max(Math.abs(x), Math.abs(z)) == 9;
+                            level.setBlock(pos, (rim ? Blocks.GLASS : Blocks.WATER).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                            pool.add(pos);
+                        }
+                    }
+                }
+            }
+            ItemStack chalk = new ItemStack(ModItems.WAXED_CHALK.get(ChalkColor.WHITE).get(), 64);
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
+            for (int x = -7; x <= -2; x++) {
+                BlockPos floor = anchor.offset(x, -1, 7);
+                player.moveTo(floor.getX() + 0.5D, floor.getY() + 1.0D, floor.getZ() - 0.5D);
+                player.gameMode.useItemOn(player, level, chalk, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0.0D, 0.5D, 0.0D), Direction.UP, floor, false));
+            }
+        });
+        above(minecraft, anchor);
+        shot("waxed-pool-above");
+        stand(minecraft, new Vec3(anchor.getX() + 0.5D, anchor.getY(), anchor.getZ() - 5.5D), 0.0F, 25.0F);
+        shot("waxed-pool-inside");
+        server(minecraft, player -> pool.forEach(pos -> player.serverLevel().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)));
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            int slot = 0;
+            for (var chalk : ModItems.WAXED_CHALK.values()) {
+                player.getInventory().setItem(slot++, new ItemStack(chalk.get(), 8));
+            }
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            for (int slot = 0; slot < 2; slot++) {
+                int hovered = slot;
+                run(6, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * hovered, screen.getGuiTop() + 151);
+                });
+                shot("waxed-tooltip-" + slot + "-" + size[0]);
             }
             close(minecraft);
         }

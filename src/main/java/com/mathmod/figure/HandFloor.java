@@ -16,7 +16,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /** The lines of chalk blocks around an Anchor that has symbols on them. @see Freehand */
-public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed) {
+public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed, Set<Cell> waxed) {
     private static final int REACH = Freehand.REACH;
 
     /** True when a symbol of the drawing may stand on a block. Without one, the blocks are not even looked at. */
@@ -27,6 +27,7 @@ public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed) {
     public static HandFloor of(Level level, BlockPos anchor, ChalkDrawing drawing) {
         Set<Cell> drawn = new HashSet<>();
         Set<Cell> corners = new HashSet<>();
+        Set<Cell> waxed = new HashSet<>();
         for (BlockPos pos : BlockPos.betweenClosed(anchor.offset(-REACH, 0, -REACH), anchor.offset(REACH, 0, REACH))) {
             BlockState state = level.isLoaded(pos) ? level.getBlockState(pos) : null;
             if (state != null && state.is(ModBlocks.CHALK_GLYPH.get())) {
@@ -34,6 +35,9 @@ public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed) {
                 drawn.add(cell);
                 if (state.getValue(ChalkGlyphBlock.CORNER)) {
                     corners.add(cell);
+                }
+                if (state.getValue(ChalkGlyphBlock.WAX) != ChalkGlyphBlock.Wax.NONE) {
+                    waxed.add(cell);
                 }
             }
         }
@@ -52,10 +56,10 @@ public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed) {
                 }
             });
         }
-        return new HandFloor(drawn, corners, signed);
+        return new HandFloor(drawn, corners, signed, waxed);
     }
 
     public Optional<Freehand> read(ChalkDrawing drawing) {
-        return Freehand.read(drawing, drawn, corners, signed);
+        return Freehand.read(drawing, drawn, corners, signed, waxed);
     }
 }

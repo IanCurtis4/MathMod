@@ -52,6 +52,7 @@ public final class AnchorDrawing {
     private static final String CIRCLE_TAG = "circle";
     private static final String GUIDE_TAG = "guide";
     private static final String COLOR_TAG = "color";
+    private static final String WAXED_TAG = "waxed";
     private static final String SIGN_TAG = "sign";
     private static final String SPOT_TAG = "spot";
     private static final String DOTS_TAG = "dots";
@@ -154,6 +155,11 @@ public final class AnchorDrawing {
         });
     }
 
+    /** True when water, or another liquid, stands or runs over some of these blocks. Only waxed chalk goes there. */
+    public static boolean wet(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
+        return cells.stream().map(cell -> anchor.offset(cell.x(), 0, cell.z())).anyMatch(pos -> level.isLoaded(pos) && !level.getFluidState(pos).isEmpty());
+    }
+
     /** True when some of these blocks have chalk of the drawing of another Anchor, or are another Anchor. */
     public static boolean touchesOthers(Level level, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
         Set<BlockPos> floor = cells.stream().map(cell -> anchor.offset(cell.x(), 0, cell.z())).collect(Collectors.toSet());
@@ -252,6 +258,9 @@ public final class AnchorDrawing {
             if (stroke.color() != ChalkColor.WHITE) {
                 tag.putString(COLOR_TAG, stroke.color().id());
             }
+            if (stroke.waxed()) {
+                tag.putBoolean(WAXED_TAG, true);
+            }
             chalk.add(tag);
         }
         for (Mark mark : drawing.marks()) {
@@ -273,14 +282,15 @@ public final class AnchorDrawing {
         for (int i = 0; i < Math.min(chalk.size(), ChalkDrawing.MAX_STROKES + ChalkDrawing.MAX_MARKS); i++) {
             CompoundTag tag = chalk.getCompound(i);
             boolean guide = tag.getBoolean(GUIDE_TAG);
+            boolean waxed = tag.getBoolean(WAXED_TAG);
             ChalkColor color = ChalkColor.fromId(tag.getString(COLOR_TAG)).orElse(ChalkColor.WHITE);
             ListTag line = tag.getList(LINE_TAG, Tag.TAG_DOUBLE);
             ListTag circle = tag.getList(CIRCLE_TAG, Tag.TAG_DOUBLE);
             ListTag spot = tag.getList(SPOT_TAG, Tag.TAG_DOUBLE);
             if (line.size() == 4) {
-                loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide, color));
+                loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide, color, waxed));
             } else if (circle.size() == 3) {
-                loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide, color));
+                loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide, color, waxed));
             } else if (spot.size() == 2) {
                 Sign.fromId(tag.getString(SIGN_TAG)).ifPresent(sign ->
                         marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG), tag.getString(MATTER_TAG))));

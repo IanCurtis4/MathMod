@@ -51,7 +51,7 @@ final class ChalkGuide {
                 tell(player, drawn.problem() == ChalkDrawing.Problem.TOO_CLOSE ? "sign_too_close" : "sign_no_floor");
                 return;
             }
-            if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(mark))) {
+            if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(mark)) || ChalkItem.washes(player, (ChalkItem) chalk.getItem(), pos, DrawnPixels.cells(mark))) {
                 return;
             }
             if (!ChalkItem.paySymbol(player, chalk)) {
@@ -64,11 +64,11 @@ final class ChalkGuide {
         Stroke planned = anchor.plan().strokeAt(pointer, AnchorDrawing.TOUCH).orElse(null);
         ChalkPlan.Resize resize = planned != null ? null : anchor.plan().circle().orElseThrow();
         Stroke stroke = planned != null ? planned : new Stroke.Circle(Spot.CENTER, resize.to(), false, kind.color());
-        ChalkDrawing.Drawn drawn = planned != null ? ChalkPlan.drawn(anchor.drawing(), planned, kind.color()) : ChalkPlan.resized(anchor.drawing(), resize, kind.color());
+        ChalkDrawing.Drawn drawn = planned != null ? ChalkPlan.drawn(anchor.drawing(), planned, kind.color(), kind.waxed()) : ChalkPlan.resized(anchor.drawing(), resize, kind.color(), kind.waxed());
         int price = stroke.chalk();
         if (drawn.problem() != null || !AnchorDrawing.carries(player.level(), pos, DrawnPixels.cells(stroke))) {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_floor" : "draw_hint");
-        } else if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(stroke))) {
+        } else if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(stroke)) || ChalkItem.washes(player, kind, pos, DrawnPixels.cells(stroke))) {
             return;
         } else if (!player.hasInfiniteMaterials() && player.getInventory().countItem(kind) < price) {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_chalk" : "guide_no_chalk_line", price);

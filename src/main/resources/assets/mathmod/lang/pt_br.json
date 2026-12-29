@@ -4363,5 +4363,20 @@
   "ritual.mathmod.solid_choir.title": "Coro da peça no ar",
   "item.mathmod.chalk.node_sings": "Um nó de uma peça fechada aceita uma Cifra que conta, ou uma que empurra ou dá um estado a criaturas, sem Vãos.",
   "solid.mathmod.wound": "Blocos que faltam na peça: %s. O furo dela continua, então ela segue, mais fraca. Ponha giz no lugar e use o prumo.",
-  "item.mathmod.plumb.mended": "A peça está inteira de novo."
+  "item.mathmod.plumb.mended": "A peça está inteira de novo.",
+  "item.mathmod.waxed_chalk": "Giz rúnico encerado",
+  "item.mathmod.waxed_energy_chalk": "Giz de energia encerado",
+  "item.mathmod.waxed_inertia_chalk": "Giz de inércia encerado",
+  "item.mathmod.waxed_space_chalk": "Giz de espaço encerado",
+  "item.mathmod.waxed_duration_chalk": "Giz de duração encerado",
+  "item.mathmod.waxed_information_chalk": "Giz de informação encerado",
+  "item.mathmod.waxed_precision_chalk": "Giz de precisão encerado",
+  "item.mathmod.waxed_stability_chalk": "Giz de estabilidade encerado",
+  "item.mathmod.waxed_vitality_chalk": "Giz de vitalidade encerado",
+  "item.mathmod.chalk.tooltip.waxed": "Encerado: risca em água parada, e nada o lava.",
+  "item.mathmod.chalk.tooltip.waxed_closed": "A cera isola: o desenho não recebe apoio de uma linha de queda.",
+  "item.mathmod.chalk.needs_wax": "A água levaria este giz. Encerado, ele fica.",
+  "item.mathmod.chalk.needs_still": "Nem a cera segura um traço em água corrente. Risque em água parada.",
+  "item.mathmod.chalk.write_wet": "Há água em parte do desenho. Escreva com giz encerado.",
+  "block.mathmod.rune_anchor.circle.fall_waxed": "Sem apoio: há giz encerado no desenho, e a cera isola. O que cai não entra."
 }

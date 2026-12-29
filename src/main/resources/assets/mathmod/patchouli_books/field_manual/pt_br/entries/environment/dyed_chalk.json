@@ -41,6 +41,21 @@
       "type": "patchouli:text",
       "title": "Pagar com Faísca",
       "text": "Faísca já é energia. Por isso ela paga uma figura $(thing)amarela$(), e só a parte de energia do preço: vida, espaço e as outras não são energia.$(br2)Ponha um $(item)Acumulador$() com carga a até 4 blocos da Âncora, ou desenhe dentro de uma rede que tenha energia.$(br2)Um ponto custa 64.000 FE, o que 1 de Resto rende em um motor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Giz encerado",
+      "text": "A água leva o que está solto, e a cera prende. Oito gizes de uma cor e um favo de mel fazem oito $(item)gizes encerados$() dela.$(br2)Eles riscam debaixo d’água parada. Nem a chuva nem a correnteza os apagam, nem um dedo: agache e use giz."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:waxed_chalk",
+      "recipe2": "mathmod:waxed_energy_chalk"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a cera fecha",
+      "text": "A cera fecha os dois lados. A água não entra, e o que cai também não: um só traço encerado, e o desenho não recebe apoio de uma $(thing)linha de queda$().$(br2)Isso também serve em terra, para isolar um ritual do que está em volta.$(br2)Quem quer o apoio no mar ergue uma cúpula seca e risca com giz comum."
     }
   ]
 }

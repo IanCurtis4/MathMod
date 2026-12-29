@@ -15,6 +15,9 @@ public sealed interface Stroke {
 
     ChalkColor color();
 
+    /** Waxed chalk holds on under water, and lets nothing of what is around it in. */
+    boolean waxed();
+
     /** Blocks of chalk line. */
     double length();
 
@@ -25,10 +28,14 @@ public sealed interface Stroke {
 
     double distanceTo(Spot spot);
 
-    /** True when drawing the other stroke over this one, with the same chalk, would change nothing. */
+    /** True when drawing the other stroke over this one would change nothing. Plain chalk does not take wax off. */
     boolean covers(Stroke other);
 
-    record Line(Spot from, Spot to, boolean guide, ChalkColor color) implements Stroke {
+    record Line(Spot from, Spot to, boolean guide, ChalkColor color, boolean waxed) implements Stroke {
+        public Line(Spot from, Spot to, boolean guide, ChalkColor color) {
+            this(from, to, guide, color, false);
+        }
+
         public Line(Spot from, Spot to, boolean guide) {
             this(from, to, guide, ChalkColor.WHITE);
         }
@@ -67,11 +74,11 @@ public sealed interface Stroke {
 
         @Override
         public boolean covers(Stroke other) {
-            return other instanceof Line line && line.guide == guide && line.color == color && aligned(line)
+            return other instanceof Line line && line.guide == guide && line.color == color && (waxed || !line.waxed) && aligned(line)
                     && holds(share(line.from)) && holds(share(line.to));
         }
 
-        /** What is left of this line when chalk of another colour goes over it. Pieces too short to be drawn go too. */
+        /** What is left of this line when other chalk goes over it. Pieces too short to be drawn go too. */
         List<Line> without(Line other) {
             if (!aligned(other)) {
                 return List.of(this);
@@ -83,12 +90,16 @@ public sealed interface Stroke {
             if (end - start < Spot.SAME / length()) {
                 return List.of(this);
             }
-            return Stream.of(new Line(from, from.toward(to, start), guide, color), new Line(from.toward(to, end), to, guide, color))
+            return Stream.of(new Line(from, from.toward(to, start), guide, color, waxed), new Line(from.toward(to, end), to, guide, color, waxed))
                     .filter(left -> left.length() >= ChalkDrawing.MIN_SIZE).toList();
         }
     }
 
-    record Circle(Spot center, double radius, boolean guide, ChalkColor color) implements Stroke {
+    record Circle(Spot center, double radius, boolean guide, ChalkColor color, boolean waxed) implements Stroke {
+        public Circle(Spot center, double radius, boolean guide, ChalkColor color) {
+            this(center, radius, guide, color, false);
+        }
+
         public Circle(Spot center, double radius, boolean guide) {
             this(center, radius, guide, ChalkColor.WHITE);
         }
@@ -110,7 +121,7 @@ public sealed interface Stroke {
 
         @Override
         public boolean covers(Stroke other) {
-            return other instanceof Circle circle && circle.guide == guide && circle.color == color && same(circle);
+            return other instanceof Circle circle && circle.guide == guide && circle.color == color && (waxed || !circle.waxed) && same(circle);
         }
     }
 

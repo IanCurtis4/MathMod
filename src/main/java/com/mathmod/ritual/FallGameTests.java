@@ -1,17 +1,31 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.HeatEngine;
+import com.mathmod.item.ChalkScribe;
+import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.LaidInstrument;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import java.util.List;
+import java.util.ArrayList;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
@@ -107,6 +121,74 @@ public final class FallGameTests {
         clear(level, center);
         level.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
         helper.succeed();
+    }
+
+    /** Under still water a circle in waxed chalk acts. On land the same wax keeps out what falls. */
+    @GameTest(template = "empty", batch = "fall_wax")
+    public static void waxActsUnderWaterAndClosesTheCircle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        level.setBlockAndUpdate(center.offset(7, 0, -4), Blocks.MAGMA_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(center.offset(7, 0, 4), Blocks.BLUE_ICE.defaultBlockState());
+        ChalkDrawing plain = line(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE), 5.0D, Sign.HEAT);
+        anchor.setDrawing(plain);
+        int price = pushed(helper, anchor, pig, offering, 6, "plain chalk");
+        List<Stroke> strokes = new ArrayList<>(plain.strokes());
+        Stroke.Circle ring = (Stroke.Circle) strokes.removeFirst();
+        strokes.addFirst(new Stroke.Circle(ring.center(), ring.radius(), false, ring.color(), true));
+        ChalkDrawing waxed = new ChalkDrawing(strokes, plain.marks());
+        anchor.setDrawing(waxed);
+        helper.assertTrue(pushed(helper, anchor, pig, offering, 4, "one waxed stroke") == price, "for the same price");
+        helper.assertTrue(HeatEngine.cold(level, center) == 4, "nor does an engine get the cold: " + HeatEngine.cold(level, center));
+        String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), anchor).stream().map(Component::toString).toList());
+        helper.assertTrue(told.contains("fall_waxed") && !told.contains("falls_from"), "the Anchor says why: " + told);
+        helper.assertTrue(AnchorDrawing.load(AnchorDrawing.save(waxed)).equals(waxed), "wax is kept");
+        // The sea, held by a wall.
+        for (int x = -RADIUS; x <= RADIUS; x++) {
+            for (int z = -RADIUS; z <= RADIUS; z++) {
+                BlockPos pos = center.offset(x, 0, z);
+                if (Math.max(Math.abs(x), Math.abs(z)) == RADIUS) {
+                    level.setBlockAndUpdate(pos, Blocks.GLASS.defaultBlockState());
+                    level.setBlockAndUpdate(pos.above(), Blocks.GLASS.defaultBlockState());
+                }
+            }
+        }
+        for (int y = 0; y < 2; y++) {
+            for (BlockPos pos : BlockPos.betweenClosed(center.offset(1 - RADIUS, y, 1 - RADIUS), center.offset(RADIUS - 1, y, RADIUS - 1))) {
+                if (level.getBlockState(pos).isAir()) {
+                    level.setBlockAndUpdate(pos, Blocks.WATER.defaultBlockState());
+                }
+            }
+        }
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 1.5D, center.getY(), center.getZ() + 0.5D);
+        ChalkFunction function = ChalkFunction.of(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE)).orElseThrow();
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
+        ChalkScribe.write(player, center, function, true);
+        helper.assertTrue(anchor.drawing().isEmpty() && player.getMainHandItem().getCount() == 64, "water takes plain chalk");
+        ItemStack ruler = new ItemStack(ModItems.DRAWING_COMPASS.get());
+        for (boolean wax : new boolean[]{false, true}) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((wax ? ModItems.WAXED_CHALK : ModItems.DYED_CHALK).get(ChalkColor.ENERGY).get(), 64));
+            Stroke.Circle circle = new Stroke.Circle(Spot.CENTER, 3.0D, false);
+            helper.assertTrue(AnchorDrawing.wet(level, center, DrawnPixels.cells(circle)), "there is water there");
+            ChalkDrawing.Drawn drawn = ((InstrumentItem) ruler.getItem()).draw(ChalkDrawing.EMPTY, ruler, player, new LaidInstrument(center, Spot.CENTER, Spot.CENTER), new Spot(3.0D, 0.0D));
+            helper.assertTrue(drawn.drawing().waxed() == wax && drawn.drawing().strokes().getFirst().color() == ChalkColor.ENERGY, "a compass draws with what is in the hand");
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAXED_CHALK.get(ChalkColor.WHITE).get(), 64));
+        ChalkScribe.write(player, center, function, true);
+        helper.assertTrue(anchor.drawing().waxed() && anchor.circle().found() && player.getMainHandItem().getCount() < 64, "waxed chalk stays: " + anchor.drawing());
+        pig.setDeltaMovement(Vec3.ZERO);
+        offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+        ProgramExecutionResult result = anchor.execute(level);
+        helper.assertTrue(result.success() && pig.getDeltaMovement().y > 0.4D, "it acts on the floor of the sea: " + result + pig.getDeltaMovement());
+        player.discard();
+        finish(helper, center, pig, offering);
     }
 
     private static ChalkDrawing line(ChalkDrawing drawing, double x, Sign sign) {

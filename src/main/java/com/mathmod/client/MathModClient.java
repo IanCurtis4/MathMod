@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.fold.FoldedMagic;
 import com.mathmod.MathMod;
 import com.mathmod.block.AlloyBlockEntity;
+import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.client.screen.CipherPictureTooltip;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
@@ -104,6 +105,7 @@ public final class MathModClient {
     public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, layer) -> layer == 0 && level != null && pos != null && level.getBlockEntity(pos) instanceof AlloyBlockEntity block
                 ? block.content().map(content -> content.sheet().color()).orElse(-1) : -1, ModBlocks.ALLOY_BLOCK.get());
+        event.register((state, level, pos, layer) -> state.getValue(ChalkGlyphBlock.WAX) == ChalkGlyphBlock.Wax.NONE ? -1 : ChalkFloor.WAX, ModBlocks.CHALK_GLYPH.get());
     }
 
     @SubscribeEvent

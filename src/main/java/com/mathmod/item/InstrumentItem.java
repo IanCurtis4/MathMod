@@ -68,10 +68,11 @@ public class InstrumentItem extends Item {
     public ChalkDrawing.Drawn draw(ChalkDrawing drawing, ItemStack stack, Player player, LaidInstrument laid, Spot spot) {
         boolean guide = drawsGuide(player);
         ChalkColor color = chalk(player).color();
+        boolean waxed = chalk(player).waxed();
         return switch (kind) {
-            case RULER -> drawing.line(laid.first(), spot, guide, color);
-            case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide, color))
-                    .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color));
+            case RULER -> drawing.line(laid.first(), spot, guide, color, waxed);
+            case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide, color, waxed))
+                    .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color, waxed));
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
     }
@@ -208,6 +209,9 @@ public class InstrumentItem extends Item {
             return;
         }
         ChalkItem chalk = chalk(player);
+        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.washes(player, chalk, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
+            return;
+        }
         if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
             tell(player, "no_chalk", price, chalk.getDescription());
             return;

@@ -574,13 +574,18 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return now(level).map(now -> now.supported(fallLine().map(line -> Falls.of(level, worldPosition, line).fall().support()).orElse(0)));
     }
 
-    /** The line that reads the place on both of its ends, when nothing is wrong with it. */
+    /** The line that reads the place on both of its ends, when nothing is wrong with it. Wax keeps out all that falls. */
     public Optional<FallLine> fallLine() {
         look(false);
         if (fallLine == null) {
-            fallLine = cipher != null ? Optional.empty() : FallLine.in(said()).line();
+            fallLine = cipher != null || said().waxed() ? Optional.empty() : FallLine.in(said()).line();
         }
         return fallLine;
+    }
+
+    /** True for a line like that which some waxed chalk of the drawing keeps from working. */
+    public boolean isIsolated() {
+        return cipher == null && said().waxed() && FallLine.in(said()).line().isPresent();
     }
 
     /** The lines of blocks with symbols of this drawing, as the exact drawing that they stand for. Empty without them. */

@@ -321,4 +321,16 @@ class ChalkDrawingTest {
                         + " a" + Math.round(Math.toDegrees(figure.first())))
                 .toList();
     }
+
+    @Test
+    void waxGoesOverPlainChalkAndStays() {
+        ChalkDrawing plain = ChalkDrawing.EMPTY.line(NORTH, SOUTH, false).drawing();
+        ChalkDrawing half = plain.line(NORTH, Spot.CENTER, false, ChalkColor.WHITE, true).drawing();
+        assertEquals(2, half.strokes().size(), "only the half that was drawn again");
+        assertTrue(half.waxed() && !plain.waxed());
+        assertEquals(ChalkDrawing.Problem.ALREADY_THERE, half.line(NORTH, Spot.CENTER, false).problem(), "plain chalk takes no wax off");
+        ChalkDrawing guide = ChalkDrawing.EMPTY.line(NORTH, SOUTH, true, ChalkColor.WHITE, true).drawing();
+        assertTrue(!guide.waxed(), "a guide has no chalk");
+        assertEquals(half, ChalkDrawing.checked(half.strokes(), half.marks()));
+    }
 }

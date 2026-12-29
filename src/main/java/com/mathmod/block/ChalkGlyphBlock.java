@@ -1,8 +1,20 @@
 package com.mathmod.block;
 
 import com.mathmod.figure.ChalkTrigger;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.NetworkCenters;
+import java.util.Optional;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.LiquidBlockContainer;
+import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.item.Items;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.sounds.SoundEvent;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -45,9 +57,9 @@ import java.util.OptionalInt;
 
 /**
  * A chalk line on the floor. It joins the lines around it and the Anchors beside it, can be a corner of a figure or,
- * with redstone, a trigger. Rain, water and fire erase it.
+ * with redstone, a trigger. Rain, water and fire erase it. A waxed one only burns, and can stand in still water.
  */
-public class ChalkGlyphBlock extends Block {
+public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, BucketPickup {
     public static final MapCodec<ChalkGlyphBlock> CODEC = simpleCodec(ChalkGlyphBlock::new);
     /** One link per side and corner, in the order of {@link Direction8}. */
     public static final List<BooleanProperty> LINKS = Arrays.stream(Direction8.values())
@@ -59,7 +71,20 @@ public class ChalkGlyphBlock extends Block {
     public static final BooleanProperty TRIGGER = BooleanProperty.create("trigger");
     /** A trigger that gets a signal. Only the moment at which it starts does something. */
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    public static final EnumProperty<Wax> WAX = EnumProperty.create("wax", Wax.class);
     private static final VoxelShape SHAPE = Block.box(0.0D, 0.0D, 0.0D, 16.0D, 1.0D, 16.0D);
+
+    /** What chalk a line is made of, and where it is. */
+    public enum Wax implements StringRepresentable {
+        NONE, DRY,
+        /** In a block full of still water. */
+        WET;
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
 
     public ChalkGlyphBlock(Properties properties) {
         super(properties);
@@ -67,7 +92,7 @@ public class ChalkGlyphBlock extends Block {
         for (BooleanProperty link : LINKS) {
             state = state.setValue(link, false);
         }
-        registerDefaultState(state.setValue(CORNER, false).setValue(TRIGGER, false).setValue(POWERED, false));
+        registerDefaultState(state.setValue(CORNER, false).setValue(TRIGGER, false).setValue(POWERED, false).setValue(WAX, Wax.NONE));
     }
 
     @Override
@@ -78,7 +103,7 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         LINKS.forEach(builder::add);
-        builder.add(CORNER, TRIGGER, POWERED);
+        builder.add(CORNER, TRIGGER, POWERED, WAX);
     }
 
     public static boolean linked(BlockState state, Direction8 side) {
@@ -88,7 +113,59 @@ public class ChalkGlyphBlock extends Block {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        return context.getLevel().getFluidState(pos).isEmpty() ? link(defaultBlockState(), context.getLevel(), pos) : null;
+        Wax wax = ChalkItem.isWaxed(context.getItemInHand()) ? Wax.DRY : Wax.NONE;
+        FluidState liquid = context.getLevel().getFluidState(pos);
+        if (!liquid.isEmpty()) {
+            if (wax == Wax.NONE || liquid.getType() != Fluids.WATER) {
+                return null;
+            }
+            wax = Wax.WET;
+        }
+        return link(defaultBlockState().setValue(WAX, wax), context.getLevel(), pos);
+    }
+
+    @Override
+    protected FluidState getFluidState(BlockState state) {
+        return state.getValue(WAX) == Wax.WET ? Fluids.WATER.getSource(false) : super.getFluidState(state);
+    }
+
+    /** Water runs into a plain line, and carries it away. A waxed one lets still water stand over it, and stops what runs. */
+    @Override
+    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter level, BlockPos pos, BlockState state, Fluid fluid) {
+        return !fluid.is(FluidTags.WATER) || state.getValue(WAX) == Wax.NONE || state.getValue(WAX) == Wax.DRY && fluid == Fluids.WATER;
+    }
+
+    @Override
+    public boolean placeLiquid(LevelAccessor level, BlockPos pos, BlockState state, FluidState fluid) {
+        if (!canPlaceLiquid(null, level, pos, state, fluid.getType())) {
+            return false;
+        }
+        if (!level.isClientSide()) {
+            boolean stays = fluid.is(FluidTags.WATER) && state.getValue(WAX) != Wax.NONE;
+            level.setBlock(pos, stays ? state.setValue(WAX, Wax.WET) : fluid.createLegacyBlock(), Block.UPDATE_ALL);
+            level.scheduleTick(pos, fluid.getType(), fluid.getType().getTickDelay(level));
+        }
+        return true;
+    }
+
+    @Override
+    public ItemStack pickupBlock(@Nullable Player player, LevelAccessor level, BlockPos pos, BlockState state) {
+        if (state.getValue(WAX) != Wax.WET) {
+            return ItemStack.EMPTY;
+        }
+        level.setBlock(pos, state.setValue(WAX, Wax.DRY), Block.UPDATE_ALL);
+        return new ItemStack(Items.WATER_BUCKET);
+    }
+
+    @Override
+    public Optional<SoundEvent> getPickupSound() {
+        return Fluids.WATER.getPickupSound();
+    }
+
+    /** A finger does not rub wax off. Chalk does. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        return state.getValue(WAX) != Wax.NONE && ChalkItem.held(player).isEmpty() ? 0.0F : super.getDestroyProgress(state, player, level, pos);
     }
 
     @Override
@@ -101,6 +178,9 @@ public class ChalkGlyphBlock extends Block {
     @Override
     protected BlockState updateShape(
             BlockState state, Direction side, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (state.getValue(WAX) == Wax.WET) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
         return state.canSurvive(level, pos) ? link(state, level, pos) : Blocks.AIR.defaultBlockState();
     }
 
@@ -241,7 +321,7 @@ public class ChalkGlyphBlock extends Block {
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (level.isRainingAt(pos)) {
+        if (state.getValue(WAX) == Wax.NONE && level.isRainingAt(pos)) {
             level.removeBlock(pos, false);
         }
     }

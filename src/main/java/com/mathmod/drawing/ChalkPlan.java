@@ -123,32 +123,44 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         return next;
     }
 
-    private ChalkDrawing stroked(ChalkDrawing drawing) {
+    private ChalkDrawing stroked(ChalkDrawing drawing, boolean waxed) {
         ChalkDrawing next = drawing;
         for (Stroke stroke : strokes) {
-            next = drawn(next, stroke, ChalkColor.WHITE).drawing();
+            next = drawn(next, stroke, ChalkColor.WHITE, waxed).drawing();
         }
         return next;
     }
 
     /** The drawing with one more of the planned strokes, in the colour of the chalk that traces it. */
     public static ChalkDrawing.Drawn drawn(ChalkDrawing drawing, Stroke stroke, ChalkColor color) {
+        return drawn(drawing, stroke, color, false);
+    }
+
+    public static ChalkDrawing.Drawn drawn(ChalkDrawing drawing, Stroke stroke, ChalkColor color, boolean waxed) {
         return switch (stroke) {
-            case Stroke.Line line -> drawing.line(line.from(), line.to(), false, color);
-            case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), false, color);
+            case Stroke.Line line -> drawing.line(line.from(), line.to(), false, color, waxed);
+            case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), false, color, waxed);
         };
     }
 
     /** The drawing once all of it is traced. */
     public ChalkDrawing traced(ChalkDrawing drawing) {
-        ChalkDrawing next = marked(stroked(drawing));
-        return circle.map(resize -> resized(next, resize, ChalkColor.WHITE).drawing()).orElse(next);
+        return traced(drawing, false);
+    }
+
+    public ChalkDrawing traced(ChalkDrawing drawing, boolean waxed) {
+        ChalkDrawing next = marked(stroked(drawing, waxed));
+        return circle.map(resize -> resized(next, resize, ChalkColor.WHITE, waxed).drawing()).orElse(next);
     }
 
     /** The drawing with only the circle changed. */
     public static ChalkDrawing.Drawn resized(ChalkDrawing drawing, Resize resize, ChalkColor color) {
+        return resized(drawing, resize, color, false);
+    }
+
+    public static ChalkDrawing.Drawn resized(ChalkDrawing drawing, Resize resize, ChalkColor color, boolean waxed) {
         ChalkDrawing left = circle(drawing, resize.from()).map(drawing::without).orElse(drawing);
-        ChalkDrawing.Drawn drawn = left.circle(Spot.CENTER, new Spot(resize.to(), 0.0D), false, color);
+        ChalkDrawing.Drawn drawn = left.circle(Spot.CENTER, new Spot(resize.to(), 0.0D), false, color, waxed);
         return drawn.problem() == null ? drawn : new ChalkDrawing.Drawn(drawing, drawn.problem());
     }
 
@@ -161,7 +173,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         if (isEmpty()) {
             return this;
         }
-        List<Spot> spots = stroked(drawing).markSpots();
+        List<Spot> spots = stroked(drawing, false).markSpots();
         List<Mark> left = marks.stream().filter(mark -> !drawing.marks().contains(mark) && spots.stream().anyMatch(mark.spot()::same)).toList();
         return new ChalkPlan(strokes.stream().filter(stroke -> !there(drawing, stroke)).toList(), left,
                 circle.filter(resize -> circle(drawing, resize.from()).isPresent()));

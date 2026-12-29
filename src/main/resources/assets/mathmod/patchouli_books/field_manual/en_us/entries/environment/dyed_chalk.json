@@ -41,6 +41,21 @@
       "type": "patchouli:text",
       "title": "Paying with Spark",
       "text": "Spark is energy already. So it pays for a $(thing)yellow$() figure, and only the energy part of its price: life, space and the others are no energy.$(br2)Put a charged $(item)Accumulator$() up to 4 blocks from the Anchor, or draw inside a network that has energy.$(br2)A point costs 64,000 FE, which is what 1 Remainder gives in an engine."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Waxed chalk",
+      "text": "Water takes what is loose, and wax holds it. Eight pieces of chalk of one colour and a honeycomb make eight pieces of $(item)waxed chalk$() of it.$(br2)They draw under still water. Neither rain nor a current rubs them out, nor does a finger: sneak and use chalk."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:waxed_chalk",
+      "recipe2": "mathmod:waxed_energy_chalk"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What wax closes",
+      "text": "Wax closes both ways. Water does not get in, and neither does what falls: with a single waxed stroke, the drawing gets no support from a $(thing)fall line$().$(br2)That works on land too, to shut a ritual off from what is around it.$(br2)Whoever wants that support at sea builds a dry dome and draws with plain chalk."
     }
   ]
 }

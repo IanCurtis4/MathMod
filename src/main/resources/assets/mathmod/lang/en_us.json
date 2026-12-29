@@ -4363,5 +4363,20 @@
   "ritual.mathmod.solid_choir.title": "Choir of a Piece in the Air",
   "item.mathmod.chalk.node_sings": "A node of a closed piece takes a Cipher that counts, or one that pushes creatures or gives them a state, without gaps.",
   "solid.mathmod.wound": "Blocks missing from the piece: %s. Its hole is still there, so it goes on, weaker. Put chalk there and use the plumb line.",
-  "item.mathmod.plumb.mended": "The piece is whole again."
+  "item.mathmod.plumb.mended": "The piece is whole again.",
+  "item.mathmod.waxed_chalk": "Waxed rune Chalk",
+  "item.mathmod.waxed_energy_chalk": "Waxed energy Chalk",
+  "item.mathmod.waxed_inertia_chalk": "Waxed inertia Chalk",
+  "item.mathmod.waxed_space_chalk": "Waxed space Chalk",
+  "item.mathmod.waxed_duration_chalk": "Waxed duration Chalk",
+  "item.mathmod.waxed_information_chalk": "Waxed information Chalk",
+  "item.mathmod.waxed_precision_chalk": "Waxed precision Chalk",
+  "item.mathmod.waxed_stability_chalk": "Waxed stability Chalk",
+  "item.mathmod.waxed_vitality_chalk": "Waxed vitality Chalk",
+  "item.mathmod.chalk.tooltip.waxed": "Waxed: draws in still water, and nothing washes it off.",
+  "item.mathmod.chalk.tooltip.waxed_closed": "Wax closes it off: the drawing gets no support from a fall line.",
+  "item.mathmod.chalk.needs_wax": "Water would take this chalk away. Waxed chalk stays.",
+  "item.mathmod.chalk.needs_still": "Not even wax holds a line in running water. Draw in still water.",
+  "item.mathmod.chalk.write_wet": "There is water on part of the drawing. Write with waxed chalk.",
+  "block.mathmod.rune_anchor.circle.fall_waxed": "No support: there is waxed chalk in the drawing, and wax closes it off. What falls does not get in."
 }

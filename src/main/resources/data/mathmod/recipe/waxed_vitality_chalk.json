@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "mathmod:waxed_chalk",
+  "ingredients": [
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "mathmod:vitality_chalk"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    }
+  ],
+  "result": {
+    "id": "mathmod:waxed_vitality_chalk",
+    "count": 8
+  }
+}

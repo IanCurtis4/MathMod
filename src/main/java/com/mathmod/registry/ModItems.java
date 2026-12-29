@@ -42,11 +42,14 @@ public final class ModItems {
 
     public static final DeferredItem<ChalkItem> CHALK = ITEMS.register(
             "chalk",
-            () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), ChalkColor.WHITE, new Item.Properties())
+            () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), ChalkColor.WHITE, false, new Item.Properties())
     );
 
     /** Chalk in the colour of each quantity, in presentation order. */
     public static final Map<ChalkColor, DeferredItem<ChalkItem>> DYED_CHALK = dyedChalk();
+
+    /** The same colours, white first, with wax. */
+    public static final Map<ChalkColor, DeferredItem<ChalkItem>> WAXED_CHALK = waxedChalk();
 
     public static final DeferredItem<InstrumentItem> RULER = instrument("ruler", InstrumentItem.Kind.RULER);
     public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
@@ -167,7 +170,16 @@ public final class ModItems {
     private static Map<ChalkColor, DeferredItem<ChalkItem>> dyedChalk() {
         Map<ChalkColor, DeferredItem<ChalkItem>> chalk = new EnumMap<>(ChalkColor.class);
         ChalkColor.DYED.forEach(color -> chalk.put(color, ITEMS.register(
-                color.id() + "_chalk", () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), color, new Item.Properties()))));
+                color.id() + "_chalk", () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), color, false, new Item.Properties()))));
+        return Collections.unmodifiableMap(chalk);
+    }
+
+    private static Map<ChalkColor, DeferredItem<ChalkItem>> waxedChalk() {
+        Map<ChalkColor, DeferredItem<ChalkItem>> chalk = new EnumMap<>(ChalkColor.class);
+        for (ChalkColor color : ChalkColor.values()) {
+            chalk.put(color, ITEMS.register(color == ChalkColor.WHITE ? "waxed_chalk" : "waxed_" + color.id() + "_chalk",
+                    () -> new ChalkItem(ModBlocks.CHALK_GLYPH.get(), color, true, new Item.Properties())));
+        }
         return Collections.unmodifiableMap(chalk);
     }
 

@@ -332,6 +332,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     .forEach((counts, value) -> lines.add(Component.translatable("cipher.mathmod.counts_now", counts.name(), value, Mark.MOST_DOTS)));
             lines.addAll(AnchorCircle.readings(anchor.circle(), player.serverLevel(), anchor.getBlockPos()));
             anchor.fallLine().filter(line -> anchor.circle().found()).ifPresent(line -> lines.addAll(AnchorCircle.fall(anchor.circle(), Falls.of(player.serverLevel(), anchor.getBlockPos(), line))));
+            isolated(anchor).ifPresent(lines::add);
             signal(anchor).ifPresent(lines::add);
             if (SealHaul.says(anchor.circle())) {
                 lines.add(Component.translatable("block.mathmod.rune_anchor.circle.sealed_here", SealHaul.around(player.serverLevel(), anchor.getBlockPos(), anchor.circle()).size(), Ranges.SEALS_CARRIED.count()));
@@ -376,6 +377,10 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 .filter(cipher -> cipher.drawn().isEmpty() && cipher.isLike(function)).findFirst()).map(cipher -> Component.translatable("cipher.mathmod.is_like", cipher.name()));
     }
 
+    private static Optional<Component> isolated(RuneAnchorBlockEntity anchor) {
+        return anchor.isIsolated() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.fall_waxed")) : Optional.empty();
+    }
+
     private static List<Component> describeNetwork(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         BlockPos pos = anchor.getBlockPos();
         List<Component> lines = new ArrayList<>(NetworkWords.describe(player.serverLevel(), pos, anchor.network()));
@@ -385,6 +390,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             lines.add(AnchorCircle.fall(falls));
             lines.add(Component.translatable("block.mathmod.rune_anchor.circle.fall_engine", HeatEngine.cold(player.serverLevel(), pos)));
         });
+        isolated(anchor).ifPresent(lines::add);
         anchor.acting().flatMap(list -> NetworkCenters.of(player.serverLevel(), pos).flatMap(NetworkCenter::lists)
                 .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));
         if (NetworkCenter.says(anchor.network())) {

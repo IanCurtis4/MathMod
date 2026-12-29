@@ -28,6 +28,7 @@ import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
 import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,10 +70,35 @@ public class ChalkItem extends ItemNameBlockItem {
     private static final double SIGN_REACH = 2.0D;
 
     private final ChalkColor color;
+    private final boolean waxed;
 
-    public ChalkItem(Block line, ChalkColor color, Properties properties) {
+    public ChalkItem(Block line, ChalkColor color, boolean waxed, Properties properties) {
         super(line, properties);
         this.color = color;
+        this.waxed = waxed;
+    }
+
+    /** Waxed chalk draws in still water and nothing washes it off, but it closes a drawing to what is around it. */
+    public boolean waxed() {
+        return waxed;
+    }
+
+    public static boolean isWaxed(ItemStack stack) {
+        return stack.getItem() instanceof ChalkItem chalk && chalk.waxed;
+    }
+
+    /** The white chalk that a player writes with: what is in the hand, or else the plain one. */
+    static ChalkItem white(Player player) {
+        return held(player).getItem() instanceof ChalkItem chalk && chalk.color == ChalkColor.WHITE ? chalk : ModItems.CHALK.get();
+    }
+
+    /** Refuses plain chalk where there is water, and tells why. */
+    static boolean washes(Player player, ChalkItem chalk, BlockPos anchor, Collection<DrawnPixels.Cell> cells) {
+        if (chalk.waxed || !AnchorDrawing.wet(player.level(), anchor, cells)) {
+            return false;
+        }
+        tell(player, "needs_wax");
+        return true;
     }
 
     public ChalkColor color() {
@@ -93,7 +119,7 @@ public class ChalkItem extends ItemNameBlockItem {
     /** A line on the floor is made of white chalk, so that is its item. */
     @Override
     public void registerBlocks(Map<Block, Item> items, Item item) {
-        if (color == ChalkColor.WHITE) {
+        if (color == ChalkColor.WHITE && !waxed) {
             super.registerBlocks(items, item);
         }
     }
@@ -198,7 +224,8 @@ public class ChalkItem extends ItemNameBlockItem {
             CipherScribe.lineDrawn(serverPlayer, at);
         }
         if (!drawn.consumesAction() && !level.isClientSide && player != null) {
-            player.displayClientMessage(Component.translatable("item.mathmod.chalk.draw_hint"), true);
+            boolean wet = !level.getFluidState(at).isEmpty();
+            tell(player, !wet ? "draw_hint" : waxed ? "needs_still" : "needs_wax");
         }
         return drawn;
     }
@@ -336,7 +363,7 @@ public class ChalkItem extends ItemNameBlockItem {
             tell(player, "sign_no_floor");
             return;
         }
-        if (crossesValue(player, pos, DrawnPixels.cells(mark))) {
+        if (crossesValue(player, pos, DrawnPixels.cells(mark)) || washes(player, (ChalkItem) held(player).getItem(), pos, DrawnPixels.cells(mark))) {
             return;
         }
         // Dots are only a touch of the same chalk.
@@ -502,6 +529,10 @@ public class ChalkItem extends ItemNameBlockItem {
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag
     ) {
+        if (waxed) {
+            tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.waxed")));
+            tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.waxed_closed")));
+        }
         if (color != ChalkColor.WHITE) {
             addDyedText(tooltipComponents);
             return;

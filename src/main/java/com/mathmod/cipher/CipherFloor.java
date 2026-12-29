@@ -37,7 +37,7 @@ public final class CipherFloor {
             for (int z = -CipherPixels.HALF; z <= CipherPixels.HALF; z++) {
                 BlockPos pos = anchor.offset(x, 0, z);
                 BlockState state = level.isLoaded(pos) ? level.getBlockState(pos) : null;
-                if (state != null && (state.is(ModBlocks.CIPHER_PIXEL.get()) || state.is(ModBlocks.CHALK_GLYPH.get()) && !state.getValue(ChalkGlyphBlock.TRIGGER))) {
+                if (state != null && (state.is(ModBlocks.CIPHER_PIXEL.get()) || state.is(ModBlocks.CHALK_GLYPH.get()) && !state.getValue(ChalkGlyphBlock.TRIGGER) && state.getValue(ChalkGlyphBlock.WAX) != ChalkGlyphBlock.Wax.WET)) {
                     found = found.with(x, z, true);
                 }
             }

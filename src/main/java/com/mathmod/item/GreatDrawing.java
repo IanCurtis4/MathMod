@@ -171,7 +171,7 @@ final class GreatDrawing {
             tell(player, CHALK, "great_arc_missing", missing.size());
             return;
         }
-        ChalkItem chalk = ModItems.CHALK.get();
+        ChalkItem chalk = ChalkItem.white(player);
         int price = profile.chalk(part);
         if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
             tell(player, RULER, "no_chalk", price, chalk.getDescription());
@@ -313,7 +313,10 @@ final class GreatDrawing {
         if (ChalkItem.crossesValue(player, pos, figure.floor(side.index()))) {
             return false;
         }
-        ChalkItem chalk = ModItems.CHALK.get();
+        ChalkItem chalk = ChalkItem.white(player);
+        if (ChalkItem.washes(player, chalk, pos, figure.floor(side.index()))) {
+            return false;
+        }
         int price = figure.side(side.index()).chalk();
         if (!player.hasInfiniteMaterials()) {
             if (player.getInventory().countItem(chalk) < price) {

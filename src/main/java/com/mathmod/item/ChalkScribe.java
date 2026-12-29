@@ -41,6 +41,8 @@ public final class ChalkScribe {
         /** The old chalk of a ruin would change. */
         ANCIENT,
         NO_FLOOR,
+        /** Water would take plain chalk away. */
+        WET,
         /** It goes to a point that the place does not know. */
         FORGOTTEN,
         /** The drawing of another Anchor is in the way. */
@@ -114,6 +116,7 @@ public final class ChalkScribe {
             cells.addAll(DrawnPixels.cells(mark));
         }
         return !AnchorDrawing.carries(level, pos, cells) || cells.stream().anyMatch(cell -> !level.mayInteract(player, pos.offset(cell.x(), 0, cell.z()))) ? Optional.of(Obstacle.NO_FLOOR)
+                : !ChalkItem.isWaxed(ChalkItem.held(player)) && AnchorDrawing.wet(level, pos, cells) ? Optional.of(Obstacle.WET)
                 : AnchorDrawing.touchesOthers(level, pos, cells) ? Optional.of(Obstacle.OTHERS)
                 : AnchorDrawing.valueUnder(level, pos, cells).isPresent() ? Optional.of(Obstacle.ON_VALUE) : Optional.empty();
     }
@@ -163,7 +166,7 @@ public final class ChalkScribe {
             var kind = ChalkItem.held(player).getItem();
             player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), price, player.inventoryMenu.getCraftSlots());
         }
-        anchor.setDrawing(work.plan().traced(anchor.drawing()));
+        anchor.setDrawing(work.plan().traced(anchor.drawing(), ChalkItem.isWaxed(ChalkItem.held(player))));
         player.displayClientMessage(Component.translatable(KEY + (anchor.hasProgram() ? "written_silent" : "written"), price), true);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
     }

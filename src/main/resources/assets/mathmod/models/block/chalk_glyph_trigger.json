@@ -7,17 +7,37 @@
   },
   "elements": [
     {
-      "from": [1, 0.4, 1],
-      "to": [15, 0.4, 15],
+      "from": [
+        1,
+        0.4,
+        1
+      ],
+      "to": [
+        15,
+        0.4,
+        15
+      ],
       "shade": false,
       "faces": {
         "up": {
-          "uv": [1, 1, 15, 15],
-          "texture": "#line"
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "texture": "#line",
+          "tintindex": 0
         },
         "down": {
-          "uv": [1, 15, 15, 1],
-          "texture": "#line"
+          "uv": [
+            1,
+            15,
+            15,
+            1
+          ],
+          "texture": "#line",
+          "tintindex": 0
         }
       }
     }

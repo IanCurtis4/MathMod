@@ -16,6 +16,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.presentation.MathSemanticColors;
+import net.minecraft.util.FastColor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -46,6 +47,8 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
     static final float HEIGHT = 0.6F / DrawnPixels.BLOCK;
     /** Chalk that turned to stone. */
     static final int ANCIENT = 0xE3C48C;
+    /** What wax gives to the chalk under it. One waxed line closes the whole drawing, so all of it shows that. */
+    static final int WAX = 0xFFB878;
     static final float SIGN_HEIGHT = 0.004F;
     private static final int AS_IT_IS = 0xFFFFFF;
     private static final int EMPTY_DOT = 0x55525A;
@@ -94,7 +97,10 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
             }
         }
         ChalkFloor floor = new ChalkFloor(pose.last(), buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light);
-        chalk.forEach(run -> floor.run(run, run.color() == ChalkColor.WHITE ? white : run.color().rgb()));
+        chalk.forEach(run -> {
+            int color = run.color() == ChalkColor.WHITE ? white : run.color().rgb();
+            floor.run(run, drawing.waxed() ? FastColor.ARGB32.average(color, WAX) : color);
+        });
         drawing.marks().forEach(floor::dots);
         for (Mark mark : drawing.marks()) {
             if (mark.sign() == Sign.TOWARD) {

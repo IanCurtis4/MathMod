@@ -640,9 +640,23 @@ Decidido no plano de energia de 28/12/2026 (escolhas e números nossos). A Faís
 
 Inspecionar a Âncora diz as grandezas que um círculo branco pede. Com cor, diz quanto cada giz aceita e quanto vale cada material, ou avisa que a figura não pede aquela grandeza. Em uma figura amarela, diz também quanta Faísca pagaria essa parte.
 
+## Giz encerado
+
+Decidido no plano do mundo de 28/12/2026 (escolhas e números nossos). **A água leva o que está solto, e a cera prende.**
+
+- Oito gizes de uma cor e um favo de mel fazem oito gizes encerados dela. São nove receitas comuns, em `data/mathmod/recipe/waxed_*.json`.
+- **Risca debaixo d'água parada,** à mão, com régua, com compasso, pela janela e nas figuras grandes. Em água corrente ele também não pega. O giz comum é recusado onde há água, também com régua e compasso, que antes a ignoravam. Um desenho que já existia debaixo d'água continua como estava.
+- **Nada o lava:** nem a chuva, nem a correnteza, que para diante dele. O fogo e a lava ainda o apagam. Um dedo não: é preciso agachar com um giz na mão. Um balde tira só a água.
+- **O ônus vem da mesma explicação: a cera isola dos dois lados.** Um só traço encerado, e o desenho inteiro não recebe apoio de uma linha de queda. A linha também não leva o frio a um motor, nem disputa um bloco com outra linha. A Âncora diz por quê, e o desenho todo fica cor de cera.
+- **O ônus também é uma ferramenta:** encerar isola um ritual do que está em volta, em terra ou no mar. O bônus da mão livre continua, porque vem da mão e não do lugar.
+- **No mar há duas saídas:** encerar e riscar direto na água, ou erguer uma cúpula seca, riscar com giz comum e ganhar o apoio.
+- Traçar com giz comum por cima não tira a cera. Traçar com giz encerado por cima do comum encera só o pedaço coberto.
+- **Onde fica:** `Stroke.waxed`, `ChalkDrawing.waxed`, `ChalkGlyphBlock.WAX` e, na leitura, só `RuneAnchorBlockEntity.fallLine`.
+- **Ficou de fora:** o sigilo de um valor do lugar e a Cifra grande em pixels não ficam debaixo d'água. Quem inunda um desenho de régua feito em terra não o apaga, como a chuva também não.
+
 ### Outras dimensões
 
-Não há giz aquático, porque as cores são grandezas. Quem segue as regras de cada dimensão é o círculo: onde ela proíbe um aspecto da magia, a Âncora diz qual e nada é gasto. É a mesma regra dos talismãs. Hoje nenhum símbolo é aquático, então nenhum círculo é proibido no Nether.
+Não há giz de uma dimensão, porque as cores são grandezas. Quem segue as regras de cada dimensão é o círculo: onde ela proíbe um aspecto da magia, a Âncora diz qual e nada é gasto. É a mesma regra dos talismãs. Hoje nenhum símbolo é aquático, então nenhum círculo é proibido no Nether.
 
 ### Em um altar
 

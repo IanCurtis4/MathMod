@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "mathmod:waxed_chalk",
+  "ingredients": [
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "mathmod:duration_chalk"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    }
+  ],
+  "result": {
+    "id": "mathmod:waxed_duration_chalk",
+    "count": 8
+  }
+}

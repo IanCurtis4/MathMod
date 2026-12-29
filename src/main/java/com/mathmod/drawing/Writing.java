@@ -60,13 +60,13 @@ public record Writing(List<Piece> pieces) {
 
         private static List<Stroke> part(Stroke stroke, double share) {
             return switch (stroke) {
-                case Stroke.Line line -> List.of(new Stroke.Line(line.from(), line.from().toward(line.to(), share), false, line.color()));
+                case Stroke.Line line -> List.of(new Stroke.Line(line.from(), line.from().toward(line.to(), share), false, line.color(), line.waxed()));
                 case Stroke.Circle circle -> {
                     List<Stroke> arcs = new ArrayList<>();
                     int count = (int) Math.ceil(share * ARCS);
                     for (int i = 0; i < count; i++) {
                         arcs.add(new Stroke.Line(circle.center().at(circle.radius(), Math.PI * 2.0D * i / ARCS),
-                                circle.center().at(circle.radius(), Math.PI * 2.0D * Math.min(share, (i + 1.0D) / ARCS)), false, circle.color()));
+                                circle.center().at(circle.radius(), Math.PI * 2.0D * Math.min(share, (i + 1.0D) / ARCS)), false, circle.color(), circle.waxed()));
                     }
                     yield arcs;
                 }
@@ -130,7 +130,7 @@ public record Writing(List<Piece> pieces) {
             left.removeAll(along);
             along.stream()
                     .map(line -> from.distanceTo(line.from()) <= from.distanceTo(line.to()) ? line
-                            : new Stroke.Line(line.to(), line.from(), false, line.color()))
+                            : new Stroke.Line(line.to(), line.from(), false, line.color(), line.waxed()))
                     .sorted(Comparator.comparingDouble(line -> from.distanceTo(line.from()))).forEach(sides::add);
         }
         return sides;

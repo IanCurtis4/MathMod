@@ -1,10 +1,14 @@
 package com.mathmod.block;
 
 import com.mathmod.MathMod;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction8;
@@ -193,6 +197,41 @@ public final class ChalkGlyphGameTests {
                     level.setChunkForced(chunk.x, chunk.z, false);
                 })
                 .thenSucceed();
+    }
+
+    /** Waxed lines stand in still water, stop what runs, and only chalk takes them off. */
+    @GameTest(template = "empty")
+    public static void waxHoldsALineInStillWater(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper, 232);
+        ServerPlayer player = player(helper, center);
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            level.setBlockAndUpdate(center.relative(side), Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(center, Blocks.WATER.defaultBlockState());
+        helper.assertTrue(!use(player, center.below(), Direction.UP).consumesAction() && !isLine(level, center), "plain chalk in water");
+        ItemStack waxed = new ItemStack(ModItems.WAXED_CHALK.get(ChalkColor.WHITE).get(), 8);
+        player.setItemInHand(InteractionHand.MAIN_HAND, waxed);
+        draw(player, center);
+        BlockState wet = level.getBlockState(center);
+        helper.assertTrue(isLine(level, center) && wet.getFluidState().isSource() && waxed.getCount() == 7, "a line in water: " + wet);
+        level.setBlockAndUpdate(center, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+        helper.assertTrue(!use(player, center.below(), Direction.UP).consumesAction(), "water that runs");
+        level.setBlockAndUpdate(center, wet);
+        ItemStack bucket = ((ChalkGlyphBlock) wet.getBlock()).pickupBlock(player, level, center, wet);
+        BlockState dry = level.getBlockState(center);
+        helper.assertTrue(bucket.is(Items.WATER_BUCKET) && isLine(level, center) && dry.getFluidState().isEmpty(), "a bucket takes only the water: " + dry);
+        ChalkGlyphBlock line = (ChalkGlyphBlock) dry.getBlock();
+        helper.assertTrue(!line.canPlaceLiquid(null, level, center, dry, Fluids.FLOWING_WATER) && line.placeLiquid(level, center, dry, Fluids.WATER.getSource(false))
+                && isLine(level, center) && line.canPlaceLiquid(null, level, center, dry, Fluids.FLOWING_LAVA), "still water comes in, running water does not, and lava burns it");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        helper.assertTrue(level.getBlockState(center).getDestroyProgress(player, level, center) == 0.0F, "a finger does not rub it off");
+        player.setItemInHand(InteractionHand.MAIN_HAND, waxed);
+        player.setShiftKeyDown(true);
+        use(player, center, Direction.UP);
+        helper.assertTrue(!isLine(level, center) && level.getFluidState(center).isSource(), "chalk does, and the water stays: " + level.getBlockState(center));
+        clear(level, center);
+        helper.succeed();
     }
 
     /** A 5 by 5 stone floor. Returns the free block above its center. */

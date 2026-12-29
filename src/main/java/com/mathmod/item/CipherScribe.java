@@ -22,7 +22,6 @@ import com.mathmod.figure.AnchorFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
-import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -155,7 +154,7 @@ public final class CipherScribe {
         }
         Obstacle floor = large ? floorProblem(player, anchor.getBlockPos(), cipher.drawn().orElseThrow()) : null;
         return floor != null ? Optional.of(floor)
-                : !player.hasInfiniteMaterials() && player.getInventory().countItem(ModItems.CHALK.get()) < price(player, anchor, cipher, large) ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
+                : !player.hasInfiniteMaterials() && player.getInventory().countItem(ChalkItem.white(player)) < price(player, anchor, cipher, large) ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
     }
 
     private static Obstacle floorProblem(Player player, BlockPos anchor, CipherPixels pixels) {
@@ -203,7 +202,8 @@ public final class CipherScribe {
         }
         int price = price(player, anchor, cipher, large);
         if (!player.hasInfiniteMaterials()) {
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(ModItems.CHALK.get()), price, player.inventoryMenu.getCraftSlots());
+            ChalkItem chalk = ChalkItem.white(player);
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
         }
         anchor.setCipher(new WrittenCipher(KeptCipher.of(cipher), large, false));
         tell(player, "written", cipher.name(), price);
@@ -234,7 +234,7 @@ public final class CipherScribe {
     static void lineDrawn(ServerPlayer player, BlockPos pos) {
         ServerLevel level = player.serverLevel();
         RuneAnchorBlockEntity mended = CipherFloor.anchorOf(level, pos).orElse(null);
-        if (mended != null) {
+        if (mended != null && level.getFluidState(pos).isEmpty()) {
             fill(level, pos);
             say(player, mended);
             return;
@@ -307,11 +307,12 @@ public final class CipherScribe {
         }
         int price = CipherLimits.current().chalkFill();
         if (!player.hasInfiniteMaterials()) {
-            if (player.getInventory().countItem(ModItems.CHALK.get()) < price) {
+            if (player.getInventory().countItem(ChalkItem.white(player)) < price) {
                 tell(player, "write.no_chalk", price);
                 return;
             }
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(ModItems.CHALK.get()), price, player.inventoryMenu.getCraftSlots());
+            ChalkItem chalk = ChalkItem.white(player);
+            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
         }
         anchor.setCipher(next);
         tell(player, "filled", before.name(), price);

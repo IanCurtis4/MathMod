@@ -1,0 +1,38 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "mathmod:waxed_chalk",
+  "ingredients": [
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "mathmod:precision_chalk"
+    },
+    {
+      "item": "minecraft:honeycomb"
+    }
+  ],
+  "result": {
+    "id": "mathmod:waxed_precision_chalk",
+    "count": 8
+  }
+}
