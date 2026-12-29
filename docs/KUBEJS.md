@@ -473,6 +473,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |
 | `disc.most_entropy` | maior gomo de Entropia, em oitavos | 4 | 1 | 7 |
 | `disc.more_per_eighth` | itens a mais por oitavo, em cada 8 | 2 | 1 | 8 |
+| `alloy.bond` | parte do caminho até o melhor material, na melhor mistura | 0,5 | 0 | 1 |
+| `alloy.crystal_times` | quantas vezes mais um cristal puxa | 1,5 | 1 | 2 |
 | `disc.seconds_per_batch` | segundos entre duas levas | 10 | 1 | 600 |
 | `engine.energy_per_second` | o máximo que um motor dá por segundo | 64000 | 1 | 10000000 |
 | `engine.usual_heat` | o quente de um combustível que não está no mapa | 5 | 1 | 64 |

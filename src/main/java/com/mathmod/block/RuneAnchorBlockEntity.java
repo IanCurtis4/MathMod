@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.alloy.AlloyWords;
 import com.mathmod.program.EachCast;
 import com.mathmod.errand.Falls;
 import com.mathmod.errand.Beads;
@@ -13,6 +14,7 @@ import com.mathmod.cipher.CipherLook;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.WrittenCipher;
+import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkPlan;
@@ -546,7 +548,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when the piece over it keeps the circle going. */
     public boolean isMovedPush(ServerLevel level) {
-        return !hasProgram() && great == null && !isRoll() && !isChamber() && !network().speaks() && overhead().filter(Overhead::moves).isPresent()
+        return !hasProgram() && great == null && !isRoll() && !isChamber() && alloy().isEmpty() && !network().speaks() && overhead().filter(Overhead::moves).isPresent()
                 && MovedPush.goesOn(circle()) && altar(level).isEmpty();
     }
 
@@ -646,7 +648,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when there is something to enact: an inscribed theorem, a circle with symbols or a great figure. */
     public boolean speaks() {
-        return hasProgram() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || circle().speaks();
+        return hasProgram() || leadsHome || world().isPresent() || isDoorway() || carrying().isPresent() || isShoal() || great != null || isRoll() || isChamber() || alloy().isPresent() || circle().speaks();
     }
 
     /** What stands around this Anchor for the ritual of its circle. Empty when nothing like an altar does. */
@@ -754,6 +756,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** True for a great triangle with a pole over it, or the guide of one. Without that it is the drill that stays on one floor. */
     public boolean isDescent() {
         return isDrill() && profile != null && profile.dives();
+    }
+
+    /** The mixture that is drawn here. Empty for one that cannot be read. */
+    public Optional<AlloyDisc> alloy() {
+        return hasProgram() || great != null ? Optional.empty() : AlloyDisc.of(drawing);
     }
 
     /** True for the drawing of a Chamber, also before anything stands over it. */
@@ -1099,6 +1106,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             }
             return result;
         }
+        if (alloy().isPresent()) {
+            return ProgramExecutionResult.failure(AlloyWords.KEY + "only_says");
+        }
         if (network().speaks()) {
             return executeNetwork(level, toucher);
         }
@@ -1225,7 +1235,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a note of another Anchor could make this one act. Nobody signs, digs or trades by it. */
     public boolean hears() {
-        return speaks() && !isRoll() && !isDrill() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()) || acting().isPresent());
+        return speaks() && !isRoll() && !isDrill() && alloy().isEmpty() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()) || acting().isPresent());
     }
 
     /** What became of the last note that it sent. Empty when it sent none, or was changed since. */

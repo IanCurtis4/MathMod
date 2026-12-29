@@ -145,7 +145,7 @@ Oito ferros brutos viram 16 lingotes sozinhos, e a desordem que saiu deles sobra
 - Um círculo em volta da Âncora, cortado por linhas que saem do meio. Na ponta de cada raio, sobre o círculo, fica um símbolo.
 - O **gomo** de um raio vai dele até o próximo, no sentido do relógio. O tamanho é a parte dele no todo.
 - Os raios ficam em oitavos de volta. Dois raios opostos são uma linha só.
-- O **meio** diz o verbo. Hoje só há *Partir*. *Juntar* espera as ligas, na parte 5, e o Disco com ele ainda não diz nada.
+- O **meio** diz o verbo. *Partir* purifica, e *Juntar* mistura (quinta parte).
 
 ### Purificar
 
@@ -195,7 +195,7 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 
 ### O que ficou de fora
 
-- *Juntar*, as misturas e as ligas: partes 5 e 6.
+- Fundir uma mistura, e os usos dela: a quinta parte começa isso.
 - A forja de aldeia com um Disco riscado.
 - A janela do giz não monta Discos, como não monta nenhum desenho da rede.
 
@@ -279,3 +279,25 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 
 - `block/AccumulatorBlock` e `AccumulatorBlockEntity`, `errand/HeatEngine`, `errand/Heater`, `errand/Beam`.
 - Testes: `NetworkReadingTest`, `SurvivalStartRecipeTest` e `NetworkGameTests`. Capturas: grupos `engine` e `heat`.
+
+## Parte 5: ligas
+
+### A ficha do material
+
+- **O que diz:** densidade, resistência, fragilidade, elasticidade, calor, magia, uma cor e às vezes um aspecto. Ela não paga magia.
+- **Quem tem:** o que está no mapa de dados `mathmod:material_sheet`, por item ou por etiqueta. Fora dele, toda barra ou gema (`c:ingots/x`, `c:gems/x`) que tenha um bloco `c:storage_blocks/x`: a dureza do bloco diz a resistência.
+- **Onde se vê:** com Shift, na dica do item.
+
+### O Disco de juntar
+
+- *Juntar* no meio, e uma **Matéria** na ponta de cada raio. O gomo é a parte, em oitavos. Os outros erros de um Disco são os da terceira parte.
+- **Não há lista de ligas.** Um grupo só serve se tudo nele for o mesmo material.
+- **Cada qualidade** é a média das partes, puxada pela ligação na direção do melhor material. A ligação é 4·e·(1 − e)·`alloy.bond`, em que *e* é a Entropia dividida por 8. Densidade e fragilidade ficam na média.
+- **Cristal:** o Disco fica igual depois de meia-volta. A ligação é `alloy.crystal_times` vezes mais forte. O resto é vidro.
+- **Aspecto:** de quem tem 2 oitavos ou mais.
+- Agachar e tocar a Âncora mostra as contas. Um Disco sozinho não funde nada.
+
+### Classes
+
+- Sem Minecraft: `alloy/Sheet`, `alloy/Mixture`, `drawing/AlloyDisc`. Com ele: `alloy/Sheets` (o mapa), `alloy/AlloyWords`, `client/SheetTooltip`.
+- Testes: `MixtureTest`, `NetworkReadingTest` e `AlloyGameTests`. Capturas: grupo `alloy`.

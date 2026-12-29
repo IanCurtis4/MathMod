@@ -120,6 +120,10 @@
     "chambers": 8,
     "call_pause_seconds": 10
   },
+  "alloy": {
+    "bond": 0.5,
+    "crystal_times": 1.5
+  },
   "shoal": {
     "reach": 8.0,
     "things": 8,

@@ -5,6 +5,7 @@ import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherPixels;
+import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
@@ -98,7 +99,7 @@ public final class Lessons {
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
-            center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -120,6 +121,9 @@ public final class Lessons {
     public static Lesson like(String title, ChalkDrawing drawing) {
         if (RITUALS.containsKey(title)) {
             return of(RITUALS.get(title));
+        }
+        if (AlloyDisc.of(drawing).isPresent()) {
+            return of("alloy");
         }
         NetworkReading network = NetworkReading.of(drawing);
         if (network.found()) {
@@ -1114,6 +1118,18 @@ public final class Lessons {
             lesson.tripBack("minecraft:iron_ingot", middle, STORE);
         }
         return lesson.tripBack("mathmod:dregs", middle, STORE).build();
+    }
+
+    /** Iron and amethyst in equal parts, in an order that half a turn does not change. */
+    private static Lesson alloy() {
+        return new LessonBuilder("alloy", Group.NETWORK)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(3.0D))
+                .step(Tool.RULER).lines(north(3.0D), north(-3.0D)).lines(east(3.0D), east(-3.0D))
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.JOIN, 0)
+                .step(Tool.CHALK).mark(north(3.0D), Sign.MATTER, 0, "minecraft:iron_ingot").mark(east(3.0D), Sign.MATTER, 0, "minecraft:amethyst_shard")
+                .step(Tool.CHALK).mark(north(-3.0D), Sign.MATTER, 0, "minecraft:iron_ingot").mark(east(-3.0D), Sign.MATTER, 0, "minecraft:amethyst_shard")
+                .step(Tool.HAND)
+                .build();
     }
 
     private static Lesson judgement() {

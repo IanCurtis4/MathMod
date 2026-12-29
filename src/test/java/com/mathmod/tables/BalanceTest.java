@@ -111,6 +111,8 @@ class BalanceTest {
             creatures.list 8
             creatures.pulse_radius 6
             creatures.pulse_strength 1.25
+            alloy.bond 0.5
+            alloy.crystal_times 1.5
             shoal.reach 8
             shoal.things 8
             shoal.machines 8

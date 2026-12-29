@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.alloy.AlloyWords;
 import com.mathmod.program.EachCast;
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.WrittenCipher;
@@ -299,6 +300,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);
+        }
+        if (anchor.alloy().isPresent()) {
+            return AlloyWords.describe(anchor.alloy().get());
         }
         if (anchor.isRoll()) {
             return RollWords.describe(anchor.roll(), player);

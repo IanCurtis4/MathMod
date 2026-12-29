@@ -99,6 +99,9 @@ public enum Ranges implements Knob {
     DISC_ORDER("disc.most_entropy", 1, 7, true),
     /** What each eighth of it adds to the 8 that a furnace would make. */
     DISC_MORE("disc.more_per_eighth", 1, 8, true),
+    /** How far the bond of an alloy draws a quality towards the best part, and how many times as far in a crystal. */
+    ALLOY_BOND("alloy.bond", 0.0D, 1.0D, false),
+    ALLOY_CRYSTAL("alloy.crystal_times", 1.0D, 2.0D, false),
     DISC_SECONDS("disc.seconds_per_batch", 1, 600, true),
 
     /** The most energy that an engine gives in one second. */

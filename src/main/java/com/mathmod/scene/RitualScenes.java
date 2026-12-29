@@ -1,5 +1,6 @@
 package com.mathmod.scene;
 
+import com.mathmod.alloy.AlloyWords;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
@@ -149,7 +150,7 @@ public final class RitualScenes {
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (anchor.isGroundWork() ? anchor.network().harvest().isPresent() ? "haul" : "turn" : !anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
+        return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : anchor.alloy().isPresent() ? AlloyWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 altar.map(standing -> gaps(pos, standing)).orElse(List.of()), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));

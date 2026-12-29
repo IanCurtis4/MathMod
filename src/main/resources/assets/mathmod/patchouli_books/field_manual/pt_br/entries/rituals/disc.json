@@ -27,6 +27,21 @@
       "type": "patchouli:text",
       "title": "Medir a mistura",
       "text": "No $(l:rituals/network_logic)pentágono$(/l), $(thing)Entropia$() no canto da medida diz o quanto o depósito está misturado. Uma coisa só vale 0. Oito, em partes iguais, valem 8.$(br2)Um baú de uma coisa só, que passe de 0, recebeu o que não devia."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Juntar",
+      "text": "Com $(thing)Juntar$() no meio, cada gomo é um material, e o tamanho é a parte dele. Não há lista de ligas: qualquer mistura de barras, gemas e alguns outros materiais serve.$(br2)Segure $(thing)Shift$() sobre um item para ler a ficha dele. Agache e toque a Âncora para ler a da mistura."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A ligação",
+      "text": "Cada qualidade da liga começa na média das partes. A $(thing)ligação$() puxa a média na direção do melhor material.$(br2)Ela depende da Entropia. É mais forte em 4, como em 4, 2 e 2: puxa metade do caminho. Pouca mistura não cria nada, e mistura demais vira sopa.$(br2)Densidade e fragilidade ficam na média."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Vidro e cristal",
+      "text": "Se o Disco fica igual depois de meia-volta, a liga é um $(thing)cristal$(), e a ligação puxa 1,5 vez mais. Qualquer outra é $(thing)vidro$().$(br2)Um cristal pede um número par de oitavos de cada material. Cinco e três nunca serão um cristal.$(br2)Um material com 2 oitavos ou mais passa o aspecto dele para a liga."
     }
   ]
 }

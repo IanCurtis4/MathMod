@@ -103,6 +103,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         NOT_AN_EIGHTH,
         /** To part something takes a ray with raw matter and one with its entropy. */
         TWO_RAYS,
+        /** Only matter melts. */
+        ONLY_MATTER,
         /** What keeps a {@link FallLine} from working. */
         FALL_SIGN,
         TWO_FALLS,
@@ -167,6 +169,15 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     private static NetworkReading read(ChalkDrawing drawing) {
         List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
         double until = circles.isEmpty() ? 0.0D : circles.getFirst().radius();
+        if (AlloyDisc.drawn(drawing)) {
+            // No network melts anything, but it is read by the same rules.
+            try {
+                AlloyDisc.read(drawing);
+                return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, null);
+            } catch (Unreadable unreadable) {
+                return new NetworkReading(List.of(), Optional.empty(), Optional.empty(), until, 0, unreadable.trouble);
+            }
+        }
         if (Disc.drawn(drawing)) {
             try {
                 return new NetworkReading(List.of(Disc.errand(drawing)), Optional.empty(), Optional.empty(), until, 0, null);

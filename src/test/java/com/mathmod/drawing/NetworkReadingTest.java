@@ -736,6 +736,20 @@ class NetworkReadingTest {
     }
 
     @Test
+    void aDiscThatJoinsIsAMixture() {
+        disc(1, IRON, 4, COAL);
+        accept(drawing.line(Spot.CENTER, ray(6), false));
+        mark(ray(6), IRON);
+        mark(Spot.CENTER, sign(Sign.JOIN));
+        assertFalse(NetworkReading.of(drawing).speaks(), "no network melts anything");
+        assertFalse(CircleReading.of(drawing).speaks());
+        assertEquals(List.of(3, 2, 3), AlloyDisc.of(drawing).orElseThrow().parts().stream().map(AlloyDisc.Part::eighths).toList());
+        mark(ray(6), sign(Sign.ENTROPY));
+        assertEquals(Problem.ONLY_MATTER, trouble().problem());
+        assertTrue(AlloyDisc.of(drawing).isEmpty());
+    }
+
+    @Test
     void aPentagonMeasuresAMixture() {
         polygon(5, sign(Sign.ANYTHING), sign(Sign.ENTROPY), null, null, dots(Sign.AMOUNT, 2));
         mark(Spot.CENTER, sign(Sign.SIGNAL));

@@ -427,6 +427,9 @@ public final class VisualCheckHarness {
         if (wanted("sun")) {
             sun(minecraft);
         }
+        if (wanted("alloy")) {
+            alloy(minecraft);
+        }
         if (wanted("disc")) {
             disc(minecraft);
         }
@@ -1951,7 +1954,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
-                Map.entry("rituals/disc", new int[]{0, 2, 4}),
+                Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
@@ -7619,6 +7622,25 @@ public final class VisualCheckHarness {
     }
 
     /** The Disc of the lesson in a network that works: its words, its screen, what it does, the palette, the board, the dregs, and the lesson. */
+    private static void alloy(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(8, 0, 4);
+        Lesson lesson = Lessons.of("alloy");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            drawn(player.serverLevel(), anchor, lesson.steps().getLast().after());
+        });
+        ritual(minecraft, anchor, "alloy-words", VisualCheckHarness::inspect);
+        scene(minecraft, anchor, "alloy", SIZES[0], 1.0D);
+        close(minecraft);
+        run(4, () -> GuideScreen.open(lesson));
+        for (int step = 0; step < lesson.steps().size(); step++) {
+            step(minecraft, step, 1.0D, "alloy-" + (step + 1));
+        }
+        close(minecraft);
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
     private static void disc(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         BlockPos center = STAGE.offset(0, 0, 10);

@@ -60,7 +60,7 @@ public final class Folding {
     public static ProgramExecutionResult fold(ServerPlayer player, ItemStack stack, RuneAnchorBlockEntity anchor) {
         ServerLevel level = player.serverLevel();
         BlockPos pos = anchor.getBlockPos();
-        if (anchor.hasProgram() || anchor.great().isPresent() || anchor.isRoll() || anchor.isChamber() || anchor.network().speaks()) {
+        if (anchor.hasProgram() || anchor.great().isPresent() || anchor.isRoll() || anchor.isChamber() || anchor.alloy().isPresent() || anchor.network().speaks()) {
             return failure("stays");
         }
         if (anchor.missingPixel().isPresent()) {

@@ -27,6 +27,21 @@
       "type": "patchouli:text",
       "title": "Measuring a mixture",
       "text": "In the $(l:rituals/network_logic)pentagon$(/l), $(thing)Entropy$() on the corner of the measure says how mixed the store is. A single thing is 0. Eight, in equal parts, are 8.$(br2)A chest for one thing that goes above 0 got what it should not."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Join",
+      "text": "With $(thing)Join$() in the middle, each slice is a material, and its size is its part. There is no list of alloys: any mixture of ingots, gems and some other materials will do.$(br2)Hold $(thing)Shift$() over an item to read its sheet. Sneak and touch the Anchor to read the one of the mixture."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The bond",
+      "text": "Each quality of the alloy starts at the mean of the parts. The $(thing)bond$() draws the mean towards the best material.$(br2)It depends on the Entropy. It is strongest at 4, as in 4, 2 and 2: it draws half of the way. Too little of a mixture makes nothing new, and too much is a soup.$(br2)Density and brittleness stay at the mean."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Glass and crystal",
+      "text": "If the Disc looks the same after half a turn, the alloy is a $(thing)crystal$(), and the bond draws 1.5 times as much. Any other one is $(thing)glass$().$(br2)A crystal takes an even number of eighths of each material. Five and three will never be a crystal.$(br2)A material with 2 eighths or more gives its aspect to the alloy."
     }
   ]
 }

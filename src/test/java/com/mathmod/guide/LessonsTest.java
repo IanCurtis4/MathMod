@@ -2,6 +2,7 @@ package com.mathmod.guide;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -107,7 +108,7 @@ class LessonsTest {
                 // Nothing is drawn below a piece that does not speak of it.
                 case RITUALS -> assertTrue(Set.of("doorway", "structure", "shoal", "twins", "world", "rooms").contains(lesson.id()) || circle.found() || circle.slice().isPresent() || network.found(), () -> lesson.id() + ": " + circle.trouble());
                 case NETWORK -> {
-                    assertTrue(network.found(), () -> lesson.id() + ": " + network.trouble());
+                    assertTrue(network.found() || lesson.id().equals("alloy") && AlloyDisc.of(drawing).isPresent(), () -> lesson.id() + ": " + network.trouble());
                     if (!Set.of("sheet", "union").contains(lesson.id())) {
                         assertEquals(lesson, Lessons.like("", drawing));
                     }

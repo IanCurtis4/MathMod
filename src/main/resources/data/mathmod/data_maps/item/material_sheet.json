@@ -1,0 +1,153 @@
+{
+  "values": {
+    "#c:ingots/iron": {
+      "density": 7.8,
+      "strength": 8,
+      "brittleness": 0.25,
+      "elasticity": 0.08,
+      "heat": 6,
+      "magic": 1.5,
+      "color": "#d8d8d8"
+    },
+    "#c:ingots/gold": {
+      "density": 19.3,
+      "strength": 3,
+      "brittleness": 0.1,
+      "elasticity": 0.05,
+      "heat": 5,
+      "magic": 5,
+      "color": "#fdd84a"
+    },
+    "#c:ingots/copper": {
+      "density": 8.9,
+      "strength": 5,
+      "brittleness": 0.15,
+      "elasticity": 0.06,
+      "heat": 4.5,
+      "magic": 2,
+      "color": "#e77c56"
+    },
+    "#c:ingots/netherite": {
+      "density": 10,
+      "strength": 20,
+      "brittleness": 0.1,
+      "elasticity": 0.05,
+      "heat": 14,
+      "magic": 5,
+      "color": "#4a4346"
+    },
+    "#c:gems/diamond": {
+      "density": 3.5,
+      "strength": 18,
+      "brittleness": 0.5,
+      "elasticity": 0.02,
+      "heat": 9,
+      "magic": 4,
+      "color": "#6eecd2"
+    },
+    "#c:gems/emerald": {
+      "density": 2.7,
+      "strength": 10,
+      "brittleness": 0.6,
+      "elasticity": 0.02,
+      "heat": 5,
+      "magic": 6,
+      "color": "#17dd62"
+    },
+    "#c:gems/lapis": {
+      "density": 2.8,
+      "strength": 3,
+      "brittleness": 0.5,
+      "elasticity": 0.02,
+      "heat": 3,
+      "magic": 5,
+      "color": "#345ec3"
+    },
+    "#c:gems/quartz": {
+      "density": 2.6,
+      "strength": 4,
+      "brittleness": 0.6,
+      "elasticity": 0.03,
+      "heat": 4,
+      "magic": 3,
+      "color": "#eae5de"
+    },
+    "#c:gems/amethyst": {
+      "density": 2.6,
+      "strength": 4,
+      "brittleness": 0.7,
+      "elasticity": 0.02,
+      "heat": 3,
+      "magic": 8,
+      "color": "#9a5cc6"
+    },
+    "minecraft:prismarine_crystals": {
+      "density": 2.5,
+      "strength": 5,
+      "brittleness": 0.5,
+      "elasticity": 0.03,
+      "heat": 3,
+      "magic": 5,
+      "aspect": "aquatic",
+      "color": "#a7d8c8"
+    },
+    "minecraft:glass": {
+      "density": 0.8,
+      "strength": 1,
+      "brittleness": 0.9,
+      "elasticity": 0.02,
+      "heat": 2.5,
+      "magic": 0.8,
+      "color": "#c8e0e4"
+    },
+    "minecraft:obsidian": {
+      "density": 4.5,
+      "strength": 16,
+      "brittleness": 0.15,
+      "elasticity": 0.01,
+      "heat": 12,
+      "magic": 4,
+      "color": "#1b1029"
+    },
+    "minecraft:blaze_rod": {
+      "density": 1.2,
+      "strength": 2,
+      "brittleness": 0.5,
+      "elasticity": 0.1,
+      "heat": 16,
+      "magic": 6,
+      "aspect": "igneous",
+      "color": "#ffb400"
+    },
+    "minecraft:breeze_rod": {
+      "density": 0.6,
+      "strength": 2,
+      "brittleness": 0.5,
+      "elasticity": 0.4,
+      "heat": 3,
+      "magic": 6,
+      "aspect": "kinetic",
+      "color": "#a8b4e8"
+    },
+    "minecraft:ender_pearl": {
+      "density": 2,
+      "strength": 3,
+      "brittleness": 0.8,
+      "elasticity": 0.3,
+      "heat": 3,
+      "magic": 12,
+      "aspect": "spatial",
+      "color": "#1f8a70"
+    },
+    "minecraft:echo_shard": {
+      "density": 3,
+      "strength": 6,
+      "brittleness": 0.6,
+      "elasticity": 0.05,
+      "heat": 4,
+      "magic": 10,
+      "aspect": "umbral",
+      "color": "#0b4a56"
+    }
+  }
+}
