@@ -94,7 +94,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -460,6 +460,25 @@ public final class Lessons {
         return lesson.step(Tool.CHALK).holds(-6, 3, 0, Sign.PART_WAY)
                 .step(Tool.CHALK).holds(-6, 3, 0, Sign.PART_WAY).holds(6, 3, 0, Sign.AWAY)
                 .step(Tool.HAND).holds(-6, 3, 0, Sign.PART_WAY).holds(6, 3, 0, Sign.AWAY).build();
+    }
+
+    /** A square of eight nodes over a drawing that changes blocks. */
+    private static Lesson itself() {
+        List<Node> nodes = List.of(new Node(-6, 4, -6), new Node(0, 4, -6), new Node(6, 4, -6), new Node(6, 4, 0), new Node(6, 4, 6), new Node(0, 4, 6), new Node(-6, 4, 6), new Node(-6, 4, 0));
+        LessonBuilder lesson = new LessonBuilder("itself", Group.RITUALS)
+                .step(Tool.CHALK).put(1, 0, 0, "minecraft:stonecutter[facing=south]").circle(Spot.CENTER, east(4.0D)).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .mark(corner(6, 3.0D, 0), Sign.MATTER, 0, "minecraft:stone_bricks").mark(corner(6, 3.0D, 3), Sign.BLOCK, 0, "minecraft:stone")
+                .step(Tool.BLOCKS);
+        for (int i = 0; i < nodes.size(); i++) {
+            Node node = nodes.get(i);
+            lesson.put(node.x(), node.y(), node.z(), "mathmod:chalk_node");
+            Node.between(node, nodes.get((i + 1) % nodes.size())).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+        }
+        lesson.step(Tool.CHALK);
+        nodes.forEach(node -> lesson.holds(node.x(), node.y(), node.z(), Sign.ITSELF));
+        lesson.step(Tool.HAND);
+        nodes.forEach(node -> lesson.holds(node.x(), node.y(), node.z(), Sign.ITSELF));
+        return lesson.build();
     }
 
     /** A chord from each one's own place, first as it is drawn, and then as short as it can be. */

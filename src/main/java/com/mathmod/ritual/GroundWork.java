@@ -9,11 +9,13 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.BlockPlaces;
 import com.mathmod.errand.ErrandReport.Mood;
+import com.mathmod.figure.OverheadWords;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
+import com.mathmod.solid.Itself;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.terrain.Harvest;
 import com.mathmod.terrain.LongDig;
@@ -92,6 +94,8 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
     private UUID asked;
     @Nullable
     private Plan shown;
+    /** The parts of itself that it works in, as they were shown or when it began. */
+    private Optional<Itself> parts = Optional.empty();
     private long askedAt;
 
     GroundWork(String key, RitualSwitch gate) {
@@ -169,8 +173,12 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
         Stream.concat(anchor.drawing().strokes().stream().map(DrawnPixels::cells), anchor.drawing().marks().stream().map(DrawnPixels::cells))
                 .forEach(cells -> cells.forEach(cell -> floor.add(pos.offset(cell.x(), -1, cell.z()))));
         Predicate<BlockState> wanted = wanted(level, anchor, plan);
-        return BlockPlaces.find(level, pos, state -> !state.isAir() && wanted.test(state), plan.reach()).stream()
-                .filter(place -> !floor.contains(place) && Direction.Plane.HORIZONTAL.stream().allMatch(side -> level.hasChunkAt(place.relative(side)))
+        Predicate<BlockState> right = state -> !state.isAir() && wanted.test(state);
+        Itself itself = anchor.itself().orElse(null);
+        int side = itself == null ? 0 : itself.side(plan.reach());
+        return (itself == null ? BlockPlaces.find(level, pos, right, plan.reach())
+                : BlockPlaces.find(level, pos, right, plan.reach(), at -> itself.holds(at.getX() - pos.getX(), at.getY() - pos.getY(), at.getZ() - pos.getZ(), side))).stream()
+                .filter(place -> !floor.contains(place) && Direction.Plane.HORIZONTAL.stream().allMatch(way -> level.hasChunkAt(place.relative(way)))
                         && Harvest.shows(level, place) && !level.getBlockState(place.above()).is(ModBlocks.CHALK_GLYPH.get())).toList();
     }
 
@@ -201,9 +209,11 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
             return new ProgramExecutionResult(false, key + "none", List.of(Math.round(now.reach())), Map.of(), Map.of());
         }
         long since = level.getGameTime() - askedAt;
-        if (!toucher.getUUID().equals(asked) || !now.still().equals(shown) || since > GreatDrill.ASKED || since < 0L) {
+        if (!toucher.getUUID().equals(asked) || !now.still().equals(shown) || !anchor.itself().equals(parts) || since > GreatDrill.ASKED || since < 0L) {
             asked = toucher.getUUID();
             shown = now.still();
+            parts = anchor.itself();
+            itself(anchor).ifPresent(toucher::sendSystemMessage);
             askedAt = level.getGameTime();
             lines(level, anchor, now, found).forEach(toucher::sendSystemMessage);
             found.stream().limit(MOST_MARKED).forEach(place -> level.sendParticles(toucher, ParticleTypes.WAX_ON, true,
@@ -222,6 +232,7 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
     private ProgramExecutionResult start(ServerLevel level, RuneAnchorBlockEntity anchor, ServerPlayer toucher, P now) {
         asked = null;
         plan = now;
+        parts = anchor.itself();
         places = null;
         stuck = null;
         away = false;
@@ -247,7 +258,7 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
         BlockPos pos = anchor.getBlockPos();
         ServerPlayer player = dig.hand(level).orElse(null);
         P now = read(level, anchor).orElse(null);
-        if (now == null || plan != null && !now.still().equals(plan.still())) {
+        if (now == null || plan != null && (!now.still().equals(plan.still()) || !anchor.itself().equals(parts))) {
             // Whoever started it was shown another drawing.
             if (player != null) {
                 player.displayClientMessage(Component.translatable(key + "broken", dig.taken()), false);
@@ -256,6 +267,7 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
             return true;
         }
         plan = now;
+        parts = anchor.itself();
         away = player == null;
         if (away) {
             places = null;
@@ -293,6 +305,7 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
         List<Component> lines = new ArrayList<>();
         P now = read(level, anchor).orElse(null);
         line().ifPresent(lines::add);
+        itself(anchor).ifPresent(lines::add);
         if (now == null) {
             return lines;
         }
@@ -305,6 +318,10 @@ public abstract sealed class GroundWork<P extends GroundWork.Plan> permits Block
         }
         lines.add(Component.translatable(key + "hands"));
         return lines;
+    }
+
+    private static Optional<Component> itself(RuneAnchorBlockEntity anchor) {
+        return anchor.solid().filter(form -> form.itself().isPresent()).map(OverheadWords::line);
     }
 
     /** One line about how it goes, or nothing while it stands still. */

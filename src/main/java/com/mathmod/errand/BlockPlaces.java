@@ -48,6 +48,11 @@ public final class BlockPlaces {
 
     /** All of them in the chunks that are there, the nearest first. */
     public static List<BlockPos> find(Level level, BlockPos middle, Predicate<BlockState> wanted, double reach) {
+        return find(level, middle, wanted, reach, pos -> pos.distSqr(middle) <= reach * reach);
+    }
+
+    /** @param inside which of the places up to there, in a cube */
+    public static List<BlockPos> find(Level level, BlockPos middle, Predicate<BlockState> wanted, double reach, Predicate<BlockPos> inside) {
         int blocks = Mth.floor(reach);
         BlockPos from = middle.offset(-blocks, -blocks, -blocks);
         BlockPos to = middle.offset(blocks, blocks, blocks);
@@ -62,8 +67,7 @@ public final class BlockPlaces {
                     }
                     for (BlockPos pos : BlockPos.betweenClosed(Math.max(from.getX(), at.minBlockX()), Math.max(from.getY(), at.minBlockY()), Math.max(from.getZ(), at.minBlockZ()),
                             Math.min(to.getX(), at.maxBlockX()), Math.min(to.getY(), at.maxBlockY()), Math.min(to.getZ(), at.maxBlockZ()))) {
-                        if (pos.distSqr(middle) <= reach * reach && !pos.equals(middle)
-                                && wanted.test(section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15))) {
+                        if (!pos.equals(middle) && wanted.test(section.getBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15)) && inside.test(pos)) {
                             found.add(pos.immutable());
                         }
                     }

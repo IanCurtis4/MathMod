@@ -85,6 +85,7 @@ import com.mathmod.runes.ProgramGraph;
 import com.mathmod.scene.Gauge;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
+import com.mathmod.solid.Itself;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.SolidForm;
@@ -502,6 +503,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The same without what a piece over it changes, which is what is paid. */
     public Optional<CircleReading> written(ServerLevel level) {
         return CipherValues.now(circle(), level, worldPosition);
+    }
+
+    /** How the magic here goes into itself, when the piece over it says so. */
+    public Optional<Itself> itself() {
+        return solid().flatMap(SolidForm::itself).map(Itself.Found::said);
     }
 
     /** What the piece over it says about this circle. */

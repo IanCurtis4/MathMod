@@ -4,6 +4,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.ritual.MovedPush;
+import com.mathmod.solid.Itself;
 import com.mathmod.solid.Overhead;
 import com.mathmod.solid.Rewriting;
 import com.mathmod.solid.SolidForm;
@@ -25,6 +26,10 @@ public final class OverheadWords {
     }
 
     public static Component line(SolidForm form) {
+        Itself.Found again = form.itself().orElse(null);
+        if (again != null) {
+            return again.said() == null ? Component.translatable(KEY + "itself.problem." + again.problem().name().toLowerCase(Locale.ROOT)) : itself(again.said());
+        }
         Rewriting.Found writes = form.rewriting().orElse(null);
         if (writes != null) {
             return writes.said() == null ? Component.translatable(KEY + "rewrite.problem." + writes.problem().name().toLowerCase(Locale.ROOT))
@@ -51,6 +56,13 @@ public final class OverheadWords {
         return Component.translatable(KEY + (over.part() == Sign.PART_REACH ? "reach." : "strength.") + how, there, seconds);
     }
 
+    private static Component itself(Itself said) {
+        int cut = said.parts().getFirst().cut();
+        boolean alike = said.parts().stream().allMatch(part -> part.cut() == cut);
+        Component parts = alike ? Component.translatable(KEY + "itself", said.parts().size(), cut) : Component.translatable(KEY + "itself.mixed", said.parts().size());
+        return Component.empty().append(parts).append(" ").append(said.most() == Itself.TO_THE_BLOCK ? Component.translatable(KEY + "itself.to_the_block") : Component.translatable(KEY + "itself.most", said.most()));
+    }
+
     private static Component swap(Rewriting.Swap swap) {
         Mark answer = swap.answer();
         return Component.translatable(KEY + "rewrite.pair", Component.translatable(swap.part().translationKey()), answer.sign() == Sign.AMOUNT ? Component.literal(Integer.toString(answer.dots()))
@@ -71,6 +83,9 @@ public final class OverheadWords {
             return lines;
         }
         lines.add(line(anchor.solid().get()));
+        if (anchor.itself().isPresent() && anchor.circle().found() && !anchor.ritual().lit() && anchor.altar(level).isEmpty()) {
+            lines.add(Component.translatable(KEY + "itself.altar"));
+        }
         Overhead over = anchor.overhead().orElse(null);
         if (over != null && over.role() != Overhead.Role.NONE) {
             OptionalDouble heard = anchor.sense().heard(level, anchor.getBlockPos(), over);

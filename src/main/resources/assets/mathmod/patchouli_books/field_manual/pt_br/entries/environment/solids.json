@@ -73,6 +73,16 @@
       "type": "patchouli:text",
       "title": "A Folha que sai",
       "text": "Use uma $(thing)Folha em branco$() na Âncora. Ela sai com uma Cifra nova, que se lê, se ensina e se escreve como outra qualquer. O chão não muda.$(br2)Uma peça pode falar de um desenho que está sob outra peça, em até $(thing)três andares$(): uma magia, uma sobre ela, e uma sobre essa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eu mesma",
+      "text": "Com $(thing)Eu mesma$() em um nó, a magia de baixo não age no espaço todo. Ela age outra vez, menor, no canto que o nó mostra, e de novo dentro dele, até sobrar $(thing)um bloco$().$(br2)Os pontos dizem em quantas partes cortar o lado. Sem pontos são duas: uma parte nunca passa da metade, e por isso a conta sempre acaba."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A forma sai da regra",
+      "text": "A peça inteira vale o alcance da magia. Os nós dizem $(thing)onde$(), e nada mais: não há lista de formas.$(br2)$(li)Três cantos de um quadrado, sem pontos.$(li)Os quatro cantos e os quatro meios, com 3 pontos.$(li)Uma peça plana não diz nada da altura. Um cubo diz.$(br2)Uma $(thing)Quantidade$() em um nó livre para antes."
     }
   ]
 }

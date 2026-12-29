@@ -179,3 +179,44 @@ O fio de prumo lê o desenho de baixo como ele está agora, já com a peça que 
 7. **O que diz para fora:** a Âncora conta as trocas em palavras antes de escrever.
 8. **O que limita:** o que cabe em uma Folha, e o que o giz consegue escrever.
 9. **KubeJS:** a receita da Folha e os limites das Cifras, que já são dados.
+
+## Parte 5: *Eu mesma*
+
+Com *Eu mesma* em um nó, a magia de baixo não age no espaço todo. Ela age outra vez, menor, na parte que aquele nó mostra, e de novo dentro dela, até sobrar um bloco. O leitor é `solid.Itself`, sem Minecraft.
+
+### A regra
+
+- **A peça inteira vale o alcance da magia.** O que está na ponta esquerda da peça está na ponta esquerda desse espaço. Serve qualquer peça que o prumo leia.
+- **Os pontos dizem em quantas partes cortar o lado,** de 2 a 8. Sem pontos são 2. Uma parte nunca passa da metade, e por isso a conta sempre acaba.
+- **Uma peça plana não diz nada da terceira direção:** toda altura conta. Um cubo diz as três.
+- **Uma Quantidade em um nó livre** para antes, depois de tantas voltas. Outros símbolos não entram na mesma peça.
+- **O lado é a maior potência que cabe.** Com cortes iguais em 3 e alcance 16, são 27 blocos. Com cortes diferentes, é o alcance todo, arredondado.
+- **O espaço é um cubo,** e não uma bola, ou os cantos sumiriam.
+
+Não existe lista de formas. Quatro cantos e quatro meios com 3 pontos dão o tapete, com 512 blocos em 27 × 27. As 20 pontas e meios de um cubo dão a esponja, com 8.000 em 27 × 27 × 27. Três cantos de um quadrado, sem pontos, dão outra, com 243 em 32 × 32. Nenhuma está escrita no código.
+
+### Onde vale
+
+- **Blocos:** transformar e levar. O primeiro toque já mostra só os blocos da forma.
+- **Criaturas:** em um círculo com altar. Só recebe quem está em uma das partes. Um círculo sem altar ignora a peça, e a Âncora avisa.
+- Trocar a peça no meio do trabalho faz o trabalho parar, como trocar o desenho.
+
+### A exceção
+
+A regra "uma figura nunca alcança a si mesma" continua valendo, menos aqui, porque a parte encolhe sempre. A proposta punha *Eu mesma* dentro de uma Cifra. Aqui ela fica nos nós da peça, e o círculo de baixo pode ser um desenho comum ou uma Cifra escrita. As voltas de *Eu mesma* não contam como andares.
+
+### O que custa
+
+Uma pergunta por volta para cada bloco, no máximo 7. O preço da magia não muda: transformar e levar já cobram por bloco, e o altar cobra pelo círculo.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição *Peça no ar: Eu mesma* e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Construtores.
+3. **Quando quebra:** sem a peça, a magia volta a valer no espaço todo; um trabalho em andamento para.
+4. **O lugar:** nada muda com o lugar.
+5. **O que acorda:** a mesma coisa que acorda o círculo.
+6. **Quem paga:** quem paga o círculo.
+7. **O que diz para fora:** a Âncora conta quantas partes e de que tamanho.
+8. **O que limita:** o alcance da magia de baixo e o bloco.
+9. **KubeJS:** os alcances e preços de transformar e levar, em `ranges.json` e `prices.json`.

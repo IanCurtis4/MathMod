@@ -60,15 +60,20 @@ public final class SolidForm {
         return reading;
     }
 
+    /** What it says when a node has *itself*, whatever its form is. */
+    public Optional<Itself.Found> itself() {
+        return Itself.read(reading().solid(), marks);
+    }
+
     /** What it says when it is a hexagon, which writes instead of moving something. */
     public Optional<Rewriting.Found> rewriting() {
-        return Rewriting.read(reading().solid(), marks);
+        return itself().isPresent() ? Optional.empty() : Rewriting.read(reading().solid(), marks);
     }
 
     /** What it says about the circle under it. */
     public Overhead.Found overhead() {
         if (overhead == null) {
-            overhead = reading().solid() == null ? new Overhead.Found(null, Overhead.Problem.EMPTY, null) : Overhead.read(reading().solid(), marks);
+            overhead = reading().solid() == null || itself().isPresent() ? new Overhead.Found(null, Overhead.Problem.EMPTY, null) : Overhead.read(reading().solid(), marks);
         }
         return overhead;
     }

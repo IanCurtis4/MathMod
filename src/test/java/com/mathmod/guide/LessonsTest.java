@@ -104,7 +104,7 @@ class LessonsTest {
                     // The last Anchor of a chain tells nobody, and what the others say has a note.
                     assertEquals(lesson, Lessons.like("", lesson.id().equals("chain") ? lesson.steps().get(2).after() : drawing));
                 }
-                case RITUALS -> assertTrue(circle.found() || circle.slice().isPresent(), () -> lesson.id() + ": " + circle.trouble());
+                case RITUALS -> assertTrue(circle.found() || circle.slice().isPresent() || network.found(), () -> lesson.id() + ": " + circle.trouble());
                 case NETWORK -> {
                     assertTrue(network.found(), () -> lesson.id() + ": " + network.trouble());
                     if (!Set.of("sheet", "union").contains(lesson.id())) {

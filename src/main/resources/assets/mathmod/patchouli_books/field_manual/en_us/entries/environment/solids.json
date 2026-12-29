@@ -73,6 +73,16 @@
       "type": "patchouli:text",
       "title": "The sheet that comes out",
       "text": "Use a $(thing)blank sheet$() on the Anchor. It comes out with a new Cipher, to be read, taught and written like any other. The floor does not change.$(br2)A piece can speak of a drawing that is under another piece, up to $(thing)three floors$(): a magic, one about it, and one about that."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Itself",
+      "text": "With $(thing)Itself$() on a node, the magic below does not work in all its space. It works once more, smaller, at the corner that the node shows, and again inside of that, down to $(thing)one block$().$(br2)The dots say into how many parts to cut the side. Without dots it is two: a part is never more than half, and so it always ends."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Form from the rule",
+      "text": "The whole piece stands for the reach of the magic. The nodes say $(thing)where$(), and nothing else: there is no list of forms.$(br2)$(li)Three corners of a square, without dots.$(li)The four corners and the four middles, with 3 dots.$(li)A flat piece says nothing about the height. A cube does.$(br2)An $(thing)Amount$() on a free node stops it before."
     }
   ]
 }

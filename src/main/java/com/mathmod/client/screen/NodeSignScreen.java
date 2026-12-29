@@ -38,7 +38,8 @@ public final class NodeSignScreen extends Screen {
         TURN(LEFT, 1, Sign.TURN_1, Sign.TURN_2, Sign.TURN_3, Sign.TURN_4),
         AMOUNT(RIGHT, 1, Sign.TIME, Sign.AMOUNT, Sign.PLUMB),
         /** Only a hexagon asks for these. */
-        WAY(LEFT, 2, Sign.UP, Sign.AWAY, Sign.STEP);
+        WAY(LEFT, 2, Sign.UP, Sign.AWAY, Sign.STEP),
+        AGAIN(RIGHT, 2, Sign.ITSELF);
 
         private final int x;
         private final int y;

@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -12,6 +13,7 @@ import com.mathmod.program.ProgramExecutionPolicy;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
 import com.mathmod.program.ProgramMessageComponents;
+import com.mathmod.solid.Itself;
 import com.mathmod.structure.StructureScan;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -39,6 +41,7 @@ import java.util.Set;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import java.util.function.Predicate;
 
 /**
  * What an Anchor remembers about the Altar of Correspondence around it. A lit altar keeps the states of its circle on
@@ -261,13 +264,25 @@ public final class CorrespondenceRitual {
         double rangeScale = DimensionConstantsServices.forLevel(level).rangeScale();
         double until = circle.until(rangeScale);
         double from = circle.from(rangeScale);
-        return served(level, Vec3.atCenterOf(anchor), from, until, phrase);
+        Itself itself = level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity drawn ? drawn.itself().orElse(null) : null;
+        if (itself == null) {
+            return served(level, Vec3.atCenterOf(anchor), from, until, phrase);
+        }
+        int side = itself.side(until);
+        return served(level, Vec3.atCenterOf(anchor), from, until, phrase, creature -> {
+            BlockPos at = creature.blockPosition().subtract(anchor);
+            return itself.holds(at.getX(), at.getY(), at.getZ(), side);
+        });
     }
 
     static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase) {
+        return served(level, center, from, until, phrase, creature -> true);
+    }
+
+    private static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase, Predicate<LivingEntity> inside) {
         List<LivingEntity> found = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
                 creature -> creature.isAlive() && !creature.isSpectator() && is(phrase.who(), creature)
-                        && creature.distanceToSqr(center) <= until * until && creature.distanceToSqr(center) >= from * from));
+                        && creature.distanceToSqr(center) <= until * until && creature.distanceToSqr(center) >= from * from && inside.test(creature)));
         if (phrase.who() == Sign.SELF) {
             return found;
         }

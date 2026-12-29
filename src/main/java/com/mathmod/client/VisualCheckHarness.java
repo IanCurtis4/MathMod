@@ -491,6 +491,9 @@ public final class VisualCheckHarness {
         if (wanted("rewrites")) {
             rewrites(minecraft);
         }
+        if (wanted("itself")) {
+            itself(minecraft);
+        }
         if (wanted("outline")) {
             outline(minecraft);
         }
@@ -1891,7 +1894,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5345,6 +5348,70 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 0.6D, "rewrites-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A stone floor under two pieces with *itself*, as it is when the work is done, the window, the words and the lesson. */
+    private static void itself(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        Lesson lesson = Lessons.of("itself");
+        List<Node> eight = List.of(new Node(-6, 4, -6), new Node(0, 4, -6), new Node(6, 4, -6), new Node(6, 4, 0), new Node(6, 4, 6), new Node(0, 4, 6), new Node(-6, 4, 6), new Node(-6, 4, 0));
+        List<Node> four = List.of(new Node(-6, 4, -6), new Node(6, 4, -6), new Node(6, 4, 6), new Node(-6, 4, 6));
+        resize(minecraft, SIZES[0]);
+        for (boolean thirds : new boolean[] {true, false}) {
+            BlockPos middle = new BlockPos(0, -60, thirds ? 720 : 800);
+            List<Node> nodes = thirds ? eight : four;
+            stand(minecraft, middle.getCenter().add(0.0D, 26.0D, -18.0D), 0.0F, 58.0F);
+            STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                player.getInventory().clearContent();
+                BlockPos.betweenClosed(middle.offset(-17, -1, -17), middle.offset(17, -1, 17)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState()));
+                drawn(level, middle, lesson.steps().getLast().after());
+                level.setBlockAndUpdate(middle.east(), Blocks.STONECUTTER.defaultBlockState());
+                level.setBlockAndUpdate(middle.below(), Blocks.BARREL.defaultBlockState());
+                level.setBlockAndUpdate(middle.below(2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+                ((RemainderCisternBlockEntity) level.getBlockEntity(middle.below(2))).add(64);
+                for (int i = 0; i < nodes.size(); i++) {
+                    Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                }
+                nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+                SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+                nodes.subList(0, thirds ? 8 : 3).forEach(node -> anchor.writeNode(node, new Mark(Spot.CENTER, Sign.ITSELF, thirds ? 3 : 0)));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get()));
+                anchor.execute(level, player);
+            });
+            STEPS.add(() -> waited > 60);
+            shot("itself-chat-" + (thirds ? "thirds" : "halves"));
+            server(minecraft, player -> ((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle)).execute(player.serverLevel(), player));
+            server(minecraft, player -> {
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+                for (int beat = 0; beat < 200 && anchor.ground().digs(); beat++) {
+                    anchor.beat(player.serverLevel());
+                }
+            });
+            STEPS.add(() -> waited > 20);
+            run(4, () -> minecraft.gui.getChat().clearMessages(false));
+            shot("itself-" + (thirds ? "thirds" : "halves"));
+            if (thirds) {
+                for (int[] size : SIZES) {
+                    resize(minecraft, size);
+                    run(4, () -> NodeSignScreen.open(SolidPieces.place(middle, nodes.getFirst())));
+                    shot("itself-window-" + size[0]);
+                    close(minecraft);
+                }
+                resize(minecraft, SIZES[0]);
+            }
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "itself-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

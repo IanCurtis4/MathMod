@@ -3,9 +3,12 @@ package com.mathmod.ritual;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -13,8 +16,12 @@ import com.mathmod.registry.ModBlocks;
 import com.mathmod.scene.Effect;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.RitualScene;
+import com.mathmod.solid.Node;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.RitualSwitch;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.LivingEntity;
+import java.util.ArrayList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -196,6 +203,56 @@ public final class BlockTurnGameTests {
             rig.untilDone();
             rig.check(row.stream().allMatch(pos -> rig.level.getBlockState(pos).equals(Blocks.POLISHED_BASALT.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.X))), "a pillar that lies stays as it lies");
             rig.check(rig.lying() == 0, "nothing lies on the floor");
+        }).done();
+    }
+
+    /** A square of eight nodes, each with *itself* in thirds: a stone floor turns where every third is no middle, down to a block. */
+    @GameTest(template = "empty", timeoutTicks = 600)
+    public static void aTurnGoesIntoItself(GameTestHelper helper) {
+        GroundWorkRig rig = rig(helper, 5, "stone_bricks", null, "stone");
+        rig.then(0, () -> {
+            List<BlockPos> floor = BlockPos.betweenClosedStream(rig.center.offset(-14, -1, -14), rig.center.offset(14, -1, 14)).map(BlockPos::immutable)
+                    .filter(pos -> Math.abs(pos.getX() - rig.center.getX()) > 5 || Math.abs(pos.getZ() - rig.center.getZ()) > 5).toList();
+            floor.forEach(pos -> rig.put(pos, Blocks.STONE));
+            rig.put(rig.center.east(), Blocks.STONECUTTER);
+            List<Node> nodes = new ArrayList<>();
+            for (int[] at : new int[][] {{-6, -6}, {0, -6}, {6, -6}, {6, 0}, {6, 6}, {0, 6}, {-6, 6}, {-6, 0}}) {
+                nodes.add(new Node(at[0], 4, at[1]));
+            }
+            List<Node> bars = new ArrayList<>();
+            for (int i = 0; i < nodes.size(); i++) {
+                bars.addAll(Node.between(nodes.get(i), nodes.get((i + 1) % nodes.size())));
+            }
+            nodes.forEach(node -> rig.put(SolidPieces.place(rig.center, node), ModBlocks.CHALK_NODE.get()));
+            bars.forEach(node -> rig.put(SolidPieces.place(rig.center, node), ModBlocks.CHALK_BAR.get()));
+            SolidPieces.fuse(rig.level, rig.anchor, SolidPieces.find(rig.level, rig.center).form(), rig.player);
+            nodes.forEach(node -> rig.anchor.writeNode(node, new Mark(Spot.CENTER, Sign.ITSELF, 3)));
+            rig.start();
+            rig.untilDone();
+            List<BlockPos> right = floor.stream().filter(pos -> {
+                int x = pos.getX() - rig.center.getX() + 13;
+                int z = pos.getZ() - rig.center.getZ() + 13;
+                boolean in = x >= 0 && z >= 0 && x < 27 && z < 27;
+                for (int side = 1; side < 27; side *= 3) {
+                    in &= x / side % 3 != 1 || z / side % 3 != 1;
+                }
+                return in;
+            }).toList();
+            rig.check(rig.count(Blocks.STONE_BRICKS, right) == right.size() && rig.count(Blocks.STONE_BRICKS, floor) == right.size() && right.size() > 400,
+                    "a carpet: " + rig.count(Blocks.STONE_BRICKS, right) + " of " + right.size() + ", all " + rig.count(Blocks.STONE_BRICKS, floor));
+
+            // The same places for a magic on creatures.
+            Pig in = RitualGameTests.pig(rig.level, rig.center.offset(13, 0, 0));
+            Pig out = RitualGameTests.pig(rig.level, rig.center.offset(9, 0, 0));
+            Phrase keep = new Phrase(Phrase.Kind.KEEP, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0), new Phrase.Answer.Symbol(Sign.SWIFTNESS, 0),
+                    new Phrase.Answer.Usual(), new Phrase.Answer.Usual()), null);
+            List<LivingEntity> served = CorrespondenceRitual.served(rig.level, rig.center, new KeptCircle(new CircleReading(List.of(keep), List.of(), 4.0D, 0.0D, null)), keep);
+            rig.check(served.contains(in) && !served.contains(out), "only who stands in a part: " + served);
+            in.discard();
+            out.discard();
+            rig.anchor.undoSolid();
+            nodes.forEach(node -> rig.put(SolidPieces.place(rig.center, node), Blocks.AIR));
+            bars.forEach(node -> rig.put(SolidPieces.place(rig.center, node), Blocks.AIR));
         }).done();
     }
 
