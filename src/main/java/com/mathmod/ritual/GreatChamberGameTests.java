@@ -117,7 +117,7 @@ public final class GreatChamberGameTests {
     }
 
     /** From the south, at a place over an Anchor. */
-    private static void aimAndUse(ServerPlayer player, BlockPos pos, double across, double up) {
+    static void aimAndUse(ServerPlayer player, BlockPos pos, double across, double up) {
         Vec3 eyes = new Vec3(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 8.5D);
         Vec3 aim = pos.getCenter().add(across, up, 0.0D).subtract(eyes);
         player.moveTo(eyes.x, eyes.y - player.getEyeHeight(), eyes.z, (float) -Math.toDegrees(Math.atan2(aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, Math.hypot(aim.x, aim.z))));
@@ -486,7 +486,7 @@ public final class GreatChamberGameTests {
         GreatArcs.fuse(level, anchor, Drawn.FIRST, player);
     }
 
-    private static void use(ServerPlayer player, ItemStack stack, BlockPos pos) {
+    static void use(ServerPlayer player, ItemStack stack, BlockPos pos) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         player.gameMode.useItemOn(player, player.serverLevel(), stack, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter().add(0.0D, 0.0D, 0.5D), Direction.SOUTH, pos, false));
     }

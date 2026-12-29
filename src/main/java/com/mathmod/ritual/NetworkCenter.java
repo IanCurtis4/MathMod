@@ -25,6 +25,7 @@ import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.PostId;
 import com.mathmod.errand.Purse;
 import com.mathmod.errand.RedstoneSpeaker;
+import com.mathmod.great.GreatShell;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatReading;
 import com.mathmod.program.ProgramExecutionResult;
@@ -657,7 +658,7 @@ public final class NetworkCenter {
                     : Component.translatable(NexusPlan.KEY + "ready", Math.round(found.plan().reach())));
             return lines;
         }
-        double reach = nexus == null ? middle.profile().map(profile -> profile.reach(middle.great().orElseThrow())).orElse(0.0D) : nexus.reach();
+        double reach = nexus == null ? middle.profile().map(profile -> GreatShell.of(profile, middle.great().orElseThrow()).widest()).orElse(0.0D) : nexus.reach();
         CorrespondenceRitual.ring(player, middle.getBlockPos(), reach);
         lines.add(Component.translatable(NexusPlan.KEY + "burns", Math.round(reach)));
         lines.add(Component.translatable(NexusPlan.KEY + (open > Ranges.CHAMBERS.count() ? "chambers_crowded" : "chambers"), Math.min(open, Ranges.CHAMBERS.count()), Ranges.CHAMBERS.count()));

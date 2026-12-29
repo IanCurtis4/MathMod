@@ -9,6 +9,7 @@ import com.mathmod.errand.ErrandPost;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatShell;
 import com.mathmod.great.GreatWords;
 import com.mathmod.program.ProgramExecutionResult;
 import net.minecraft.core.BlockPos;
@@ -77,7 +78,7 @@ record NexusPlan(double reach, BlockPos chamber, Optional<BlockPos> goals, Optio
                 }
             }
         }
-        return new Found(new NexusPlan(middle.profile().orElseThrow().reach(figure), chamber, goals, cistern, sieve), null);
+        return new Found(new NexusPlan(GreatShell.of(middle.profile().orElseThrow(), figure).widest(), chamber, goals, cistern, sieve), null);
     }
 
     /** True for a drawing that makes something, or keeps so many of it somewhere. */

@@ -8,6 +8,8 @@ import java.util.Optional;
  * One side of an outline that a player puts together from straight lines and arcs. It starts on the axis over an Anchor, goes from
  * corner to corner, and comes back to the axis higher up. The other side is the same one in a mirror. While it is open, a level line
  * closes it, so it is a whole outline after every corner.
+ *
+ * <p>One that starts beside the axis never comes to it. It closes with a straight line to where it started, and makes a ring.
  */
 public final class Outline {
     public static final int MOST_CORNERS = 9;
@@ -31,6 +33,10 @@ public final class Outline {
 
     private final List<Corner> corners;
     private final boolean open;
+    /** True when it comes back to where it started, and not to the axis. */
+    private final boolean loop;
+    /** -1 for a loop that goes around the other way, whose way out is on its other side. */
+    private final double way;
     /** Along the whole side, about half a block from one to the next. */
     private final List<double[]> points = new ArrayList<>();
     /** For each corner after the first one, how many points come before it. */
@@ -46,6 +52,51 @@ public final class Outline {
             side(all.get(i - 1), all.get(i));
             ends.add(points.size() - 1);
         }
+        loop = corners.getFirst().across() > 0 || all.size() > 2 && !open && at(all.getFirst(), all.getLast().across(), all.getLast().up());
+        way = loop && turned() < 0.0D ? -1.0D : 1.0D;
+    }
+
+    private static boolean at(Corner corner, int across, int up) {
+        return corner.across() == across && corner.up() == up;
+    }
+
+    /** A circle beside the axis. @param open while only its middle is known */
+    public static Outline ring(int across, int up, int radius, boolean open) {
+        return new Outline(List.of(new Corner(across, up - radius, 0), new Corner(across, up + radius, 2 * radius), new Corner(across, up - radius, 2 * radius)), open);
+    }
+
+    /** Half of a circle around the axis. */
+    static Outline ball(int radius) {
+        return new Outline(List.of(new Corner(0, 1, 0), new Corner(0, 1 + 2 * radius, 2 * radius)), false);
+    }
+
+    /** The first corner of one that stays beside the axis. */
+    static Outline beside(int across, int up) {
+        return new Outline(List.of(new Corner(across, up, 0)), true);
+    }
+
+    /** The same with the axis as one more side. */
+    Outline closed() {
+        List<Corner> all = whole();
+        if (!loop) {
+            all.add(new Corner(all.getFirst().across(), all.getFirst().up(), 0));
+        }
+        return loop ? this : new Outline(all, false);
+    }
+
+    public boolean loop() {
+        return loop;
+    }
+
+    /** True for a circle beside the axis that still has to get its size. */
+    public boolean waits() {
+        return open && corners.size() > 2 && corners.getFirst().across() > 0 && at(corners.getFirst(), corners.getLast().across(), corners.getLast().up());
+    }
+
+    /** What it turns around when it twists, as across and up. */
+    double[] pivot() {
+        double nearest = points.stream().mapToDouble(point -> point[0]).min().orElseThrow();
+        return new double[]{loop && corners.getFirst().across() > 0 ? (nearest + widest()) / 2.0D : 0.0D, (lowest() + highest()) / 2.0D};
     }
 
     /** From the axis along the floor to under a place, and up to it. A place on the axis is where the outline starts. */
@@ -72,8 +123,9 @@ public final class Outline {
             next.removeLast();
             return next.isEmpty() ? Optional.empty() : Optional.of(new Outline(next, true));
         }
-        next.add(new Corner(across, up, 0));
-        return Optional.of(new Outline(next, across > 0)).filter(Outline::fits);
+        boolean beside = corners.getFirst().across() > 0;
+        next.add(new Corner(beside ? Math.max(1, across) : across, up, 0));
+        return Optional.of(new Outline(next, beside ? !(corners.size() > 2 && at(corners.getFirst(), across, up)) : across > 0)).filter(Outline::fits);
     }
 
     /** The side nearest to a place becomes the arc through it. */
@@ -118,8 +170,12 @@ public final class Outline {
 
     private List<Corner> whole() {
         List<Corner> all = new ArrayList<>(corners);
-        if (open && corners.getLast().across() > 0) {
-            all.add(new Corner(0, corners.getLast().up(), 0));
+        Corner first = corners.getFirst();
+        Corner last = corners.getLast();
+        if (open && first.across() > 0 && corners.size() > 2 && !at(first, last.across(), last.up())) {
+            all.add(new Corner(first.across(), first.up(), 0));
+        } else if (open && first.across() == 0 && last.across() > 0) {
+            all.add(new Corner(0, last.up(), 0));
         }
         return all;
     }
@@ -161,14 +217,14 @@ public final class Outline {
 
     /** False for one that leaves its place over the Anchor or has too many corners. */
     public boolean fits() {
-        if (corners.isEmpty() || corners.size() > MOST_CORNERS || corners.getFirst().across() != 0 || !open && corners.getLast().across() != 0) {
+        if (corners.isEmpty() || corners.size() > MOST_CORNERS || !open && corners.getLast().across() != corners.getFirst().across()) {
             return false;
         }
         for (int i = 0; i < corners.size(); i++) {
             Corner corner = corners.get(i);
             // Between its ends an outline is beside the axis and never on it.
             if (corner.across() < 0 || corner.across() > GreatProfile.MAX_RADIUS || corner.up() < 1 || corner.up() > HIGHEST
-                    || corner.across() == 0 && i > 0 && (open || i < corners.size() - 1)) {
+                    || corner.across() == 0 && i > 0 && (open || i < corners.size() - 1 || corners.getFirst().across() > 0)) {
                 return false;
             }
         }
@@ -184,7 +240,8 @@ public final class Outline {
     private boolean crosses() {
         for (int i = 0; i + 1 < points.size(); i++) {
             for (int j = i + 2; j + 1 < points.size(); j++) {
-                if (meet(points.get(i), points.get(i + 1), points.get(j), points.get(j + 1))) {
+                // Both ends of a loop are the same place.
+                if (!(loop && i == 0 && j + 2 == points.size()) && meet(points.get(i), points.get(i + 1), points.get(j), points.get(j + 1))) {
                     return true;
                 }
             }
@@ -226,6 +283,11 @@ public final class Outline {
 
     /** Of the solid that it makes around the axis: the sum of its slices, each one a cone without its tip. */
     public double volume() {
+        return loop ? Math.abs(turned()) : turned();
+    }
+
+    /** More than 0 when it goes around against the clock, seen with the axis to the left. */
+    private double turned() {
         double volume = 0.0D;
         for (int i = 1; i < points.size(); i++) {
             double one = points.get(i - 1)[0];
@@ -243,6 +305,17 @@ public final class Outline {
             surface += Math.PI * (one[0] + other[0]) * Math.hypot(other[0] - one[0], other[1] - one[1]);
         }
         return surface;
+    }
+
+    /** Of the outline itself, without turning. */
+    double area() {
+        double area = 0.0D;
+        for (int i = 0; i < points.size(); i++) {
+            double[] one = points.get(i);
+            double[] other = points.get((i + 1) % points.size());
+            area += (one[0] * other[1] - other[0] * one[1]) / 2.0D;
+        }
+        return Math.abs(area);
     }
 
     public double widest() {
@@ -287,14 +360,17 @@ public final class Outline {
 
     // ---- a place beside it
 
+    /** @param across from the axis, as for all that follow. Less than 0 is past it, where only what goes along a motion looks */
     public boolean holds(double across, double up) {
-        double side = Math.abs(across);
+        if (across < 0.0D && !loop) {
+            return false;
+        }
         boolean inside = false;
         // The axis itself is never crossed on the way out, away from it.
         for (int i = 1; i < points.size(); i++) {
             double[] one = points.get(i - 1);
             double[] other = points.get(i);
-            if (one[1] > up != other[1] > up && side < one[0] + (up - one[1]) / (other[1] - one[1]) * (other[0] - one[0])) {
+            if (one[1] > up != other[1] > up && across < one[0] + (up - one[1]) / (other[1] - one[1]) * (other[0] - one[0])) {
                 inside = !inside;
             }
         }
@@ -303,8 +379,8 @@ public final class Outline {
 
     /** Blocks from a place to it, less than 0 inside. */
     public double away(double across, double up) {
-        double[] near = near(Math.abs(across), up);
-        double away = Math.hypot(near[0] - Math.abs(across), near[1] - up);
+        double[] near = near(across, up);
+        double away = Math.hypot(near[0] - across, near[1] - up);
         return holds(across, up) ? -away : away;
     }
 
@@ -355,22 +431,23 @@ public final class Outline {
     }
 
     /** The way out of a piece. */
-    private double[] out(int piece) {
+    double[] out(int piece) {
         double[] one = points.get(piece);
         double[] other = points.get(piece + 1);
         double length = Math.hypot(other[0] - one[0], other[1] - one[1]);
-        return new double[]{(other[1] - one[1]) / length, (one[0] - other[0]) / length};
+        return new double[]{way * (other[1] - one[1]) / length, way * (one[0] - other[0]) / length};
     }
 
     /** The place of a cut between two pieces. @param out blocks that the place is outside of the outline */
     public double[] at(int cut, double out) {
         double[] point = points.get(cut);
         // On the axis the next piece is the one in the mirror.
-        double[] before = cut > 0 ? out(cut - 1) : out(0);
-        double[] after = cut < pieces() ? out(cut) : out(cut - 1);
-        double x = cut == 0 || cut == pieces() ? 0.0D : before[0] + after[0];
+        double[] before = cut > 0 ? out(cut - 1) : loop ? out(pieces() - 1) : out(0);
+        double[] after = cut < pieces() ? out(cut) : loop ? out(0) : out(cut - 1);
+        boolean mirror = !loop && (cut == 0 || cut == pieces());
+        double x = mirror ? 0.0D : before[0] + after[0];
         double y = before[1] + after[1];
-        double both = 1.0D + (cut == 0 || cut == pieces() ? before[1] * before[1] - before[0] * before[0] : before[0] * after[0] + before[1] * after[1]);
+        double both = 1.0D + (mirror ? before[1] * before[1] - before[0] * before[0] : before[0] * after[0] + before[1] * after[1]);
         double size = Math.hypot(x, y);
         if (size < SAME) {
             return new double[]{point[0] + before[0] * out, point[1] + before[1] * out};

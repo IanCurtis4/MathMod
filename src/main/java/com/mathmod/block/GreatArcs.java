@@ -4,6 +4,7 @@ import com.mathmod.block.GreatArcBlockEntity.Piece;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatProfile.Cell;
 import com.mathmod.great.GreatProfile.Drawn;
+import com.mathmod.great.Motion;
 import com.mathmod.great.Outline;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,7 @@ public final class GreatArcs {
     private static final String TALL_TAG = "tall";
     private static final String DRAWN_TAG = "drawn";
 
+    private static final String MOTION_TAG = "motion";
     private static final String OPEN_TAG = "open";
     private static final String CORNERS_TAG = "corners";
 
@@ -104,7 +106,7 @@ public final class GreatArcs {
             before.add(BlockSnapshot.create(level.dimension(), level, pos));
             level.setBlock(pos, ModBlocks.GREAT_ARC.get().defaultBlockState(), Block.UPDATE_ALL);
             if (level.getBlockEntity(pos) instanceof GreatArcBlockEntity arc) {
-                arc.setPiece(new Piece(block, profile, cell));
+                arc.setPiece(new Piece(block, profile.still(), cell));
             }
         }
         if (EventHooks.onMultiBlockPlace(player, before, Direction.UP)) {
@@ -155,6 +157,10 @@ public final class GreatArcs {
         tag.putInt(RADIUS_TAG, profile.radius());
         tag.putInt(TALL_TAG, profile.tall());
         tag.putInt(DRAWN_TAG, profile.drawn().ordinal());
+        if (profile.motion().moves()) {
+            Motion motion = profile.motion();
+            tag.putIntArray(MOTION_TAG, new int[]{motion.turns(), motion.away(), motion.up(), motion.twist()});
+        }
         profile.outline().filter(outline -> profile.free() != null).ifPresent(outline -> {
             tag.putBoolean(OPEN_TAG, outline.open());
             tag.putIntArray(CORNERS_TAG, outline.corners().stream().flatMapToInt(corner -> IntStream.of(corner.across(), corner.up(), corner.bend())).toArray());
@@ -163,6 +169,12 @@ public final class GreatArcs {
 
     /** Empty for a tag that holds no circle, or one that could not be drawn. */
     public static Optional<GreatProfile> load(CompoundTag tag) {
+        int[] kept = tag.getIntArray(MOTION_TAG);
+        Motion motion = kept.length == 4 ? new Motion(kept[0], kept[1], kept[2], kept[3]) : Motion.NONE;
+        return still(tag).map(profile -> motion.fits() && profile.moving(motion).passes() ? profile.moving(motion) : profile);
+    }
+
+    private static Optional<GreatProfile> still(CompoundTag tag) {
         int drawn = tag.getInt(DRAWN_TAG);
         if (tag.contains(CORNERS_TAG)) {
             int[] kept = tag.getIntArray(CORNERS_TAG);

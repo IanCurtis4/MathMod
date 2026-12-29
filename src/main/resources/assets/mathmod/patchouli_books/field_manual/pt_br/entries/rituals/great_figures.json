@@ -45,6 +45,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Fora do eixo",
+      "text": "Um perfil também pode ficar ao lado do eixo. Ele gira e deixa um $(thing)anel$(), com o meio vazio.$(li)$(thing)Compasso$(), agachado: o primeiro uso põe o centro, e o segundo, um ponto do círculo.$(li)$(thing)Régua$(), agachado: o primeiro canto fica solto. Os outros são como antes, e o primeiro de novo fecha.$(li)Basta um lado em pé, como no arco. No Nexus, só a largura conta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O perfil anda",
+      "text": "Com o perfil fechado, pouse o $(thing)esquadro$() na Âncora do meio. Mire onde o perfil deve estar $(l)depois de uma volta$().$(li)Mais alto, sobe. Mais longe, se afasta.$(li)O mesmo lugar de novo: mais uma volta, até 8.$(li)Agachado: ele torce 1/8 por volta.$(li)Um lado em pé: um caminho. Os dois: dois, opostos.$(br2)As brocas também: uma se afasta, a outra desce."
+    },
+    {
+      "type": "patchouli:text",
       "title": "O Rol",
       "text": "Diz $(thing)quem$(). Trace um só círculo em volta de uma Âncora e ponha no meio o símbolo do Rol, sem mais nada.$(li)Cada pessoa usa a Âncora para assinar, com a própria mão.$(li)A primeira é a dona. Só ela apaga nomes, na tela.$(li)Cabem 32 pessoas.$(li)Se a chuva lavar o desenho, os nomes ficam. Quebrar a Âncora apaga todos."
     },

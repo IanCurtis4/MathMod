@@ -82,6 +82,7 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatShell;
+import com.mathmod.great.Motion;
 import com.mathmod.great.Outline;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
@@ -469,6 +470,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("ward")) {
             ward(minecraft);
+        }
+        if (wanted("motion")) {
+            motion(minecraft);
         }
         if (wanted("outline")) {
             outline(minecraft);
@@ -1912,7 +1916,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
-                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/drill", new int[]{0, 2, 4}),
                 Map.entry("rituals/descent", new int[]{0, 2, 4})
@@ -5226,6 +5230,65 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, "outline-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A circle beside the axis: its middle, its size, where the set square takes it, the scene, and the shells of one arm and of two. */
+    private static void motion(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 430);
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2, 3));
+        GreatProfile ring = GreatProfile.free(true, Outline.ring(5, 3, 1, false));
+        GreatProfile helix = ring.moving(new Motion(2, 0, 4, 0));
+        Vec3 before = middle.getCenter().add(0.0D, 3.5D, -14.0D);
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(middle)).setGreat(figure);
+        });
+        outlineAim(minecraft, middle, before, GreatProfile.free(true, Outline.ring(5, 3, 1, true)), ModItems.DRAWING_COMPASS.get(), new Vec3(-7.0D, 3.0D, 0.0D), "motion-ring");
+        outlineAim(minecraft, middle, before, ring, ModItems.SET_SQUARE.get(), new Vec3(-5.0D, 7.0D, 0.0D), "motion-up");
+        outlineAim(minecraft, middle, before, helix, ModItems.SET_SQUARE.get(), new Vec3(-5.0D, 7.0D, 0.0D), "motion-again");
+        outlineAim(minecraft, middle, before, ring, ModItems.SET_SQUARE.get(), new Vec3(-8.0D, 3.0D, 0.0D), "motion-away");
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setProfile(helix);
+            helix.cells().forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, helix, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+        });
+        stand(minecraft, before, 0.0F, 0.0F);
+        shot("motion-stands");
+        wardScene(minecraft, middle, "motion", SIZES[0]);
+        close(minecraft);
+        actingWords(minecraft, middle, "motion");
+        stand(minecraft, middle.getCenter().add(-90.0D, 60.0D, -125.0D), -35.0F, 12.0F);
+        for (GreatProfile.Drawn part : List.of(GreatProfile.Drawn.SECOND, GreatProfile.Drawn.ALL)) {
+            STEPS.add(() -> {
+                ShellRehearsal.start(minecraft.level, middle, GreatShell.of(helix.with(part), figure));
+                return true;
+            });
+            STEPS.add(() -> waited > 90);
+            shot("motion-turns-" + part.name().toLowerCase(Locale.ROOT));
+            STEPS.add(() -> waited > 200);
+            shot("motion-shell-" + part.name().toLowerCase(Locale.ROOT));
+            run(1, ShellRehearsal::stop);
+        }
+        Lesson lesson = Lessons.of("motion");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "motion-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

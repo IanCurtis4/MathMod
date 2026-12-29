@@ -166,6 +166,10 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
                     .ifPresent(line -> preview(floor, List.of(new Stroke.Line(line.from(), line.to(), true))));
             return;
         }
+        if (waiting && item.kind() == InstrumentItem.Kind.SET_SQUARE && laid.first().same(laid.second())) {
+            // It lies in the middle of a great figure, and looks at the air.
+            return;
+        }
         Spot chosen = ChalkDrawing.nearest(shown.spots(), pointer, AnchorDrawing.SNAP).orElse(null);
         shown.spots().stream()
                 .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
@@ -211,6 +215,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         // A compass can open a figure from any Anchor, so the wide box can not wait for one.
         double reach = anchor.great().isPresent() || !anchor.drawing().hasChalk() ? GreatFigure.MAX_RADIUS + 2.0D : DrawnPixels.CELLS;
         double high = anchor.great().isPresent() || anchor.profile().isPresent() ? GreatProfile.MAX_RADIUS * 2.0D + 1.0D : 0.0D;
+        // What moves goes on above its outline.
+        high += anchor.profile().filter(profile -> profile.motion().moves()).map(profile -> profile.motion().turns() * (double) Math.max(0, profile.motion().up())).orElse(0.0D);
         return new AABB(anchor.getBlockPos()).inflate(reach, 1.0D, reach).expandTowards(0.0D, high, 0.0D);
     }
 }

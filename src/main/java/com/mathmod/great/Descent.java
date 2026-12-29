@@ -16,6 +16,8 @@ public record Descent(double start, double reach) {
     public static final int SHEET = 8;
     /** The most sheets of one bet. */
     public static final int MOST_SHEETS = 6;
+    /** The rule that both drills go by: this one only goes down. */
+    private static final Motion MOTION = new Motion(1, 0, -SHEET, 0);
 
     /**
      * Blocks over each other, counted from the Anchor.
@@ -25,7 +27,7 @@ public record Descent(double start, double reach) {
     public record Column(int x, int z, double share) {
         /** The highest block of a sheet here, over the Anchor, and so less than 0. The lowest one is {@link #SHEET} - 1 under it. */
         public int top(int sheet) {
-            return -1 - (int) Math.floor(SHEET * (sheet + share));
+            return -1 - (int) Math.floor(-MOTION.up(sheet + share));
         }
     }
 
@@ -35,7 +37,7 @@ public record Descent(double start, double reach) {
 
     /** Blocks from the Anchor down to the line, in the middle of its sheet, after so many turns. */
     public static double depth(double turns) {
-        return SHEET * (turns + 0.5D) + 0.5D;
+        return 0.5D - MOTION.up(turns + 0.5D);
     }
 
     /** How many sheets start above the lowest block of a world. @param under blocks from the Anchor down to that one */

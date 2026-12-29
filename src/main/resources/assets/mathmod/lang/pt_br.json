@@ -3892,5 +3892,19 @@
   "guide.mathmod.outline.3": "Pouse a régua no meio e mire no ar. O primeiro uso põe um canto: aqui, no chão, a 3 blocos do eixo.",
   "guide.mathmod.outline.4": "O segundo canto fica em cima, no eixo, e fecha o perfil. Ponha blocos na guia de um lado e use giz branco.",
   "guide.mathmod.outline.5": "O perfil gira e vira um cone, que cresce até a casca. O preço segue a área dela.",
-  "great.mathmod.outline.crossed": "Um lado do perfil cruza outro. Mude a curva, ou recomece com a régua."
+  "great.mathmod.outline.crossed": "Um lado do perfil cruza outro. Mude a curva, ou recomece com a régua.",
+  "item.mathmod.instrument.laid_great_set_square": "Esquadro no meio da figura grande. Mire onde o perfil deve estar depois de uma volta.",
+  "item.mathmod.instrument.great_no_outline": "Falta um perfil em pé. Trace-o com o compasso ou a régua, e depois diga para onde ele vai.",
+  "item.mathmod.instrument.great_passes_axis": "Assim o perfil passaria pelo eixo. Mire mais para fora.",
+  "great.mathmod.outline.motion.none": "O perfil só dá uma volta. Mire onde ele deve estar depois dela.",
+  "great.mathmod.outline.motion.aim": "Ao usar, voltas: %1$s. Cada uma sobe %2$s, afasta %3$s, torce %4$s/8. Casca: %5$s blocos, %6$s de Resto/h.",
+  "great.mathmod.outline.motion.now": "Marcado. Voltas: %1$s. Sobe %2$s, afasta %3$s, torce %4$s/8. O mesmo lugar dá mais uma volta.",
+  "great.mathmod.outline.motion.told": "Movimento. Voltas: %1$s. Em cada uma, o perfil sobe %2$s, se afasta %3$s e torce %4$s oitavos.",
+  "great.mathmod.chamber.ring": "anel de raio %s e altura %s",
+  "guide.mathmod.motion.title": "Movimento do perfil",
+  "guide.mathmod.motion.1": "Uma figura grande, com um Rol em um canto e uma Cisterna em outro, como na Proteção.",
+  "guide.mathmod.motion.2": "Trace os quatro lados.",
+  "guide.mathmod.motion.3": "Compasso no meio, agachado: mire ao lado do eixo, no centro e depois na borda. Ponha os blocos e use giz branco.",
+  "guide.mathmod.motion.4": "Pouse o esquadro no meio e mire onde o perfil deve estar após uma volta. O mesmo lugar dá mais uma volta.",
+  "guide.mathmod.motion.5": "A casca segue o caminho do perfil. O Ensaio, na tela da Âncora, mostra por onde. Entre duas voltas há passagem."
 }

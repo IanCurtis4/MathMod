@@ -52,6 +52,9 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
         List<Cell> cells = profile.cells(profile.drawn());
         Map<Cell, List<Integer>> found = new HashMap<>();
         for (int i = 0; i < profile.cuts(); i++) {
+            if (profile.gap(i)) {
+                continue;
+            }
             double[] from = profile.at(i, 0.0D);
             double[] to = profile.at(i + 1, 0.0D);
             double across = (from[0] + to[0]) / 2.0D;
@@ -127,7 +130,7 @@ final class GreatArcModel extends BakedModelWrapper<BakedModel> {
                     at(piece, from, near, way * HALF), at(piece, to, near, way * HALF), at(piece, to, far, way * HALF), at(piece, from, far, way * HALF));
         }
         // Half of an outline ends at its lowest and its highest place, where the cuts are upright.
-        if (profile.drawn() != Drawn.ALL) {
+        if (profile.drawn() != Drawn.ALL && (profile.free() == null || !profile.free().loop())) {
             int half = profile.cuts() / 2;
             boolean second = profile.drawn() == Drawn.SECOND;
             if (slice % half == 0) {

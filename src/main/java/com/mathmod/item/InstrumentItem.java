@@ -9,6 +9,7 @@ import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.great.GreatProfile;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
@@ -26,6 +27,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
@@ -122,6 +124,9 @@ public class InstrumentItem extends Item {
                 || kind == Kind.RULER && (GreatDrawing.profile(level, player, stack) || GreatDrawing.ruler(level, player, stack, laid, hit))) {
             return;
         }
+        if (kind == Kind.SET_SQUARE && setSquare(level, player, stack, laid, hit)) {
+            return;
+        }
         Optional<AnchorDrawing.Click> click = AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor());
         if (click.isEmpty()) {
             tell(player, "no_anchor");
@@ -155,6 +160,27 @@ public class InstrumentItem extends Item {
         } else {
             draw(level, player, stack, anchor, laid, spot);
         }
+    }
+
+    /** Over the middle of a great figure it says how the outline moves. @return false when this use is about no such figure */
+    private boolean setSquare(Level level, Player player, ItemStack stack, @Nullable LaidInstrument laid, BlockHitResult hit) {
+        if (GreatDrawing.middle(level, stack).isPresent()) {
+            if (laid.anchor().equals(hit.getBlockPos())) {
+                lift(stack, player);
+            } else {
+                GreatDrawing.profile(level, player, stack);
+            }
+            return true;
+        }
+        if (!(level.getBlockEntity(hit.getBlockPos()) instanceof RuneAnchorBlockEntity anchor) || anchor.great().isEmpty() || anchor.isDrill()) {
+            return false;
+        }
+        if (anchor.profile().filter(GreatProfile::closes).isEmpty()) {
+            tell(player, "great_no_outline");
+        } else {
+            layAt(stack, player, anchor.getBlockPos(), Spot.CENTER, Spot.CENTER);
+        }
+        return true;
     }
 
     private void draw(Level level, Player player, ItemStack stack, RuneAnchorBlockEntity anchor, LaidInstrument laid, Spot spot) {
@@ -231,7 +257,9 @@ public class InstrumentItem extends Item {
         stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor, first, second));
         Shape shape = kind == Kind.COMPASS ? shape(stack, player).orElse(null) : null;
         RuneAnchorBlockEntity middle = GreatDrawing.middle(player.level(), stack).orElse(null);
-        if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && !middle.isDrill())) {
+        if (middle != null && kind == Kind.SET_SQUARE) {
+            tell(player, "laid_great_set_square");
+        } else if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && !middle.isDrill())) {
             tell(player, middle.isChamber() ? kind == Kind.COMPASS ? "laid_chamber" : "laid_chamber_ruler" : kind == Kind.COMPASS ? "laid_great" : "laid_great_ruler");
         } else if (shape == null) {
             tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));

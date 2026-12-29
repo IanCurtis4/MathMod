@@ -20,7 +20,7 @@ class OutlineTest {
 
     /** As a player ten blocks to the south, who looks at a place over the Anchor. @param up blocks over the lowest place */
     private static GreatProfile corner(GreatProfile before, double across, double up) {
-        return GreatProfile.aimedCorner(before, 0.0D, 1.0D, 10.0D, across, up, -10.0D, 40.0D).orElseThrow();
+        return GreatProfile.aimedCorner(before, false, 0.0D, 1.0D, 10.0D, across, up, -10.0D, 40.0D).orElseThrow();
     }
 
     private static GreatProfile bend(GreatProfile before, double across, double up) {
@@ -97,7 +97,7 @@ class OutlineTest {
     @Test
     void aShellNeverGoesFartherThanAnyOther() {
         GreatShell shell = GreatShell.of(GreatProfile.free(true, Outline.first(3, 1).with(0, 17).orElseThrow()), FLOOR);
-        assertEquals(com.mathmod.tables.Ranges.GREAT_REACH.count(), shell.along(1.0D, shell.reach())[1] - shell.along(0.0D, shell.reach())[1], 1.0E-6D);
+        assertEquals(com.mathmod.tables.Ranges.GREAT_REACH.count(), shell.along(1.0D, 0.0D, shell.reach())[1] - shell.along(0.0D, 0.0D, shell.reach())[1], 1.0E-6D);
     }
 
     @Test

@@ -95,11 +95,23 @@ final class GreatDrawing {
     /** @return false when the player does not look at the air over such an Anchor */
     static boolean profile(Level level, Player player, ItemStack stack) {
         RuneAnchorBlockEntity middle = middle(level, stack).orElse(null);
-        GreatProfile aimed = middle == null ? null : GreatAim.at(middle, stack, player.getEyePosition(), player.getLookAngle()).orElse(null);
+        GreatProfile aimed = middle == null ? null : GreatAim.at(middle, stack, player.getEyePosition(), player.getLookAngle(), player.isSecondaryUseActive()).orElse(null);
         if (aimed == null) {
             return false;
         }
         if (!player.getAbilities().mayBuild || !level.mayInteract(player, middle.getBlockPos())) {
+            return true;
+        }
+        boolean moves = ((InstrumentItem) stack.getItem()).kind() == InstrumentItem.Kind.SET_SQUARE;
+        if (moves) {
+            // The blocks stay as they are. Only what the outline does changes.
+            if (!aimed.passes()) {
+                tell(player, RULER, "great_passes_axis");
+                return true;
+            }
+            middle.setProfile(aimed);
+            player.displayClientMessage(OutlineWords.motion("motion.now", aimed, middle.great().get()), true);
+            sound(player, SoundEvents.CALCITE_PLACE, 1.6F);
             return true;
         }
         if (middle.profile().filter(GreatProfile::stands).isPresent()) {
@@ -111,7 +123,7 @@ final class GreatDrawing {
             return true;
         }
         middle.setProfile(aimed);
-        if (aimed.outline().filter(Outline::open).isEmpty() || !(stack.getItem() instanceof InstrumentItem item) || item.kind() != InstrumentItem.Kind.RULER) {
+        if (aimed.outline().filter(outline -> outline.waits() || outline.open() && ((InstrumentItem) stack.getItem()).kind() == InstrumentItem.Kind.RULER).isEmpty()) {
             // An open outline waits for the next corner.
             stack.remove(ModDataComponents.LAID_INSTRUMENT.get());
         }

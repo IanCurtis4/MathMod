@@ -34,9 +34,14 @@ public record Gallery(double start, double reach, double step, double from) {
         return new Gallery(figure.radius() + Math.max(FREE, Math.ceil(widest) + SLACK), tip.reach(figure), tip.radius(), new GreatShell(tip, 0.0D).starts().getFirst());
     }
 
+    /** The rule that both drills go by: this one only goes away. */
+    private Motion motion() {
+        return new Motion(1, (int) step, 0, 0);
+    }
+
     /** Blocks from the axis for each radian. */
     private double growth() {
-        return step / (Math.PI * 2.0D);
+        return motion().away(1.0D / (Math.PI * 2.0D));
     }
 
     /** Radians that it turns from its start to its end. */
@@ -46,7 +51,7 @@ public record Gallery(double start, double reach, double step, double from) {
 
     /** Blocks from the axis after turning so far. */
     public double away(double turned) {
-        return start + growth() * turned;
+        return start + motion().away(turned / (Math.PI * 2.0D));
     }
 
     /** The middle of the tip after turning so far, as x and z. */

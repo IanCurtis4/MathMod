@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Draws the shell of a great figure around the middle of its Anchor. */
@@ -36,6 +37,9 @@ final class ShellDrawing {
     private static final int LOOKS = 6;
     /** Blocks between two places of the line on the ground at which it breaks off. */
     private static final double CLIFF = 3.0D;
+    /** Looks for the ground in one turn of a motion, and the farthest that two of them can be from each other. */
+    private static final int GROUND_LOOKS = 128;
+    private static final double LONG_CLIFF = 8.0D;
 
     static final RenderType SURFACE = Surface.TYPE;
 
@@ -61,10 +65,11 @@ final class ShellDrawing {
         buffers.endBatch(RenderType.lines());
     }
 
-    /** A place on the shell. The angles go from its lowest place up, and around the axis. */
-    private static Vec3 on(GreatShell shell, double radius, double up, double around) {
-        if (shell.profile().outline().isPresent()) {
-            double[] place = shell.along(up / Math.PI, radius);
+    /** A place on the shell. The angles go from its lowest place up, and around the axis from the start of its arm. */
+    private static Vec3 on(GreatShell shell, double radius, double up, double start, double turned) {
+        double around = start + turned;
+        if (shell.outline().isPresent()) {
+            double[] place = shell.along(up / Math.PI, turned / Mth.TWO_PI, radius);
             return new Vec3(Math.cos(around) * place[0], place[1], Math.sin(around) * place[0]);
         }
         double away = Math.sin(up) * radius;
@@ -73,41 +78,50 @@ final class ShellDrawing {
 
     /** Pieces from the lowest place to the highest one, so that each corner of an outline has one. */
     private static int pieces(GreatShell shell) {
-        int sides = shell.profile().outline().map(Outline::sides).orElse(1);
-        return sides * Math.ceilDiv(PARALLELS * FINE, sides);
+        int sides = shell.outline().map(Outline::sides).orElse(1);
+        return sides * Math.ceilDiv(moves(shell) ? PARALLELS : PARALLELS * FINE, sides);
+    }
+
+    private static boolean moves(GreatShell shell) {
+        return shell.profile().swept().isPresent();
+    }
+
+    /** Lines of the net in a turn. After many turns there are fewer, so that they stay cheap to draw. */
+    private static int meridians(GreatShell shell) {
+        return moves(shell) ? MERIDIANS / 2 : MERIDIANS;
     }
 
     private static void surface(GreatShell shell, GreatShell.Moment moment, PoseStack pose, VertexConsumer buffer, int alpha) {
-        double sweep = Mth.TWO_PI / shell.arms() * moment.turned();
-        int around = Math.max(1, (int) Math.ceil(MERIDIANS * FINE / (double) shell.arms() * moment.turned()));
+        double sweep = Mth.TWO_PI * shell.turns() * moment.turned();
+        int around = Math.max(1, (int) Math.ceil(meridians(shell) * FINE * shell.turns() * moment.turned()));
         int up = pieces(shell);
         for (double start : shell.starts()) {
             for (int i = 0; i < around; i++) {
                 for (int j = 0; j < up; j++) {
-                    double left = start + sweep * i / around;
-                    double right = start + sweep * (i + 1) / around;
+                    double left = sweep * i / around;
+                    double right = sweep * (i + 1) / around;
                     double low = Math.PI * j / up;
                     double high = Math.PI * (j + 1) / up;
-                    vertex(pose, buffer, on(shell, moment.radius(), low, left), MathSemanticColors.TEAL, alpha);
-                    vertex(pose, buffer, on(shell, moment.radius(), low, right), MathSemanticColors.TEAL, alpha);
-                    vertex(pose, buffer, on(shell, moment.radius(), high, right), MathSemanticColors.TEAL, alpha);
-                    vertex(pose, buffer, on(shell, moment.radius(), high, left), MathSemanticColors.TEAL, alpha);
+                    vertex(pose, buffer, on(shell, moment.radius(), low, start, left), MathSemanticColors.TEAL, alpha);
+                    vertex(pose, buffer, on(shell, moment.radius(), low, start, right), MathSemanticColors.TEAL, alpha);
+                    vertex(pose, buffer, on(shell, moment.radius(), high, start, right), MathSemanticColors.TEAL, alpha);
+                    vertex(pose, buffer, on(shell, moment.radius(), high, start, left), MathSemanticColors.TEAL, alpha);
                 }
             }
         }
     }
 
     private static void net(GreatShell shell, GreatShell.Moment moment, PoseStack pose, VertexConsumer buffer, int alpha) {
-        double sweep = Mth.TWO_PI / shell.arms() * moment.turned();
-        double step = Mth.TWO_PI / MERIDIANS;
+        double sweep = Mth.TWO_PI * shell.turns() * moment.turned();
+        double step = Mth.TWO_PI / meridians(shell);
         int up = pieces(shell);
         for (double start : shell.starts()) {
             // The arm itself goes ahead of the net that it leaves.
             for (double turn = 0.0D; turn < sweep; turn += step) {
-                meridian(shell, moment.radius(), start + turn, up, pose, buffer, MathSemanticColors.IVORY, alpha);
+                meridian(shell, moment.radius(), start, turn, up, pose, buffer, MathSemanticColors.IVORY, alpha);
             }
             if (!moment.closed()) {
-                meridian(shell, moment.radius(), start + sweep, up, pose, buffer, MathSemanticColors.GOLD, 0xFF);
+                meridian(shell, moment.radius(), start, sweep, up, pose, buffer, MathSemanticColors.GOLD, 0xFF);
             }
             int around = Math.max(1, (int) Math.ceil(sweep / step * FINE));
             if (shell.solid()) {
@@ -116,7 +130,7 @@ final class ShellDrawing {
             for (int j = 1; j < PARALLELS && !shell.solid(); j++) {
                 double height = Math.PI * j / PARALLELS;
                 for (int i = 0; i < around; i++) {
-                    line(pose, buffer, on(shell, moment.radius(), height, start + sweep * i / around), on(shell, moment.radius(), height, start + sweep * (i + 1) / around),
+                    line(pose, buffer, on(shell, moment.radius(), height, start, sweep * i / around), on(shell, moment.radius(), height, start, sweep * (i + 1) / around),
                             MathSemanticColors.IVORY, alpha);
                 }
             }
@@ -136,14 +150,17 @@ final class ShellDrawing {
         }
     }
 
-    private static void meridian(GreatShell shell, double radius, double around, int up, PoseStack pose, VertexConsumer buffer, int color, int alpha) {
+    private static void meridian(GreatShell shell, double radius, double start, double turned, int up, PoseStack pose, VertexConsumer buffer, int color, int alpha) {
         for (int j = 0; j < up; j++) {
-            line(pose, buffer, on(shell, radius, Math.PI * j / up, around), on(shell, radius, Math.PI * (j + 1) / up, around), color, alpha);
+            line(pose, buffer, on(shell, radius, Math.PI * j / up, start, turned), on(shell, radius, Math.PI * (j + 1) / up, start, turned), color, alpha);
         }
     }
 
     /** Where the shell cuts the ground, one place for each block of the way around, from the middle of the Anchor. */
     static List<Vec3> ground(ClientLevel level, BlockPos middle, GreatShell shell, double radius) {
+        if (moves(shell)) {
+            return cuts(level, middle, shell, radius);
+        }
         int places = (int) Math.ceil(Mth.TWO_PI * radius);
         List<Vec3> line = new ArrayList<>();
         for (int i = 0; i < places; i++) {
@@ -153,12 +170,53 @@ final class ShellDrawing {
         return line;
     }
 
+    /** The same for what a motion leaves behind. It may cut the ground in many places, so each piece of the line ends with a null. */
+    private static List<Vec3> cuts(ClientLevel level, BlockPos middle, GreatShell shell, double radius) {
+        List<Vec3> line = new ArrayList<>();
+        int around = (int) Math.ceil(shell.turns() * GROUND_LOOKS);
+        int up = pieces(shell) * FINE;
+        for (double start : shell.starts()) {
+            List<Vec3> last = List.of();
+            for (int i = 0; i <= around; i++) {
+                double turned = Mth.TWO_PI * shell.turns() * i / around;
+                List<Vec3> now = new ArrayList<>();
+                Vec3 before = null;
+                double over = 0.0D;
+                for (int j = 0; j <= up; j++) {
+                    Vec3 place = on(shell, radius, Math.PI * j / up, start, turned);
+                    int x = Mth.floor(middle.getX() + 0.5D + place.x);
+                    int z = Mth.floor(middle.getZ() + 0.5D + place.z);
+                    if (!level.hasChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z))) {
+                        before = null;
+                        continue;
+                    }
+                    double above = place.y - (level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - middle.getY() - 0.5D);
+                    if (before != null && above > 0.0D != over > 0.0D) {
+                        Vec3 cut = before.lerp(place, over / (over - above));
+                        now.add(cut.add(0.0D, ABOVE, 0.0D));
+                    }
+                    before = place;
+                    over = above;
+                }
+                for (Vec3 cut : now) {
+                    last.stream().min(Comparator.comparingDouble(cut::distanceToSqr)).ifPresent(from -> {
+                        line.add(from);
+                        line.add(cut);
+                        line.add(null);
+                    });
+                }
+                last = now;
+            }
+        }
+        return line;
+    }
+
     /** Chalk on those places. @param places null where there is none */
     static void line(List<Vec3> places, PoseStack pose, VertexConsumer buffer, float strength) {
         int alpha = (int) (0xFF * strength);
         Vec3 last = null;
         for (Vec3 now : places) {
-            if (now != null && last != null && now.distanceTo(last) < CLIFF) {
+            if (now != null && last != null && now.distanceTo(last) < (places.contains(null) ? LONG_CLIFF : CLIFF)) {
                 Vec3 aside = new Vec3(now.x, 0.0D, now.z).normalize().scale(CHALK / 2.0D);
                 vertex(pose, buffer, last.subtract(aside), MathSemanticColors.IVORY, alpha);
                 vertex(pose, buffer, last.add(aside), MathSemanticColors.IVORY, alpha);

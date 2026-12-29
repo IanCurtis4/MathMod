@@ -243,7 +243,7 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
             return List.of(new Stroke.Line(new Spot(0.0D, 1.0D), new Spot(0.0D, box.height() - 0.5D), false), new Stroke.Circle(Spot.CENTER, 1.0D, false, ChalkColor.WHITE));
         }
         if (box.free() != null) {
-            return IntStream.range(0, box.cuts()).<Stroke>mapToObj(cut -> {
+            return IntStream.range(0, box.cuts()).filter(cut -> !box.gap(cut)).<Stroke>mapToObj(cut -> {
                 double[] from = box.at(cut, 0.0D);
                 double[] to = box.at(cut + 1, 0.0D);
                 return new Stroke.Line(new Spot(from[0], box.height() - from[1]), new Spot(to[0], box.height() - to[1]), false);

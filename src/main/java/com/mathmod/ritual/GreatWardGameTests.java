@@ -13,6 +13,8 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.GreatShell;
+import com.mathmod.great.Motion;
 import com.mathmod.great.WardView;
 import com.mathmod.great.WardView.State;
 import com.mathmod.guide.Lessons;
@@ -22,6 +24,7 @@ import com.mathmod.library.RitualLibrary;
 import com.mathmod.network.RollErasePayload;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
 import com.mathmod.scene.Gauge;
 import com.mathmod.scene.PieceLinks;
 import com.mathmod.scene.RitualScene;
@@ -69,8 +72,8 @@ public final class GreatWardGameTests {
     private static final GreatFigure FIGURE = new GreatFigure(new Shape(4, 1), new Cell(0, -20), Set.of(0, 1, 2, 3));
     private static final GreatProfile CIRCLE = new GreatProfile(true, 5);
     /** Five to each side on the floor and six high: a shell of a hundred blocks to each side. */
-    private static final GreatProfile CONE = GreatProfile.aimedCorner(GreatProfile.aimedCorner(null, 0.0D, 1.0D, 10.0D, 5.0D, 0.0D, -10.0D, 40.0D).orElseThrow(),
-            0.0D, 1.0D, 10.0D, 0.0D, 6.0D, -10.0D, 40.0D).orElseThrow();
+    private static final GreatProfile CONE = GreatProfile.aimedCorner(GreatProfile.aimedCorner(null, false, 0.0D, 1.0D, 10.0D, 5.0D, 0.0D, -10.0D, 40.0D).orElseThrow(),
+            false, 0.0D, 1.0D, 10.0D, 0.0D, 6.0D, -10.0D, 40.0D).orElseThrow();
     private static final int HEIGHT = 260;
     private static final int WHO = 0;
     private static final int STATE = 1;
@@ -417,12 +420,78 @@ public final class GreatWardGameTests {
         });
     }
 
+    /** A tube that goes around and up. It pushes away from itself, so also toward the axis, and between two turns there is nothing. */
+    @GameTest(template = "empty", batch = BATCH + 25, timeoutTicks = 700)
+    public static void aWardThatGoesUpAsAHelix(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        signed.setNoGravity(true);
+        GreatProfile ring = GreatProfile.aimedRing(null, 0.0D, 1.0D, 10.0D, -5.0D, 2.0D, -10.0D, 40.0D).orElseThrow();
+        GreatProfile tube = GreatProfile.aimedRing(ring, 0.0D, 1.0D, 10.0D, -6.0D, 2.0D, -10.0D, 40.0D).orElseThrow();
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed, tube, GreatProfile.Drawn.SECOND);
+        helper.assertTrue(anchor.profile().orElseThrow().drawn() == GreatProfile.Drawn.SECOND, "one ring stands: " + anchor.profile());
+        // The set square lies on the Anchor, and looks at the place four blocks over the ring.
+        GreatChamberGameTests.use(signed, new ItemStack(ModItems.SET_SQUARE.get()), middle);
+        for (int turn = 1; turn <= 2; turn++) {
+            int now = turn;
+            helper.runAfterDelay(now * 10L, () -> {
+                GreatChamberGameTests.aimAndUse(signed, middle, 5.0D, 7.0D);
+                helper.assertTrue(anchor.profile().orElseThrow().motion().equals(new Motion(now, 0, 4, 0)), "turn " + now + ": " + anchor.profile());
+            });
+        }
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(anchor.profile().orElseThrow().stands() && RitualGameTests.reloaded(level, anchor).profile().equals(anchor.profile()), "the blocks stay, and it is saved: " + anchor.profile());
+            RuneAnchorBlockEntity roll = corner(level, middle, WHO, drawing("roll"));
+            BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+            put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+            ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(16);
+            roll.execute(level, signed);
+            said(helper, anchor.execute(level, signed), "ward.lit");
+        });
+        long formed = 30L + GreatShell.of(tube.with(GreatProfile.Drawn.SECOND).moving(new Motion(2, 0, 4, 0)), FIGURE).forming() + 30L;
+        Mob[] mobs = new Mob[2];
+        double[] from = new double[2];
+        helper.runAfterDelay(formed, () -> {
+            GreatShell shell = anchor.wardView().orElseThrow().shell();
+            double scale = shell.reach() / tube.radius();
+            double tubeAt = 5.0D * scale;
+            // A quarter of a turn from its start, to the south.
+            double high = shell.along(0.0D, 0.25D, shell.reach())[1] + scale;
+            hold(signed, middle, 0.0D, high, tubeAt);
+            helper.assertTrue(shell.holds(0.0D, high, tubeAt), "it goes through there");
+            BlockPos inner = BlockPos.containing(middle.getX() + 0.5D, middle.getY() + 0.5D + high, middle.getZ() + 0.5D + tubeAt - scale);
+            ticking(level, inner, true);
+            mobs[0] = mob(level, EntityType.ZOMBIE, inner);
+            mobs[1] = mob(level, EntityType.ZOMBIE, inner.above((int) (2.0D * scale)));
+            from[0] = mobs[0].getZ();
+            from[1] = mobs[1].getZ();
+        });
+        helper.runAfterDelay(formed + BEAT, () -> {
+            try {
+                helper.assertTrue(anchor.wardView().filter(view -> view.state() == State.WORKS).isPresent(), "somebody of the Roll is in the tube: " + anchor.wardView());
+                helper.assertTrue(mobs[0].getZ() < from[0] - 1.0D, "its inner side pushes toward the axis: " + from[0] + ", " + mobs[0].position());
+                helper.assertTrue(Math.abs(mobs[1].getZ() - from[1]) < 0.5D, "between two turns there is nothing: " + mobs[1].position());
+            } finally {
+                for (Mob mob : mobs) {
+                    mob.discard();
+                }
+                RitualGameTests.finish(level, middle, signed);
+            }
+            helper.succeed();
+        });
+    }
+
     /** The closed square with a whole arc over it, and nothing on its corners. */
     private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player) {
         return figure(level, middle, player, CIRCLE);
     }
 
     private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player, GreatProfile profile) {
+        return figure(level, middle, player, profile, GreatProfile.Drawn.ALL);
+    }
+
+    private static RuneAnchorBlockEntity figure(ServerLevel level, BlockPos middle, ServerPlayer player, GreatProfile profile, GreatProfile.Drawn part) {
         IntStream.range(0, 4).forEach(side -> FIGURE.floor(side).forEach(cell -> put(level, middle.offset(cell.x(), -1, cell.z()), Blocks.STONE)));
         put(level, middle.below(), Blocks.STONE);
         put(level, middle, ModBlocks.RUNE_ANCHOR.get());
@@ -430,7 +499,7 @@ public final class GreatWardGameTests {
         anchor.setGreat(FIGURE);
         anchor.setProfile(profile);
         profile.cells().forEach(cell -> put(level, GreatArcs.place(middle, profile, cell), Blocks.STONE));
-        GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+        GreatArcs.fuse(level, anchor, part, player);
         home(player, middle);
         return anchor;
     }

@@ -77,9 +77,9 @@ class ChamberSizeTest {
     @Test
     void theAimIsTheUpperCornerOfTheRectangle() {
         // From ten blocks to the south, at a place two blocks to the east and sixteen over the lowest one.
-        assertEquals(COLUMN, GreatProfile.aimedCorner(null, 0.0D, 1.0D, 10.0D, 2.0D, 16.0D, -10.0D, 32.0D).orElseThrow());
-        assertEquals(COLUMN, GreatProfile.aimedCorner(null, 0.0D, 1.0D, 10.0D, -2.0D, 16.0D, -10.0D, 32.0D).orElseThrow());
-        assertTrue(GreatProfile.aimedCorner(null, 0.0D, 1.0D, 10.0D, 12.0D, 4.0D, -10.0D, 32.0D).isEmpty());
+        assertEquals(COLUMN, GreatProfile.aimedCorner(null, false, 0.0D, 1.0D, 10.0D, 2.0D, 16.0D, -10.0D, 32.0D).orElseThrow());
+        assertEquals(COLUMN, GreatProfile.aimedCorner(null, false, 0.0D, 1.0D, 10.0D, -2.0D, 16.0D, -10.0D, 32.0D).orElseThrow());
+        assertTrue(GreatProfile.aimedCorner(null, false, 0.0D, 1.0D, 10.0D, 12.0D, 4.0D, -10.0D, 32.0D).isEmpty());
         assertFalse(GreatProfile.fits(1, 4));
         assertFalse(GreatProfile.fits(8, 17));
         assertFalse(GreatProfile.fits(2, 0));

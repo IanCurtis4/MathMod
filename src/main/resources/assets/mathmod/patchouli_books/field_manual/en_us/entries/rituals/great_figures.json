@@ -45,6 +45,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Beside the axis",
+      "text": "An outline can also stay beside the axis. It turns and leaves a $(thing)ring$(), empty in its middle.$(li)$(thing)Compass$(), sneaking: the first use puts the centre, and the second a place on the circle.$(li)$(thing)Ruler$(), sneaking: the first corner is loose. The others are as before, and the first one again closes it.$(li)One upright side is enough, as for the arc. For the Nexus only the width counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The outline moves",
+      "text": "With a closed outline, lay the $(thing)set square$() on the middle Anchor. Aim where the outline should be $(l)after one turn$().$(li)Higher, it goes up as it turns. Farther, it goes away.$(li)The same place again: one more turn, up to 8.$(li)Sneaking: it twists by 1/8 a turn.$(li)One side standing: one way. Both: two, opposite.$(br2)So do the drills: one goes away, the other goes down."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The Roll",
       "text": "It says $(thing)who$(). Draw a single circle around an Anchor and put the symbol of the Roll in its middle, with nothing else.$(li)Each person uses the Anchor to sign, by their own hand.$(li)The first one owns it, and only they erase names, on the screen.$(li)It holds 32 people.$(li)If rain washes the drawing off, the names stay. Breaking the Anchor erases them all."
     },

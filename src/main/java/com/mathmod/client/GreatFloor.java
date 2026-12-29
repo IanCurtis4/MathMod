@@ -10,7 +10,9 @@ import com.mathmod.great.ChamberWords;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.GreatShell;
 import com.mathmod.great.OutlineWords;
+import com.mathmod.great.Swept;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.GreatAim;
 import com.mathmod.item.InstrumentItem;
@@ -29,6 +31,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -57,6 +61,8 @@ final class GreatFloor {
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     @Nullable
     private Baked preview;
+    /** Pieces of the way of an outline for one turn. */
+    private static final int WAY_LOOKS = 32;
     /** The circle that was last told to a player who aims. */
     @Nullable
     private GreatProfile told;
@@ -78,8 +84,8 @@ final class GreatFloor {
         LaidInstrument laid = instrument.isEmpty() ? null : instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
         boolean waits = laid != null && laid.anchor().equals(middle);
         boolean free = !anchor.drawing().hasChalk() && anchor.great().filter(figure -> !figure.traced().isEmpty()).isEmpty();
-        Optional<GreatProfile> aimed = waits && laid.first().same(Spot.CENTER) && anchor.profile().filter(GreatProfile::stands).isEmpty()
-                ? GreatAim.at(anchor, instrument, player.getEyePosition(partialTick), player.getViewVector(partialTick)) : Optional.empty();
+        Optional<GreatProfile> aimed = waits && laid.first().same(Spot.CENTER) && (moves(instrument) || anchor.profile().filter(GreatProfile::stands).isEmpty())
+                ? GreatAim.at(anchor, instrument, player.getEyePosition(partialTick), player.getViewVector(partialTick), player.isSecondaryUseActive()) : Optional.empty();
         Optional<GreatFigure> opened = waits && free && aimed.isEmpty() ? opened(level, player, instrument, laid) : Optional.empty();
         GreatFigure figure = opened.or(anchor::great).orElse(null);
         if (figure == null) {
@@ -111,6 +117,7 @@ final class GreatFloor {
         pose.popPose();
         aimed.or(anchor::profile).filter(profile -> !profile.stands()).ifPresent(profile -> upright(level, middle, profile, pose, buffers));
         aimed.or(anchor::profile).filter(profile -> profile.drills() || profile.dives()).ifPresent(profile -> stride(profile, pose, buffers));
+        aimed.or(anchor::profile).filter(profile -> !instrument.isEmpty() || !profile.stands()).ifPresent(profile -> way(profile, pose, buffers));
         tell(player, waits, aimed.orElse(null), level, middle, figure);
         if (figure.closed() && instrument.isEmpty() && ChalkItem.held(player).isEmpty()) {
             // The corners that are still empty may stay so.
@@ -123,6 +130,41 @@ final class GreatFloor {
                 box(pose, lines, GreatFigures.place(middle, figure, i).subtract(middle));
             }
         }
+    }
+
+    private static boolean moves(ItemStack instrument) {
+        return instrument.getItem() instanceof InstrumentItem item && item.kind() == InstrumentItem.Kind.SET_SQUARE;
+    }
+
+    /** Where an outline goes, in the size of the drawing: the outline after each turn, and the way of its middle between them. */
+    private static void way(GreatProfile profile, PoseStack pose, MultiBufferSource buffers) {
+        Swept swept = profile.swept().orElse(null);
+        if (swept == null) {
+            return;
+        }
+        GreatShell shell = GreatShell.solid(profile);
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        pose.pushPose();
+        pose.translate(0.5D, 0.5D, 0.5D);
+        int color = profile.passes() ? MathSemanticColors.GOLD : MathSemanticColors.CORAL;
+        for (double start : shell.starts()) {
+            for (int turn = 1; turn <= profile.motion().turns(); turn++) {
+                for (int cut = 0; cut < swept.outline().pieces(); cut++) {
+                    ShellDrawing.line(pose, lines, at(swept, swept.outline().at(cut, 0.0D), start, turn), at(swept, swept.outline().at(cut + 1, 0.0D), start, turn), color, 0xC0);
+                }
+            }
+            double[] middle = swept.farthest();
+            for (int look = 0; look < profile.motion().turns() * WAY_LOOKS; look++) {
+                ShellDrawing.line(pose, lines, at(swept, middle, start, (double) look / WAY_LOOKS), at(swept, middle, start, (look + 1.0D) / WAY_LOOKS), color, 0xFF);
+            }
+        }
+        pose.popPose();
+    }
+
+    private static Vec3 at(Swept swept, double[] place, double start, double turned) {
+        double[] moved = swept.moved(place, turned);
+        double around = start + Mth.TWO_PI * turned;
+        return new Vec3(Math.cos(around) * moved[0], moved[1], Math.sin(around) * moved[0]);
     }
 
     private static void box(PoseStack pose, VertexConsumer lines, BlockPos place) {
@@ -174,11 +216,12 @@ final class GreatFloor {
 
     /** How far the shell of the circle under the pointer would go. Said again only for another circle. */
     private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, @Nullable GreatFigure figure) {
+        boolean moving = moves(player.getMainHandItem()) || moves(player.getOffhandItem());
         if (waits && !Objects.equals(told, aimed)) {
             told = aimed;
             if (aimed != null) {
                 int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
-                player.displayClientMessage(figure == null ? ChamberWords.size("aim", aimed, missing)
+                player.displayClientMessage(figure != null && moving ? OutlineWords.motion("motion.aim", aimed, figure) : figure == null ? ChamberWords.size("aim", aimed, missing)
                         : aimed.outline().isPresent() ? OutlineWords.shell("aim", aimed, figure, missing)
                         : aimed.dives() ? Component.translatable("item.mathmod.instrument.great_pole_aim", Math.round(aimed.reach(figure)), missing)
                         : Component.translatable("item.mathmod.instrument." + (aimed.drills() ? "great_tip_aim" : "great_aim"), aimed.radius(), Math.round(aimed.reach(figure)), missing), true);

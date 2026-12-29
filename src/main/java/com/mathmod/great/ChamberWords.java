@@ -23,6 +23,9 @@ public final class ChamberWords {
 
     public static Component shape(GreatProfile profile) {
         if (profile.free() != null) {
+            if (profile.free().loop()) {
+                return Component.translatable(KEY + "ring", profile.radius(), profile.slices());
+            }
             boolean pointed = profile.free().corners().getLast().across() == 0 && profile.free().corners().size() == 3 && profile.free().corners().get(1).up() == profile.free().corners().getFirst().up() && profile.free().corners().stream().allMatch(corner -> corner.bend() == 0);
             return Component.translatable(KEY + (pointed ? "pointed" : "solid"), profile.radius(), profile.slices());
         }

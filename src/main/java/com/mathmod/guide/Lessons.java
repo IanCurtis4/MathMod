@@ -94,7 +94,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
-            roll(), ward(), outline(), chamber(), nexus(), drill(), descent(),
+            roll(), ward(), outline(), motion(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
@@ -742,6 +742,19 @@ public final class Lessons {
         cone.stream().filter(cell -> cell.up() > 1).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
         return lesson
                 .step(Tool.HAND).lit().area(8.0D).stands(Body.PLAYER, new Spot(2.0D, 2.0D), Sign.RESISTANCE).flies(Body.ZOMBIE, new Spot(5.0D, 6.0D), new Spot(6.5D, 8.0D), 0.5D)
+                .build();
+    }
+
+    /** A circle beside the axis, and the set square that says where it is after one turn. */
+    private static Lesson motion() {
+        LessonBuilder lesson = new LessonBuilder("motion", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, -5, "mathmod:rune_anchor").put(-5, 0, 0, "mathmod:remainder_cistern").put(0, 0, 0, "mathmod:rune_anchor")
+                .step(Tool.RULER).lines(around(4, 5.0D, 1))
+                .step(Tool.COMPASS);
+        GreatProfile.free(true, Outline.ring(4, 3, 1, false)).cells(GreatProfile.Drawn.SECOND).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.SET_SQUARE).put(0, 0, 0, "mathmod:rune_anchor")
+                .step(Tool.HAND).lit().flies(Body.ZOMBIE, new Spot(5.0D, 5.0D), new Spot(6.5D, 7.0D), 0.5D)
                 .build();
     }
 

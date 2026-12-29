@@ -3892,5 +3892,19 @@
   "guide.mathmod.outline.3": "Lay the ruler in the middle and aim at the air. The first use puts a corner: here on the floor, 3 blocks from the axis.",
   "guide.mathmod.outline.4": "The second corner is up on the axis, and closes the outline. Put blocks on the guide of one side and use white chalk.",
   "guide.mathmod.outline.5": "The outline turns into a cone, which grows into the shell. The price follows its area.",
-  "great.mathmod.outline.crossed": "A side of the outline crosses another. Change the bend, or start again with the ruler."
+  "great.mathmod.outline.crossed": "A side of the outline crosses another. Change the bend, or start again with the ruler.",
+  "item.mathmod.instrument.laid_great_set_square": "Set square in the middle of the great figure. Aim where the outline should be after one turn.",
+  "item.mathmod.instrument.great_no_outline": "An upright outline is missing. Draw it with the compass or the ruler, and then say where it goes.",
+  "item.mathmod.instrument.great_passes_axis": "That way the outline would go through the axis. Aim farther out.",
+  "great.mathmod.outline.motion.none": "The outline only turns once. Aim where it should be after that.",
+  "great.mathmod.outline.motion.aim": "On use, turns: %1$s. Each goes up %2$s, away %3$s, twists %4$s/8. Shell: %5$s blocks, %6$s Remainder/h.",
+  "great.mathmod.outline.motion.now": "Set. Turns: %1$s. Up %2$s, away %3$s, twist %4$s/8. The same place adds one more turn.",
+  "great.mathmod.outline.motion.told": "Motion. Turns: %1$s. In each one the outline goes up %2$s, goes away %3$s and twists %4$s eighths.",
+  "great.mathmod.chamber.ring": "a ring of radius %s and height %s",
+  "guide.mathmod.motion.title": "Motion of the outline",
+  "guide.mathmod.motion.1": "A great figure, with a Roll on one corner and a Cistern on another, as for the Ward.",
+  "guide.mathmod.motion.2": "Trace the four sides.",
+  "guide.mathmod.motion.3": "Compass in the middle, sneaking: aim beside the axis, at the centre and then the edge. Put blocks, then white chalk.",
+  "guide.mathmod.motion.4": "Lay the set square in the middle and aim where the outline is after one turn. The same place adds a turn.",
+  "guide.mathmod.motion.5": "The shell follows the way of the outline. Rehearse, on the screen of the Anchor, shows it. Between two turns there is a way through."
 }

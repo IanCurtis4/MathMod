@@ -28,8 +28,9 @@ import java.util.stream.Stream;
  * @param tall   blocks from the bottom of a rectangle to its top, or 0 for a circle, or {@link #TIP}, or {@link #POLE}, or {@link #FREE}
  * @param drawn  which part of it is chalk on one arc of blocks
  * @param free   the lines and arcs of a free outline, or {@code null}
+ * @param motion where it goes while it turns
  */
-public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @Nullable Outline free) {
+public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @Nullable Outline free, Motion motion) {
     public static final int MIN_RADIUS = 3;
     public static final int MAX_RADIUS = 8;
     /** The smallest rectangle: blocks from the axis to a side, and also from the bottom to the top. */
@@ -63,6 +64,7 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     /** A circle this much larger than the largest one is still meant as that one. */
     private static final double SLACK = 4.0D;
 
+    private static final Map<Integer, Outline> BALLS = new ConcurrentHashMap<>();
     private static final Map<Integer, Outline> BOXES = new ConcurrentHashMap<>();
 
     public enum Drawn {
@@ -106,6 +108,10 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
         this(alongX, radius, tall, drawn, null);
     }
 
+    public GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @Nullable Outline free) {
+        this(alongX, radius, tall, drawn, free, Motion.NONE);
+    }
+
     /** A free outline, which is only a guide. */
     public static GreatProfile free(boolean alongX, Outline outline) {
         return new GreatProfile(alongX, Math.max(1, (int) Math.round(outline.widest())), FREE, Drawn.NOTHING, outline);
@@ -143,6 +149,30 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     /** The lines of a rectangle or of a free outline. The others go by their own rules. */
     public Optional<Outline> outline() {
         return free != null ? Optional.of(free) : tall > 0 ? Optional.of(BOXES.computeIfAbsent(radius * (MAX_TALL + 1) + tall, any -> Outline.box(radius, tall))) : Optional.empty();
+    }
+
+    /** Its lines, with those of a circle. Only the tips of drills have none. */
+    private Optional<Outline> lines() {
+        return round() ? Optional.of(BALLS.computeIfAbsent(radius, Outline::ball)) : outline();
+    }
+
+    /** What it leaves behind when it does more than to turn once. */
+    public Optional<Swept> swept() {
+        return motion.moves() ? lines().map(lines -> Swept.of(lines, motion)) : Optional.empty();
+    }
+
+    /** The height that its shell grows from, over the Anchor. */
+    double middle() {
+        return lines().orElseThrow().middle();
+    }
+
+    public GreatProfile moving(Motion next) {
+        return new GreatProfile(alongX, radius, tall, drawn, free, next);
+    }
+
+    /** Without what its blocks do not need to know. */
+    public GreatProfile still() {
+        return moving(Motion.NONE);
     }
 
     /** False for a guide that closes nothing in yet, or crosses itself. */
@@ -197,7 +227,12 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
 
     /** Pieces of about half a block that it is cut into. A cut always falls on the lowest and the highest place, and on each edge. */
     public int cuts() {
-        return free != null ? 2 * free.pieces() : round() ? 4 * (int) Math.ceil(Math.PI * radius) : drills() ? 2 * (TIP_CUTS + 2 * (radius - 1)) : dives() ? POLE_CUTS + TIP_CUTS : 8 * radius + 4 * tall;
+        return free != null ? 2 * free.pieces() + (free.loop() ? 2 : 0) : round() ? 4 * (int) Math.ceil(Math.PI * radius) : drills() ? 2 * (TIP_CUTS + 2 * (radius - 1)) : dives() ? POLE_CUTS + TIP_CUTS : 8 * radius + 4 * tall;
+    }
+
+    /** True between the last cut of one ring and the first one of the other, where nothing is drawn. */
+    public boolean gap(int cut) {
+        return free != null && free.loop() && Math.floorMod(cut, free.pieces() + 1) == free.pieces();
     }
 
     /**
@@ -208,8 +243,9 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
      */
     public double[] at(int cut, double out) {
         if (free != null) {
-            boolean mirror = Math.floorMod(cut, cuts()) > free.pieces();
-            double[] place = free.at(mirror ? cuts() - Math.floorMod(cut, cuts()) : Math.floorMod(cut, cuts()), out);
+            int here = Math.floorMod(cut, cuts());
+            boolean mirror = here > free.pieces();
+            double[] place = free.at(mirror ? cuts() - here - (free.loop() ? 1 : 0) : here, out);
             return new double[]{mirror ? -place[0] : place[0], place[1]};
         }
         if (round()) {
@@ -252,7 +288,7 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     /** Blocks from a place to the outline, less than 0 inside of it. */
     public double away(double across, double up) {
         if (free != null) {
-            return free.away(across, up);
+            return free.away(Math.abs(across), up);
         }
         if (drills()) {
             double side = Math.abs(across);
@@ -266,6 +302,9 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
 
     /** How far the shell goes in the world: once more than the figure on the floor is wide, for each block of this circle. For a drill, how far it goes. */
     public double reach(GreatFigure figure) {
+        if (swept().isPresent()) {
+            return radius * Math.min(figure.radius(), Ranges.GREAT_REACH.count() / swept().get().extent());
+        }
         if (outline().isPresent()) {
             return radius * Math.min(figure.radius(), Ranges.GREAT_REACH.count() / outline().get().extent());
         }
@@ -277,7 +316,7 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     }
 
     public GreatProfile with(Drawn next) {
-        return new GreatProfile(alongX, radius, tall, next, free);
+        return new GreatProfile(alongX, radius, tall, next, free, motion);
     }
 
     /** The blocks that the whole outline goes through, from the lowest one up. */
@@ -349,9 +388,11 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     /**
      * The same for a ruler, which puts one corner after the other. The first one gives a rectangle under it, and each one more goes
      * on from there. The outline ends on the axis.
+     *
+     * @param beside true to start one that stays beside the axis
      */
-    public static Optional<GreatProfile> aimedCorner(@Nullable GreatProfile before, double x, double y, double z, double lookX, double lookY, double lookZ, double far) {
-        Outline open = before == null ? null : before.outline().filter(Outline::open).orElse(null);
+    public static Optional<GreatProfile> aimedCorner(@Nullable GreatProfile before, boolean beside, double x, double y, double z, double lookX, double lookY, double lookZ, double far) {
+        Outline open = before == null ? null : before.outline().filter(outline -> outline.open() && !outline.waits()).orElse(null);
         Aim aim = aim(open == null ? plane(lookX, lookZ) : before.alongX, LOWEST_CORNER, x, y, z, lookX, lookY, lookZ, far);
         if (aim == null || Math.abs(aim.across) > MAX_RADIUS + SLACK || aim.up > MAX_TALL + SLACK) {
             return Optional.empty();
@@ -361,6 +402,9 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
         if (open != null) {
             return open.with(across, up + 1).map(next -> of(aim.alongX, next));
         }
+        if (beside) {
+            return Optional.of(free(aim.alongX, Outline.beside(Math.max(1, across), up + 1)));
+        }
         int side = across == 0 ? 0 : Math.max(MIN_SIDE, across);
         return Optional.of(of(aim.alongX, Outline.first(side, up + 1)));
     }
@@ -369,7 +413,51 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
     public static Optional<GreatProfile> aimedBend(GreatProfile before, double x, double y, double z, double lookX, double lookY, double lookZ, double far) {
         Aim aim = aim(before.alongX, LOWEST_CORNER, x, y, z, lookX, lookY, lookZ, far);
         return aim == null || Math.abs(aim.across) > MAX_RADIUS + SLACK || aim.up > MAX_TALL + SLACK ? Optional.empty()
-                : before.outline().flatMap(outline -> outline.bent(Math.abs(aim.across), aim.up + 1.0D)).map(next -> of(aim.alongX, next));
+                : before.outline().flatMap(outline -> outline.bent(Math.abs(aim.across), aim.up + 1.0D)).map(next -> of(aim.alongX, next).moving(before.motion));
+    }
+
+    /** The same for a compass that draws a circle beside the axis: first its middle, and then a place on it. */
+    public static Optional<GreatProfile> aimedRing(@Nullable GreatProfile before, double x, double y, double z, double lookX, double lookY, double lookZ, double far) {
+        Outline waits = before == null ? null : before.outline().filter(Outline::waits).orElse(null);
+        Aim aim = aim(waits == null ? plane(lookX, lookZ) : before.alongX, LOWEST_CORNER, x, y, z, lookX, lookY, lookZ, far);
+        if (aim == null || Math.abs(aim.across) > MAX_RADIUS + SLACK || aim.up > MAX_TALL + SLACK) {
+            return Optional.empty();
+        }
+        if (waits == null) {
+            return Optional.of(free(aim.alongX, Outline.ring((int) Math.clamp(Math.round(Math.abs(aim.across)), 2, MAX_RADIUS - 1), (int) Math.clamp(Math.round(aim.up) + 1, 2, MAX_TALL), 1, true)));
+        }
+        int across = waits.corners().getFirst().across();
+        int up = waits.corners().getFirst().up() + 1;
+        // It leaves a block free around the axis.
+        int most = Math.min(Math.min(across - 1, MAX_RADIUS - across), Math.min(up - 1, MAX_TALL + 1 - up));
+        int size = (int) Math.clamp(Math.round(Math.hypot(Math.abs(aim.across) - across, aim.up + 1.0D - up)), 1, most);
+        return Optional.of(free(aim.alongX, Outline.ring(across, up, size, false)));
+    }
+
+    /**
+     * The same for a set square, which says where the outline is after one turn: at that place, with its middle. The same place
+     * again is one more turn.
+     *
+     * @param twists true to turn it by one more eighth around its own middle instead
+     */
+    public static Optional<GreatProfile> aimedMotion(GreatProfile before, boolean twists, double x, double y, double z, double lookX, double lookY, double lookZ, double far) {
+        Outline lines = before.lines().filter(any -> before.closes()).orElse(null);
+        Aim aim = lines == null ? null : aim(before.alongX, LOWEST_CORNER, x, y, z, lookX, lookY, lookZ, far);
+        if (aim == null) {
+            return Optional.empty();
+        }
+        double[] pivot = lines.pivot();
+        int away = (int) Math.round(Math.abs(aim.across) - pivot[0]);
+        int up = (int) Math.round(aim.up + 1.0D - pivot[1]);
+        if (!twists && (Math.abs(away) > Motion.MOST_STEP || Math.abs(up) > Motion.MOST_STEP)) {
+            return Optional.empty();
+        }
+        return Optional.of(before.moving(twists ? before.motion.twisted() : before.motion.to(away, up)));
+    }
+
+    /** False for a motion that takes some of the outline through the axis. */
+    public boolean passes() {
+        return swept().map(Swept::fits).orElse(true);
     }
 
     /** A rectangle that a ruler can still go on with stays a rectangle. */
