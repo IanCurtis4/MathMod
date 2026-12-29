@@ -76,6 +76,28 @@ MathMod.knowledgeAlias(
 The chalk window learns from each player. The server option `chalk_window.windowLearns` turns that off
 (`docs/E5_CHALK_GLYPHS.md`). A rune that an epiphany or a discovery grants also teaches the symbol that looks like it.
 
+### Epiphanies by comparing
+
+`data/<pack>/mathmod/experiences/<name>.json` teaches somebody who does the same magic twice with one thing changed
+(`docs/PROGRESSION.md`, "Epiphanies By Comparing"):
+
+```json
+{
+  "schema_version": 1,
+  "title_key": "epiphany.pack.rain.title",
+  "changes": "rain",
+  "sees": ["strength"],
+  "least": 2,
+  "teaches": ["sign/rain"]
+}
+```
+
+- `changes`: the one thing that has to differ. `sees`: what may come out otherwise, any of them. `least`: by how much, for a number.
+- `teaches`: pieces of the chalk window: `sign/...`, `verb/...`, `frame/...`, `circle`, `ring`, `join`, `inner`, `turn`.
+- Texts: `title_key`, `knowledge.<pack>.route.experience.<name>` (the question) and `knowledge.<pack>.law.experience.<name>`.
+- An advancement `<pack>:experience/<name>`, if there is one, is given with it, so a page of a manual can wait for it.
+- With one wrong file, the last valid ones stay, all of them. The log says why.
+
 ## Item Selectors
 
 Runtime constants that consume items, such as the `item` constant on `mathmod:consume_nearby_item`, accept simple item selectors:

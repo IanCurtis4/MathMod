@@ -103,6 +103,10 @@ import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.SealedChamberItem;
+import com.mathmod.knowledge.Experience;
+import com.mathmod.knowledge.KnowledgeKind;
+import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.knowledge.Notebook;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
@@ -134,6 +138,7 @@ import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.PropertyTable;
+import com.mathmod.util.NamespacedId;
 import com.mojang.serialization.JsonOps;
 import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.SmallRuinPiece;
@@ -1936,6 +1941,16 @@ public final class VisualCheckHarness {
 
     private static void manual(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
+        if (wantedPart("manual", "experiments")) {
+            server(minecraft, player -> player.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(2),
+                    "open-patchouli-book " + player.getGameProfile().getName() + " mathmod:field_manual mathmod:environment/experiments 6"));
+            STEPS.add(() -> minecraft.screen != null && minecraft.screen.getClass().getName().contains("patchouli") && waited > 15);
+            shot("manual-experiments-before");
+            close(minecraft);
+        }
+        // With the pages that only somebody who compared can read.
+        server(minecraft, player -> player.server.getAdvancements().getAllAdvancements().stream().filter(page -> page.id().getPath().startsWith("experience/"))
+                .forEach(page -> page.value().criteria().keySet().forEach(criterion -> player.getAdvancements().award(page, criterion))));
         resize(minecraft, SIZES[0]);
         // Entries changed since E1, first page of each spread.
         Map<String, int[]> spreads = new TreeMap<>(Map.ofEntries(
@@ -1947,6 +1962,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
+                Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
@@ -3527,12 +3543,28 @@ public final class VisualCheckHarness {
             useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 64));
             run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
             shot("fall-window-" + size[0]);
+            if (size == SIZES[0]) {
+                pressWidget(minecraft, "experience.mathmod.value.color.white");
+                shot("fall-window-color");
+            }
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
         actingWords(minecraft, anchor, "fall");
         server(minecraft, player -> player.serverLevel().setBlockAndUpdate(anchor.east(8), Blocks.AIR.defaultBlockState()));
         actingWords(minecraft, anchor, "fall-little");
+        server(minecraft, player -> {
+            player.setData(ModAttachments.NOTEBOOK, new Notebook(List.of(), Map.of("mathmod:fall", new Experience.Note("fall_heat", "6/4", "6/1", "strength", "4", "6"))));
+            KnowledgeService.replace(player, KnowledgeService.get(player).grant(KnowledgeKind.EPIPHANY, NamespacedId.parse("mathmod:experience/fall")));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            useAir(minecraft, new ItemStack(ModItems.FIELD_LEDGER.get()));
+            pressWidget(minecraft, "screen.mathmod.field_ledger.tab.epiphanies");
+            shot("fall-ledger-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
         for (int[] size : SIZES) {
             resize(minecraft, size);
             run(4, () -> GuideScreen.open(lesson));

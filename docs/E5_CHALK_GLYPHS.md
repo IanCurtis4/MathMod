@@ -128,7 +128,7 @@ Do plano de progressão de 28/12/2026 (escolhas nossas). **Só se abrevia o que 
 
 Classes: `Pieces` (de que uma função é feita) e `ChalkPieces` (o que cada pessoa já usou). Testes: `PiecesTest` e `windowLearnsWhatWorked`. Capturas: grupo `learning`.
 
-**Ficou de fora:** "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na janela.
+**Ficou de fora:** "levar até um ponto" (não existe nos círculos; *rumo a* um ponto existe, abaixo), rede, listas e figuras grandes (seguem na paleta e nos instrumentos), e giz colorido na mão ao abrir a janela.
 
 Classes: `ChalkFunction` (a função e o que cabe em cada espaço), `FunctionLayout` (o lugar de cada peça), `ChalkPlan` (a guia), `ChalkScribe` (o servidor confere e risca), `ChalkFunctionScreen`, `FunctionWords` e `FunctionFloor` (a tela).
 
@@ -644,6 +644,27 @@ Vale a mesma conta do Calor. De 4 a 2 cai metade: +1. De 8 a 2 caem três quarto
 9. **O que um pacote muda?** A última coluna da tabela.
 
 E as três do plano: a explicação está no jogo, o número se lê na Âncora, e o monte, a linha e o quadrado servem a qualquer desenho.
+
+## Aprender comparando (29/12/2026)
+
+Fazer a mesma magia duas vezes, mudar uma coisa só e ver o resultado mudar é uma epifania. A regra e os nomes estão em `docs/PROGRESSION.md`, "Epiphanies By Comparing". Na janela, duas delas abrem escolhas novas, abaixo das etapas:
+
+- **Linha de queda** (depois de *Queda*): sem linha, *Calor* ou *Ordem*. A janela acha um lugar ao lado, onde a linha encosta no círculo ou na figura e não muda a frase. Uma linha feita à mão fica onde está.
+- **Giz** (depois de *Troca*): a cor do que falta riscar. Gasta o giz dessa cor, e o que já está no chão fica como está.
+
+A linha e a cor não fazem parte da função: uma Cifra não as guarda, porque são do lugar e do pagamento.
+
+### As nove perguntas
+
+1. **Onde se vê primeiro:** no Caderno de campo, que faz a pergunta antes, e no manual, *Comparar*. O caso comum é tirar e pôr o gelo.
+2. **Que tradição:** todas. É o método que elas dividem.
+3. **Quando quebra:** se duas coisas mudaram, o caderno não diz nada.
+4. **O lugar:** é a matéria da comparação: mesmo desenho, outro lugar.
+5. **O que acorda, quem paga:** a mão, e o preço comum da magia.
+6. **O que diz para fora:** uma frase no chat com o antes e o depois, uma vez.
+7. **O que limita:** 24 desenhos lembrados.
+8. **Explicado no jogo, número legível, peça que serve a outro ritual:** o caderno guarda os dois números, e a lei vale em qualquer desenho.
+9. **KubeJS:** cada epifania é um arquivo (`docs/KUBEJS.md`).
 
 ## Oitava parte: giz colorido (E5.2)
 

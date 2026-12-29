@@ -13,6 +13,7 @@ import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.PlaceGlyph;
 import com.mathmod.drawing.Shape;
 import com.mathmod.cipher.CipherText;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -37,13 +38,18 @@ import java.util.Optional;
  *
  * @param chalk true to draw it, false for only the golden guide
  */
-public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, boolean chalk) implements CustomPacketPayload {
+public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, ChalkScribe.Manner manner, boolean chalk) implements CustomPacketPayload {
     public static final Type<WriteFunctionPayload> TYPE = new Type<>(MathMod.id("write_function"));
     public static final StreamCodec<FriendlyByteBuf, WriteFunctionPayload> STREAM_CODEC = StreamCodec.ofMember(WriteFunctionPayload::write, WriteFunctionPayload::read);
     /** As many figures as a drawing around an Anchor could have. */
     private static final int MOST_FRAMES = 8;
 
     private enum Form { USUAL, SYMBOL, INNER, GATHERED, ALONG, SUMMED }
+
+    /** Without a line, in white. */
+    public WriteFunctionPayload(BlockPos anchor, ChalkFunction function, boolean chalk) {
+        this(anchor, function, new ChalkScribe.Manner(Optional.empty(), ChalkColor.WHITE), chalk);
+    }
 
     private void write(FriendlyByteBuf buffer) {
         buffer.writeBlockPos(anchor);
@@ -53,6 +59,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
         buffer.writeDouble(function.from());
         buffer.writeVarInt(function.notice().map(notice -> notice.delay() + 1).orElse(0));
         buffer.writeUtf(function.call(), CipherText.MOST_LETTERS);
+        buffer.writeOptional(manner.fall(), FriendlyByteBuf::writeEnum);
+        buffer.writeEnum(manner.color());
         buffer.writeBoolean(chalk);
     }
 
@@ -66,7 +74,8 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
         double until = radius(buffer.readDouble());
         double from = radius(buffer.readDouble());
         int notice = between(buffer.readVarInt(), 0, Mark.MOST_DOTS + 1);
-        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1)), buffer.readUtf(CipherText.MOST_LETTERS)), buffer.readBoolean());
+        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1)), buffer.readUtf(CipherText.MOST_LETTERS)),
+                new ChalkScribe.Manner(buffer.readOptional(any -> any.readEnum(Sign.class)), buffer.readEnum(ChalkColor.class)), buffer.readBoolean());
     }
 
     private static void write(FriendlyByteBuf buffer, Phrase phrase) {
@@ -189,7 +198,7 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, bool
 
     public static void handle(WriteFunctionPayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player && !player.isSpectator()) {
-            ChalkScribe.write(player, payload.anchor(), payload.function(), payload.chalk());
+            ChalkScribe.write(player, payload.anchor(), payload.function(), payload.manner(), payload.chalk());
         }
     }
 }

@@ -1,0 +1,72 @@
+{
+  "name": "Comparing",
+  "category": "mathmod:environment",
+  "icon": "mathmod:field_ledger",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Do the same magic twice, change $(thing)one thing only$(), and see if something else comes of it.$(br2)The $(item)Field Ledger$() keeps the last result of each drawing. When two things changed it says nothing: nobody would know which of them did it.$(br2)The first time a comparison shows something, you have an epiphany."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What counts",
+      "text": "$(li)Using the Anchor by hand, and the magic works.$(li)The same drawing, wherever it is.$(li)Only the readings that the drawing uses: a line of $(thing)Heat$() does not look at the rain.$(br2)Each epiphany teaches symbols to the $(l:environment/chalk_window)window$(/l), and after it the next pages tell the law."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fall",
+      "text": "Write a push with a line of $(thing)Heat$() that touches it, and use it. Put ice at one end and use it again.$(br2)$(thing)What changes with ice?$() An $(l:rituals/engine)engine$(/l) will do too."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Node",
+      "text": "Now the line is of $(thing)Order$(). Use it here, build a construction around one end, or take the same drawing somewhere else.$(br2)$(thing)Where does the same magic come out stronger?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolation",
+      "text": "In a drawing that a fall already helps, draw one stroke again in waxed chalk.$(br2)$(thing)What does wax leave outside?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Exchange",
+      "text": "Leave amethyst and the matter of one color beside the Anchor. Use the figure in white. Draw over it in that color and use it again.$(br2)$(thing)What paid this time?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limit",
+      "text": "Write a push with $(thing)Chord$() on the corner for where$(). Use it, put $(thing)Refine$() at the end of the chord and use it again.$(br2)$(thing)Where does it point as it shrinks?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fall: the law",
+      "text": "What falls from hot to cold leaves a part free: 1 minus cold divided by hot. It helps the magic on its way, or becomes energy.$(br2)The window now offers a $(thing)fall line$().",
+      "advancement": "mathmod:experience/fall"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Node: the law",
+      "text": "Order falls too, by the same count. A node, a construction or a square are the high end; dregs are the low one.",
+      "advancement": "mathmod:experience/node"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolation: the law",
+      "text": "Wax closes the circle: nothing gets in or out. Only what you drew acts, without the place.",
+      "advancement": "mathmod:experience/isolate"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Exchange: the law",
+      "text": "The price is the same. A color only says which quantity may pay, and anything of that quantity will do.$(br2)The window now offers the $(thing)colors$().",
+      "advancement": "mathmod:experience/exchange"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limit: the law",
+      "text": "A chord cuts across. The shorter it is the less it cuts, and the way in which it stops changing is that of the path itself at that point.",
+      "advancement": "mathmod:experience/limit"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.limit.title",
+  "changes": "refined",
+  "sees": [
+    "way"
+  ],
+  "least": 1,
+  "teaches": [
+    "sign/refine",
+    "sign/chord"
+  ]
+}

@@ -5,6 +5,7 @@ import com.mathmod.MathMod;
 import com.mathmod.block.GnomonClock;
 import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.LearnedShapes;
+import com.mathmod.knowledge.Notebook;
 import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.RitualTags;
 import com.mathmod.program.CatalystWear;
@@ -48,6 +49,17 @@ public final class ModAttachments {
                     .sync(
                             (holder, receivingPlayer) -> holder == receivingPlayer,
                             ByteBufCodecs.fromCodecWithRegistries(LearnedShapes.CODEC)
+                    )
+                    .build());
+
+    /** What a player tried with circles, and what that showed. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Notebook>> NOTEBOOK =
+            ATTACHMENTS.register("notebook", () -> AttachmentType.builder(() -> Notebook.EMPTY)
+                    .serialize(Notebook.CODEC)
+                    .copyOnDeath()
+                    .sync(
+                            (holder, receivingPlayer) -> holder == receivingPlayer,
+                            ByteBufCodecs.fromCodecWithRegistries(Notebook.SHOWN)
                     )
                     .build());
 

@@ -106,7 +106,7 @@ class ProgressionAssetTest {
                         "Blank " + locale + " progression key " + key);
             }
 
-            assertEntry(locale, "basics/field_ledger", 4);
+            assertEntry(locale, "basics/field_ledger", 5);
             assertEntry(locale, "lore/rotated_horizon", 2);
             assertEntry(locale, "lore/bound_measure", 2);
             assertEntry(locale, "lore/ledger_of_remainders", 2);

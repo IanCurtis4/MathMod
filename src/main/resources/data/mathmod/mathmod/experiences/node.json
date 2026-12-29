@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.node.title",
+  "changes": "fall_order",
+  "sees": [
+    "strength"
+  ],
+  "least": 1,
+  "teaches": [
+    "sign/order"
+  ]
+}

@@ -2,16 +2,21 @@ package com.mathmod.item;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.FallLine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
+import com.mathmod.knowledge.Experiments;
 import com.mathmod.place.PlaceValues;
+import com.mathmod.registry.ModItems;
+import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -78,25 +83,53 @@ public final class ChalkScribe {
         }
     }
 
+    /**
+     * What goes with a function and is no part of it.
+     *
+     * @param fall  what a line beside it reads on its two ends, or nothing
+     * @param color the chalk for what is missing, which says what may pay
+     */
+    public record Manner(Optional<Sign> fall, ChalkColor color) {
+        /** As the floor has it, in white. */
+        public static Manner of(ChalkDrawing floor) {
+            return new Manner(FallLine.in(floor).line().map(FallLine::sign), ChalkColor.WHITE);
+        }
+    }
+
     private ChalkScribe() {
     }
 
-    /** The window asks this too, for what the client knows of the floor. */
     public static Work work(Player player, RuneAnchorBlockEntity anchor, ChalkFunction function) {
-        if (anchor.hand().isPresent() && ChalkFunction.of(anchor.said()).filter(function::equals).isPresent()) {
+        return work(player, anchor, function, Manner.of(anchor.drawing()));
+    }
+
+    /** The chalk that a manner takes: of its colour, and waxed when what is in the hand is. */
+    public static ChalkItem kind(Player player, Manner manner) {
+        return ModItems.chalk(manner.color(), ChalkItem.isWaxed(ChalkItem.held(player)));
+    }
+
+    /** The window asks this too, for what the client knows of the floor. */
+    public static Work work(Player player, RuneAnchorBlockEntity anchor, ChalkFunction function, Manner manner) {
+        FallLine.Found lines = FallLine.in(anchor.drawing());
+        Optional<Sign> there = lines.line().map(FallLine::sign);
+        if (there.equals(manner.fall()) && anchor.hand().isPresent() && ChalkFunction.of(anchor.said()).filter(function::equals).isPresent()) {
             return new Work(anchor.said(), ChalkPlan.NONE, ChalkDrawing.EMPTY, Optional.of(Obstacle.BY_HAND), "");
         }
         ChalkDrawing floor = anchor.drawing();
-        ChalkDrawing target = function.over(floor);
+        boolean stays = manner.fall().isPresent() && manner.fall().equals(there);
+        ChalkDrawing alone = FallLine.in(function.over(floor)).rest();
+        ChalkDrawing target = manner.fall().flatMap(sign -> stays ? FallLine.with(alone, lines.line().orElseThrow()).or(() -> FallLine.beside(alone, sign)) : FallLine.beside(alone, sign)).orElse(alone);
         ChalkPlan plan = ChalkPlan.toward(floor, target);
-        ChalkDrawing leftover = ChalkPlan.leftover(floor, target);
+        ChalkDrawing left = ChalkPlan.leftover(floor, target);
+        // A line that nobody wants any more goes with its two symbols.
+        ChalkDrawing leftover = there.isEmpty() || FallLine.in(target).line().equals(lines.line()) ? left : lines.line().flatMap(line -> FallLine.with(left, line)).orElse(floor);
         String forgotten = PlaceValues.missing(function.phrases(), player.level(), anchor.getBlockPos()).orElse("");
         Obstacle obstacle = !leftover.isEmpty() ? Obstacle.LEFTOVER
                 : !forgotten.isEmpty() ? Obstacle.FORGOTTEN
                 : plan.isEmpty() ? Obstacle.ALREADY
                 : changesAncient(anchor, plan) ? Obstacle.ANCIENT
                 : floorProblem(player, anchor, plan).orElse(null);
-        if (obstacle == null && !player.hasInfiniteMaterials() && player.getInventory().countItem(ChalkItem.held(player).getItem()) < plan.chalk()) {
+        if (obstacle == null && !player.hasInfiniteMaterials() && player.getInventory().countItem(kind(player, manner)) < plan.chalk()) {
             obstacle = Obstacle.NO_CHALK;
         }
         return new Work(target, plan, leftover, Optional.ofNullable(obstacle), forgotten);
@@ -124,6 +157,21 @@ public final class ChalkScribe {
 
     /** @param chalk true to draw it, false for only the golden guide, which is free */
     public static void write(ServerPlayer player, BlockPos pos, ChalkFunction function, boolean chalk) {
+        write(player, pos, function, null, chalk);
+    }
+
+    /** The window offers a line beside a function to whoever has seen what falls. */
+    public static boolean opensFalls(Player player) {
+        return ChalkPieces.knowsAll(player) || Experiments.has(player, "fall");
+    }
+
+    /** And the colours to whoever has seen what they change. */
+    public static boolean opensColors(Player player) {
+        return ChalkPieces.knowsAll(player) || Experiments.has(player, "exchange");
+    }
+
+    /** @param asked {@code null} for as the floor has it, in white */
+    public static void write(ServerPlayer player, BlockPos pos, ChalkFunction function, @Nullable Manner asked, boolean chalk) {
         RuneAnchorBlockEntity anchor = ChalkItem.reached(player, pos, Spot.CENTER);
         if (anchor == null) {
             return;
@@ -158,7 +206,13 @@ public final class ChalkScribe {
                 return;
             }
         }
-        Work work = work(player, anchor, function);
+        Manner usual = Manner.of(anchor.drawing());
+        Manner manner = asked == null ? usual : asked;
+        if (!manner.fall().equals(usual.fall()) && manner.fall().isPresent() && !opensFalls(player) || manner.color() != ChalkColor.WHITE && !opensColors(player)
+                || manner.fall().filter(sign -> sign != Sign.HEAT && sign != Sign.ORDER).isPresent()) {
+            return;
+        }
+        Work work = work(player, anchor, function, manner);
         if (!chalk) {
             anchor.setPlan(work.plan());
             boolean waits = work.obstacle().filter(Obstacle.LEFTOVER::equals).isPresent();
@@ -171,10 +225,10 @@ public final class ChalkScribe {
         }
         int price = work.plan().chalk();
         if (!player.hasInfiniteMaterials()) {
-            var kind = ChalkItem.held(player).getItem();
+            var kind = kind(player, manner);
             player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), price, player.inventoryMenu.getCraftSlots());
         }
-        anchor.setDrawing(work.plan().traced(anchor.drawing(), ChalkItem.isWaxed(ChalkItem.held(player))));
+        anchor.setDrawing(work.plan().traced(anchor.drawing(), manner.color(), ChalkItem.isWaxed(ChalkItem.held(player))));
         player.displayClientMessage(Component.translatable(KEY + (anchor.hasProgram() ? "written_silent" : "written"), price), true);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
     }

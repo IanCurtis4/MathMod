@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Cada cor de giz é uma grandeza. Uma figura toda em uma cor aceita os materiais dessa grandeza no lugar de ametista ou de Resto.$(br2)O efeito não muda, e o preço é o mesmo. O giz branco continua aceitando só ametista e Resto."
+      "text": "Cada cor de giz é uma grandeza. O efeito de uma figura não muda com a cor, e o preço também não.$(br2)O que muda, então? Ponha ao lado da Âncora a matéria daquela cor e ametista, e $(l:environment/experiments)compare$(/l) com a mesma figura em branco."
     },
     {
       "type": "patchouli:image",
@@ -15,7 +15,8 @@
       ],
       "title": "Na cor da energia",
       "border": true,
-      "text": "Aqui, nove penas valem três das seis ametistas."
+      "text": "Aqui, nove penas valem três das seis ametistas.",
+      "advancement": "mathmod:experience/exchange"
     },
     {
       "type": "patchouli:text",
@@ -55,7 +56,8 @@
     {
       "type": "patchouli:text",
       "title": "O que a cera fecha",
-      "text": "A cera fecha os dois lados. A água não entra, e o que cai também não: um só traço encerado, e o desenho não recebe apoio de uma $(thing)linha de queda$().$(br2)Isso também serve em terra, para isolar um ritual do que está em volta.$(br2)Quem quer o apoio no mar ergue uma cúpula seca e risca com giz comum."
+      "text": "A cera fecha os dois lados. A água não entra, e o que cai também não: um só traço encerado, e o desenho não recebe apoio de uma $(thing)linha de queda$().$(br2)Isso também serve em terra, para isolar um ritual do que está em volta.$(br2)Quem quer o apoio no mar ergue uma cúpula seca e risca com giz comum.",
+      "advancement": "mathmod:experience/isolate"
     }
   ]
 }

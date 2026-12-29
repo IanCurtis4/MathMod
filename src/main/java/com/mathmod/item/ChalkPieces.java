@@ -97,12 +97,17 @@ public record ChalkPieces(boolean all, Set<String> known) {
 
     /** Remembers a circle that worked, or a Cipher that was learned, and says what is new. */
     public static void learn(ServerPlayer player, ChalkFunction function) {
+        learn(player, Pieces.of(function));
+    }
+
+    /** The same for some pieces by their ids. */
+    public static void learn(ServerPlayer player, Collection<String> pieces) {
         if (knowsAll(player)) {
             return;
         }
         ChalkPieces before = player.getData(ModAttachments.CHALK_PIECES);
         Set<String> next = new LinkedHashSet<>(before.known());
-        if (!next.addAll(Pieces.of(function)) || next.size() > MOST) {
+        if (!next.addAll(pieces) || next.size() > MOST) {
             return;
         }
         Set<String> had = known(player);

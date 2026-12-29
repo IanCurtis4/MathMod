@@ -19,6 +19,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Aprender comparando",
+      "text": "Outras epifanias vêm de fazer a mesma magia duas vezes com uma coisa mudada. O caderno faz a pergunta antes, e depois guarda o que você viu e a lei.$(br2)Veja $(l:environment/experiments)Comparar$(/l)."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Descobertas de campo",
       "text": "Algumas construções sobrevivem como manuscritos em baús de vila. Cartógrafos podem preservar $(thing)O horizonte rotacionado$(), $(thing)A medida vinculada$() ou $(thing)O caderno dos remanescentes$().$(br2)Cada registro revela uma construção e pode apontar para uma epifania posterior. A leitura nunca consome o manuscrito."
     },

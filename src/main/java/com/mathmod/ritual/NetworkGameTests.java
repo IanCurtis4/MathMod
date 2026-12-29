@@ -32,6 +32,8 @@ import com.mathmod.errand.Vessel;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.RitualSheetItem;
+import com.mathmod.knowledge.Experiments;
+import com.mathmod.knowledge.Trial;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
@@ -1387,9 +1389,12 @@ public final class NetworkGameTests {
             beats(level, anchor, 1);
             helper.assertTrue(fed.getEnergyStored() > 0, "a machine outside of the store is fed: " + fed.getEnergyStored());
             helper.assertTrue(!NetworkWords.errand(engine.network().errands().getFirst()).getString().contains("errand.mathmod"), "it can be read");
+            Trial cold = Experiments.of(level, engine).orElseThrow();
 
             level.setBlockAndUpdate(floor.east(), Blocks.AIR.defaultBlockState());
             helper.assertTrue(HeatEngine.cold(level, floor) == 4, "the ice melted, and only the air is left");
+            Trial warm = Experiments.of(level, engine).orElseThrow();
+            helper.assertTrue(warm.changed(cold).filter("fall_heat"::equals).isPresent() && !warm.seen().get("free").equals(cold.seen().get("free")), "the ice is all that changed: " + cold + ", " + warm);
             put(level, center.below(), Items.DIRT, 5);
             engine.setDrawing(engine(matter("minecraft:dirt")));
             beats(level, anchor, 2);

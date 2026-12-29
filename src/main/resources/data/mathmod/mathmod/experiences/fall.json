@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.fall.title",
+  "changes": "fall_heat",
+  "sees": [
+    "strength",
+    "free"
+  ],
+  "least": 1,
+  "teaches": [
+    "sign/heat",
+    "sign/sum"
+  ]
+}

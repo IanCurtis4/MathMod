@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.isolate.title",
+  "changes": "wax",
+  "sees": [
+    "strength"
+  ],
+  "least": 1,
+  "teaches": [
+    "sign/order",
+    "sign/sum",
+    "sign/chord",
+    "sign/refine"
+  ]
+}

@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.knowledge.ExperienceReloadListener;
 import com.mathmod.knowledge.FieldLedgerView;
 import com.mathmod.knowledge.FieldLedgerViewCodec;
 import com.mathmod.knowledge.KnowledgeDefinitions;
@@ -33,7 +34,8 @@ public final class FieldLedgerItem extends Item {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             FieldLedgerView view = FieldLedgerView.from(
                     KnowledgeService.get(serverPlayer),
-                    KnowledgeDefinitions.snapshot()
+                    KnowledgeDefinitions.snapshot(),
+                    ExperienceReloadListener.all()
             );
             serverPlayer.openMenu(
                     new SimpleMenuProvider(

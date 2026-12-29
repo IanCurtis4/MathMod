@@ -123,10 +123,10 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         return next;
     }
 
-    private ChalkDrawing stroked(ChalkDrawing drawing, boolean waxed) {
+    private ChalkDrawing stroked(ChalkDrawing drawing, ChalkColor color, boolean waxed) {
         ChalkDrawing next = drawing;
         for (Stroke stroke : strokes) {
-            next = drawn(next, stroke, ChalkColor.WHITE, waxed).drawing();
+            next = drawn(next, stroke, color, waxed).drawing();
         }
         return next;
     }
@@ -149,8 +149,13 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
     }
 
     public ChalkDrawing traced(ChalkDrawing drawing, boolean waxed) {
-        ChalkDrawing next = marked(stroked(drawing, waxed));
-        return circle.map(resize -> resized(next, resize, ChalkColor.WHITE, waxed).drawing()).orElse(next);
+        return traced(drawing, ChalkColor.WHITE, waxed);
+    }
+
+    /** In one colour, as far as there is something to draw. */
+    public ChalkDrawing traced(ChalkDrawing drawing, ChalkColor color, boolean waxed) {
+        ChalkDrawing next = marked(stroked(drawing, color, waxed));
+        return circle.map(resize -> resized(next, resize, color, waxed).drawing()).orElse(next);
     }
 
     /** The drawing with only the circle changed. */
@@ -173,7 +178,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         if (isEmpty()) {
             return this;
         }
-        List<Spot> spots = stroked(drawing, false).markSpots();
+        List<Spot> spots = stroked(drawing, ChalkColor.WHITE, false).markSpots();
         List<Mark> left = marks.stream().filter(mark -> !drawing.marks().contains(mark) && spots.stream().anyMatch(mark.spot()::same)).toList();
         return new ChalkPlan(strokes.stream().filter(stroke -> !there(drawing, stroke)).toList(), left,
                 circle.filter(resize -> circle(drawing, resize.from()).isPresent()));

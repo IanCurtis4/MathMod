@@ -3893,7 +3893,8 @@ public final class UiPreviewHarness {
         }
         FieldLedgerView view = FieldLedgerView.from(
                 knowledge,
-                KnowledgeDefinitions.snapshot()
+                KnowledgeDefinitions.snapshot(),
+                java.util.List.of()
         );
         FieldLedgerMenu menu = new FieldLedgerMenu(
                 0,

@@ -54,7 +54,8 @@
     {
       "type": "patchouli:text",
       "title": "Refine",
-      "text": "Refine takes the end of the chord to its start in halves, up to eight times, from both sides. When the direction stops changing, it is the $(thing)limit$(): where the path goes there.$(br2)On a corner both sides disagree, and the answer is nothing. Whoever is there does not move by it."
+      "text": "Refine takes the end of the chord to its start in halves, up to eight times, from both sides. When the direction stops changing, it is the $(thing)limit$(): where the path goes there.$(br2)On a corner both sides disagree, and the answer is nothing. Whoever is there does not move by it.",
+      "advancement": "mathmod:experience/limit"
     },
     {
       "type": "patchouli:image",
@@ -102,12 +103,13 @@
     {
       "type": "patchouli:text",
       "title": "Fall line",
-      "text": "A line with $(thing)Heat$() on both ends reads two places. Each end reads, up to 2 blocks from it, the block that is the least like the air.$(br2)When it touches the circle or the figure, the strength of a push or the time of a state counts +1 from a fall of one half on, and +2 from three quarters on. The price stays.$(br2)$(thing)Order$() falls too."
+      "text": "A line with $(thing)Heat$() on both ends reads two places. Each end reads, up to 2 blocks from it, the block that is the least like the air.$(br2)When it touches the circle or the figure, it helps a push or a state at the same price. What changes with ice at one end? $(l:environment/experiments)Compare$(/l).$(br2)$(thing)Order$() works too."
     },
     {
       "type": "patchouli:text",
       "title": "How a fall is counted",
-      "text": "Heat carries disorder: the heat divided by how hot it is. The 6 of magma, at 6, carry 1.$(br2)That has to go somewhere. Ice, at 2, takes 1 of disorder together with 2 of heat. 4 of 6 are left, and free.$(br2)An $(l:rituals/engine)engine$(/l) counts the same way. A block only serves the end that is the nearest to it."
+      "text": "Heat carries disorder: the heat divided by how hot it is. The 6 of magma, at 6, carry 1.$(br2)That has to go somewhere. Ice, at 2, takes 1 of disorder together with 2 of heat. 4 of 6 are left, and free.$(br2)From a fall of one half on, strength or time count +1; from three quarters on, +2. An $(l:rituals/engine)engine$(/l) counts the same way. A block only serves the end that is the nearest to it.",
+      "advancement": "mathmod:experience/fall"
     },
     {
       "type": "patchouli:text",

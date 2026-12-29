@@ -77,6 +77,12 @@ public final class HeatEngine {
                 ? Math.min(cold, anchor.fallLine().filter(line -> line.sign() == Sign.HEAT).map(line -> Falls.of(server, pos, line).low().degree()).orElse(cold)) : cold;
     }
 
+    /** How hot the fuel of a drawing burns, as far as it names one. */
+    public static int heat(Errand errand) {
+        Item named = errand.from().map(from -> ResourceLocation.tryParse(from.matter())).flatMap(net.minecraft.core.registries.BuiltInRegistries.ITEM::getOptional).orElse(null);
+        return named == null ? Ranges.ENGINE_HEAT.count() : heat(new ItemStack(named));
+    }
+
     static int heat(ItemStack fuel) {
         Integer said = fuel.getItemHolder().getData(HEAT);
         return said == null ? Ranges.ENGINE_HEAT.count() : said;

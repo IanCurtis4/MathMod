@@ -220,6 +220,38 @@ P10 now provides the config-gated Mathemagician, deterministic manuscript
 trades, and an optional standalone field house disabled by default. Live
 dedicated-server economy/worldgen acceptance remains in `MANUSCRIPTS.md`.
 
+### Epiphanies By Comparing
+
+A third kind of epiphany needs no material: do the same magic twice, change one
+thing, and see something else come of it. `knowledge.Trial` is one time that a
+magic worked, when somebody touched the Anchor by hand. It has:
+
+- The drawing, without its wax, its colors and *Refine*.
+- The place, only as far as that drawing reads it: `fall_heat`, `fall_order`,
+  `heat`, `order`, `light`, `night`, `rain`, `wax`, `color`, `refined`.
+- What came of it: `strength` (the dots of a push or of the time of a state),
+  `free` (the percent of the heat that an engine turns into energy), `paid`
+  (amethyst, Remainder, the matter of the color) and `way` (degrees).
+
+`knowledge.Notebook` keeps the last trial of each of 24 drawings. Two trials show
+something only when exactly one entry of the place differs. With two, nobody
+knows which of them did it, and the ledger stays silent.
+
+| Epiphany | Changes | Sees | Opens in the chalk window |
+| --- | --- | --- | --- |
+| `fall` | `fall_heat` | `strength` or `free` | the fall line, `heat`, `sum` |
+| `node` | `fall_order` | `strength` | `order` |
+| `isolate` | `wax` | `strength` | `order` with `sum`, and a chord that climbs |
+| `exchange` | `color` | `paid` | the colors |
+| `limit` | `refined` | `way` | `chord` and `refine` |
+
+Each one is a file, `data/<namespace>/mathmod/experiences/<name>.json`
+(`KUBEJS.md`). The Field Ledger asks its question before, and afterwards keeps the
+law and what was seen: "Only the fall of Heat changed: from 6/4 to 6/1. Strength:
+from 4 to 6." The pages of the manual that tell the law need the advancement
+`mathmod:experience/<name>`, which the epiphany gives. A magic that nobody
+touched teaches nobody, and neither do Ciphers, theorems and great figures yet.
+
 ## 11. P6: Convergent Study Network
 
 P6 expands the vertical slice into two complete

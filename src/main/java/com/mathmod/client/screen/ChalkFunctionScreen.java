@@ -4,6 +4,7 @@ import com.mathmod.MathMod;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.ChalkFunction.Ask;
@@ -11,6 +12,7 @@ import com.mathmod.drawing.ChalkFunction.Choice;
 import com.mathmod.drawing.ChalkFunction.Slot;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.FallLine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
@@ -25,6 +27,8 @@ import com.mathmod.item.Matters;
 import com.mathmod.network.WriteFunctionPayload;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
+import net.minecraft.util.FastColor;
+import java.util.stream.Stream;
 import java.util.Comparator;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.network.chat.MutableComponent;
@@ -115,6 +119,7 @@ public final class ChalkFunctionScreen extends Screen {
     private final Column steps = new Column();
     private final Column options = new Column();
     private ChalkFunction function;
+    private ChalkScribe.Manner manner;
     private Slot chosen;
     private List<Slot> slots = List.of();
     private ChalkScribe.Work work;
@@ -145,11 +150,12 @@ public final class ChalkFunctionScreen extends Screen {
     private MathButton write;
     private MathButton guide;
 
-    private ChalkFunctionScreen(BlockPos anchor, String inscribed, ChalkFunction function) {
+    private ChalkFunctionScreen(BlockPos anchor, String inscribed, ChalkFunction function, ChalkScribe.Manner manner) {
         super(text("title"));
         this.anchor = anchor;
         this.inscribed = inscribed;
         this.function = function;
+        this.manner = manner;
     }
 
     public static void open(BlockPos anchor, String inscribed) {
@@ -161,7 +167,7 @@ public final class ChalkFunctionScreen extends Screen {
                 return;
             }
             ChalkFunction function = ChalkFunction.of(entity.plan().traced(floor)).or(() -> ChalkFunction.of(entity.said())).orElseGet(() -> first(minecraft.player, entity));
-            minecraft.setScreen(new ChalkFunctionScreen(anchor, inscribed, function));
+            minecraft.setScreen(new ChalkFunctionScreen(anchor, inscribed, function, ChalkScribe.Manner.of(entity.plan().traced(floor))));
         }
     }
 
@@ -195,7 +201,7 @@ public final class ChalkFunctionScreen extends Screen {
     }
 
     private int chalkHeld() {
-        return minecraft.player.getInventory().countItem(ChalkItem.held(minecraft.player).getItem());
+        return minecraft.player.getInventory().countItem(ChalkScribe.kind(minecraft.player, manner));
     }
 
     @Override
@@ -218,7 +224,7 @@ public final class ChalkFunctionScreen extends Screen {
         seen = entity.drawing();
         planned = entity.plan();
         chalk = chalkHeld();
-        work = ChalkScribe.work(minecraft.player, entity, function);
+        work = ChalkScribe.work(minecraft.player, entity, function, manner);
 
         panelWidth = Math.min(MOST_WIDTH, width - 2 * EDGE);
         panelHeight = Math.min(MOST_HEIGHT, height - 2 * EDGE);
@@ -390,6 +396,7 @@ public final class ChalkFunctionScreen extends Screen {
             inner = slot.inner();
             flow.slot(slot);
         }
+        manners(flow);
         int y = flow.y + CHIP + PARAGRAPH + 2;
         boolean byHand = entity().hand().isPresent();
         // The words of the hand, with its bonus, only while the window says the same.
@@ -412,6 +419,46 @@ public final class ChalkFunctionScreen extends Screen {
         }
         steps.length = y;
         steps.scroll = Math.clamp(steps.scroll, 0, steps.most());
+    }
+
+    /** What goes with the function: a line beside it, and the colour. Each press goes on to the next one. */
+    private void manners(Flow flow) {
+        if (ChalkScribe.opensFalls(minecraft.player) || manner.fall().isPresent()) {
+            List<Optional<Sign>> falls = new ArrayList<>(List.of(Optional.empty()));
+            ChalkDrawing alone = FallLine.in(work.target()).rest();
+            Stream.of(Sign.HEAT, Sign.ORDER).filter(sign -> manner.fall().filter(sign::equals).isPresent() || FallLine.beside(alone, sign).isPresent()).forEach(sign -> falls.add(Optional.of(sign)));
+            manner(flow, "fall", manner.fall().<Component>map(sign -> Component.translatable(sign.translationKey())).orElseGet(() -> text("manner.fall.none")),
+                    falls.size(), () -> manner = new ChalkScribe.Manner(next(falls, manner.fall()), manner.color()));
+        }
+        if (ChalkScribe.opensColors(minecraft.player)) {
+            List<ChalkColor> colors = List.of(ChalkColor.values());
+            manner(flow, "color", manner.color() == ChalkColor.WHITE ? Component.translatable("experience.mathmod.value.color.white") : Component.translatable("attribute.mathmod." + manner.color().id()),
+                    colors.size(), () -> manner = new ChalkScribe.Manner(manner.fall(), next(colors, manner.color())));
+        }
+    }
+
+    private static <T> T next(List<T> all, T now) {
+        return all.get((all.indexOf(now) + 1) % all.size());
+    }
+
+    private void manner(Flow flow, String name, Component value, int many, Runnable turns) {
+        flow.line(name.equals("fall") ? PARAGRAPH : 0);
+        flow.say(text("manner." + name), MathGuiTheme.MUTED);
+        int wide = Math.min(font.width(value) + 10, steps.area.width() - 4 - flow.x);
+        Piece piece = addRenderableWidget(new Piece(steps, "manner " + name, steps.area.x() + flow.x, flow.y, wide, CHIP, value, () -> {
+            if (many > 1) {
+                turns.run();
+                rebuild();
+            }
+        }) {
+            @Override
+            void paint(GuiGraphics graphics, int atX, int atY, boolean lit) {
+                chip(graphics, atX, atY, width, false, false, lit);
+                graphics.drawString(font, cut(getMessage(), width - 8), atX + 5, atY + 3, name.equals("color") ? FastColor.ARGB32.opaque(manner.color().rgb()) : MathGuiTheme.IVORY, false);
+            }
+        });
+        piece.setTooltip(Tooltip.create(text("manner." + name + ".hint")));
+        flow.x += wide + 4;
     }
 
     private void pipe(Flow flow) {
@@ -595,7 +642,7 @@ public final class ChalkFunctionScreen extends Screen {
     }
 
     private void send(boolean inChalk) {
-        PacketDistributor.sendToServer(new WriteFunctionPayload(anchor, function, inChalk));
+        PacketDistributor.sendToServer(new WriteFunctionPayload(anchor, function, manner, inChalk));
     }
 
     private Component said() {

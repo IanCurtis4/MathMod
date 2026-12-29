@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Each color of chalk is a quantity. A figure all in one color takes materials of that quantity in place of amethyst or Remainder.$(br2)The effect does not change, and the price is the same. White chalk still takes only amethyst and Remainder."
+      "text": "Each color of chalk is a quantity. The effect of a figure does not change with its color, nor does the price.$(br2)What does change, then? Put the matter of that color and amethyst beside the Anchor, and $(l:environment/experiments)compare$(/l) with the same figure in white."
     },
     {
       "type": "patchouli:image",
@@ -15,7 +15,8 @@
       ],
       "title": "In the color of energy",
       "border": true,
-      "text": "Here, nine feathers are worth three of the six amethyst."
+      "text": "Here, nine feathers are worth three of the six amethyst.",
+      "advancement": "mathmod:experience/exchange"
     },
     {
       "type": "patchouli:text",
@@ -55,7 +56,8 @@
     {
       "type": "patchouli:text",
       "title": "What wax closes",
-      "text": "Wax closes both ways. Water does not get in, and neither does what falls: with a single waxed stroke, the drawing gets no support from a $(thing)fall line$().$(br2)That works on land too, to shut a ritual off from what is around it.$(br2)Whoever wants that support at sea builds a dry dome and draws with plain chalk."
+      "text": "Wax closes both ways. Water does not get in, and neither does what falls: with a single waxed stroke, the drawing gets no support from a $(thing)fall line$().$(br2)That works on land too, to shut a ritual off from what is around it.$(br2)Whoever wants that support at sea builds a dry dome and draws with plain chalk.",
+      "advancement": "mathmod:experience/isolate"
     }
   ]
 }

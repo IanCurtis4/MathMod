@@ -55,6 +55,8 @@ import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
 import com.mathmod.item.ChalkPieces;
+import com.mathmod.knowledge.Experiments;
+import com.mathmod.knowledge.Trial;
 import com.mathmod.program.ChoirCast;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlockEntities;
@@ -1010,7 +1012,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         settleHand(level);
         // An altar that goes out has not acted.
         boolean starts = !ritual.lit() && !moved.lit() && !lathe.turns();
+        Trial tried = toucher != null && starts && !isShown() ? Experiments.of(level, this).orElse(null) : null;
         ProgramExecutionResult result = enact(level, toucher);
+        if (tried != null) {
+            Experiments.note(toucher, tried, result);
+        }
         if (result.success() && starts) {
             prove(level);
         }

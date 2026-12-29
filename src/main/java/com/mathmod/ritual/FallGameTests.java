@@ -7,8 +7,11 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.ChalkPlan;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
@@ -19,12 +22,19 @@ import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.Orders;
 import com.mathmod.errand.Purse;
 import com.mathmod.errand.Senses;
+import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.knowledge.Experience;
+import com.mathmod.knowledge.Experiments;
+import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import java.util.Optional;
 import java.util.List;
 import java.util.ArrayList;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
@@ -32,6 +42,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -321,6 +332,100 @@ public final class FallGameTests {
         helper.assertTrue(result.success() && pig.getDeltaMovement().y > 0.4D, "it acts on the floor of the sea: " + result + pig.getDeltaMovement());
         player.discard();
         finish(helper, center, pig, offering);
+    }
+
+    /** The same magic twice, with one thing changed, teaches what that one thing does. */
+    @GameTest(template = "empty", batch = "fall_experience")
+    public static void whoComparesLearns(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig pig = pig(level, center);
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.getAbilities().instabuild = false;
+        player.moveTo(center.getX() + 1.5D, center.getY(), center.getZ() + 0.5D);
+        KnowledgeService.replace(player, PlayerKnowledge.empty());
+        ChalkPieces.forget(player);
+        BlockPos hot = center.offset(7, 0, -4);
+        BlockPos cold = center.offset(7, 0, 4);
+
+        ChalkDrawing push = line(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE), 5.0D, Sign.HEAT);
+        level.setBlockAndUpdate(hot, Blocks.MAGMA_BLOCK.defaultBlockState());
+        touched(helper, anchor, player, push, offering);
+        touched(helper, anchor, player, push, offering);
+        helper.assertTrue(!Experiments.has(player, "fall") && !ChalkScribe.opensFalls(player), "nothing changed yet");
+        level.setBlockAndUpdate(cold, Blocks.BLUE_ICE.defaultBlockState());
+        touched(helper, anchor, player, line(figure(Sign.CREATURES, Sign.AHEAD, Sign.IMPULSE), 5.0D, Sign.HEAT), offering);
+        helper.assertTrue(!Experiments.has(player, "fall"), "another drawing shows nothing about the first one");
+        touched(helper, anchor, player, push, offering);
+        helper.assertTrue(Experiments.has(player, "fall") && ChalkScribe.opensFalls(player), "the ice was the only change: " + player.getData(ModAttachments.NOTEBOOK));
+        Experience.Note note = player.getData(ModAttachments.NOTEBOOK).notes().get("mathmod:fall");
+        helper.assertTrue(note.seen().equals("strength") && note.before().equals("4") && note.after().equals("6"), "what was seen: " + note);
+
+        ChalkDrawing waxed = ChalkDrawing.EMPTY;
+        for (Stroke stroke : push.strokes()) {
+            waxed = ChalkPlan.drawn(waxed, stroke, ChalkColor.WHITE, true).drawing();
+        }
+        for (Mark mark : push.marks()) {
+            waxed = waxed.mark(mark).drawing();
+        }
+        touched(helper, anchor, player, waxed, offering);
+        helper.assertTrue(Experiments.has(player, "isolate"), "wax was the only change: " + player.getData(ModAttachments.NOTEBOOK));
+
+        ChalkFunction function = ChalkFunction.of(push).orElseThrow();
+        ItemEntity matter = drop(level, center);
+        ChalkScribe.Work work = ChalkScribe.work(player, anchor, function, new ChalkScribe.Manner(Optional.empty(), ChalkColor.WHITE));
+        helper.assertTrue(work.leftover().strokes().size() == 1 && work.leftover().marks().size() == 2, "without the line, only that has to go: " + work.leftover());
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+        ChalkPieces.learn(player, function);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.chalk(ChalkColor.ENERGY, false), 64));
+        ChalkScribe.write(player, center, function, new ChalkScribe.Manner(Optional.empty(), ChalkColor.ENERGY), true);
+        helper.assertTrue(anchor.drawing().isEmpty(), "who has not seen what a color does cannot choose one");
+        ChalkScribe.write(player, center, function, new ChalkScribe.Manner(Optional.of(Sign.HEAT), ChalkColor.WHITE), true);
+        helper.assertTrue(anchor.fallLine().filter(line -> line.sign() == Sign.HEAT).isPresent() && anchor.circle().found() && player.getMainHandItem().getCount() < 64,
+                "the window writes a line beside it: " + anchor.drawing());
+
+        ChalkDrawing white = figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE);
+        touched(helper, anchor, player, white, offering);
+        ChalkDrawing yellow = ChalkDrawing.EMPTY;
+        for (Stroke stroke : white.strokes()) {
+            yellow = ChalkPlan.drawn(yellow, stroke, ChalkColor.ENERGY).drawing();
+        }
+        for (Mark mark : white.marks()) {
+            yellow = yellow.mark(mark).drawing();
+        }
+        matter.setItem(new ItemStack(BuiltInRegistries.ITEM.get(MathMod.id("energy_witness")), 64));
+        touched(helper, anchor, player, yellow, offering);
+        helper.assertTrue(Experiments.has(player, "exchange"), "the color was the only change: " + player.getData(ModAttachments.NOTEBOOK));
+        anchor.setDrawing(ChalkDrawing.EMPTY);
+        ChalkScribe.write(player, center, function, new ChalkScribe.Manner(Optional.empty(), ChalkColor.ENERGY), true);
+        helper.assertTrue(anchor.drawing().strokes().stream().allMatch(stroke -> stroke.color() == ChalkColor.ENERGY) && player.getOffhandItem().getCount() < 64, "written in that color: " + anchor.drawing());
+
+        for (boolean refined : new boolean[]{false, true}) {
+            touched(helper, anchor, player, along(refined), offering);
+        }
+        helper.assertTrue(Experiments.has(player, "limit"), "the end of the chord was the only change: " + player.getData(ModAttachments.NOTEBOOK));
+        player.discard();
+        matter.discard();
+        finish(helper, center, pig, offering);
+    }
+
+    /** A push along a quarter of the outer circle. */
+    private static ChalkDrawing along(boolean refined) {
+        ChalkFunction up = ChalkFunction.of(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE)).orElseThrow();
+        ChalkFunction.Slot where = up.slots().stream().filter(slot -> slot.question() == Phrase.Question.WHERE).findFirst().orElseThrow();
+        return up.with(where, new Phrase.Answer.Along(new Chord(0, 0.0D, 0.0D, 0.25D, true, refined))).drawing();
+    }
+
+    private static void touched(GameTestHelper helper, RuneAnchorBlockEntity anchor, ServerPlayer player, ChalkDrawing drawing, ItemEntity offering) {
+        offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+        anchor.setDrawing(drawing);
+        ProgramExecutionResult result = anchor.execute(helper.getLevel(), player);
+        helper.assertTrue(result.success(), "it has to work: " + result + " " + anchor.circle());
     }
 
     private static ChalkDrawing line(ChalkDrawing drawing, double x, Sign sign) {

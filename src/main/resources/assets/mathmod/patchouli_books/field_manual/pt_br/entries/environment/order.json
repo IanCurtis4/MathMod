@@ -11,7 +11,8 @@
     {
       "type": "patchouli:text",
       "title": "Ordem que cai",
-      "text": "Uma $(l:environment/circles)linha de queda$() com $(thing)Ordem$() nas duas pontas vale como a de Calor: com metade de queda, +1 ponto na força ou no tempo; com três quartos, +2.$(br2)De 4 a 2 cai metade. De 8 a 2 caem três quartos."
+      "text": "Uma $(l:environment/circles)linha de queda$() com $(thing)Ordem$() nas duas pontas vale como a de Calor: com metade de queda, +1 ponto na força ou no tempo; com três quartos, +2.$(br2)De 4 a 2 cai metade. De 8 a 2 caem três quartos.",
+      "advancement": "mathmod:experience/node"
     },
     {
       "type": "patchouli:text",

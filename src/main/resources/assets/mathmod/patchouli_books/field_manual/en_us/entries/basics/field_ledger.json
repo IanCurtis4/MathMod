@@ -19,6 +19,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Learning by comparing",
+      "text": "Other epiphanies come from doing the same magic twice with one thing changed. The ledger asks the question first, and then keeps what you saw and the law.$(br2)See $(l:environment/experiments)Comparing$(/l)."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Field Discoveries",
       "text": "Some constructions survive as manuscripts in village chests. Cartographers may preserve $(thing)The Rotated Horizon$(), $(thing)The Bound Measure$(), or $(thing)The Ledger Of Remainders$().$(br2)Each record reveals a construction and may point toward a later epiphany. Reading never consumes the manuscript."
     },

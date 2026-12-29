@@ -51,6 +51,10 @@ public final class ModItems {
     /** The same colours, white first, with wax. */
     public static final Map<ChalkColor, DeferredItem<ChalkItem>> WAXED_CHALK = waxedChalk();
 
+    public static ChalkItem chalk(ChalkColor color, boolean waxed) {
+        return waxed ? WAXED_CHALK.get(color).get() : color == ChalkColor.WHITE ? CHALK.get() : DYED_CHALK.get(color).get();
+    }
+
     public static final DeferredItem<InstrumentItem> RULER = instrument("ruler", InstrumentItem.Kind.RULER);
     public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
     public static final DeferredItem<InstrumentItem> SET_SQUARE = instrument("set_square", InstrumentItem.Kind.SET_SQUARE);

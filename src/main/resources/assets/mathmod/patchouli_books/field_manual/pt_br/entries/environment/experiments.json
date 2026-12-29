@@ -1,0 +1,72 @@
+{
+  "name": "Comparar",
+  "category": "mathmod:environment",
+  "icon": "mathmod:field_ledger",
+  "sortnum": 5,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Faça a mesma magia duas vezes, mude $(thing)uma coisa só$(), e veja se o resultado muda.$(br2)O $(item)Caderno de campo$() guarda o último resultado de cada desenho. Se duas coisas mudaram, ele não diz nada: ninguém saberia qual delas foi.$(br2)Na primeira vez que a comparação mostra algo, você tem uma epifania."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que conta",
+      "text": "$(li)Tocar a Âncora com a mão, e a magia dar certo.$(li)O mesmo desenho, em qualquer lugar.$(li)Só as leituras que o desenho usa: uma linha de $(thing)Calor$() não olha a chuva.$(br2)Cada epifania ensina símbolos à $(l:environment/chalk_window)janela$(/l), e as próximas páginas contam a lei depois dela."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Queda",
+      "text": "Escreva um empurrão com uma linha de $(thing)Calor$() encostada nele, e toque. Ponha gelo em uma ponta e toque de novo.$(br2)$(thing)O que muda se houver gelo?$() Vale também com um $(l:rituals/engine)motor$(/l)."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nó",
+      "text": "Agora a linha é de $(thing)Ordem$(). Toque aqui, erga uma construção em volta de uma ponta, ou leve o mesmo desenho para outro lugar.$(br2)$(thing)Onde a mesma magia sai mais forte?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolar",
+      "text": "Em um desenho que uma queda já ajuda, refaça um traço com giz encerado.$(br2)$(thing)O que a cera deixa do lado de fora?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Troca",
+      "text": "Deixe ao lado da Âncora ametista e a matéria de uma cor. Toque a figura em branco. Trace por cima com essa cor e toque de novo.$(br2)$(thing)Quem pagou desta vez?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limite",
+      "text": "Escreva um empurrão com $(thing)Corda$() no canto para onde$(). Toque, ponha $(thing)Refinar$() no fim da corda e toque de novo.$(br2)$(thing)Para onde ela aponta quando encolhe?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Queda: a lei",
+      "text": "O que cai do quente para o frio deixa livre uma parte: 1 menos frio dividido por quente. Ela ajuda a magia no caminho, ou vira energia.$(br2)A janela agora oferece uma $(thing)linha de queda$().",
+      "advancement": "mathmod:experience/fall"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nó: a lei",
+      "text": "A Ordem também cai, pela mesma conta. Um nó, uma construção ou um quadrado são o alto; a Borra é o baixo.",
+      "advancement": "mathmod:experience/node"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Isolar: a lei",
+      "text": "A cera fecha o círculo: nada entra nem sai dele. O que age é só o que você desenhou, sem o lugar.",
+      "advancement": "mathmod:experience/isolate"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Troca: a lei",
+      "text": "O preço é o mesmo. A cor só diz que grandeza pode pagar, e qualquer coisa dessa grandeza serve.$(br2)A janela agora oferece as $(thing)cores$().",
+      "advancement": "mathmod:experience/exchange"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Limite: a lei",
+      "text": "Uma corda corta caminho. Quanto mais curta, menos corta, e a direção em que ela para de mudar é a do próprio caminho naquele ponto.",
+      "advancement": "mathmod:experience/limit"
+    }
+  ]
+}

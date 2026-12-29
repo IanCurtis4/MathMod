@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.exchange.title",
+  "changes": "color",
+  "sees": [
+    "paid"
+  ],
+  "least": 0,
+  "teaches": []
+}

@@ -16,7 +16,8 @@ public record FieldLedgerView(List<Entry> epiphanies, List<Entry> discoveries) {
 
     public static FieldLedgerView from(
             PlayerKnowledge knowledge,
-            KnowledgeDefinitionSnapshot definitions
+            KnowledgeDefinitionSnapshot definitions,
+            List<Experience> experiences
     ) {
         List<Entry> epiphanies = definitions.epiphanies().stream()
                 .map(definition -> new Entry(
@@ -38,6 +39,9 @@ public record FieldLedgerView(List<Entry> epiphanies, List<Entry> discoveries) {
                         definition.grants()
                 ))
                 .toList();
+        List<Entry> all = new java.util.ArrayList<>(epiphanies);
+        experiences.stream().map(experience -> new Entry(KnowledgeKind.EPIPHANY, experience.epiphany(), experience.title(), routeKey(experience.epiphany()),
+                knowledge.knows(KnowledgeKind.EPIPHANY, experience.epiphany()), List.of(), List.of())).forEach(all::add);
         List<Entry> discoveries = definitions.discoveries().stream()
                 .map(definition -> new Entry(
                         KnowledgeKind.DISCOVERY,
@@ -49,7 +53,7 @@ public record FieldLedgerView(List<Entry> epiphanies, List<Entry> discoveries) {
                         definition.grants()
                 ))
                 .toList();
-        return new FieldLedgerView(epiphanies, discoveries);
+        return new FieldLedgerView(all, discoveries);
     }
 
     public int completedCount() {

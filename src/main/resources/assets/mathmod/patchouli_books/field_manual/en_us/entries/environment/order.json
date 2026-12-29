@@ -11,7 +11,8 @@
     {
       "type": "patchouli:text",
       "title": "Order that falls",
-      "text": "A $(l:environment/circles)fall line$() with $(thing)Order$() on both ends counts as one of Heat: with half of a fall, +1 dot of strength or time; with three quarters, +2.$(br2)From 4 to 2 half of it falls. From 8 to 2, three quarters."
+      "text": "A $(l:environment/circles)fall line$() with $(thing)Order$() on both ends counts as one of Heat: with half of a fall, +1 dot of strength or time; with three quarters, +2.$(br2)From 4 to 2 half of it falls. From 8 to 2, three quarters.",
+      "advancement": "mathmod:experience/node"
     },
     {
       "type": "patchouli:text",

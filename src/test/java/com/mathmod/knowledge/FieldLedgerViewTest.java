@@ -24,7 +24,8 @@ class FieldLedgerViewTest {
                 new KnowledgeDefinitionSnapshot(
                         java.util.List.of(KnowledgeDefinitions.HARMONIC_MOTION_EPIPHANY),
                         java.util.List.of(KnowledgeDefinitions.ROTATED_HORIZON_DISCOVERY)
-                )
+                ),
+                java.util.List.of()
         );
 
         assertEquals(2, view.totalCount());
@@ -44,7 +45,8 @@ class FieldLedgerViewTest {
                 new KnowledgeDefinitionSnapshot(
                         java.util.List.of(KnowledgeDefinitions.HARMONIC_MOTION_EPIPHANY),
                         java.util.List.of(KnowledgeDefinitions.ROTATED_HORIZON_DISCOVERY)
-                )
+                ),
+                java.util.List.of()
         );
 
         assertEquals(2, view.completedCount());

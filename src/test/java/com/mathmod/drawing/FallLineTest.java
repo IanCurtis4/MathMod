@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import com.mathmod.guide.Lessons;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -113,5 +114,16 @@ class FallLineTest {
 
     private static ChalkDrawing marked(ChalkDrawing drawing, Spot from, Spot to, Sign sign) {
         return drawing.mark(new Mark(from, sign, 0)).drawing().mark(new Mark(to, sign, 0)).drawing();
+    }
+
+    @Test
+    void theWindowFindsRoomForALine() {
+        for (ChalkFunction function : List.of(ChalkFunction.FIRST, ChalkFunction.of(push()).orElseThrow())) {
+            ChalkDrawing alone = function.drawing();
+            ChalkDrawing drawn = FallLine.beside(alone, Sign.ORDER).orElseThrow();
+            assertEquals(Sign.ORDER, FallLine.in(drawn).line().orElseThrow().sign());
+            assertEquals(CircleReading.of(alone), CircleReading.of(drawn));
+            assertEquals(alone, FallLine.in(drawn).rest());
+        }
     }
 }

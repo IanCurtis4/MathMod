@@ -1,9 +1,12 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.knowledge.Experience.Note;
+import com.mathmod.knowledge.Experiments;
 import com.mathmod.knowledge.FieldLedgerView;
 import com.mathmod.knowledge.KnowledgeGrant;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.program.ProgramAttributes;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.screen.FieldLedgerMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -278,7 +281,7 @@ public final class FieldLedgerScreen extends AbstractContainerScreen<FieldLedger
                     required
             );
         }
-        return Component.translatable("screen.mathmod.field_ledger.undiscovered");
+        return Component.translatable("screen.mathmod.field_ledger." + (entry.id().path().startsWith("experience/") ? "untried" : "undiscovered"));
     }
 
     private List<Component> tooltip(FieldLedgerView.Entry entry) {
@@ -292,6 +295,13 @@ public final class FieldLedgerScreen extends AbstractContainerScreen<FieldLedger
             lines.add(MathGuiTheme.tooltipSecondary(
                     Component.translatable(entry.routeTranslationKey())
             ));
+        }
+        if (entry.complete() && entry.id().path().startsWith("experience/")) {
+            lines.add(MathGuiTheme.tooltipSecondary(Component.translatable(Experiments.law(entry.id().namespace(), entry.id().path()))));
+            Note note = minecraft.player.getData(ModAttachments.NOTEBOOK).notes().get(entry.id().toString().replace("experience/", ""));
+            if (note != null) {
+                lines.add(MathGuiTheme.tooltip(Experiments.words(note).copy(), MathGuiTheme.TEAL));
+            }
         }
         entry.studies().forEach(study -> lines.add(MathGuiTheme.tooltipSecondary(
                 Component.translatable(

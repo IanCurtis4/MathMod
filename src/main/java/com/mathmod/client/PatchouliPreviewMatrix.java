@@ -18,7 +18,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "basics/can_i_make_spell", 10);
         addEntry(targets, "basics/current_state", 2);
         addEntry(targets, "basics/documentation_track", 1);
-        addEntry(targets, "basics/field_ledger", 4);
+        addEntry(targets, "basics/field_ledger", 5);
         addEntry(targets, "basics/world_anchors", 7);
         addEntry(targets, "lore/convergence", 2);
         addEntry(targets, "lore/bound_measure", 2);
@@ -69,6 +69,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/solid_choir", 6);
         addEntry(targets, "environment/circles", 22);
         addEntry(targets, "environment/order", 6);
+        addEntry(targets, "environment/experiments", 12);
         addEntry(targets, "environment/dyed_chalk", 10);
         addEntry(targets, "environment/altar", 8);
         addEntry(targets, "rituals/ritual_scene", 14);
