@@ -103,6 +103,14 @@ class ItselfTest {
     }
 
     @Test
+    void onlyThePointsOfTheCubeHaveStrength() {
+        Solid cube = cubeOfTwenty();
+        cube.nodes().forEach(node -> assertEquals(node.x() == 0 || node.y() == 9 || node.z() == 0 ? 0.0D : 2.0D, cube.strength(node), 1.0E-6D));
+        assertEquals(16.0D, cube.strength(), 1.0E-6D);
+        assertEquals(0, cube.holes());
+    }
+
+    @Test
     void otherNodesAreAnotherForm() {
         // Three corners of a square: each half has a quarter without anything.
         Node[] corners = {new Node(-4, 5, -4), new Node(4, 5, -4), new Node(4, 5, 4), new Node(-4, 5, 4)};

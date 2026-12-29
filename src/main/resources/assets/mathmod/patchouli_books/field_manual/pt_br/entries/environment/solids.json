@@ -83,6 +83,16 @@
       "type": "patchouli:text",
       "title": "A forma sai da regra",
       "text": "A peça inteira vale o alcance da magia. Os nós dizem $(thing)onde$(), e nada mais: não há lista de formas.$(br2)$(li)Três cantos de um quadrado, sem pontos.$(li)Os quatro cantos e os quatro meios, com 3 pontos.$(li)Uma peça plana não diz nada da altura. Um cubo diz.$(br2)Uma $(thing)Quantidade$() em um nó livre para antes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A força de um nó",
+      "text": "Em volta de um ponto do chão cabe uma volta inteira. Em volta da ponta de um sólido cabe menos. O que falta é a $(thing)força$() dela: 1 ponto para cada oitavo de volta.$(br2)Use o prumo em um nó de uma peça fechada e ele diz quantos pontos há ali. Um nó plano não tem força. Em uma sela sobra volta, e a força é negativa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A soma não muda",
+      "text": "Use o prumo na Âncora e ele soma todos os nós. Uma peça sem furo soma sempre $(thing)16$(): entortar só muda onde a força está.$(br2)Poucos nós, pontas fortes. Muitos nós, pontas fracas.$(br2)Cada furo que atravessa a peça tira 16. É assim que o prumo conta os furos: ele não olha para eles, só soma os nós."
     }
   ]
 }

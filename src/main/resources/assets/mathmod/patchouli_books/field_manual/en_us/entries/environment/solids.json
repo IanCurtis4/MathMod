@@ -83,6 +83,16 @@
       "type": "patchouli:text",
       "title": "Form from the rule",
       "text": "The whole piece stands for the reach of the magic. The nodes say $(thing)where$(), and nothing else: there is no list of forms.$(br2)$(li)Three corners of a square, without dots.$(li)The four corners and the four middles, with 3 dots.$(li)A flat piece says nothing about the height. A cube does.$(br2)An $(thing)Amount$() on a free node stops it before."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Strength of a node",
+      "text": "Around a point on the floor there is room for a whole turn. Around the point of a solid there is less. What is missing is its $(thing)strength$(): 1 point for each eighth of a turn.$(br2)Use the plumb line on a node of a closed piece, and it says how many points there are. A flat node has no strength. In a saddle there is more than a turn, and the strength is negative."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The sum stays",
+      "text": "Use the plumb line on the Anchor and it adds up all nodes. A piece without a hole always has $(thing)16$(): to bend it only changes where the strength is.$(br2)Few nodes, strong points. Many nodes, weak points.$(br2)Each hole through the piece takes 16 away. That is how the plumb line counts holes: it does not look for them, it only adds up the nodes."
     }
   ]
 }

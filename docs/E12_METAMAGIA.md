@@ -220,3 +220,27 @@ Uma pergunta por volta para cada bloco, no máximo 7. O preço da magia não mud
 7. **O que diz para fora:** a Âncora conta quantas partes e de que tamanho.
 8. **O que limita:** o alcance da magia de baixo e o bloco.
 9. **KubeJS:** os alcances e preços de transformar e levar, em `ranges.json` e `prices.json`.
+
+## Parte 6: a curvatura
+
+Em volta de um ponto do chão cabe uma volta inteira. Em volta da ponta de um sólido cabe menos, e o que falta é a força do nó: 1 ponto para cada oitavo de volta. A conta é `Solid.strength`.
+
+- **O prumo em um nó** de uma peça fechada diz os pontos dele. Um nó plano tem zero, e uma sela tem força negativa. Se houver um desenho que conta embaixo, o fio também fica pendurado, como antes.
+- **O prumo na Âncora** diz a soma: 16 em uma peça sem furo, e 16 a menos para cada furo que a atravessa.
+- **Os furos saem dessa soma,** dividida por 8, e não de contar faces, arestas e nós. É a soma da curvatura do tier 5.
+- **Por enquanto é leitura.** Quem gasta esses pontos são as magias que agem nos nós de um sólido, da E13 e do resto da E14.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** no próprio prumo e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Medidores.
+3. **Quando quebra, o lugar, o que acorda, quem paga:** é só leitura, e grátis.
+7. **O que diz para fora:** os pontos de cada nó, e a soma.
+8. **O que limita:** só peças fechadas.
+9. **KubeJS:** nada a abrir: a conta sai da forma.
+
+## O que ficou de fora da E12
+
+- Mudar o alvo com o tempo, na parte de animar.
+- O pentágono, na parte de reagir.
+- Magias que agem em um nó: vêm com os sólidos da E13.

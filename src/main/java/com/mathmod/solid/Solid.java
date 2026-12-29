@@ -92,9 +92,14 @@ public record Solid(SortedSet<Node> nodes, Set<Edge> edges, List<Face> faces) {
         return TURN - around * TURN / (2.0D * Math.PI);
     }
 
-    /** Nodes, less edges, plus sides: 2 for a closed piece without a hole, 0 for one with a hole. */
+    /** All of its nodes together. However a closed piece is bent, this stays the same: 16 without a hole, and 16 less for each one. */
+    public double strength() {
+        return nodes.stream().mapToDouble(this::strength).sum();
+    }
+
+    /** What the nodes add up to, in whole turns: 2 for a closed piece without a hole, 0 for one with a hole. Nobody counts its parts for this. */
     public int euler() {
-        return nodes.size() - edges.size() + faces.size();
+        return (int) Math.round(strength() / TURN);
     }
 
     /** The holes through a closed piece. */

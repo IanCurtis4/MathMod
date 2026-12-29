@@ -4,6 +4,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieceBlockEntity;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.figure.OverheadWords;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.Solid;
 import com.mathmod.solid.SolidReading;
@@ -111,7 +112,13 @@ public class PlumbItem extends Item {
     public static Component words(Solid solid) {
         MutableComponent parts = Component.translatable(KEY + "parts", solid.nodes().size(), solid.edges().size(), solid.faces().size());
         String form = solid.closed() ? solid.holes() > 0 ? "closed_with_hole" : "closed" : solid.flat() ? "flat" : "open";
-        return Component.translatable(KEY + form, parts, solid.closed() ? solid.holes() : 0);
+        Component said = Component.translatable(KEY + form, parts, solid.closed() ? solid.holes() : 0);
+        return solid.closed() ? Component.empty().append(said).append(" ").append(Component.translatable(KEY + "sum", points(solid.strength()))) : said;
+    }
+
+    /** With at most one digit after the point. */
+    static Component points(double strength) {
+        return ProgramMessageComponents.number(Math.round(strength * 10.0D) / 10.0D);
     }
 
     private static void shine(ServerPlayer player, BlockPos middle, Node node) {

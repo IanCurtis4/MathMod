@@ -1894,7 +1894,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -5291,10 +5291,15 @@ public final class VisualCheckHarness {
         stand(minecraft, middle.getCenter().add(-3.0D, 17.0D, -9.0D), -20.0F, -5.0F);
         STEPS.add(() -> waited > 20);
         shot("solid-near");
+        server(minecraft, player -> {
+            BlockPos node = SolidPieces.place(middle, nodes.iterator().next());
+            player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(node.getCenter(), Direction.UP, node, false));
+        });
+        STEPS.add(() -> waited > 10);
+        shot("solid-strength");
         lighthouse(minecraft);
     }
 
-    /** A triangle whose way goes around, over a push: the window of a node, its symbols, what the Anchor says, and two moments of it. */
     /** A hexagon over a circle: its symbols, the window, the words, the sheet that comes out, and the lesson. */
     private static void rewrites(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
@@ -5510,6 +5515,7 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
     }
 
+    /** A triangle whose way goes around, over a push: the window of a node, its symbols, what the Anchor says, and two moments of it. */
     private static void lighthouse(Minecraft minecraft) {
         BlockPos middle = new BlockPos(0, -60, 520);
         Lesson lesson = Lessons.of("lighthouse");

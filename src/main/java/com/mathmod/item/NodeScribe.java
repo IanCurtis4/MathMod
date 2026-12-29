@@ -11,6 +11,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.network.OpenNodePayload;
 import com.mathmod.ritual.NodeSense;
 import com.mathmod.solid.Overhead;
+import com.mathmod.solid.Solid;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.core.BlockPos;
@@ -86,7 +87,15 @@ public final class NodeScribe {
             anchor.writeNode(piece(player, pos).piece().at(), new Mark(Spot.CENTER, Sign.PLUMB, 0));
             player.level().playSound(null, pos, SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8F, 1.2F);
         }
-        player.displayClientMessage(Component.translatable("item.mathmod.plumb.node_" + (found ? "hangs" : "nothing"), NodeSense.THREAD), true);
+        Component said = Component.translatable("item.mathmod.plumb.node_" + (found ? "hangs" : "nothing"), NodeSense.THREAD);
+        Solid solid = anchor.solid().orElseThrow().reading().solid();
+        if (solid != null && solid.closed()) {
+            double strength = solid.strength(piece(player, pos).piece().at());
+            String kind = Math.abs(strength) < 0.05D ? "flat" : strength < 0.0D ? "saddle" : "points";
+            Component points = Component.translatable("item.mathmod.plumb.node_" + kind, PlumbItem.points(Math.abs(strength)));
+            said = found ? Component.empty().append(said).append(" ").append(points) : points;
+        }
+        player.displayClientMessage(said, true);
         return true;
     }
 

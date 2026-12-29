@@ -4096,5 +4096,9 @@
   "guide.mathmod.itself.1": "Um desenho que muda blocos: aqui, pedra vira tijolos de pedra.",
   "guide.mathmod.itself.2": "No ar, um quadrado com um nó no meio de cada lado. Use o prumo.",
   "guide.mathmod.itself.3": "Em cada nó, Eu mesma com 3 pontos: a magia outra vez, em um terço do lado, naquele canto.",
-  "guide.mathmod.itself.4": "Cada terço faz o mesmo, até um bloco. Onde não há nó, nada muda. Troque os nós e sai outra forma."
+  "guide.mathmod.itself.4": "Cada terço faz o mesmo, até um bloco. Onde não há nó, nada muda. Troque os nós e sai outra forma.",
+  "item.mathmod.plumb.sum": "Os nós somam %s pontos de força.",
+  "item.mathmod.plumb.node_points": "Este nó é uma ponta, com %s pontos de força.",
+  "item.mathmod.plumb.node_flat": "Este nó é plano: não tem força.",
+  "item.mathmod.plumb.node_saddle": "Este nó é uma sela: a força dele é negativa, %s pontos."
 }

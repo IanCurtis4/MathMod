@@ -4096,5 +4096,9 @@
   "guide.mathmod.itself.1": "A drawing that changes blocks: here, stone becomes stone bricks.",
   "guide.mathmod.itself.2": "In the air, a square with a node in the middle of each side. Use the plumb line.",
   "guide.mathmod.itself.3": "On each node, Itself with 3 dots: the magic once more, in a third of the side, at that corner.",
-  "guide.mathmod.itself.4": "Each third does the same, down to one block. Where there is no node, nothing changes. Change the nodes and another form comes out."
+  "guide.mathmod.itself.4": "Each third does the same, down to one block. Where there is no node, nothing changes. Change the nodes and another form comes out.",
+  "item.mathmod.plumb.sum": "Its nodes add up to %s points of strength.",
+  "item.mathmod.plumb.node_points": "This node is a point, with %s points of strength.",
+  "item.mathmod.plumb.node_flat": "This node is flat: it has no strength.",
+  "item.mathmod.plumb.node_saddle": "This node is a saddle: its strength is negative, %s points."
 }
