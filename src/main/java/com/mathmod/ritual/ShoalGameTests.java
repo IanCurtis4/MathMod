@@ -10,6 +10,9 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.pace.Paces;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.solid.Node;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.block.entity.FurnaceBlockEntity;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -64,25 +67,10 @@ public final class ShoalGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
-        List<Node> bars = new ArrayList<>();
-        for (int i = 0; i < 4; i++) {
-            bars.addAll(Node.between(BASE.get(i), BASE.get((i + 1) % 4)));
-            bars.addAll(Node.between(BASE.get(i), TOP));
-        }
-        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
-        put(level, middle.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
-        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
-        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(middle.west());
-        List<Node> nodes = new ArrayList<>(BASE);
-        nodes.add(TOP);
-        nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
-        bars.forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
         ServerPlayer player = RitualGameTests.player(helper, middle);
         player.setNoGravity(true);
-        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
-        anchor.writeNode(TOP, new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
-        anchor.writeNode(BASE.get(2), new Mark(Spot.CENTER, Sign.CREATURES, 0));
-        anchor.writeNode(BASE.get(0), new Mark(Spot.CENTER, Sign.AMOUNT, 7));
+        RuneAnchorBlockEntity anchor = pyramid(level, middle, player, Sign.CREATURES, 7);
+        RemainderCisternBlockEntity cistern = (RemainderCisternBlockEntity) level.getBlockEntity(middle.west());
 
         Arrow slow = arrow(level, middle.getCenter().add(-1.0D, 3.0D, 1.5D));
         Arrow quick = arrow(level, middle.getCenter().add(-1.0D, 14.0D, 1.5D));
@@ -108,7 +96,7 @@ public final class ShoalGameTests {
             pig.setRemainingFireTicks(200);
         });
         helper.runAfterDelay(6 + LONG, () -> {
-            helper.assertTrue(Math.abs(Paces.of(slow) - PACE) < 0.01D && Paces.of(quick) == 1.0D && Paces.of(player) == 1.0D, "only what is inside, and nobody who plays");
+            helper.assertTrue(Math.abs(Paces.of(level, slow) - PACE) < 0.01D && Paces.of(level, quick) == 1.0D && Paces.of(level, player) == 1.0D, "only what is inside, and nobody who plays");
             int lived = item.getAge() - age[0];
             helper.assertTrue(Math.abs(lived - LONG * PACE) <= 2.0D, "an item gets older at half the pace: " + lived);
             int burnt = 200 - pig.getRemainingFireTicks();
@@ -121,15 +109,98 @@ public final class ShoalGameTests {
             helper.assertTrue(anchor.execute(level, player).success() && !anchor.slow().on(), "a touch ends it");
         });
         helper.runAfterDelay(9 + LONG, () -> {
-            helper.assertTrue(all.stream().allMatch(entity -> Paces.of(entity) == 1.0D), "then all clocks go together again");
+            helper.assertTrue(all.stream().allMatch(entity -> Paces.of(level, entity) == 1.0D), "then all clocks go together again");
             all.forEach(Entity::discard);
-            anchor.undoSolid();
-            nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
-            bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
-            put(level, middle.west(), Blocks.AIR.defaultBlockState());
-            level.getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
+            clear(level, middle, anchor);
             RitualGameTests.finish(level, middle, player);
             helper.succeed();
         });
+    }
+
+    /** Two furnaces: one inside and one far away get the same coal, and the first one falls behind. */
+    @GameTest(template = "empty", batch = "shoal_machines", timeoutTicks = 700)
+    public static void aFurnaceFallsBehindWithTheSameCoal(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT + 40, (origin.getZ() & ~15) + 8);
+        ServerPlayer player = RitualGameTests.player(helper, middle);
+        player.setNoGravity(true);
+        RuneAnchorBlockEntity anchor = pyramid(level, middle, player, Sign.WORKING, 7);
+        ((RemainderCisternBlockEntity) level.getBlockEntity(middle.west())).add(5);
+        List<BlockPos> places = List.of(middle.east(2), middle.above(20), middle.south(2));
+        places.forEach(pos -> put(level, pos, Blocks.FURNACE.defaultBlockState()));
+        FurnaceBlockEntity slow = (FurnaceBlockEntity) level.getBlockEntity(places.get(0));
+        FurnaceBlockEntity quick = (FurnaceBlockEntity) level.getBlockEntity(places.get(1));
+        FurnaceBlockEntity cold = (FurnaceBlockEntity) level.getBlockEntity(places.get(2));
+        for (FurnaceBlockEntity furnace : List.of(slow, quick)) {
+            furnace.setItem(0, new ItemStack(Items.RAW_IRON, 8));
+            furnace.setItem(1, new ItemStack(Items.COAL, 2));
+        }
+        helper.runAfterDelay(2, () -> helper.assertTrue(anchor.execute(level, player).success(), "it starts"));
+        helper.runAfterDelay(30, () -> helper.assertTrue(Math.abs(Paces.of(level, slow) - PACE) < 0.01D && Paces.of(level, quick) == 1.0D && Paces.of(level, cold) == 1.0D,
+                "one that rests keeps its time, and one that is far away"));
+        long[] start = new long[]{0L, 0L};
+        helper.runAfterDelay(30, () -> {
+            start[0] = ticks(level, slow);
+            start[1] = ticks(level, quick);
+        });
+        helper.runAfterDelay(630, () -> {
+            long lived = ticks(level, slow) - start[0];
+            long world = ticks(level, quick) - start[1];
+            helper.assertTrue(Math.abs(world - 600L) <= 1L && Math.abs(lived - world * PACE) <= 2.0D, "it takes 2.07 times as long: " + lived + " of " + world);
+            for (FurnaceBlockEntity furnace : List.of(slow, quick)) {
+                CompoundTag saved = furnace.saveWithoutMetadata(level.registryAccess());
+                long burnt = 1600L * (2 - furnace.getItem(1).getCount()) - saved.getShort("BurnTime");
+                helper.assertTrue(Math.abs(burnt - ticks(level, furnace)) <= 1L, "the coal for each item is the same: " + burnt + " for " + ticks(level, furnace));
+            }
+            places.forEach(pos -> {
+                ((FurnaceBlockEntity) level.getBlockEntity(pos)).clearContent();
+                put(level, pos, Blocks.AIR.defaultBlockState());
+            });
+            clear(level, middle, anchor);
+            RitualGameTests.finish(level, middle, player);
+            helper.succeed();
+        });
+    }
+
+    /** How long it has smelted since it was lit. */
+    private static long ticks(ServerLevel level, FurnaceBlockEntity furnace) {
+        return furnace.getItem(2).getCount() * 200L + furnace.saveWithoutMetadata(level.registryAccess()).getShort("CookTime");
+    }
+
+    private static List<Node> bars() {
+        List<Node> bars = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            bars.addAll(Node.between(BASE.get(i), BASE.get((i + 1) % 4)));
+            bars.addAll(Node.between(BASE.get(i), TOP));
+        }
+        return bars;
+    }
+
+    private static RuneAnchorBlockEntity pyramid(ServerLevel level, BlockPos middle, ServerPlayer player, Sign who, int dots) {
+        put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        put(level, middle.west(), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+        nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.DIAMOND_BLOCK.defaultBlockState()));
+        bars().forEach(node -> put(level, SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+        SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+        anchor.writeNode(TOP, new Mark(Spot.CENTER, Sign.OUTSIDE, 0));
+        anchor.writeNode(BASE.get(2), new Mark(Spot.CENTER, who, 0));
+        anchor.writeNode(BASE.get(0), new Mark(Spot.CENTER, Sign.AMOUNT, dots));
+        return anchor;
+    }
+
+    private static List<Node> nodes() {
+        List<Node> nodes = new ArrayList<>(BASE);
+        nodes.add(TOP);
+        return nodes;
+    }
+
+    private static void clear(ServerLevel level, BlockPos middle, RuneAnchorBlockEntity anchor) {
+        anchor.undoSolid();
+        nodes().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+        bars().forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
+        put(level, middle.west(), Blocks.AIR.defaultBlockState());
+        level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
     }
 }

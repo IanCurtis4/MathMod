@@ -423,6 +423,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `creatures.pulse_strength` | força do pulso | 1,25 | 0,05 | 3,75 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |
 | `shoal.things` | coisas que um baixio atrasa por vez | 8 | 1 | 64 |
+| `shoal.machines` | máquinas que um baixio atrasa por vez | 8 | 1 | 64 |
 | `shoal.slowest_pace` | o ritmo mais lento que uma coisa pode ter, somando todos os baixios | 0,25 | 0,25 | 1 |
 | `blocks.search_radius` | raio da busca de blocos | 5 | 2 | 5 |
 | `blocks.list` | blocos por busca | 64 | 16 | 64 |
@@ -663,6 +664,7 @@ O Selo fecha um baú ou uma máquina com tudo dentro: veja a quinta parte de `do
 | `sealRefusedMods`, no arquivo do servidor | nomes de mods inteiros. Começa com `ae2`, `create`, `immersiveengineering` e `refinedstorage` |
 | etiqueta de bloco `mathmod:moves_with_structures` | não é selado sozinho, mas vai com uma estrutura inteira. Já traz placas, camas, estandartes e cabeças |
 | etiqueta de bloco `mathmod:structure_refused` | impede que a estrutura vá. Já traz portais e geradores |
+| etiqueta de bloco `mathmod:keeps_its_time` | máquinas que nunca mudam de ritmo. Já traz os geradores de monstros, os pistões em movimento e os portais do End |
 | etiqueta de criatura `mathmod:keeps_its_time` | nunca muda de ritmo em um baixio. Já traz os chefes |
 
 - **Fechado no código:** o que não guarda nada, o que está trancado, metade de um bloco, peças do MathMod, um selo dentro de outro, e mais de 1 MB de dados em um bloco.

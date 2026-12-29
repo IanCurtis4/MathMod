@@ -1906,7 +1906,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),

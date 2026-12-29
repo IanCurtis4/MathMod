@@ -111,6 +111,7 @@ class BalanceTest {
             creatures.pulse_strength 1.25
             shoal.reach 8
             shoal.things 8
+            shoal.machines 8
             shoal.slowest_pace 0.25
             blocks.search_radius 5
             blocks.list 64

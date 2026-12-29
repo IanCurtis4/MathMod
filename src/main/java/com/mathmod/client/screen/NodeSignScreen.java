@@ -45,7 +45,7 @@ public final class NodeSignScreen extends Screen {
         /** Only a hexagon asks for these. */
         WAY(LEFT, 2, Sign.UP, Sign.AWAY, Sign.STEP),
         AGAIN(RIGHT, 2, Sign.ITSELF),
-        WHO(RIGHT, 3, Sign.CREATURES, Sign.FOES);
+        WHO(RIGHT, 3, Sign.CREATURES, Sign.FOES, Sign.WORKING);
 
         private final int x;
         private final int y;

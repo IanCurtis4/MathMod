@@ -14,7 +14,7 @@ import java.util.Set;
  * triangles, and they end in one node. With the fourth axis up there, things go that way and stay where they are. Whatever
  * moves uses up its time for it, so their clocks fall behind. A pyramid is the smallest one, and there is no list of them.
  *
- * @param who   creatures of any kind, or only hostile ones
+ * @param who   creatures of any kind, only hostile ones, or machines at work
  * @param dots  how fast they go along the fourth axis. Eight would be as fast as light
  * @param heard the node that counts how fast instead, or {@code null}
  * @param said  what is on that node
@@ -75,7 +75,7 @@ public record Shoal(Sign who, int dots, Node heard, Mark said, int time) {
                 continue;
             }
             String question;
-            if (mark.sign() == Sign.CREATURES || mark.sign() == Sign.FOES) {
+            if (mark.sign() == Sign.CREATURES || mark.sign() == Sign.FOES || mark.sign() == Sign.WORKING) {
                 who = mark.sign();
                 question = "who";
             } else if (mark.sign() == Sign.AMOUNT || Overhead.counts(mark.sign())) {

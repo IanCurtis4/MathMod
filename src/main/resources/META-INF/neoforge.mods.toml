@@ -9,6 +9,9 @@ displayName="${mod_name}"
 authors="Joao Pedro"
 description='''A typed mathemagic language for programmable runes, theorem spells, and item-powered world effects.'''
 
+[[mixins]]
+config="mathmod.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

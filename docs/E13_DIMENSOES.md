@@ -105,7 +105,7 @@ O mundo é salvo logo depois de cada saída e volta, para que uma queda de luz n
 
 ## Parte 4: baixios temporais
 
-Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propostas/BAIXIOS-temporais.md`. Pronta aqui: a primeira das quatro partes, para criaturas, flechas e itens. O código é `solid/Shoal` (a leitura e a conta), `ritual/SlowPlace` (o baixio) e `pace/Paces` (os relógios).
+Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propostas/BAIXIOS-temporais.md`. Prontas aqui: a primeira e a segunda das quatro partes, para criaturas, flechas, itens e máquinas. O código é `solid/Shoal` (a leitura e a conta), `ritual/SlowPlace` (o baixio) e `pace/Paces` (os relógios).
 
 - **A forma:** fechada, em pé sobre um só quadrado, com triângulos em todos os outros lados e uma ponta em cima. O quadrado mantém, e os triângulos levam. A pirâmide é a menor, e não há lista. Todos os nós são preciosos.
 - **Os nós:** em cima, *Fora*. Na base, em qualquer canto: quem viaja (*Criaturas* ou *Hostis*), a velocidade (1 a 7 pontos, 4 sem nada, ou um prumo ou uma Cifra que conta) e o tempo (cada ponto é um minuto).
@@ -118,6 +118,15 @@ Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propo
 
 É uma exceção à regra de não alterar o ritmo do jogo: o baixio é local, tem preço e tem teto.
 
+### Máquinas
+
+- **O nó:** *Trabalhando*, na base. Leva as 8 máquinas mais perto que mostram que trabalham agora, a mesma leitura que a rede usa. A lista é refeita a cada segundo.
+- **O que atrasa:** o tique inteiro do bloco. Progresso e combustível ficam lentos juntos, e cada item gasta o mesmo de sempre.
+- **Não mudam de ritmo:** blocos do MathMod, os que não têm tique e a etiqueta de bloco `mathmod:keeps_its_time`.
+- **O remendo:** `mixin/BoundTickingBlockEntityMixin`, o primeiro do mod. Não há evento para o tique de um bloco. Ele só envolve a chamada do tique, para conviver com outros mods que fazem o mesmo.
+- **Ordem:** um empurrão vale a partir do tique seguinte. Sem isso, uma máquina entre dois baixios sentiria só um deles.
+- **Fora do alcance:** máquinas que olham o relógio do mundo em vez de contar os próprios tiques.
+
 ### As perguntas
 
 1. **Onde se vê primeiro:** na lição *Peça no ar: baixio* e no manual, *Peças no ar*. A ruína da flecha que não caiu ficou para depois.
@@ -128,4 +137,4 @@ Uma peça no ar muda o relógio do que está perto. A proposta é `entrega/propo
 6. **Quem paga:** a Cisterna.
 7. **O que diz para fora:** a Âncora conta o ritmo, o preço e quantas coisas leva. O comparador lê o estado.
 8. **O que limita:** 8 blocos, 8 coisas, 7 pontos e ¼ do ritmo.
-9. **KubeJS:** `shoal.remainder_per_thing`, as três faixas `shoal`, `shoal` em `rituals/` e a etiqueta.
+9. **KubeJS:** `shoal.remainder_per_thing`, as faixas `shoal`, `shoal` em `rituals/` e as duas etiquetas.

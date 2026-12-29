@@ -4198,5 +4198,7 @@
   "guide.mathmod.shoal.1": "Uma pirâmide de nós preciosos sobre a Âncora: o quadrado mantém, e os triângulos levam. Use o prumo.",
   "guide.mathmod.shoal.2": "Fora, no nó de cima, é o rumo. Tudo viaja pelo quarto eixo sem sair do lugar.",
   "guide.mathmod.shoal.3": "Em um nó da base, quem viaja. Em outro, com quantos pontos. 8 pontos são a luz, e ninguém chega lá.",
-  "guide.mathmod.shoal.4": "Quem anda mais por fora vive menos tiques. A 7 pontos, a flecha voa a metade do ritmo."
+  "guide.mathmod.shoal.4": "Quem anda mais por fora vive menos tiques. A 7 pontos, a flecha voa a metade do ritmo.",
+  "ritual.mathmod.shoal.machines": "Máquinas que trabalham",
+  "screen.mathmod.node_sign.working": "Máquinas que trabalham agora: as mais perto."
 }

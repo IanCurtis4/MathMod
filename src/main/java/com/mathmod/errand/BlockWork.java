@@ -38,7 +38,7 @@ public final class BlockWork {
     }
 
     /** 8 for a block at work, 0 for one that rests, and nothing for one that does not show it. */
-    static OptionalInt works(Level level, BlockPos pos) {
+    public static OptionalInt works(Level level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
         OptionalInt told = BlockProperties.read(state);
         if (told.isPresent()) {

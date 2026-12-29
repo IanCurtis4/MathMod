@@ -4198,5 +4198,7 @@
   "guide.mathmod.shoal.1": "A pyramid with precious nodes over the Anchor: the square keeps, and the triangles take along. Use the plumb line.",
   "guide.mathmod.shoal.2": "Outside, on the top node, is the way. All travel along the fourth axis and stay where they are.",
   "guide.mathmod.shoal.3": "On a node of the base, who travels. On another, with how many dots. 8 dots are light, and nobody gets there.",
-  "guide.mathmod.shoal.4": "Whoever goes faster outside lives through fewer ticks. At 7 dots, the arrow flies at half the pace."
+  "guide.mathmod.shoal.4": "Whoever goes faster outside lives through fewer ticks. At 7 dots, the arrow flies at half the pace.",
+  "ritual.mathmod.shoal.machines": "Machines at work",
+  "screen.mathmod.node_sign.working": "Machines that work right now: the nearest ones."
 }

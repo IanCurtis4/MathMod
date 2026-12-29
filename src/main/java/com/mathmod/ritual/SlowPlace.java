@@ -4,12 +4,19 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.drawing.Sign;
+import com.mathmod.errand.BlockWork;
 import com.mathmod.pace.Paces;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.solid.Shoal;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -41,6 +48,7 @@ public final class SlowPlace {
     public static final String KEY = "ritual.mathmod.shoal.";
     /** Things that keep their own time everywhere. Nobody who plays is ever slowed, and nothing that carries them. */
     public static final TagKey<EntityType<?>> KEEPS = TagKey.create(Registries.ENTITY_TYPE, MathMod.id("keeps_its_time"));
+    public static final TagKey<Block> BLOCKS_KEEP = TagKey.create(Registries.BLOCK, MathMod.id("keeps_its_time"));
     private static final int MINUTE = 1200;
     /** A price is for so many minutes. */
     private static final int PRICED_MINUTES = 20;
@@ -59,6 +67,8 @@ public final class SlowPlace {
 
     // Not saved.
     private int dots = -1;
+    /** Machines at work, as it saw them last. */
+    private List<BlockEntity> machines = List.of();
     private int taken;
     private long poorUntil;
     private boolean poor;
@@ -136,6 +146,7 @@ public final class SlowPlace {
         BlockPos pos = anchor.getBlockPos();
         if (dots < 0 || Math.floorMod(now + pos.hashCode(), (long) LOOK_TICKS) == 0) {
             dots = speed(level, pos, said);
+            machines = said.who() == Sign.WORKING ? machines(level, pos) : List.of();
         }
         taken = 0;
         if (!RitualSwitch.SHOAL.on() || level.getServer().getAverageTickTimeNanos() > BUSY_NANOS || now < poorUntil) {
@@ -146,7 +157,7 @@ public final class SlowPlace {
             level.playSound(null, pos, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.8F, 0.7F);
             return true;
         }
-        List<Entity> inside = dots == 0 ? List.of() : inside(level, pos, said.who());
+        List<?> inside = dots == 0 ? List.of() : said.who() == Sign.WORKING ? machines.stream().filter(block -> !block.isRemoved()).toList() : inside(level, pos, said.who());
         double speed = dots / (double) Shoal.LIGHT;
         double price = inside.size() * Shoal.energy(speed) * Prices.SHOAL_THING.now() / (PRICED_MINUTES * MINUTE);
         boolean paid = false;
@@ -161,7 +172,7 @@ public final class SlowPlace {
         poor = false;
         left -= price;
         taken = inside.size();
-        inside.forEach(entity -> Paces.push(level, entity, speed));
+        inside.forEach(thing -> Paces.push(level, thing, speed));
         return paid;
     }
 
@@ -173,6 +184,28 @@ public final class SlowPlace {
                 entity -> goes(entity, who) && entity.position().distanceToSqr(middle) <= reach * reach));
         found.sort(Comparator.comparingDouble(entity -> entity.position().distanceToSqr(middle)));
         return found.subList(0, Math.min(found.size(), Ranges.SHOAL_THINGS.count()));
+    }
+
+    /** The nearest ones that show that they work. Those that rest have no time to lose, and pay nothing. */
+    private static List<BlockEntity> machines(ServerLevel level, BlockPos pos) {
+        double reach = Ranges.SHOAL_REACH.now();
+        int far = (int) Math.ceil(reach);
+        List<BlockEntity> found = new ArrayList<>();
+        ChunkPos.rangeClosed(new ChunkPos(pos.offset(-far, 0, -far)), new ChunkPos(pos.offset(far, 0, far))).forEach(at -> {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(at.x, at.z);
+            if (chunk != null) {
+                chunk.getBlockEntities().values().stream().filter(block -> block.getBlockPos().distSqr(pos) <= reach * reach && ticks(level, block)).forEach(found::add);
+            }
+        });
+        found.sort(Comparator.comparingDouble(block -> block.getBlockPos().distSqr(pos)));
+        return found.stream().filter(block -> BlockWork.works(level, block.getBlockPos()).orElse(0) > 0).limit(Ranges.SHOAL_MACHINES.count()).toList();
+    }
+
+    /** Blocks of this mod keep their time. Otherwise a Gnomon could pay for the shoal that hurries it. */
+    private static boolean ticks(ServerLevel level, BlockEntity block) {
+        BlockState state = block.getBlockState();
+        return !block.isRemoved() && !state.is(BLOCKS_KEEP) && !BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace().equals(MathMod.MOD_ID)
+                && state.getTicker(level, block.getType()) != null;
     }
 
     private static boolean goes(Entity entity, Sign who) {
@@ -199,7 +232,7 @@ public final class SlowPlace {
         }
         lines.add(Component.translatable(KEY + "price", number(Shoal.energy((said.heard() == null ? now : Shoal.FASTEST) / (double) Shoal.LIGHT) * Prices.SHOAL_THING.now()), PRICED_MINUTES));
         if (on) {
-            lines.add(poor ? Component.translatable(KEY + "poor") : Component.translatable(KEY + "takes", taken, Ranges.SHOAL_THINGS.count()));
+            lines.add(poor ? Component.translatable(KEY + "poor") : Component.translatable(KEY + "takes", taken, (said.who() == Sign.WORKING ? Ranges.SHOAL_MACHINES : Ranges.SHOAL_THINGS).count()));
             if (ends > 0) {
                 lines.add(Component.translatable(KEY + "ends", Math.ceilDiv(ends, MINUTE)));
             }
@@ -208,7 +241,7 @@ public final class SlowPlace {
     }
 
     public static Component line(Shoal said) {
-        Component who = Component.translatable(said.who().translationKey());
+        Component who = Component.translatable(said.who() == Sign.WORKING ? KEY + "machines" : said.who().translationKey());
         return said.heard() != null ? Component.translatable(KEY + "line_counts", who) : Component.translatable(KEY + "line", who, said.dots(), percent(said.dots()));
     }
 

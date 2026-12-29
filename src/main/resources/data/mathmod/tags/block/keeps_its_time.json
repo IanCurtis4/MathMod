@@ -1,0 +1,17 @@
+{
+  "values": [
+    "minecraft:spawner",
+    "minecraft:trial_spawner",
+    "minecraft:vault",
+    "minecraft:moving_piston",
+    "minecraft:end_portal",
+    "minecraft:end_gateway",
+    "minecraft:beacon",
+    "minecraft:conduit",
+    "minecraft:daylight_detector",
+    "minecraft:sculk_sensor",
+    "minecraft:calibrated_sculk_sensor",
+    "minecraft:sculk_shrieker",
+    "minecraft:sculk_catalyst"
+  ]
+}

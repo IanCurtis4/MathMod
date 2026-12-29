@@ -22,6 +22,7 @@ public enum Ranges implements Knob {
     /** A piece that slows things: how far from its Anchor, how many of them, and how slow at the very least. */
     SHOAL_REACH("shoal.reach", 1.0D, 16.0D, false),
     SHOAL_THINGS("shoal.things", 1, 64, true),
+    SHOAL_MACHINES("shoal.machines", 1, 64, true),
     SHOAL_SLOWEST("shoal.slowest_pace", 0.25D, 1.0D, false),
 
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),

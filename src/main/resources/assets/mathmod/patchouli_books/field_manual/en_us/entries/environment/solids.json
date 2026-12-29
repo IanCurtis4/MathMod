@@ -147,12 +147,17 @@
     {
       "type": "patchouli:text",
       "title": "Nodes of a shoal",
-      "text": "On the base, in any order:$(li)$(thing)Creatures$(), or only $(thing)Foes$().$(li)An $(thing)Amount$(), from 1 to 7. Empty, 4.$(li)The $(thing)plumb line$(), to count the dots in a drawing.$(li)$(thing)Time$(): each dot is a minute.$(br2)It takes the 8 nearest things, up to 8 blocks away."
+      "text": "On the base, in any order:$(li)$(thing)Creatures$(), only $(thing)Foes$() or $(thing)Working$(): machines.$(li)An $(thing)Amount$(), from 1 to 7. Empty, 4.$(li)The $(thing)plumb line$(), to count the dots in a drawing.$(li)$(thing)Time$(): each dot is a minute.$(br2)It takes the 8 nearest things, up to 8 blocks away."
     },
     {
       "type": "patchouli:text",
       "title": "What gets slow",
       "text": "Creatures, arrows and items: walking, falling, burning and growing.$(br2)People, bosses and whatever carries a person keep their usual pace.$(br2)A Cistern nearby pays. At 7 dots, each thing takes 3.9 Remainder in 20 minutes. With nobody inside, nothing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Machines in a shoal",
+      "text": "With $(thing)Working$() on a node of the base, the shoal takes the 8 nearest machines that work right now.$(br2)Progress and fuel fall behind together: each ingot takes the same coal. At 7 dots, it takes 2.07 times as long.$(br2)A machine that rests loses nothing and costs nothing. MathMod blocks keep their usual pace."
     }
   ]
 }
