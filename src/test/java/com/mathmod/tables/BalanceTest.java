@@ -117,6 +117,17 @@ class BalanceTest {
             creatures.pulse_strength 1.25
             alloy.bond 0.5
             alloy.crystal_times 1.5
+            alloy.strength_per_life 2
+            alloy.hardness_per_strength 0.6
+            alloy_tools.uses 5
+            alloy_tools.fastest 9
+            alloy_tools.slower_per_density 0.4
+            alloy_tools.damage_per_strength 0.25
+            alloy_tools.enchanting_per_magic 4
+            alloy_tools.stone_from 4
+            alloy_tools.iron_from 7
+            alloy_tools.diamond_from 14
+            alloy_tools.fireproof_from 10
             shoal.reach 8
             shoal.things 8
             shoal.machines 8

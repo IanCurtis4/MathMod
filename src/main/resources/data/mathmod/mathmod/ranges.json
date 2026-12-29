@@ -128,7 +128,20 @@
   },
   "alloy": {
     "bond": 0.5,
-    "crystal_times": 1.5
+    "crystal_times": 1.5,
+    "strength_per_life": 2,
+    "hardness_per_strength": 0.6
+  },
+  "alloy_tools": {
+    "uses": 5,
+    "fastest": 9,
+    "slower_per_density": 0.4,
+    "damage_per_strength": 0.25,
+    "enchanting_per_magic": 4,
+    "stone_from": 4,
+    "iron_from": 7,
+    "diamond_from": 14,
+    "fireproof_from": 10
   },
   "shoal": {
     "reach": 8.0,

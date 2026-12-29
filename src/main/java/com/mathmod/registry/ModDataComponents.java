@@ -138,6 +138,12 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.fromCodec(AlloyContent.CODEC))
                     .cacheEncoding());
 
+    /** How many of the lives of an alloy a pedestal has used up. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ALLOY_WORN =
+            DATA_COMPONENTS.registerComponentType("alloy_worn", builder -> builder
+                    .persistent(ExtraCodecs.POSITIVE_INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+
     private ModDataComponents() {
     }
 

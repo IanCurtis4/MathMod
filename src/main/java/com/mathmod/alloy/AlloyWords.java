@@ -4,6 +4,7 @@ import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.Mark;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorFigure;
+import com.mathmod.great.GreatWords;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModDataComponents;
@@ -40,6 +41,7 @@ public final class AlloyWords {
         lines.add(Component.translatable(KEY + "entropy", number(mixture.entropy()), Math.round(100.0D * mixture.bond(Ranges.ALLOY_BOND.now(), Ranges.ALLOY_CRYSTAL.now()))));
         lines.add(Component.translatable(KEY + (mixture.crystal() ? "crystal" : mixture.kinds().values().stream().anyMatch(count -> count % 2 != 0) ? "glass_odd" : "glass")));
         lines.addAll(sheet(Sheets.sheet(mixture)));
+        lines.addAll(tool(Sheets.sheet(mixture)));
         return lines;
     }
 
@@ -50,12 +52,16 @@ public final class AlloyWords {
     }
 
     public static Component name(AlloyContent content) {
+        return Component.translatable(KEY + (content.crystal() ? "name.crystal" : "name.glass"), names(content));
+    }
+
+    static Component names(AlloyContent content) {
         MutableComponent names = Component.empty();
         for (int i = 0; i < content.shares().size(); i++) {
             Component name = content.shares().get(i).name();
             names = i == 0 ? name.copy() : Component.translatable(KEY + (i == content.shares().size() - 1 ? "names.last" : "names"), names, name);
         }
-        return Component.translatable(KEY + (content.crystal() ? "name.crystal" : "name.glass"), names);
+        return names;
     }
 
     public static List<Component> content(AlloyContent content) {
@@ -80,6 +86,18 @@ public final class AlloyWords {
         lines.add(Component.translatable(KEY + "body", number(sheet.density()), number(sheet.strength()), percent(sheet.brittleness()), percent(sheet.elasticity())));
         lines.add(Component.translatable(KEY + "bears", number(sheet.heat()), number(sheet.magic())));
         sheet.aspect().ifPresent(aspect -> lines.add(Component.translatable(KEY + "aspect", Component.translatable(aspect.translationKey()))));
+        return lines;
+    }
+
+    /** What a tool of it will do. The tool itself then says the same. */
+    public static List<Component> tool(Sheet sheet) {
+        ToolFigures figures = ToolFigures.of(sheet);
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable(KEY + "tool", figures.uses(), number(figures.speed()), number(figures.damage()), figures.enchanting()));
+        lines.add(Component.translatable(KEY + "digs." + GreatWords.id(figures.digs())));
+        if (figures.fireproof()) {
+            lines.add(Component.translatable(KEY + "fireproof"));
+        }
         return lines;
     }
 

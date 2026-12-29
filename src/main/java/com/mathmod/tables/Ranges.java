@@ -102,6 +102,20 @@ public enum Ranges implements Knob {
     /** How far the bond of an alloy draws a quality towards the best part, and how many times as far in a crystal. */
     ALLOY_BOND("alloy.bond", 0.0D, 1.0D, false),
     ALLOY_CRYSTAL("alloy.crystal_times", 1.0D, 2.0D, false),
+    /** Strength for each catalyst of the usual kind that an ingot is worth on a pedestal, and how hard its block is. */
+    ALLOY_LIFE("alloy.strength_per_life", 0.1D, 64.0D, false),
+    ALLOY_HARD("alloy.hardness_per_strength", 0.0D, 10.0D, false),
+    /** Uses of a tool, for the square of its strength. */
+    TOOL_USES("alloy_tools.uses", 0.01D, 100.0D, false),
+    TOOL_FASTEST("alloy_tools.fastest", 1.0D, 64.0D, false),
+    TOOL_SLOWER("alloy_tools.slower_per_density", 0.0D, 10.0D, false),
+    TOOL_DAMAGE("alloy_tools.damage_per_strength", 0.0D, 10.0D, false),
+    TOOL_ENCHANTING("alloy_tools.enchanting_per_magic", 0.0D, 64.0D, false),
+    /** From which strength a tool digs what one of stone, iron and diamond does, and from which heat lava leaves it alone. */
+    TOOL_STONE("alloy_tools.stone_from", 0.0D, 65.0D, false),
+    TOOL_IRON("alloy_tools.iron_from", 0.0D, 65.0D, false),
+    TOOL_DIAMOND("alloy_tools.diamond_from", 0.0D, 65.0D, false),
+    TOOL_FIREPROOF("alloy_tools.fireproof_from", 0.0D, 65.0D, false),
     DISC_SECONDS("disc.seconds_per_batch", 1, 600, true),
 
     /** Blocks in the solid of a crucible for each ingot that it melts at once. */

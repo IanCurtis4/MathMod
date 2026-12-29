@@ -1,0 +1,21 @@
+{
+  "type": "mathmod:alloy_shaped",
+  "category": "equipment",
+  "pattern": [
+    "AA",
+    "AS",
+    " S"
+  ],
+  "key": {
+    "A": {
+      "item": "mathmod:alloy_ingot"
+    },
+    "S": {
+      "tag": "c:rods/wooden"
+    }
+  },
+  "result": {
+    "id": "mathmod:alloy_axe",
+    "count": 1
+  }
+}

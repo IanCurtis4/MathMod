@@ -1,7 +1,9 @@
 package com.mathmod.registry;
 
 import com.mathmod.MathMod;
+import com.mathmod.alloy.AlloyBlockItem;
 import com.mathmod.alloy.AlloyIngotItem;
+import com.mathmod.alloy.AlloyTools;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.DescribedBlockItem;
@@ -149,6 +151,12 @@ public final class ModItems {
 
     /** What the crucible pours. The stack says of what. */
     public static final DeferredItem<AlloyIngotItem> ALLOY_INGOT = ITEMS.register("alloy_ingot", () -> new AlloyIngotItem(new Item.Properties()));
+
+    public static final DeferredItem<AlloyBlockItem> ALLOY_BLOCK = ITEMS.register("alloy_block", () -> new AlloyBlockItem(ModBlocks.ALLOY_BLOCK.get(), new Item.Properties()));
+    public static final DeferredItem<AlloyTools.Pickaxe> ALLOY_PICKAXE = ITEMS.register("alloy_pickaxe", AlloyTools.Pickaxe::new);
+    public static final DeferredItem<AlloyTools.Axe> ALLOY_AXE = ITEMS.register("alloy_axe", AlloyTools.Axe::new);
+    public static final DeferredItem<AlloyTools.Shovel> ALLOY_SHOVEL = ITEMS.register("alloy_shovel", AlloyTools.Shovel::new);
+    public static final DeferredItem<AlloyTools.Sword> ALLOY_SWORD = ITEMS.register("alloy_sword", AlloyTools.Sword::new);
 
     /** What the Witness Press makes, by quantity, in presentation order. */
     public static final Map<String, DeferredItem<PreparedWitnessItem>> PREPARED_WITNESSES = preparedWitnesses();

@@ -35,7 +35,7 @@ import java.util.Optional;
 public final class Sheets {
     private static final Codec<Double> LARGE = Codec.doubleRange(0.0D, Sheet.MOST);
     private static final Codec<Double> PART = Codec.doubleRange(0.0D, 1.0D);
-    private static final Codec<RuneAspect> ASPECT = Codec.STRING.comapFlatMap(id -> {
+    static final Codec<RuneAspect> ASPECT = Codec.STRING.comapFlatMap(id -> {
         RuneAspect found = List.of(RuneAspect.values()).stream().filter(aspect -> aspect.id().equals(id)).findFirst().orElse(null);
         return found == null ? DataResult.error(() -> "Unknown aspect: " + id) : DataResult.success(found);
     }, RuneAspect::id);
@@ -113,7 +113,8 @@ public final class Sheets {
         return new Found(mixture.kinds().size() < 2 ? Optional.empty() : Optional.of(mixture), null);
     }
 
+    /** Exactly what an ingot of it will keep, so that all figures agree. */
     public static Sheet sheet(Mixture mixture) {
-        return mixture.sheet(Ranges.ALLOY_BOND.now(), Ranges.ALLOY_CRYSTAL.now());
+        return AlloyContent.rounded(mixture.sheet(Ranges.ALLOY_BOND.now(), Ranges.ALLOY_CRYSTAL.now()));
     }
 }

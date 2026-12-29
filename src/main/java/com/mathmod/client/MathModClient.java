@@ -2,6 +2,7 @@ package com.mathmod.client;
 
 import com.mathmod.fold.FoldedMagic;
 import com.mathmod.MathMod;
+import com.mathmod.block.AlloyBlockEntity;
 import com.mathmod.client.screen.CipherPictureTooltip;
 import com.mathmod.client.screen.ProofDeskScreen;
 import com.mathmod.client.screen.RuneProgrammerScreen;
@@ -95,7 +96,14 @@ public final class MathModClient {
     /** The metal of an alloy has the color of what is in it. */
     @SubscribeEvent
     public static void registerItemColors(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> layer == 0 && stack.has(ModDataComponents.ALLOY.get()) ? 0xFF000000 | stack.get(ModDataComponents.ALLOY.get()).sheet().color() : -1, ModItems.ALLOY_INGOT.get());
+        event.register((stack, layer) -> layer == 0 && stack.has(ModDataComponents.ALLOY.get()) ? 0xFF000000 | stack.get(ModDataComponents.ALLOY.get()).sheet().color() : -1, ModItems.ALLOY_INGOT.get(), ModItems.ALLOY_BLOCK.get(),
+                ModItems.ALLOY_PICKAXE.get(), ModItems.ALLOY_AXE.get(), ModItems.ALLOY_SHOVEL.get(), ModItems.ALLOY_SWORD.get());
+    }
+
+    @SubscribeEvent
+    public static void registerBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, layer) -> layer == 0 && level != null && pos != null && level.getBlockEntity(pos) instanceof AlloyBlockEntity block
+                ? block.content().map(content -> content.sheet().color()).orElse(-1) : -1, ModBlocks.ALLOY_BLOCK.get());
     }
 
     @SubscribeEvent

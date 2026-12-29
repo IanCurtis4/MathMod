@@ -4338,5 +4338,18 @@
   "guide.mathmod.melting.2": "Trace the six sides. The Cistern is on the corner of the order, opposite to the disc. Without it there is only glass.",
   "guide.mathmod.melting.3": "Raise an arc in the middle. It is the crucible: the solid that it makes when it turns says how much fits.",
   "guide.mathmod.melting.4": "Touch the Anchor in the middle. The materials go in, and every 8 ingots pay heat and Remainder.",
-  "guide.mathmod.melting.5": "The alloy goes into the same chest, with the figures that the disc foresaw."
+  "guide.mathmod.melting.5": "The alloy goes into the same chest, with the figures that the disc foresaw.",
+  "block.mathmod.alloy_block": "Alloy Block",
+  "item.mathmod.alloy_pickaxe": "Alloy Pickaxe",
+  "item.mathmod.alloy_axe": "Alloy Axe",
+  "item.mathmod.alloy_shovel": "Alloy Shovel",
+  "item.mathmod.alloy_sword": "Alloy Sword",
+  "alloy.mathmod.thing": "%1$s: %2$s",
+  "alloy.mathmod.tool": "Tool: %1$s uses, speed %2$s, +%3$s damage, enchanting %4$s",
+  "alloy.mathmod.digs.wood": "Digs what wood does",
+  "alloy.mathmod.digs.stone": "Digs what stone does",
+  "alloy.mathmod.digs.iron": "Digs what iron does",
+  "alloy.mathmod.digs.diamond": "Digs what diamond does",
+  "alloy.mathmod.fireproof": "Lava does not burn it",
+  "alloy.mathmod.catalyst": "Pedestal: counts as %1$s. Lives: %2$s of %3$s"
 }

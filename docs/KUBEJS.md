@@ -479,6 +479,15 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `disc.more_per_eighth` | itens a mais por oitavo, em cada 8 | 2 | 1 | 8 |
 | `alloy.bond` | parte do caminho até o melhor material, na melhor mistura | 0,5 | 0 | 1 |
 | `alloy.crystal_times` | quantas vezes mais um cristal puxa | 1,5 | 1 | 2 |
+| `alloy.strength_per_life` | resistência para cada vida de uma liga no pedestal | 2 | 0,1 | 64 |
+| `alloy.hardness_per_strength` | dureza do bloco de liga, por resistência | 0,6 | 0 | 10 |
+| `alloy_tools.uses` | usos da ferramenta, vezes o quadrado da resistência e a parte que não é frágil | 5 | 0,01 | 100 |
+| `alloy_tools.fastest` | velocidade de uma ferramenta sem peso | 9 | 1 | 64 |
+| `alloy_tools.slower_per_density` | velocidade a menos por densidade | 0,4 | 0 | 10 |
+| `alloy_tools.damage_per_strength` | dano a mais por resistência | 0,25 | 0 | 10 |
+| `alloy_tools.enchanting_per_magic` | encanto por magia | 4 | 0 | 64 |
+| `alloy_tools.stone_from`, `iron_from`, `diamond_from` | resistência para cavar como pedra, ferro e diamante | 4, 7 e 14 | 0 | 65 |
+| `alloy_tools.fireproof_from` | calor a partir do qual a lava não a queima | 10 | 0 | 65 |
 | `disc.seconds_per_batch` | segundos entre duas levas | 10 | 1 | 600 |
 | `melt.blocks_per_ingot` | blocos do cadinho por lingote | 8 | 0,125 | 512 |
 | `melt.seconds_per_eight` | segundos para fundir 8 lingotes | 5 | 1 | 600 |
@@ -699,6 +708,8 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | etiqueta comum de item `c:raw_materials` | só o que está nela é purificado, e só se uma fornalha fizer algo dela |
 | etiqueta de item `mathmod:not_purified` | nunca é purificado. Vem vazia |
 | etiqueta de item `mathmod:disc_fuel` | o que aquece uma leva do Disco e o cadinho. Vem com `#minecraft:coals` |
+| mapa de dados de atributo `mathmod:aspect_in_hand` | o que o aspecto de uma ferramenta de liga dá na mão: `aspect`, `amount` e `operation`, por atributo do jogo |
+| receita do tipo `mathmod:alloy_shaped` | igual a `minecraft:crafting_shaped`, mas pede que toda a liga seja a mesma e a passa ao resultado |
 | mapa de dados de item `mathmod:material_sheet` | a ficha de cada material que funde, por item ou etiqueta: `density`, `strength`, `brittleness`, `elasticity`, `heat`, `magic`, `color` (`"#rrggbb"`) e, se quiser, `aspect` |
 | etiqueta de bloco `mathmod:beam_passes` | o que o feixe atravessa. Vem com os vidros |
 | etiqueta de bloco `mathmod:beam_turns` | o que vira o feixe. Vem com a ametista |

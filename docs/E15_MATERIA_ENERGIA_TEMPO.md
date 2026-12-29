@@ -340,3 +340,42 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 
 - `ritual/GreatMelter` e `MeltPlan`, `alloy/AlloyContent`, `AlloyIngotItem` e `Alloys`, `errand/Burner`.
 - Testes: `GreatReadingTest`, `GreatMelterGameTests` e `NetworkGameTests`. Capturas: grupo `melting`.
+
+## Parte 7: o que se faz com uma liga
+
+Cada qualidade da ficha muda uma coisa, e o Disco e o cadinho dizem todas antes de fundir. Uma ferramenta guarda as contas de quando foi feita.
+
+| Qualidade | O que muda |
+| --- | --- |
+| Resistência | usos (ao quadrado), dano, o que cava, dureza do bloco, vidas no pedestal |
+| Fragilidade | tira usos |
+| Densidade | tira velocidade |
+| Elasticidade | o bloco amortece a queda |
+| Calor | a partir de 10, a lava não queima a ferramenta |
+| Magia | encanto |
+| Aspecto | um atributo do jogo, na mão |
+
+- **Ferramentas:** picareta, machado, pá e espada, com as formas de sempre e lingotes da mesma liga. Só uma bigorna as conserta, com a mesma liga.
+- **Bloco:** nove lingotes iguais, que voltam a ser nove. Tem a cor da liga e guarda o nome.
+- **Nome:** quem joga dá o nome na bigorna. Se todos os lingotes tiverem o mesmo, ele passa para o que se faz.
+- **Aspectos na mão:** aquático minera debaixo d'água; ígneo apaga o fogo mais cedo; vital dá um coração; espacial alcança um bloco a mais; umbral anda melhor agachado; cinético anda 10% mais rápido; sensorial alcança criaturas meio bloco mais longe; metamágico dá sorte.
+- **Pedestal:** uma liga com 2 oitavos ou mais de um catalisador vale por ele. Quando um comum se gastaria, ela perde uma vida e fica. Um lingote gasto não entra em receita nem no Disco de partir.
+
+### As nove perguntas
+
+| Pergunta | Resposta |
+| --- | --- |
+| 1. Onde se vê primeiro | Na dica do lingote, no manual e na Âncora |
+| 2. Tradição, e para quê | Construtores: a ferramenta certa para cada obra. É só um ponto de vista |
+| 3. Como quebra | Gasta como toda ferramenta; no pedestal, perde vidas |
+| 4. O que o lugar muda | Água, lava e escuro, pelo aspecto |
+| 5. O que a acorda | A mão. No pedestal, a magia que usa o catalisador |
+| 6. Quem paga sem ninguém | Nada a pagar |
+| 7. O que diz para fora | A cor, a dica e as vidas |
+| 8. O que a limita | Os usos e as vidas |
+| 9. O que se edita | `alloy.*`, `alloy_tools.*`, `mathmod:aspect_in_hand` e as receitas |
+
+### Classes
+
+- `alloy/ToolFigures` (sem Minecraft), `AlloyTools`, `AlloyRecipe`, `Alloys`, `block/AlloyBlock` e `AlloyBlockEntity`.
+- Testes: `ToolFiguresTest`, `AlloyGameTests` e `WitnessPedestalGameTests`. Capturas: grupo `melting`.

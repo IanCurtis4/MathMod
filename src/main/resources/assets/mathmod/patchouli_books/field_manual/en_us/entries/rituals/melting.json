@@ -32,6 +32,27 @@
       "type": "patchouli:text",
       "title": "Taking it apart",
       "text": "A $(l:rituals/disc)Disc that parts$(/l) with the alloy ingot separates 8 of them into their materials. The one that there is the most of loses a part, which turns to Dregs.$(br2)An alloy does not go into another alloy."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Tools",
+      "text": "The figures come from the sheet. The Disc says them before anything melts.$(li)$(thing)Uses:$() strength times strength, less the brittle part.$(li)$(thing)Speed:$() the less dense, the faster.$(li)$(thing)Damage$() and $(thing)what it digs:$() strength.$(li)$(thing)Enchanting:$() magic.$(li)With heat 10 or more, lava does not burn it.$(li)Its $(thing)aspect$() has a small effect in the hand."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Pickaxe and block",
+      "recipe": "mathmod:alloy_pickaxe",
+      "recipe2": "mathmod:alloy_block"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The block",
+      "text": "Nine ingots $(l)of the same alloy$() make a block of its color.$(li)Stronger: harder to dig and to blow up.$(li)More elastic: a fall on it hurts less.$(br2)Axe, shovel and sword have their usual shapes. An anvil mends a tool with ingots of the same alloy, and gives it a name."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "On the pedestal",
+      "text": "An alloy with 2 eighths or more of a $(l:environment/altar)catalyst$(/l), such as quartz, counts as it on a pedestal.$(br2)Its strength says for how many: 1 $(thing)life$() for every 2 of strength. When a usual catalyst would be used up, the alloy loses a life and stays.$(br2)A worn ingot is no material any more."
     }
   ]
 }

@@ -25,6 +25,7 @@ import com.mathmod.registry.ModCreativeTabs;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import com.mathmod.registry.ModLootModifiers;
+import com.mathmod.registry.ModRecipes;
 import com.mathmod.registry.ModMenus;
 import com.mathmod.registry.ModMobEffects;
 import com.mathmod.registry.ModPoiTypes;
@@ -77,6 +78,7 @@ public final class MathMod {
         ModStructurePieces.register(modEventBus);
         ModBlockEntities.register(modEventBus);
         ModItems.register(modEventBus);
+        ModRecipes.register(modEventBus);
         ModLootModifiers.register(modEventBus);
         ModMenus.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

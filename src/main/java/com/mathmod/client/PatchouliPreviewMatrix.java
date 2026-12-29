@@ -87,7 +87,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/folded_sheet", 6);
         addEntry(targets, "rituals/hour_of_day", 4);
         addEntry(targets, "rituals/disc", 8);
-        addEntry(targets, "rituals/melting", 6);
+        addEntry(targets, "rituals/melting", 10);
         addEntry(targets, "rituals/engine", 4);
         addEntry(targets, "rituals/heat_and_light", 5);
         addEntry(targets, "rituals/great_figures", 16);

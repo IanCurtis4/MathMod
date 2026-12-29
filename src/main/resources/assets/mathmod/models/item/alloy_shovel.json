@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "mathmod:item/alloy_shovel",
+    "layer1": "mathmod:item/alloy_shovel_handle"
+  }
+}

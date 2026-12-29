@@ -20,7 +20,7 @@ import java.util.function.ToDoubleFunction;
 public record Mixture(List<Part> parts) {
     public static final int EIGHTHS = 8;
     /** A material gives its aspect to the whole from so many eighths. */
-    private static final int ASPECT = 2;
+    static final int ASPECT = 2;
 
     /** @param kind equal for what is the same material */
     public record Part(String kind, int eighths, Sheet sheet) {

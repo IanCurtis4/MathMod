@@ -326,6 +326,7 @@ public final class GreatMelter {
             lines.add(Component.translatable(KEY + "no_cistern"));
         }
         lines.addAll(AlloyWords.sheet(plan.alloy().sheet()));
+        lines.addAll(AlloyWords.tool(plan.alloy().sheet()));
         plan.ingots().ifPresent(goal -> lines.add(Component.translatable(KEY + "until", goal)));
         lines.add(Component.translatable(KEY + "price", Prices.MELT_FUEL.count(), Prices.MELT_ENERGY.count(), MeltPlan.order(plan.alloy()), Ranges.MELT_SECONDS.count()));
         lines.add(Component.translatable(KEY + "cools", Ranges.MELT_WAIT.count()));

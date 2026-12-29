@@ -1,17 +1,20 @@
 package com.mathmod.block;
 
+import com.mathmod.alloy.Alloys;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.kubejs.RuneMaterialDefinition;
 import com.mathmod.program.ItemSelectors;
 import com.mathmod.program.ProgramResources;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -40,6 +43,12 @@ public final class WitnessPedestals {
 
     /** The catalyst this item is, if a proof keeps it instead of spending it. */
     public static Optional<RuneMaterialDefinition> catalyst(ItemStack stack) {
+        // An ingot that has enough of a catalyst in it is one, for as long as its strength lets it.
+        List<Item> within = stack.is(ModItems.ALLOY_INGOT.get()) ? Alloys.main(stack) : List.of();
+        return within.isEmpty() ? plain(stack) : within.stream().flatMap(item -> plain(new ItemStack(item)).stream()).findFirst();
+    }
+
+    private static Optional<RuneMaterialDefinition> plain(ItemStack stack) {
         return ProgramResources.materialsMatching(stack).stream().filter(material -> !material.consumed()).findFirst();
     }
 
@@ -60,8 +69,9 @@ public final class WitnessPedestals {
                 break;
             }
             if (catalyst(pedestal.item()).filter(material -> material.id().equals(materialId)).isPresent()) {
-                takes.add(new Take(pedestal, pedestal.item()));
-                pedestal.setItem(ItemStack.EMPTY);
+                ItemStack left = Alloys.worn(pedestal.item());
+                takes.add(new Take(pedestal, pedestal.item(), left));
+                pedestal.setItem(left);
             }
         }
         return takes;
@@ -119,8 +129,12 @@ public final class WitnessPedestals {
                 && Math.abs(pos.getZ() - center.getZ()) <= reach;
     }
 
-    /** A worn out unit held back until the cast ends. */
-    public record Take(WitnessPedestalBlockEntity pedestal, ItemStack item) {
+    /**
+     * A worn out unit held back until the cast ends.
+     *
+     * @param left what stands there meanwhile, for one that outlives this
+     */
+    public record Take(WitnessPedestalBlockEntity pedestal, ItemStack item, ItemStack left) {
         public void settle() {
             Level level = pedestal.getLevel();
             if (level != null) {
@@ -129,9 +143,9 @@ public final class WitnessPedestals {
         }
 
         public void restore(Player player) {
-            if (!pedestal.isRemoved() && pedestal.item().isEmpty()) {
+            if (!pedestal.isRemoved() && ItemStack.matches(pedestal.item(), left)) {
                 pedestal.setItem(item);
-            } else {
+            } else if (left.isEmpty()) {
                 player.getInventory().placeItemBackInInventory(item);
             }
         }

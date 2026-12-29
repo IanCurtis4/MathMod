@@ -1,0 +1,44 @@
+{
+  "values": {
+    "minecraft:player.submerged_mining_speed": {
+      "aspect": "aquatic",
+      "amount": 0.4,
+      "operation": "add_value"
+    },
+    "minecraft:generic.burning_time": {
+      "aspect": "igneous",
+      "amount": -0.5,
+      "operation": "add_multiplied_base"
+    },
+    "minecraft:generic.max_health": {
+      "aspect": "vital",
+      "amount": 2,
+      "operation": "add_value"
+    },
+    "minecraft:player.block_interaction_range": {
+      "aspect": "spatial",
+      "amount": 1,
+      "operation": "add_value"
+    },
+    "minecraft:player.sneaking_speed": {
+      "aspect": "umbral",
+      "amount": 0.2,
+      "operation": "add_value"
+    },
+    "minecraft:generic.movement_speed": {
+      "aspect": "kinetic",
+      "amount": 0.1,
+      "operation": "add_multiplied_base"
+    },
+    "minecraft:player.entity_interaction_range": {
+      "aspect": "sensory",
+      "amount": 0.5,
+      "operation": "add_value"
+    },
+    "minecraft:generic.luck": {
+      "aspect": "metamagic",
+      "amount": 1,
+      "operation": "add_value"
+    }
+  }
+}

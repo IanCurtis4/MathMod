@@ -4338,5 +4338,18 @@
   "guide.mathmod.melting.2": "Trace os seis lados. A Cisterna fica no canto da ordem, oposto ao Disco. Sem ela só sai vidro.",
   "guide.mathmod.melting.3": "Erga um arco no meio. Ele é o cadinho: a peça que forma ao girar diz quanto cabe.",
   "guide.mathmod.melting.4": "Toque a Âncora do meio. Os materiais entram, e cada 8 lingotes pagam calor e Resto.",
-  "guide.mathmod.melting.5": "A liga vai para o mesmo baú, com as contas que o Disco previu."
+  "guide.mathmod.melting.5": "A liga vai para o mesmo baú, com as contas que o Disco previu.",
+  "block.mathmod.alloy_block": "Bloco de liga",
+  "item.mathmod.alloy_pickaxe": "Picareta de liga",
+  "item.mathmod.alloy_axe": "Machado de liga",
+  "item.mathmod.alloy_shovel": "Pá de liga",
+  "item.mathmod.alloy_sword": "Espada de liga",
+  "alloy.mathmod.thing": "%1$s: %2$s",
+  "alloy.mathmod.tool": "Ferramenta: %1$s usos, velocidade %2$s, +%3$s de dano, encanto %4$s",
+  "alloy.mathmod.digs.wood": "Cava o mesmo que madeira",
+  "alloy.mathmod.digs.stone": "Cava o mesmo que pedra",
+  "alloy.mathmod.digs.iron": "Cava o mesmo que ferro",
+  "alloy.mathmod.digs.diamond": "Cava o mesmo que diamante",
+  "alloy.mathmod.fireproof": "A lava não a queima",
+  "alloy.mathmod.catalyst": "Pedestal: vale por %1$s. Vidas: %2$s de %3$s"
 }

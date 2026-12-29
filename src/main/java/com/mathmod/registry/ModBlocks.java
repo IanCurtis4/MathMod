@@ -2,6 +2,7 @@ package com.mathmod.registry;
 
 import com.mathmod.block.AccumulatorBlock;
 import com.mathmod.MathMod;
+import com.mathmod.block.AlloyBlock;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.CipherPixelBlock;
 import com.mathmod.block.DemonstrationTableBlock;
@@ -182,6 +183,16 @@ public final class ModBlocks {
                     .strength(1.5F)
                     .sound(SoundType.DEEPSLATE)
                     .noOcclusion())
+    );
+
+    /** Nine ingots of an alloy. What it is made of says how hard it is. */
+    public static final DeferredBlock<AlloyBlock> ALLOY_BLOCK = BLOCKS.register(
+            "alloy_block",
+            () -> new AlloyBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .strength(5.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL))
     );
 
     private static BlockBehaviour.Properties pressedChalk() {

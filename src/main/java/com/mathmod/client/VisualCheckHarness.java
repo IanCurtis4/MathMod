@@ -24,6 +24,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.client.screen.NodeSignScreen;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.errand.PropertyWords;
@@ -51,6 +52,9 @@ import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.cipher.WorldCiphers;
 import com.mathmod.item.CipherSheets;
 import com.mathmod.acquisition.MathModServerConfig;
+import com.mathmod.alloy.AlloyContent;
+import com.mathmod.alloy.AlloyTools;
+import com.mathmod.alloy.Sheets;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.NetworkBoardBlock;
@@ -132,6 +136,8 @@ import com.mathmod.tables.PropertyTable;
 import com.mojang.serialization.JsonOps;
 import com.mathmod.worldgen.GreatRuinPiece;
 import com.mathmod.worldgen.SmallRuinPiece;
+import java.util.stream.Stream;
+import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.Collection;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.LivingEntity;
@@ -1850,6 +1856,12 @@ public final class VisualCheckHarness {
         run(10, () -> widget(minecraft, translationKey).keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0));
     }
 
+    private static void hoverSlot(Minecraft minecraft, int index) {
+        InventoryScreen screen = (InventoryScreen) minecraft.screen;
+        var slot = screen.getMenu().getSlot(index);
+        moveCursor(minecraft, screen.getGuiLeft() + slot.x + 8.0D, screen.getGuiTop() + slot.y + 8.0D);
+    }
+
     private static void hoverWidget(Minecraft minecraft, String translationKey) {
         AbstractWidget widget = widget(minecraft, translationKey);
         moveCursor(minecraft, widget.getX() + widget.getWidth() / 2.0D, widget.getY() + widget.getHeight() / 2.0D);
@@ -1958,7 +1970,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/melting", new int[]{0, 2, 4}),
+                Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
@@ -7698,9 +7710,9 @@ public final class VisualCheckHarness {
             for (int slot = 0; slot < barrel.getContainerSize(); slot++) {
                 if (barrel.getItem(slot).is(ModItems.ALLOY_INGOT.get())) {
                     ItemStack glass = barrel.getItem(slot).copy();
-                    var found = glass.get(com.mathmod.registry.ModDataComponents.ALLOY.get());
+                    var found = glass.get(ModDataComponents.ALLOY.get());
                     player.getInventory().setItem(0, barrel.getItem(slot).copy());
-                    glass.set(com.mathmod.registry.ModDataComponents.ALLOY.get(), new com.mathmod.alloy.AlloyContent(found.shares(), false, found.sheet()));
+                    glass.set(ModDataComponents.ALLOY.get(), new AlloyContent(found.shares(), false, found.sheet()));
                     player.getInventory().setItem(1, glass);
                 }
             }
@@ -7715,10 +7727,38 @@ public final class VisualCheckHarness {
         shot("scenes-melting-function");
         run(4, () -> ((RitualSceneScreen) minecraft.screen).read(false));
         close(minecraft);
-        run(4, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(minecraft.player)));
+        run(4, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
         run(6, () -> { });
         shot("melting-ingots");
         close(minecraft);
+        // All that is made of an alloy, of three different ones, and blocks of them on the floor.
+        server(minecraft, player -> {
+            Item[][] mixtures = {{Items.IRON_INGOT, Items.OBSIDIAN}, {Items.GOLD_INGOT, Items.BLAZE_ROD}, {Items.DIAMOND, Items.EMERALD}, {Items.COPPER_INGOT, Items.QUARTZ}};
+            Item[] things = {ModItems.ALLOY_PICKAXE.get(), ModItems.ALLOY_AXE.get(), ModItems.ALLOY_SHOVEL.get(), ModItems.ALLOY_SWORD.get(), ModItems.ALLOY_BLOCK.get()};
+            player.getInventory().clearContent();
+            for (int row = 0; row < mixtures.length; row++) {
+                AlloyDisc mixed = new AlloyDisc(Stream.of(mixtures[row]).map(item -> new AlloyDisc.Part(new Mark(Spot.CENTER, Sign.MATTER, 0, BuiltInRegistries.ITEM.getKey(item).toString()), 4)).toList());
+                AlloyContent content = AlloyContent.of(mixed, Sheets.mix(mixed).mixture().orElseThrow(), false);
+                for (int i = 0; i < things.length; i++) {
+                    player.getInventory().setItem(row * 9 + i, AlloyTools.of(new ItemStack(things[i]), content));
+                }
+                player.getInventory().setItem(row * 9 + things.length, AlloyTools.of(new ItemStack(ModItems.ALLOY_INGOT.get()), content));
+                BlockPos block = middle.offset(row - 1, 0, -24);
+                player.serverLevel().setBlockAndUpdate(block, ModBlocks.ALLOY_BLOCK.get().defaultBlockState());
+                player.serverLevel().getBlockEntity(block).applyComponentsFromItemStack(player.getInventory().getItem(row * 9 + 4));
+                player.serverLevel().sendBlockUpdated(block, Blocks.AIR.defaultBlockState(), player.serverLevel().getBlockState(block), 3);
+            }
+        });
+        stand(minecraft, middle.getCenter().add(0.5D, 1.0D, -28.0D), 0.0F, 25.0F);
+        run(20, () -> { });
+        shot("alloy-blocks");
+        for (int slot : new int[]{0, 1, 5}) {
+            run(6, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> hoverSlot(minecraft, 36 + slot));
+            run(6, () -> hoverSlot(minecraft, 36 + slot));
+            shot("alloy-tooltip-" + slot);
+            close(minecraft);
+        }
         Lesson lesson = Lessons.of("melting");
         run(4, () -> GuideScreen.open(lesson));
         for (int step = 0; step < lesson.steps().size(); step++) {

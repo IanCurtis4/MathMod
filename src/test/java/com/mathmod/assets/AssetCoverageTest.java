@@ -120,6 +120,9 @@ class AssetCoverageTest {
                 "state.closed", "state.open", "state.unpaid", "state.broken", "state.small")) {
             assertBilingualKey(english, portuguese, "great.mathmod.chamber." + part);
         }
+        for (String part : Set.of("tool", "digs.wood", "digs.stone", "digs.iron", "digs.diamond", "fireproof", "catalyst", "thing")) {
+            assertBilingualKey(english, portuguese, "alloy.mathmod." + part);
+        }
         for (String part : Set.of("lit", "stopped", "stopped_cold", "needs_store", "needs_chest", "needs_disc", "needs_number", "too_small", "makes", "no_cistern", "until", "price", "cools",
                 "state.melts", "state.pours", "state.rests", "state.enough", "state.no_material", "state.no_heat", "state.no_heat.cools", "state.no_order", "state.no_order.cools", "state.no_room", "state.sleeps")) {
             assertBilingualKey(english, portuguese, "great.mathmod.melting." + part);

@@ -1,0 +1,18 @@
+{
+  "type": "mathmod:alloy_shaped",
+  "category": "building",
+  "pattern": [
+    "AAA",
+    "AAA",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "mathmod:alloy_ingot"
+    }
+  },
+  "result": {
+    "id": "mathmod:alloy_block",
+    "count": 1
+  }
+}

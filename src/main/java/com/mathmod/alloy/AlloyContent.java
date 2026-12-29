@@ -63,7 +63,7 @@ public record AlloyContent(List<Share> shares, boolean crystal, Sheet sheet) {
     }
 
     /** The order in which numbers are added up would make two equal alloys differ in their last digit. */
-    private static Sheet rounded(Sheet sheet) {
+    static Sheet rounded(Sheet sheet) {
         return new Sheet(round(sheet.density()), round(sheet.strength()), round(sheet.brittleness()), round(sheet.elasticity()), round(sheet.heat()), round(sheet.magic()),
                 sheet.aspect(), sheet.color());
     }

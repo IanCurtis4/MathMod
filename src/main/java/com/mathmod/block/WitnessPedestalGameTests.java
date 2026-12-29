@@ -1,6 +1,9 @@
 package com.mathmod.block;
 
 import com.mathmod.MathMod;
+import com.mathmod.alloy.AlloyContent;
+import com.mathmod.alloy.AlloyTools;
+import com.mathmod.alloy.Sheet;
 import com.mathmod.program.CatalystWear;
 import com.mathmod.program.PlayerProgramCosts;
 import com.mathmod.program.ProgramCostPlan;
@@ -11,6 +14,8 @@ import com.mathmod.program.ProgramStorage;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import java.util.Optional;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -63,6 +68,16 @@ public final class WitnessPedestalGameTests {
             fund(player);
             player.removeAllEffects();
             helper.assertTrue(!plan(player).success(), "an empty pedestal must not serve");
+
+            ItemStack alloy = AlloyTools.of(new ItemStack(ModItems.ALLOY_INGOT.get()), new AlloyContent(List.of(new AlloyContent.Share(ModItems.HOMUNCULAR_MATRIX.getId(), 8)), false,
+                    new Sheet(5.0D, 4.0D, 0.2D, 0.1D, 5.0D, 5.0D, Optional.empty(), 0)));
+            entity(helper, pedestal).setItem(alloy);
+            player.setData(ModAttachments.CATALYST_WEAR, new CatalystWear(Map.of(MATRIX, 63, MATRIX + "#half", 1)));
+            cast(helper, player);
+            helper.assertTrue(entity(helper, pedestal).item().is(ModItems.ALLOY_INGOT.get()), "an alloy with two lives must outlive the first");
+            player.setData(ModAttachments.CATALYST_WEAR, new CatalystWear(Map.of(MATRIX, 63, MATRIX + "#half", 1)));
+            cast(helper, player);
+            helper.assertTrue(entity(helper, pedestal).item().isEmpty(), "and not the second");
         } finally {
             clear(helper, pedestal, table);
         }

@@ -32,6 +32,27 @@
       "type": "patchouli:text",
       "title": "Desfazer",
       "text": "Um $(l:rituals/disc)Disco de partir$(/l) com o lingote de liga separa 8 deles nos materiais. O material que mais há perde uma parte, que vira Borra.$(br2)Uma liga não entra em outra liga."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ferramentas",
+      "text": "As contas saem da ficha. O Disco já as diz antes de fundir.$(li)$(thing)Usos:$() resistência vezes resistência, menos a parte frágil.$(li)$(thing)Velocidade:$() quanto menos densa, mais rápida.$(li)$(thing)Dano$() e $(thing)o que cava:$() resistência.$(li)$(thing)Encanto:$() magia.$(li)Com calor 10 ou mais, a lava não a queima.$(li)O $(thing)aspecto$() dá um efeito pequeno na mão."
+    },
+    {
+      "type": "patchouli:crafting",
+      "title": "Picareta e bloco",
+      "recipe": "mathmod:alloy_pickaxe",
+      "recipe2": "mathmod:alloy_block"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O bloco",
+      "text": "Nove lingotes $(l)da mesma liga$() dão um bloco com a cor dela.$(li)Mais resistente: mais duro de quebrar e de explodir.$(li)Mais elástico: a queda sobre ele machuca menos.$(br2)Machado, pá e espada usam as formas de sempre. Uma bigorna conserta a ferramenta com lingotes da mesma liga, e dá nome a ela."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No pedestal",
+      "text": "Uma liga com 2 oitavos ou mais de um $(l:environment/altar)catalisador$(/l), como quartzo, vale por ele no pedestal.$(br2)A resistência diz por quantos: 1 $(thing)vida$() a cada 2 de resistência. Quando um catalisador comum se gastaria, a liga perde uma vida e fica.$(br2)Um lingote gasto não volta a ser material."
     }
   ]
 }
