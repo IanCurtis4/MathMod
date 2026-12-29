@@ -442,7 +442,8 @@ public class ChalkItem extends ItemNameBlockItem {
      * chalk. A held button is a line that reaches the Anchor, and opens nothing.
      */
     public static void useOnAnchor(RuneAnchorBlockEntity anchor, ServerPlayer player, ItemStack stack) {
-        if (anchor.great().isPresent()) {
+        // What was written last goes first, and white chalk may still write a Cipher into an empty middle.
+        if (anchor.great().isPresent() && !anchor.hasCipher() && (player.isSecondaryUseActive() || !inscribes(stack) || !anchor.takesCipher())) {
             if (player.isSecondaryUseActive()) {
                 GreatDrawing.erase(player, anchor, null);
             } else {

@@ -133,6 +133,7 @@ class BalanceTest {
             great_figures.least_arc_radius 3
             great_figures.most_arc_radius 8
             great_figures.reach 128
+            great_figures.spread_creatures 32
             great_figures.ward_patience_seconds 30
             lathe.blocks_per_second 64
             folded.altar_reach 8

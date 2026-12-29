@@ -122,6 +122,7 @@ class LessonsTest {
         assertEquals(4, NetworkReading.of(Lessons.of("union").steps().getLast().after()).sight());
         assertEquals("choir", Lessons.like("ritual.mathmod.choir.title", ChalkDrawing.EMPTY).id());
         assertEquals("ward", Lessons.like("great.mathmod.ward", ChalkDrawing.EMPTY).id());
+        assertEquals("spread", Lessons.like("great.mathmod.spread_push", ChalkDrawing.EMPTY).id());
         assertEquals("nexus", Lessons.like("great.mathmod.nexus", ChalkDrawing.EMPTY).id());
         assertEquals("drill", Lessons.like("great.mathmod.drill", ChalkDrawing.EMPTY).id());
         assertEquals("descent", Lessons.like("great.mathmod.descent", ChalkDrawing.EMPTY).id());

@@ -22,6 +22,8 @@ public enum RitualSwitch {
     /** Blocks that a hexagon turns into others by a recipe. */
     BLOCK_TURN,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
+    /** A Cipher that acts on everybody inside of a great figure. */
+    SPREAD(true),
     /** One that has something in it opens all the same, so nobody loses what is theirs. */
     CHAMBER(true);
 

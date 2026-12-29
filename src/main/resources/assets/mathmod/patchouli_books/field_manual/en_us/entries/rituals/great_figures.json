@@ -72,6 +72,16 @@
       "type": "patchouli:text",
       "title": "Price and repair",
       "text": "By the hour, in $(l:environment/remainder)Remainder$(/l). Twice the radius of the shell is four times the price. Sneak and use the Anchor to read it.$(li)It only spends with somebody of the Roll inside.$(li)Without a Cistern on the corner it takes 1 amethyst at a time, in the middle.$(li)Without Remainder it goes dark and waits.$(li)If something breaks, the line blinks. Repair it before it goes out."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Spreading a Cipher",
+      "text": "A $(l:environment/ciphers)Cipher$(/l) is a function. In the middle of a great figure it acts on $(thing)everybody inside$() of the upright form.$(li)One corner for each question: a $(thing)triangle$() for a push, a $(thing)square$() for a state.$(li)Write the Cipher on the Anchor in the middle with white chalk.$(li)Trace the sides and raise the arc or the outline, as for a Ward.$(li)$(thing)Me$(), in the Cipher, becomes each person inside."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Another answer",
+      "text": "An empty corner: what the Cipher says. A drawing on the corner answers again.$(li)$(thing)Who:$() a Roll.$(li)$(thing)Which way$() or $(thing)which state:$() a circle or another Cipher.$(li)$(thing)How much$(), $(thing)level$() and $(thing)time:$() a measure or a count.$(br2)Each touch acts once and asks for each creature, in the middle. Whoever is pushed lands unharmed. Sneak to read who is inside and the price."
     }
   ]
 }

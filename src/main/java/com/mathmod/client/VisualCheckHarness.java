@@ -1,5 +1,7 @@
 package com.mathmod.client;
 
+import com.mathmod.cipher.KeptCipher;
+import com.mathmod.cipher.WrittenCipher;
 import com.google.gson.JsonParser;
 import net.minecraft.world.item.component.CustomData;
 import com.mathmod.fold.FoldedMagic;
@@ -473,6 +475,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("motion")) {
             motion(minecraft);
+        }
+        if (wanted("spread")) {
+            spread(minecraft);
         }
         if (wanted("outline")) {
             outline(minecraft);
@@ -1916,7 +1921,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/engine", new int[]{0, 2}),
                 Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
-                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10, 12}),
+                Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/drill", new int[]{0, 2, 4}),
                 Map.entry("rituals/descent", new int[]{0, 2, 4})
@@ -5289,6 +5294,53 @@ public final class VisualCheckHarness {
             run(4, () -> GuideScreen.open(lesson));
             for (int step = 0; step < lesson.steps().size(); step++) {
                 step(minecraft, step, 1.0D, "motion-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** A Cipher in the middle of a triangle: the scene, what it says, and the lesson. */
+    private static void spread(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(0, -60, 500);
+        GreatFigure figure = new GreatFigure(new Shape(3, 1), new DrawnPixels.Cell(0, -12), Set.of(0, 1, 2));
+        GreatProfile arc = new GreatProfile(true, 3);
+        Vec3 before = middle.getCenter().add(0.0D, 5.5D, -14.0D);
+        Cipher jump = new Cipher("spread", "Salto", "Ada", CipherPixels.parse(Lessons.ARROW).result(), List.of(), new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER,
+                List.of(new Phrase.Answer.Symbol(Sign.SELF, 0), new Phrase.Answer.Symbol(Sign.UP, 0), new Phrase.Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 0.0D, 0.0D, Optional.empty()));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, before, 0.0F, 22.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            CipherPixels.parse(Lessons.ARROW).getOrThrow().pixels().forEach(pixel -> level.setBlockAndUpdate(middle.offset(pixel.x(), 0, pixel.z()), ModBlocks.CIPHER_PIXEL.get().defaultBlockState()));
+            anchor.setCipher(new WrittenCipher(KeptCipher.of(jump), true, false));
+            player.setData(ModAttachments.CIPHERS, player.getData(ModAttachments.CIPHERS).with(jump));
+            anchor.setGreat(figure);
+            anchor.setProfile(arc);
+            arc.cells().forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(middle, arc, cell), Blocks.DEEPSLATE_BRICKS.defaultBlockState()));
+            GreatArcs.fuse(level, anchor, GreatProfile.Drawn.ALL, player);
+            drawn(level, GreatFigures.place(middle, figure, 0), Lessons.of("roll").steps().getLast().after());
+            ((RuneAnchorBlockEntity) level.getBlockEntity(GreatFigures.place(middle, figure, 0))).execute(level, player);
+        });
+        stand(minecraft, before, 0.0F, 22.0F);
+        shot("spread-stands");
+        for (int[] size : SIZES) {
+            wardScene(minecraft, middle, "spread-" + size[0], size);
+            close(minecraft);
+        }
+        actingWords(minecraft, middle, "spread");
+        Lesson lesson = Lessons.of("spread");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "spread-" + size[0] + "-" + (step + 1));
             }
             close(minecraft);
         }

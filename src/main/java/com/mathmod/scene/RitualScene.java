@@ -12,6 +12,7 @@ import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.great.GreatWords;
 import com.mathmod.library.Gives;
 import io.netty.handler.codec.DecoderException;
@@ -79,8 +80,10 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
      * @param rooms blocks around each corner that the sides leave free
      * @param given what stands on each corner gives, if anything does
      * @param profile the circle that stands over it, or its guide
+     * @param cipher  true when a Cipher in the middle says what the figure does
+     * @param verb    what that Cipher makes of the figure
      */
-    public record Great(GreatFigure figure, List<Double> rooms, List<Optional<Gives>> given, Optional<GreatProfile> profile) {
+    public record Great(GreatFigure figure, List<Double> rooms, List<Optional<Gives>> given, Optional<GreatProfile> profile, boolean cipher, Optional<GreatVerb> verb) {
         private static final StreamCodec<RegistryFriendlyByteBuf, Great> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.COMPOUND_TAG.map(tag -> GreatFigures.load(tag).orElseThrow(() -> new DecoderException("no figure")), GreatFigures::save), Great::figure,
                 ByteBufCodecs.DOUBLE.apply(ByteBufCodecs.list(MOST_CORNERS)), Great::rooms,
@@ -89,7 +92,8 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
                     CompoundTag tag = new CompoundTag();
                     GreatArcs.save(profile, tag);
                     return tag;
-                })), Great::profile, Great::new);
+                })), Great::profile, ByteBufCodecs.BOOL, Great::cipher,
+                ByteBufCodecs.optional(NeoForgeStreamCodecs.enumCodec(GreatVerb.class)), Great::verb, Great::new);
 
         public Great {
             rooms = List.copyOf(rooms);
@@ -101,7 +105,7 @@ public record RitualScene(BlockPos pos, boolean sheet, Component title, List<Com
 
         /** Its corners as the pieces of a formula. Empty for a figure that means nothing yet. */
         public Formula formula(List<RitualLink> links) {
-            GreatReading reading = GreatReading.of(figure, given, profile.filter(GreatProfile::dives).isPresent());
+            GreatReading reading = GreatReading.of(figure, given, profile.filter(GreatProfile::dives).isPresent(), new GreatReading.Middle(cipher, verb));
             return reading.verb().map(verb -> new Formula(List.of(new Formula.Clause(GreatWords.kind(verb), reading.corners().stream().map(corner -> {
                 Spot spot = figure.corner(corner.index());
                 Optional<Mark> mark = corner.given().flatMap(any -> links.stream().filter(link -> link.corner().filter(spot::same).isPresent()).findFirst())

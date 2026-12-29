@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * A Cipher that acts on each creature of a list. Everybody is looked at first, and whoever would get nothing is left out. The
@@ -47,6 +49,8 @@ public final class EachCast {
         HEALTHY,
         /** The server lets no magic that nobody started act on people. */
         FORBIDDEN,
+        /** Resistance and absorption only go to who starts it, unless an altar or a Ward keeps them. */
+        OWN_DEFENCE,
         /** It would change nothing for another reason. */
         NOT_NOW,
         /** After as many as one magic reaches. */
@@ -64,6 +68,8 @@ public final class EachCast {
     private final Map<LivingEntity, Left> left = new LinkedHashMap<>();
     private ProgramExecutionResult refusal;
     private int changed;
+    /** For everybody inside of a place, and not for a list. */
+    private boolean place;
 
     private EachCast(ServerLevel level, BlockPos anchor, @Nullable ServerPlayer toucher) {
         this.level = level;
@@ -80,6 +86,37 @@ public final class EachCast {
     public static EachCast of(ServerLevel level, BlockPos anchor, Listing list, Beads.Area area, @Nullable ServerPlayer toucher) {
         EachCast cast = new EachCast(level, anchor, toucher);
         cast.look(CipherText.acting(list.act().orElseThrow()).orElseThrow(), Beads.arriving(level, list, anchor, area));
+        return cast;
+    }
+
+    /**
+     * The same for everybody inside of a great figure.
+     *
+     * @param said      the whole circle, with its values in their places
+     * @param creatures the nearest first
+     * @param part      what of the circle is for one of them, or {@code null}
+     * @param may       whether it may act on this person
+     */
+    public static EachCast inside(ServerLevel level, BlockPos anchor, CircleReading said, List<LivingEntity> creatures, Function<LivingEntity, CircleReading> part,
+                                  Predicate<ServerPlayer> may, @Nullable ServerPlayer toucher) {
+        EachCast cast = new EachCast(level, anchor, toucher);
+        cast.place = true;
+        cast.refusal = ProgramExecutor.refusalOnEach(said, level, anchor, toucher).orElse(null);
+        if (cast.refusal != null) {
+            return cast;
+        }
+        for (LivingEntity creature : creatures) {
+            CircleReading circle = part.apply(creature);
+            if (circle == null) {
+                continue;
+            }
+            if (creature instanceof ServerPlayer person && !may.test(person)) {
+                cast.left.put(creature, Left.FORBIDDEN);
+            } else {
+                cast.look(creature, circle, Ranges.SPREAD_CREATURES.count());
+            }
+        }
+        cast.settle();
         return cast;
     }
 
@@ -103,17 +140,26 @@ public final class EachCast {
                 left.put(creature, Left.NO_VALUE);
                 continue;
             }
-            Foresight seen = ProgramExecutor.foreseeOn(creature, circle, level, anchor, toucher);
-            if (seen.refusal().isPresent()) {
-                left.put(creature, seen.refusal().get().messageKey().endsWith("execute_nobody_hurt") ? Left.HEALTHY : Left.NOT_NOW);
-            } else if (targets.size() >= Ranges.CREATURE_LIST.count()) {
-                left.put(creature, Left.TOO_MANY);
-            } else {
-                targets.add(new Target(creature, circle, seen));
-            }
+            look(creature, circle, Ranges.CREATURE_LIST.count());
         }
+        settle();
+    }
+
+    private void look(LivingEntity creature, CircleReading circle, int most) {
+        Foresight seen = ProgramExecutor.foreseeOn(creature, circle, level, anchor, toucher);
+        if (seen.refusal().isPresent()) {
+            String why = seen.refusal().get().messageKey();
+            left.put(creature, why.endsWith("execute_nobody_hurt") ? Left.HEALTHY : why.endsWith("execute_p9_bad_target") ? Left.OWN_DEFENCE : Left.NOT_NOW);
+        } else if (targets.size() >= most) {
+            left.put(creature, Left.TOO_MANY);
+        } else {
+            targets.add(new Target(creature, circle, seen));
+        }
+    }
+
+    private void settle() {
         if (targets.isEmpty()) {
-            refusal = left.isEmpty() ? ProgramExecutionResult.failure(KEY + "nobody") : ProgramExecutionResult.failure(KEY + "nobody_left", leftOut());
+            refusal = left.isEmpty() ? ProgramExecutionResult.failure(KEY + (place ? "nobody_inside" : "nobody")) : ProgramExecutionResult.failure(KEY + "nobody_left", leftOut());
         }
     }
 
@@ -158,7 +204,7 @@ public final class EachCast {
             return payment;
         }
         for (Target target : targets) {
-            if (ProgramExecutor.enactOn(target.creature(), target.circle(), level, anchor, toucher)) {
+            if (ProgramExecutor.enactOn(target.creature(), target.circle(), level, anchor, toucher, place)) {
                 changed++;
                 if (target.creature() instanceof ServerPlayer person && AutomaticMagic.is(toucher)) {
                     AutomaticMagic.tell(person);

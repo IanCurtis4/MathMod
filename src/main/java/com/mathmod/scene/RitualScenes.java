@@ -186,7 +186,7 @@ public final class RitualScenes {
         Optional<GreatProfile> profile = anchor.profile();
         return new RitualScene(pos, false, Component.translatable(GreatWords.titleKey(reading)), words, figure.sides(true, rooms), ChalkPlan.NONE, true,
                 (int) Math.ceil(figure.radius() + room), profile.map(circle -> circle.top() + 1).orElse(1), Stream.concat(gaps.stream(), over(level, anchor)).toList(), RitualGauges.of(level, anchor, true), Effect.NONE, RitualLinks.of(player, anchor),
-                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile)));
+                Optional.of(new RitualScene.Great(figure, rooms, reading.corners().stream().sorted(Comparator.comparing(GreatReading.Corner::index)).map(GreatReading.Corner::given).toList(), profile, anchor.isSpread(), anchor.spread().verb())));
     }
 
     /** What breaks the symmetry, and what answers for the ritual but not as it should. */

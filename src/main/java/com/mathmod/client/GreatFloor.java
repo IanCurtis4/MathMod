@@ -216,13 +216,14 @@ final class GreatFloor {
 
     /** How far the shell of the circle under the pointer would go. Said again only for another circle. */
     private void tell(Player player, boolean waits, @Nullable GreatProfile aimed, Level level, BlockPos middle, @Nullable GreatFigure figure) {
+        boolean cipher = level.getBlockEntity(middle) instanceof RuneAnchorBlockEntity anchor && anchor.isSpread();
         boolean moving = moves(player.getMainHandItem()) || moves(player.getOffhandItem());
         if (waits && !Objects.equals(told, aimed)) {
             told = aimed;
             if (aimed != null) {
                 int missing = aimed.missing(GreatArcs.standing(level, middle, aimed)).size();
-                player.displayClientMessage(figure != null && moving ? OutlineWords.motion("motion.aim", aimed, figure) : figure == null ? ChamberWords.size("aim", aimed, missing)
-                        : aimed.outline().isPresent() ? OutlineWords.shell("aim", aimed, figure, missing)
+                player.displayClientMessage(figure != null && moving ? OutlineWords.motion("motion.aim", aimed, figure, cipher) : figure == null ? ChamberWords.size("aim", aimed, missing)
+                        : aimed.outline().isPresent() ? OutlineWords.shell("aim", aimed, figure, missing, cipher)
                         : aimed.dives() ? Component.translatable("item.mathmod.instrument.great_pole_aim", Math.round(aimed.reach(figure)), missing)
                         : Component.translatable("item.mathmod.instrument." + (aimed.drills() ? "great_tip_aim" : "great_aim"), aimed.radius(), Math.round(aimed.reach(figure)), missing), true);
             }

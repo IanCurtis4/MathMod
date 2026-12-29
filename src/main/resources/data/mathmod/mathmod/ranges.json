@@ -57,6 +57,7 @@
     "least_arc_radius": 3,
     "most_arc_radius": 8,
     "reach": 128,
+    "spread_creatures": 32,
     "ward_patience_seconds": 30
   },
   "lathe": {

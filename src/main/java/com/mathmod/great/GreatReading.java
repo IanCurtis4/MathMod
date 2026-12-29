@@ -20,6 +20,8 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         /** A side is still a guide. */
         OPEN,
         NO_VERB,
+        /** The Cipher in the middle acts on no creature, or asks another number of questions. */
+        NO_SPREAD,
         /** A great figure stands on the corner of this one, and rituals only go one level deep. */
         NESTED,
         /** The corner gives something else than it is asked for. */
@@ -44,6 +46,16 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         }
     }
 
+    /**
+     * What stands in the middle.
+     *
+     * @param cipher true when a Cipher says what the figure does, and not its shape
+     * @param verb   what it makes of the figure. Empty for a Cipher that cannot be spread
+     */
+    public record Middle(boolean cipher, Optional<GreatVerb> verb) {
+        public static final Middle EMPTY = new Middle(false, Optional.empty());
+    }
+
     public GreatReading {
         corners = List.copyOf(corners);
     }
@@ -56,16 +68,20 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         return of(figure, given, false);
     }
 
+    public static GreatReading of(GreatFigure figure, List<Optional<Gives>> given, boolean dives) {
+        return of(figure, given, dives, Middle.EMPTY);
+    }
+
     /**
      * @param given what each corner gives, by its number in the figure
      * @param dives true when a pole stands over the middle, or its guide. It makes another drill of a triangle
      */
-    public static GreatReading of(GreatFigure figure, List<Optional<Gives>> given, boolean dives) {
+    public static GreatReading of(GreatFigure figure, List<Optional<Gives>> given, boolean dives, Middle middle) {
         GreatReading best = null;
         int most = -1;
         // The figure starts where most of its corners answer. Between equals, the corner that was drawn first starts.
         for (GreatVerb verb : GreatVerb.values()) {
-            if (verb == (dives ? GreatVerb.DRILL : GreatVerb.DESCENT)) {
+            if (middle.cipher() ? middle.verb().filter(verb::equals).isEmpty() : verb.spreads() || verb == (dives ? GreatVerb.DRILL : GreatVerb.DESCENT)) {
                 continue;
             }
             for (int start = 0; start < figure.corners() && verb.shape().equals(figure.shape()); start++) {
@@ -81,7 +97,7 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         if (best == null) {
             best = new GreatReading(Optional.empty(), IntStream.range(0, figure.corners()).mapToObj(index -> new Corner(index, null, given.get(index))).toList(), null);
         }
-        return new GreatReading(best.verb, best.corners, trouble(figure, best));
+        return new GreatReading(best.verb, best.corners, trouble(figure, best, middle));
     }
 
     private static List<Corner> corners(GreatVerb verb, int start, List<Optional<Gives>> given) {
@@ -93,9 +109,9 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
         return corners;
     }
 
-    private static Trouble trouble(GreatFigure figure, GreatReading reading) {
+    private static Trouble trouble(GreatFigure figure, GreatReading reading, Middle middle) {
         if (reading.verb.isEmpty()) {
-            return new Trouble(Problem.NO_VERB, null);
+            return new Trouble(middle.cipher() ? Problem.NO_SPREAD : Problem.NO_VERB, null);
         }
         if (!figure.closed()) {
             return new Trouble(Problem.OPEN, null);
@@ -105,6 +121,6 @@ public record GreatReading(Optional<GreatVerb> verb, List<Corner> corners, Troub
                 return new Trouble(corner.given().get() == Gives.GREAT ? Problem.NESTED : Problem.WRONG_CORNER, corner);
             }
         }
-        return reading.corners.getFirst().given().isEmpty() ? new Trouble(Problem.NO_START, reading.corners.getFirst()) : null;
+        return reading.corners.getFirst().question().starts() && reading.corners.getFirst().given().isEmpty() ? new Trouble(Problem.NO_START, reading.corners.getFirst()) : null;
     }
 }

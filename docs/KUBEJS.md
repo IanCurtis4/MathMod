@@ -446,6 +446,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `great_figures.least_arc_radius` | menor arco em pé | 3 | 3 | 8 |
 | `great_figures.most_arc_radius` | maior arco em pé | 8 | 3 | 8 |
 | `great_figures.reach` | alcance da Proteção e do Nexus | 128 | 16 | 128 |
+| `great_figures.spread_creatures` | criaturas que uma Cifra ampliada alcança de uma vez | 32 | 1 | 128 |
 | `great_figures.ward_patience_seconds` | segundos para consertar a Proteção | 30 | 5 | 3600 |
 | `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
@@ -613,7 +614,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `chamber`, `block_haul` (levar blocos) e `block_turn` (transformar blocos).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos) e `block_turn` (transformar blocos).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

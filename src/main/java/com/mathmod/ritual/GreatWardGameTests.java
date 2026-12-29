@@ -358,16 +358,16 @@ public final class GreatWardGameTests {
         return RitualScenes.read(reader, pos).orElseThrow().words().stream().filter(line -> PieceLinks.signature(line).isPresent()).count();
     }
 
-    private static ChalkDrawing drawing(String lesson) {
+    static ChalkDrawing drawing(String lesson) {
         return Lessons.of(lesson).steps().getLast().after();
     }
 
-    private static BlockPos middle(GameTestHelper helper) {
+    static BlockPos middle(GameTestHelper helper) {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         return new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
     }
 
-    private static RuneAnchorBlockEntity drawn(ServerLevel level, BlockPos pos, ChalkDrawing drawing) {
+    static RuneAnchorBlockEntity drawn(ServerLevel level, BlockPos pos, ChalkDrawing drawing) {
         BlockPos.betweenClosed(pos.offset(-5, -1, -5), pos.offset(5, -1, 5)).forEach(floor -> put(level, floor, Blocks.STONE));
         put(level, pos, ModBlocks.RUNE_ANCHOR.get());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(pos);
@@ -505,19 +505,19 @@ public final class GreatWardGameTests {
     }
 
     /** On the floor beside the Anchor, where it does not fall. */
-    private static void home(ServerPlayer player, BlockPos middle) {
+    static void home(ServerPlayer player, BlockPos middle) {
         player.setNoGravity(true);
         player.moveTo(middle.getX() + 0.5D, middle.getY() + 1.0D, middle.getZ() + 2.5D);
         player.setDeltaMovement(0.0D, 0.0D, 0.0D);
     }
 
-    private static void hold(ServerPlayer player, BlockPos middle, double x, double y, double z) {
+    static void hold(ServerPlayer player, BlockPos middle, double x, double y, double z) {
         player.setNoGravity(true);
         player.teleportTo(middle.getX() + 0.5D + x, middle.getY() + 0.5D + y, middle.getZ() + 0.5D + z);
         player.setDeltaMovement(0.0D, 0.0D, 0.0D);
     }
 
-    private static Mob mob(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos) {
+    static Mob mob(ServerLevel level, EntityType<? extends Mob> type, BlockPos pos) {
         Mob mob = type.create(level);
         mob.getAttribute(Attributes.GRAVITY).setBaseValue(0.0D);
         mob.setNoGravity(true);
@@ -535,11 +535,11 @@ public final class GreatWardGameTests {
         return entity.position().distanceTo(pos.getBottomCenter()) < 0.5D;
     }
 
-    private static void put(ServerLevel level, BlockPos pos, Block block) {
+    static void put(ServerLevel level, BlockPos pos, Block block) {
         level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
-    private static void clear(ServerLevel level, BlockPos middle, Mob[] mobs, ServerPlayer... players) {
+    static void clear(ServerLevel level, BlockPos middle, Mob[] mobs, ServerPlayer... players) {
         for (Mob mob : mobs) {
             mob.discard();
         }

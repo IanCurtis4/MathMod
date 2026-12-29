@@ -55,16 +55,24 @@ public final class GreatWords {
         lines.add(figure.closed() ? words("sides_done") : words("sides", figure.traced().size(), figure.corners(), chalk));
         if (reading.verb().isPresent()) {
             reading.corners().forEach(corner -> lines.add(PieceLinks.figure(0, words("corner",
-                    PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner)))));
+                    PieceLinks.piece(corner.question(), asks(corner)), AnchorFigure.place(figure.corner(corner.index())), answer(corner, reading.verb().filter(GreatVerb::spreads).isPresent())))));
         }
-        lines.add(is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.outline().isPresent() || profile.motion().moves()
-                ? OutlineWords.shell(!profile.stands() ? "guide" : profile.drawn() == GreatProfile.Drawn.ALL ? "whole" : "half", profile, figure, upright.missing()) : profile.stands()
+        lines.add(reading.verb().filter(GreatVerb::spreads).isPresent() ? spread(figure, upright) : is(reading, GreatVerb.DESCENT) ? pole(figure, upright) : is(reading, GreatVerb.DRILL) ? tip(figure, upright) : upright.profile().map(profile -> profile.outline().isPresent() || profile.motion().moves()
+                ? OutlineWords.shell(!profile.stands() ? "guide" : profile.drawn() == GreatProfile.Drawn.ALL ? "whole" : "half", profile, figure, upright.missing(), false) : profile.stands()
                 ? words(profile.drawn() == GreatProfile.Drawn.ALL ? "arc.whole" : "arc.half", profile.radius(), Math.round(profile.reach(figure)))
                 : words("arc.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("arc.none")));
-        upright.profile().filter(profile -> profile.motion().moves()).ifPresent(profile -> lines.add(OutlineWords.motion("motion.told", profile, figure)));
+        upright.profile().filter(profile -> profile.motion().moves()).ifPresent(profile -> lines.add(OutlineWords.motion("motion.told", profile, figure, false)));
         // Above the corners, where nobody has to scroll for it.
         lines.addAll(0, now);
         return lines;
+    }
+
+    /** The same shell as that of a Ward, which costs nothing by itself here. */
+    private static Component spread(GreatFigure figure, Upright upright) {
+        return upright.profile().map(profile -> {
+            long reach = Math.round(GreatShell.of(profile, figure).widest());
+            return profile.stands() ? words("spread.stands", reach) : words("spread.guide", reach, upright.missing());
+        }).orElseGet(() -> words("arc.none"));
     }
 
     private static boolean is(GreatReading reading, GreatVerb verb) {
@@ -81,13 +89,17 @@ public final class GreatWords {
                 : words("tip.guide", profile.radius(), Math.round(profile.reach(figure)), upright.missing())).orElseGet(() -> words("tip.none"));
     }
 
-    /** What stands on a corner, against what it asks for. */
-    public static Component answer(Corner corner) {
+    /**
+     * What stands on a corner, against what it asks for.
+     *
+     * @param cipher true when a Cipher in the middle answers for an empty one
+     */
+    public static Component answer(Corner corner, boolean cipher) {
         if (corner.question() == null) {
             return corner.given().map(GreatWords::gives).orElseGet(() -> words("nobody"));
         }
         Component takes = gives(corner.question().takes());
-        return corner.given().isEmpty() ? words(corner.question().starts() ? "lacks" : "usual", takes)
+        return corner.given().isEmpty() ? words(corner.question().starts() ? "lacks" : cipher ? "usual.cipher" : "usual", takes)
                 : corner.right() ? takes : words("wrong", takes, gives(corner.given().get()));
     }
 
@@ -110,7 +122,7 @@ public final class GreatWords {
         }
         return trouble(id(found.problem()), switch (found.problem()) {
             case OPEN -> new Object[]{figure.corners() - figure.traced().size()};
-            case NO_VERB -> new Object[0];
+            case NO_VERB, NO_SPREAD -> new Object[0];
             case NESTED -> new Object[]{asks(found.corner())};
             case WRONG_CORNER -> new Object[]{asks(found.corner()), gives(found.corner().question().takes()), gives(found.corner().given().orElseThrow())};
             case NO_START -> new Object[]{asks(found.corner()), gives(found.corner().question().takes())};

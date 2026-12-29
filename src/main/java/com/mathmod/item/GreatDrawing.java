@@ -70,7 +70,7 @@ final class GreatDrawing {
             tell(player, RULER, "great_level");
         } else if (!GreatFigure.drawable(cell)) {
             tell(player, RULER, "great_radius", Ranges.FIGURE_LEAST.count(), Ranges.FIGURE_MOST.count(), Math.round(radius));
-        } else if (middle.hasProgram() || middle.hasCipher() || middle.drawing().hasChalk()) {
+        } else if (middle.hasProgram() || middle.drawing().hasChalk()) {
             tell(player, RULER, "great_middle_used");
         } else if (middle.great().filter(figure -> !figure.traced().isEmpty()).isPresent()) {
             tell(player, RULER, "great_exists");
@@ -110,7 +110,7 @@ final class GreatDrawing {
                 return true;
             }
             middle.setProfile(aimed);
-            player.displayClientMessage(OutlineWords.motion("motion.now", aimed, middle.great().get()), true);
+            player.displayClientMessage(OutlineWords.motion("motion.now", aimed, middle.great().get(), false), true);
             sound(player, SoundEvents.CALCITE_PLACE, 1.6F);
             return true;
         }
@@ -133,7 +133,7 @@ final class GreatDrawing {
         } else if (middle.isDrill()) {
             tell(player, RULER, "great_tip", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
         } else if (middle.great().isPresent() && aimed.outline().isPresent()) {
-            player.displayClientMessage(OutlineWords.shell("guide", aimed, middle.great().get(), missing), true);
+            player.displayClientMessage(OutlineWords.shell("guide", aimed, middle.great().get(), missing, middle.isSpread()), true);
         } else if (middle.great().isPresent()) {
             tell(player, RULER, "great_profile", aimed.radius(), Math.round(aimed.reach(middle.great().get())), missing);
         } else {

@@ -72,6 +72,16 @@
       "type": "patchouli:text",
       "title": "Preço e conserto",
       "text": "Por hora, em $(l:environment/remainder)Resto$(/l). Com o dobro do raio da casca, o preço é quatro vezes maior. Agachado, use a Âncora para lê-lo.$(li)Só gasta com alguém do Rol dentro.$(li)Sem Cisterna no canto, paga com 1 ametista por vez, no meio.$(li)Sem Resto, escurece e espera.$(li)Se algo quebrar, a linha pisca. Conserte antes que ela apague."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ampliar uma Cifra",
+      "text": "Uma $(l:environment/ciphers)Cifra$(/l) é uma função. No meio de uma figura grande, ela age em $(thing)todos dentro da forma$() em pé.$(li)Um canto por pergunta: $(thing)triângulo$() para um empurrão, $(thing)quadrado$() para um estado.$(li)Escreva a Cifra na Âncora do meio com giz branco.$(li)Trace os lados e erga o arco ou o perfil, como na Proteção.$(li)$(thing)Eu$(), na Cifra, vira cada pessoa lá dentro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Trocar uma resposta",
+      "text": "Canto vazio: vale o que a Cifra diz. Um desenho no canto responde de novo.$(li)$(thing)Quem:$() um Rol.$(li)$(thing)Para onde$() ou $(thing)qual estado:$() um círculo ou outra Cifra.$(li)$(thing)Quanto$(), $(thing)nível$() e $(thing)tempo:$() uma medida ou contagem.$(br2)Cada toque age uma vez e cobra por criatura, no meio. Quem é empurrado cai sem se ferir. Agachado, leia quem está dentro e o preço."
     }
   ]
 }

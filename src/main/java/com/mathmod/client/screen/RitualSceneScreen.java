@@ -510,7 +510,7 @@ public final class RitualSceneScreen extends Screen {
     }
 
     private boolean drills() {
-        return scene.great().filter(great -> great.figure().shape().equals(GreatVerb.DRILL.shape())).isPresent();
+        return scene.great().filter(great -> !great.cipher() && great.figure().shape().equals(GreatVerb.DRILL.shape())).isPresent();
     }
 
     private boolean dives() {

@@ -27,6 +27,7 @@ import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.ritual.GreatDrill;
+import com.mathmod.ritual.GreatSpread;
 import com.mathmod.ritual.GroundWork;
 import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
@@ -213,7 +214,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!level.isClientSide && level instanceof ServerLevel serverLevel && player instanceof ServerPlayer serverPlayer) {
             if (level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor) {
                 if (player.isSecondaryUseActive()) {
-                    if (anchor.drawing().hasChalk() || anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole() && !anchor.hides(serverPlayer)) {
+                    if (anchor.drawing().hasChalk() || !anchor.hides(serverPlayer) && (anchor.great().isPresent() || anchor.hasCipher() && anchor.isCipherWhole())) {
                         RitualScenes.open(serverPlayer, pos);
                     } else {
                         List<Component> lines = describe(serverPlayer, anchor);
@@ -271,7 +272,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (!anchor.hasProgram() && anchor.great().isPresent()) {
             GreatFigure figure = anchor.great().get();
             return GreatWords.describe(figure, GreatFigures.read(player.serverLevel(), anchor.getBlockPos(), figure), GreatWords.Upright.of(anchor),
-                    anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
+                    anchor.isSpread() ? GreatSpread.describe(player, anchor) : anchor.isDescent() ? anchor.descent().describe(player.serverLevel(), anchor) : anchor.isDrill() ? anchor.drill().describe(player.serverLevel(), anchor) : anchor.isNexus(player.serverLevel()) ? anchor.center().describeNexus(player, anchor) : anchor.ward().describe(player.serverLevel(), anchor));
         }
         if (anchor.isChamber()) {
             return anchor.chamber().describe(player.serverLevel(), anchor);

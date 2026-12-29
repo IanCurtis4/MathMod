@@ -17,7 +17,11 @@ public enum GreatVerb {
     /** Takes something away: where to, how many at once and what. The outline over it says which way it goes. */
     DRILL(new Shape(3, 1), Question.WHERE_TO, Question.PACE, Question.WHAT),
     /** The same with a pole over it: a drill that goes down, sheet by sheet, and may lose all. Without the pole nobody means it. */
-    DESCENT(new Shape(3, 1), Question.WHERE_TO, Question.SHEETS, Question.WHAT);
+    DESCENT(new Shape(3, 1), Question.WHERE_TO, Question.SHEETS, Question.WHAT),
+    /** A Cipher that pushes stands in the middle. The corners ask what its triangle asks, and an empty one leaves the answer of the Cipher. */
+    SPREAD_PUSH(new Shape(3, 1), Question.WHOM, Question.WAY, Question.HOW_MUCH),
+    /** The same for a Cipher that gives a state, with the questions of its square. */
+    SPREAD_KEEP(new Shape(4, 1), Question.WHOM, Question.KEPT, Question.LEVEL, Question.LASTS);
 
     /** What a corner asks, and what it takes for an answer. */
     public enum Question {
@@ -36,7 +40,13 @@ public enum GreatVerb {
         /** How many sheets it goes down before it comes back. */
         SHEETS(Gives.VALUE, false),
         /** A list of what may go into the Chambers, or of the blocks that a drill takes. */
-        WHAT(Gives.VALUE, false);
+        WHAT(Gives.VALUE, false),
+        /** The arguments of a Cipher. */
+        WHOM(Gives.PEOPLE, false),
+        WAY(Gives.ACTION, false),
+        HOW_MUCH(Gives.VALUE, false),
+        KEPT(Gives.ACTION, false),
+        LASTS(Gives.VALUE, false);
 
         private final Gives takes;
         private final boolean starts;
@@ -68,7 +78,12 @@ public enum GreatVerb {
         return shape;
     }
 
-    /** Clockwise. The first one has no usual answer. */
+    /** True for what only a Cipher in the middle makes of a figure. */
+    public boolean spreads() {
+        return this == SPREAD_PUSH || this == SPREAD_KEEP;
+    }
+
+    /** Clockwise. The first one has no usual answer, unless a Cipher gives it. */
     public List<Question> questions() {
         return questions;
     }

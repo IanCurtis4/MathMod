@@ -58,6 +58,10 @@ public final class RitualGauges {
             if (!closely) {
                 return List.of();
             }
+            if (anchor.isSpread()) {
+                // It acts at once, so nothing of it goes on.
+                return List.of();
+            }
             GreatReading reading = GreatFigures.read(level, anchor.getBlockPos(), anchor.great().get());
             return anchor.isDescent() ? anchor.descent().gauges(anchor.great().get(), reading) : anchor.isDrill() ? anchor.drill().gauges(anchor.great().get(), reading) : anchor.isNexus(level) ? anchor.center().nexusGauges(level, anchor.great().get(), reading) : anchor.ward().gauges(level, anchor.great().get(), reading);
         }

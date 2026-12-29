@@ -36,6 +36,7 @@ import com.mathmod.figure.HandFloor;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.great.GreatReading;
 import com.mathmod.great.Roll;
 import com.mathmod.great.RollWords;
 import com.mathmod.great.WardView;
@@ -61,6 +62,7 @@ import com.mathmod.ritual.EratosthenesGnomon;
 import com.mathmod.ritual.GreatChamber;
 import com.mathmod.ritual.GreatDescent;
 import com.mathmod.ritual.GreatDrill;
+import com.mathmod.ritual.GreatSpread;
 import com.mathmod.ritual.GreatWard;
 import com.mathmod.ritual.GroundWork;
 import com.mathmod.ritual.HarmonicChoir;
@@ -574,6 +576,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (hasProgram() || great == null && isRoll()) {
             return Optional.empty();
         }
+        if (isSpread()) {
+            return Optional.of(RitualSwitch.SPREAD);
+        }
         if (great != null) {
             return isDescent() ? Optional.of(RitualSwitch.DESCENT) : isDrill() ? Optional.of(RitualSwitch.DRILL) : isNexus(level) ? Optional.of(RitualSwitch.NEXUS)
                     : ward.lit() || GreatFigures.read(level, worldPosition, great).verb().isPresent() ? Optional.of(RitualSwitch.WARD) : Optional.empty();
@@ -600,9 +605,24 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return drill;
     }
 
-    /** True for a great triangle, which is always a drill. */
+    /** True for a great figure around a Cipher, which then says what the figure does. */
+    public boolean isSpread() {
+        return great != null && !hasProgram() && hasCipher();
+    }
+
+    /** False while something of the great figure here is at work, which a Cipher would make another one of. */
+    public boolean takesCipher() {
+        return great == null || !ward.lit() && !center.lit() && !drill.digs() && !descent.active() && wardView == null;
+    }
+
+    /** What stands in the middle of the great figure here. */
+    public GreatReading.Middle spread() {
+        return isSpread() ? new GreatReading.Middle(true, GreatSpread.verb(circle())) : GreatReading.Middle.EMPTY;
+    }
+
+    /** True for a great triangle, which is always a drill unless a Cipher stands in it. */
     public boolean isDrill() {
-        return great != null && great.shape().equals(GreatVerb.DRILL.shape());
+        return great != null && !isSpread() && great.shape().equals(GreatVerb.DRILL.shape());
     }
 
     public GreatDescent descent() {
@@ -643,7 +663,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when the great figure around this Anchor is the center of a network, and not a Ward. */
     public boolean isNexus(ServerLevel level) {
-        return great != null && !isDrill() && (center.lit() || !ward.lit() && GreatFigures.read(level, worldPosition, great).verb().filter(GreatVerb.NEXUS::equals).isPresent());
+        return great != null && !isDrill() && !isSpread() && (center.lit() || !ward.lit() && GreatFigures.read(level, worldPosition, great).verb().filter(GreatVerb.NEXUS::equals).isPresent());
     }
 
     /** What hoppers, pipes and networks reach: the items of a Chamber, or else the offerings. */
@@ -844,6 +864,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (none.isPresent() && !ends()) {
             return none.get().refusal();
         }
+        if (isSpread()) {
+            ProgramExecutionResult result = GreatSpread.touch(level, this, toucher);
+            if (result.success()) {
+                glow(level);
+                setChanged();
+            }
+            return result;
+        }
         if (great != null) {
             ProgramExecutionResult result = isDescent() ? descent.touch(level, this, toucher) : isDrill() ? drill.touch(level, this, toucher) : isNexus(level) ? center.touchNexus(level, this, toucher) : ward.touch(level, this, toucher);
             if (result.success()) {
@@ -1021,6 +1049,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (acting().isPresent()) {
             return actOnEach(level, acting().get(), toucher, false);
+        }
+        if (isSpread()) {
+            return GreatSpread.rehearse(level, this, toucher);
         }
         if (hasProgram() || great != null || isChamber() || network().speaks()) {
             return ProgramExecutionResult.success("wave.mathmod.rehearsal.unknown");

@@ -55,7 +55,8 @@ public final class Lessons {
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
-            Map.entry("great.mathmod.descent", "descent"));
+            Map.entry("great.mathmod.descent", "descent"), Map.entry("great.mathmod.spread", "spread"),
+            Map.entry("great.mathmod.spread_push", "spread"), Map.entry("great.mathmod.spread_keep", "spread"));
 
     /** The ritual that a lesson is about, by the start of its translation key. Empty for one about anything else. */
     public static List<String> rituals(Lesson lesson) {
@@ -94,7 +95,7 @@ public final class Lessons {
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), path(), place(), sum(), fall(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
-            roll(), ward(), outline(), motion(), chamber(), nexus(), drill(), descent(),
+            roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(),
             center(), carry(), sheet(), keep(), make(), disc(), engine(), oven(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
@@ -755,6 +756,20 @@ public final class Lessons {
         return lesson
                 .step(Tool.SET_SQUARE).put(0, 0, 0, "mathmod:rune_anchor")
                 .step(Tool.HAND).lit().flies(Body.ZOMBIE, new Spot(5.0D, 5.0D), new Spot(6.5D, 7.0D), 0.5D)
+                .build();
+    }
+
+    /** The Cipher of a jump in the middle of a triangle, which then lifts everybody under the arc. */
+    private static Lesson spread() {
+        LessonBuilder lesson = new LessonBuilder("spread", Group.GREAT)
+                .step(Tool.BLOCKS).put(0, 0, 0, "mathmod:rune_anchor").put(0, 0, -8, "mathmod:rune_anchor").put(7, 0, 4, "mathmod:rune_anchor").put(-7, 0, 4, "mathmod:rune_anchor")
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(8.0D), false)
+                .step(Tool.CHALK);
+        CipherPixels.parse(ARROW).getOrThrow().pixels().forEach(pixel -> lesson.put(pixel.x(), 0, pixel.z(), "mathmod:cipher_pixel"));
+        lesson.step(Tool.CHALK).stands(Body.PLAYER, north(6.5D), Sign.ROLL).step(Tool.BLOCKS);
+        new GreatProfile(true, 3).cells(GreatProfile.Drawn.FIRST).forEach(cell -> lesson.put(cell.across(), cell.up(), 0, "minecraft:stone_bricks"));
+        return lesson
+                .step(Tool.HAND).lit().area(10.0D).flies(Body.PLAYER, new Spot(2.0D, 2.0D), new Spot(2.0D, 2.0D), 2.0D).flies(Body.PLAYER, new Spot(-2.5D, 1.0D), new Spot(-2.5D, 1.0D), 2.0D)
                 .build();
     }
 

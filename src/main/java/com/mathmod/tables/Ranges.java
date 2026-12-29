@@ -63,6 +63,8 @@ public enum Ranges implements Knob {
     ARC_MOST("great_figures.most_arc_radius", 3, 8, true),
     /** Of a Ward and a Nexus, in blocks. */
     GREAT_REACH("great_figures.reach", 16, 128, true),
+    /** How many creatures a Cipher reaches at once inside of a great figure. */
+    SPREAD_CREATURES("great_figures.spread_creatures", 1, 128, true),
     WARD_PATIENCE("great_figures.ward_patience_seconds", 5, 3600, true),
 
     LATHE_PACE("lathe.blocks_per_second", 1, 64, true),

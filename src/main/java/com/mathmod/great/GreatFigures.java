@@ -132,7 +132,8 @@ public final class GreatFigures {
     /** What a figure says, with what stands on its corners now. */
     public static GreatReading read(ServerLevel level, BlockPos middle, GreatFigure figure) {
         return GreatReading.of(figure, IntStream.range(0, figure.corners()).mapToObj(corner -> given(level, place(middle, figure, corner))).toList(),
-                level.getBlockEntity(middle) instanceof RuneAnchorBlockEntity anchor && anchor.profile().filter(GreatProfile::dives).isPresent());
+                level.getBlockEntity(middle) instanceof RuneAnchorBlockEntity anchor && anchor.profile().filter(GreatProfile::dives).isPresent(),
+                level.getBlockEntity(middle) instanceof RuneAnchorBlockEntity anchor ? anchor.spread() : GreatReading.Middle.EMPTY);
     }
 
     /** Empty for a corner that nobody wrote on. A great figure there is not read, because it may stand on a corner of that one. */

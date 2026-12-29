@@ -147,7 +147,7 @@ public final class CipherScribe {
 
     /** The window asks this too, for what the client knows of the floor. */
     public static Optional<Obstacle> obstacle(Player player, RuneAnchorBlockEntity anchor, Cipher cipher, boolean large) {
-        if (anchor.hasCipher() || anchor.hasProgram() || anchor.great().isPresent() || !anchor.drawing().isEmpty()) {
+        if (anchor.hasCipher() || anchor.hasProgram() || !anchor.takesCipher() || !anchor.drawing().isEmpty()) {
             return Optional.of(Obstacle.IN_USE);
         }
         if (large && cipher.drawn().isEmpty()) {
@@ -246,7 +246,7 @@ public final class CipherScribe {
         int leastDifference = CipherLimits.current().leastDifference();
         for (BlockPos at : BlockPos.betweenClosed(pos.offset(-CipherPixels.HALF, 0, -CipherPixels.HALF), pos.offset(CipherPixels.HALF, 0, CipherPixels.HALF))) {
             if (!level.isLoaded(at) || !(level.getBlockEntity(at) instanceof RuneAnchorBlockEntity anchor) || anchor.hasCipher() || anchor.hasProgram()
-                    || anchor.great().isPresent() || !anchor.drawing().isEmpty()) {
+                    || !anchor.takesCipher() || !anchor.drawing().isEmpty()) {
                 continue;
             }
             BlockPos middle = anchor.getBlockPos();

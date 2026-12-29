@@ -390,26 +390,27 @@ public final class ProgramExecutor {
     /** What this creature would get now, or why it would get nothing. Nothing happens. */
     static Foresight foreseeOn(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
         try {
-            return on(target, circle, level, anchorPos, caster, true).foresee();
+            return on(target, circle, level, anchorPos, caster, true, false).foresee();
         } catch (ProgramExecutionException exception) {
             return Foresight.none(ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments()));
         }
     }
 
-    /** After {@link #foreseeOn}, in the same tick, and paid. @return whether it got something */
-    static boolean enactOn(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster) {
+    /** After {@link #foreseeOn}, in the same tick, and paid. @param soft true when a player lands without harm @return whether it got something */
+    static boolean enactOn(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, boolean soft) {
         try {
-            on(target, circle, level, anchorPos, caster, false).enact(null);
+            on(target, circle, level, anchorPos, caster, false, soft).enact(null);
             return true;
         } catch (ProgramExecutionException exception) {
             return false;
         }
     }
 
-    private static Runtime on(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, boolean preview) {
+    private static Runtime on(LivingEntity target, CircleReading circle, ServerLevel level, BlockPos anchorPos, @Nullable ServerPlayer caster, boolean preview, boolean soft) {
         Runtime runtime = new Runtime(CircleProgram.onEach(circle, points(level, anchorPos)), level, caster, Vec3.atCenterOf(anchorPos), anchorPos,
                 DimensionConstantsServices.forLevel(level), preview);
         runtime.valuesByNode.put(CircleProgram.EACH, List.of(target));
+        runtime.soft = soft;
         return runtime;
     }
 
@@ -486,6 +487,8 @@ public final class ProgramExecutor {
         private LivingEntity kept;
         /** How many times stronger the waves are, because a choir sings along. */
         private double gain = 1.0D;
+        /** True when whoever is pushed did not ask for it, and so lands without harm. */
+        private boolean soft;
         /** How many times larger what is shaped out of blocks may get, because it is cast inside of a Lathe. */
         private double growth = 1.0D;
         /** Blocks that this cast took away. */
@@ -1556,7 +1559,7 @@ public final class ProgramExecutor {
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
-            return new EntityPushEffectPlan(targets, pushed(node, vector, Ranges.PUSH_CREATURES.now()), sung(node));
+            return new EntityPushEffectPlan(targets, pushed(node, vector, Ranges.PUSH_CREATURES.now()), soft || sung(node));
         }
 
         /** Each one its own way, from the center to where it stands, and a push that is the same for all on top of it. */
@@ -1570,7 +1573,7 @@ public final class ProgramExecutor {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
             return targets.stream().<EffectPlan>map(target -> new EntityPushEffectPlan(List.of(target),
-                    pushed(node, vector.add(away(center, target.position(), turn).scale(outward)), Ranges.PUSH_CREATURES.now()), sung(node)))
+                    pushed(node, vector.add(away(center, target.position(), turn).scale(outward)), Ranges.PUSH_CREATURES.now()), soft || sung(node)))
                     .reduce((one, other) -> new CompositeEffectPlan(List.of(one, other))).orElseThrow();
         }
 
@@ -1602,7 +1605,7 @@ public final class ProgramExecutor {
                     return Optional.empty();
                 }
                 Vec3 way = angle.map(found -> turned(new Vec3(Math.sin(found), 0.0D, -Math.cos(found)), turn).scale(along)).orElse(Vec3.ZERO);
-                return Optional.of(new EntityPushEffectPlan(List.of(target), pushed(node, rest.add(way), most), sung(node)));
+                return Optional.of(new EntityPushEffectPlan(List.of(target), pushed(node, rest.add(way), most), soft || sung(node)));
             }).flatMap(Optional::stream).reduce((one, other) -> new CompositeEffectPlan(List.of(one, other)))
                     .orElseThrow(() -> new ProgramExecutionException("item.mathmod.programmed_talisman.execute_no_limit"));
         }

@@ -87,3 +87,56 @@ As duas seguem a mesma regra: a de Arquimedes só se afasta, a de Riemann só de
 ### Classes
 
 `great.Motion` (a regra) e `great.Swept` (o sólido que fica). Testes: `MotionTest` e `GreatWardGameTests.aWardThatGoesUpAsAHelix`.
+
+## Parte 3: ampliar
+
+Uma Cifra é uma função. Escrita no meio de uma figura grande, ela é chamada para cada um que está dentro da forma em pé. O pulo do talismã vira o pulo de todos.
+
+### Como se desenha
+
+1. Uma figura grande com **um canto por pergunta da Cifra**: triângulo para um empurrão, quadrado para um estado.
+2. A Cifra na Âncora do meio, com giz branco, pequena ou grande. Pode vir antes ou depois da figura.
+3. O arco ou o perfil em pé, com ou sem movimento. Ele diz **onde**, no lugar dos anéis do círculo.
+4. Um toque no meio age **uma vez**. Gatilho, nota e redstone também.
+
+Sem Cifra, valem os verbos de antes: o quadrado protege ou junta a rede, e o triângulo cava. Apagar a Cifra os devolve. Com uma magia acesa ou uma broca em trabalho, a Cifra não entra.
+
+### Os cantos
+
+Canto vazio mantém a resposta da Cifra. As perguntas correm no sentido horário, e começam onde mais cantos servem, como nas outras figuras.
+
+| Canto | O que serve | O que troca |
+| --- | --- | --- |
+| Quem | um Rol | só quem assinou, em todas as figuras da Cifra do mesmo tipo |
+| Para onde | um círculo ou Cifra com um só triângulo | a direção, e só ela |
+| Qual estado | um círculo ou Cifra com um só quadrado | o estado, e só ele |
+| Quanto, em que nível, por quanto tempo | uma medida que vira sinal ou uma contagem da rede | os pontos, de 1 a 8. Com 0 nada acontece. Um Coro não serve, porque não é um número |
+
+### Quem recebe, e o preço
+
+- *Eu* é cada pessoa dentro. *Hostis* e *criaturas* são as de dentro, nunca pessoas.
+- Até 32 por vez, os mais próximos primeiro (`great_figures.spread_creatures`).
+- O lugar paga no meio, uma vez por criatura, o mesmo que uma Cifra em uma lista. Todos são conferidos antes, e quem não receberia nada não custa.
+- Uma pessoa empurrada cai sem se ferir. Um estado que fere não aceita um Rol.
+- Resistência e Absorção só chegam a quem tocou, como já era nas listas. Para os outros, a Proteção e o altar.
+- Sem uma mão que comece, vale a regra do servidor (`automaticMagicOnPeople`), e um Rol no canto conta como assinatura.
+
+### O que ficou de fora
+
+- Uma forma que gira não faz ninguém girar: o movimento só diz onde.
+- Só empurrões e estados. Linhas, medidas e selos não se ampliam.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** a tela da Âncora diz a pergunta de cada canto, e há a lição *Ampliar uma Cifra* e o manual. Uma ruína fica para depois.
+2. **Que tradição:** proposta, a dos Compositores, que falam a língua das funções.
+3. **Quando quebra:** figura, arco ou pixel que falta dizem qual é, e nada se gasta.
+4. **O lugar:** a forma cabe no vale, na torre ou na sala.
+5. **O que acorda, quem paga, o que diz para fora:** toque, passo, nota ou redstone; o que está junto da Âncora do meio; o comparador, como em um círculo.
+6. **O que limita:** 32 criaturas, 128 blocos e o preço por criatura.
+7. **KubeJS:** o número de criaturas em `ranges.json`, e o ritual se desliga em `rituals/spread.json`.
+8. **Explicado no jogo, número legível, peça que serve a outro ritual:** agachado, a Âncora lista quem está dentro, quem fica de fora e o preço. Qualquer Cifra de empurrão ou estado serve.
+
+### Classes
+
+`ritual.GreatSpread` (os cantos trocam as respostas), `program.EachCast.inside` (a chamada para cada um), `great.GreatReading.Middle` e os verbos `SPREAD_PUSH` e `SPREAD_KEEP`. Testes: `GreatReadingTest` e `GreatSpreadGameTests`.

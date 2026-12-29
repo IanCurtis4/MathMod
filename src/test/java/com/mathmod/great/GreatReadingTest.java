@@ -70,6 +70,24 @@ class GreatReadingTest {
         assertEquals(Optional.of(GreatVerb.WARD), GreatReading.of(CLOSED, List.of(Optional.of(Gives.PEOPLE), Optional.empty(), Optional.empty(), Optional.empty()), true).verb());
     }
 
+    /** The Cipher says what the corners ask, and has an answer for each of them. */
+    @Test
+    void aCipherInTheMiddleAsksItsOwnQuestions() {
+        GreatFigure triangle = new GreatFigure(new Shape(3, 1), new Cell(0, -12), Set.of(0, 1, 2));
+        List<Optional<Gives>> empty = List.of(Optional.empty(), Optional.empty(), Optional.empty());
+        GreatReading.Middle push = new GreatReading.Middle(true, Optional.of(GreatVerb.SPREAD_PUSH));
+        GreatReading plain = GreatReading.of(triangle, empty, false, push);
+        assertEquals(List.of(Question.WHOM, Question.WAY, Question.HOW_MUCH), asked(plain));
+        assertNull(plain.trouble(), "no corner has to be answered");
+        GreatReading reading = GreatReading.of(triangle, List.of(Optional.of(Gives.VALUE), Optional.of(Gives.PEOPLE), Optional.empty()), false, push);
+        assertEquals(List.of(Question.HOW_MUCH, Question.WHOM, Question.WAY), asked(reading));
+        assertNull(reading.trouble());
+        assertEquals(Problem.WRONG_CORNER, GreatReading.of(triangle, List.of(Optional.of(Gives.STORE), Optional.empty(), Optional.empty()), false, push).trouble().problem());
+        assertEquals(Problem.NO_SPREAD, GreatReading.of(CLOSED, List.of(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty()), false, push).trouble().problem(), "a push has three questions");
+        assertEquals(Problem.NO_SPREAD, GreatReading.of(triangle, empty, false, new GreatReading.Middle(true, Optional.empty())).trouble().problem());
+        assertEquals(Optional.of(GreatVerb.DRILL), GreatReading.of(triangle, empty).verb(), "and without a Cipher it is a drill");
+    }
+
     @Test
     void emptyCornersCountAsUsual() {
         assertNull(read(CLOSED, Gives.PEOPLE, null, null, null).trouble());

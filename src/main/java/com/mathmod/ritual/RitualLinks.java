@@ -22,6 +22,7 @@ import com.mathmod.figure.ChalkWave;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatFigures;
 import com.mathmod.great.GreatReading;
+import com.mathmod.great.GreatVerb;
 import com.mathmod.great.GreatWords;
 import com.mathmod.library.Gives;
 import com.mathmod.library.LibraryEntry;
@@ -94,10 +95,12 @@ public final class RitualLinks {
 
     /** What stands on each corner of the figure, or could. */
     private void great(GreatFigure figure) {
-        for (GreatReading.Corner corner : GreatFigures.read(level, pos, figure).corners()) {
+        GreatReading reading = GreatFigures.read(level, pos, figure);
+        boolean cipher = reading.verb().filter(GreatVerb::spreads).isPresent();
+        for (GreatReading.Corner corner : reading.corners()) {
             BlockPos place = GreatFigures.place(pos, figure, corner.index());
             Optional<Spot> spot = Optional.of(figure.corner(corner.index()));
-            Component answer = GreatWords.answer(corner);
+            Component answer = GreatWords.answer(corner, cipher);
             LibraryEntry entry = RitualLibrary.at(player, place).orElse(null);
             if (corner.given().isEmpty()) {
                 links.add(new RitualLink(Role.EMPTY, Optional.empty(), new Mark(Spot.CENTER, Sign.PLACE, 0), GreatWords.asks(corner), answer, Mood.WAITS,
