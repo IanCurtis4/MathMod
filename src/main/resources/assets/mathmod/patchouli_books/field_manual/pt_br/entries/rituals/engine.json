@@ -19,6 +19,11 @@
       "text": "O quente é o combustível: vara de blaze, depois lava, depois carvão, depois madeira.$(br2)O frio é o bloco mais frio encostado na Âncora ou no bloco da Folha, ou na ponta de uma $(l:environment/circles)linha de queda$(/l): gelo azul, gelo, água e, por último, o ar. O ar segue o bioma: ajuda na neve, atrapalha no deserto e mais ainda no Nether.$(br2)$(thing)Resto$() também queima. Ele já é ordem, e não perde nada."
     },
     {
+      "type": "patchouli:text",
+      "title": "A altura",
+      "text": "Outra queda também serve. Cave um poço sob a Âncora, com outra Âncora no fundo, e troque o combustível pelo símbolo de $(thing)Bloco$(). Cada bloco que cai rende o peso vezes a altura.$(br2)Altura não carrega desordem, então nada se perde, em qualquer dimensão. Mas a queda gasta o bloco: pedra, pedregulho, cascalho, areia e nada."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "mathmod:accumulator",
       "text": "Guarda $(thing)Faísca$() para a rede e para máquinas. Os lados e um comparador dizem quanto há. Quebrá-lo perde o que está dentro."

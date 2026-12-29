@@ -8,6 +8,7 @@ import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
 import com.mathmod.drawing.AlloyDisc;
@@ -24,6 +25,7 @@ import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.errand.HeatEngine;
+import com.mathmod.errand.HeightEngine;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.errand.Orders;
 import com.mathmod.errand.PostId;
@@ -54,8 +56,14 @@ import com.mathmod.scene.RitualScenes;
 import com.mathmod.screen.NetworkBoardMenu;
 import com.mathmod.screen.NetworkBoardMenu.Request;
 import com.mathmod.structure.StructureGameTests;
+import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.BlockItem;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -1407,6 +1415,105 @@ public final class NetworkGameTests {
             beats(level, anchor, 1);
             helper.assertTrue(state(engine) == State.POWERED && cistern.amount() < remainder, "Remainder burns too: " + state(engine));
         });
+    }
+
+    /** Blocks fall down a shaft to the next Anchor, and come back worn. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anEngineLivesOnHeight(GameTestHelper helper) {
+        far(helper, 58, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            ((RemainderCisternBlockEntity) level.getBlockEntity(center.below(2))).add(40);
+            put(level, center.below(), Items.STONE, 10);
+            BlockPos floor = center.offset(0, 0, 6);
+            RuneAnchorBlockEntity engine = floor(level, floor, engine(block("minecraft:stone")));
+            helper.assertTrue(engine.network().found() && engine.network().errands().getFirst().drops() && !engine.network().errands().getFirst().turns(), "it reads: " + engine.network());
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            BlockPos lands = floor.below(5);
+            BlockPos.betweenClosed(lands, floor.below()).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            anchor.execute(level);
+            level.setBlockAndUpdate(lands.above(2), Blocks.DIRT.defaultBlockState());
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.IN_THE_WAY, "a full shaft: " + state(engine));
+            level.setBlockAndUpdate(lands.above(2), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(lands, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            beats(level, anchor, 1);
+            int each = HeightEngine.energy(Blocks.STONE, 5);
+            helper.assertTrue(state(engine) == State.POWERED && battery.getEnergyStored() == 10 * each && each > 0, "each stone gives its weight times 5: " + state(engine) + ", " + battery.getEnergyStored() + ", " + each);
+            helper.assertTrue(count(level, center.below(), Items.STONE) == 0 && count(level, center.below(), Items.COBBLESTONE) == 10, "and comes back as cobblestone");
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.MISSING && battery.getEnergyStored() == 10 * each, "cobblestone was not named: " + state(engine));
+            String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), engine).stream().map(Component::toString).toList());
+            helper.assertTrue(told.contains("errand.mathmod.shaft'") && told.contains("errand.mathmod.height"), "the Anchor tells the count: " + told);
+            level.setBlockAndUpdate(lands, Blocks.AIR.defaultBlockState());
+            engine.setDrawing(engine(block("minecraft:sand")));
+            put(level, center.below(), Items.SAND, 1);
+            level.setBlockAndUpdate(lands, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            beats(level, anchor, 1);
+            helper.assertTrue(state(engine) == State.POWERED && count(level, center.below(), Items.SAND) == 0, "nothing is left of sand");
+        });
+    }
+
+    /** With a line of heat an oven pays for the way up from the place to the fire, and never less than a quarter. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void anOvenTakesTheHeatOfThePlace(GameTestHelper helper) {
+        far(helper, 59, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = paid(level, center);
+            BlockPos floor = center.offset(0, 0, 6);
+            ChalkDrawing plain = figure(4, sign(Sign.HEAT), sign(Sign.HERE)).circle(Spot.CENTER, new Spot(0.0D, -4.0D), false).drawing();
+            Spot from = new Spot(4.0D, -4.0D);
+            Spot to = new Spot(4.0D, 4.0D);
+            ChalkDrawing lined = plain.line(from, to, false).drawing().mark(new Mark(from, Sign.HEAT, 0)).drawing().mark(new Mark(to, Sign.HEAT, 0)).drawing();
+            RuneAnchorBlockEntity oven = floor(level, floor, lined);
+            helper.assertTrue(oven.network().found() && oven.fallLine().isPresent(), "a line beside an oven: " + oven.network());
+            anchor.execute(level);
+            IEnergyStorage battery = battery(level, center.offset(-5, 0, 0));
+            sheet(level, center.offset(-5, 0, 0), Direction.UP, figure(4, sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            battery.receiveEnergy(512_000, false);
+            BlockPos furnace = floor.east();
+            BlockPos hot = floor.offset(4, 0, 5);
+            // Common air has half of the heat, magma three quarters, and lava counts for no more.
+            for (Map.Entry<Block, Integer> place : List.of(Map.entry(Blocks.AIR, 800), Map.entry(Blocks.MAGMA_BLOCK, 400), Map.entry(Blocks.LAVA, 400), Map.entry(Blocks.BLUE_ICE, 800))) {
+                level.setBlockAndUpdate(hot, place.getKey().defaultBlockState());
+                level.setBlockAndUpdate(furnace, Blocks.AIR.defaultBlockState());
+                level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
+                ((Container) level.getBlockEntity(furnace)).setItem(0, new ItemStack(Items.RAW_IRON, 8));
+                int before = battery.getEnergyStored();
+                beats(level, anchor, 1);
+                helper.assertTrue(state(oven) == State.HEATING && before - battery.getEnergyStored() == place.getValue(), "40 ticks beside " + place.getKey() + ": " + state(oven) + ", " + (before - battery.getEnergyStored()));
+                level.setBlockAndUpdate(hot, Blocks.AIR.defaultBlockState());
+            }
+            String told = String.join(" ", RuneAnchorBlock.describe(FakePlayerFactory.getMinecraft(level), oven).stream().map(Component::toString).toList());
+            helper.assertTrue(told.contains("fall_oven"), "the Anchor tells it: " + told);
+            Clearable.tryClear(level.getBlockEntity(furnace));
+        });
+    }
+
+    /** What is cooked again after it fell never gives more energy than the cheapest oven takes for it. */
+    @GameTest(template = "empty")
+    public static void noRingGivesMoreThanItTakes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        double least = (Mark.MOST_DOTS - Ranges.HEAT_WARMEST.count()) / (double) Mark.MOST_DOTS;
+        int rings = 0;
+        for (RecipeHolder<SmeltingRecipe> recipe : level.getRecipeManager().getAllRecipesFor(RecipeType.SMELTING)) {
+            if (!(recipe.value().getResultItem(level.registryAccess()).getItem() instanceof BlockItem made)) {
+                continue;
+            }
+            double takes = recipe.value().getCookingTime() * Prices.HEAT_PER_TICK.count() * least;
+            int gives = 0;
+            for (Block block = made.getBlock(); block != null; block = HeightEngine.worn(block).orElse(null)) {
+                if (recipe.value().getIngredients().getFirst().test(new ItemStack(block))) {
+                    rings++;
+                    helper.assertTrue(gives < takes, recipe.id() + " gives " + gives + " and takes " + takes);
+                    break;
+                }
+                gives += HeightEngine.energy(block, Ranges.ENGINE_FALL.count());
+            }
+        }
+        helper.assertTrue(rings >= 2, "stone and deepslate go round: " + rings);
+        helper.succeed();
     }
 
     /** Furnaces cook without fuel, near and inside of a circle, and what is far away costs more or gets nothing. */

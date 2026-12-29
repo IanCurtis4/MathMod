@@ -1,0 +1,15 @@
+{
+  "values": {
+    "minecraft:stone": "minecraft:cobblestone",
+    "minecraft:cobblestone": "minecraft:gravel",
+    "minecraft:gravel": "minecraft:sand",
+    "minecraft:deepslate": "minecraft:cobbled_deepslate",
+    "minecraft:cobbled_deepslate": "minecraft:gravel",
+    "minecraft:andesite": "minecraft:gravel",
+    "minecraft:diorite": "minecraft:gravel",
+    "minecraft:granite": "minecraft:gravel",
+    "minecraft:tuff": "minecraft:gravel",
+    "minecraft:sandstone": "minecraft:sand",
+    "minecraft:red_sandstone": "minecraft:red_sand"
+  }
+}

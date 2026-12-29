@@ -19,6 +19,11 @@
       "text": "The hot side is the fuel: blaze rods, then lava, then coal, then wood.$(br2)The cold side is the coldest block that touches the Anchor or the block of the sheet, or that is at the end of a $(l:environment/circles)fall line$(/l): blue ice, ice, water and, last of all, the air. The air follows the biome: snow helps, a desert does not, and the Nether even less.$(br2)$(thing)Remainder$() burns too. It is order already, and loses nothing."
     },
     {
+      "type": "patchouli:text",
+      "title": "Height",
+      "text": "Another fall works too. Dig a shaft below the Anchor, with another Anchor at the bottom, and name a $(thing)Block$() in place of the fuel. Each block that falls gives its weight times the height.$(br2)Height carries no disorder, so nothing is lost, in any dimension. But a fall wears the block: stone, cobblestone, gravel, sand, and nothing."
+    },
+    {
       "type": "patchouli:crafting",
       "recipe": "mathmod:accumulator",
       "text": "Keeps $(thing)Spark$() for the network and for machines. Its sides and a comparator say how much. Breaking it loses what is inside."

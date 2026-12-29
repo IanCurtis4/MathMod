@@ -314,7 +314,7 @@ public final class NetworkWords {
 
     private static MutableComponent engine(Errand errand, Component what) {
         Component most = errand.answer(Question.AT_ONCE) instanceof Answer.Usual ? quantity(errand.what(), Ranges.ENGINE_PACE.count()) : untiedAmount(errand, Question.AT_ONCE);
-        MutableComponent all = words("engine", what, tied(errand, Question.FROM, matter(errand.from().orElseThrow())), tied(errand, Question.AT_ONCE, most));
+        MutableComponent all = words(errand.drops() ? "height" : "engine", what, tied(errand, Question.FROM, matter(errand.from().orElseThrow())), tied(errand, Question.AT_ONCE, most));
         if (!(errand.answer(Question.UNTIL) instanceof Answer.Usual)) {
             all.append(" ").append(words("engine.until", amount(errand, Question.UNTIL)));
         }
@@ -388,7 +388,7 @@ public final class NetworkWords {
             case STOCK -> words("brief.stock", what, amount(errand, Question.HOW_MANY));
             case COUNT -> errand.what().sign() == Sign.SIGNAL ? words("brief.count_signal") : errand.ofLiving() ? words("brief.living" + way, what) : errand.readsPlace() ? words("brief.sky", what) : errand.measure() == Sign.WORKING ? words("brief.working")
                     : words("brief." + (errand.measure() == Sign.FULL ? "full" : errand.measure() == Sign.ENTROPY ? "entropy" : "count") + way, what);
-            case MAKE -> errand.burns() ? words("brief.engine", matter(errand.from().orElseThrow())) : words("brief.make", what, amount(errand, Question.UNTIL));
+            case MAKE -> errand.burns() ? words(errand.drops() ? "brief.height" : "brief.engine", matter(errand.from().orElseThrow())) : words("brief.make", what, amount(errand, Question.UNTIL));
             case PART -> words("brief.part", what, Refiner.BATCH, Refiner.BATCH + errand.order() * Ranges.DISC_MORE.count());
         };
     }

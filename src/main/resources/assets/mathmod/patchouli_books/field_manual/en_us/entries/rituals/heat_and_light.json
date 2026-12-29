@@ -20,6 +20,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "The heat of the place",
+      "text": "A fire has 8 of $(thing)Heat$(), and common air has 4 already. With a $(l:environment/circles)fall line$(/l) of Heat that touches the square, the oven draws in what the place has and pays only for the way up: half in the open, a quarter in the Nether.$(br2)The worst place for an engine is the best for an oven. Hotter than 6 does not help: some of the way is always left."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The beam",
       "text": "A line across the Anchor, with $(thing)Spark$() on one end and $(thing)Gaze$() on the other. The light leaves toward the Gaze, and its dots say how far. On a sheet it leaves straight out of the face.$(br2)It does not spread: near or far, the price is the same."
     },

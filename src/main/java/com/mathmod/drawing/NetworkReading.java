@@ -151,7 +151,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         if (falls.lines().isEmpty() || !said.found()) {
             return said;
         }
-        boolean cools = falls.lines().getFirst().sign() == Sign.HEAT && said.errands.stream().anyMatch(Errand::burns);
+        boolean cools = falls.lines().getFirst().sign() == Sign.HEAT && said.errands.stream().anyMatch(errand -> errand.burns() && !errand.drops() || errand.heats());
         return falls.problem().map(problem -> Problem.valueOf(problem.name())).or(() -> cools ? Optional.empty() : Optional.of(Problem.FALL_IDLE))
                 .map(problem -> new NetworkReading(List.of(), Optional.empty(), Optional.empty(), said.until, 0, new Trouble(problem, falls.spot(), null))).orElse(said);
     }
@@ -445,7 +445,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             // What a hexagon is made of may be blocks, and then it is told in another way.
             boolean turns = kind == Kind.MAKE && symbol(corners.get(kind.questions().indexOf(Question.FROM))).filter(mark -> mark.sign() == Sign.BLOCK).isPresent();
             boolean burns = kind == Kind.MAKE && symbol(corners.getFirst()).filter(mark -> mark.sign() == Sign.SPARK).isPresent();
-            return about != null ? new Formula.Clause(about, pieces) : burns ? new Formula.Clause("network.engine", pieces) : turns ? new Formula.Clause("network.turn", pieces) : Formula.Clause.of("network", kind, pieces);
+            return about != null ? new Formula.Clause(about, pieces) : burns ? new Formula.Clause(turns ? "network.height" : "network.engine", pieces) : turns ? new Formula.Clause("network.turn", pieces) : Formula.Clause.of("network", kind, pieces);
         }
 
         /** What comes out and what goes in are opposite corners. The place is two corners after what comes out. */
@@ -657,8 +657,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                     require(errand, corners, Question.WHERE, errand.place() == Sign.HERE);
                     Sign from = errand.from().map(Mark::sign).orElse(null);
                     if (errand.burns()) {
-                        // Nothing burns by chance, so the fuel has to be named. The cold is what touches the drawing.
-                        require(errand, corners, Question.FROM, from == Sign.MATTER || from == Sign.REMAINDER);
+                        // Nothing burns or falls by chance, so it has to be named. The cold is what touches the drawing.
+                        require(errand, corners, Question.FROM, from == Sign.MATTER || from == Sign.REMAINDER || from == Sign.BLOCK);
                         require(errand, corners, Question.WHERE, errand.block().isEmpty());
                         leaveEmpty(errand, corners, Question.OF_EACH);
                         return;

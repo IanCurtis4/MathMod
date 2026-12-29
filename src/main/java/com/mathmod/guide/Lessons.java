@@ -102,7 +102,7 @@ public final class Lessons {
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
-            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
+            center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
 
     private Lessons() {
     }
@@ -138,7 +138,7 @@ public final class Lessons {
                 case CARRY, MOVE -> network.errands().getFirst().shines() ? "beam" : "carry";
                 case STOCK -> network.errands().getFirst().stores() ? "center" : network.errands().getFirst().heats() ? "oven" : network.errands().getFirst().keepsOrder() ? "order_square" : "keep";
                 case COUNT -> "judgement";
-                case MAKE -> network.errands().getFirst().burns() ? "engine" : "make";
+                case MAKE -> network.errands().getFirst().drops() ? "height" : network.errands().getFirst().burns() ? "engine" : "make";
                 case PART -> "disc";
             });
         }
@@ -1132,6 +1132,21 @@ public final class Lessons {
             lesson.trip(COAL, STORE, middle);
         }
         return lesson.turn(4, 0, -3, "mathmod:accumulator[fill=4]").build();
+    }
+
+    /** Below the Anchor is a shaft, with another Anchor on its floor. The model shows no more than the floor, so the words tell of it. */
+    private static Lesson height() {
+        Place middle = new Place(0.0D, 1.0D, 0.0D);
+        LessonBuilder lesson = new LessonBuilder("height", Group.NETWORK)
+                .step(Tool.BLOCKS).put(-4, 0, -3, "minecraft:chest[facing=south]").put(4, 0, -3, "mathmod:accumulator[fill=0]")
+                .step(Tool.BLOCKS).put(0, -6, 0, "mathmod:rune_anchor")
+                .step(Tool.COMPASS).figure(new Shape(6, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(6, 3.0D, 0), Sign.SPARK, 0).mark(corner(6, 3.0D, 3), Sign.BLOCK, 0, "minecraft:stone")
+                .step(Tool.HAND);
+        for (int i = 0; i < 3; i++) {
+            lesson.trip("minecraft:stone", STORE, middle).trip("minecraft:cobblestone", middle, STORE);
+        }
+        return lesson.turn(4, 0, -3, "mathmod:accumulator[fill=2]").build();
     }
 
     private static Lesson oven() {

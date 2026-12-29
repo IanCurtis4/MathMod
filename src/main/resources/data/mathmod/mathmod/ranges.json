@@ -89,7 +89,8 @@
     "air_cold": 4,
     "nether_air_cold": 6,
     "snow_air_cold": 3,
-    "desert_air_cold": 5
+    "desert_air_cold": 5,
+    "fall_blocks": 64
   },
   "order": {
     "usual": 4,
@@ -104,7 +105,8 @@
     "reach": 2
   },
   "heat": {
-    "energy_per_second": 64000
+    "energy_per_second": 64000,
+    "warmest_place": 6
   },
   "beam": {
     "blocks_per_dot": 4,

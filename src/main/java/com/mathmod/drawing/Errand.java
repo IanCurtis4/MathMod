@@ -134,7 +134,7 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
 
     /** True for a hexagon that is made of blocks, which become something else where they stand. */
     public boolean turns() {
-        return from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
+        return !burns() && from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
     }
 
     /** True for a square that keeps furnaces hot. */
@@ -157,9 +157,14 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return ((Answer.Symbol) answer(Question.WHERE_TO)).mark();
     }
 
-    /** True for a hexagon that makes energy out of something that burns. */
+    /** True for a hexagon that makes energy, out of heat or of height. */
     public boolean burns() {
         return kind == Kind.MAKE && what().sign() == Sign.SPARK;
+    }
+
+    /** True for one that lets blocks fall. As an item a thing burns, and as a block it has a weight. */
+    public boolean drops() {
+        return burns() && from().filter(from -> from.sign() == Sign.BLOCK).isPresent();
     }
 
     /** What it is made of, when the drawing says so. */

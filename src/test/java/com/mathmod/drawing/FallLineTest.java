@@ -87,6 +87,16 @@ class FallLineTest {
         assertEquals(NetworkReading.Problem.FALL_IDLE, NetworkReading.of(exchanged(cooled, Sign.ORDER)).trouble().problem());
     }
 
+    @Test
+    void whatFallsNeedsNoCold() {
+        ChalkDrawing height = Lessons.of("height").steps().getLast().after();
+        NetworkReading alone = NetworkReading.of(height);
+        assertTrue(alone.found() && alone.errands().getFirst().drops() && alone.turning().isEmpty(), "" + alone);
+        ChalkDrawing lined = FallLine.with(height, new FallLine(Sign.HEAT, new Spot(-6.0D, 0.0D), new Spot(6.0D, 0.0D))).orElse(null);
+        lined = lined == null ? line(height, Spot.CENTER.at(1.2D, 0.0D), Spot.CENTER.at(6.5D, 0.0D), Sign.HEAT) : lined;
+        assertEquals(NetworkReading.Problem.FALL_IDLE, NetworkReading.of(lined).trouble().problem());
+    }
+
     private static ChalkDrawing exchanged(ChalkDrawing drawing, Sign sign) {
         for (Mark mark : drawing.marks()) {
             drawing = mark.sign() == Sign.HEAT ? drawing.mark(new Mark(mark.spot(), sign, 0)).drawing() : drawing;

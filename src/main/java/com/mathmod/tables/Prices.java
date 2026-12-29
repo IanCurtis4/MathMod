@@ -108,6 +108,9 @@ public enum Prices implements Knob {
     /** Energy in one Remainder. It is order already, so an engine loses nothing of it. */
     ENGINE_REMAINDER("engine.energy_per_remainder", 1, 10_000_000, true),
 
+    /** Energy for each block that a weight of 1 falls. A stone that is cooked again in the Nether has to cost more than its fall gives. */
+    ENGINE_HEIGHT("engine.energy_per_weight_and_block", 1, 10_000, true),
+
     /** Energy for one point of a figure in the chalk of Energy. Less than an engine gets from one Remainder would let an engine pay twice. */
     SPARK_POINT("circle.energy_per_point", 1, 10_000_000, true),
 

@@ -86,6 +86,7 @@ class BalanceTest {
             melt.remainder_for_crystal 8
             engine.energy_per_burn_tick 40
             engine.energy_per_remainder 64000
+            engine.energy_per_weight_and_block 20
             circle.energy_per_point 64000
             heat.energy_per_burn_tick 40
             beam.energy_per_heart 8000
@@ -200,6 +201,8 @@ class BalanceTest {
             fall.one_dot_percent 50
             fall.two_dots_percent 75
             fall.reach 2
+            engine.fall_blocks 64
+            heat.warmest_place 6
             heat.energy_per_second 64000
             beam.blocks_per_dot 4
             beam.hearts_per_second 4

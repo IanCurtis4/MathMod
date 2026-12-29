@@ -153,6 +153,10 @@ public enum Ranges implements Knob {
     FALL_TWO("fall.two_dots_percent", 1, 101, true),
     /** How far from its chalk the end of a line reads, in blocks. */
     FALL_REACH("fall.reach", 1, 4, true),
+    /** How far below its Anchor the other end of an engine of height may be. */
+    ENGINE_FALL("engine.fall_blocks", 1, 384, true),
+    /** The warmest place that an oven with a line of heat counts, of the 8 that a fire has. */
+    HEAT_WARMEST("heat.warmest_place", 0, 7, true),
     /** The most energy that one drawing turns into heat in a second. */
     HEAT_PACE("heat.energy_per_second", 1, 10_000_000, true),
     BEAM_BLOCKS("beam.blocks_per_dot", 1, 8, true),

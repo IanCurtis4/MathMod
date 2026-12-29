@@ -70,7 +70,8 @@
   },
   "engine": {
     "energy_per_burn_tick": 40,
-    "energy_per_remainder": 64000
+    "energy_per_remainder": 64000,
+    "energy_per_weight_and_block": 20
   },
   "circle": {
     "energy_per_point": 64000

@@ -65,7 +65,7 @@ public final class Experiments {
         place.put("wax", Boolean.toString(said.waxed()));
         place.put("color", said.strokes().stream().filter(stroke -> !stroke.guide()).map(Stroke::color).filter(color -> color != ChalkColor.WHITE).map(ChalkColor::id).distinct().sorted().collect(Collectors.joining(",")));
         // A network may have only lists.
-        Errand engine = anchor.network().found() ? anchor.network().errands().stream().findFirst().filter(Errand::burns).orElse(null) : null;
+        Errand engine = anchor.network().found() ? anchor.network().errands().stream().findFirst().filter(errand -> errand.burns() && !errand.drops()).orElse(null) : null;
         if (engine != null) {
             int hot = HeatEngine.heat(engine);
             int cold = HeatEngine.cold(level, anchor.getBlockPos());

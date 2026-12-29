@@ -410,6 +410,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `melt.remainder_for_crystal` | Resto por 8 lingotes de cristal | 8 | 0 | 1024 |
 | `engine.energy_per_burn_tick` | energia no combustível, por tick que uma fornalha queimaria com ele | 40 | 1 | 1000 |
 | `engine.energy_per_remainder` | energia em 1 de Resto, no motor | 64000 | 1 | 10000000 |
+| `engine.energy_per_weight_and_block` | energia por bloco de queda, para um peso de 1. Acima de 25, assar de novo a pedra que caiu dá lucro no Nether | 20 | 1 | 10000 |
 | `circle.energy_per_point` | energia por ponto de uma figura em giz amarelo | 64000 | 1 | 10000000 |
 | `heat.energy_per_burn_tick` | energia que deixa uma fornalha acesa por um tick | 40 | 1 | 1000 |
 | `beam.energy_per_heart` | energia do feixe por coração | 8000 | 1 | 1000000 |
@@ -535,6 +536,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `fall.one_dot_percent` | queda, em %, que dá 1 ponto de apoio. 101 desliga | 50 | 1 | 101 |
 | `fall.two_dots_percent` | queda, em %, que dá 2 pontos. 101 desliga | 75 | 1 | 101 |
 | `fall.reach` | até quantos blocos a ponta de uma linha lê | 2 | 1 | 4 |
+| `engine.fall_blocks` | o poço mais fundo do motor de altura | 64 | 1 | 384 |
+| `heat.warmest_place` | o lugar mais quente que conta para um forno com linha de Calor, dos 8 do fogo | 6 | 0 | 7 |
 | `heat.energy_per_second` | o máximo que um forno gasta por segundo | 64000 | 1 | 10000000 |
 | `beam.blocks_per_dot` | blocos do feixe por ponto do Olhar | 4 | 1 | 8 |
 | `beam.hearts_per_second` | corações por segundo, no máximo | 4 | 1 | 20 |
@@ -750,6 +753,7 @@ Veja a terceira parte de `docs/E15_MATERIA_ENERGIA_TEMPO.md`.
 | etiqueta de bloco `mathmod:beam_turns` | o que vira o feixe. Vem com a ametista |
 | `data/mathmod/data_maps/item/fuel_heat.json` | o quente de cada combustível do motor, de 0 a 64 |
 | `data/mathmod/data_maps/block/engine_cold.json` | o frio de cada bloco encostado no motor, de 0 a 64. Também é o que *Calor* lê nele |
+| `data/mathmod/data_maps/block/fall_wear.json` | o bloco que sobra depois de uma queda no motor de altura. Sem linha, o bloco se perde, e um círculo de blocos também |
 | `data/mathmod/data_maps/block/block_heat.json` | o calor de cada bloco quente que *Calor* lê, de 0 a 64 |
 | `data/mathmod/data_maps/block/block_order.json` | a Ordem que um bloco diz por si, como o Monte de Borra, de 0 a 64 |
 | `data/mathmod/tags/worldgen/structure/ordered.json` | as estruturas do mundo que somam à Ordem |

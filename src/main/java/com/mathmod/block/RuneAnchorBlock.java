@@ -6,9 +6,12 @@ import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Errand;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.errand.Falls;
 import com.mathmod.errand.HeatEngine;
+import com.mathmod.errand.Heater;
+import com.mathmod.errand.HeightEngine;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
@@ -389,8 +392,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         anchor.fallLine().filter(line -> anchor.network().found()).ifPresent(line -> {
             Falls falls = Falls.of(player.serverLevel(), pos, line);
             lines.add(AnchorCircle.fall(falls));
-            lines.add(Component.translatable("block.mathmod.rune_anchor.circle.fall_engine", HeatEngine.cold(player.serverLevel(), pos)));
+            lines.add(anchor.network().errands().stream().anyMatch(Errand::heats)
+                    ? Component.translatable("block.mathmod.rune_anchor.circle.fall_oven", Heater.warm(player.serverLevel(), pos), Mark.MOST_DOTS, Heater.percent(player.serverLevel(), pos))
+                    : Component.translatable("block.mathmod.rune_anchor.circle.fall_engine", HeatEngine.cold(player.serverLevel(), pos)));
         });
+        anchor.network().errands().stream().filter(Errand::drops).findFirst().ifPresent(errand -> lines.add(HeightEngine.describe(player.serverLevel(), pos, errand)));
         isolated(anchor).ifPresent(lines::add);
         anchor.acting().flatMap(list -> NetworkCenters.of(player.serverLevel(), pos).flatMap(NetworkCenter::lists)
                 .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));

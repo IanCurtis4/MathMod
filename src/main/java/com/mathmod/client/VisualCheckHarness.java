@@ -24,6 +24,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.cipher.CipherBook;
 import com.mathmod.cipher.Cipher;
 import com.mathmod.block.PlaceSigilBlockEntity;
+import com.mathmod.drawing.FallLine;
 import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.client.screen.NodeSignScreen;
 import com.mathmod.block.SolidPieces;
@@ -464,6 +465,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("engine")) {
             engine(minecraft);
+        }
+        if (wanted("height")) {
+            height(minecraft);
         }
         if (wanted("heat")) {
             heat(minecraft);
@@ -8352,6 +8356,48 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
         stand(minecraft, new Vec3(anchor.getX() + 0.5D, anchor.getY() + 0.6D, anchor.getZ() + 10.5D), 180.0F, 15.0F);
         shot("engine-accumulators");
+        server(minecraft, player -> tiles(player.serverLevel()));
+    }
+
+    /** The engine of the lesson over a shaft, and an oven with a line of heat beside magma. */
+    private static void height(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos center = STAGE.offset(0, 0, 10);
+        BlockPos anchor = STAGE.offset(8, 0, 4);
+        BlockPos oven = STAGE.offset(-9, 0, 8);
+        Lesson lesson = Lessons.of("height");
+        networkStage(minecraft, center, STAGE.offset(6, 1, 10), STAGE.offset(-6, 2, 3));
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            drawn(level, anchor, lesson.steps().getLast().after());
+            for (int down = 1; down < 24; down++) {
+                level.setBlockAndUpdate(anchor.below(down), Blocks.AIR.defaultBlockState());
+            }
+            level.setBlockAndUpdate(anchor.below(24), ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ((Container) level.getBlockEntity(center.below())).setItem(1, new ItemStack(Items.STONE, 64));
+            BlockPos battery = STAGE.offset(4, 0, 9);
+            level.setBlockAndUpdate(battery, ModBlocks.ACCUMULATOR.get().defaultBlockState());
+            sheet(level, battery, Direction.UP, signed(polygon(ChalkDrawing.EMPTY, 4, 2.0D, 0.0D), 2.0D, 0.0D,
+                    new Mark(Spot.CENTER, Sign.ANYTHING, 0), new Mark(Spot.CENTER, Sign.NETWORK, 0), null, null));
+            drawn(level, oven, FallLine.beside(Lessons.of("oven").steps().getLast().after(), Sign.HEAT).orElseThrow());
+        });
+        run(60, () -> { });
+        ritual(minecraft, anchor, "height-words", VisualCheckHarness::inspect);
+        scene(minecraft, anchor, "height", SIZES[1], 1.0D);
+        scene(minecraft, anchor, "height", SIZES[0], 1.0D);
+        run(4, () -> ((RitualSceneScreen) minecraft.screen).read(true));
+        shot("height-function");
+        close(minecraft);
+        ritual(minecraft, oven, "height-oven-words", VisualCheckHarness::inspect);
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "height-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
         server(minecraft, player -> tiles(player.serverLevel()));
     }
 

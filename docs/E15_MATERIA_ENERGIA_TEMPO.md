@@ -233,6 +233,39 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 - *Impulso* no meio dá mais por segundo, e gasta mais combustível pela mesma energia.
 - Nada queima sem lugar para a energia. O que tem nome ou outros dados não é combustível. O balde da lava volta.
 
+### O motor de altura
+
+Feito em 29/12/2026 (`planos-queda`, parte 8). **O mesmo hexágono, com outra coisa que cai.** *Matéria* no canto oposto à Faísca queima. *Bloco* pesa.
+
+- Pede outra Âncora embaixo da primeira, na mesma coluna, a até `engine.fall_blocks`. A segunda não precisa de desenho. Nada pode tapar o poço, nem um líquido, e o chão sob a Âncora também conta.
+- **Cada bloco do depósito rende peso × altura × `engine.energy_per_weight_and_block`.** O peso é o do perfil físico, o mesmo dos empurrões. Altura não carrega desordem: nada se perde, em qualquer dimensão, e o frio não ajuda.
+- **A queda gasta o bloco um passo,** pelo mapa `fall_wear`, e o que sobra volta ao depósito: pedra, pedregulho, cascalho, areia, nada. Sem linha no mapa, o bloco se perde. Um círculo no mapa também se perde.
+- Pedra em 64 blocos rende 1.581 FE, e até sumir, uns 4.200 no total.
+- O que tem nome ou conteúdo não cai. Ritmo, parada e *Impulso* são os do motor de calor.
+
+**Por que 20, e não os 40 do plano.** A pedra pesa 1,235, e não 1. Com 40, ela renderia 3.161 FE em 64 blocos, e assar o pedregulho de volta no Nether custa 2.000: energia do nada. Com 20, cada volta perde pelo menos 419 FE. `noRingGivesMoreThanItTakes` confere isso com todas as receitas de fornalha e os pesos de verdade. Tijolos de pedra ficaram fora do mapa pelo mesmo motivo: somariam duas quedas por fornada.
+
+### O forno ao contrário
+
+- **Uma linha de queda de *Calor* encostada no quadrado do forno** puxa o calor do lugar. O forno paga só a subida até o fogo: 1 − lugar ÷ 8. Metade ao ar livre, um quarto no Nether ou ao lado do magma.
+- Vale a ponta mais quente da linha, lida como em qualquer linha de queda. Acima de `heat.warmest_place` (6) não ajuda mais: calor de graça moveria um motor.
+- Sem a linha, o forno paga tudo, como antes. A distância continua valendo.
+- Calor nunca alimenta um motor. Só combustível, Resto ou altura.
+
+### As perguntas, para os dois
+
+1. **Onde se vê primeiro?** Na lição *Motor de altura* e nas páginas *A altura* e *O calor do lugar*.
+2. **Quem ensina?** O manual e a Âncora, que diz a queda, o que cada bloco rende e no que ele se gasta.
+3. **Como quebra?** Um bloco no poço para o motor, e a Âncora diz por quê.
+4. **O que liga?** O que liga a rede: valores, Nomes, o quadro.
+5. **O que alimenta?** Blocos do depósito, ou as baterias dele.
+6. **O que se automatiza?** Um gerador de pedregulho com um poço dá energia fraca e constante.
+7. **O que diz para fora?** O bloco se vê caindo e se ouve chegar no fundo. O Acumulador fala com o comparador.
+8. **Com outros?** Vale para a energia e as fornalhas de outros mods.
+9. **O que um pacote muda?** Os dois preços, a altura máxima, o lugar mais quente e o mapa `fall_wear`.
+
+**Escolhas nossas, que a pessoa pode mudar:** os 20 FE; o bloco gasto volta sozinho ao depósito, em vez de cair como item no fundo do poço; o magma vale o mesmo que o Nether.
+
 ### O forno e a radiação
 
 - Um **quadrado** com *Calor* e *Aqui*. Serve às fornalhas encostadas ou, com um círculo, a todas dentro dele, até 16. Um bloco no lugar de *Aqui* escolhe só aquele tipo.

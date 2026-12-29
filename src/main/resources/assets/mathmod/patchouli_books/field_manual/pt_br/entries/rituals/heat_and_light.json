@@ -20,6 +20,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "O calor do lugar",
+      "text": "O fogo tem 8 de $(thing)Calor$(), e o ar comum já tem 4. Com uma $(l:environment/circles)linha de queda$(/l) de Calor encostada no quadrado, o forno puxa o que o lugar tem e paga só a subida: metade ao ar livre, um quarto no Nether.$(br2)O pior lugar para um motor é o melhor para um forno. Mais quente que 6 não ajuda: sempre falta subir um pouco."
+    },
+    {
+      "type": "patchouli:text",
       "title": "O feixe",
       "text": "Uma linha por cima da Âncora, com $(thing)Faísca$() em uma ponta e $(thing)Olhar$() na outra. A luz sai para o lado do Olhar, e os pontos dizem até onde. Em uma Folha, sai reto da face.$(br2)Ela não se espalha: longe ou perto, o preço é o mesmo."
     },

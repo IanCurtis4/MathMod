@@ -256,7 +256,7 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
             return new Route(List.of(pos), List.of(), List.of());
         }
         if (errand.burns()) {
-            return new Route(List.of(pos), errand.from().stream().toList(), List.of(errand.what()));
+            return new Route(List.of(pos), errand.from().map(from -> errand.drops() ? new Mark(from.spot(), Sign.MATTER, 0, from.matter()) : from).stream().toList(), List.of(errand.what()));
         }
         if (errand.kind() == Kind.MAKE) {
             Item made = item(errand.what());

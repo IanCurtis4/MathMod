@@ -17,6 +17,7 @@ import com.mathmod.errand.ErrandPost;
 import com.mathmod.errand.ErrandReport;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.errand.HeightEngine;
 import com.mathmod.errand.ItemPlace;
 import com.mathmod.errand.ItemStore;
 import com.mathmod.errand.LogicPost;
@@ -427,7 +428,9 @@ public final class NetworkCenter {
             order(post.pos(), post.index(), -report.number());
         }
         reports.put(post.id(), report);
-        if (report.state() == State.POWERED) {
+        if (report.state() == State.POWERED && post.errand().drops()) {
+            HeightEngine.show(level, post.pos(), post.errand());
+        } else if (report.state() == State.POWERED) {
             level.sendParticles(ParticleTypes.FLAME, post.pos().getX() + 0.5D, post.pos().getY() + 1.05D, post.pos().getZ() + 0.5D, 4, 0.2D, 0.02D, 0.2D, 0.01D);
             if (level.random.nextInt(3) == 0) {
                 level.playSound(null, post.pos(), SoundEvents.BLASTFURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 0.6F, 0.8F);
