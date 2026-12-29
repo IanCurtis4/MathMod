@@ -252,6 +252,11 @@ from 4 to 6." The pages of the manual that tell the law need the advancement
 `mathmod:experience/<name>`, which the epiphany gives. A magic that nobody
 touched teaches nobody, and neither do Ciphers, theorems and great figures yet.
 
+Four pocket instruments work after one of these epiphanies: the Cord (`node`), the
+Field Lens (`isolate`), the Chalk Case (`exchange`) and the Pocket Mould (`limit`).
+Anybody can craft them, and one that is not learned yet tells what to compare
+(`E5_CHALK_GLYPHS.md`, "Instrumentos de bolso").
+
 ## 11. P6: Convergent Study Network
 
 P6 expands the vertical slice into two complete

@@ -9,7 +9,10 @@ import com.mathmod.program.ScopedSourceEnvelope;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramGraphStreamCodecs;
 import com.mathmod.cipher.SheetCipher;
+import com.mathmod.item.ChalkStore;
 import com.mathmod.seal.SealedContent;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.GlobalPos;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.core.component.DataComponentType;
@@ -89,6 +92,28 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<LaidInstrument>> LAID_INSTRUMENT =
             DATA_COMPONENTS.registerComponentType("laid_instrument", builder -> builder
                     .networkSynchronized(LaidInstrument.STREAM_CODEC));
+
+    /** Where a cord begins, until it is laid on another place. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<GlobalPos>> CORD_END =
+            DATA_COMPONENTS.registerComponentType("cord_end", builder -> builder
+                    .networkSynchronized(GlobalPos.STREAM_CODEC));
+
+    /** True for a cord that reads order instead of heat. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CORD_READS_ORDER =
+            DATA_COMPONENTS.registerComponentType("cord_reads_order", builder -> builder
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ChalkStore>> CHALK_STORE =
+            DATA_COMPONENTS.registerComponentType("chalk_store", builder -> builder
+                    .persistent(ChalkStore.CODEC)
+                    .networkSynchronized(ChalkStore.STREAM_CODEC));
+
+    /** The upright drawing in a pocket mould, and how far it is carried. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CompoundTag>> POCKET_PROFILE =
+            DATA_COMPONENTS.registerComponentType("pocket_profile", builder -> builder
+                    .persistent(CompoundTag.CODEC)
+                    .networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
 
     /** The figure that a compass draws. Without it, a circle. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COMPASS_SHAPE =

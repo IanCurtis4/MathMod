@@ -551,6 +551,10 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `network.shared_inventories` | inventários de uma rede unida | 512 | 1 | 512 |
 | `network.chambers` | Câmaras por Nexus | 8 | 1 | 8 |
 | `network.call_pause_seconds` | segundos que o sino de um Aviso descansa antes de tocar de novo | 10 | 1 | 3600 |
+| `instruments.cord` | até quantos blocos o Cordel mede | 64 | 1 | 128 |
+| `instruments.lens` | até quantos blocos a Lente de campo mostra setas | 16 | 4 | 16 |
+| `instruments.lens_step` | de quantos em quantos blocos há uma seta | 4 | 3 | 16 |
+| `instruments.case_of_each` | quanto de cada giz cabe em um Estojo | 1024 | 64 | 65536 |
 
 Alguns pares têm ordem: `times_for_two_targets` não passa de `times_for_five_targets`; `push.creatures` não passa de `push.sung`; e o menor não passa do maior nas amostras, nos sinais, nas figuras e nos arcos.
 

@@ -48,6 +48,30 @@ public final class CirclePayment {
         return CirclePrice.of(circle, MathModRuneBootstrap.registry(), RemainderSettings.current().amethystPrice());
     }
 
+    /**
+     * The color that could pay for more of a magic.
+     *
+     * @param asked the points of its quantity that are not in that color yet
+     * @param near those that lie around the Anchor now
+     */
+    public record Missing(ChalkColor color, int asked, int near) {
+    }
+
+    /** What the matter nearby pays the most of, or else what the magic asks the most of. Empty when nothing here has a price, or all of it has its color. */
+    public static Optional<Missing> missing(ServerLevel level, RuneAnchorBlockEntity anchor) {
+        if (!anchor.circle().found() || anchor.hasProgram() || anchor.hasCipher() || anchor.great().isPresent()) {
+            return Optional.empty();
+        }
+        CirclePrice price = anchor.price(level);
+        BlockPos pos = anchor.getBlockPos();
+        List<CirclePrice.Pile> piles = Offering.near(level, pos).piles(AnchorPresetConfig.sacrificeSelector());
+        piles.add(new CirclePrice.Pile(Sparks.near(level, pos).points(), Map.of(ChalkColor.ENERGY.id(), 1)));
+        return ChalkColor.DYED.stream().map(color -> {
+            int asked = price.quantities().getOrDefault(color.id(), 0) - price.dyed().getOrDefault(color.id(), 0);
+            return new Missing(color, asked, asked <= 0 ? 0 : asked - new CirclePrice(asked, Map.of(), Map.of(color.id(), asked), Map.of()).share(piles, 1).left());
+        }).filter(missing -> missing.asked > 0).max(Comparator.comparingInt(Missing::near).thenComparingInt(Missing::asked));
+    }
+
     /** What it costs to act on each of these creatures, once each. @param circles what each one gets */
     static CirclePrice onEach(List<CircleReading> circles) {
         MathModRuneBootstrap.bootstrap();

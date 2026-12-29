@@ -100,6 +100,8 @@ import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPieces;
 import com.mathmod.item.ChalkScribe;
+import com.mathmod.item.ChalkStore;
+import com.mathmod.item.HeldButton;
 import com.mathmod.item.LearnedShapes;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.SealedChamberItem;
@@ -107,6 +109,7 @@ import com.mathmod.knowledge.Experience;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.knowledge.Notebook;
+import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.Target;
 import com.mathmod.network.RitualMarkPayload;
 import com.mathmod.network.RitualReachPayload;
@@ -431,6 +434,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("fall")) {
             fall(minecraft);
+        }
+        if (wanted("instruments")) {
+            instruments(minecraft);
         }
         if (wanted("order")) {
             order(minecraft);
@@ -1963,6 +1969,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
@@ -3521,6 +3528,101 @@ public final class VisualCheckHarness {
             }
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** The cord, the lens, the case and the mould: before their epiphanies, and at work. */
+    private static void instruments(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        List<Item> all = List.of(ModItems.CORD.get(), ModItems.FIELD_LENS.get(), ModItems.CHALK_CASE.get(), ModItems.POCKET_MOULD.get());
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            KnowledgeService.replace(player, PlayerKnowledge.empty());
+            player.serverLevel().setBlockAndUpdate(anchor.north(8), Blocks.MAGMA_BLOCK.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(anchor.east(8), Blocks.BLUE_ICE.defaultBlockState());
+        });
+        near(minecraft, anchor);
+        useAir(minecraft, new ItemStack(ModItems.FIELD_LENS.get()));
+        run(4, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")));
+        shot("instruments-unlearned");
+        close(minecraft);
+        for (boolean learned : new boolean[]{false, true}) {
+            server(minecraft, player -> {
+                player.getInventory().clearContent();
+                for (int slot = 0; slot < all.size(); slot++) {
+                    player.getInventory().setItem(slot, new ItemStack(all.get(slot)));
+                }
+                if (learned) {
+                    for (String experience : List.of("node", "isolate", "exchange", "limit")) {
+                        KnowledgeService.replace(player, KnowledgeService.get(player).grant(KnowledgeKind.EPIPHANY, NamespacedId.parse("mathmod:experience/" + experience)));
+                    }
+                    ItemStack box = player.getInventory().getItem(2);
+                    box.set(ModDataComponents.CHALK_STORE.get(), new ChalkStore(Map.of("white", 512, "energy", 128, "space", 64, "white_waxed", 32)));
+                }
+            });
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            for (int slot = 0; slot < all.size(); slot++) {
+                int column = slot;
+                run(6, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 17 + column * 18, screen.getGuiTop() + 151);
+                });
+                shot("instruments-tooltip-" + (learned ? "learned-" : "") + slot);
+            }
+            close(minecraft);
+        }
+        for (BlockPos end : List.of(anchor.north(6), anchor.east(6))) {
+            useOn(minecraft, end.below(), ModItems.CORD.get());
+        }
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), anchor, Lessons.of("fall").steps().getLast().after());
+            player.serverLevel().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(player.serverLevel(), anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D,
+                    new ItemStack(BuiltInRegistries.ITEM.get(MathMod.id("energy_witness")), 16)));
+            player.getInventory().setItem(player.getInventory().selected, ItemStack.EMPTY);
+            ItemStack box = new ItemStack(ModItems.CHALK_CASE.get());
+            box.set(ModDataComponents.CHALK_STORE.get(), new ChalkStore(Map.of("white", 512, "energy", 128)));
+            player.getInventory().setItem(player.getInventory().selected, box);
+            HeldButton.release(player);
+            box.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false)));
+        });
+        run(4, () -> minecraft.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")));
+        shot("instruments-words");
+        close(minecraft);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.FIELD_LENS.get()));
+        });
+        stand(minecraft, new Vec3(0.5D, 204.0D, -4.5D), 0.0F, 22.0F);
+        run(45, () -> { });
+        shot("instruments-lens");
+        GreatProfile circle = new GreatProfile(true, 5);
+        server(minecraft, player -> {
+            ItemStack mould = new ItemStack(ModItems.POCKET_MOULD.get());
+            player.setItemInHand(InteractionHand.MAIN_HAND, mould);
+            RuneAnchorBlockEntity from = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(anchor);
+            from.setProfile(circle);
+            HeldButton.release(player);
+            mould.useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false)));
+            from.setProfile(null);
+        });
+        run(10, () -> { });
+        stand(minecraft, new Vec3(0.5D, 206.0D, -8.5D), 0.0F, 12.0F);
+        run(160, () -> minecraft.player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(minecraft.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(anchor.below()), Direction.UP, anchor.below(), false))));
+        shot("instruments-mould");
+        run(1, ShellRehearsal::stop);
+    }
+
+    private static void useOn(Minecraft minecraft, BlockPos pos, Item item) {
+        server(minecraft, player -> {
+            if (!player.getMainHandItem().is(item)) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+            }
+            HeldButton.release(player);
+            player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos).add(0.0D, 0.5D, 0.0D), Direction.UP, pos, false)));
+        });
     }
 
     private static void fall(Minecraft minecraft) {

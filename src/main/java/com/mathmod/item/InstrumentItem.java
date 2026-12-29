@@ -212,12 +212,12 @@ public class InstrumentItem extends Item {
         if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.washes(player, chalk, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
             return;
         }
-        if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
+        if (!player.hasInfiniteMaterials() && ChalkPurse.count(player, chalk) < price) {
             tell(player, "no_chalk", price, chalk.getDescription());
             return;
         }
         if (!player.hasInfiniteMaterials() && price > 0) {
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, chalk, price);
         }
         anchor.setDrawing(drawn.drawing());
         if (kind == Kind.RULER) {

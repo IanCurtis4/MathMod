@@ -22,6 +22,7 @@ import com.mathmod.figure.AnchorCircle;
 import com.mathmod.guide.Lessons;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPieces;
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.Matters;
 import com.mathmod.network.WriteFunctionPayload;
@@ -201,7 +202,7 @@ public final class ChalkFunctionScreen extends Screen {
     }
 
     private int chalkHeld() {
-        return minecraft.player.getInventory().countItem(ChalkScribe.kind(minecraft.player, manner));
+        return ChalkPurse.count(minecraft.player, ChalkScribe.kind(minecraft.player, manner));
     }
 
     @Override

@@ -166,7 +166,8 @@ public final class AnchorCircle {
         return words("falls_from", name(falls.sign()), falls.high().degree(), said(falls.high()), falls.low().degree(), said(falls.low()), falls.fall().percent());
     }
 
-    private static Component said(Falls.End end) {
+    /** What an end reads: a block, the air, or where its order comes from. */
+    public static Component said(Falls.End end) {
         return end.from() == null ? end.order() == null ? words("falls_air") : end.order().why() : end.from().getName();
     }
 
@@ -316,7 +317,7 @@ public final class AnchorCircle {
         return PieceLinks.piece(PieceLinks.REACH, blocks(radius));
     }
 
-    private static Component name(Sign sign) {
+    public static Component name(Sign sign) {
         return Component.translatable(sign.translationKey());
     }
 

@@ -162,5 +162,11 @@
     "for_each_player": 2,
     "radius": 512,
     "room": 15
+  },
+  "instruments": {
+    "cord": 64,
+    "lens": 16,
+    "lens_step": 4,
+    "case_of_each": 1024
   }
 }

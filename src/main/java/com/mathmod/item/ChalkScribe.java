@@ -129,7 +129,7 @@ public final class ChalkScribe {
                 : plan.isEmpty() ? Obstacle.ALREADY
                 : changesAncient(anchor, plan) ? Obstacle.ANCIENT
                 : floorProblem(player, anchor, plan).orElse(null);
-        if (obstacle == null && !player.hasInfiniteMaterials() && player.getInventory().countItem(kind(player, manner)) < plan.chalk()) {
+        if (obstacle == null && !player.hasInfiniteMaterials() && ChalkPurse.count(player, kind(player, manner)) < plan.chalk()) {
             obstacle = Obstacle.NO_CHALK;
         }
         return new Work(target, plan, leftover, Optional.ofNullable(obstacle), forgotten);
@@ -226,7 +226,7 @@ public final class ChalkScribe {
         int price = work.plan().chalk();
         if (!player.hasInfiniteMaterials()) {
             var kind = kind(player, manner);
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, kind, price);
         }
         anchor.setDrawing(work.plan().traced(anchor.drawing(), manner.color(), ChalkItem.isWaxed(ChalkItem.held(player))));
         player.displayClientMessage(Component.translatable(KEY + (anchor.hasProgram() ? "written_silent" : "written"), price), true);

@@ -173,7 +173,7 @@ final class GreatDrawing {
         }
         ChalkItem chalk = ChalkItem.white(player);
         int price = profile.chalk(part);
-        if (!player.hasInfiniteMaterials() && player.getInventory().countItem(chalk) < price) {
+        if (!player.hasInfiniteMaterials() && ChalkPurse.count(player, chalk) < price) {
             tell(player, RULER, "no_chalk", price, chalk.getDescription());
             return;
         }
@@ -182,7 +182,7 @@ final class GreatDrawing {
             return;
         }
         if (!player.hasInfiniteMaterials()) {
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, chalk, price);
         }
         tell(player, CHALK, part == GreatProfile.Drawn.ALL ? "great_arc_whole" : "great_arc_half", price);
         sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F);
@@ -319,11 +319,11 @@ final class GreatDrawing {
         }
         int price = figure.side(side.index()).chalk();
         if (!player.hasInfiniteMaterials()) {
-            if (player.getInventory().countItem(chalk) < price) {
+            if (ChalkPurse.count(player, chalk) < price) {
                 tell(player, RULER, "no_chalk", price, chalk.getDescription());
                 return false;
             }
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, chalk, price);
         }
         GreatFigure next = figure.with(side.index());
         middle.setGreat(next);

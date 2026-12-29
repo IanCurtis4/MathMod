@@ -1,0 +1,57 @@
+{
+  "name": "Pocket Instruments",
+  "category": "mathmod:environment",
+  "icon": "mathmod:cord",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Four instruments to take along. None of them does what chalk cannot: they $(thing)save gestures$() or $(thing)show a number$().$(br2)Anybody can make them. Each one only works for somebody who had an $(l:environment/experiments)epiphany$(/l). Use the instrument, and it tells which comparison is missing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Finding the place",
+      "text": "The lens shows where to walk. The cord tells whether it is enough. Only then is it worth the chalk of a $(l:environment/circles)fall line$(/l).$(br2)What they measure serves any drawing: a line, a corner or an engine would read the same there."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:cord",
+      "text": "Epiphany: $(thing)Node$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cord",
+      "text": "Use it on one block and then on another, up to 64 blocks away.$(br2)It tells both numbers, what causes them, how much is free, and how much a line there would help.$(br2)Sneak and use switches between $(thing)Heat$() and $(thing)Order$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:field_lens",
+      "text": "Epiphany: $(thing)Isolation$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Field Lens",
+      "text": "In the hand, it shows arrows up to 16 blocks away: where the Order of the $(thing)place$() grows. Follow them to a node.$(br2)Only you see them. What somebody built is not in the arrows. Using it tells the sum where you stand, and where it comes from."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk_case",
+      "text": "Epiphany: $(thing)Exchange$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Chalk Case",
+      "text": "It holds 1024 of each chalk. Ruler, compass, window and symbols take what they lack from it.$(br2)On an Anchor, it looks at the price and at the matter around, tells which color would pay the most, and puts that chalk in the other hand, ready for the ruler."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:pocket_mould",
+      "text": "Epiphany: $(thing)Limit$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pocket Mould",
+      "text": "Use it on an Anchor with an $(l:rituals/great_figures)upright drawing$(/l), even one that is only a guide. Then use it on any block: the shell forms there, in its real size.$(br2)Only you see it, and it costs nothing. See whether it fits before you carry the stones."
+    }
+  ]
+}

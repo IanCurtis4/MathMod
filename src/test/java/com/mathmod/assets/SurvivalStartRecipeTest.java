@@ -97,7 +97,7 @@ class SurvivalStartRecipeTest {
     @Test
     void newRecipesUnlockInTheRecipeBook() throws Exception {
         for (String id : List.of("chalk", "programmed_talisman", "rune_anchor", "gnomon", "remainder_cistern", "accumulator", "witness_pedestal",
-                "witness_press", "network_board", "ruler", "drawing_compass", "set_square", "plumb", "chalk_bar", "chalk_node")) {
+                "witness_press", "network_board", "ruler", "drawing_compass", "set_square", "plumb", "cord", "field_lens", "chalk_case", "pocket_mould", "chalk_bar", "chalk_node")) {
             JsonObject advancement = read(DATA.resolve("advancement/recipes/misc/" + id + ".json"));
             assertEquals("mathmod:" + id,
                     advancement.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());

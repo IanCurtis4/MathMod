@@ -13,6 +13,7 @@ import com.mathmod.drawing.Spot;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.figure.AnchorCircle;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.network.FillGapsPayload;
 import com.mathmod.place.PlaceValue;
 import com.mathmod.place.PlaceValues;
@@ -110,7 +111,7 @@ public final class CipherGapsScreen extends Screen {
             onClose();
         }, MathButton.Tone.PRIMARY));
         write.active = !cipher.fills().equals(before.fills())
-                && (minecraft.player.hasInfiniteMaterials() || minecraft.player.getInventory().countItem(ChalkItem.held(minecraft.player).getItem()) >= price);
+                && (minecraft.player.hasInfiniteMaterials() || ChalkPurse.count(minecraft.player, ChalkItem.held(minecraft.player).getItem()) >= price);
         write.setTooltip(Tooltip.create(CiphersScreen.text("fill.hint")));
     }
 

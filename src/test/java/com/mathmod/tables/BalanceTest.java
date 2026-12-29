@@ -216,11 +216,15 @@ class BalanceTest {
             network.shared_inventories 512
             network.chambers 8
             network.call_pause_seconds 10
+            instruments.cord 64
+            instruments.lens 16
+            instruments.lens_step 4
+            instruments.case_of_each 1024
             """;
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */
     private static final List<Ranges> ONLY_LOWER = List.of(Ranges.CREATURE_LIST, Ranges.BLOCK_SEARCH, Ranges.BLOCK_LIST, Ranges.CARVED_BLOCKS, Ranges.REGION_RADIUS,
             Ranges.REGION_BOX, Ranges.REGION_SAMPLES, Ranges.REGION_STEP_MOST, Ranges.OFFERING_ITEMS, Ranges.FIGURE_MOST, Ranges.ARC_MOST, Ranges.GREAT_REACH, Ranges.LATHE_PACE,
-            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS);
+            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS, Ranges.LENS);
 
     @AfterEach
     void backToTheMod() {

@@ -1,0 +1,57 @@
+{
+  "name": "Instrumentos de bolso",
+  "category": "mathmod:environment",
+  "icon": "mathmod:cord",
+  "sortnum": 6,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Quatro instrumentos para levar consigo. Nenhum deles faz o que o giz não faz: eles $(thing)poupam gestos$() ou $(thing)mostram um número$().$(br2)Qualquer pessoa os fabrica. Cada um só trabalha para quem já teve uma $(l:environment/experiments)epifania$(/l). Use o instrumento, e ele diz qual comparação falta."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Achar o lugar",
+      "text": "A lente mostra para onde andar. O cordel diz se já basta. Só então vale gastar giz em uma $(l:environment/circles)linha de queda$(/l).$(br2)O que eles medem serve a qualquer desenho: é o que uma linha, um canto ou um motor leria ali."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:cord",
+      "text": "Epifania: $(thing)Nó$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Cordel",
+      "text": "Use em um bloco e depois em outro, a até 64 blocos.$(br2)Ele diz os dois números, o que os causa, quanto fica livre, e quanto uma linha ali ajudaria.$(br2)Agachar e usar troca entre $(thing)Calor$() e $(thing)Ordem$()."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:field_lens",
+      "text": "Epifania: $(thing)Isolar$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Lente de campo",
+      "text": "Na mão, ela mostra setas a até 16 blocos: para onde a Ordem do $(thing)lugar$() cresce. Siga-as até um nó.$(br2)Só você vê. O que alguém construiu não entra nas setas. Usar diz a soma de onde você está, e de onde ela vem."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:chalk_case",
+      "text": "Epifania: $(thing)Troca$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Estojo de giz",
+      "text": "Guarda 1024 de cada giz. Régua, compasso, janela e símbolos tiram dele o que faltar.$(br2)Em uma Âncora, ele olha o preço e a matéria em volta, diz a cor que pagaria mais, e põe esse giz na outra mão, pronto para a régua."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:pocket_mould",
+      "text": "Epifania: $(thing)Limite$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Molde de bolso",
+      "text": "Use em uma Âncora com um $(l:rituals/great_figures)desenho em pé$(/l), mesmo só em guia. Depois, use em qualquer bloco: a casca se forma ali, em tamanho real.$(br2)Só você vê, e não custa nada. Veja se ela cabe antes de carregar as pedras."
+    }
+  ]
+}

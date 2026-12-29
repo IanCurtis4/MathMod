@@ -41,6 +41,13 @@ public final class ShellRehearsal {
         }
     }
 
+    /** For whoever has no world of the client at hand. */
+    public static void start(BlockPos middle, GreatShell shell) {
+        if (Minecraft.getInstance().level != null) {
+            start(Minecraft.getInstance().level, middle, shell);
+        }
+    }
+
     public static void stop() {
         show = null;
     }

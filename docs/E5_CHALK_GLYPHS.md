@@ -666,6 +666,33 @@ A linha e a cor não fazem parte da função: uma Cifra não as guarda, porque s
 8. **Explicado no jogo, número legível, peça que serve a outro ritual:** o caderno guarda os dois números, e a lei vale em qualquer desenho.
 9. **KubeJS:** cada epifania é um arquivo (`docs/KUBEJS.md`).
 
+## Instrumentos de bolso (29/12/2026)
+
+Um instrumento nunca faz o que o giz não faz. Ele poupa gestos ou mostra um número. Qualquer pessoa o fabrica. Na mão de quem não teve a epifania, ele diz qual comparação falta (`item.LearnedItem`).
+
+| Instrumento | Epifania | O que faz |
+|---|---|---|
+| **Cordel** | *Nó* | Dois toques em blocos, e ele diz a queda de *Calor* ou de *Ordem* entre os dois, com o que a causa, quanto fica livre e o apoio que uma linha ali daria. Lê como a ponta de uma linha lê (`Falls.between`) |
+| **Lente de campo** | *Isolar* | Na mão, mostra setas a até 16 blocos, uma vez por segundo e só para quem a segura: para onde a Ordem do lugar cresce (`Orders.arrows`). Violeta é pouca Ordem, dourado é muita. Usar diz a soma de onde a pessoa está |
+| **Estojo de giz** | *Troca* | Guarda até 1024 de cada giz. Tudo que risca gasta primeiro o giz solto e depois o do estojo (`item.ChalkPurse`). Em uma Âncora, diz a cor que a matéria em volta mais pagaria, ou a que o preço mais pede, e põe esse giz na outra mão |
+| **Molde de bolso** | *Limite* | Copia o desenho em pé de uma Âncora, mesmo só em guia, e mostra a casca em tamanho real em qualquer bloco. Só quem usa vê. Uma broca não fecha casca, e ele a recusa |
+
+- O estojo devolve tudo com agachar + usar, até para quem não tem a epifania, para o giz nunca ficar preso.
+- A lente mostra só o campo do mundo. O que alguém construiu soma de uma vez, sem um lado em que cresce.
+- O cordel avisa quando uma linha não caberia entre os dois pontos: ela é plana, e fica no alcance de uma Âncora.
+
+### As nove perguntas
+
+1. **Onde se vê primeiro:** no manual, *Instrumentos de bolso*, e ao usar um deles sem a epifania.
+2. **Que tradição:** o cordel e a lente são dos Medidores; o estojo, dos Coletores; o molde, dos Construtores.
+3. **Quando quebra:** eles não quebram. Sem a epifania, dizem o que comparar.
+4. **O lugar:** é o que o cordel e a lente medem.
+5. **O que acorda, quem paga:** a mão. Medir não custa nada.
+6. **O que diz para fora:** frases no chat e desenhos no ar, só para quem usa.
+7. **O que limita:** 64 blocos de cordel, 16 de lente, 1024 de cada giz.
+8. **Explicado no jogo, número legível, peça que serve a outro ritual:** cada medida é a mesma que uma linha, um canto ou um motor leria ali.
+9. **KubeJS:** `instruments.*` em `ranges.json`, e as quatro receitas são do sistema do jogo.
+
 ## Oitava parte: giz colorido (E5.2)
 
 Decidido em 23/12/2026: **a cor diz como pagar**. Uma figura colorida aceita os materiais da grandeza dela no lugar da ametista. O efeito e o preço não mudam.

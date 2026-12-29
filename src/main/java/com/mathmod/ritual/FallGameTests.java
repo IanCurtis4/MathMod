@@ -22,18 +22,33 @@ import com.mathmod.errand.HeatEngine;
 import com.mathmod.errand.Orders;
 import com.mathmod.errand.Purse;
 import com.mathmod.errand.Senses;
+import com.mathmod.great.GreatFigure;
+import com.mathmod.great.GreatProfile;
+import com.mathmod.great.GreatShell;
+import com.mathmod.item.ChalkCaseItem;
+import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPieces;
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.item.ChalkScribe;
+import com.mathmod.item.HeldButton;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.item.PocketMouldItem;
 import com.mathmod.knowledge.Experience;
 import com.mathmod.knowledge.Experiments;
+import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
 import com.mathmod.knowledge.PlayerKnowledge;
+import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.util.NamespacedId;
+import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.context.UseOnContext;
 import java.util.Optional;
 import java.util.List;
 import java.util.ArrayList;
@@ -412,6 +427,156 @@ public final class FallGameTests {
         player.discard();
         matter.discard();
         finish(helper, center, pig, offering);
+    }
+
+    @GameTest(template = "empty", batch = "fall_9")
+    public static void aCordMeasuresWithoutChalk(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        BlockPos from = center.offset(5, 0, -4);
+        BlockPos to = center.offset(5, 0, 4);
+        level.setBlockAndUpdate(from.east(2), Blocks.MAGMA_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(to.east(2), Blocks.BLUE_ICE.defaultBlockState());
+        ServerPlayer player = student(helper, center);
+        ItemStack cord = new ItemStack(ModItems.CORD.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, cord);
+        cord.useOn(top(player, from.below()));
+        helper.assertTrue(!cord.has(ModDataComponents.CORD_END.get()), "it measures nothing for who has not compared");
+        teach(player, "node");
+        HeldButton.release(player);
+        cord.useOn(top(player, from.below()));
+        helper.assertTrue(cord.has(ModDataComponents.CORD_END.get()) && cord.get(ModDataComponents.CORD_END.get()).pos().equals(from), "the first end, where chalk would lie");
+        HeldButton.release(player);
+        cord.useOn(top(player, to.below()));
+        helper.assertTrue(!cord.has(ModDataComponents.CORD_END.get()) && anchor.drawing().isEmpty(), "the second one, and nothing is drawn");
+        Falls told = Falls.between(level, Sign.HEAT, from.getCenter(), to.getCenter());
+        anchor.setDrawing(line(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE), 5.0D, Sign.HEAT));
+        Falls drawn = Falls.of(level, center, anchor.fallLine().orElseThrow());
+        helper.assertTrue(told.fall().equals(drawn.fall()) && told.fall().support() == 2, "the same as chalk: " + told + ", " + drawn);
+        var lines = ModItems.CORD.get().measure(level, Sign.HEAT, from, to);
+        helper.assertTrue(lines.get(1).toString().contains("cord.support") && ModItems.CORD.get().measure(level, Sign.HEAT, from, to.above()).get(1).toString().contains("cord.no_line"), "a line lies flat: " + lines);
+        player.discard();
+        clear(level, center);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "fall_10")
+    public static void aLensShowsWhereOrderGrows(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        List<Orders.Arrow> arrows = Orders.arrows(level, center, 16, 4);
+        helper.assertTrue(arrows.size() > 20 && arrows.size() <= 50, "an even grid: " + arrows.size());
+        for (Orders.Arrow arrow : arrows) {
+            Vec3 next = arrow.from().add(arrow.way());
+            helper.assertTrue(Orders.natural(level, next.x, next.y, next.z) > arrow.order() && arrow.from().distanceTo(center.getCenter()) <= 16.0D, "order grows along it: " + arrow);
+        }
+        ServerPlayer player = student(helper, center);
+        ItemStack lens = new ItemStack(ModItems.FIELD_LENS.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, lens);
+        helper.assertTrue(!ModItems.FIELD_LENS.get().isLearned(player), "it needs its epiphany");
+        teach(player, "isolate");
+        helper.assertTrue(ModItems.FIELD_LENS.get().isLearned(player), "and works after it");
+        for (int tick = 0; tick < 20; tick++) {
+            player.tickCount++;
+            lens.inventoryTick(level, player, player.getInventory().selected, true);
+        }
+        player.discard();
+        clear(level, center);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "fall_11")
+    public static void aCaseFeedsWhatDraws(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        ItemEntity matter = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = student(helper, center);
+        ItemStack box = new ItemStack(ModItems.CHALK_CASE.get());
+        ChalkItem white = ModItems.CHALK.get();
+        ChalkItem yellow = ModItems.chalk(ChalkColor.ENERGY, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, box);
+        player.getInventory().add(new ItemStack(white, 64));
+        player.getInventory().add(new ItemStack(yellow, 40));
+        box.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(ChalkCaseItem.store(box).all() == 0, "it stores nothing for who has not compared");
+        teach(player, "exchange");
+        HeldButton.release(player);
+        box.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(ChalkCaseItem.store(box).count(white) == 64 && ChalkCaseItem.store(box).count(yellow) == 40 && player.getInventory().countItem(white) == 0, "all of it is inside: " + ChalkCaseItem.store(box));
+        helper.assertTrue(ChalkPurse.count(player, white) == 64, "and still at hand");
+        ChalkPurse.take(player, white, 10);
+        player.getInventory().add(new ItemStack(white, 3));
+        ChalkPurse.take(player, white, 5);
+        helper.assertTrue(player.getInventory().countItem(white) == 0 && ChalkCaseItem.store(box).count(white) == 52, "what lies loose goes first: " + ChalkCaseItem.store(box));
+        ChalkPurse.take(player, white, 0);
+        helper.assertTrue(ChalkPurse.count(player, white) == 52, "nothing is nothing");
+
+        anchor.setDrawing(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE));
+        matter.setItem(new ItemStack(BuiltInRegistries.ITEM.get(MathMod.id("energy_witness")), 64));
+        CirclePayment.Missing missing = CirclePayment.missing(level, anchor).orElseThrow();
+        helper.assertTrue(missing.color() == ChalkColor.ENERGY && missing.near() > 0 && missing.near() <= missing.asked(), "the matter nearby decides: " + missing);
+        HeldButton.release(player);
+        box.useOn(top(player, center));
+        helper.assertTrue(player.getOffhandItem().is(yellow) && player.getOffhandItem().getCount() == 40 && ChalkCaseItem.store(box).count(yellow) == 0, "in the other hand, for the ruler: " + player.getOffhandItem());
+        HeldButton.release(player);
+        player.setShiftKeyDown(true);
+        box.use(level, player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(ChalkCaseItem.store(box).all() == 0 && player.getInventory().countItem(white) == 52, "all of it comes out again");
+        player.discard();
+        matter.discard();
+        clear(level, center);
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", batch = "fall_12")
+    public static void aMouldTakesAProfileAlong(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = student(helper, center);
+        teach(player, "limit");
+        ItemStack mould = new ItemStack(ModItems.POCKET_MOULD.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, mould);
+        mould.useOn(top(player, center));
+        helper.assertTrue(PocketMouldItem.shell(mould).isEmpty(), "nothing stands there");
+        GreatFigure figure = new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -20));
+        GreatProfile circle = new GreatProfile(true, 3);
+        anchor.setGreat(figure);
+        anchor.setProfile(circle);
+        HeldButton.release(player);
+        mould.useOn(top(player, center));
+        GreatShell shell = PocketMouldItem.shell(mould).orElseThrow();
+        helper.assertTrue(shell.equals(GreatShell.of(circle, figure)), "as large as the Anchor would make it: " + shell);
+        ItemStack back = ItemStack.parse(level.registryAccess(), mould.save(level.registryAccess())).orElseThrow();
+        helper.assertTrue(PocketMouldItem.shell(back).equals(Optional.of(shell)), "it stays after the world is saved");
+        anchor.setGreat(null);
+        anchor.setProfile(GreatProfile.tip(true, 8));
+        HeldButton.release(player);
+        mould.useOn(top(player, center));
+        helper.assertTrue(PocketMouldItem.shell(mould).equals(Optional.of(shell)), "a drill closes nothing, and the old mould stays");
+        player.discard();
+        clear(level, center);
+        helper.succeed();
+    }
+
+    private static ServerPlayer student(GameTestHelper helper, BlockPos center) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        NetworkRegistry.configureMockConnection(player.connection.getConnection());
+        player.setGameMode(GameType.SURVIVAL);
+        player.getAbilities().instabuild = false;
+        player.moveTo(center.getX() + 1.5D, center.getY(), center.getZ() + 0.5D);
+        KnowledgeService.replace(player, PlayerKnowledge.empty());
+        return player;
+    }
+
+    private static void teach(ServerPlayer player, String experience) {
+        KnowledgeService.replace(player, KnowledgeService.get(player).grant(KnowledgeKind.EPIPHANY, NamespacedId.of("mathmod", "experience/" + experience)));
+    }
+
+    private static UseOnContext top(ServerPlayer player, BlockPos pos) {
+        return new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(pos.getCenter().add(0.0D, 0.5D, 0.0D), Direction.UP, pos, false));
     }
 
     /** A push along a quarter of the outer circle. */

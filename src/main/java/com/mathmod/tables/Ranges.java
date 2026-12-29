@@ -174,7 +174,14 @@ public enum Ranges implements Knob {
     SHARED("network.shared_inventories", 1, 512, true),
     CHAMBERS("network.chambers", 1, 8, true),
     /** From one call of an Anchor to its next. */
-    CALL_PAUSE("network.call_pause_seconds", 1, 3600, true);
+    CALL_PAUSE("network.call_pause_seconds", 1, 3600, true),
+
+    /** How long a cord is, how far a lens shows and how close its arrows are, in blocks. */
+    CORD("instruments.cord", 1, 128, true),
+    LENS("instruments.lens", 4, 16, true),
+    LENS_STEP("instruments.lens_step", 3, 16, true),
+    /** The chalk of one kind that a case holds. */
+    CASE("instruments.case_of_each", 64, 65_536, true);
 
     private final String path;
     private final double least;

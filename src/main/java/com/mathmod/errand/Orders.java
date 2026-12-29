@@ -10,6 +10,10 @@ import com.mathmod.structure.Cell;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Ranges;
 import com.mathmod.util.NamespacedId;
+import java.util.function.ToDoubleFunction;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -49,6 +53,8 @@ public record Orders(int degree, @Nullable Block from, double natural, int old, 
     /** What a construction has to be. */
     private static final String RULE = "mathmod:order";
     private static final int MOST = 8;
+    /** Less than this in two blocks points nowhere. */
+    private static final double FLAT = 1.0E-4D;
     /** The squares that work, by where their drawings are. Each says it again on every beat, so nothing is saved. */
     private static final Map<ServerLevel, Map<BlockPos, Kept>> KEPT = new WeakHashMap<>();
 
@@ -111,6 +117,40 @@ public record Orders(int degree, @Nullable Block from, double natural, int old, 
         }
         var session = EnvironmentalFieldServices.capture(level);
         return natural(session.snapshot().channel(EnvironmentalFieldServices.resolveChannel(RESONANCE)).isEmpty() ? 0.0D : session.sample(RESONANCE, new SamplePoint(x, y, z)));
+    }
+
+    /**
+     * Where the field grows.
+     *
+     * @param way one block long
+     * @param order what the field gives there
+     */
+    public record Arrow(Vec3 from, Vec3 way, double order) {
+    }
+
+    /** Arrows on an even grid around a place, which stays where it is while somebody walks. None where the field is flat, or is not loaded. */
+    public static List<Arrow> arrows(ServerLevel level, BlockPos middle, int reach, int step) {
+        var session = EnvironmentalFieldServices.capture(level);
+        if (session.snapshot().channel(EnvironmentalFieldServices.resolveChannel(RESONANCE)).isEmpty()) {
+            return List.of();
+        }
+        ToDoubleFunction<Vec3> field = at -> natural(session.sample(RESONANCE, new SamplePoint(at.x, at.y, at.z)));
+        List<Arrow> arrows = new ArrayList<>();
+        for (int x = Math.ceilDiv(middle.getX() - reach, step) * step; x <= middle.getX() + reach; x += step) {
+            for (int z = Math.ceilDiv(middle.getZ() - reach, step) * step; z <= middle.getZ() + reach; z += step) {
+                Vec3 from = new Vec3(x + 0.5D, middle.getY() + 0.5D, z + 0.5D);
+                if (middle.getCenter().distanceTo(from) > reach || !level.isLoaded(BlockPos.containing(from))) {
+                    continue;
+                }
+                Vec3 climb = new Vec3(field.applyAsDouble(from.add(1.0D, 0.0D, 0.0D)) - field.applyAsDouble(from.add(-1.0D, 0.0D, 0.0D)),
+                        field.applyAsDouble(from.add(0.0D, 1.0D, 0.0D)) - field.applyAsDouble(from.add(0.0D, -1.0D, 0.0D)),
+                        field.applyAsDouble(from.add(0.0D, 0.0D, 1.0D)) - field.applyAsDouble(from.add(0.0D, 0.0D, -1.0D)));
+                if (climb.length() > FLAT) {
+                    arrows.add(new Arrow(from, climb.scale(1.0D / climb.length()), field.applyAsDouble(from)));
+                }
+            }
+        }
+        return arrows;
     }
 
     static double natural(double resonance) {

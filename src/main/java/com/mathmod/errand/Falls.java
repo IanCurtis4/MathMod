@@ -39,19 +39,24 @@ public record Falls(Sign sign, End high, End low) {
     }
 
     public static Falls of(ServerLevel level, BlockPos anchor, FallLine line) {
-        End one = end(level, anchor, line, line.from());
-        End other = end(level, anchor, line, line.to());
-        return one.degree >= other.degree ? new Falls(line.sign(), one, other) : new Falls(line.sign(), other, one);
+        return between(level, line.sign(), place(anchor, line.from()), place(anchor, line.to()));
+    }
+
+    /** What a line from one place to the other would read. */
+    public static Falls between(ServerLevel level, Sign sign, Vec3 from, Vec3 to) {
+        End one = at(level, sign, from);
+        End other = at(level, sign, to);
+        return one.degree >= other.degree ? new Falls(sign, one, other) : new Falls(sign, other, one);
     }
 
     public Fall fall() {
         return new Fall(high.degree, low.degree);
     }
 
-    private static End end(ServerLevel level, BlockPos anchor, FallLine line, Spot spot) {
-        Vec3 end = place(anchor, spot);
+    /** What the end of a line reads that is here. */
+    public static End at(ServerLevel level, Sign sign, Vec3 end) {
         BlockPos pos = BlockPos.containing(end);
-        boolean ordered = line.sign() == Sign.ORDER;
+        boolean ordered = sign == Sign.ORDER;
         Orders here = ordered ? Orders.here(level, pos, true) : null;
         int air = ordered ? here.degree() : Warmth.air(level, pos);
         End said = new End(air, null, here);
@@ -62,7 +67,7 @@ public record Falls(Sign sign, End high, End low) {
             if (degree == null || !Warmth.farther(air, degree, said.degree)) {
                 continue;
             }
-            others = others == null ? ends(level, line.sign(), pos, reach) : others;
+            others = others == null ? ends(level, sign, pos, reach) : others;
             if (nearest(near.getCenter(), end, others)) {
                 said = new End(degree, level.getBlockState(near).getBlock());
             }

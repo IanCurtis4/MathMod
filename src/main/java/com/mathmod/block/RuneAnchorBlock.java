@@ -23,6 +23,7 @@ import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.LearnedItem;
 import com.mathmod.item.PlumbItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.program.ChoirCast;
@@ -191,7 +192,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
-        if (stack.getItem() instanceof InstrumentItem || stack.getItem() instanceof PlumbItem) {
+        if (stack.getItem() instanceof InstrumentItem || stack.getItem() instanceof PlumbItem || stack.getItem() instanceof LearnedItem) {
             // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }

@@ -5,13 +5,17 @@ import com.mathmod.alloy.AlloyBlockItem;
 import com.mathmod.alloy.AlloyIngotItem;
 import com.mathmod.alloy.AlloyTools;
 import com.mathmod.drawing.ChalkColor;
+import com.mathmod.item.ChalkCaseItem;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.CordItem;
 import com.mathmod.item.DescribedBlockItem;
 import com.mathmod.item.DregsItem;
 import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
+import com.mathmod.item.FieldLensItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.PlumbItem;
+import com.mathmod.item.PocketMouldItem;
 import com.mathmod.item.PreparedWitnessItem;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RitualSheetItem;
@@ -60,6 +64,11 @@ public final class ModItems {
     public static final DeferredItem<InstrumentItem> SET_SQUARE = instrument("set_square", InstrumentItem.Kind.SET_SQUARE);
 
     public static final DeferredItem<PlumbItem> PLUMB = ITEMS.register("plumb", () -> new PlumbItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<CordItem> CORD = ITEMS.register("cord", () -> new CordItem(new Item.Properties()));
+    public static final DeferredItem<FieldLensItem> FIELD_LENS = ITEMS.register("field_lens", () -> new FieldLensItem(new Item.Properties()));
+    public static final DeferredItem<ChalkCaseItem> CHALK_CASE = ITEMS.register("chalk_case", () -> new ChalkCaseItem(new Item.Properties()));
+    public static final DeferredItem<PocketMouldItem> POCKET_MOULD = ITEMS.register("pocket_mould", () -> new PocketMouldItem(new Item.Properties()));
 
     public static final DeferredItem<DescribedBlockItem> CHALK_BAR = ITEMS.register(
             "chalk_bar",

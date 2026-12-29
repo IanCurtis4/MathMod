@@ -226,7 +226,8 @@ public final class SolidPieceGameTests {
     public static void theNodesOfADoorwaySayWhoGoes(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos here = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 150, (origin.getZ() & ~15) + 8);
+        // Lower than the great figures, whose floors reach into the plots beside them.
+        BlockPos here = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 240, (origin.getZ() & ~15) + 8);
         BlockPos there = here.above(20);
         List<BlockPos> sides = List.of(here, there);
         // One that failed leaves its pieces in the world, and they keep their address.

@@ -160,7 +160,7 @@ public final class CipherScribe {
         }
         Obstacle floor = large ? floorProblem(player, anchor.getBlockPos(), cipher.drawn().orElseThrow()) : null;
         return floor != null ? Optional.of(floor)
-                : !player.hasInfiniteMaterials() && player.getInventory().countItem(ChalkItem.white(player)) < price(player, anchor, cipher, large) ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
+                : !player.hasInfiniteMaterials() && ChalkPurse.count(player, ChalkItem.white(player)) < price(player, anchor, cipher, large) ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
     }
 
     private static Obstacle floorProblem(Player player, BlockPos anchor, CipherPixels pixels) {
@@ -209,7 +209,7 @@ public final class CipherScribe {
         int price = price(player, anchor, cipher, large);
         if (!player.hasInfiniteMaterials()) {
             ChalkItem chalk = ChalkItem.white(player);
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, chalk, price);
         }
         anchor.setCipher(new WrittenCipher(KeptCipher.of(cipher), large, false));
         tell(player, "written", cipher.name(), price);
@@ -313,12 +313,12 @@ public final class CipherScribe {
         }
         int price = CipherLimits.current().chalkFill();
         if (!player.hasInfiniteMaterials()) {
-            if (player.getInventory().countItem(ChalkItem.white(player)) < price) {
+            if (ChalkPurse.count(player, ChalkItem.white(player)) < price) {
                 tell(player, "write.no_chalk", price);
                 return;
             }
             ChalkItem chalk = ChalkItem.white(player);
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(chalk), price, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, chalk, price);
         }
         anchor.setCipher(next);
         tell(player, "filled", before.name(), price);

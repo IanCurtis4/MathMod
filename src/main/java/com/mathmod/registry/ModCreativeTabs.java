@@ -29,6 +29,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DRAWING_COMPASS.get());
                         output.accept(ModItems.SET_SQUARE.get());
                         output.accept(ModItems.PLUMB.get());
+                        output.accept(ModItems.CORD.get());
+                        output.accept(ModItems.FIELD_LENS.get());
+                        output.accept(ModItems.CHALK_CASE.get());
+                        output.accept(ModItems.POCKET_MOULD.get());
                         output.accept(ModItems.CHALK_BAR.get());
                         output.accept(ModItems.CHALK_NODE.get());
                         output.accept(ModItems.RUNE_ANCHOR.get());

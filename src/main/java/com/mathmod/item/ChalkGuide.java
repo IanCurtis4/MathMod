@@ -70,11 +70,11 @@ final class ChalkGuide {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_floor" : "draw_hint");
         } else if (ChalkItem.crossesValue(player, pos, DrawnPixels.cells(stroke)) || ChalkItem.washes(player, kind, pos, DrawnPixels.cells(stroke))) {
             return;
-        } else if (!player.hasInfiniteMaterials() && player.getInventory().countItem(kind) < price) {
+        } else if (!player.hasInfiniteMaterials() && ChalkPurse.count(player, kind) < price) {
             tell(player, stroke instanceof Stroke.Circle ? "guide_no_chalk" : "guide_no_chalk_line", price);
         } else {
             if (!player.hasInfiniteMaterials()) {
-                player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), price, player.inventoryMenu.getCraftSlots());
+                ChalkPurse.take(player, kind, price);
             }
             draw(anchor, drawn.drawing(), player);
         }

@@ -472,6 +472,18 @@ class AssetCoverageTest {
     }
 
     @Test
+    void thePocketInstrumentsAreDrawnAndBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String id : Set.of("cord", "field_lens", "chalk_case", "pocket_mould")) {
+            assertTexture16("textures/item/" + id + ".png");
+            for (String line : Set.of("", ".tooltip", ".tooltip.use", ".tooltip.other")) {
+                assertBilingualKey(english, portuguese, "item.mathmod." + id + line);
+            }
+        }
+    }
+
+    @Test
     void everythingThePlumbLineSaysIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");

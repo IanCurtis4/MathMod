@@ -573,14 +573,14 @@ public class ChalkItem extends ItemNameBlockItem {
             return true;
         }
         Item kind = chalk.getItem();
-        if (chalk.getCount() < price && player.getInventory().countItem(kind) < price) {
+        if (chalk.getCount() < price && ChalkPurse.count(player, kind) < price) {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.sign_no_chalk", price), true);
             return false;
         }
         int more = price - Math.min(price, chalk.getCount());
         chalk.shrink(price - more);
         if (more > 0) {
-            player.getInventory().clearOrCountMatchingItems(item -> item.is(kind), more, player.inventoryMenu.getCraftSlots());
+            ChalkPurse.take(player, kind, more);
         }
         return true;
     }
