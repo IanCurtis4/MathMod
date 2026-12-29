@@ -377,6 +377,11 @@ public final class OwnWorlds extends SavedData {
         return tag;
     }
 
+    /** For checks that make more worlds than one player may. */
+    public static void disown(MinecraftServer server) {
+        of(server).worlds.replaceAll((name, known) -> new Known(known.cube(), known.radius(), net.minecraft.Util.NIL_UUID, known.doors()));
+    }
+
     public static boolean areAllOpen(MinecraftServer server) {
         return of(server).worlds.keySet().stream().allMatch(name -> server.getLevel(key(name)) != null);
     }

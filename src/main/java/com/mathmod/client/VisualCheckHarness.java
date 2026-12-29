@@ -5856,7 +5856,11 @@ public final class VisualCheckHarness {
         run(4, () -> minecraft.player.setXRot(25.0F));
         server(minecraft, player -> player.teleportTo(player.getX(), player.getY() + 40.0D, player.getZ()));
         shot("world-ground-above");
-        server(minecraft, player -> com.mathmod.world.OwnWorlds.leave(player));
+        server(minecraft, player -> {
+            // The rooms of the group before count too.
+            com.mathmod.world.OwnWorlds.disown(player.getServer());
+            com.mathmod.world.OwnWorlds.leave(player);
+        });
         STEPS.add(() -> minecraft.level != null && minecraft.screen == null && minecraft.level.dimension() == Level.OVERWORLD && waited > 60);
         server(minecraft, player -> {
             RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);

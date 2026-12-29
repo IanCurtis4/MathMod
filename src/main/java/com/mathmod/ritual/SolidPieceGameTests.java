@@ -510,7 +510,7 @@ public final class SolidPieceGameTests {
     public static void alikeNodesSingTogether(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 30, (origin.getZ() & ~15) + 8);
+        BlockPos middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT - 80, (origin.getZ() & ~15) + 8);
         put(level, middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
         RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
         ServerPlayer player = RitualGameTests.player(helper, middle);

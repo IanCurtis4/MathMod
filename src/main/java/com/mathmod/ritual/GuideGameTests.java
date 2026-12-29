@@ -2,6 +2,7 @@ package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SolidPieces;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.guide.Lesson;
@@ -10,6 +11,7 @@ import com.mathmod.guide.Lessons;
 import com.mathmod.guide.Step;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.structure.Cell;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -47,6 +49,17 @@ public final class GuideGameTests {
                 continue;
             }
             RuneAnchorBlockEntity anchor = built(level, center, lesson);
+            List<BlockPos> chalk = lesson.steps().stream().flatMap(step -> step.puts().stream()).filter(put -> LessonBlocks.state(put).is(ModBlocks.CHALK_BAR.get()))
+                    .map(put -> center.offset(put.cell().x(), put.cell().y(), put.cell().z())).toList();
+            if (!chalk.isEmpty()) {
+                // A piece in the air stands over any drawing, so there is no altar to look for.
+                SolidPieces.Found found = SolidPieces.find(level, center);
+                helper.assertTrue(found.form() != null && found.form().reading().fault() == null, lesson.id() + " must build a whole piece: " + found.search()
+                        + (found.form() == null ? "" : " " + found.form().reading().fault() + " " + found.form().reading().where()));
+                lesson.steps().stream().flatMap(step -> step.puts().stream()).map(put -> center.offset(put.cell().x(), put.cell().y(), put.cell().z()))
+                        .forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+                continue;
+            }
             RitualAltar altar = anchor.altar(level).orElse(null);
             helper.assertTrue(altar != null && Lessons.like(altar.ritual().titleKey(), anchor.drawing()).group() == lesson.group(), lesson.id() + " must build its altar");
             helper.assertTrue(altar.complete(), lesson.id() + " must build a whole altar: "
