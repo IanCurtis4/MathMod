@@ -11,6 +11,7 @@ import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.solid.Itself;
 import com.mathmod.structure.StructureRule;
 import com.mathmod.structure.StructureScan;
 import com.mathmod.tables.Prices;
@@ -97,7 +98,7 @@ public final class CavalieriLathe {
      * @param room   layers from the floor of the Anchor up that it keeps
      */
     private record Work(Mould mould, Piece piece, List<BlockPos> stores, Set<DrawnPixels.Cell> chalk, int reach, int room, ProgramExecutionResult refusal) {
-        private static Work of(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, StructureRule rule) {
+        private static Work of(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, @Nullable Itself itself, StructureRule rule) {
             Mould mould = Mould.read(level, anchor, rule.radius(), rule.height());
             ProgramExecutionResult refusal = slice.crowded() ? failure("crowded") : mould.problem() == null ? null : switch (mould.problem()) {
                 case NONE -> failure("no_mould");
@@ -107,7 +108,7 @@ public final class CavalieriLathe {
             if (refusal != null) {
                 return new Work(mould, null, List.of(), Set.of(), 0, 0, refusal);
             }
-            Piece piece = new Piece(slice, mould.blocks().keySet());
+            Piece piece = new Piece(slice, mould.blocks().keySet(), itself);
             Set<DrawnPixels.Cell> chalk = drawing.strokes().stream().filter(stroke -> !stroke.guide())
                     .flatMap(stroke -> DrawnPixels.cells(stroke).stream()).collect(Collectors.toSet());
             return new Work(mould, piece, stores(level, anchor, rule), chalk, rule.radius(), rule.height(), piece.fits() ? null
@@ -174,7 +175,7 @@ public final class CavalieriLathe {
     }
 
     /** Starts to turn, or goes on where it was stopped. A refusal costs nothing. */
-    public ProgramExecutionResult touch(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, RitualAltar altar,
+    public ProgramExecutionResult touch(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, @Nullable Itself itself, RitualAltar altar,
                                         @Nullable ServerPlayer toucher) {
         if (!altar.complete()) {
             return failure("incomplete");
@@ -182,7 +183,7 @@ public final class CavalieriLathe {
         if (toucher == null) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.needs_player");
         }
-        Work next = Work.of(level, anchor, slice, drawing, altar.rule());
+        Work next = Work.of(level, anchor, slice, drawing, itself, altar.rule());
         if (next.refusal() != null) {
             return next.refusal();
         }
@@ -218,8 +219,8 @@ public final class CavalieriLathe {
      * The whole solid for a sheet, or why it does not go on one. What the structure keeps for itself is a part of it, because it
      * goes up somewhere else.
      */
-    public static Either<FoldedSolid, ProgramExecutionResult> fold(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, RitualAltar altar) {
-        Work work = Work.of(level, anchor, slice, drawing, altar.rule());
+    public static Either<FoldedSolid, ProgramExecutionResult> fold(ServerLevel level, BlockPos anchor, Slice slice, ChalkDrawing drawing, @Nullable Itself itself, RitualAltar altar) {
+        Work work = Work.of(level, anchor, slice, drawing, itself, altar.rule());
         if (work.refusal() != null) {
             return Either.right(work.refusal());
         }
@@ -228,7 +229,7 @@ public final class CavalieriLathe {
         for (int y = 0; y < work.piece().height() && blocks <= most; y++) {
             blocks += work.piece().parts(y).size();
         }
-        return blocks > most ? Either.right(ProgramExecutionResult.failure("fold.mathmod.solid.too_large", most)) : Either.left(new FoldedSolid(drawing, work.mould().blocks()));
+        return blocks > most ? Either.right(ProgramExecutionResult.failure("fold.mathmod.solid.too_large", most)) : Either.left(new FoldedSolid(drawing, work.mould().blocks(), Optional.ofNullable(itself)));
     }
 
     /** What as many blocks cost here. */
@@ -278,7 +279,7 @@ public final class CavalieriLathe {
         }
         if (work == null || look) {
             Optional<RitualAltar> altar = block.altar(level).filter(RitualAltar::complete);
-            Work next = altar.map(standing -> Work.of(level, anchor, block.circle().slice().orElseThrow(), block.drawing(), standing.rule())).orElse(null);
+            Work next = altar.map(standing -> Work.of(level, anchor, block.circle().slice().orElseThrow(), block.drawing(), block.itself().orElse(null), standing.rule())).orElse(null);
             if (next == null || next.refusal() != null) {
                 halt();
                 tell(player, ProgramMessageComponents.executionResult(next == null ? failure("fell") : next.refusal()));
@@ -502,7 +503,7 @@ public final class CavalieriLathe {
         }
         BlockPos center = anchor.getBlockPos();
         Slice slice = anchor.circle().slice().orElseThrow();
-        Work next = Work.of(level, center, slice, anchor.drawing(), standing.get().rule());
+        Work next = Work.of(level, center, slice, anchor.drawing(), anchor.itself().orElse(null), standing.get().rule());
         if (next.refusal() != null) {
             return List.of(ProgramMessageComponents.executionResult(next.refusal()));
         }
@@ -510,6 +511,12 @@ public final class CavalieriLathe {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(KEY + "size", ProgramMessageComponents.number(rounded(slice.radius())),
                 ProgramMessageComponents.number(rounded(next.piece().radius())), next.piece().height()));
+        if (next.piece().itself() != null) {
+            lines.add(Component.translatable(KEY + "itself", next.piece().side()));
+            if (anchor.solid().stream().flatMap(form -> form.nodes().stream()).anyMatch(node -> node.y() < next.piece().height())) {
+                lines.add(Component.translatable(KEY + "itself_low", next.piece().height()));
+            }
+        }
         Open open = open(level, center, next);
         if (open.blocks() == 0) {
             lines.add(Component.translatable(KEY + next.nothing()));

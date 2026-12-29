@@ -44,6 +44,9 @@ public record Doorway(Solid solid, Node low, Node top, Mark sign) {
 
     /** Empty for a piece that could never be one: with a hole, open, or on more than a point. */
     public static Optional<Found> read(Solid solid, Map<Node, Mark> marks) {
+        if (marks.values().stream().anyMatch(mark -> mark.sign() == Sign.ITSELF)) {
+            return Optional.empty();
+        }
         if (solid == null || !solid.closed() || solid.holes() != 0 || solid.rest() != Solid.Rest.POINT) {
             return Optional.empty();
         }

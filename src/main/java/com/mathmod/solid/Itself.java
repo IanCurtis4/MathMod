@@ -90,7 +90,11 @@ public record Itself(List<Part> parts, int most, List<Boolean> flat) {
 
     /** The side of the space in blocks, for a magic with this reach. When all parts are cut alike it can be cut without a rest. */
     public int side(double reach) {
-        int side = 2 * Math.max(0, (int) Math.floor(reach)) + 1;
+        return whole(2 * Math.max(0, (int) Math.floor(reach)) + 1);
+    }
+
+    /** The same for a space that is so many blocks wide. */
+    public int whole(int side) {
         int cut = parts.getFirst().cut();
         if (side < cut || parts.stream().anyMatch(part -> part.cut() != cut)) {
             return side;

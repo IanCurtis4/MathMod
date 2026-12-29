@@ -494,6 +494,9 @@ public final class VisualCheckHarness {
         if (wanted("itself")) {
             itself(minecraft);
         }
+        if (wanted("fractals")) {
+            fractals(minecraft);
+        }
         if (wanted("doorway")) {
             doorway(minecraft);
         }
@@ -1925,7 +1928,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/triangulation", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/harmonic_choir", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/eratosthenes_gnomon", new int[]{0, 2, 4, 6}),
-                Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6}),
+                Map.entry("rituals/cavalieri_lathe", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_center", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/network_logic", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("rituals/network_recipes", new int[]{0, 2, 4}),
@@ -5424,6 +5427,68 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** A Lathe under two pieces in the air: what goes up, and what the Anchor says of it before. */
+    private static void fractals(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        for (boolean sponge : new boolean[]{true, false}) {
+            BlockPos middle = new BlockPos(0, -60, sponge ? 1000 : 1100);
+            int low = sponge ? 32 : 36;
+            List<Node> nodes = new ArrayList<>();
+            Set<Node> bars = new HashSet<>();
+            if (sponge) {
+                for (int i = 0; i < 27; i++) {
+                    Node node = new Node(6 * (i % 3) - 6, low + 6 * (i / 9), 6 * (i / 3 % 3) - 6);
+                    if ((i % 3 == 1 ? 1 : 0) + (i / 3 % 3 == 1 ? 1 : 0) + (i / 9 == 1 ? 1 : 0) < 2) {
+                        nodes.add(node);
+                    }
+                }
+                nodes.forEach(one -> nodes.stream().filter(other -> Math.abs(one.x() - other.x()) + Math.abs(one.y() - other.y()) + Math.abs(one.z() - other.z()) == 6)
+                        .forEach(other -> bars.addAll(Node.between(one, other))));
+            } else {
+                nodes.addAll(List.of(new Node(-6, low, -6), new Node(6, low, -6), new Node(6, low, 6), new Node(-6, low, 6), new Node(0, low + 10, 0)));
+                for (int i = 0; i < 4; i++) {
+                    bars.addAll(Node.between(nodes.get(i), nodes.get((i + 1) % 4)));
+                    bars.addAll(Node.between(nodes.get(i), nodes.get(4)));
+                }
+            }
+            stand(minecraft, middle.getCenter().add(30.0D, 24.0D, -34.0D), 41.0F, 18.0F);
+            STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 40)) && waited > 40);
+            server(minecraft, player -> {
+                ServerLevel level = player.serverLevel();
+                player.setGameMode(GameType.CREATIVE);
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                BlockPos.betweenClosed(middle.offset(-18, -1, -18), middle.offset(18, -1, 18)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+                bench(level, middle);
+                BlockPos.betweenClosed(middle.offset(0, 1, -4), middle.offset(0, 8, 4)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+                BlockPos.betweenClosed(middle.offset(0, 1, -4), middle.offset(0, sponge ? 7 : 5, 0)).forEach(pos -> level.setBlockAndUpdate(pos, (sponge ? Blocks.PRISMARINE_BRICKS : Blocks.CUT_SANDSTONE).defaultBlockState()));
+                double corner = sponge ? 3.0D : 5.0D;
+                drawn(level, middle, ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(corner, -corner), false, ChalkColor.WHITE).drawing());
+                bars.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_BAR.get().defaultBlockState()));
+                nodes.forEach(node -> level.setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+                SolidPieces.fuse(level, anchor, SolidPieces.find(level, middle).form(), player);
+                nodes.forEach(node -> anchor.writeNode(node, new Mark(Spot.CENTER, Sign.ITSELF, sponge ? 3 : 0)));
+                RuneAnchorBlock.describe(player, anchor).forEach(player::sendSystemMessage);
+            });
+            run(20, () -> { });
+            shot("fractals-words-" + (sponge ? "sponge" : "pyramid"));
+            server(minecraft, player -> {
+                RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+                anchor.execute(player.serverLevel(), player);
+                for (int beat = 0; beat < 400 && anchor.lathe().turns(); beat++) {
+                    anchor.beat(player.serverLevel());
+                }
+            });
+            run(60, () -> minecraft.gui.getChat().clearMessages(false));
+            run(5, () -> minecraft.options.hideGui = true);
+            shot("fractals-" + (sponge ? "sponge" : "pyramid"));
+            run(5, () -> minecraft.options.hideGui = false);
+        }
+        server(minecraft, player -> player.setGameMode(GameType.SURVIVAL));
     }
 
     /** Two octahedra, one of them in the Nether, a walk from there, the words and the lesson. */

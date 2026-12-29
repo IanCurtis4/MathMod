@@ -1047,7 +1047,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                     case GNOMON -> gnomon.touch(level, worldPosition, SunLine.of(circle()).orElseThrow(), standing, toucher);
                     case SUN -> SunCourse.touch(level, worldPosition, SunHour.of(circle()).orElseThrow(), standing, toucher);
                     case NETWORK -> throw new IllegalStateException("a drawing about matter has its own way");
-                    case LATHE -> lathe.touch(level, worldPosition, circle().slice().orElseThrow(), drawing, standing, toucher);
+                    case LATHE -> lathe.touch(level, worldPosition, circle().slice().orElseThrow(), drawing, itself().orElse(null), standing, toucher);
                 })
                 .orElseGet(() -> ProgramExecutor.executeCircle(now, level, worldPosition, toucher));
         if (result.success()) {

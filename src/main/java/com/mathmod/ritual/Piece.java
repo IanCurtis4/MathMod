@@ -1,7 +1,9 @@
 package com.mathmod.ritual;
 
 import com.mathmod.drawing.Slice;
+import com.mathmod.solid.Itself;
 import com.mathmod.structure.Cell;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -13,9 +15,11 @@ import java.util.Set;
  * The solid that a Lathe turns, slice by slice: at each height, the drawn slice as large as the mould is wide there. The
  * drawing says how many times larger than the mould it gets, by how far its corners are from the Anchor.
  *
- * @param mould half of its outline: x counts away from the axis, y up from the lowest slice, and z is 0
+ * @param mould  half of its outline: x counts away from the axis, y up from the lowest slice, and z is 0
+ * @param itself {@code null} for the whole solid. Otherwise only the parts of it that a piece in the air says are put up, in a
+ *               cube that stands on the lowest slice
  */
-public record Piece(Slice slice, Set<Cell> mould) {
+public record Piece(Slice slice, Set<Cell> mould, @Nullable Itself itself) {
     /** Farthest block from the Anchor, and the most slices. */
     public static final int MAX_RADIUS = 32;
     public static final int MAX_HEIGHT = 64;
@@ -35,6 +39,36 @@ public record Piece(Slice slice, Set<Cell> mould) {
 
     public Piece {
         mould = Set.copyOf(mould);
+    }
+
+    public Piece(Slice slice, Set<Cell> mould) {
+        this(slice, mould, null);
+    }
+
+    /** The side of the cube for the parts: the largest that fits in the solid and can be cut without a rest. 0 without them. */
+    public int side() {
+        if (itself == null) {
+            return 0;
+        }
+        int least = Integer.MAX_VALUE;
+        if (!itself.flat().get(0) || !itself.flat().get(2)) {
+            int reach = (int) Math.floor(radius());
+            int widest = mould.stream().mapToInt(Cell::x).max().orElseThrow();
+            int far = 0;
+            for (int x = -reach; x <= reach; x++) {
+                for (int z = -reach; z <= reach; z++) {
+                    if (Math.max(Math.abs(x), Math.abs(z)) > far && away(x, z) <= widest) {
+                        far = Math.max(Math.abs(x), Math.abs(z));
+                    }
+                }
+            }
+            least = 2 * far + 1;
+        }
+        return itself.whole(itself.flat().get(1) ? least : Math.min(least, height()));
+    }
+
+    private int away(int x, int z) {
+        return (int) Math.floor(slice.reach(x, z) + 0.5D + EDGE);
     }
 
     public double times() {
@@ -61,7 +95,7 @@ public record Piece(Slice slice, Set<Cell> mould) {
 
     /** The block of the mould that a place is made of. Empty for a place that is not a part of the solid. */
     public Optional<Cell> at(int x, int y, int z) {
-        Cell cell = new Cell((int) Math.floor(slice.reach(x, z) + 0.5D + EDGE), layer(y), 0);
+        Cell cell = new Cell(away(x, z), layer(y), 0);
         return mould.contains(cell) && !hollow(x, z) ? Optional.of(cell) : Optional.empty();
     }
 
@@ -73,11 +107,12 @@ public record Piece(Slice slice, Set<Cell> mould) {
     public List<Part> parts(int y) {
         int reach = (int) Math.floor(radius());
         List<Part> parts = new ArrayList<>();
+        int side = side();
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) {
                 int east = x;
                 int south = z;
-                at(x, y, z).ifPresent(cell -> parts.add(new Part(east, south, cell)));
+                at(x, y, z).filter(cell -> itself == null || itself.holds(east, y - side / 2, south, side)).ifPresent(cell -> parts.add(new Part(east, south, cell)));
             }
         }
         parts.sort(Comparator.<Part>comparingDouble(part -> turn(part.x(), part.z())).thenComparingInt(part -> part.x() * part.x() + part.z() * part.z()));

@@ -124,6 +124,16 @@
       "type": "patchouli:text",
       "title": "Talismans",
       "text": "A talisman that shapes blocks, such as the Cavalieri Projectile, grows inside the Lathe too: as many times as the drawing says, up to 128 blocks.$(br2)It spends the blocks of its new size, and hits harder. If you do not carry enough blocks, it takes the largest size that it can.$(br2)The mould is not needed for this."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Itself on the Lathe",
+      "text": "Put a $(l:environment/solids)piece in the air$(/l) over the Anchor and write $(thing)Itself$() on some nodes. The Lathe puts up only the parts that repeat there, and again inside of those, down to a block.$(br2)The space is a cube that stands on the floor. Sneak and use the Anchor to read its side. A full mould fills that cube."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Which form it is",
+      "text": "The nodes decide. The 8 corners of a cube and the middles of its 12 edges, with 3 dots, make a sponge. Four corners and a point on top, without dots, make a pyramid with holes.$(br2)A flat piece repeats the same slice at each height. An Amount on another node stops earlier.$(br2)Build the piece above where the solid will stand."
     }
   ]
 }

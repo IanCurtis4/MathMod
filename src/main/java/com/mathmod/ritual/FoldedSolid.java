@@ -3,6 +3,7 @@ package com.mathmod.ritual;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Slice;
 import com.mathmod.structure.Cell;
 import com.mojang.serialization.Codec;
@@ -19,6 +20,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.solid.Itself;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,9 +31,10 @@ import java.util.Optional;
  * The solid of a small Lathe, on a sheet: its slice as it was drawn, and its mould. It goes up at once, with the blocks that
  * the player carries.
  *
- * @param mould as {@link Mould} keeps it
+ * @param mould  as {@link Mould} keeps it
+ * @param itself which parts of it go up, when a piece in the air said so
  */
-public record FoldedSolid(ChalkDrawing drawing, Map<Cell, BlockState> mould) {
+public record FoldedSolid(ChalkDrawing drawing, Map<Cell, BlockState> mould, Optional<Itself> itself) {
     private static final String KEY = "fold.mathmod.solid.";
     private static final String CHALK_TAG = "chalk";
     private static final Codec<ChalkDrawing> DRAWING = CompoundTag.CODEC.xmap(tag -> AnchorDrawing.load(tag.getList(CHALK_TAG, Tag.TAG_COMPOUND)), drawing -> {
@@ -54,9 +57,20 @@ public record FoldedSolid(ChalkDrawing drawing, Map<Cell, BlockState> mould) {
     }, mould -> mould.entrySet().stream().map(cell -> new Part(cell.getKey().x(), cell.getKey().y(), cell.getValue()))
             .sorted(java.util.Comparator.comparingInt(Part::up).thenComparingInt(Part::away)).toList());
 
+    private static final Codec<Itself.Part> AGAIN = RecordCodecBuilder.create(part -> part.group(
+            Codec.doubleRange(0.0D, 1.0D).fieldOf("x").forGetter(Itself.Part::x),
+            Codec.doubleRange(0.0D, 1.0D).fieldOf("y").forGetter(Itself.Part::y),
+            Codec.doubleRange(0.0D, 1.0D).fieldOf("z").forGetter(Itself.Part::z),
+            Codec.intRange(2, Mark.MOST_DOTS).fieldOf("cut").forGetter(Itself.Part::cut)).apply(part, Itself.Part::new));
+    private static final Codec<Itself> ITSELF = RecordCodecBuilder.create(again -> again.group(
+            AGAIN.listOf(1, 1024).fieldOf("parts").forGetter(Itself::parts),
+            Codec.intRange(0, Mark.MOST_DOTS).fieldOf("most").forGetter(Itself::most),
+            Codec.BOOL.listOf(3, 3).fieldOf("flat").forGetter(Itself::flat)).apply(again, Itself::new));
+
     public static final Codec<FoldedSolid> CODEC = RecordCodecBuilder.<FoldedSolid>create(solid -> solid.group(
             DRAWING.fieldOf("slice").forGetter(FoldedSolid::drawing),
-            MOULD.fieldOf("mould").forGetter(FoldedSolid::mould)).apply(solid, FoldedSolid::new)).validate(solid -> solid.slice().isPresent()
+            MOULD.fieldOf("mould").forGetter(FoldedSolid::mould),
+            ITSELF.optionalFieldOf("itself").forGetter(FoldedSolid::itself)).apply(solid, FoldedSolid::new)).validate(solid -> solid.slice().isPresent()
             ? DataResult.success(solid) : DataResult.error(() -> "Not a slice"));
 
     public FoldedSolid {
@@ -73,7 +87,7 @@ public record FoldedSolid(ChalkDrawing drawing, Map<Cell, BlockState> mould) {
 
     /** Every block of it, counted from the middle of its lowest slice. */
     private Map<BlockPos, BlockState> places() {
-        Piece piece = new Piece(slice().orElseThrow(), mould.keySet());
+        Piece piece = new Piece(slice().orElseThrow(), mould.keySet(), itself.orElse(null));
         Mould blocks = blocks();
         Map<BlockPos, BlockState> places = new LinkedHashMap<>();
         for (int y = 0; y < piece.height(); y++) {

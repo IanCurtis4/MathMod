@@ -7,7 +7,10 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Slice;
 import com.mathmod.drawing.Spot;
 import com.mathmod.ritual.Piece.Part;
+import com.mathmod.solid.Itself;
 import com.mathmod.structure.Cell;
+import java.util.Arrays;
+import java.util.ArrayList;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
@@ -96,6 +99,44 @@ class PieceTest {
             blocks += piece.parts(y).size();
         }
         return blocks;
+    }
+
+    /** Cut in thirds where a cube has its corners and the middles of its edges, a full block becomes a sponge. */
+    @Test
+    void aPieceInTheAirSaysWhichPartsGoUp() {
+        List<Itself.Part> twenty = new ArrayList<>();
+        for (int i = 0; i < 27; i++) {
+            double[] at = {i % 3 / 2.0D, i / 3 % 3 / 2.0D, i / 9 / 2.0D};
+            if (Arrays.stream(at).filter(part -> part == 0.5D).count() < 2) {
+                twenty.add(new Itself.Part(at[0], at[1], at[2], 3));
+            }
+        }
+        Slice square = slice(ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(3.0D, -3.0D), false, ChalkColor.WHITE).drawing());
+        Piece sponge = new Piece(square, block(5, 7), new Itself(twenty, Itself.TO_THE_BLOCK, List.of(false, false, false)));
+        assertEquals(27, sponge.side());
+        assertEquals(8000.0D, volume(sponge), "three times into itself");
+        assertTrue(sponge.parts(0).stream().noneMatch(part -> Math.max(Math.abs(part.x()), Math.abs(part.z())) <= 4), "its hole is as wide as the place of the structure");
+        assertEquals(20 * 729.0D, volume(new Piece(square, block(5, 7), new Itself(twenty, 1, List.of(false, false, false)))), "an amount stops it");
+
+        // Four corners below and one on top, and halves.
+        List<Itself.Part> five = List.of(new Itself.Part(0, 0, 0, 2), new Itself.Part(1, 0, 0, 2), new Itself.Part(0, 0, 1, 2), new Itself.Part(1, 0, 1, 2), new Itself.Part(0.5D, 1, 0.5D, 2));
+        Slice wider = slice(ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(4.0D, -4.0D), false, ChalkColor.WHITE).drawing());
+        Piece pyramid = new Piece(wider, block(5, 6), new Itself(five, Itself.TO_THE_BLOCK, List.of(false, false, false)));
+        assertEquals(32, pyramid.side());
+        assertEquals(3125.0D, volume(pyramid));
+
+        // A flat piece says nothing about the height.
+        List<Itself.Part> eight = twenty.stream().filter(part -> part.y() == 0.0D).toList();
+        Piece shaft = new Piece(square, block(5, 7), new Itself(eight, Itself.TO_THE_BLOCK, List.of(false, true, false)));
+        assertEquals(512.0D * shaft.height(), volume(shaft));
+    }
+
+    private static Set<Cell> block(int wide, int high) {
+        Set<Cell> cells = new HashSet<>();
+        for (int i = 0; i < wide * high; i++) {
+            cells.add(cell(i % wide, i / wide));
+        }
+        return cells;
     }
 
     private static Slice round(double radius) {

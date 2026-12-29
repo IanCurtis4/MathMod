@@ -9,7 +9,9 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.program.ProgramCostLine;
 import com.mathmod.program.ProgramCosts;
@@ -22,6 +24,8 @@ import com.mathmod.registry.ModItems;
 import com.mathmod.runes.ProgramEdge;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
+import com.mathmod.solid.Node;
+import com.mathmod.solid.SolidForm;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.tables.BalanceGameTests;
 import com.mathmod.tables.RitualSwitch;
@@ -343,6 +347,43 @@ public final class CavalieriLatheGameTests {
             helper.assertTrue(left(level, center) < blocks, "and goes on: " + left(level, center));
             RitualGameTests.off(RitualSwitch.LATHE, () -> anchor.execute(level, player));
             helper.assertTrue(!anchor.lathe().turns(), "a touch stops it all the same");
+        });
+    }
+
+    /** A square in the air with *itself* on its corners: of a full block, only the parts that repeat go up, here and from a sheet. */
+    @GameTest(template = "empty")
+    public static void aPieceOverTheLatheSaysWhichPartsGoUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        far(helper, 12, center -> {
+            RuneAnchorBlockEntity anchor = lathe(level, center, ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(3.0D, -3.0D), false, ChalkColor.WHITE).drawing());
+            ServerPlayer player = FoldedMagicGameTests.holding(helper, center, 1);
+            player.setGameMode(GameType.CREATIVE);
+            clearMould(level, center);
+            for (int away = 0; away <= 4; away++) {
+                level.setBlockAndUpdate(center.offset(0, 1, -away), Blocks.BRICKS.defaultBlockState());
+            }
+            List<Node> corners = List.of(new Node(-6, 9, -6), new Node(6, 9, -6), new Node(6, 9, 6), new Node(-6, 9, 6));
+            List<Node> bars = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                bars.addAll(Node.between(corners.get(i), corners.get((i + 1) % 4)));
+            }
+            SolidForm form = new SolidForm(corners, bars);
+            for (Node node : corners) {
+                form = form.with(node, new Mark(Spot.CENTER, Sign.ITSELF, 3));
+            }
+            anchor.setSolid(form);
+            Component told = anchor.lathe().describe(player, anchor).stream().filter(line -> line.getContents() instanceof TranslatableContents text && text.getKey().equals(KEY + "itself")).findFirst().orElseThrow();
+            helper.assertTrue(((TranslatableContents) told.getContents()).getArgs()[0].equals(27), "it says how large: " + told);
+            helper.assertTrue(anchor.execute(level, player).success(), "it turns");
+            finish(level, anchor);
+            helper.assertTrue(at(level, center, 13, 0, 13).is(Blocks.BRICKS) && at(level, center, -13, 0, 11).is(Blocks.BRICKS) && at(level, center, 12, 0, 13).isAir()
+                    && at(level, center, 5, 0, 5).is(Blocks.BRICKS) && at(level, center, 0, 0, 9).isAir() && at(level, center, 7, 2, 7).is(Blocks.BRICKS), "only corners of corners of corners");
+            anchor.setDrawing(ChalkDrawing.EMPTY.figure(new Shape(4, 1), Spot.CENTER, new Spot(2.0D, -2.0D), false, ChalkColor.WHITE).drawing());
+            FoldedSolid solid = Folding.fold(player, player.getMainHandItem(), anchor).success() ? FoldedMagic.on(FoldedMagicGameTests.sheet(player)).orElseThrow().solid().orElseThrow() : null;
+            helper.assertTrue(solid != null && solid.size() % 16 == 0 && solid.itself().equals(anchor.itself()), "four corners of four corners in each layer: " + (solid == null ? "" : solid.size()));
+            var saved = FoldedSolid.CODEC.encodeStart(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), solid).getOrThrow();
+            helper.assertTrue(FoldedSolid.CODEC.parse(level.registryAccess().createSerializationContext(net.minecraft.nbt.NbtOps.INSTANCE), saved).getOrThrow().equals(solid), "the sheet keeps it");
+            anchor.setSolid(null);
         });
     }
 

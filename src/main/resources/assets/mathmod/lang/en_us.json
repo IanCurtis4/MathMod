@@ -4127,5 +4127,7 @@
   "guide.mathmod.doorway.1": "A closed piece that stands on one point and ends in another. Each node has one straight across. Use the plumb line on the Anchor.",
   "guide.mathmod.doorway.2": "The symbol on the top node is the address. It does nothing else: choose any.",
   "guide.mathmod.doorway.3": "Make another one like it elsewhere and open both with an empty hand. What goes into one comes out across on the other.",
-  "ritual.mathmod.doorway.dots": "%s, with dots: %s"
+  "ritual.mathmod.doorway.dots": "%s, with dots: %s",
+  "ritual.mathmod.lathe.itself": "With Itself on the piece in the air, only the parts that repeat go up, in a cube with sides of %s blocks.",
+  "ritual.mathmod.lathe.itself_low": "The piece in the air is in the way. Move it to %s blocks above the Anchor, or its blocks take the place of those of the solid."
 }

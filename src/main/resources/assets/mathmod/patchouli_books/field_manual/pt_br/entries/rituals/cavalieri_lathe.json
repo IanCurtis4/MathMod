@@ -124,6 +124,16 @@
       "type": "patchouli:text",
       "title": "Talismãs",
       "text": "Um talismã que molda blocos, como o Projétil de Cavalieri, também cresce dentro do Torno: o mesmo tanto que o desenho diz, até 128 blocos.$(br2)Ele gasta os blocos do tamanho novo e bate mais forte. Se faltarem blocos na mão, usa o maior tamanho que puder.$(br2)Para isso o molde não é preciso."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Eu mesma no Torno",
+      "text": "Ponha uma $(l:environment/solids)peça no ar$(/l) sobre a Âncora e escreva $(thing)Eu mesma$() em alguns nós. O Torno ergue só as partes que se repetem ali, e de novo dentro delas, até um bloco.$(br2)O espaço é um cubo apoiado no chão. Agachado, use a Âncora para ler o lado dele. Um molde cheio enche o cubo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Que forma sai",
+      "text": "Quem decide são os nós. Os 8 cantos de um cubo e o meio das 12 arestas, com 3 pontos, dão uma esponja. Quatro cantos e uma ponta, sem pontos, dão uma pirâmide furada.$(br2)Uma peça plana repete a mesma fatia em toda a altura. Uma Quantidade em outro nó para antes.$(br2)Monte a peça acima de onde o sólido vai ficar."
     }
   ]
 }

@@ -74,7 +74,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "rituals/triangulation", 8);
         addEntry(targets, "rituals/harmonic_choir", 8);
         addEntry(targets, "rituals/eratosthenes_gnomon", 8);
-        addEntry(targets, "rituals/cavalieri_lathe", 8);
+        addEntry(targets, "rituals/cavalieri_lathe", 10);
         addEntry(targets, "rituals/network_center", 10);
         addEntry(targets, "rituals/network_logic", 17);
         addEntry(targets, "rituals/network_recipes", 5);

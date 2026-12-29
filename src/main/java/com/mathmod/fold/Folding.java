@@ -87,7 +87,7 @@ public final class Folding {
         Chorus chorus = null;
         if (altar != null && altar.ritual() == Ritual.LATHE) {
             Slice slice = anchor.circle().slice().orElseThrow();
-            Either<FoldedSolid, ProgramExecutionResult> solid = CavalieriLathe.fold(level, pos, slice, anchor.said(), altar);
+            Either<FoldedSolid, ProgramExecutionResult> solid = CavalieriLathe.fold(level, pos, slice, anchor.said(), anchor.itself().orElse(null), altar);
             if (solid.right().isPresent()) {
                 return solid.right().get();
             }

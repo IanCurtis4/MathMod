@@ -4127,5 +4127,7 @@
   "guide.mathmod.doorway.1": "Uma peça fechada que se apoia em uma ponta e acaba em outra. Cada nó tem outro do lado oposto. Use o prumo na Âncora.",
   "guide.mathmod.doorway.2": "O símbolo no nó de cima é o endereço. Ele não faz mais nada: escolha o que quiser.",
   "guide.mathmod.doorway.3": "Faça outra igual em outro lugar e abra as duas com a mão vazia. O que entra em uma sai pelo lado oposto da outra.",
-  "ritual.mathmod.doorway.dots": "%s, com pontos: %s"
+  "ritual.mathmod.doorway.dots": "%s, com pontos: %s",
+  "ritual.mathmod.lathe.itself": "Com Eu mesma na peça do ar, só sobem as partes que se repetem, em um cubo de %s blocos de lado.",
+  "ritual.mathmod.lathe.itself_low": "A peça do ar está no caminho. Suba-a para %s blocos acima da Âncora, ou os blocos dela ficam no lugar dos da peça."
 }
