@@ -2,6 +2,7 @@ package com.mathmod.figure;
 
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.ChalkPowderBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
@@ -36,7 +37,7 @@ public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed, Se
                 if (state.getValue(ChalkGlyphBlock.CORNER)) {
                     corners.add(cell);
                 }
-                if (state.getValue(ChalkGlyphBlock.WAX) != ChalkGlyphBlock.Wax.NONE) {
+                if (state.getValue(ChalkGlyphBlock.WAX) != ChalkGlyphBlock.Wax.NONE && ChalkPowderBlockEntity.in(level, pos).isEmpty()) {
                     waxed.add(cell);
                 }
             }

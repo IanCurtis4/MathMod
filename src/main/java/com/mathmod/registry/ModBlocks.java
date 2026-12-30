@@ -14,6 +14,7 @@ import com.mathmod.block.RemainderCisternBlock;
 import com.mathmod.block.RitualSheetBlock;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.SolidPieceBlock;
+import com.mathmod.block.SurfaceChalkBlock;
 import com.mathmod.block.WitnessPedestalBlock;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.seal.SealedBlock;
@@ -93,6 +94,18 @@ public final class ModBlocks {
     public static final DeferredBlock<ChalkGlyphBlock> CHALK_GLYPH = BLOCKS.register(
             "chalk_glyph",
             () -> new ChalkGlyphBlock(BlockBehaviour.Properties.of()
+                    .noCollission()
+                    .instabreak()
+                    .randomTicks()
+                    .sound(SoundType.CALCITE)
+                    .pushReaction(PushReaction.DESTROY)
+                    .noLootTable())
+    );
+
+    /** The same line on a wall or a ceiling. */
+    public static final DeferredBlock<SurfaceChalkBlock> SURFACE_CHALK = BLOCKS.register(
+            "surface_chalk",
+            () -> new SurfaceChalkBlock(BlockBehaviour.Properties.of()
                     .noCollission()
                     .instabreak()
                     .randomTicks()

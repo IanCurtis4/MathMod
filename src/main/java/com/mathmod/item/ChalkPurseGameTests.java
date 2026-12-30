@@ -1,5 +1,10 @@
 package com.mathmod.item;
 
+import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.ChalkPowderBlockEntity;
+import com.mathmod.block.SurfaceChalkBlock;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
 import com.mathmod.MathMod;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
@@ -120,6 +125,43 @@ public final class ChalkPurseGameTests {
         helper.assertTrue(again.equals(worn) && worn.count(ModItems.CHALK.get()) == 11 && worn.left(ModItems.CHALK.get()) == 212, "and it keeps the one in use: " + worn);
         helper.assertTrue(worn.poured(ModItems.CHALK.get(), 100).count(ModItems.CHALK.get()) == 12 && worn.poured(ModItems.CHALK.get(), 44).equals(new ChalkStore(java.util.Map.of("white", 11, "energy_waxed", 3))),
                 "two in use go together");
+        player.discard();
+        helper.succeed();
+    }
+
+    /** Mineral chalk draws on floor, wall and ceiling, wears by what is in it, and never takes that of another material. */
+    @GameTest(template = "empty")
+    public static void mineralChalkDrawsOnWalls(GameTestHelper helper) {
+        ServerPlayer player = player(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos wall = helper.absolutePos(new BlockPos(2, 2, 2));
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(wall.above(), Blocks.STONE.defaultBlockState());
+        player.moveTo(wall.getX() - 1.5D, wall.getY(), wall.getZ() + 0.5D);
+        ItemStack gold = MineralChalkRecipe.made(ChalkPowder.of(new ItemStack(Items.GOLD_BLOCK)).orElseThrow(), ItemStack.EMPTY, 1);
+        ItemStack copper = MineralChalkRecipe.made(ChalkPowder.of(new ItemStack(Items.COPPER_BLOCK)).orElseThrow(), ItemStack.EMPTY, 3);
+        player.setItemInHand(InteractionHand.MAIN_HAND, gold);
+        player.getInventory().setItem(20, copper);
+        for (Direction side : new Direction[]{Direction.WEST, Direction.DOWN}) {
+            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(wall).relative(side, 0.5D), side, wall, false)));
+            BlockState line = level.getBlockState(wall.relative(side));
+            helper.assertTrue(line.is(ModBlocks.SURFACE_CHALK.get()) && line.getValue(SurfaceChalkBlock.FACE) == side.getOpposite(), "a line on this side: " + side + ", " + line);
+            helper.assertTrue(ChalkPowderBlockEntity.in(level, wall.relative(side)).filter(powder -> powder.magic() == 5.0D).isPresent(), "of gold");
+        }
+        BlockState beside = level.getBlockState(wall.west());
+        helper.assertTrue(beside.getValue(ChalkGlyphBlock.LINKS.getFirst()) && level.getBlockState(wall.below()).getValue(ChalkGlyphBlock.LINKS.get(6)), "both are joined around the edge: " + beside + ", " + level.getBlockState(wall.below()));
+        Item mineral = ModItems.MINERAL_CHALK.get();
+        helper.assertTrue(ChalkPurse.count(player, mineral) == 22, "two blocks are gone: " + ChalkPurse.count(player, mineral));
+        ChalkPurse.take(player, mineral, 22);
+        helper.assertTrue(player.getMainHandItem().isEmpty() && player.getInventory().getItem(20).getCount() == 3, "gold ends, and copper stays: " + player.getInventory().getItem(20));
+        player.getInventory().setItem(21, new ItemStack(Items.STICK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, player.getInventory().removeItem(20, 3));
+        ChalkPurse.take(player, mineral, 41);
+        helper.assertTrue(ChalkPurse.count(player, mineral) == 79 && player.getInventory().items.stream().filter(stack -> stack.is(mineral)).allMatch(stack -> ChalkPowder.in(stack).isPresent()),
+                "one in use keeps what is in it: " + ChalkPurse.count(player, mineral));
+        level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(level.getBlockState(wall.west()).isAir() && level.getBlockState(wall.below()).isAir(), "no wall, no line");
+        level.setBlockAndUpdate(wall.above(), Blocks.AIR.defaultBlockState());
         player.discard();
         helper.succeed();
     }

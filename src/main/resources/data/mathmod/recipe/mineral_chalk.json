@@ -1,0 +1,10 @@
+{
+  "type": "mathmod:mineral_chalk",
+  "category": "misc",
+  "chalk": {
+    "type": "neoforge:components",
+    "items": "mathmod:chalk",
+    "components": {},
+    "strict": true
+  }
+}

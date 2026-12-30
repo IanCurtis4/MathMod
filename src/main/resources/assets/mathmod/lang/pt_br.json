@@ -4620,5 +4620,10 @@
   "path.mathmod.arrives_node_out": "Aqui chegariam %s de %s pontos, %s blocos depois do nó em %s, %s, %s. O caminho está apagado.",
   "block.mathmod.rune_anchor.circle.where.chord.line": "ao longo da linha, mirando três blocos adiante",
   "path.mathmod.fork": "Aqui a linha se divide sem um nó, e a Corda teria duas direções: %s. Ponha um Nó de giz sob esse bloco.",
-  "path.mathmod.problem.no_way": "A Corda precisa de um sentido. Ponha Refinar em outro bloco da linha: o sentido vai de Aqui para Refinar."
+  "path.mathmod.problem.no_way": "A Corda precisa de um sentido. Ponha Refinar em outro bloco da linha: o sentido vai de Aqui para Refinar.",
+  "block.mathmod.surface_chalk": "Traço de giz",
+  "item.mathmod.mineral_chalk": "Giz mineral",
+  "item.mathmod.mineral_chalk.of": "Giz mineral: %s",
+  "item.mathmod.mineral_chalk.carries": "Em um caminho, a força cai à metade a cada %s blocos. De 8 pontos, chega a %s blocos.",
+  "item.mathmod.mineral_chalk.stays": "A chuva não o lava. Fora de um caminho, vale como giz branco."
 }

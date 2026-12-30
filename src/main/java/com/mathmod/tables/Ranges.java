@@ -44,6 +44,9 @@ public enum Ranges implements Knob {
     /** How far ahead on the line a chord aims. With less, a fast creature leaves a curve. */
     PATH_AHEAD("path.blocks_ahead", 1.0D, 8.0D, false),
     PATH_NODES("path.nodes", 0, 128, true),
+    /** Blocks until half of the force is lost, for each unit of the magic of what is in the chalk. */
+    POWDER_HALF("path.mineral_blocks_per_magic", 0.0D, 32.0D, false),
+    POWDER_MOST("path.mineral_blocks_most", 1.0D, 128.0D, false),
 
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */

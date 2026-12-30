@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import com.mathmod.block.ChalkSurface;
+import net.minecraft.core.Direction;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
@@ -65,6 +67,12 @@ final class PathRun {
     private static final int FORGOTTEN = 100;
     /** Nearer than this to a node, the node says which way. */
     private static final double AT_NODE = 1.5D;
+    /** Less than this up or down is level. A step of a mob is not more either. */
+    private static final double LEVEL = 0.1D;
+    private static final double SIDEWAYS = 0.1D;
+    /** Blocks in a tick that somebody goes down a wall. */
+    private static final double SOFTLY = 0.4D;
+    private static final double GAP = 0.1D;
     private static final int SPARKS = 6;
     private static final double SPARKS_SEEN = 24.0D;
 
@@ -94,6 +102,9 @@ final class PathRun {
         private List<End> ends = List.of();
         /** {@code null} until somebody could look at it. */
         private PathLine line;
+        /** The middle of each of its steps, on the surface that the chalk is on, and which side of the block that is. */
+        private List<Vec3> points = List.of();
+        private List<Direction> faces = List.of();
         private AABB box;
         private double paid;
         private boolean unpaid;
@@ -134,6 +145,8 @@ final class PathRun {
                 ends.stream().filter(end -> !floor.isLoaded(end.node()) && known.stream().noneMatch(other -> other.node().equals(end.node()))).forEach(known::add);
             }
             line = next;
+            points = next.steps().stream().map(step -> ChalkSurface.point(floor.level(), PathFloor.pos(step.at()))).toList();
+            faces = next.steps().stream().map(step -> Optional.ofNullable(ChalkSurface.face(floor.level().getBlockState(PathFloor.pos(step.at())))).orElse(Direction.DOWN)).toList();
             ends = List.copyOf(known);
             box = null;
         }
@@ -389,9 +402,13 @@ final class PathRun {
                 boolean along = along(phrase);
                 Near near = along ? onLine(level, stretch, creature, until).orElseThrow() : near(stretch, creature.position(), from, until).orElseThrow();
                 Step step = stretch.line.steps().get(near.index());
-                Vec3 side = along ? aim(level, stretch, near, creature).subtract(creature.position()).multiply(1.0D, 0.0D, 1.0D).normalize() : side(stretch.line, near.index());
+                Aim target = along ? aim(level, stretch, near, creature) : null;
+                Vec3 side = along ? target.at().subtract(creature.position()).multiply(1.0D, 0.0D, 1.0D).normalize() : side(stretch, near.index());
                 MovedPush.way(level, PathFloor.pos(step.at()), near.point(), side, circle, phrase, creature.position())
-                        .ifPresent(way -> MovedPush.push(creature, way, strength * step.share()));
+                        .ifPresent(way -> MovedPush.push(creature, way, along ? Math.min(strength * step.share(), sideways(creature, target)) : strength * step.share()));
+                if (along) {
+                    climb(creature, target, strength * step.share());
+                }
             }
         }
         return true;
@@ -424,18 +441,18 @@ final class PathRun {
     Optional<Near> near(Stretch stretch, Vec3 where, double from, double until) {
         List<Step> steps = stretch.line.steps();
         boolean root = stretch.from.equals(PathFloor.at(anchor));
-        Vec3 start = root ? Vec3.atCenterOf(anchor) : middle(steps.getFirst());
+        Vec3 start = root ? Vec3.atCenterOf(anchor) : point(stretch, 0);
         double first = start.distanceTo(where);
         Near best = first <= until && first >= from ? new Near(start, 0, first) : null;
         if (signs.refined() == null || root && best != null) {
             return Optional.ofNullable(best);
         }
         for (int i = 1; i < steps.size(); i++) {
-            Vec3 point = middle(steps.get(i));
+            Vec3 point = point(stretch, i);
             int before = steps.get(i).before();
             if (before > 0 || !root) {
                 // Between two blocks too, so that nobody is pushed in jerks.
-                Vec3 other = middle(steps.get(before));
+                Vec3 other = point(stretch, before);
                 Vec3 along = point.subtract(other);
                 double part = Math.clamp(where.subtract(other).dot(along) / along.lengthSqr(), 0.0D, 1.0D);
                 point = other.add(along.scale(part));
@@ -458,7 +475,7 @@ final class PathRun {
 
     /** Where a step of a stretch is. The line starts in the middle of the Anchor. */
     private Vec3 point(Stretch stretch, int index) {
-        return middle(stretch.line.steps().get(index));
+        return stretch.points.get(index);
     }
 
     /** The place of the line that is nearest to somebody, on the way that this one took from the node. */
@@ -531,14 +548,21 @@ final class PathRun {
         return stretch.line.steps().size() > 1;
     }
 
+    /** @param top how high somebody has to be on the way to that place */
+    private record Aim(Vec3 at, double top) {
+    }
+
     /** The place on the line that is some blocks ahead of somebody. Past its end it goes straight on. */
-    private Vec3 aim(ServerLevel level, Stretch stretch, Near near, LivingEntity creature) {
+    private Aim aim(ServerLevel level, Stretch stretch, Near near, LivingEntity creature) {
         double left = Ranges.PATH_AHEAD.now();
         boolean back = signs.turned();
         Stretch on = stretch;
         int index = near.index();
         Vec3 at = near.point();
-        Vec3 way = Vec3.ZERO;
+        // Whoever stands on the very end goes on the way that the line came.
+        Vec3 way = before(on, index) < 0 || back ? Vec3.ZERO : point(on, index).subtract(point(on, before(on, index))).normalize();
+        Direction face = on.faces.get(index);
+        double top = -Double.MAX_VALUE;
         // Between two blocks the next one is still ahead, and on the start it is the first one of a way.
         int next = back ? before(on, index) : index == 0 ? first(level, on, creature) : index;
         while (true) {
@@ -546,14 +570,14 @@ final class PathRun {
                 Stretch other = back ? on.parent == null ? null : stretches.get(on.parent) : index == 0 ? null : stretches.get(on.line.steps().get(index).at());
                 if (other == null || other.line == null || other == on) {
                     // Toward the Anchor it ends there.
-                    return back ? at : at.add(way.scale(left));
+                    return new Aim(stands(back ? at : at.add(way.scale(left)), face, creature), top);
                 }
                 At node = back ? on.from : other.from;
                 on = other;
                 index = back ? index(on, node) : 0;
                 next = back ? before(on, index) : first(level, on, creature);
                 if (next < 0) {
-                    return back ? at : at.add(way.scale(left));
+                    return new Aim(stands(back ? at : at.add(way.scale(left)), face, creature), top);
                 }
             }
             Vec3 point = point(on, next);
@@ -561,13 +585,39 @@ final class PathRun {
             if (length > 1.0E-6D) {
                 way = point.subtract(at).scale(1.0D / length);
             }
+            face = on.faces.get(next);
             if (length >= left) {
-                return at.add(way.scale(left));
+                Vec3 there = stands(at.add(way.scale(left)), face, creature);
+                return new Aim(there, Math.max(top, there.y));
             }
             left -= length;
             at = point;
+            top = Math.max(top, stands(point, face, creature).y);
             index = next;
             next = back ? before(on, index) : on.line.after(index).stream().findFirst().orElse(-1);
+        }
+    }
+
+    /** Where somebody stands who is at this place of the line: beside a wall, and with the head under a ceiling. */
+    private static Vec3 stands(Vec3 at, Direction face, LivingEntity creature) {
+        return face == Direction.DOWN ? at : face == Direction.UP ? at.subtract(0.0D, creature.getBbHeight(), 0.0D)
+                : at.relative(face.getOpposite(), creature.getBbWidth() / 2.0D + GAP);
+    }
+
+    /** Whoever still has to go up is hardly pushed sideways, or the edge of a wall would hold them. */
+    private static double sideways(LivingEntity creature, Aim target) {
+        return target.top() - creature.getY() > LEVEL ? SIDEWAYS : Double.MAX_VALUE;
+    }
+
+    /** Lifts somebody as high as the line goes ahead of them and not higher, and lets them down softly where it goes down. */
+    private static void climb(LivingEntity creature, Aim target, double strength) {
+        double up = target.top() - creature.getY();
+        if (up > LEVEL) {
+            MovedPush.push(creature, new Vec3(0.0D, 1.0D, 0.0D), Math.min(strength, Math.sqrt(2.0D * creature.getGravity() * up) + creature.getGravity()));
+            creature.resetFallDistance();
+        } else if (target.at().y - creature.getY() < -LEVEL && !creature.onGround()) {
+            MovedPush.push(creature, new Vec3(0.0D, 1.0D, 0.0D), -SOFTLY);
+            creature.resetFallDistance();
         }
     }
 
@@ -585,17 +635,13 @@ final class PathRun {
         return ways.isEmpty() ? -1 : ways.size() == 1 ? ways.getFirst() : exit(level, stretch, creature, null);
     }
 
-    static Vec3 middle(Step step) {
-        return new Vec3(step.at().x() + 0.5D, step.at().y(), step.at().z() + 0.5D);
-    }
-
     /** To the right of the line, for somebody who stands on it. */
-    private static Vec3 side(PathLine line, int index) {
-        Step step = line.steps().get(index);
+    private static Vec3 side(Stretch stretch, int index) {
+        Step step = stretch.line.steps().get(index);
         if (step.before() < 0) {
             return Vec3.ZERO;
         }
-        Vec3 along = middle(step).subtract(middle(line.steps().get(step.before())));
+        Vec3 along = stretch.points.get(index).subtract(stretch.points.get(step.before()));
         return new Vec3(-along.z, 0.0D, along.x).normalize();
     }
 
@@ -661,11 +707,11 @@ final class PathRun {
             if (!seen.contains(player.position())) {
                 continue;
             }
-            List<Step> near = stretch.line.steps().stream().skip(1).filter(step -> middle(step).closerThan(player.position(), SPARKS_SEEN)).toList();
+            List<Step> near = stretch.line.steps().stream().skip(1).filter(step -> Vec3.atCenterOf(PathFloor.pos(step.at())).closerThan(player.position(), SPARKS_SEEN)).toList();
             for (int i = 0; i < SPARKS && !near.isEmpty(); i++) {
                 Step step = near.get(level.random.nextInt(near.size()));
                 if (level.random.nextDouble() < step.share()) {
-                    Vec3 at = middle(step);
+                    Vec3 at = ChalkSurface.point(level, PathFloor.pos(step.at()));
                     level.sendParticles(player, ParticleTypes.END_ROD, false, at.x, at.y + 0.15D, at.z, 1, 0.1D, 0.02D, 0.1D, 0.0D);
                 }
             }

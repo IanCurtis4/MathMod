@@ -1,0 +1,54 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "minecraft:block/calcite",
+    "line": "mathmod:block/chalk_glyph_line"
+  },
+  "elements": [
+    {
+      "from": [
+        6,
+        0.27,
+        9
+      ],
+      "to": [
+        10,
+        0.27,
+        19.3137
+      ],
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "shade": false,
+      "faces": {
+        "up": {
+          "uv": [
+            6,
+            1,
+            10,
+            11.3137
+          ],
+          "texture": "#line",
+          "tintindex": 0
+        },
+        "down": {
+          "uv": [
+            6,
+            11.3137,
+            10,
+            1
+          ],
+          "texture": "#line",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

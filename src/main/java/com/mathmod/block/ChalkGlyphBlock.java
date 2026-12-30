@@ -39,6 +39,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -61,7 +64,7 @@ import java.util.OptionalInt;
  * A chalk line on the floor. It joins the lines around it and the Anchors beside it, can be a corner of a figure or,
  * with redstone, a trigger. Rain, water and fire erase it. A waxed one only burns, and can stand in still water.
  */
-public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, BucketPickup {
+public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, BucketPickup, EntityBlock {
     public static final MapCodec<ChalkGlyphBlock> CODEC = simpleCodec(ChalkGlyphBlock::new);
     /** One link per side and corner, in the order of {@link Direction8}. */
     public static final List<BooleanProperty> LINKS = Arrays.stream(Direction8.values())
@@ -112,10 +115,25 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
         return state.getValue(LINKS.get(side.ordinal()));
     }
 
+    /** Only what no rain washes off has something to remember. */
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return state.getValue(WAX) == Wax.NONE ? null : new ChalkPowderBlockEntity(pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (level.getBlockEntity(pos) instanceof ChalkPowderBlockEntity line) {
+            line.drawnWith(stack);
+        }
+    }
+
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         BlockPos pos = context.getClickedPos();
-        Wax wax = ChalkItem.isWaxed(context.getItemInHand()) ? Wax.DRY : Wax.NONE;
+        Wax wax = ChalkItem.stays(context.getItemInHand()) ? Wax.DRY : Wax.NONE;
         FluidState liquid = context.getLevel().getFluidState(pos);
         if (!liquid.isEmpty()) {
             if (wax == Wax.NONE || liquid.getType() != Fluids.WATER) {
@@ -197,16 +215,18 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
                 level.neighborShapeChanged(toward, level.getBlockState(between), corner, between, flags, recursionLeft);
             }
         }
+        ChalkSurface.tellBends(level, pos, flags, recursionLeft);
     }
 
     /** A corner is joined only when no line already goes around it, so filled areas do not become a web. */
-    private BlockState link(BlockState state, BlockGetter level, BlockPos pos) {
+    BlockState link(BlockState state, BlockGetter level, BlockPos pos) {
         for (Direction8 side : Direction8.values()) {
             boolean joined = isCorner(side)
                     ? isLine(level, pos, side.getStepX(), side.getStepZ())
                             && !isLine(level, pos, side.getStepX(), 0) && !isLine(level, pos, 0, side.getStepZ())
                     : isLine(level, pos, side.getStepX(), side.getStepZ())
-                            || level.getBlockState(pos.offset(side.getStepX(), 0, side.getStepZ())).is(ModBlocks.RUNE_ANCHOR.get());
+                            || level.getBlockState(pos.offset(side.getStepX(), 0, side.getStepZ())).is(ModBlocks.RUNE_ANCHOR.get())
+                            || !ChalkSurface.bends(level, pos, Direction.DOWN, Direction.fromDelta(side.getStepX(), 0, side.getStepZ())).isEmpty();
             state = state.setValue(LINKS.get(side.ordinal()), joined);
         }
         return state;

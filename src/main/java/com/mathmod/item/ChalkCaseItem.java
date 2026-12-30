@@ -72,7 +72,7 @@ public class ChalkCaseItem extends LearnedItem {
 
     /** @return how much of it went in */
     private static int put(ItemStack box, ItemStack stack) {
-        if (!(stack.getItem() instanceof ChalkItem chalk)) {
+        if (!(stack.getItem() instanceof ChalkItem chalk) || stack.getItem() instanceof MineralChalkItem) {
             return 0;
         }
         if (ChalkPurse.inUse(stack)) {

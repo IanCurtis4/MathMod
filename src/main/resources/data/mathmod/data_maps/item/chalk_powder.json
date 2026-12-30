@@ -1,0 +1,6 @@
+{
+  "values": {
+    "minecraft:amethyst_block": "minecraft:amethyst_shard",
+    "minecraft:quartz_block": "minecraft:quartz"
+  }
+}

@@ -14,6 +14,7 @@ import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.FieldLensItem;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.MineralChalkItem;
 import com.mathmod.item.PlumbItem;
 import com.mathmod.item.PocketMouldItem;
 import com.mathmod.item.PreparedWitnessItem;
@@ -54,6 +55,9 @@ public final class ModItems {
 
     /** The same colours, white first, with wax. */
     public static final Map<ChalkColor, DeferredItem<ChalkItem>> WAXED_CHALK = waxedChalk();
+
+    /** White chalk with the powder of any gem or metal. */
+    public static final DeferredItem<MineralChalkItem> MINERAL_CHALK = ITEMS.register("mineral_chalk", () -> new MineralChalkItem(ModBlocks.CHALK_GLYPH.get(), new Item.Properties()));
 
     public static ChalkItem chalk(ChalkColor color, boolean waxed) {
         return waxed ? WAXED_CHALK.get(color).get() : color == ChalkColor.WHITE ? CHALK.get() : DYED_CHALK.get(color).get();

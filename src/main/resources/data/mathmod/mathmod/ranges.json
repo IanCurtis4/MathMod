@@ -152,7 +152,9 @@
     "blocks_until_half": 4,
     "stretch_blocks": 128,
     "blocks_ahead": 3,
-    "nodes": 128
+    "nodes": 128,
+    "mineral_blocks_per_magic": 4,
+    "mineral_blocks_most": 32
   },
   "shoal": {
     "reach": 8.0,

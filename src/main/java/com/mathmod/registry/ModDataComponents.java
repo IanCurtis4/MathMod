@@ -9,6 +9,7 @@ import com.mathmod.program.ScopedSourceEnvelope;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramGraphStreamCodecs;
 import com.mathmod.cipher.SheetCipher;
+import com.mathmod.item.ChalkPowder;
 import com.mathmod.item.ChalkStore;
 import com.mathmod.seal.SealedContent;
 import net.minecraft.nbt.CompoundTag;
@@ -109,6 +110,12 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("chalk_used", builder -> builder
                     .persistent(Codec.intRange(1, Integer.MAX_VALUE))
                     .networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ChalkPowder>> CHALK_POWDER =
+            DATA_COMPONENTS.registerComponentType("chalk_powder", builder -> builder
+                    .persistent(ChalkPowder.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(ChalkPowder.CODEC))
+                    .cacheEncoding());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ChalkStore>> CHALK_STORE =
             DATA_COMPONENTS.registerComponentType("chalk_store", builder -> builder

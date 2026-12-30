@@ -16,6 +16,7 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - **Cada bloco de giz perde a mesma parte:** metade a cada 4 blocos (`path.blocks_until_half`). Abaixo de meio ponto acabou, então 8 pontos vão a 16 blocos.
 - **Vale a maior força que chega**, em laços e em encontros. É o caminho mais leve a partir do nó (`path/PathLine`, sem Minecraft).
 - **Um nó** é giz por cima de um Nó de giz ou de um bloco de gemas. Ali a força volta a ser a do círculo. O que chega por um lado sai por todos os outros.
+- **O giz mineral leva mais longe** (seção abaixo). O teto de um trecho segue em 128 blocos.
 - **Bifurcação sem nó:** os ramos levam o que chegou ali.
 - O próprio círculo é a primeira cópia, com a força inteira, e vale antes da linha.
 - **Empurrões não se somam**, e jogadores não são empurrados, como no empurrão contínuo da E12.
@@ -27,6 +28,24 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - **Com *Corda*, um nó com vários ramos manda uma criatura para cada saída, em rodízio.** Cada uma fica no ramo que tomou. Uma divisão sem nó é recusada, com o lugar.
 - Os outros sentidos (norte, para cima, lugar de coordenada) são os do círculo.
 - Os símbolos *Eu* e *Olhar* não seguem a linha, porque precisam de alguém na Âncora.
+
+## Giz mineral
+
+**Um giz inteiro mais um bloco do material** fazem um giz mineral (receita `mathmod:mineral_chalk`). Serve todo lingote ou gema com ficha (`docs/E14_SOLIDOS.md` e as ligas), de qualquer mod, e o bloco de uma liga inventada.
+
+- **Metade a cada** 4 × *magia* blocos, até 32. **A barra dura** 8 × *resistência* blocos. Ametista: 32 e 32. Diamante: 16 e 144. Cobre: 8 e 40. Netherita: 20 e 160.
+- **O giz guarda as contas** de quando foi feito, como uma liga.
+- **Nem a chuva nem a água o tiram,** e só um giz na mão o apaga.
+- **Fora de um caminho vale como giz branco,** e um símbolo gasta 8 blocos dele também. Quando ele acaba, só outro do mesmo material toma o lugar. Ele não entra no Estojo.
+
+## Paredes, teto e degraus
+
+- **Clique no lado ou embaixo de um bloco,** com qualquer giz branco: onde não há chão, o traço fica na parede ou no teto (bloco `surface_chalk`).
+- **Um bloco do mundo guarda um traço só.** Ao pé de uma parede ele fica no chão, e a linha segue na parede um bloco acima.
+- **A linha dobra** em cantos, quinas e degraus de um bloco. Cada bloco de giz conta um, na superfície que for. O alcance vale para todos os lados.
+- **Com *Corda*, ela ergue** cada um só até a altura da linha três blocos adiante, e depois empurra por cima da quina. Na descida, a queda é lenta e não fere. Quem recebe pouca força não vence o próprio peso.
+- **Um nó na parede** é um Nó de giz, ou um bloco de gemas, atrás do traço.
+- O traço na parede só leva caminhos. Ele não é canto, gatilho nem fio da rede.
 
 ## O preço
 
@@ -69,4 +88,4 @@ Uma estrada de 3000 blocos com 94 trechos levou 0,06 ms por tique no teste, com 
 6. **Quem paga:** a Cisterna do nó, sem ninguém por perto.
 7. **O que diz para fora:** a luz da Âncora, o comparador e as frases acima.
 8. **O que limita:** só trechos com alguém trabalham, 8 criaturas por vez, 128 nós, e nunca jogadores.
-9. **KubeJS:** `path` em `ranges.json` e em `prices.json`.
+9. **KubeJS:** `path` em `ranges.json` e em `prices.json`; `chalk.mineral_blocks_per_strength`; a receita, com outro giz e outra quantidade; e o mapa de dados `mathmod:chalk_powder`, que diz de que material é um bloco sem marca `c:storage_blocks`.

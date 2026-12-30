@@ -43,7 +43,8 @@
   "chalk": {
     "blocks_per_chalk": 256,
     "blocks_per_symbol": 8,
-    "blocks_per_sigil": 8
+    "blocks_per_sigil": 8,
+    "mineral_blocks_per_strength": 8
   },
   "rituals": {
     "altar_lasts_times": 20,

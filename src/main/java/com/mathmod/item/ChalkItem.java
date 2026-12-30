@@ -7,6 +7,8 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.block.SurfaceChalkBlock;
+import com.mathmod.ritual.PathWords;
 import com.mathmod.cipher.CipherFloor;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -54,6 +56,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import javax.annotation.Nullable;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -85,6 +88,11 @@ public class ChalkItem extends ItemNameBlockItem {
 
     public static boolean isWaxed(ItemStack stack) {
         return stack.getItem() instanceof ChalkItem chalk && chalk.waxed;
+    }
+
+    /** True for chalk whose lines neither rain nor a finger takes away. */
+    public static boolean stays(ItemStack stack) {
+        return isWaxed(stack) || ChalkPowder.in(stack).isPresent();
     }
 
     /** The white chalk that a player writes with: what is in the hand, or else the plain one. */
@@ -171,6 +179,16 @@ public class ChalkItem extends ItemNameBlockItem {
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.SURFACE_CHALK.get())) {
+            if (level instanceof ServerLevel serverLevel && player != null) {
+                if (context.isSecondaryUseActive()) {
+                    level.destroyBlock(context.getClickedPos(), false, player);
+                } else if (!HeldButton.repeats(player)) {
+                    PathWords.arrives(serverLevel, context.getClickedPos()).ifPresent(arrives -> player.displayClientMessage(arrives, true));
+                }
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         boolean onLine = level.getBlockState(context.getClickedPos()).is(getBlock());
         if (context.isSecondaryUseActive()) {
             if (guided(level, context, true)) {
@@ -230,6 +248,15 @@ public class ChalkItem extends ItemNameBlockItem {
         return drawn;
     }
 
+    /** Beside a wall and under a ceiling, a line that has no floor goes on them. */
+    @Nullable
+    @Override
+    protected BlockState getPlacementState(BlockPlaceContext context) {
+        BlockState floor = super.getPlacementState(context);
+        return floor != null || context.getClickedFace() == Direction.UP ? floor
+                : SurfaceChalkBlock.on(ModBlocks.SURFACE_CHALK.get().defaultBlockState(), context.getLevel(), context.getClickedPos(), context.getClickedFace().getOpposite()).orElse(null);
+    }
+
     /**
      * A line takes a block of it, and not the whole chalk. Whoever guards the place says no only after this, and then the game
      * gives back what was in the hand, so the chalk is taken once the line is known to stay.
@@ -259,7 +286,7 @@ public class ChalkItem extends ItemNameBlockItem {
 
     @Override
     public int getBarWidth(ItemStack stack) {
-        return Math.clamp(Math.round((float) MAX_BAR_WIDTH * ChalkPurse.left(stack) / ChalkPurse.whole()), 1, MAX_BAR_WIDTH);
+        return Math.clamp(Math.round((float) MAX_BAR_WIDTH * ChalkPurse.left(stack) / ChalkPurse.whole(stack)), 1, MAX_BAR_WIDTH);
     }
 
     @Override
@@ -572,7 +599,7 @@ public class ChalkItem extends ItemNameBlockItem {
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag
     ) {
-        tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.left", ChalkPurse.left(stack), ChalkPurse.whole(), Prices.BLOCKS_PER_SYMBOL.count())));
+        tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.left", ChalkPurse.left(stack), ChalkPurse.whole(stack), Prices.BLOCKS_PER_SYMBOL.count())));
         if (ChalkPurse.inUse(stack)) {
             tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.in_use")));
         }

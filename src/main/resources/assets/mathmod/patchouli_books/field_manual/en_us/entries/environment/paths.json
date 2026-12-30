@@ -31,6 +31,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Mineral chalk",
+      "text": "Put together one whole chalk and $(thing)one block$() of a gem, a metal or an alloy of yours. The sheet of the material says the rest.$(br2)$(thing)Magic$() takes the force farther: amethyst loses half only every 32 blocks. $(thing)Strength$() makes the bar last: diamond draws 144 blocks.$(br2)Rain does not wash it off."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Walls and ceilings",
+      "text": "Click on the $(thing)side$() of a block, or under it. Where there is no floor, chalk draws there. The line bends at corners, edges and steps.$(br2)With $(thing)Chord$(), creatures go up the wall and over its edge. They come down too, unhurt. Little force lifts nobody."
+    },
+    {
+      "type": "patchouli:text",
       "title": "The price",
       "text": "Every 16 blocks of line with the whole force cost $(thing)one circle$(). Where the force falls, the price falls too.$(br2)Only a stretch with somebody inside pays, every 30 seconds. The $(l:environment/remainder)Cistern$(/l) up to 4 blocks from its node pays. Without one, that of the node before, and so on back to the Anchor.$(br2)A stretch works even with its Anchor far away."
     }

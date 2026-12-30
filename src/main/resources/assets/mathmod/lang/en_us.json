@@ -4620,5 +4620,10 @@
   "path.mathmod.arrives_node_out": "%s of %s dots would arrive here, %s blocks past the node at %s, %s, %s. The path is out.",
   "block.mathmod.rune_anchor.circle.where.chord.line": "along the line, toward three blocks ahead",
   "path.mathmod.fork": "The line goes two ways here without a node, and the Chord would have two directions: %s. Put a Chalk Node under that block.",
-  "path.mathmod.problem.no_way": "The Chord needs a way. Put Refine on another block of the line: the way goes from Here to Refine."
+  "path.mathmod.problem.no_way": "The Chord needs a way. Put Refine on another block of the line: the way goes from Here to Refine.",
+  "block.mathmod.surface_chalk": "Chalk Line",
+  "item.mathmod.mineral_chalk": "Mineral Chalk",
+  "item.mathmod.mineral_chalk.of": "Mineral Chalk: %s",
+  "item.mathmod.mineral_chalk.carries": "On a path, the force halves every %s blocks. With 8 dots it goes %s blocks.",
+  "item.mathmod.mineral_chalk.stays": "Rain does not wash it off. Off a path it is white chalk."
 }

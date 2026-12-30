@@ -31,6 +31,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Giz mineral",
+      "text": "Junte um giz inteiro e $(thing)um bloco$() de uma gema, de um metal ou de uma liga sua. A ficha do material diz o resto.$(br2)A $(thing)magia$() leva a força mais longe: ametista perde metade só a cada 32 blocos. A $(thing)resistência$() faz a barra durar: diamante risca 144 blocos.$(br2)A chuva não o lava."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Paredes e tetos",
+      "text": "Clique no $(thing)lado$() de um bloco, ou embaixo dele. Onde não há chão, o giz risca ali. A linha dobra nos cantos, nas quinas e nos degraus.$(br2)Com $(thing)Corda$(), as criaturas sobem a parede e passam por cima da quina. Elas também descem, sem se ferir. Pouca força não ergue ninguém."
+    },
+    {
+      "type": "patchouli:text",
       "title": "O preço",
       "text": "Cada 16 blocos de linha com a força inteira custam $(thing)um círculo$(). Onde a força cai, o preço cai junto.$(br2)Só paga o trecho com alguém dentro, a cada 30 segundos. Paga a $(l:environment/remainder)Cisterna$(/l) a até 4 blocos do nó dele. Sem ela, a do nó anterior, e assim até a Âncora.$(br2)Um trecho trabalha mesmo com a Âncora longe."
     }

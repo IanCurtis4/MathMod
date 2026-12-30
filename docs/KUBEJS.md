@@ -396,6 +396,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `chalk.blocks_per_chalk` | blocos de linha que um giz inteiro risca | 256 | 1 | 65536 |
 | `chalk.blocks_per_symbol` | blocos de linha que um símbolo gasta | 8 | 1 | 4096 |
 | `chalk.blocks_per_sigil` | blocos de linha que um sigilo de coordenada gasta | 8 | 1 | 4096 |
+| `chalk.mineral_blocks_per_strength` | blocos de linha de um giz mineral, por ponto da resistência do material | 8 | 0,1 | 1024 |
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
 | `path.blocks_per_circle` | blocos de linha com a força inteira que custam um círculo, em um caminho | 16 | 1 | 128 |
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
@@ -463,6 +464,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `path.stretch_blocks` | blocos de um trecho de caminho, no máximo | 128 | 1 | 128 |
 | `path.blocks_ahead` | quantos blocos adiante na linha a *Corda* mira | 3 | 1 | 8 |
 | `path.nodes` | nós de um caminho, no máximo | 128 | 0 | 128 |
+| `path.mineral_blocks_per_magic` | blocos até a força cair à metade com um giz mineral, por ponto da magia do material | 4 | 0 | 32 |
+| `path.mineral_blocks_most` | esses blocos, no máximo | 32 | 1 | 128 |
 | `solid_choir.for_each_doubling` | o que cada dobra das vozes de uma peça no ar soma à força de todas | 0,5 | 0 | 4 |
 | `solid_choir.most_times` | o maior reforço de um coro da peça no ar | 4 | 1 | 8 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |

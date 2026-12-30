@@ -64,6 +64,8 @@ public enum Prices implements Knob {
     MOVED_SECONDS("rituals.moved_seconds", 1, 3600, true),
     /** Blocks of line with the whole force that cost as much as the circle whose magic goes along them. */
     PATH_BLOCKS("path.blocks_per_circle", 1.0D, 128.0D, false),
+    /** Blocks of line that a mineral chalk draws, for each unit of the strength of what is in it. */
+    POWDER_BLOCKS("chalk.mineral_blocks_per_strength", 0.1D, 1024.0D, false),
     /** So many times the price of the ritual, for a sheet that does it once somewhere else. */
     FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),

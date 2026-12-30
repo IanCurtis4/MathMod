@@ -105,7 +105,8 @@ public final class ChalkScribe {
 
     /** The chalk that a manner takes: of its colour, and waxed when what is in the hand is. */
     public static ChalkItem kind(Player player, Manner manner) {
-        return ModItems.chalk(manner.color(), ChalkItem.isWaxed(ChalkItem.held(player)));
+        return manner.color() == ChalkColor.WHITE && ChalkItem.held(player).getItem() instanceof MineralChalkItem mineral ? mineral
+                : ModItems.chalk(manner.color(), ChalkItem.isWaxed(ChalkItem.held(player)));
     }
 
     /** The window asks this too, for what the client knows of the floor. */

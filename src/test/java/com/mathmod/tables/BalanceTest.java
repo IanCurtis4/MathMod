@@ -66,6 +66,7 @@ class BalanceTest {
             rituals.altar_lasts_times 20
             rituals.moved_seconds 30
             path.blocks_per_circle 16
+            chalk.mineral_blocks_per_strength 8
             rituals.folded_times 2
             rituals.witness_press_ticks 20
             doorway.remainder_to_open 16
@@ -142,6 +143,8 @@ class BalanceTest {
             path.stretch_blocks 128
             path.blocks_ahead 3
             path.nodes 128
+            path.mineral_blocks_per_magic 4
+            path.mineral_blocks_most 32
             solid_choir.for_each_doubling 0.5
             solid_choir.most_times 4
             world.for_each_player 2

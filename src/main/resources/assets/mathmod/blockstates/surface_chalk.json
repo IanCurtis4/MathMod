@@ -1,0 +1,724 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "face": "north",
+        "north": "false",
+        "north_east": "false",
+        "east": "false",
+        "south_east": "false",
+        "south": "false",
+        "south_west": "false",
+        "west": "false",
+        "north_west": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_mark",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_east",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_east",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_east",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_west",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_west",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_west",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "face": "north"
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "north_east": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "south_east": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "south_west": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "north_west": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_center",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "north": "false",
+        "north_east": "false",
+        "east": "false",
+        "south_east": "false",
+        "south": "false",
+        "south_west": "false",
+        "west": "false",
+        "north_west": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_mark",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_east",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_east",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_east",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_west",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_west",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_west",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "face": "south"
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "north_east": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "south_east": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "south_west": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "north_west": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_center",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "north": "false",
+        "north_east": "false",
+        "east": "false",
+        "south_east": "false",
+        "south": "false",
+        "south_west": "false",
+        "west": "false",
+        "north_west": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_mark",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_east",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_east",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_east",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_west",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_west",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_west",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "face": "west"
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "north_east": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "south_east": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "south_west": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "north_west": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_center",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "north": "false",
+        "north_east": "false",
+        "east": "false",
+        "south_east": "false",
+        "south": "false",
+        "south_west": "false",
+        "west": "false",
+        "north_west": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_mark",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_east",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_east",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_east",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_west",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_west",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_west",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "face": "east"
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "north_east": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "south_east": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "south_west": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "north_west": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_center",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "north": "false",
+        "north_east": "false",
+        "east": "false",
+        "south_east": "false",
+        "south": "false",
+        "south_west": "false",
+        "west": "false",
+        "north_west": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_mark",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "north": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "north_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_east",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_east",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "south_east": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_east",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "south": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "south_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_south_west",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_west",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "north_west": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_north_west",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "AND": [
+          {
+            "face": "up"
+          },
+          {
+            "OR": [
+              {
+                "north": "true"
+              },
+              {
+                "north_east": "true"
+              },
+              {
+                "east": "true"
+              },
+              {
+                "south_east": "true"
+              },
+              {
+                "south": "true"
+              },
+              {
+                "south_west": "true"
+              },
+              {
+                "west": "true"
+              },
+              {
+                "north_west": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "apply": {
+        "model": "mathmod:block/chalk_glyph_center",
+        "x": 180
+      }
+    }
+  ]
+}

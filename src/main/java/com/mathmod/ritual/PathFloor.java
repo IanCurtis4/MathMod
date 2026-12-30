@@ -1,10 +1,13 @@
 package com.mathmod.ritual;
 
+import com.mathmod.block.ChalkPowderBlockEntity;
+import com.mathmod.block.ChalkSurface;
+import com.mathmod.item.ChalkPowder;
+import net.minecraft.core.Direction;
 import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.path.PathLine;
 import com.mathmod.path.PathLine.At;
-import com.mathmod.registry.ModBlocks;
 import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction8;
@@ -25,7 +28,7 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
     }
 
     static boolean isChalk(ServerLevel level, BlockPos pos) {
-        return level.getBlockState(pos).is(ModBlocks.CHALK_GLYPH.get());
+        return ChalkSurface.isChalk(level.getBlockState(pos));
     }
 
     @Override
@@ -42,11 +45,11 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
         }
         BlockState state = level.getBlockState(pos);
         List<At> next = new ArrayList<>();
-        if (state.is(ModBlocks.CHALK_GLYPH.get())) {
+        Direction face = ChalkSurface.face(state);
+        if (face != null) {
             for (Direction8 side : Direction8.values()) {
-                BlockPos beside = pos.offset(side.getStepX(), 0, side.getStepZ());
-                if (ChalkGlyphBlock.linked(state, side) && (!level.isLoaded(beside) || level.getBlockState(beside).is(ModBlocks.CHALK_GLYPH.get()))) {
-                    next.add(at(beside));
+                if (ChalkGlyphBlock.linked(state, side)) {
+                    ChalkSurface.beyond(level, pos, face, side).forEach(beside -> next.add(at(beside)));
                 }
             }
         }
@@ -55,12 +58,12 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
 
     @Override
     public double half(At at) {
-        return Ranges.PATH_HALF.now();
+        return ChalkPowderBlockEntity.in(level, pos(at)).map(ChalkPowder::half).orElseGet(Ranges.PATH_HALF::now);
     }
 
-    /** Chalk over a node of chalk, or over a block of gems in the floor. */
+    /** Chalk over a node of chalk, or over a block of gems in the floor or wall. */
     @Override
     public boolean isNode(At at) {
-        return SolidPieces.isNode(level.getBlockState(pos(at).below()));
+        return SolidPieces.isNode(level.getBlockState(ChalkSurface.ground(level, pos(at))));
     }
 }

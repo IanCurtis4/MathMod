@@ -4,7 +4,13 @@ import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.ChalkPowderBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
+import com.mathmod.block.SurfaceChalkBlock;
+import com.mathmod.item.ChalkPowder;
+import com.mathmod.item.MineralChalkRecipe;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import com.mathmod.tables.BalanceGameTests;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -346,6 +352,54 @@ public final class PathGameTests {
             }
         });
         helper.runAfterDelay(420, ground::done);
+    }
+
+    /** The part of the plan: a creature goes up a wall along the line, and over its edge. */
+    @GameTest(template = "empty", batch = "path_wall", timeoutTicks = 500)
+    public static void aPigClimbsAWall(GameTestHelper helper) {
+        Ground ground = new Ground(helper, 5, 8, 24, 5);
+        ground.anchor.setDrawing(push(3.0D, Sign.CREATURES, Sign.CHORD, 8));
+        // A house of six blocks, with a line to it, up its wall and along its roof.
+        BlockPos.betweenClosed(ground.at(8, -2), ground.at(20, 2).above(5)).forEach(pos -> ground.put(pos.immutable(), Blocks.STONE.defaultBlockState()));
+        // Something to stop at, near enough to the end of the line to go back from.
+        BlockPos.betweenClosed(ground.at(15, -2).above(6), ground.at(15, 2).above(8)).forEach(pos -> ground.put(pos.immutable(), Blocks.STONE.defaultBlockState()));
+        ItemStack chalk = MineralChalkRecipe.made(ChalkPowder.of(new ItemStack(Items.AMETHYST_BLOCK)).orElseThrow(), ItemStack.EMPTY, 1);
+        ground.chalk(3, 0, 7, 0);
+        for (int y = 1; y < 6; y++) {
+            BlockState line = SurfaceChalkBlock.on(ModBlocks.SURFACE_CHALK.get().defaultBlockState(), ground.level, ground.at(7, 0).above(y), Direction.EAST).orElseThrow();
+            ground.put(ground.at(7, 0).above(y), line);
+            ((ChalkPowderBlockEntity) ground.level.getBlockEntity(ground.at(7, 0).above(y))).drawnWith(chalk);
+        }
+        for (int x = 8; x < 14; x++) {
+            ground.put(ground.at(x, 0).above(6), ModBlocks.CHALK_GLYPH.get().defaultBlockState());
+        }
+        ground.sign(4, 0, Sign.HERE);
+        ground.sign(6, 0, Sign.REFINE);
+        Mob pig = ground.guest(EntityType.PIG, 4, 0.4D);
+        ground.offering(64);
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success(), "it goes: " + ground.anchor.refusal());
+            helper.assertTrue(ground.run().stretches().iterator().next().line().steps().size() == 1 + 5 + 5 + 6, "floor, wall and roof: " + ground.run().stretches().iterator().next().line().steps().size());
+            helper.assertTrue(ground.run().fork().isEmpty(), "and one way: " + ground.run().fork());
+            String top = PathWords.arrives(ground.level, ground.at(7, 0).above(5)).map(Component::toString).orElse("");
+            helper.assertTrue(top.contains("path.mathmod.arrives"), "it says what arrives on a wall: " + top);
+        });
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(pig.getY() >= ground.middle.getY() + 5.9D && pig.getX() > ground.middle.getX() + 10.0D, "on the roof: " + pig.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
+            // The two symbols the other way round, and the belt runs back.
+            ground.anchor.setDrawing(push(3.0D, Sign.CREATURES, Sign.CHORD, 8));
+            ground.sign(6, 0, Sign.HERE);
+            ground.sign(4, 0, Sign.REFINE);
+            if (!PathBook.of(ground.level).lit(ground.middle)) {
+                helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success(), "it goes back: " + ground.anchor.refusal());
+            }
+        });
+        helper.runAfterDelay(380, () -> {
+            helper.assertTrue(pig.getY() < ground.middle.getY() + 0.5D && pig.getX() < ground.middle.getX() + 5.0D, "down again: " + pig.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
+            helper.assertTrue(pig.getHealth() == pig.getMaxHealth(), "and well: " + pig.getHealth());
+            BlockPos.betweenClosed(ground.at(7, -2), ground.at(20, 2).above(8)).forEach(pos -> ground.put(pos.immutable(), Blocks.AIR.defaultBlockState()));
+            ground.done();
+        });
     }
 
     /** What does not go along a line says why, and a stretch without anybody costs nothing. */

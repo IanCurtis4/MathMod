@@ -1,5 +1,9 @@
 package com.mathmod.alloy;
 
+import com.mathmod.item.ChalkPowder;
+import com.mathmod.item.ChalkPurse;
+import net.minecraft.world.item.Item;
+import java.util.Map;
 import com.mathmod.MathMod;
 import com.mathmod.block.AlloyBlockEntity;
 import com.mathmod.block.WitnessPedestals;
@@ -72,6 +76,32 @@ public final class AlloyGameTests {
         CraftingInput input = CraftingInput.of(width, grid.length / width, List.of(grid));
         return helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
                 .map(found -> found.value().assemble(input, helper.getLevel().registryAccess())).orElse(ItemStack.EMPTY);
+    }
+
+    /** The part of the plan: one chalk and one block of any material make a mineral chalk, also of an alloy that somebody invented. */
+    @GameTest(template = "empty")
+    public static void anyMetalBecomesChalk(GameTestHelper helper) {
+        ItemStack chalk = new ItemStack(ModItems.CHALK.get());
+        // Blocks until half, blocks that it reaches with 8 dots, and blocks of line in one, as the plan says.
+        Map<Item, List<Integer>> table = Map.of(Items.COPPER_BLOCK, List.of(8, 32, 40), Items.QUARTZ_BLOCK, List.of(12, 48, 32), Items.DIAMOND_BLOCK, List.of(16, 64, 144), Items.GOLD_BLOCK, List.of(20, 80, 24),
+                Items.LAPIS_BLOCK, List.of(20, 80, 24), Items.NETHERITE_BLOCK, List.of(20, 80, 160), Items.EMERALD_BLOCK, List.of(24, 96, 80), Items.AMETHYST_BLOCK, List.of(32, 128, 32));
+        table.forEach((block, figures) -> {
+            ItemStack made = craft(helper, 2, chalk.copy(), new ItemStack(block));
+            helper.assertTrue(made.is(ModItems.MINERAL_CHALK.get()) && made.getCount() == 1, "it makes one: " + block + ", " + made);
+            ChalkPowder powder = ChalkPowder.in(made).orElseThrow();
+            helper.assertTrue(List.of((int) powder.half(), powder.reach(), powder.blocks()).equals(figures) && ChalkPurse.left(made) == figures.getLast(), "as the plan says: " + block + ", " + powder);
+        });
+        AlloyContent content = content("minecraft:diamond", "minecraft:amethyst_shard");
+        ItemStack block = AlloyTools.of(new ItemStack(ModItems.ALLOY_BLOCK.get()), content);
+        ItemStack made = craft(helper, 2, block, chalk.copy());
+        helper.assertTrue(made.is(ModItems.MINERAL_CHALK.get()) && ChalkPowder.in(made).filter(powder -> powder.magic() == content.sheet().magic() && powder.strength() == content.sheet().strength()).isPresent(),
+                "an alloy too: " + made + ", " + content.sheet());
+        helper.assertTrue(made.getHoverName().toString().contains("alloy.mathmod.name"), "with its name: " + made.getHoverName());
+        ItemStack worn = chalk.copy();
+        worn.set(ModDataComponents.CHALK_USED.get(), 10);
+        helper.assertTrue(craft(helper, 2, worn, new ItemStack(Items.GOLD_BLOCK)).isEmpty() && craft(helper, 2, chalk.copy(), new ItemStack(Items.DIRT)).isEmpty()
+                && craft(helper, 2, chalk.copy(), new ItemStack(ModItems.ALLOY_BLOCK.get())).isEmpty(), "nothing else does");
+        helper.succeed();
     }
 
     private static ItemStack pickaxe(GameTestHelper helper, ItemStack one, ItemStack two, ItemStack three) {

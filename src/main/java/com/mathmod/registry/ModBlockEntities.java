@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.block.AccumulatorBlockEntity;
 import com.mathmod.MathMod;
 import com.mathmod.block.AlloyBlockEntity;
+import com.mathmod.block.ChalkPowderBlockEntity;
 import com.mathmod.block.GnomonBlockEntity;
 import com.mathmod.block.GreatArcBlockEntity;
 import com.mathmod.block.PlaceSigilBlockEntity;
@@ -108,6 +109,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("alloy_block", () -> new BlockEntityType<>(
                     AlloyBlockEntity::new,
                     Set.of(ModBlocks.ALLOY_BLOCK.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChalkPowderBlockEntity>> CHALK_POWDER =
+            BLOCK_ENTITIES.register("chalk_powder", () -> new BlockEntityType<>(
+                    ChalkPowderBlockEntity::new,
+                    Set.of(ModBlocks.CHALK_GLYPH.get(), ModBlocks.SURFACE_CHALK.get()),
                     null
             ));
 
