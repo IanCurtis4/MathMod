@@ -393,6 +393,8 @@ public final class PathGameTests {
         helper.runAfterDelay(10, () -> {
             helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success(), "it goes: " + ground.anchor.refusal());
             helper.assertTrue(ground.run().stretches().iterator().next().line().steps().size() == 1 + 5 + 5 + 6, "floor, wall and roof: " + ground.run().stretches().iterator().next().line().steps().size());
+            helper.assertTrue(ground.level.getBlockState(ground.at(7, 0).above(1)).getValue(SurfaceChalkBlock.REACH) == SurfaceChalkBlock.Reach.NORTH
+                    && ground.level.getBlockState(ground.at(7, 0).above(2)).getValue(SurfaceChalkBlock.REACH) == SurfaceChalkBlock.Reach.NONE, "the lowest one is drawn down to the floor");
             helper.assertTrue(ground.run().fork().isEmpty(), "and one way: " + ground.run().fork());
             String top = PathWords.arrives(ground.level, ground.at(7, 0).above(5)).map(Component::toString).orElse("");
             helper.assertTrue(top.contains("path.mathmod.arrives"), "it says what arrives on a wall: " + top);

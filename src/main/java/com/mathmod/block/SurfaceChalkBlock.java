@@ -1,5 +1,8 @@
 package com.mathmod.block;
 
+import java.util.Locale;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.registry.ModItems;
 import com.mathmod.ritual.PathBook;
@@ -46,14 +49,26 @@ public class SurfaceChalkBlock extends BaseEntityBlock implements LiquidBlockCon
     public static final MapCodec<SurfaceChalkBlock> CODEC = simpleCodec(SurfaceChalkBlock::new);
     /** The side of its block on which it lies. A line on a floor is a {@link ChalkGlyphBlock}. */
     public static final DirectionProperty FACE = DirectionProperty.create("face", side -> side != Direction.DOWN);
+    /** Where the line goes down into a corner. The block there has its own line on the other side, so this one is drawn on over it. */
+    public static final EnumProperty<Reach> REACH = EnumProperty.create("reach", Reach.class);
     private static final Map<Direction, VoxelShape> SHAPES = Map.of(
             Direction.UP, Block.box(0.0D, 15.0D, 0.0D, 16.0D, 16.0D, 16.0D), Direction.NORTH, Block.box(0.0D, 0.0D, 0.0D, 16.0D, 16.0D, 1.0D),
             Direction.SOUTH, Block.box(0.0D, 0.0D, 15.0D, 16.0D, 16.0D, 16.0D), Direction.WEST, Block.box(0.0D, 0.0D, 0.0D, 1.0D, 16.0D, 16.0D),
             Direction.EAST, Block.box(15.0D, 0.0D, 0.0D, 16.0D, 16.0D, 16.0D));
 
+    /** One of the four ways, in the order of {@link ChalkSurface#ways}. Between two corners only the first is drawn. */
+    public enum Reach implements StringRepresentable {
+        NONE, NORTH, EAST, SOUTH, WEST;
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
     public SurfaceChalkBlock(Properties properties) {
         super(properties);
-        BlockState state = stateDefinition.any().setValue(FACE, Direction.NORTH);
+        BlockState state = stateDefinition.any().setValue(FACE, Direction.NORTH).setValue(REACH, Reach.NONE);
         for (var link : ChalkGlyphBlock.LINKS) {
             state = state.setValue(link, false);
         }
@@ -67,7 +82,7 @@ public class SurfaceChalkBlock extends BaseEntityBlock implements LiquidBlockCon
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACE);
+        builder.add(FACE, REACH);
         ChalkGlyphBlock.LINKS.forEach(builder::add);
     }
 
@@ -89,11 +104,14 @@ public class SurfaceChalkBlock extends BaseEntityBlock implements LiquidBlockCon
     static BlockState link(BlockState state, BlockGetter level, BlockPos pos) {
         Direction face = state.getValue(FACE);
         List<Direction> ways = ChalkSurface.ways(face);
-        BlockState linked = state;
+        BlockState linked = state.setValue(REACH, Reach.NONE);
         for (int side = 0; side < ways.size(); side++) {
             Direction way = ways.get(side);
             Direction next = ways.get((side + 1) % ways.size());
             boolean here = lies(level, pos.relative(way), face);
+            if (linked.getValue(REACH) == Reach.NONE && lies(level, pos.relative(way), way)) {
+                linked = linked.setValue(REACH, Reach.values()[side + 1]);
+            }
             linked = linked.setValue(ChalkGlyphBlock.LINKS.get(2 * side), here || !ChalkSurface.bends(level, pos, face, way).isEmpty())
                     .setValue(ChalkGlyphBlock.LINKS.get(2 * side + 1), !here && !lies(level, pos.relative(next), face) && lies(level, pos.relative(way).relative(next), face));
         }

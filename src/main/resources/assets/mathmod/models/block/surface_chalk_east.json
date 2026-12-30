@@ -21,23 +21,25 @@
       "faces": {
         "up": {
           "uv": [
-            9,
             6,
-            16,
-            10
+            0,
+            10,
+            7
           ],
           "texture": "#line",
-          "tintindex": 0
+          "tintindex": 0,
+          "rotation": 90
         },
         "down": {
           "uv": [
-            9,
+            6,
+            7,
             10,
-            16,
-            6
+            0
           ],
           "texture": "#line",
-          "tintindex": 0
+          "tintindex": 0,
+          "rotation": 90
         }
       }
     }

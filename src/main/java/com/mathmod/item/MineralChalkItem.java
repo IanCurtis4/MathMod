@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.ritual.PathWords;
 import com.mathmod.alloy.AlloyContent;
 import com.mathmod.alloy.AlloyWords;
 import com.mathmod.drawing.ChalkColor;
@@ -41,7 +42,7 @@ public class MineralChalkItem extends ChalkItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         ChalkPowder.in(stack).ifPresent(powder -> {
-            lines.add(ItemTooltipStyles.detail(Component.translatable(getDescriptionId() + ".carries", Math.round(powder.half() * 10.0D) / 10.0D, powder.reach())));
+            lines.add(ItemTooltipStyles.detail(Component.translatable(getDescriptionId() + ".carries", PathWords.number(powder.half()), powder.reach())));
             lines.add(ItemTooltipStyles.detail(Component.translatable(getDescriptionId() + ".stays")));
         });
         super.appendHoverText(stack, context, lines, flag);

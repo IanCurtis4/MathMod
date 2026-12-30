@@ -3913,6 +3913,8 @@ public final class VisualCheckHarness {
         shot("paths-floor");
         stand(minecraft, new Vec3(anchor.getX() + 7.5D, 203.0D, anchor.getZ() - 5.5D), -50.0F, 15.0F);
         shot("paths-climb");
+        stand(minecraft, new Vec3(STAGE.getX() - 3.5D, 200.0D, STAGE.getZ() + 7.5D), -50.0F, 15.0F);
+        shot("paths-foot");
         stand(minecraft, new Vec3(STAGE.getX() + 13.0D, 200.0D, STAGE.getZ() + 7.5D), 0.0F, 0.0F);
         shot("paths-wall");
         stand(minecraft, new Vec3(STAGE.getX() + 13.0D, 200.0D, STAGE.getZ() + 7.5D), 0.0F, -35.0F);

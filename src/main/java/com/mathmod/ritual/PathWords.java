@@ -22,10 +22,10 @@ public final class PathWords {
     private PathWords() {
     }
 
-    /** A number with one place, and none for a whole one. */
-    static String number(double value) {
-        double rounded = Math.round(value * 10.0D) / 10.0D;
-        return rounded == Math.rint(rounded) ? Integer.toString((int) rounded) : Double.toString(rounded);
+    /** A number with one place, as the language writes it, and none for a whole one. */
+    public static Object number(double value) {
+        long tenths = Math.round(value * 10.0D);
+        return tenths % 10 == 0 ? Long.toString(tenths / 10) : Component.translatable("mathmod.number.decimal", Long.toString(tenths / 10), Long.toString(tenths % 10));
     }
 
     static String place(BlockPos pos) {

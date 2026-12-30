@@ -719,6 +719,218 @@
         "model": "mathmod:block/chalk_glyph_center",
         "x": 180
       }
+    },
+    {
+      "when": {
+        "face": "north",
+        "reach": "north"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_north",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "reach": "east"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_east",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "reach": "south"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_south",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "north",
+        "reach": "west"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_west",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "reach": "north"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_north",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "reach": "east"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_east",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "reach": "south"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_south",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "south",
+        "reach": "west"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_west",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "reach": "north"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_north",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "reach": "east"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_east",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "reach": "south"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_south",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "west",
+        "reach": "west"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_west",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "reach": "north"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_north",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "reach": "east"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_east",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "reach": "south"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_south",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "east",
+        "reach": "west"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_west",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "reach": "north"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_north",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "reach": "east"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_east",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "reach": "south"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_south",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "face": "up",
+        "reach": "west"
+      },
+      "apply": {
+        "model": "mathmod:block/surface_chalk_reach_west",
+        "x": 180
+      }
     }
   ]
 }
