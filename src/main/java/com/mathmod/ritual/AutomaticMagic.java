@@ -47,6 +47,15 @@ public final class AutomaticMagic {
         return MathModServerConfig.automaticMagicOnPeople().allows(altar, rolls.stream().anyMatch(roll -> roll.has(person.getUUID())));
     }
 
+    /**
+     * Whom a lit altar serves far away from it, over a line of chalk. Whoever walks there cannot know that, so it needs a
+     * signature wherever an altar or a signature is enough.
+     */
+    static boolean allowsOnPath(boolean signed) {
+        PeopleRule rule = MathModServerConfig.automaticMagicOnPeople();
+        return signed ? rule.allows(true, true) : rule.allows(false, false);
+    }
+
     /** Either who stands for "I", or why nobody does. */
     public record Self(@Nullable ServerPlayer person, @Nullable ProgramExecutionResult refusal) {
         private static Self refused(String key) {

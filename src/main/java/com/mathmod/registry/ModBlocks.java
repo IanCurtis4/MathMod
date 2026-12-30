@@ -127,10 +127,10 @@ public final class ModBlocks {
     );
 
     /** Pressed chalk, for the edges of a piece in the air. */
-    public static final DeferredBlock<Block> CHALK_BAR = BLOCKS.register("chalk_bar", () -> new Block(pressedChalk()));
+    public static final DeferredBlock<Block> CHALK_BAR = BLOCKS.register("chalk_bar", () -> new com.mathmod.block.ChalkBarBlock(pressedChalk()));
 
     /** Pressed chalk, for the corners of a piece in the air. */
-    public static final DeferredBlock<Block> CHALK_NODE = BLOCKS.register("chalk_node", () -> new Block(pressedChalk()));
+    public static final DeferredBlock<Block> CHALK_NODE = BLOCKS.register("chalk_node", () -> new com.mathmod.block.ChalkBarBlock(pressedChalk()));
 
     /** Nine dregs in a heap. A place beside it is in disorder. */
     public static final DeferredBlock<Block> DREGS_HEAP = BLOCKS.register("dregs_heap", () -> new Block(BlockBehaviour.Properties.of()

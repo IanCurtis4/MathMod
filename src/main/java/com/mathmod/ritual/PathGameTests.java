@@ -1,5 +1,9 @@
 package com.mathmod.ritual;
 
+import net.minecraft.world.phys.Vec3;
+import java.util.UUID;
+import net.minecraft.world.effect.MobEffects;
+import com.mathmod.path.PathKind;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -18,6 +22,7 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.structure.StructureGameTests;
 import com.mathmod.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -117,6 +122,14 @@ public final class PathGameTests {
             level.addFreshEntity(mob);
             guests.add(mob);
             return mob;
+        }
+
+        ServerPlayer person(double x) {
+            ServerPlayer person = RitualGameTests.player(helper, middle);
+            person.setUUID(UUID.randomUUID());
+            person.moveTo(middle.getX() + 0.5D + x, middle.getY(), middle.getZ() + 0.5D);
+            guests.add(person);
+            return person;
         }
 
         ItemEntity offering(int count) {
@@ -433,6 +446,129 @@ public final class PathGameTests {
         });
         helper.runAfterDelay(160, () -> {
             helper.assertTrue(ground.run().root().orElseThrow().paid() < paid[0], "with somebody it does: " + ground.run().root().orElseThrow().paid());
+            ground.done();
+        });
+    }
+
+    /** The part of the plan: a road of speed out of an altar. It goes over chalk and then through bars in the floor. */
+    @GameTest(template = "empty", batch = "path_altar", timeoutTicks = 500)
+    public static void anAltarMakesARoadOfSpeed(GameTestHelper helper) {
+        Ground ground = new Ground(helper, 6, 8, 34, 14);
+        StructureGameTests.build(ground.level, ground.middle, StructureGameTests.sample("rituals/correspondence_altar", "en_us", 0));
+        ground.anchor.setDrawing(RitualGameTests.square(Sign.SELF, Sign.SWIFTNESS));
+        ground.put(ground.at(8, 0).below(), ModBlocks.CHALK_NODE.get().defaultBlockState());
+        ground.chalk(2, 0, 12, 0);
+        for (int x = 12; x <= 24; x++) {
+            ground.put(ground.at(x, 0).below(), (x == 17 ? ModBlocks.CHALK_NODE : ModBlocks.CHALK_BAR).get().defaultBlockState());
+        }
+        ground.sign(3, 0, Sign.HERE);
+        ground.sign(5, 0, Sign.REFINE);
+        BlockPos roll = ground.at(0, 9);
+        ground.put(roll, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        RuneAnchorBlockEntity names = (RuneAnchorBlockEntity) ground.level.getBlockEntity(roll);
+        names.setDrawing(ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(3.0D, 0.0D), false).drawing().mark(new Mark(Spot.CENTER, Sign.ROLL, 0)).drawing());
+        ground.chalk(0, 1, 0, 8);
+        ServerPlayer signer = ground.person(20);
+        ServerPlayer stranger = ground.person(21);
+        Mob pig = ground.guest(EntityType.PIG, 22, 0.0D);
+        ItemEntity offering = ground.offering(64);
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(ground.told().contains("path.mathmod.says_line") && ground.told().contains("path.mathmod.names") && ground.told().contains("path.mathmod.ready_altar"), "it says what is missing: " + ground.told());
+            helper.assertTrue(PathBook.of(ground.level).has(ground.middle) && !ground.run().lit(), "the line waits for the altar");
+            names.execute(ground.level, signer);
+            RitualGameTests.hold(ground.level, ground.middle, Items.QUARTZ);
+            helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success() && ground.anchor.ritual().lit(), "the altar lights as ever: " + ground.anchor.refusal());
+        });
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(ground.run().lit() && ground.run().stretches().size() == 3, "its line burns with it: " + ground.run().stretches().size());
+            helper.assertTrue(signer.hasEffect(MobEffects.MOVEMENT_SPEED), "who signed is fast, far from the altar");
+            helper.assertTrue(!stranger.hasEffect(MobEffects.MOVEMENT_SPEED) && !pig.hasEffect(MobEffects.MOVEMENT_SPEED), "nobody else is");
+            String arrives = PathWords.arrives(ground.level, ground.at(21, 0).below()).map(Component::toString).orElse("");
+            helper.assertTrue(arrives.contains("arrives_node") && arrives.contains("2, 4, 4"), "four bars past a node half of it is left: " + arrives);
+            helper.assertTrue(ground.run().stretches().stream().filter(stretch -> stretch.paid() > 0.0D).count() == 1, "only the stretch with somebody pays");
+            helper.assertTrue(offering.getItem().getCount() < 64, "it is paid like the altar: " + offering.getItem().getCount());
+            PathRun saved = PathRun.load(ground.run().save());
+            helper.assertTrue(saved != null && saved.kind() == PathKind.STATE && saved.lit() && !saved.asksNames(), "it is saved, with the names");
+            // A bar less, and the road ends there.
+            ground.put(ground.at(19, 0).below(), Blocks.STONE.defaultBlockState());
+            signer.removeAllEffects();
+            signer.moveTo(ground.middle.getX() + 23.5D, ground.middle.getY(), ground.middle.getZ() + 0.5D);
+        });
+        helper.runAfterDelay(140, () -> {
+            helper.assertTrue(!signer.hasEffect(MobEffects.MOVEMENT_SPEED) && PathWords.arrives(ground.level, ground.at(21, 0).below()).isEmpty(), "past the gap there is nothing");
+            signer.moveTo(ground.middle.getX() + 17.5D, ground.middle.getY(), ground.middle.getZ() + 0.5D);
+            ground.anchor.execute(ground.level, ground.player);
+        });
+        helper.runAfterDelay(150, signer::removeAllEffects);
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(!ground.anchor.ritual().lit() && !ground.run().lit() && !signer.hasEffect(MobEffects.MOVEMENT_SPEED), "it goes out with its altar");
+            ground.done();
+        });
+    }
+
+    /** A belt goes down into the floor at the end of its chalk, around a corner there, and up again. */
+    @GameTest(template = "empty", batch = "path_bars", timeoutTicks = 500)
+    public static void aBeltGoesThroughBarsInTheFloor(GameTestHelper helper) {
+        Ground ground = new Ground(helper, 7, 8, 24, 16);
+        ground.anchor.setDrawing(push(3.0D, Sign.CREATURES, Sign.CHORD, 8));
+        ground.chalk(3, 0, 8, 0);
+        for (int x = 8; x <= 14; x++) {
+            ground.put(ground.at(x, 0).below(), (x == 12 ? ModBlocks.CHALK_NODE : ModBlocks.CHALK_BAR).get().defaultBlockState());
+        }
+        for (int z = 1; z <= 5; z++) {
+            ground.put(ground.at(14, z).below(), ModBlocks.CHALK_BAR.get().defaultBlockState());
+        }
+        ground.chalk(14, 5, 14, 9);
+        ground.sign(4, 0, Sign.HERE);
+        ground.sign(6, 0, Sign.REFINE);
+        Mob pig = ground.guest(EntityType.PIG, 5, 0.6D);
+        ground.offering(64);
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success(), "a corner of bars is one way: " + ground.anchor.refusal());
+            List<Integer> blocks = ground.run().stretches().stream().map(stretch -> stretch.line().steps().size() - 1).toList();
+            helper.assertTrue(blocks.equals(List.of(6 + 5, 2 + 5 + 5)), "chalk, bars and chalk: " + blocks);
+        });
+        helper.runAfterDelay(240, () -> {
+            helper.assertTrue(pig.getZ() > ground.middle.getZ() + 8.0D && Math.abs(pig.getX() - ground.middle.getX() - 14.5D) < 3.0D, "it went along: " + pig.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
+            ground.put(ground.at(12, 0).below(), Blocks.STONE.defaultBlockState());
+        });
+        helper.runAfterDelay(290, () -> {
+            helper.assertTrue(ground.run().stretches().size() == 1 && ground.run().root().orElseThrow().line().steps().size() == 1 + 6 + 4, "without the node it ends there: " + ground.run().stretches().size());
+            ground.done();
+        });
+    }
+
+    /** The part of the plan: foes go one way, and animals the other. */
+    @GameTest(template = "empty", batch = "path_switch", timeoutTicks = 500)
+    public static void aSwitchPartsFoesFromAnimals(GameTestHelper helper) {
+        Ground ground = new Ground(helper, 8, 8, 20, 18);
+        ground.anchor.setDrawing(push(3.0D, Sign.CREATURES, Sign.CHORD, 8));
+        ground.put(ground.at(6, 0).below(), ModBlocks.CHALK_NODE.get().defaultBlockState());
+        ground.chalk(3, 0, 6, 0);
+        ground.chalk(6, 1, 6, 10);
+        ground.chalk(6, -1, 6, -10);
+        ground.sign(4, 0, Sign.HERE);
+        ground.sign(5, 0, Sign.REFINE);
+        ground.sign(6, -2, Sign.FOES);
+        List<Mob> foes = List.of(ground.guest(EntityType.HUSK, 4, 0.5D), ground.guest(EntityType.HUSK, 5, -1.0D));
+        List<Mob> animals = List.of(ground.guest(EntityType.PIG, 4, -0.5D), ground.guest(EntityType.COW, 5, 1.0D));
+        // One that somebody left on the way of the others.
+        Mob lost = ground.guest(EntityType.PIG, 6, -6.0D);
+        ground.offering(64);
+        helper.runAfterDelay(10, () -> {
+            helper.assertTrue(ground.anchor.circle().found() && ground.anchor.execute(ground.level, ground.player).success(), "it goes: " + ground.anchor.refusal() + ground.anchor.circle());
+            helper.assertTrue(ground.told().contains("path.mathmod.gate"), "the Anchor says who goes where: " + ground.told());
+            PathRun saved = PathRun.load(ground.run().save());
+            helper.assertTrue(saved != null && saved.signs().equals(ground.run().signs()) && saved.signs().gates().size() == 1, "it is saved");
+        });
+        helper.runAfterDelay(260, () -> {
+            for (Mob foe : foes) {
+                helper.assertTrue(foe.getZ() < ground.middle.getZ() - 8.0D, "a foe goes north: " + foe.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
+            }
+            for (Mob animal : animals) {
+                helper.assertTrue(animal.getZ() > ground.middle.getZ() + 8.0D, "an animal goes south, though its way has no symbol: " + animal.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
+            }
+            helper.assertTrue(Math.abs(lost.getZ() - ground.middle.getZ() + 5.5D) < 2.5D, "and one that is not meant there is not taken along, only shoved by those who pass: " + lost.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
             ground.done();
         });
     }

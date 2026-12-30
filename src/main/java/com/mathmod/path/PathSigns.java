@@ -9,6 +9,9 @@ import com.mathmod.figure.ChalkFigure;
 import com.mathmod.figure.ChalkFigure.Cell;
 import com.mathmod.figure.Freehand;
 
+import java.util.Collection;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.ArrayDeque;
 import java.util.Comparator;
 import java.util.Deque;
@@ -20,15 +23,16 @@ import java.util.Set;
 /**
  * The symbols on a line of blocks that goes out of a circle. <em>Here</em> says that the circle also acts in other places of that
  * line, and the symbol of a limit that it does so in all of them. Everything else around the Anchor is read as if they were not
- * there, so no other drawing changes its words.
+ * there, so no other drawing changes its words. A symbol of somebody on such a line says that only they go on from there.
  *
  * @param here    the block with the first of them
  * @param refined the block with the second, or {@code null}. A magic acts at each node then
  * @param first   the blocks of the line beside the circle
+ * @param gates   the blocks with a symbol of somebody
  * @param circle  the blocks that are the circle itself, when a hand drew it
  * @param radius  of the outer circle, or 0 without one
  */
-public record PathSigns(Cell here, Cell refined, Set<Cell> first, Set<Cell> circle, double radius) {
+public record PathSigns(Cell here, Cell refined, Set<Cell> first, Map<Cell, Sign> gates, Set<Cell> circle, double radius) {
     /** How far from the circle the line may start, in blocks. A block is as wide as a circle by hand is uneven. */
     private static final double GAP = 1.5D;
     private static final double INSIDE = 0.5D;
@@ -60,7 +64,16 @@ public record PathSigns(Cell here, Cell refined, Set<Cell> first, Set<Cell> circ
     }
 
     private static boolean isOfPath(Mark mark) {
-        return mark.sign() == Sign.HERE || mark.sign() == Sign.REFINE;
+        return mark.sign() == Sign.HERE || mark.sign() == Sign.REFINE || isGate(mark.sign());
+    }
+
+    private static boolean isGate(Sign sign) {
+        return sign == Sign.FOES || sign == Sign.CREATURES || sign == Sign.SELF;
+    }
+
+    /** How well a gate fits somebody who may go through it, the best first. Every foe is a creature too. */
+    public static int rank(Collection<Sign> gates) {
+        return gates.contains(Sign.FOES) || gates.contains(Sign.SELF) ? 0 : gates.contains(Sign.CREATURES) ? 1 : 2;
     }
 
     /** @param drawn the lines of blocks around the Anchor. @param signed those with a symbol, whichever Anchor it speaks to */
@@ -82,7 +95,9 @@ public record PathSigns(Cell here, Cell refined, Set<Cell> first, Set<Cell> circ
         line.removeAll(ring);
         List<Mark> signs = own.stream().filter(mark -> line.contains(Freehand.cell(mark.spot()))).toList();
         if (signs.isEmpty() || !signs.stream().allMatch(PathSigns::isOfPath) || signs.stream().filter(mark -> mark.sign() == Sign.HERE).count() != 1
-                || signs.stream().filter(mark -> mark.sign() == Sign.REFINE).count() > 1) {
+                || signs.stream().filter(mark -> mark.sign() == Sign.REFINE).count() > 1
+                // A figure by hand may ask who is here. No figure asks that and has a limit.
+                || signs.stream().anyMatch(mark -> isGate(mark.sign())) && signs.stream().noneMatch(mark -> mark.sign() == Sign.REFINE)) {
             return Optional.empty();
         }
         double radius = exact > 0.0D ? exact : radius(ring.isEmpty() ? drawn : ring, group, ring.isEmpty());
@@ -99,7 +114,8 @@ public record PathSigns(Cell here, Cell refined, Set<Cell> first, Set<Cell> circ
         Set<Cell> rest = new HashSet<>(drawn);
         rest.removeAll(line);
         ChalkDrawing without = new ChalkDrawing(drawing.strokes(), drawing.marks().stream().filter(mark -> !signs.contains(mark)).toList());
-        return Optional.of(new Found(new PathSigns(cell(signs, Sign.HERE), cell(signs, Sign.REFINE), nearest, ring, radius), without, rest));
+        return Optional.of(new Found(new PathSigns(cell(signs, Sign.HERE), cell(signs, Sign.REFINE), nearest,
+                signs.stream().filter(mark -> isGate(mark.sign())).collect(Collectors.toMap(mark -> Freehand.cell(mark.spot()), Mark::sign, (one, other) -> one)), ring, radius), without, rest));
     }
 
     private static Cell cell(List<Mark> signs, Sign sign) {

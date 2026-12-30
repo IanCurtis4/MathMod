@@ -101,4 +101,20 @@ class PathSignsTest {
         assertEquals(Set.of(new Cell(5, 0)), found.signs().first());
         assertEquals(4.0D, found.signs().radius(), 0.3D);
     }
+
+    @Test
+    void aSymbolOfSomebodyIsAGate() {
+        Mark foes = new Mark(new Spot(7.0D, 0.0D), Sign.FOES, 0);
+        PathSigns.Found found = in(with(push(), HERE, REFINE, foes), line(4, 11)).orElseThrow();
+        assertEquals(java.util.Map.of(new Cell(7, 0), Sign.FOES), found.signs().gates());
+        assertEquals(push().marks(), found.drawing().marks(), "the circle does not read it");
+        assertTrue(in(with(push(), HERE, foes), line(4, 11)).isEmpty(), "without a limit it may be the errand of a network");
+        assertTrue(in(with(push(), HERE, REFINE), line(4, 11)).orElseThrow().signs().gates().isEmpty());
+    }
+
+    @Test
+    void aFoeTakesTheGateOfFoes() {
+        assertTrue(PathSigns.rank(Set.of(Sign.FOES)) < PathSigns.rank(Set.of(Sign.CREATURES)));
+        assertTrue(PathSigns.rank(Set.of(Sign.CREATURES)) < PathSigns.rank(Set.of()), "a way without a symbol is for the others");
+    }
 }

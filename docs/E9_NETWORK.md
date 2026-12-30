@@ -330,6 +330,7 @@ Um triângulo com Trabalhando no canto direito, Aqui no esquerdo, e o pentágono
 ### Apanhar do chão
 
 - **O desenho:** um círculo em volta da Âncora, que diz até onde; dentro dele um triângulo com *o quê* (Tudo ou um item); e **Aqui na Âncora**, no meio. O que está solto vai para o depósito. Sem o círculo, o desenho diz o que falta.
+- **Com uma linha que sai do círculo** (*Aqui* e *Refinar* nela), apanhar e contar criaturas valem na linha inteira: `docs/CAMINHOS.md`.
 - **Alcance:** até 2 blocos acima do chão da Âncora.
 - **Preço:** 1 por item, como em outra frase. O que não coube não é pago.
 - **Só no chão.** Uma Folha não guarda o círculo, e por isso recusa a cópia.

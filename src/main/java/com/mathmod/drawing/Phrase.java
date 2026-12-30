@@ -3,6 +3,7 @@ package com.mathmod.drawing;
 import com.mathmod.tables.Property;
 import com.mathmod.tables.PropertyTable;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -129,6 +130,16 @@ public record Phrase(Kind kind, Spot center, List<Answer> answers, Sign becomes,
     /** The same phrase with some dots more from a fall. */
     Phrase supported(int dots) {
         return new Phrase(kind, center, answers, becomes, color, byHand, dots);
+    }
+
+    /** The same state with another number of dots for its level, when somebody wrote one. */
+    public Phrase leveled(int dots) {
+        if (kind != Kind.KEEP || !(answer(Question.LEVEL) instanceof Answer.Symbol symbol) || symbol.dots() == dots) {
+            return this;
+        }
+        List<Answer> next = new ArrayList<>(answers);
+        next.set(kind.questions().indexOf(Question.LEVEL), new Answer.Symbol(symbol.sign(), dots, symbol.matter()));
+        return new Phrase(kind, center, next, becomes, color, byHand, support);
     }
 
     /** The dyed chalk of the figure and of the smaller ones on its corners. */

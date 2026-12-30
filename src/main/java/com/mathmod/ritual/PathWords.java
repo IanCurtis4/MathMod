@@ -2,9 +2,9 @@ package com.mathmod.ritual;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.path.PathKind;
 import com.mathmod.path.PathLine.Step;
 import com.mathmod.path.PathSigns;
-import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -38,17 +38,19 @@ public final class PathWords {
         if (signs != null && !signs.hasWay() && signs.problem().isEmpty() && anchor.circle().trouble() != null && anchor.circle().trouble().problem() == CircleReading.Problem.NO_CHORD) {
             return Optional.of(Component.translatable(KEY + "problem.no_way"));
         }
-        if (signs == null || !anchor.circle().found() || anchor.isPath(level)) {
+        if (signs == null || !anchor.circle().found() && !anchor.network().found() || anchor.pathKind(level).isPresent()) {
             return Optional.empty();
         }
         return Optional.of(Component.translatable(KEY + signs.problem().map(problem -> "problem." + problem.name().toLowerCase(Locale.ROOT))
-                .orElse(anchor.altar(level).isPresent() ? "problem.altar" : "problem.only_pushes")));
+                .orElse(anchor.network().found() ? "problem.network" : KeptCircle.of(anchor.circle()).isPresent() ? "problem.needs_altar"
+                        : anchor.altar(level).isPresent() ? "problem.altar" : "problem.only_pushes")));
     }
 
     public static List<Component> describe(ServerLevel level, RuneAnchorBlockEntity anchor) {
         List<Component> lines = new ArrayList<>();
         problem(level, anchor).ifPresent(lines::add);
-        if (!anchor.isPath(level)) {
+        PathKind kind = anchor.pathKind(level).orElse(null);
+        if (kind == null) {
             return lines;
         }
         PathBook book = PathBook.of(level);
@@ -58,16 +60,24 @@ public final class PathWords {
             run.find(level);
         }
         int blocks = run.stretches().stream().filter(stretch -> stretch.line() != null).mapToInt(stretch -> stretch.line().steps().size() - 1).sum();
-        lines.add(Component.translatable(KEY + (run.signs().refined() == null ? "says_each" : "says_line"), number(run.reach(level))));
+        String way = run.signs().refined() == null ? "_each" : "_line";
+        lines.add(Component.translatable(KEY + (kind == PathKind.PLACE ? "here" : "says") + way, number(run.reach(level))));
         lines.add(Component.translatable(KEY + "size", run.stretches().size(), blocks));
+        run.signs().gates().forEach((cell, sign) -> lines.add(Component.translatable(KEY + "gate", Component.translatable(sign.translationKey()), place(anchor.getBlockPos().offset(cell.x(), 0, cell.z())))));
+        if (kind == PathKind.PLACE) {
+            return lines;
+        }
+        if (run.asksNames()) {
+            lines.add(Component.translatable(KEY + "names"));
+        }
         double circles = run.stretches().stream().mapToDouble(run::circles).sum();
-        lines.add(Component.translatable(KEY + "price", number(circles), Prices.MOVED_SECONDS.count()));
+        lines.add(Component.translatable(KEY + "price", number(circles), number(run.seconds())));
         run.fork().ifPresent(at -> lines.add(Component.translatable(KEY + "fork", place(at))));
         if (run.isFull()) {
             lines.add(Component.translatable(KEY + "full", Ranges.PATH_NODES.count()));
         }
         long poor = run.stretches().stream().filter(PathRun.Stretch::unpaid).count();
-        lines.add(!run.lit() ? Component.translatable(KEY + "ready")
+        lines.add(!run.lit() ? Component.translatable(KEY + (kind == PathKind.STATE ? "ready_altar" : "ready"))
                 : poor > 0 ? Component.translatable(KEY + "unpaid", poor)
                 : Component.translatable(KEY + (run.free() ? "runs_free" : "runs"), run.stretches().stream().filter(PathRun.Stretch::awake).count()));
         return lines;
@@ -90,7 +100,8 @@ public final class PathWords {
                     if (dots > most && step.length() > 0 && PathFloor.pos(step.at()).equals(pos)) {
                         most = dots;
                         BlockPos from = PathFloor.pos(stretch.from());
-                        said = Component.translatable(KEY + (from.equals(run.anchor()) ? "arrives" : "arrives_node") + (run.lit() ? "" : "_out"), number(dots), number(run.dots()), step.length(), from.getX(), from.getY(), from.getZ());
+                        said = run.kind() == PathKind.PLACE ? Component.translatable(KEY + "here", from.getX(), from.getY(), from.getZ())
+                                : Component.translatable(KEY + (from.equals(run.anchor()) ? "arrives" : "arrives_node") + (run.lit() ? "" : "_out"), number(dots), number(run.dots()), step.length(), from.getX(), from.getY(), from.getZ());
                     }
                 }
             }

@@ -45,6 +45,7 @@ import com.mathmod.great.WardView;
 import com.mathmod.program.CipherValues;
 import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.path.PathKind;
 import com.mathmod.path.PathSigns;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
@@ -624,10 +625,24 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return Optional.ofNullable(path).map(PathSigns.Found::signs);
     }
 
-    /** True for a circle whose magic goes along a line. */
+    /** What goes along the line out of this circle, or empty when nothing does. */
+    public Optional<PathKind> pathKind(ServerLevel level) {
+        if (path().filter(signs -> signs.problem().isEmpty()).isEmpty() || hasProgram() || great != null || isRoll() || isChamber() || alloy().isPresent()) {
+            return Optional.empty();
+        }
+        if (network().speaks()) {
+            return !network().errands().isEmpty() && network().errands().stream().allMatch(errand -> errand.gathers() || errand.ofLiving() && errand.place() == Sign.HERE)
+                    ? Optional.of(PathKind.PLACE) : Optional.empty();
+        }
+        if (MovedPush.goesOn(circle())) {
+            return altar(level).isEmpty() ? Optional.of(PathKind.PUSH) : Optional.empty();
+        }
+        return KeptCircle.of(circle()).isPresent() && altar(level).filter(altar -> altar.ritual() == Ritual.CORRESPONDENCE).isPresent() ? Optional.of(PathKind.STATE) : Optional.empty();
+    }
+
+    /** True for a circle whose pushes go along a line. */
     public boolean isPath(ServerLevel level) {
-        return path().filter(signs -> signs.problem().isEmpty()).isPresent() && !hasProgram() && great == null && !isRoll() && !isChamber() && alloy().isEmpty() && !network().speaks()
-                && MovedPush.goesOn(circle()) && altar(level).isEmpty();
+        return pathKind(level).filter(PathKind.PUSH::equals).isPresent();
     }
 
     private boolean pathLit() {
@@ -1748,7 +1763,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
                 anchor.shine(level);
             }
         }
-        if (level.getGameTime() % HAND_TICKS == 0L && (anchor.path().isPresent() || PathBook.of(level).lit(pos))) {
+        if (level.getGameTime() % HAND_TICKS == 0L && (anchor.path().isPresent() || PathBook.of(level).has(pos))) {
             PathBook.of(level).follow(level, anchor);
             anchor.shine(level);
         }

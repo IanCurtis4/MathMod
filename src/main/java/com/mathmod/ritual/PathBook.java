@@ -2,6 +2,7 @@ package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.path.PathKind;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -54,12 +55,25 @@ public final class PathBook extends SavedData {
         return runs.values();
     }
 
+    /** True while something goes along a line from here, or could. */
+    public boolean has(BlockPos anchor) {
+        return runs.containsKey(anchor);
+    }
+
+    /** A path that a touch lit. That of an altar burns with it, and is no light of its own. */
     public boolean lit(BlockPos anchor) {
-        return run(anchor).filter(PathRun::lit).isPresent();
+        return run(anchor).filter(run -> run.kind() == PathKind.PUSH && run.lit()).isPresent();
     }
 
     public boolean shines(BlockPos anchor) {
-        return run(anchor).filter(PathRun::shines).isPresent();
+        return run(anchor).filter(run -> run.kind() == PathKind.PUSH && run.shines()).isPresent();
+    }
+
+    /** The line that a network calls <em>here</em>, for the drawing around this Anchor. */
+    public static Optional<PathRun> here(ServerLevel level, BlockPos anchor) {
+        Optional<PathRun> found = of(level).run(anchor).filter(run -> run.kind() == PathKind.PLACE);
+        found.ifPresent(run -> run.look(level));
+        return found;
     }
 
     /** Keeps what the Anchor says now. @return true when the path here went out by that */
@@ -67,13 +81,13 @@ public final class PathBook extends SavedData {
         BlockPos pos = anchor.getBlockPos();
         PathRun run = runs.get(pos);
         if (run == null) {
-            if (!anchor.isPath(level)) {
+            if (anchor.pathKind(level).isEmpty()) {
                 return false;
             }
             run = new PathRun(pos);
             runs.put(run.anchor(), run);
         }
-        if (!anchor.isPath(level)) {
+        if (anchor.pathKind(level).isEmpty()) {
             return forget(level, pos);
         }
         if (run.follow(level, anchor)) {
@@ -89,7 +103,7 @@ public final class PathBook extends SavedData {
             return false;
         }
         setDirty();
-        if (run.lit()) {
+        if (run.lit() && run.kind() == PathKind.PUSH) {
             level.playSound(null, anchor, SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 0.7F, 1.4F);
         }
         return run.lit();
@@ -157,7 +171,7 @@ public final class PathBook extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        runs.values().stream().filter(run -> run.signs() != null).forEach(run -> list.add(run.save()));
+        runs.values().stream().filter(run -> run.signs() != null && run.kind() != PathKind.PLACE).forEach(run -> list.add(run.save()));
         tag.put(PATHS_TAG, list);
         return tag;
     }

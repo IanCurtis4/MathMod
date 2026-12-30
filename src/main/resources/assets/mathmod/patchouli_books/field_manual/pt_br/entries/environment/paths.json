@@ -31,6 +31,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Desvios",
+      "text": "Escreva $(thing)Criaturas hostis$(), $(thing)Criaturas$() ou $(thing)Eu$() em um bloco da linha, depois de Aqui e Refinar. Dali em diante, a linha só vale para eles.$(br2)Logo depois de um nó, o símbolo faz um desvio: hostis tomam a saída com esse símbolo, e os outros ficam com a saída sem símbolo. Como todo símbolo, ele fica a até 8 blocos da Âncora. Mais longe, comece outro círculo."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Giz mineral",
       "text": "Junte um giz inteiro e $(thing)um bloco$() de uma gema, de um metal ou de uma liga sua. A ficha do material diz o resto.$(br2)A $(thing)magia$() leva a força mais longe: ametista perde metade só a cada 32 blocos. A $(thing)resistência$() faz a barra durar: diamante risca 144 blocos.$(br2)A chuva não o lava."
     },
@@ -38,6 +43,21 @@
       "type": "patchouli:text",
       "title": "Paredes e tetos",
       "text": "Clique no $(thing)lado$() de um bloco, ou embaixo dele. Onde não há chão, o giz risca ali. A linha dobra nos cantos, nas quinas e nos degraus.$(br2)Com $(thing)Corda$(), as criaturas sobem a parede e passam por cima da quina. Elas também descem, sem se ferir. Pouca força não ergue ninguém."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma estrada rápida",
+      "text": "Um $(l:rituals/correspondence_altar)Altar da Correspondência$(/l) também tem a sua linha. Ela acende com ele e leva os estados do círculo. Perto do altar, quem serve é o próprio altar.$(br2)Longe dele, $(thing)Eu$() só vale para quem assinou um Rol ligado à Âncora por um traço. Os pontos do nível caem como a força de um empurrão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Barras no caminho",
+      "text": "Quando a ponta de um traço fica em cima de uma $(thing)Barra de giz$(), o caminho segue pela fileira de barras. Ela pode ir por dentro do piso, onde ninguém a apaga, ou pelo ar.$(br2)Os nós são os mesmos, e a força cai como no giz comum. Para voltar ao chão, comece outro traço em cima da última barra."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Aqui, para a rede",
+      "text": "Na $(l:rituals/network_center)rede$(/l), a linha muda o que é $(thing)aqui$(). Ponha um círculo em volta do pedido e risque a linha a partir dele.$(br2)Um pentágono que conta criaturas aqui conta quem está na estrada. Um pedido que $(thing)apanha do chão$() recolhe tudo que cai em volta da linha. Neles não há força: cada trecho vai até onde 8 pontos iriam."
     },
     {
       "type": "patchouli:text",

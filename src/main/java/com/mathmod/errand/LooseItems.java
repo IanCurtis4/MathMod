@@ -2,8 +2,8 @@ package com.mathmod.errand;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.program.AnchorPresetConfig;
+import com.mathmod.ritual.PathBook;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -20,8 +21,11 @@ import net.neoforged.neoforge.items.IItemHandler;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
@@ -62,9 +66,11 @@ public final class LooseItems implements IItemHandler {
         double reach = level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor ? anchor.network().until() : 0.0D;
         Vec3 middle = Vec3.atBottomCenterOf(pos);
         AABB box = new AABB(middle.x - reach, middle.y - DEPTH, middle.z - reach, middle.x + reach, middle.y + HEIGHT, middle.z + reach);
-        List<ItemEntity> near = level.getEntitiesOfClass(ItemEntity.class, box, entity -> entity.isAlive() && what.test(entity.getItem())
-                && Math.hypot(entity.getX() - middle.x, entity.getZ() - middle.z) <= reach && rests(entity));
-        List<BlockPos> altars = near.isEmpty() ? List.of() : altars(level, pos, reach);
+        Set<ItemEntity> near = new LinkedHashSet<>(level.getEntitiesOfClass(ItemEntity.class, box, entity -> entity.isAlive() && what.test(entity.getItem())
+                && Math.hypot(entity.getX() - middle.x, entity.getZ() - middle.z) <= reach && rests(entity)));
+        // With a line out of the circle, what lies beside that line too.
+        PathBook.here(level, pos).ifPresent(line -> near.addAll(line.beside(level, ItemEntity.class, entity -> entity.isAlive() && what.test(entity.getItem()) && rests(entity))));
+        Set<BlockPos> altars = altars(level, pos, near);
         List<Loose> items = new ArrayList<>();
         Map<UUID, Boolean> signed = new HashMap<>();
         boolean kept = false;
@@ -96,17 +102,20 @@ public final class LooseItems implements IItemHandler {
         return tag.hasUUID(THROWER_TAG) ? tag.getUUID(THROWER_TAG) : null;
     }
 
-    /** The other Anchors that may take what lies around them as a payment. */
-    private static List<BlockPos> altars(ServerLevel level, BlockPos pos, double reach) {
-        int blocks = Mth.ceil(reach + AnchorPresetConfig.sacrificeRadius());
-        List<BlockPos> found = new ArrayList<>();
-        for (int x = SectionPos.blockToSectionCoord(pos.getX() - blocks); x <= SectionPos.blockToSectionCoord(pos.getX() + blocks); x++) {
-            for (int z = SectionPos.blockToSectionCoord(pos.getZ() - blocks); z <= SectionPos.blockToSectionCoord(pos.getZ() + blocks); z++) {
-                LevelChunk chunk = level.getChunkSource().getChunkNow(x, z);
-                if (chunk != null) {
-                    chunk.getBlockEntities().values().stream().filter(entity -> entity instanceof RuneAnchorBlockEntity anchor && !anchor.getBlockPos().equals(pos)
-                            && (anchor.hasProgram() || !anchor.network().found())).forEach(entity -> found.add(entity.getBlockPos()));
-                }
+    /** The other Anchors that may take one of these as a payment. */
+    private static Set<BlockPos> altars(ServerLevel level, BlockPos pos, Set<ItemEntity> items) {
+        int blocks = Mth.ceil(AnchorPresetConfig.sacrificeRadius()) + 1;
+        Set<ChunkPos> chunks = new HashSet<>();
+        for (ItemEntity item : items) {
+            BlockPos at = item.blockPosition();
+            ChunkPos.rangeClosed(new ChunkPos(at.offset(-blocks, 0, -blocks)), new ChunkPos(at.offset(blocks, 0, blocks))).forEach(chunks::add);
+        }
+        Set<BlockPos> found = new HashSet<>();
+        for (ChunkPos at : chunks) {
+            LevelChunk chunk = level.getChunkSource().getChunkNow(at.x, at.z);
+            if (chunk != null) {
+                chunk.getBlockEntities().values().stream().filter(entity -> entity instanceof RuneAnchorBlockEntity anchor && !anchor.getBlockPos().equals(pos)
+                        && (anchor.hasProgram() || !anchor.network().found())).forEach(entity -> found.add(entity.getBlockPos()));
             }
         }
         return found;

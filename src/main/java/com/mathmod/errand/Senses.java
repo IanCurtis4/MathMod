@@ -8,6 +8,8 @@ import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.ritual.PathBook;
+import com.mathmod.ritual.PathRun;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -72,9 +74,20 @@ public final class Senses {
                     : new ErrandReport(State.VALUE, Math.min(Judgement.YES, read(level, count.what().sign(), pos) * times));
         }
         Sign who = count.what().sign();
-        int there = count.place() == Sign.HERE ? living(level, who, pos.getCenter(), NEAR)
+        // With a line out of its circle all of that line is here.
+        PathRun line = count.place() == Sign.HERE ? PathBook.here(level, pos).orElse(null) : null;
+        int there = line != null ? along(level, who, line) : count.place() == Sign.HERE ? living(level, who, pos.getCenter(), NEAR)
                 : counted.computeIfAbsent(who, any -> living(level, who, area.center().getCenter(), area.reach()));
         return new ErrandReport(State.VALUE, Judgement.value((long) there * times, goal(count)));
+    }
+
+    private int along(ServerLevel level, Sign who, PathRun line) {
+        return who == Sign.ROLL ? (int) level.players().stream().filter(player -> !player.isInvisible() && player.isAlive() && !player.isSpectator() && line.holds(level, player) && signed(level, player.getUUID())).count()
+                : line.beside(level, LivingEntity.class, creature -> creature.isAlive() && is(who, creature)).size();
+    }
+
+    private static boolean is(Sign who, LivingEntity creature) {
+        return who == Sign.FOES ? creature instanceof Monster : !(creature instanceof Player);
     }
 
     /** Creatures are no players: those are only here by their own signature. */
@@ -83,7 +96,7 @@ public final class Senses {
             return (int) level.players().stream().filter(player -> !player.isInvisible() && near(player, center, reach) && signed(level, player.getUUID())).count();
         }
         return level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, reach * 2.0D, reach * 2.0D, reach * 2.0D),
-                creature -> near(creature, center, reach) && (who == Sign.FOES ? creature instanceof Monster : !(creature instanceof Player))).size();
+                creature -> near(creature, center, reach) && is(who, creature)).size();
     }
 
     private static boolean near(LivingEntity being, Vec3 center, double reach) {

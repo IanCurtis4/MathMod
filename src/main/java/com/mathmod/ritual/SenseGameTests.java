@@ -1,5 +1,9 @@
 package com.mathmod.ritual;
 
+import java.util.stream.Stream;
+import com.mathmod.block.RuneAnchorBlock;
+import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.path.PathKind;
 import com.google.gson.JsonObject;
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
@@ -608,5 +612,56 @@ public final class SenseGameTests {
         Spot north = new Spot(0.0D, -2.0D);
         return ChalkDrawing.EMPTY.figure(new Shape(5, 1), Spot.CENTER, north, false, ChalkColor.WHITE).drawing().mark(new Mark(north, Sign.CREATURES, 0)).drawing()
                 .mark(new Mark(Spot.CENTER.at(2.0D, Math.PI * 2.0D / 5), Sign.COUNT, 0)).drawing().mark(new Mark(Spot.CENTER, becomes, 0)).drawing();
+    }
+
+    /** The part of the plan: with a line out of its circle, <em>here</em> is all of that line. */
+    @GameTest(template = "empty", timeoutTicks = 800)
+    public static void aNetworkCountsWhoPassesOnARoad(GameTestHelper helper) {
+        Place place = new Place(helper, 5);
+        BlockPos counts = place.center.offset(10, 0, 10);
+        BlockPos gathers = place.center.east(15);
+        List<Mob> pigs = new ArrayList<>();
+        place.then(() -> {
+            place.player.moveTo(place.center.getX(), HEIGHT + 20.0D, place.center.getZ());
+            place.drawn(counts, pentagon(Sign.CREATURES, Sign.HERE, Sign.SIGNAL).circle(Spot.CENTER, new Spot(3.0D, 0.0D), false).drawing());
+            place.drawn(gathers, Lessons.of("gather").steps().getLast().after());
+            for (int i = 0; i < 3; i++) {
+                Mob pig = EntityType.PIG.create(place.level);
+                pig.setNoAi(true);
+                pig.setPersistenceRequired();
+                stands(pig, counts, i == 2 ? 3.9D : 0.5D, -8.0D - 4.0D * i);
+                place.level.addFreshEntity(pig);
+                pigs.add(pig);
+            }
+            place.throwsAt(null, gathers, Items.WHEAT, 20, 2.0D, -14.0D);
+            place.throwsAt(null, gathers, Items.BONE, 3, -5.8D, -14.0D);
+            place.throwsAt(null, gathers, Items.STICK, 2, 2.0D, 2.0D);
+        }).then(RESTED, () -> {
+            place.beat();
+            place.check(place.anchor(counts).signalPower() == 0 && place.stored(Items.WHEAT) == 0 && place.stored(Items.STICK) == 2, "without a line only its circle is here: " + place.anchor(counts).signalPower() + ", " + place.stored(Items.WHEAT) + ", " + place.stored(Items.STICK) + ", " + place.state(gathers));
+            for (BlockPos anchor : List.of(counts, gathers)) {
+                int start = anchor.equals(counts) ? 3 : 5;
+                BlockPos.betweenClosed(anchor.north(start), anchor.north(18)).forEach(pos -> place.level.setBlockAndUpdate(pos, ModBlocks.CHALK_GLYPH.get().defaultBlockState()));
+                ChalkDrawing drawing = place.anchor(anchor).drawing();
+                for (Sign sign : List.of(Sign.HERE, Sign.REFINE)) {
+                    int away = start + (sign == Sign.HERE ? 1 : 3);
+                    place.level.setBlockAndUpdate(anchor.north(away), place.level.getBlockState(anchor.north(away)).setValue(ChalkGlyphBlock.CORNER, true));
+                    drawing = new ChalkDrawing(drawing.strokes(), Stream.concat(drawing.marks().stream(), Stream.of(new Mark(new Spot(0.0D, -away), sign, 0))).toList());
+                }
+                place.anchor(anchor).setDrawing(drawing);
+            }
+        }).then(20, () -> {
+            place.check(place.anchor(counts).network().found() && place.anchor(counts).pathKind(place.level).filter(PathKind.PLACE::equals).isPresent(), "it is still a count: " + place.anchor(counts).network());
+            place.beat();
+            String told = RuneAnchorBlock.describe(place.player, place.anchor(counts)).toString();
+            place.check(told.contains("path.mathmod.here_line"), "the Anchor says so: " + told);
+            int two = place.anchor(counts).signalPower();
+            place.check(NetworkWords.report(place.level, counts, 0, place.anchor(counts).network().errands().getFirst()).number() == 8, "one is enough for a full yes: " + two);
+            place.check(PathBook.here(place.level, counts).orElseThrow().beside(place.level, Mob.class, mob -> true).size() == 2, "two are on the road, and one is beside it");
+            place.check(place.stored(Items.WHEAT) == 20 && place.lies(Items.BONE) == 3, "what lies beside the line goes to the network: " + place.stored(Items.WHEAT));
+            pigs.forEach(Entity::discard);
+            place.beat();
+            place.check(place.anchor(counts).signalPower() == 0, "nobody is there now");
+        }).finish();
     }
 }

@@ -404,6 +404,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         anchor.network().errands().stream().filter(errand -> errand.drops() || errand.condenses()).findFirst().ifPresent(errand -> lines.add(errand.condenses() || MatterEngine.holds(player.serverLevel(), pos)
                 ? MatterEngine.describe(player.serverLevel(), pos, errand) : HeightEngine.describe(player.serverLevel(), pos, errand)));
         isolated(anchor).ifPresent(lines::add);
+        lines.addAll(PathWords.describe(player.serverLevel(), anchor));
         anchor.acting().flatMap(list -> NetworkCenters.of(player.serverLevel(), pos).flatMap(NetworkCenter::lists)
                 .map(area -> EachCast.of(player.serverLevel(), pos, list, area, player))).ifPresent(cast -> lines.addAll(cast.describe()));
         if (NetworkCenter.says(anchor.network())) {

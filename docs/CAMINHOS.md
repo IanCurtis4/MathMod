@@ -1,10 +1,10 @@
 # Magias que seguem caminhos
 
-Um círculo de empurrão age também ao longo de uma linha de giz que sai dele. Quem age continua sendo o círculo: a linha muda só o *onde*. O plano, com as contas e as simulações, foi aprovado em 30/12/2026.
+Um círculo age também ao longo de uma linha de giz que sai dele: os empurrões, os estados de um altar, e dois pedidos da rede. Quem age continua sendo o círculo: a linha muda só o *onde*. O plano, com as contas e as simulações, foi aprovado em 30/12/2026.
 
 ## Como se escreve
 
-1. Um círculo de empurrão, com o círculo de fora. O raio dele é quanto a faixa alcança para cada lado.
+1. Um círculo, com o círculo de fora. O raio dele é quanto a faixa alcança para cada lado.
 2. Uma linha de blocos de giz que sai do círculo de fora. Ela encosta nele, ou começa um bloco depois.
 3. *Aqui* em um bloco da linha, a até 8 blocos da Âncora: a magia se repete em cada nó.
 4. *Refinar* em outro bloco: a magia vale na linha inteira. O sentido vai de *Aqui* para *Refinar*.
@@ -29,6 +29,14 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - Os outros sentidos (norte, para cima, lugar de coordenada) são os do círculo.
 - Os símbolos *Eu* e *Olhar* não seguem a linha, porque precisam de alguém na Âncora.
 
+## Desvios
+
+- **Um símbolo de *quem* em um bloco da linha** (*Hostis*, *Criaturas* ou *Eu*) diz que dali em diante ela só vale para eles, até o fim e depois dos nós. Pede *Refinar* na mesma linha.
+- **Em um nó com *Corda*,** cada um toma a saída com o símbolo que melhor o descreve: *Hostis* antes de *Criaturas*. A saída sem símbolo fica para os outros. Com duas iguais, vale o rodízio.
+- Quem não tem saída espera no nó. Quem já está em um ramo que não é seu não é movido.
+- *Eu* só separa pessoas em um estado de altar, e elas continuam precisando de um Rol. Empurrões não movem jogadores.
+- O símbolo fica a até 8 blocos da Âncora. Um desvio mais longe é outro círculo, que começa ali.
+
 ## Giz mineral
 
 **Um giz inteiro mais um bloco do material** fazem um giz mineral (receita `mathmod:mineral_chalk`). Serve todo lingote ou gema com ficha (`docs/E14_SOLIDOS.md` e as ligas), de qualquer mod, e o bloco de uma liga inventada.
@@ -46,6 +54,29 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - **Com *Corda*, ela ergue** cada um só até a altura da linha três blocos adiante, e depois empurra por cima da quina. Na descida, a queda é lenta e não fere. Quem recebe pouca força não vence o próprio peso.
 - **Um nó na parede** é um Nó de giz, ou um bloco de gemas, atrás do traço.
 - O traço na parede só leva caminhos. Ele não é canto, gatilho nem fio da rede.
+
+## Barras no caminho
+
+- **Quando a ponta de um traço fica em cima de uma Barra de giz,** o caminho segue pela fileira de barras, no ar ou dentro do piso. Um traço que só passa por cima não desce.
+- **Para voltar,** outro traço começa em cima da última barra.
+- **Um nó na fileira** é um Nó de giz ou um bloco de gemas. Cada barra perde o mesmo que um bloco de giz comum.
+- Duas barras em diagonal só se tocam quando nada leva em volta. Assim um canto não vira bifurcação.
+- Quem segue uma fileira anda por cima dela.
+
+## Estados: a estrada rápida
+
+- **Um Altar da Correspondência leva a sua linha junto.** Ela acende e apaga com ele, e o círculo é o mesmo.
+- **Na área do altar, quem serve é o altar.** O trecho paga só pelos blocos fora dela, e rende o mesmo tempo que um pagamento do altar.
+- **A força é o nível do estado,** ou a duração, quando ele não tem nível. Sem pontos são 4, e a linha comum vai a 12 blocos. O nível cai com ela, e não some antes do fim.
+- **O raio do círculo vale como está escrito,** sem o aumento que o altar dá em volta de si.
+- **Longe do altar, *Eu* só vale para quem assinou** um Rol ligado à Âncora por um traço. Quem anda ali não vê o altar, e um estado pode fazer mal. A opção `automaticMagicOnPeople` do servidor continua mandando. As assinaturas valem como estavam da última vez que a Âncora esteve carregada.
+
+## A rede: contar e recolher
+
+- **A linha muda o que é *aqui*** para dois pedidos: contar criaturas ou pessoas aqui, e apanhar do chão. O pedido precisa do círculo de fora.
+- Não há força nem preço da linha: cada trecho vai até onde 8 pontos iriam, e apanhar gasta o de sempre.
+- As regras de `docs/E9_NETWORK.md` ficam: 5 segundos no chão, assinatura de quem jogou, e nada do que é oferenda de outra Âncora.
+- Com só *Aqui* na linha, aqui é a Âncora e cada nó.
 
 ## O preço
 
@@ -73,7 +104,9 @@ Uma estrada de 3000 blocos com 94 trechos levou 0,06 ms por tique no teste, com 
 
 ## Escolhas, que podem mudar
 
-- Um altar em volta não deixa a magia seguir a linha, por enquanto.
+- Um altar que não é o da Correspondência não deixa a magia seguir a linha.
+- Um círculo que conta sem a rede (o que vira sinal ou nota) ainda não segue a linha.
+- Barras não têm giz mineral: uma fileira longa pede mais nós.
 - Um laço com *Corda* pede um nó onde ele se fecha. Os dois lados levam criaturas até o meio dele, e ali elas se encontram.
 - O rodízio não é salvo: ao reabrir o mundo, quem está perto de um nó pode tomar outra saída.
 - A janela do giz não desenha o caminho: ele é riscado à mão. A maquete mostra só o círculo.

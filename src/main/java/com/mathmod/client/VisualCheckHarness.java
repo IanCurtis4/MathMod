@@ -1,5 +1,7 @@
 package com.mathmod.client;
 
+import com.mathmod.item.MineralChalkRecipe;
+import com.mathmod.item.ChalkPowder;
 import com.mathmod.cipher.KeptCipher;
 import com.mathmod.cipher.WrittenCipher;
 import com.google.gson.JsonParser;
@@ -448,6 +450,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("waxed")) {
             waxed(minecraft);
+        }
+        if (wanted("paths")) {
+            paths(minecraft);
         }
         if (wanted("properties")) {
             properties(minecraft);
@@ -1984,7 +1989,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
-                Map.entry("environment/paths", new int[]{0, 2, 4, 6}),
+                Map.entry("environment/paths", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
@@ -3816,6 +3821,125 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** As a hand does it, one click for each block. */
+    private static void chalks(ServerPlayer player, ItemStack chalk, Direction side, BlockPos... blocks) {
+        for (BlockPos block : blocks) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, chalk.copy());
+            Vec3 point = Vec3.atCenterOf(block).relative(side, 0.5D);
+            Vec3 feet = point.relative(side, side.getAxis().isVertical() ? 0.0D : 2.0D);
+            player.moveTo(feet.x, block.getY() - (side == Direction.DOWN ? 3.0D : 0.0D) + (side == Direction.UP ? 1.0D : 0.0D), feet.z);
+            player.gameMode.useItemOn(player, player.serverLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(point, side, block, false));
+        }
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+    }
+
+    private static ItemStack mineral(Item block) {
+        return MineralChalkRecipe.made(ChalkPowder.of(new ItemStack(block)).orElseThrow(), ItemStack.EMPTY, 1);
+    }
+
+    /** A belt with a switch, up a wall in amethyst, a row of bars in the floor, and lines each way on a wall and under a ceiling. */
+    private static void paths(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        resize(minecraft, SIZES[0]);
+        BlockPos anchor = STAGE.offset(-16, 0, 10);
+        List<BlockPos> built = new ArrayList<>();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            for (int y = 0; y < 4; y++) {
+                for (int z = 8; z <= 12; z++) {
+                    for (int x = 0; x <= 3; x++) {
+                        built.add(STAGE.offset(x, y, z));
+                    }
+                }
+                for (int x = 7; x <= 19; x++) {
+                    built.add(STAGE.offset(x, y, 14));
+                }
+            }
+            for (int x = 7; x <= 19; x++) {
+                for (int z = 9; z <= 13; z++) {
+                    built.add(STAGE.offset(x, 4, z));
+                }
+            }
+            built.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.STONE_BRICKS.defaultBlockState()));
+            BlockPos node = anchor.offset(6, -1, 0);
+            level.setBlockAndUpdate(node, ModBlocks.CHALK_NODE.get().defaultBlockState());
+            ItemStack white = new ItemStack(ModItems.CHALK.get(), 4);
+            for (int x = 3; x <= 6; x++) {
+                chalks(player, white, Direction.UP, anchor.offset(x, -1, 0));
+            }
+            for (int z = 1; z <= 6; z++) {
+                chalks(player, white, Direction.UP, node.north(z));
+            }
+            // The second way goes down into the floor.
+            for (int z = 7; z <= 9; z++) {
+                level.setBlockAndUpdate(node.offset(z - 7, 0, -6), ModBlocks.CHALK_BAR.get().defaultBlockState());
+            }
+            ItemStack amethyst = mineral(Items.AMETHYST_BLOCK);
+            for (int x = 7; x <= 15; x++) {
+                chalks(player, amethyst, Direction.UP, anchor.offset(x, -1, 0));
+            }
+            for (int y = 1; y < 4; y++) {
+                chalks(player, amethyst, Direction.WEST, STAGE.offset(0, y, 10));
+            }
+            for (int x = 0; x <= 3; x++) {
+                chalks(player, amethyst, Direction.UP, STAGE.offset(x, 3, 10));
+            }
+            // A square on its corner, with a line up through it.
+            ItemStack[] kinds = {mineral(Items.GOLD_BLOCK), mineral(Items.COPPER_BLOCK), mineral(Items.EMERALD_BLOCK), mineral(Items.DIAMOND_BLOCK), white};
+            int[][] square = {{0, 1}, {1, 2}, {2, 1}, {1, 0}};
+            for (int kind = 0; kind < 4; kind++) {
+                for (int[] at : square) {
+                    chalks(player, kinds[kind], Direction.NORTH, STAGE.offset(7 + 3 * kind + at[0], at[1], 14));
+                    chalks(player, kinds[kind], Direction.DOWN, STAGE.offset(7 + 3 * kind + at[0], 4, 10 + at[1]));
+                }
+            }
+            for (int x = 7; x <= 18; x++) {
+                chalks(player, white, Direction.NORTH, STAGE.offset(x, 3, 14));
+            }
+            ChalkDrawing push = signed(polygon(ring(3.0D), 3, 2.0D, 0.0D), 2.0D, 0.0D, new Mark(Spot.CENTER, Sign.CREATURES, 0), new Mark(Spot.CENTER, Sign.CHORD, 0), new Mark(Spot.CENTER, Sign.IMPULSE, 8));
+            for (Mark mark : List.of(new Mark(new Spot(4.0D, 0.0D), Sign.HERE, 0), new Mark(new Spot(5.0D, 0.0D), Sign.REFINE, 0), new Mark(new Spot(6.0D, -2.0D), Sign.FOES, 0))) {
+                BlockPos at = anchor.offset((int) mark.spot().x(), 0, (int) mark.spot().z());
+                level.setBlockAndUpdate(at, level.getBlockState(at).setValue(ChalkGlyphBlock.CORNER, true));
+                push = new ChalkDrawing(push.strokes(), java.util.stream.Stream.concat(push.marks().stream(), java.util.stream.Stream.of(mark)).toList());
+            }
+            drawn(level, anchor, push);
+            player.getInventory().clearContent();
+        });
+        stand(minecraft, new Vec3(anchor.getX() + 5.5D, 207.0D, anchor.getZ() - 8.5D), 0.0F, 45.0F);
+        shot("paths-floor");
+        stand(minecraft, new Vec3(anchor.getX() + 7.5D, 203.0D, anchor.getZ() - 5.5D), -50.0F, 15.0F);
+        shot("paths-climb");
+        stand(minecraft, new Vec3(STAGE.getX() + 13.0D, 200.0D, STAGE.getZ() + 7.5D), 0.0F, 0.0F);
+        shot("paths-wall");
+        stand(minecraft, new Vec3(STAGE.getX() + 13.0D, 200.0D, STAGE.getZ() + 7.5D), 0.0F, -35.0F);
+        shot("paths-ceiling");
+        actingWords(minecraft, anchor, "paths");
+        server(minecraft, player -> {
+            player.getInventory().setItem(9, mineral(Items.AMETHYST_BLOCK));
+            player.getInventory().setItem(10, mineral(Items.DIAMOND_BLOCK));
+            player.getInventory().setItem(11, mineral(Items.GOLD_BLOCK));
+            player.getInventory().setItem(12, mineral(Items.COPPER_BLOCK));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 93);
+            });
+            shot("paths-tooltip-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            built.forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            BlockPos.betweenClosed(STAGE.offset(-1, 0, 7), STAGE.offset(20, 5, 15)).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+        });
     }
 
     /** Ciphers that act on each one: monsters that go away, and whoever signed a Roll and is hurt. */

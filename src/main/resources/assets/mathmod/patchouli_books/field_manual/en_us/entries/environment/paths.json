@@ -31,6 +31,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Switches",
+      "text": "Write $(thing)Hostile creatures$(), $(thing)Creatures$() or $(thing)Me$() on a block of the line, along with Here and Refine. From there on the line is only for them.$(br2)Right after a node the symbol makes a switch: foes take the way with that symbol, and the others keep the way without a symbol. Like any symbol it is up to 8 blocks from the Anchor. Farther away, start another circle."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Mineral chalk",
       "text": "Put together one whole chalk and $(thing)one block$() of a gem, a metal or an alloy of yours. The sheet of the material says the rest.$(br2)$(thing)Magic$() takes the force farther: amethyst loses half only every 32 blocks. $(thing)Strength$() makes the bar last: diamond draws 144 blocks.$(br2)Rain does not wash it off."
     },
@@ -38,6 +43,21 @@
       "type": "patchouli:text",
       "title": "Walls and ceilings",
       "text": "Click on the $(thing)side$() of a block, or under it. Where there is no floor, chalk draws there. The line bends at corners, edges and steps.$(br2)With $(thing)Chord$(), creatures go up the wall and over its edge. They come down too, unhurt. Little force lifts nobody."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A road of speed",
+      "text": "An $(l:rituals/correspondence_altar)Altar of Correspondence$(/l) can have a line too. It is lit with the altar and carries the states of the circle. Near the altar, the altar itself serves.$(br2)Far from it, $(thing)Me$() only means who signed a Roll that chalk joins to the Anchor. The dots of the level fall like the force of a push."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Bars in a path",
+      "text": "When the end of a line lies on a $(thing)Chalk Bar$(), the path goes on along the row of bars. It may run inside of the floor, where nobody wipes it off, or through the air.$(br2)The nodes are the same, and the force falls as on plain chalk. To come back to the floor, start another line on top of the last bar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Here, for a network",
+      "text": "In a $(l:rituals/network_center)network$(/l) the line changes what is $(thing)here$(). Put a circle around the errand, and draw the line out of it.$(br2)A pentagon that counts creatures here counts who is on the road. An errand that $(thing)picks up from the floor$() collects all that falls beside the line. They have no force: each stretch goes as far as 8 dots would."
     },
     {
       "type": "patchouli:text",
