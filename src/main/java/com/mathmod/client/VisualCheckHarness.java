@@ -6009,7 +6009,7 @@ public final class VisualCheckHarness {
 
     /** Two arrows that left together, one of them in a shoal, with pigs and an item, then what the Anchor says, the window and the lesson. */
     private static void shoal(Minecraft minecraft) {
-        BlockPos middle = new BlockPos(0, -60, 1300);
+        BlockPos middle = new BlockPos(0, -60, 1700);
         Node top = new Node(0, 7, 0);
         List<Node> base = List.of(new Node(-4, 2, -4), new Node(4, 2, -4), new Node(4, 2, 4), new Node(-4, 2, 4));
         Lesson lesson = Lessons.of("shoal");
@@ -6236,7 +6236,7 @@ public final class VisualCheckHarness {
 
     /** A small house that is shown where it would go, then goes there, twists, and the window of a node and the lesson. */
     private static void structure(Minecraft minecraft) {
-        BlockPos middle = new BlockPos(0, -60, 1200);
+        BlockPos middle = new BlockPos(0, -60, 1600);
         BlockPos low = middle.offset(9, 0, -3);
         List<Node> nodes = List.of(new Node(-5, 2, 0), new Node(5, 2, 0), new Node(0, 12, -5), new Node(0, 12, 5));
         Lesson lesson = Lessons.of("structure");
