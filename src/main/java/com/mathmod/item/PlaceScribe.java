@@ -92,7 +92,7 @@ public final class PlaceScribe {
         List<PlaceValues.Known> known = PlaceValues.around(level, at);
         return known.stream().anyMatch(one -> PlaceGlyph.same(one.value().name(), name)) ? Optional.of(Obstacle.TAKEN)
                 : known.size() >= PlaceValues.MOST ? Optional.of(Obstacle.FULL)
-                : !player.hasInfiniteMaterials() && ChalkItem.held(player).getCount() < Prices.CHALK_PER_SIGIL.count() ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
+                : !player.hasInfiniteMaterials() && ChalkPurse.count(player, ChalkItem.white(player)) < Prices.BLOCKS_PER_SIGIL.count() ? Optional.of(Obstacle.NO_CHALK) : Optional.empty();
     }
 
     public static void write(ServerPlayer player, boolean looking, String said) {
@@ -116,7 +116,9 @@ public final class PlaceScribe {
         }
         if (level.getBlockEntity(at) instanceof PlaceSigilBlockEntity sigil) {
             sigil.write(new PlaceValue(name, new PlaceValue.Point(at, level.dimension())));
-            ChalkItem.held(player).consume(Prices.CHALK_PER_SIGIL.count(), player);
+            if (!player.hasInfiniteMaterials()) {
+                ChalkPurse.take(player, ChalkItem.white(player), Prices.BLOCKS_PER_SIGIL.count());
+            }
             player.displayClientMessage(Component.translatable(KEY + "written", name), true);
             level.playSound(null, at, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
         }

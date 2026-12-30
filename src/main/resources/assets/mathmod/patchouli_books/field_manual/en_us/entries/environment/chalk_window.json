@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Values of a Place",
-      "text": "A place can know a point by a name. Use white chalk in the air, or the $(thing)Values$() button of the window.$(li)$(thing)Here$(): the block where you stand.$(li)$(thing)Look$(): the block in view.$(br2)Give it a name and draw the sigil. It takes one chalk and stays on the floor."
+      "text": "A place can know a point by a name. Use white chalk in the air, or the $(thing)Values$() button of the window.$(li)$(thing)Here$(): the block where you stand.$(li)$(thing)Look$(): the block in view.$(br2)Give it a name and draw the sigil. It takes 8 blocks of chalk and stays on the floor."
     },
     {
       "type": "patchouli:text",

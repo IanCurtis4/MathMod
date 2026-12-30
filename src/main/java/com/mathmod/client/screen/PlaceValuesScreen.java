@@ -254,7 +254,7 @@ public final class PlaceValuesScreen extends Screen {
         } else {
             PlaceGlyphs.draw(graphics, kept, x + 2 + size / 2, y + 2 + size / 2, GLYPH, MathGuiTheme.IVORY);
         }
-        Component said = obstacle.<Component>map(what -> Component.translatable(what.translationKey(), kept)).orElseGet(() -> text("price", Prices.CHALK_PER_SIGIL.count()));
+        Component said = obstacle.<Component>map(what -> Component.translatable(what.translationKey(), kept)).orElseGet(() -> text("price", Prices.BLOCKS_PER_SIGIL.count()));
         int color = obstacle.isEmpty() || obstacle.get() == PlaceScribe.Obstacle.NO_NAME ? MathGuiTheme.MUTED : MathGuiTheme.CORAL_SOFT;
         lines(graphics, said, x + size + 10, y, columnWidth - size - 10, color);
     }

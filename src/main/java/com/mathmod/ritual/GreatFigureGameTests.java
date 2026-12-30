@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
@@ -89,7 +90,7 @@ public final class GreatFigureGameTests {
         uses.then(() -> use(player, compass, false, middle, Spot.CENTER));
         uses.then(() -> {
             use(player, compass, false, middle, FIGURE.corner(0));
-            helper.assertTrue(anchor.great().filter(FIGURE::equals).isPresent() && anchor.drawing().isEmpty() && player.getInventory().countItem(chalk) == 64,
+            helper.assertTrue(anchor.great().filter(FIGURE::equals).isPresent() && anchor.drawing().isEmpty() && ChalkPurse.count(player, chalk) == 64 * ChalkPurse.whole(),
                     "the compass leaves a guide, which costs nothing: " + anchor.great());
         });
         uses.then(() -> use(player, ruler, false, middle, FIGURE.corner(0)));
@@ -97,7 +98,7 @@ public final class GreatFigureGameTests {
         uses.then(() -> {
             helper.assertTrue(anchor.great().orElseThrow().traced().isEmpty(), "a square has no side between opposite corners");
             use(player, ruler, false, middle, FIGURE.corner(1));
-            helper.assertTrue(anchor.great().orElseThrow().traced().equals(Set.of(1)) && player.getInventory().countItem(chalk) == 64 - price,
+            helper.assertTrue(anchor.great().orElseThrow().traced().equals(Set.of(1)) && ChalkPurse.count(player, chalk) == 64 * ChalkPurse.whole() - price,
                     "from the last corner to a floor without an Anchor: " + anchor.great());
         });
         uses.then(() -> {
@@ -108,7 +109,7 @@ public final class GreatFigureGameTests {
         uses.then(() -> {
             put(level, below(middle, fourth), Blocks.AIR);
             use(player, ruler, false, middle, FIGURE.corner(3));
-            helper.assertTrue(anchor.great().orElseThrow().traced().equals(Set.of(0, 1)) && player.getInventory().countItem(chalk) == 64 - 2 * price,
+            helper.assertTrue(anchor.great().orElseThrow().traced().equals(Set.of(0, 1)) && ChalkPurse.count(player, chalk) == 64 * ChalkPurse.whole() - 2 * price,
                     "a side needs all of its floor: " + anchor.great());
             put(level, below(middle, fourth), Blocks.STONE);
         });

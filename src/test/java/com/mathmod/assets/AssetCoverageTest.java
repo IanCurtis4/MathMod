@@ -475,6 +475,9 @@ class AssetCoverageTest {
     void thePocketInstrumentsAreDrawnAndBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");
+        for (String key : Set.of("chalk.tooltip.left", "chalk.tooltip.in_use", "chalk_case.tooltip.in_use")) {
+            assertBilingualKey(english, portuguese, "item.mathmod." + key);
+        }
         for (String id : Set.of("cord", "field_lens", "chalk_case", "pocket_mould")) {
             assertTexture16("textures/item/" + id + ".png");
             for (String line : Set.of("", ".tooltip", ".tooltip.use", ".tooltip.other")) {

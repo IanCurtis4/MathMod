@@ -72,7 +72,19 @@ public class ChalkCaseItem extends LearnedItem {
 
     /** @return how much of it went in */
     private static int put(ItemStack box, ItemStack stack) {
-        if (!(stack.getItem() instanceof ChalkItem chalk) || !stack.getComponentsPatch().isEmpty()) {
+        if (!(stack.getItem() instanceof ChalkItem chalk)) {
+            return 0;
+        }
+        if (ChalkPurse.inUse(stack)) {
+            ChalkStore next = store(box).poured(chalk, ChalkPurse.left(stack));
+            if (next.count(chalk) > Ranges.CASE.count()) {
+                return 0;
+            }
+            box.set(ModDataComponents.CHALK_STORE.get(), next);
+            stack.setCount(0);
+            return 1;
+        }
+        if (!stack.getComponentsPatch().isEmpty()) {
             return 0;
         }
         int fits = Math.min(stack.getCount(), Ranges.CASE.count() - store(box).count(chalk));
@@ -118,8 +130,10 @@ public class ChalkCaseItem extends LearnedItem {
     }
 
     private static void give(ServerPlayer player, ItemStack box, ChalkItem chalk, boolean hand) {
-        int count = Math.min(HANDFUL, store(box).count(chalk));
-        ItemStack out = new ItemStack(chalk, count);
+        // The one in use goes out last, and alone.
+        int count = Math.min(HANDFUL, store(box).count(chalk) - (store(box).opened(chalk) ? 1 : 0));
+        ItemStack out = count > 0 ? new ItemStack(chalk, count) : ChalkPurse.with(chalk, store(box).left(chalk));
+        count = Math.max(1, count);
         if (hand && player.getOffhandItem().isEmpty()) {
             player.setItemInHand(InteractionHand.OFF_HAND, out.copy());
             out.setCount(0);
@@ -153,6 +167,9 @@ public class ChalkCaseItem extends LearnedItem {
         for (ChalkItem chalk : kinds()) {
             if (store.count(chalk) > 0) {
                 lines.add(ItemTooltipStyles.identity(words("tooltip.holds", store.count(chalk), chalk.getDescription())));
+                if (store.opened(chalk)) {
+                    lines.add(ItemTooltipStyles.detail(words("tooltip.in_use", store.left(chalk), ChalkPurse.whole())));
+                }
             }
         }
     }

@@ -10,6 +10,7 @@ import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
+import com.mathmod.tables.Prices;
 import com.mathmod.tables.PropertyTable;
 import org.junit.jupiter.api.Test;
 
@@ -440,7 +441,7 @@ class ChalkFunctionTest {
             ChalkDrawing floor = one.drawing();
             ChalkPlan whole = ChalkPlan.toward(ChalkDrawing.EMPTY, floor);
             assertEquals(floor, whole.traced(ChalkDrawing.EMPTY));
-            assertEquals(floor.strokes().stream().mapToInt(Stroke::chalk).sum() + floor.marks().size(), whole.chalk());
+            assertEquals(floor.strokes().stream().mapToInt(Stroke::chalk).sum() + floor.marks().size() * Prices.BLOCKS_PER_SYMBOL.count(), whole.chalk());
             for (ChalkFunction other : functions) {
                 ChalkDrawing target = other.over(floor);
                 assertTrue(other.isSaidBy(target), () -> other + " over " + one);

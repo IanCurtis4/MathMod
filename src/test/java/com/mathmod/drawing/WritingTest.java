@@ -39,8 +39,8 @@ class WritingTest {
     void theChalkIsWhatTheToolsTake() {
         Writing writing = Writing.of(altar());
         // 25.1 blocks of circle, four sides of 4.2 blocks and four symbols.
-        assertEquals(List.of(4, 4, 1, 1, 1, 1), writing.pieces().stream().map(Piece::chalk).toList());
-        assertEquals(12, writing.chalk());
+        assertEquals(List.of(26, 20, 8, 8, 8, 8), writing.pieces().stream().map(Piece::chalk).toList());
+        assertEquals(78, writing.chalk());
     }
 
     @Test

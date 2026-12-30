@@ -80,9 +80,9 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         return new ChalkDrawing(strokes, List.of()).strokeAt(pointer, tolerance);
     }
 
-    /** Pieces of chalk that all of it takes. */
+    /** Blocks of chalk line that all of it takes. */
     public int chalk() {
-        return strokes.stream().mapToInt(Stroke::chalk).sum() + marks.size() * Prices.CHALK_PER_SYMBOL.count()
+        return strokes.stream().mapToInt(Stroke::chalk).sum() + marks.size() * Prices.BLOCKS_PER_SYMBOL.count()
                 + circle.map(resize -> new Stroke.Circle(Spot.CENTER, resize.to(), false).chalk()).orElse(0);
     }
 

@@ -6,7 +6,7 @@
       "item": "minecraft:writable_book"
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     }
   ],
   "result": {

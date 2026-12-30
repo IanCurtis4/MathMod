@@ -230,6 +230,49 @@ public class ChalkItem extends ItemNameBlockItem {
         return drawn;
     }
 
+    /**
+     * A line takes a block of it, and not the whole chalk. Whoever guards the place says no only after this, and then the game
+     * gives back what was in the hand, so the chalk is taken once the line is known to stay.
+     */
+    @Override
+    public InteractionResult place(BlockPlaceContext context) {
+        ItemStack stack = context.getItemInHand();
+        int before = stack.getCount();
+        BlockPos at = context.getClickedPos();
+        BlockState there = context.getLevel().getBlockState(at);
+        InteractionResult drawn = super.place(context);
+        if (stack.getCount() < before) {
+            stack.setCount(before);
+            if (context.getPlayer() instanceof ServerPlayer player) {
+                Level level = context.getLevel();
+                // The last block of a Cipher turns into one of its pixels at once.
+                ChalkPurse.owe(player, this, () -> !level.getBlockState(at).equals(there));
+            }
+        }
+        return drawn;
+    }
+
+    @Override
+    public boolean isBarVisible(ItemStack stack) {
+        return ChalkPurse.inUse(stack);
+    }
+
+    @Override
+    public int getBarWidth(ItemStack stack) {
+        return Math.clamp(Math.round((float) MAX_BAR_WIDTH * ChalkPurse.left(stack) / ChalkPurse.whole()), 1, MAX_BAR_WIDTH);
+    }
+
+    @Override
+    public int getBarColor(ItemStack stack) {
+        return color.rgb();
+    }
+
+    /** The hand does not dip at each block of a line. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack before, ItemStack after, boolean slotChanged) {
+        return slotChanged || !before.is(after.getItem());
+    }
+
     /** In the air, chalk is about no drawing, so it shows what the place knows. A line that is drawn past the floor opens nothing. */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -529,6 +572,10 @@ public class ChalkItem extends ItemNameBlockItem {
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag
     ) {
+        tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.left", ChalkPurse.left(stack), ChalkPurse.whole(), Prices.BLOCKS_PER_SYMBOL.count())));
+        if (ChalkPurse.inUse(stack)) {
+            tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.in_use")));
+        }
         if (waxed) {
             tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.waxed")));
             tooltipComponents.add(ItemTooltipStyles.detail(Component.translatable("item.mathmod.chalk.tooltip.waxed_closed")));
@@ -566,22 +613,18 @@ public class ChalkItem extends ItemNameBlockItem {
         lines.add(ItemTooltipStyles.destructiveAction(Component.translatable("item.mathmod.chalk.tooltip.action.erase_drawn")));
     }
 
-    /** Takes the chalk for one symbol, from the hand first. False when there is too little, which it says. */
+    /** Takes the chalk for one symbol. False when there is too little, which it says. */
     static boolean paySymbol(ServerPlayer player, ItemStack chalk) {
-        int price = Prices.CHALK_PER_SYMBOL.count();
+        int price = Prices.BLOCKS_PER_SYMBOL.count();
         if (player.hasInfiniteMaterials()) {
             return true;
         }
         Item kind = chalk.getItem();
-        if (chalk.getCount() < price && ChalkPurse.count(player, kind) < price) {
+        if (ChalkPurse.count(player, kind) < price) {
             player.displayClientMessage(Component.translatable("item.mathmod.chalk.sign_no_chalk", price), true);
             return false;
         }
-        int more = price - Math.min(price, chalk.getCount());
-        chalk.shrink(price - more);
-        if (more > 0) {
-            ChalkPurse.take(player, kind, more);
-        }
+        ChalkPurse.take(player, kind, price);
         return true;
     }
 }

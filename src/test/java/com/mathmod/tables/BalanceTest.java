@@ -60,9 +60,9 @@ class BalanceTest {
             metamagic.parsimony_from 3
             metamagic.conservation_chance_per_level 0.15
             metamagic.most_conservation_chance 0.45
-            chalk.blocks_per_chalk 8
-            chalk.per_symbol 1
-            chalk.per_sigil 1
+            chalk.blocks_per_chalk 256
+            chalk.blocks_per_symbol 8
+            chalk.blocks_per_sigil 8
             rituals.altar_lasts_times 20
             rituals.moved_seconds 30
             rituals.folded_times 2
@@ -328,10 +328,10 @@ class BalanceTest {
     void pricesAreChargedAsTheyAreNow() {
         publish("""
                 {'schema_version':1,'talisman_cooldown':{'base_ticks':40,'ticks_per_complexity':0},'metamagic':{'parsimony_percent_per_level':45,'parsimony_from':2},
-                'chalk':{'blocks_per_chalk':2},'effect_strength':{'result_growth_per_precision':10,'most_result_precision':3}}""", null);
+                'effect_strength':{'result_growth_per_precision':10,'most_result_precision':3}}""", null);
         assertEquals(40, CastCooldown.ticks(50));
         assertEquals(Map.of("energy", 1), new CastModifiers(2, 0.0D).applyAttributeDiscount(Map.of("energy", 2)), "never free");
-        assertEquals(4, new Stroke.Line(new Spot(0.0D, 0.0D), new Spot(8.0D, 0.0D), false).chalk());
+        assertEquals(8, new Stroke.Line(new Spot(0.0D, 0.0D), new Spot(8.0D, 0.0D), false).chalk());
         assertEquals(2, ResultMagnitudeCosts.precisionSurcharge(100.0D));
         assertEquals(3, ResultMagnitudeCosts.precisionSurcharge(1.0E6D));
     }

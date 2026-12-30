@@ -3,7 +3,6 @@ package com.mathmod.great;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
-import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
 import org.jetbrains.annotations.Nullable;
 
@@ -348,13 +347,13 @@ public record GreatProfile(boolean alongX, int radius, int tall, Drawn drawn, @N
         return dives() ? part.holds(new Cell(0, 0)) ? cells() : List.of() : cells().stream().filter(part::holds).toList();
     }
 
-    /** Pieces of chalk for a part of it. */
+    /** Blocks of chalk line for a part of it. */
     public int chalk(Drawn part) {
         if (dives()) {
-            return part == Drawn.NOTHING ? 0 : (int) Math.ceil((POLE_HEIGHT - 1.5D + Math.PI * 2.0D) / Prices.BLOCKS_PER_CHALK.now());
+            return part == Drawn.NOTHING ? 0 : Stroke.blocks(POLE_HEIGHT - 1.5D + Math.PI * 2.0D);
         }
         double length = (free != null ? 2.0D * free.length() : round() ? new Stroke.Circle(Spot.CENTER, radius, false).length() : drills() ? 2.0D * (radius - 1.0D + Math.PI * 2.0D) : 4.0D * radius + 2.0D * tall) * (part == Drawn.ALL ? 1.0D : 0.5D);
-        return part == Drawn.NOTHING ? 0 : (int) Math.ceil(length / Prices.BLOCKS_PER_CHALK.now());
+        return part == Drawn.NOTHING ? 0 : Stroke.blocks(length);
     }
 
     /** The largest part whose blocks all stand, or nothing. */

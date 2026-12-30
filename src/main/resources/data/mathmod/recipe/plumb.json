@@ -11,7 +11,7 @@
       "item": "minecraft:string"
     },
     "C": {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     "I": {
       "item": "minecraft:copper_ingot"

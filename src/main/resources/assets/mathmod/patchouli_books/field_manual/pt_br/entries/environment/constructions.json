@@ -42,7 +42,7 @@
     {
       "type": "patchouli:text",
       "title": "Giz e chão",
-      "text": "Um giz rende oito blocos de traço. O chão precisa ser firme e livre em todo o caminho.$(br2)Agache e use o giz sobre um traço para apagá-lo. A chuva lava aos poucos. Sem o chão, o traço some, e sem a Âncora some o desenho inteiro."
+      "text": "Um giz rende 256 blocos de traço. O chão precisa ser firme e livre em todo o caminho.$(br2)Agache e use o giz sobre um traço para apagá-lo. A chuva lava aos poucos. Sem o chão, o traço some, e sem a Âncora some o desenho inteiro."
     },
     {
       "type": "patchouli:text",
@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "Símbolos",
-      "text": "Use o giz em um canto, em um cruzamento ou no centro de um círculo para escolher um símbolo. Use na Âncora para pôr o do meio. Cada um gasta um giz.$(br2)São os mesmos símbolos da fórmula, na Mesa de Prova. Agache e use o giz para apagar um deles."
+      "text": "Use o giz em um canto, em um cruzamento ou no centro de um círculo para escolher um símbolo. Use na Âncora para pôr o do meio. Cada um gasta 8 blocos de giz.$(br2)São os mesmos símbolos da fórmula, na Mesa de Prova. Agache e use o giz para apagar um deles."
     },
     {
       "type": "patchouli:text",

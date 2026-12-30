@@ -9,7 +9,7 @@
   "key": {
     "P": { "tag": "minecraft:planks" },
     "B": { "item": "minecraft:book" },
-    "C": { "item": "mathmod:chalk" },
+    "C": { "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true },
     "L": { "item": "minecraft:lapis_lazuli" }
   },
   "result": {

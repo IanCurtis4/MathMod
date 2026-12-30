@@ -1,5 +1,6 @@
 package com.mathmod.place;
 
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.MathMod;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -53,7 +54,9 @@ public final class PlaceValueGameTests {
     private static final String BATCH = "place_value_";
     private static final int HEIGHT = 180;
     private static final int RADIUS = 12;
-    private static final int CHALK = 40;
+    private static final int STACK = 40;
+    /** The same in blocks of line. */
+    private static final int CHALK = STACK * ChalkPurse.whole();
 
     private PlaceValueGameTests() {
     }
@@ -66,7 +69,7 @@ public final class PlaceValueGameTests {
         PlaceScribe.write(player, false, "  casa ");
         helper.assertTrue(PlaceValues.around(level, center).equals(List.of(new PlaceValues.Known(center, new PlaceValue("casa", new PlaceValue.Point(center, level.dimension()))))),
                 "the point must be the block of the player: " + PlaceValues.around(level, center));
-        helper.assertTrue(chalk(player) == CHALK - Prices.CHALK_PER_SIGIL.count(), "for one chalk");
+        helper.assertTrue(chalk(player) == CHALK - Prices.BLOCKS_PER_SIGIL.count(), "for one symbol");
 
         look(player, center.offset(6, -1, 0));
         PlaceScribe.write(player, true, "mina");
@@ -93,7 +96,7 @@ public final class PlaceValueGameTests {
         ServerPlayer player = player(helper, center);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         PlaceScribe.write(player, false, "casa");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         player.setGameMode(GameType.ADVENTURE);
         PlaceScribe.write(player, false, "casa");
         player.setGameMode(GameType.SURVIVAL);
@@ -217,7 +220,7 @@ public final class PlaceValueGameTests {
     }
 
     private static int chalk(ServerPlayer player) {
-        return player.getInventory().countItem(ModItems.CHALK.get());
+        return ChalkPurse.count(player, ModItems.CHALK.get());
     }
 
     /** At the middle of the top of this block. */
@@ -247,7 +250,7 @@ public final class PlaceValueGameTests {
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         return player;
     }
 

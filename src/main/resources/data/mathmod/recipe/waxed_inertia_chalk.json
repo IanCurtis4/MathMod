@@ -4,28 +4,28 @@
   "group": "mathmod:waxed_chalk",
   "ingredients": [
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:inertia_chalk"
+      "type": "neoforge:components", "items": "mathmod:inertia_chalk", "components": {}, "strict": true
     },
     {
       "item": "minecraft:honeycomb"

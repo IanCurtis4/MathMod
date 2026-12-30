@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Escrever",
-      "text": "$(li)$(thing)Pequena$(): em cima da Âncora, por um giz.$(li)$(thing)Grande$(): no chão em volta, um giz por pixel.$(br2)A grande também se risca à mão, bloco a bloco, com o norte no alto. A força ou o tempo ganha um ponto. Se faltar pouco, o giz diz qual pixel está errado."
+      "text": "$(li)$(thing)Pequena$(): em cima da Âncora, por 8 blocos de giz.$(li)$(thing)Grande$(): no chão em volta, um bloco de giz por pixel.$(br2)A grande também se risca à mão, bloco a bloco, com o norte no alto. A força ou o tempo ganha um ponto. Se faltar pouco, o giz diz qual pixel está errado."
     },
     {
       "type": "patchouli:text",
@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Vãos",
-      "text": "Ao guardar, você pode deixar até três perguntas em aberto. São os $(thing)Vãos$(), e cada um aceita só o seu tipo: Número, Direção ou Ponto.$(br2)Use giz branco na Cifra escrita e escolha as respostas, por um giz. Até lá, vale o que estava no círculo.$(br2)Os pontos nos lados da Âncora mostram os números."
+      "text": "Ao guardar, você pode deixar até três perguntas em aberto. São os $(thing)Vãos$(), e cada um aceita só o seu tipo: Número, Direção ou Ponto.$(br2)Use giz branco na Cifra escrita e escolha as respostas, por 8 blocos de giz. Até lá, vale o que estava no círculo.$(br2)Os pontos nos lados da Âncora mostram os números."
     },
     {
       "type": "patchouli:text",

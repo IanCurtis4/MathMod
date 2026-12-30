@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "The chalk that inscribes an Anchor also draws on the floor. Use it on top of a solid block: each block drawn on spends one chalk, which does not come back when the line is erased.$(br2)Alone, lines do not change any proof. Closed into a figure, with its corners marked, they are read by the Anchor."
+      "text": "The chalk that inscribes an Anchor also draws on the floor. Use it on top of a solid block: one chalk draws 256 blocks, and its bar tells how much is left. What is erased does not come back.$(br2)Alone, lines do not change any proof. Closed into a figure, with its corners marked, they are read by the Anchor."
     },
     {
       "type": "patchouli:crafting",

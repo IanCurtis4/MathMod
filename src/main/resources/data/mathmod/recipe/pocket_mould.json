@@ -14,7 +14,7 @@
       "item": "minecraft:paper"
     },
     "C": {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     }
   },
   "result": {

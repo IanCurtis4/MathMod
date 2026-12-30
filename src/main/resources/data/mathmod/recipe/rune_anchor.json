@@ -11,7 +11,7 @@
       "item": "minecraft:amethyst_shard"
     },
     "C": {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     "U": {
       "item": "minecraft:copper_ingot"

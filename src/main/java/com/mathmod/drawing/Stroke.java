@@ -1,7 +1,5 @@
 package com.mathmod.drawing;
 
-import com.mathmod.tables.Prices;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -21,9 +19,13 @@ public sealed interface Stroke {
     /** Blocks of chalk line. */
     double length();
 
-    /** Pieces of chalk that it takes. */
+    /** What it takes from a chalk, in whole blocks of line. */
     default int chalk() {
-        return guide() ? 0 : (int) Math.ceil(length() / Prices.BLOCKS_PER_CHALK.now() - Spot.SAME);
+        return guide() ? 0 : blocks(length());
+    }
+
+    static int blocks(double length) {
+        return (int) Math.ceil(length - Spot.SAME);
     }
 
     double distanceTo(Spot spot);

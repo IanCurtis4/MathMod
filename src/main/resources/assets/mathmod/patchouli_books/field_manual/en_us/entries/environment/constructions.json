@@ -42,7 +42,7 @@
     {
       "type": "patchouli:text",
       "title": "Chalk and floor",
-      "text": "One piece of chalk draws eight blocks of stroke. The floor must be solid and clear all the way.$(br2)Sneak and use chalk on a stroke to erase it. Rain washes it off little by little. Without its floor a stroke is gone, and without the Anchor so is the whole drawing."
+      "text": "One piece of chalk draws 256 blocks of stroke. The floor must be solid and clear all the way.$(br2)Sneak and use chalk on a stroke to erase it. Rain washes it off little by little. Without its floor a stroke is gone, and without the Anchor so is the whole drawing."
     },
     {
       "type": "patchouli:text",
@@ -52,7 +52,7 @@
     {
       "type": "patchouli:text",
       "title": "Symbols",
-      "text": "Use chalk on a corner, a crossing or the middle of a circle to choose a symbol. Use it on the Anchor for the one in the middle. Each one takes one chalk.$(br2)They are the symbols of the formulas in the Proof Desk. Sneak and use chalk to erase one."
+      "text": "Use chalk on a corner, a crossing or the middle of a circle to choose a symbol. Use it on the Anchor for the one in the middle. Each one takes 8 blocks of chalk.$(br2)They are the symbols of the formulas in the Proof Desk. Sneak and use chalk to erase one."
     },
     {
       "type": "patchouli:text",

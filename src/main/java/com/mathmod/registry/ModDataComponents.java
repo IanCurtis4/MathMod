@@ -104,6 +104,12 @@ public final class ModDataComponents {
                     .persistent(Codec.BOOL)
                     .networkSynchronized(ByteBufCodecs.BOOL));
 
+    /** Blocks of line that the chalk in use has drawn. Whole chalk has none, so it stacks. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHALK_USED =
+            DATA_COMPONENTS.registerComponentType("chalk_used", builder -> builder
+                    .persistent(Codec.intRange(1, Integer.MAX_VALUE))
+                    .networkSynchronized(ByteBufCodecs.VAR_INT));
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ChalkStore>> CHALK_STORE =
             DATA_COMPONENTS.registerComponentType("chalk_store", builder -> builder
                     .persistent(ChalkStore.CODEC)

@@ -393,9 +393,9 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `metamagic.parsimony_from` | a partir de que requisito ela corta | 3 | 2 | 1000 |
 | `metamagic.conservation_chance_per_level` | chance da Conservação por nível, de 0 a 1 | 0,15 | 0 | 0,9 |
 | `metamagic.most_conservation_chance` | a chance máxima | 0,45 | 0 | 0,9 |
-| `chalk.blocks_per_chalk` | blocos de linha por giz | 8 | 0,5 | 64 |
-| `chalk.per_symbol` | giz por símbolo | 1 | 1 | 64 |
-| `chalk.per_sigil` | giz por sigilo de coordenada | 1 | 1 | 64 |
+| `chalk.blocks_per_chalk` | blocos de linha que um giz inteiro risca | 256 | 1 | 65536 |
+| `chalk.blocks_per_symbol` | blocos de linha que um símbolo gasta | 8 | 1 | 4096 |
+| `chalk.blocks_per_sigil` | blocos de linha que um sigilo de coordenada gasta | 8 | 1 | 4096 |
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |

@@ -340,7 +340,7 @@ public final class FallGameTests {
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.WAXED_CHALK.get(ChalkColor.WHITE).get(), 64));
         ChalkScribe.write(player, center, function, true);
-        helper.assertTrue(anchor.drawing().waxed() && anchor.circle().found() && player.getMainHandItem().getCount() < 64, "waxed chalk stays: " + anchor.drawing());
+        helper.assertTrue(anchor.drawing().waxed() && anchor.circle().found() && ChalkPurse.count(player, player.getMainHandItem().getItem()) < 64 * ChalkPurse.whole(), "waxed chalk stays: " + anchor.drawing());
         pig.setDeltaMovement(Vec3.ZERO);
         offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
         ProgramExecutionResult result = anchor.execute(level);
@@ -418,7 +418,7 @@ public final class FallGameTests {
         helper.assertTrue(Experiments.has(player, "exchange"), "the color was the only change: " + player.getData(ModAttachments.NOTEBOOK));
         anchor.setDrawing(ChalkDrawing.EMPTY);
         ChalkScribe.write(player, center, function, new ChalkScribe.Manner(Optional.empty(), ChalkColor.ENERGY), true);
-        helper.assertTrue(anchor.drawing().strokes().stream().allMatch(stroke -> stroke.color() == ChalkColor.ENERGY) && player.getOffhandItem().getCount() < 64, "written in that color: " + anchor.drawing());
+        helper.assertTrue(anchor.drawing().strokes().stream().allMatch(stroke -> stroke.color() == ChalkColor.ENERGY) && ChalkPurse.count(player, ModItems.chalk(ChalkColor.ENERGY, false)) < 64 * ChalkPurse.whole(), "written in that color: " + anchor.drawing());
 
         for (boolean refined : new boolean[]{false, true}) {
             touched(helper, anchor, player, along(refined), offering);
@@ -505,13 +505,14 @@ public final class FallGameTests {
         HeldButton.release(player);
         box.use(level, player, InteractionHand.MAIN_HAND);
         helper.assertTrue(ChalkCaseItem.store(box).count(white) == 64 && ChalkCaseItem.store(box).count(yellow) == 40 && player.getInventory().countItem(white) == 0, "all of it is inside: " + ChalkCaseItem.store(box));
-        helper.assertTrue(ChalkPurse.count(player, white) == 64, "and still at hand");
-        ChalkPurse.take(player, white, 10);
+        helper.assertTrue(ChalkPurse.count(player, white) == 64 * ChalkPurse.whole(), "and still at hand");
+        ChalkPurse.take(player, white, 10 * ChalkPurse.whole() + 10);
+        helper.assertTrue(ChalkCaseItem.store(box).count(white) == 54 && ChalkCaseItem.store(box).left(white) == ChalkPurse.whole() - 10, "one is in use inside: " + ChalkCaseItem.store(box));
         player.getInventory().add(new ItemStack(white, 3));
-        ChalkPurse.take(player, white, 5);
-        helper.assertTrue(player.getInventory().countItem(white) == 0 && ChalkCaseItem.store(box).count(white) == 52, "what lies loose goes first: " + ChalkCaseItem.store(box));
+        ChalkPurse.take(player, white, 5 * ChalkPurse.whole() - 10);
+        helper.assertTrue(player.getInventory().countItem(white) == 0 && ChalkCaseItem.store(box).count(white) == 52 && !ChalkCaseItem.store(box).opened(white), "the one in use goes first, and then what lies loose: " + ChalkCaseItem.store(box));
         ChalkPurse.take(player, white, 0);
-        helper.assertTrue(ChalkPurse.count(player, white) == 52, "nothing is nothing");
+        helper.assertTrue(ChalkPurse.count(player, white) == 52 * ChalkPurse.whole(), "nothing is nothing");
 
         anchor.setDrawing(figure(Sign.CREATURES, Sign.UP, Sign.IMPULSE));
         matter.setItem(new ItemStack(BuiltInRegistries.ITEM.get(MathMod.id("energy_witness")), 64));

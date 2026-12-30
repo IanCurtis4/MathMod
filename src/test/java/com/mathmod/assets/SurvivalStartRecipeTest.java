@@ -127,7 +127,7 @@ class SurvivalStartRecipeTest {
             recipe.getAsJsonArray("ingredients").forEach(entries::add);
         }
         return entries.stream().map(JsonElement::getAsJsonObject)
-                .map(entry -> entry.has("item") ? entry.get("item").getAsString() : "#" + entry.get("tag").getAsString())
+                .map(entry -> entry.has("item") ? entry.get("item").getAsString() : entry.has("items") ? entry.get("items").getAsString() : "#" + entry.get("tag").getAsString())
                 .toList();
     }
 

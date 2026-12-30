@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.tables.Prices;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.ChalkGlyphBlock;
@@ -84,7 +85,7 @@ public final class HandDrawingGameTests {
                 }
             }
         }
-        helper.assertTrue(player.getMainHandItem().getCount() == 64 - 17 && anchor.drawing().isEmpty() && !anchor.speaks(), "a line alone says nothing: " + player.getMainHandItem());
+        helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - 17 && anchor.drawing().isEmpty() && !anchor.speaks(), "a line alone says nothing: " + player.getMainHandItem());
         helper.startSequence()
                 .thenExecuteAfter(PRESS_TICKS, () -> {
                     chalk(player, at(center, WHO), false);
@@ -94,7 +95,7 @@ public final class HandDrawingGameTests {
                     helper.assertTrue(anchor.circle().trouble().problem() == CircleReading.Problem.HAND_FEW_CORNERS, "one corner is no figure: " + anchor.circle());
                     ChalkItem.drawSign(player, center, WHERE, Sign.UP, 0, "");
                     ChalkItem.drawSign(player, center, MUCH, Sign.IMPULSE, 4, "");
-                    helper.assertTrue(player.getMainHandItem().getCount() == 64 - 17 - 3, "each symbol takes one chalk");
+                    helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - 17 - 3 * Prices.BLOCKS_PER_SYMBOL.count(), "each symbol takes its chalk");
                     helper.assertTrue(anchor.circle().found() && anchor.circle().phrases().getFirst().kind() == Kind.PUSH && anchor.circle().phrases().getFirst().dots(Question.HOW_MUCH, 4) == 5,
                             "five dots for four: " + anchor.circle());
 

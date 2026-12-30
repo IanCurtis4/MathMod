@@ -41,8 +41,8 @@ class GreatProfileTest {
         assertEquals(Drawn.NOTHING, profile.ready(standing));
         assertEquals(1, profile.missing(standing).size());
         assertEquals(Drawn.ALL, profile.ready(profile.cells()));
-        assertEquals(4, profile.chalk(Drawn.ALL));
-        assertEquals(2, profile.chalk(Drawn.SECOND));
+        assertEquals(32, profile.chalk(Drawn.ALL));
+        assertEquals(16, profile.chalk(Drawn.SECOND));
     }
 
     @Test
@@ -112,7 +112,7 @@ class GreatProfileTest {
         standing.removeFirst();
         assertEquals(Drawn.NOTHING, pole.ready(standing));
         assertEquals(1, pole.missing(standing).size());
-        assertEquals(2, pole.chalk(Drawn.ALL));
+        assertEquals(12, pole.chalk(Drawn.ALL));
         assertEquals(80.0D, pole.reach(FLOOR));
         assertTrue(GreatProfile.fits(pole.radius(), pole.tall()));
         assertFalse(GreatProfile.fits(9, GreatProfile.POLE));

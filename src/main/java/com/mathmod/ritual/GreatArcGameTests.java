@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.MathMod;
 import com.mathmod.block.GreatArcBlockEntity;
 import com.mathmod.block.GreatArcs;
@@ -87,13 +88,13 @@ public final class GreatArcGameTests {
         });
         helper.runAfterDelay(1 + 2 * PRESS_TICKS, () -> {
             use(player, new ItemStack(chalk, 8), widest);
-            helper.assertTrue(!anchor.profile().orElseThrow().stands() && player.getInventory().countItem(chalk) == 8, "a block that keeps things is no piece of an arc");
+            helper.assertTrue(!anchor.profile().orElseThrow().stands() && ChalkPurse.count(player, chalk) == 8 * ChalkPurse.whole(), "a block that keeps things is no piece of an arc");
             put(level, last, Blocks.STONE.defaultBlockState());
         });
         helper.runAfterDelay(1 + 3 * PRESS_TICKS, () -> {
             use(player, player.getMainHandItem(), widest);
-            helper.assertTrue(anchor.profile().orElseThrow().drawn() == Drawn.FIRST && player.getInventory().countItem(chalk) == 8 - CIRCLE.chalk(Drawn.FIRST),
-                    "half of the circle is enough: " + anchor.profile() + ", " + player.getInventory().countItem(chalk));
+            helper.assertTrue(anchor.profile().orElseThrow().drawn() == Drawn.FIRST && ChalkPurse.count(player, chalk) == 8 * ChalkPurse.whole() - CIRCLE.chalk(Drawn.FIRST),
+                    "half of the circle is enough: " + anchor.profile() + ", " + ChalkPurse.count(player, chalk));
             helper.assertTrue(half.stream().allMatch(cell -> level.getBlockState(place(middle, cell)).is(ModBlocks.GREAT_ARC.get())), "every block is a piece now");
             helper.assertTrue(level.getBlockEntity(widest) instanceof GreatArcBlockEntity arc && arc.block() == LOG && arc.piece().middle(widest).equals(middle), "which knows what it was");
             helper.assertTrue(RitualGameTests.reloaded(level, anchor).profile().equals(anchor.profile()), "it is saved");

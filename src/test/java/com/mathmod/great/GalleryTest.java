@@ -62,7 +62,7 @@ class GalleryTest {
         assertEquals(Drawn.SECOND, TIP.ready(TIP.cells(Drawn.SECOND)));
         assertEquals(3, TIP.top());
         assertEquals(1, TIP.cells().stream().mapToInt(GreatProfile.Cell::up).min().orElseThrow());
-        assertEquals(2, TIP.chalk(Drawn.SECOND));
+        assertEquals(14, TIP.chalk(Drawn.SECOND));
         assertEquals(48.0D, TIP.reach(FIGURE));
         assertTrue(GreatProfile.fits(6, GreatProfile.TIP) && GreatProfile.fits(12, GreatProfile.TIP) && !GreatProfile.fits(5, GreatProfile.TIP) && !GreatProfile.fits(13, GreatProfile.TIP));
         for (int cut = 0; cut <= TIP.cuts(); cut++) {

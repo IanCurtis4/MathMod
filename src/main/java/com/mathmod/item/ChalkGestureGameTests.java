@@ -220,7 +220,7 @@ public final class ChalkGestureGameTests {
                     ChalkItem.markLine(player, center, false);
                     helper.assertTrue(isLine(level, center) && !isCorner(level, center) && level.getBlockState(center).getValue(ChalkGlyphBlock.TRIGGER),
                             "the other answer must leave the line, and its trigger");
-                    helper.assertTrue(player.getMainHandItem().getCount() == 6, "a mark must not spend chalk");
+                    helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 8 * ChalkPurse.whole() - 2, "a mark must not spend chalk");
                     finish(helper, center);
                 });
     }

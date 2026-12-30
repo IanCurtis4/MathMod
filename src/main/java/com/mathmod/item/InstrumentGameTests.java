@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.tables.Prices;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
@@ -85,9 +86,9 @@ public final class InstrumentGameTests {
             List<DrawnFigures.Figure> figures = DrawnFigures.figures(anchor.drawing(), Spot.CENTER);
             helper.assertTrue(figures.size() == 1 && figures.getFirst().corners() == 6, "expected one hexagon, got " + figures);
             helper.assertTrue(DrawnFigures.circles(anchor.drawing(), Spot.CENTER).size() == 1, "the guides must not count as circles");
-            // Four for a circle of 25 blocks and one for each side of 4 blocks.
-            helper.assertTrue(player.getInventory().countItem(ModItems.CHALK.get()) == 64 - 10,
-                    "expected 10 chalk spent, left " + player.getInventory().countItem(ModItems.CHALK.get()));
+            // 26 for a circle of 25 blocks and a bit, and 4 for each side.
+            helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - 26 - 6 * 4,
+                    "expected 50 blocks spent, left " + ChalkPurse.count(player, ModItems.CHALK.get()));
 
             ChalkFigure.Reading reading = AnchorFigure.read(level, center);
             helper.assertTrue(reading.found() && reading.figure().corners() == 6 && Math.abs(reading.figure().radius() - 4.0D) < 0.001D,
@@ -132,7 +133,7 @@ public final class InstrumentGameTests {
         });
         helper.runAfterDelay(20, () -> {
             use(player, center, end);
-            helper.assertTrue(anchor.drawing().isEmpty() && player.getInventory().countItem(ModItems.CHALK.get()) == 64,
+            helper.assertTrue(anchor.drawing().isEmpty() && ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole(),
                     "a hole in the floor must refuse the stroke and spend nothing");
             level.setBlockAndUpdate(center.offset(0, -1, -3), Blocks.STONE.defaultBlockState());
             player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.CHALK.get()), -1, player.inventoryMenu.getCraftSlots());
@@ -140,12 +141,12 @@ public final class InstrumentGameTests {
         helper.runAfterDelay(30, () -> {
             use(player, center, end);
             helper.assertTrue(anchor.drawing().isEmpty(), "a stroke needs chalk");
-            player.getInventory().add(new ItemStack(ModItems.CHALK.get(), 2));
+            player.getInventory().add(ChalkPurse.with(ModItems.CHALK.get(), 9));
         });
         helper.runAfterDelay(40, () -> {
             use(player, center, end);
-            helper.assertTrue(anchor.drawing().strokes().size() == 1 && player.getInventory().countItem(ModItems.CHALK.get()) == 1,
-                    "three blocks of line must take one chalk");
+            helper.assertTrue(anchor.drawing().strokes().size() == 1 && ChalkPurse.count(player, ModItems.CHALK.get()) == 6,
+                    "three blocks of line must take three of the nine: " + ChalkPurse.count(player, ModItems.CHALK.get()) + " " + anchor.drawing());
             level.removeBlock(center.offset(0, -1, -3), false);
         });
         helper.runAfterDelay(65, () -> {
@@ -208,23 +209,23 @@ public final class InstrumentGameTests {
         helper.runAfterDelay(10, () -> {
             use(player, center, new Press(ModItems.CHALK.get(), false, new Spot(2.0D, 2.0D)));
             helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).is(ModBlocks.CHALK_GLYPH.get()), "away from the spots chalk still draws lines");
-            helper.assertTrue(player.getMainHandItem().getCount() == 9, "a line block takes one chalk");
+            helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 74 * ChalkPurse.whole() - 1, "a line block takes one block");
 
             ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 3, "");
-            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 3))) && player.getMainHandItem().getCount() == 8,
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 3))) && ChalkPurse.count(player, ModItems.CHALK.get()) == 74 * ChalkPurse.whole() - 1 - Prices.BLOCKS_PER_SYMBOL.count(),
                     "a symbol takes one chalk: " + anchor.drawing().marks());
             ChalkItem.drawSign(player, center, NORTH, Sign.IMPULSE, 5, "");
-            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 5))) && player.getMainHandItem().getCount() == 8,
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.IMPULSE, 5))) && ChalkPurse.count(player, ModItems.CHALK.get()) == 74 * ChalkPurse.whole() - 1 - Prices.BLOCKS_PER_SYMBOL.count(),
                     "other dots take none: " + anchor.drawing().marks());
             ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0, "");
-            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.UP, 0))) && player.getMainHandItem().getCount() == 7,
+            helper.assertTrue(anchor.drawing().marks().equals(List.of(new Mark(NORTH, Sign.UP, 0))) && ChalkPurse.count(player, ModItems.CHALK.get()) == 74 * ChalkPurse.whole() - 1 - 2 * Prices.BLOCKS_PER_SYMBOL.count(),
                     "another symbol takes the place of the first: " + anchor.drawing().marks());
             ChalkItem.drawSign(player, center, new Spot(1.5D, 1.5D), Sign.UP, 0, "");
             ChalkItem.drawSign(player, center, new Spot(Double.NaN, 0.0D), Sign.UP, 0, "");
             player.moveTo(center.getX() + 40.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
             ChalkItem.drawSign(player, center, SOUTH, Sign.SELF, 0, "");
             player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
-            helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 7,
+            helper.assertTrue(anchor.drawing().marks().size() == 1 && ChalkPurse.count(player, ModItems.CHALK.get()) == 74 * ChalkPurse.whole() - 1 - 2 * Prices.BLOCKS_PER_SYMBOL.count(),
                     "a symbol needs a spot, and a player near it: " + anchor.drawing().marks());
 
             RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
@@ -298,12 +299,13 @@ public final class InstrumentGameTests {
         });
         helper.runAfterDelay(60, () -> {
             anchor.setDrawing(ChalkDrawing.EMPTY);
-            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 3));
+            player.getInventory().clearOrCountMatchingItems(stack -> stack.is(ModItems.CHALK.get()), -1, player.inventoryMenu.getCraftSlots());
+            player.getInventory().setItem(9, ChalkPurse.with(ModItems.CHALK.get(), 3));
             use(player, center, new Press(compass, false, Spot.CENTER));
         });
         helper.runAfterDelay(70, () -> {
             use(player, center, new Press(compass, false, east));
-            helper.assertTrue(anchor.drawing().isEmpty() && player.getInventory().countItem(ModItems.CHALK.get()) == 3,
+            helper.assertTrue(anchor.drawing().isEmpty() && ChalkPurse.count(player, ModItems.CHALK.get()) == 3,
                     "a figure must be paid whole or not drawn: " + anchor.drawing());
             player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
         });
@@ -312,7 +314,7 @@ public final class InstrumentGameTests {
             List<DrawnFigures.Figure> figures = DrawnFigures.figures(anchor.drawing(), Spot.CENTER);
             helper.assertTrue(figures.size() == 1 && figures.getFirst().corners() == 4 && anchor.drawing().strokes().size() == 4,
                     "one use must draw all four sides: " + anchor.drawing());
-            helper.assertTrue(player.getInventory().countItem(ModItems.CHALK.get()) == 60, "and take what the ruler would");
+            helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - 4 * 6, "and take what the ruler would");
             helper.assertTrue(!laid(player), "the compass is lifted after a figure");
 
             ServerPlayer other = player(helper, center);
@@ -341,14 +343,14 @@ public final class InstrumentGameTests {
             use(player, center, new Press(ruler, false, SOUTH));
             helper.assertTrue(anchor.drawing().strokes().equals(List.of(new Stroke.Line(NORTH, SOUTH, false, ChalkColor.ENERGY))),
                     "the line must have the colour of the chalk: " + anchor.drawing());
-            helper.assertTrue(player.getOffhandItem().getCount() == 7 && player.getInventory().countItem(white) == 64, "and take that chalk");
+            helper.assertTrue(ChalkPurse.count(player, dyed) == 8 * ChalkPurse.whole() - 8 && ChalkPurse.count(player, white) == 64 * ChalkPurse.whole(), "and take that chalk");
             player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         });
         helper.runAfterDelay(20, () -> {
             use(player, center, new Press(ruler, false, Spot.CENTER));
             helper.assertTrue(anchor.drawing().strokes().stream().map(Stroke::color).toList().equals(List.of(ChalkColor.ENERGY, ChalkColor.WHITE)),
                     "white chalk must take the place of half of the line: " + anchor.drawing());
-            helper.assertTrue(player.getInventory().countItem(white) == 63, "without dyed chalk in the hand, white chalk is used");
+            helper.assertTrue(ChalkPurse.count(player, white) == 64 * ChalkPurse.whole() - 4, "without dyed chalk in the hand, white chalk is used");
         });
         helper.runAfterDelay(30, () -> {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(dyed, 2));
@@ -356,7 +358,7 @@ public final class InstrumentGameTests {
             helper.assertTrue(level.getBlockState(center.offset(2, 0, 2)).isAir() && player.getMainHandItem().getCount() == 2,
                     "dyed chalk must not draw lines by hand");
             ChalkItem.drawSign(player, center, NORTH, Sign.UP, 0, "");
-            helper.assertTrue(anchor.drawing().marks().size() == 1 && player.getMainHandItem().getCount() == 1, "it must put symbols");
+            helper.assertTrue(anchor.drawing().marks().size() == 1 && ChalkPurse.count(player, dyed) == 3 * ChalkPurse.whole() - 8 - Prices.BLOCKS_PER_SYMBOL.count(), "it must put symbols, with the one in use: " + ChalkPurse.count(player, dyed));
             useInTheAir(player, dyed);
             helper.assertTrue(player.getMainHandItem().getComponents().equals(new ItemStack(dyed).getComponents()), "it must hold no theorem");
             helper.assertTrue(ModBlocks.CHALK_GLYPH.get().asItem() == white, "a line on the floor is still white chalk");

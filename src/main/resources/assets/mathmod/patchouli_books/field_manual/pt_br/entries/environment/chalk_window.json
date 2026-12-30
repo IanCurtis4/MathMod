@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "Valores do lugar",
-      "text": "Um lugar pode saber um ponto por um nome. Use giz branco no ar, ou o botão $(thing)Valores$() da janela.$(li)$(thing)Aqui$(): o bloco em que você está.$(li)$(thing)Olhar$(): o bloco na mira.$(br2)Dê um nome e risque o sigilo. Ele gasta um giz e fica no chão."
+      "text": "Um lugar pode saber um ponto por um nome. Use giz branco no ar, ou o botão $(thing)Valores$() da janela.$(li)$(thing)Aqui$(): o bloco em que você está.$(li)$(thing)Olhar$(): o bloco na mira.$(br2)Dê um nome e risque o sigilo. Ele gasta 8 blocos de giz e fica no chão."
     },
     {
       "type": "patchouli:text",

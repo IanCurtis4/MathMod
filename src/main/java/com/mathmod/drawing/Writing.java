@@ -30,9 +30,9 @@ public record Writing(List<Piece> pieces) {
      * @param mark    the symbol, or {@code null}
      */
     public record Piece(Tool tool, Shape shape, List<Stroke> strokes, Mark mark) {
-        /** Pieces of chalk that it takes. */
+        /** Blocks of chalk line that it takes. */
         public int chalk() {
-            return mark != null ? Prices.CHALK_PER_SYMBOL.count() : strokes.stream().mapToInt(Stroke::chalk).sum();
+            return mark != null ? Prices.BLOCKS_PER_SYMBOL.count() : strokes.stream().mapToInt(Stroke::chalk).sum();
         }
 
         public double length() {

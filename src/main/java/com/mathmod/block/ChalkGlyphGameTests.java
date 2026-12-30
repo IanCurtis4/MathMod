@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.MathMod;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.item.ChalkItem;
@@ -55,12 +56,12 @@ public final class ChalkGlyphGameTests {
     }
 
     @GameTest(template = "empty")
-    public static void drawingSpendsOneChalkPerBlock(GameTestHelper helper) {
+    public static void drawingSpendsOneBlockOfChalk(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos center = floor(helper, 200);
         ServerPlayer player = player(helper, center);
         helper.assertTrue(use(player, center.below(), Direction.UP).consumesAction() && isLine(level, center), "the floor must take a line");
-        helper.assertTrue(player.getMainHandItem().getCount() == 7, "a line must spend one chalk");
+        helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 8 * ChalkPurse.whole() - 1 && player.getMainHandItem().getCount() == 7, "a line must spend one block, from a chalk that leaves the stack");
 
         helper.assertTrue(use(player, center, Direction.UP) == InteractionResult.FAIL, "holding the button on a line must do nothing");
         level.setBlockAndUpdate(center.east().below(), Blocks.OAK_LEAVES.defaultBlockState());
@@ -68,7 +69,7 @@ public final class ChalkGlyphGameTests {
         level.setBlockAndUpdate(center.north(), Blocks.FIRE.defaultBlockState());
         helper.assertTrue(level.getBlockState(center).isAir(), "fire beside a line must burn it");
         helper.assertTrue(use(player, center.below(), Direction.UP) == InteractionResult.FAIL, "a line must not be drawn beside fire");
-        helper.assertTrue(player.getMainHandItem().getCount() == 7, "a refused line must not spend chalk");
+        helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 8 * ChalkPurse.whole() - 1, "a refused line must not spend chalk");
         clear(level, center);
         helper.succeed();
     }
@@ -135,7 +136,7 @@ public final class ChalkGlyphGameTests {
         player.setShiftKeyDown(true);
         use(player, anchorPos, Direction.UP);
         helper.assertTrue(!anchor.hasProgram(), "sneaking must still erase the inscription");
-        helper.assertTrue(player.getMainHandItem().getCount() == 6, "only the two lines must have spent chalk");
+        helper.assertTrue(ChalkPurse.count(player, ModItems.CHALK.get()) == 8 * ChalkPurse.whole() - 2, "only the two lines must have spent chalk");
 
         player.setShiftKeyDown(false);
         helper.assertTrue(player.gameMode.destroyBlock(center), "a hand must break a line");
@@ -214,7 +215,7 @@ public final class ChalkGlyphGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, waxed);
         draw(player, center);
         BlockState wet = level.getBlockState(center);
-        helper.assertTrue(isLine(level, center) && wet.getFluidState().isSource() && waxed.getCount() == 7, "a line in water: " + wet);
+        helper.assertTrue(isLine(level, center) && wet.getFluidState().isSource() && ChalkPurse.count(player, waxed.getItem()) == 8 * ChalkPurse.whole() - 1, "a line in water: " + wet);
         level.setBlockAndUpdate(center, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
         helper.assertTrue(!use(player, center.below(), Direction.UP).consumesAction(), "water that runs");
         level.setBlockAndUpdate(center, wet);
@@ -271,6 +272,8 @@ public final class ChalkGlyphGameTests {
         if (!use(player, pos.below(), Direction.UP).consumesAction()) {
             throw new IllegalStateException("No line at " + pos);
         }
+        // It is paid before anybody could rub it out.
+        ChalkPurse.count(player, ModItems.CHALK.get());
     }
 
     private static InteractionResult use(ServerPlayer player, BlockPos pos, Direction face) {

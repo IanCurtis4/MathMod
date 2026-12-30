@@ -9,10 +9,36 @@ O traço (`mathmod:chalk_glyph`) é um bloco fino, sem colisão e sem item próp
 ### Riscar
 
 - **Usar o giz em cima de um bloco** risca aquele bloco. O topo precisa ser firme e inteiro, sem líquido nem fogo ao lado.
-- **Custo:** um giz por bloco riscado. O plano falava em durabilidade, mas um giz com desgaste não empilharia, e ele é ingrediente de oito receitas, sai de 4 em 4 e é vendido em pares.
+- **Custo:** um bloco de linha por bloco riscado. Um giz inteiro risca 256 (veja "O giz em uso").
 - **Recusa:** o giz não é gasto, e um aviso curto diz onde dá para riscar.
 - **No ar, o giz branco abre os valores do lugar** (abaixo). Ele não guarda teorema: a escolha é feita na Âncora.
 - **Giz de mundos antigos** podia ter um teorema guardado. Ao carregar, o jogo tira esse dado e mantém o resto, como um nome dado na bigorna. Assim ele volta a empilhar com o giz novo.
+
+### O giz em uso (30/12/2026)
+
+Primeira parte de `entrega/caminhos/PLANO.md`. **O giz tem uma barra, e a pilha continua inteira.**
+
+- **Um giz inteiro risca 256 blocos de linha.** Um símbolo gasta 8, e um sigilo também. Um círculo de raio 4, com um triângulo e três símbolos, gasta 71: um giz faz três.
+- **A pilha guarda só gizes inteiros.** Ao riscar, um giz sai dela, fica sozinho em outro espaço e mostra a barra, na cor dele. A dica diz quantos blocos restam.
+- **O giz começado gasta primeiro,** esteja na mão, na mochila ou no estojo. Só depois outro inteiro se abre. Sem espaço na mochila, o que se abriu cai aos pés de quem riscou.
+- **Quando ele acaba na mão,** outro da mesma cor toma o lugar, se houver na mochila. Assim uma linha comprida não para no meio.
+- **As receitas não mudaram,** e pedem gizes inteiros. Um giz começado não serve de ingrediente, para ninguém devolver a ele o que já gastou.
+- **O estojo** guarda os inteiros e no máximo um começado de cada cor. Outro começado guardado ali se soma ao primeiro, sem perder nem ganhar nada.
+- **Gizes de mundos antigos** são gizes inteiros.
+- **Nada é cobrado por uma recusa,** nem quando outro mod ou a proteção do servidor recusa o bloco. A conta de um bloco riscado à mão só se fecha depois que o jogo o aceita.
+- **Onde fica:** `item.ChalkPurse` paga, e o componente `mathmod:chalk_used` lembra quantos blocos já saíram. Os números estão em `prices.json`: `chalk.blocks_per_chalk`, `chalk.blocks_per_symbol` e `chalk.blocks_per_sigil`.
+
+As nove perguntas:
+
+1. **Primeira vez:** na mão, no primeiro risco.
+2. **Tradição e problema:** nenhuma em especial. Resolve o preço de um traço comprido, que antes era uma pilha.
+3. **Quebra e ruína:** não se aplica.
+4. **Lugar:** não muda nada.
+5. **O que acorda:** a mão.
+6. **Quem paga sem ninguém:** ninguém. Riscar pede uma pessoa.
+7. **O que diz:** a barra, a dica, e a recusa com quantos blocos faltam.
+8. **O que impede de rodar para sempre:** o giz acaba.
+9. **Modpack:** os três números, as receitas e o que cabe no estojo.
 
 ### O que o giz pergunta (26/12/2026)
 
@@ -66,7 +92,7 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 | 3. Como quebra | Um bloco apagado abre a linha. A Âncora diz depois de qual canto |
 | 4. O que o lugar muda | O chão firme decide se cabe. A chuva lava traço e símbolo |
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
-| 6. Quem paga sem ninguém | Riscar pede uma pessoa: 1 giz por bloco e 1 por símbolo. Depois, o círculo paga como sempre |
+| 6. Quem paga sem ninguém | Riscar pede uma pessoa: 1 bloco de linha por bloco e 8 por símbolo. Depois, o círculo paga como sempre |
 | 7. O que diz para fora | O comparador e a tela, como os outros desenhos |
 | 8. O que a limita | Cantos a até 8 blocos, 32 símbolos, e linhas que não se tocam |
 | 9. O que se edita por KubeJS ou datapack | O bônus, em `data/mathmod/mathmod/hand_drawing.json` (`bonus_dots`, de 0 a 8). Um arquivo com erro é recusado com aviso, e o último valor válido continua. O servidor conta o valor ao cliente |
@@ -89,7 +115,7 @@ Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` 
 - **Um espaço em aberto** é um canto vazio no chão. No texto, ele é um argumento. Até alguém responder, vale o de costume. *Quem*, *qual estado* e *até onde* sempre pedem resposta.
 - **Ela abre com o que está no chão,** também se foi feito à mão. Uma guia já posta conta como parte do desenho.
 - **Só a guia** é grátis, e todos a veem. Giz por cima traça uma peça de cada vez. Agachado, o giz tira a guia inteira.
-- **Riscar no chão** traça tudo de uma vez, pelo preço das ferramentas: 1 giz a cada 8 blocos de cada traço e 1 por símbolo. O que já está no chão não se paga de novo.
+- **Riscar no chão** traça tudo de uma vez, pelo preço das ferramentas: o comprimento de cada traço, em blocos de linha, e 8 por símbolo. O que já está no chão não se paga de novo.
 - **Nada se apaga sozinho.** Giz que a função não usa fica vermelho na planta, e *Riscar* espera até alguém apagá-lo. Trocar um símbolo ou o raio do círculo de fora é a exceção de sempre: o novo toma o lugar do antigo.
 - **Ela não risca** por cima de bloco, sem chão firme, no desenho de outra Âncora, no giz antigo de uma ruína, nem com giz a menos. Tudo ou nada: ou o desenho sai inteiro, ou nada muda.
 - **O servidor faz a conta de novo.** O cliente manda só a função escolhida, nunca blocos. O servidor confere o giz branco na mão, o alcance, a permissão, o chão e a quantidade, e refaz o desenho.
@@ -140,7 +166,7 @@ Um lugar pode saber um valor por um nome. Hoje o valor é um **Ponto**: três n�
 
 1. Escolher *Aqui*, o bloco em que se está, ou *Olhar*, o bloco na mira, até 16 blocos.
 2. Dar um nome de até 18 letras. É a única coisa que se digita, e é só um rótulo. Maiúsculas não contam.
-3. *Riscar o sigilo* gasta 1 giz. O desenho sai do nome: o mesmo nome dá sempre o mesmo desenho.
+3. *Riscar o sigilo* gasta 8 blocos de linha. O desenho sai do nome: o mesmo nome dá sempre o mesmo desenho.
 
 - **O ponto é o lugar do sigilo.** Com *Olhar*, é o bloco vazio encostado na face que está na mira.
 - **O sigilo pede** um bloco vazio sobre chão firme, fora do desenho de uma Âncora e dos lados em giz de uma figura grande. A chuva não o lava.
@@ -418,7 +444,7 @@ Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de 
 
 ### Custo e limites
 
-- Um giz a cada 8 blocos de traço, arredondado para cima. O círculo de raio 4 gasta 4, e cada lado de um hexágono de raio 4 gasta 1.
+- Um bloco de linha por bloco de traço, arredondado para cima. O círculo de raio 4 gasta 26, e cada lado de um hexágono de raio 4 gasta 4.
 - O chão precisa ser firme e livre em todo o caminho do giz.
 - O desenho vai até 8 blocos e meio da Âncora, com no máximo 48 traços, guias incluídas.
 
@@ -446,7 +472,7 @@ Segunda das quatro partes da linguagem geométrica. Quem lê os símbolos é a �
 - Usar o giz em um **ponto que tem giz** abre a paleta: um vértice, um cruzamento, o centro de um círculo. Um quadro dourado mostra o ponto antes do clique.
 - O símbolo do **meio** aparece em cima da Âncora. O giz branco abre a janela do giz (primeira parte), e o botão *Símbolos* dela leva à paleta do meio. Em um desenho que a Âncora ainda não lê, a paleta abre direto.
 - Longe desses pontos, ou com o botão preso, o giz continua traçando de bloco em bloco.
-- Cada símbolo gasta um giz. Trocar por outro gasta de novo. Mudar só os pontos é de graça.
+- Cada símbolo gasta 8 blocos de linha. Trocar por outro gasta de novo. Mudar só os pontos é de graça.
 - Os símbolos ficam a pelo menos um bloco um do outro, e são 32 no máximo.
 
 ### Símbolos

@@ -12,20 +12,20 @@ import java.util.Set;
  * @param fewestPixels    a drawing with fewer, the Anchor counted, is no symbol
  * @param leastDifference pixels by which the drawings of one player have to differ
  * @param most            how many one player can know
- * @param chalkPerPixel   for the large one on the floor
+ * @param chalkPerPixel   blocks of chalk line for the large one on the floor, as with everything that chalk pays for
  * @param chalkSmall      for the small one on an Anchor
  * @param mostGaps        questions that one Cipher can leave open
  * @param chalkFill       to answer the open questions of a written one again
  */
 public record CipherLimits(int fewestPixels, int leastDifference, int most, int chalkPerPixel, int chalkSmall, int mostGaps, int chalkFill) {
-    public static final CipherLimits DEFAULT = new CipherLimits(8, 4, 64, 1, 1, 3, 1);
+    public static final CipherLimits DEFAULT = new CipherLimits(8, 4, 64, 1, 8, 3, 8);
     /** What one player knows goes to the client whole, so there is an end to it that no file changes. */
     public static final int MOST_EVER = 128;
     /** One side of the Anchor shows the answer of each gap. */
     public static final int MOST_GAPS_EVER = 4;
     /** Ciphers one inside of the other. No file changes it, because it is what a saved drawing can be. */
     public static final int MOST_FLOORS = 3;
-    private static final int MOST_CHALK = 64;
+    private static final int MOST_CHALK = 4096;
     private static final int PIXELS = CipherPixels.SIZE * CipherPixels.SIZE;
     private static final Set<String> FIELDS = Set.of("schema_version", "fewest_pixels", "least_difference", "most_known", "chalk_per_pixel", "chalk_small", "most_gaps", "chalk_fill");
     private static volatile CipherLimits current = DEFAULT;

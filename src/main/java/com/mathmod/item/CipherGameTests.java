@@ -76,7 +76,9 @@ public final class CipherGameTests {
     private static final String BATCH = "cipher_";
     private static final int HEIGHT = 285;
     private static final int RADIUS = 8;
-    private static final int CHALK = 64;
+    private static final int STACK = 64;
+    /** The same in blocks of line. */
+    private static final int CHALK = STACK * ChalkPurse.whole();
     private static final CipherPixels ARROW = CipherPixels.parse(Lessons.ARROW).getOrThrow();
     private static final CipherPixels FORK = CipherPixels.parse(List.of("#.....#", "#.....#", "#.....#", "#######", "...#...", "...#...", ".......")).getOrThrow();
 
@@ -105,13 +107,13 @@ public final class CipherGameTests {
         anchor.setDrawing(ChalkDrawing.EMPTY);
         helper.assertTrue(!anchor.isProved(), "another drawing has proved nothing");
         CipherScribe.write(player, center, cipher.id(), false);
-        helper.assertTrue(anchor.written().filter(written -> !written.large()).isPresent() && chalk(player) == CHALK - 1, "a small one takes one chalk: " + chalk(player));
+        helper.assertTrue(anchor.written().filter(written -> !written.large()).isPresent() && chalk(player) == CHALK - CipherLimits.current().chalkSmall(), "a small one takes a symbol: " + chalk(player));
         helper.assertTrue(enacted(helper, anchor, player, offering, shards).distanceTo(lifted) < 0.0001D, "a small one lifts as much");
 
         use(player, center, true);
         helper.assertTrue(!anchor.hasCipher() && !anchor.speaks(), "sneaking with chalk erases it");
         CipherScribe.write(player, center, cipher.id(), true);
-        helper.assertTrue(chalk(player) == CHALK - 1 - ARROW.blocks() && CipherFloor.missing(level, center, ARROW).isEmpty(), "a large one takes one chalk for each pixel: " + chalk(player));
+        helper.assertTrue(chalk(player) == CHALK - CipherLimits.current().chalkSmall() - ARROW.blocks() && CipherFloor.missing(level, center, ARROW).isEmpty(), "a large one takes one block for each pixel: " + chalk(player));
         helper.assertTrue(enacted(helper, anchor, player, offering, shards).distanceTo(lifted) < 0.0001D, "a large one lifts as much");
         finish(helper, center, offering);
     }
@@ -133,7 +135,7 @@ public final class CipherGameTests {
         helper.assertTrue(anchor.missingPixel().equals(Optional.of(new Spot(0.0D, -3.0D))) && anchor.hasCipher(), "and which: " + anchor.missingPixel());
         int left = chalk(player);
         use(player, rubbed.below(), false);
-        helper.assertTrue(level.getBlockState(rubbed).is(ModBlocks.CIPHER_PIXEL.get()) && chalk(player) == left - 1 && anchor.execute(level, player).success(), "one chalk mends it");
+        helper.assertTrue(level.getBlockState(rubbed).is(ModBlocks.CIPHER_PIXEL.get()) && chalk(player) == left - 1 && anchor.execute(level, player).success(), "one block mends it");
 
         // The world is closed and opened again.
         CompoundTag saved = anchor.saveWithoutMetadata(level.registryAccess());
@@ -227,9 +229,9 @@ public final class CipherGameTests {
         level.setBlockAndUpdate(center.offset(0, -1, -3), Blocks.AIR.defaultBlockState());
         refused(helper, player, anchor, cipher, "with no floor under a pixel");
         level.setBlockAndUpdate(center.offset(0, -1, -3), Blocks.STONE.defaultBlockState());
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), ARROW.blocks() - 1));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ChalkPurse.with(ModItems.CHALK.get(), ARROW.blocks() - 1));
         refused(helper, player, anchor, cipher, "with too little chalk");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         RuneAnchorBlockEntity other = anchor(level, center.offset(0, 0, -4));
         other.setDrawing(lift().drawing());
         refused(helper, player, anchor, cipher, "over the drawing of another Anchor");
@@ -356,7 +358,7 @@ public final class CipherGameTests {
         helper.assertTrue(chalk(player) == left && chalk(stranger) == CHALK && anchor.written().orElseThrow().fills().isEmpty(), "none of these goes in");
         int price = CirclePayment.price(anchor.circle()).points();
         CipherScribe.fill(player, center, List.of(up, eight));
-        helper.assertTrue(chalk(player) == left - 1 && anchor.cipherLook().orElseThrow().fills().equals(List.of(CipherLook.WAY, 8)), "one chalk, and everybody sees the dots: " + anchor.cipherLook());
+        helper.assertTrue(chalk(player) == left - CipherLimits.current().chalkFill() && anchor.cipherLook().orElseThrow().fills().equals(List.of(CipherLook.WAY, 8)), "one symbol, and everybody sees the dots: " + anchor.cipherLook());
         helper.assertTrue(CirclePayment.price(anchor.circle()).points() > price, "more strength costs more");
         Vec3 more = enacted(helper, anchor, player, offering, CirclePayment.amethyst(anchor.price(level)));
         helper.assertTrue(more.distanceTo(lifted.scale(2.0D)) < 0.001D, "twice the dots lift twice as much: " + more + ", " + lifted);
@@ -418,7 +420,7 @@ public final class CipherGameTests {
         level.removeBlock(center, false);
         anchor(level, center);
         ItemStack blank = player.getMainHandItem();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         CipherScribe.write(player, center, lift.id(), false);
         player.setItemInHand(InteractionHand.MAIN_HAND, blank);
         use(player, center, true);
@@ -497,9 +499,9 @@ public final class CipherGameTests {
         reader.gameMode.useItem(reader, level, reader.getMainHandItem(), InteractionHand.MAIN_HAND);
         helper.assertTrue(reader.getMainHandItem().getCount() == 1 && CipherScribe.book(reader).ciphers().size() == 1, "reading it again spends nothing");
 
-        maker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        maker.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         use(maker, center, true);
-        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         CipherScribe.write(reader, center, lift.id(), true);
         helper.assertTrue(anchor.hasCipher() && !anchor.hides(reader) && enacted(helper, anchor, reader, offering, shards).distanceTo(lifted) < 0.0001D, "it lifts the other player as much, for the same price");
         finish(helper, center, offering);
@@ -596,7 +598,7 @@ public final class CipherGameTests {
         Cipher whole = learned(maker, "Conforme", null, push(new Answer.Symbol(Sign.CIPHER, 0, CipherText.of(count))));
         reads(reader, CipherSheets.sheet(whole, false).orElseThrow());
         helper.assertTrue(CipherScribe.book(reader).ciphers().equals(List.of(whole)), "it does not teach the one inside by itself: " + CipherScribe.book(reader).ciphers());
-        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        reader.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         CipherScribe.write(reader, center, count.id(), false);
         helper.assertTrue(!anchor.hasCipher(), "so that one cannot be written");
         CipherScribe.write(reader, center, whole.id(), true);
@@ -702,7 +704,7 @@ public final class CipherGameTests {
     }
 
     private static int chalk(ServerPlayer player) {
-        return player.getInventory().countItem(ModItems.CHALK.get());
+        return ChalkPurse.count(player, ModItems.CHALK.get());
     }
 
     private static void use(ServerPlayer player, BlockPos pos, boolean sneaks) {
@@ -733,7 +735,7 @@ public final class CipherGameTests {
         player.moveTo(near.getX() + 0.5D, near.getY() + 1.0D, near.getZ() + 0.5D);
         player.setDeltaMovement(Vec3.ZERO);
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         return player;
     }
 

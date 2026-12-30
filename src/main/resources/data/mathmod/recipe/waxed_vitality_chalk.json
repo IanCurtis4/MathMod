@@ -4,28 +4,28 @@
   "group": "mathmod:waxed_chalk",
   "ingredients": [
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:vitality_chalk"
+      "type": "neoforge:components", "items": "mathmod:vitality_chalk", "components": {}, "strict": true
     },
     {
       "item": "minecraft:honeycomb"

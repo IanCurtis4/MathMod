@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.ChalkPurse;
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.item.ChalkItem;
@@ -233,9 +234,9 @@ public final class GreatRuinGameTests {
         place.found().refuses().then(() -> {
             place.holds(ModItems.CHALK.get());
             place.stands(7.0D, 0.0D);
-            int chalk = place.player.getInventory().countItem(ModItems.CHALK.get());
+            int chalk = ChalkPurse.count(place.player, ModItems.CHALK.get());
             PlaceScribe.write(place.player, false, GreatRuinPlan.LOST);
-            place.check(place.player.getInventory().countItem(ModItems.CHALK.get()) == chalk - Prices.CHALK_PER_SIGIL.count(), "the sigil is on the floor");
+            place.check(ChalkPurse.count(place.player, ModItems.CHALK.get()) == chalk - Prices.BLOCKS_PER_SIGIL.count(), "the sigil is on the floor");
             place.stands(2.0D, 1.0D);
         }).works().then(() -> place.check(place.player.getDeltaMovement().x > 0.1D || place.player.getX() > place.origin.getX() + 2.6D, "it pushes to the east, where the point is: " + place.player.getDeltaMovement())).finish();
     }
@@ -260,7 +261,7 @@ public final class GreatRuinGameTests {
         place.found().refuses().then(() -> {
             place.holds(ModItems.CHALK.get());
             ChalkScribe.write(place.player, place.origin, GreatRuinPlan.stepping(), true);
-            place.check(!place.anchor().drawing().marks().isEmpty(), "there is enough chalk: " + place.player.getInventory().countItem(ModItems.CHALK.get()));
+            place.check(!place.anchor().drawing().marks().isEmpty(), "there is enough chalk: " + ChalkPurse.count(place.player, ModItems.CHALK.get()));
         }).works().finish();
     }
 

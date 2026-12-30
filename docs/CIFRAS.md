@@ -25,8 +25,8 @@ O nome *Cifra* é provisório.
 
 | Tamanho | Onde | Preço |
 |---|---|---|
-| Pequena | Em cima da Âncora | 1 giz |
-| Grande, desenhada | No chão, 7 por 7 blocos em volta da Âncora, com o norte no alto | 1 giz por pixel. O do meio é a Âncora e não custa |
+| Pequena | Em cima da Âncora | 8 blocos de linha |
+| Grande, desenhada | No chão, 7 por 7 blocos em volta da Âncora, com o norte no alto | 1 bloco de linha por pixel. O do meio é a Âncora e não custa |
 | Grande, construída | É o próprio círculo no chão, no tamanho em que foi guardado | O giz do círculo |
 
 - **Pela janela:** o botão *Cifras* mostra as que a pessoa conhece, com *Pequena* e *Grande*. Tudo ou nada.
@@ -85,7 +85,7 @@ Ao guardar, a pessoa pode deixar perguntas em aberto. Cada **Vão** tem um tipo,
 | Direção | para onde | Um lado, a face da figura, o olhar, ou o rumo a um ponto com nome |
 | Ponto | para onde, quando o círculo já vai a um ponto | Só um ponto com nome |
 
-- **Preencher:** giz branco na Cifra escrita abre a janela dos Vãos. Todas as respostas juntas custam 1 giz. Repetir as mesmas não custa.
+- **Preencher:** giz branco na Cifra escrita abre a janela dos Vãos. Todas as respostas juntas custam 8 blocos de linha. Repetir as mesmas não custa.
 - **Enquanto ninguém preenche,** vale o que estava no círculo.
 - **Só quem a conhece** preenche. Os outros veem os pontos dos lados da Âncora: 8 pontinhos para um Número, uma linha dourada para uma Direção ou um Ponto. O primeiro Vão fica ao norte, e os outros seguem o relógio.
 - **O preço acompanha:** mais força custa mais, como em um círculo.
@@ -204,10 +204,10 @@ Uma Cifra guarda `version`, `id`, `name`, `author`, `look`, `gaps` e `function`.
 | `fewest_pixels` | 8 | O mínimo de pixels de um desenho, com o do meio |
 | `least_difference` | 4 | A diferença mínima entre duas Cifras da mesma pessoa |
 | `most_known` | 64 | Quantas uma pessoa conhece. O teto do servidor é 128 |
-| `chalk_per_pixel` | 1 | O giz de cada pixel da grande |
-| `chalk_small` | 1 | O giz da pequena |
+| `chalk_per_pixel` | 1 | O giz de cada pixel da grande, em blocos de linha |
+| `chalk_small` | 8 | O giz da pequena, em blocos de linha |
 | `most_gaps` | 3 | Quantos Vãos uma Cifra pode ter, de 0 a 4 |
-| `chalk_fill` | 1 | O giz de preencher os Vãos |
+| `chalk_fill` | 8 | O giz de preencher os Vãos, em blocos de linha |
 
 Um arquivo com erro é recusado com aviso, e os últimos valores válidos continuam. O servidor conta os valores ao cliente. São pontos de partida, até alguém jogar.
 

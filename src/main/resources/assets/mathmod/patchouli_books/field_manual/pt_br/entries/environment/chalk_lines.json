@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "O giz que inscreve uma Âncora também risca o chão. Use-o em cima de um bloco firme: cada bloco riscado gasta um giz, que não volta quando o traço é apagado.$(br2)Sozinhos, os traços não mudam nenhuma prova. Fechados em uma figura, com os cantos marcados, eles são lidos pela Âncora."
+      "text": "O giz que inscreve uma Âncora também risca o chão. Use-o em cima de um bloco firme: um giz risca 256 blocos, e a barra dele diz quanto falta. O que se apaga não volta.$(br2)Sozinhos, os traços não mudam nenhuma prova. Fechados em uma figura, com os cantos marcados, eles são lidos pela Âncora."
     },
     {
       "type": "patchouli:crafting",

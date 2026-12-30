@@ -4,28 +4,28 @@
   "group": "mathmod:dyed_chalk",
   "ingredients": [
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:chalk"
+      "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true
     },
     {
       "tag": "c:dyes/blue"

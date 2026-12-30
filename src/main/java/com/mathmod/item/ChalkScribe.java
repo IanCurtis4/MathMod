@@ -224,11 +224,12 @@ public final class ChalkScribe {
             return;
         }
         int price = work.plan().chalk();
+        boolean waxed = ChalkItem.isWaxed(ChalkItem.held(player));
         if (!player.hasInfiniteMaterials()) {
             var kind = kind(player, manner);
             ChalkPurse.take(player, kind, price);
         }
-        anchor.setDrawing(work.plan().traced(anchor.drawing(), manner.color(), ChalkItem.isWaxed(ChalkItem.held(player))));
+        anchor.setDrawing(work.plan().traced(anchor.drawing(), manner.color(), waxed));
         player.displayClientMessage(Component.translatable(KEY + (anchor.hasProgram() ? "written_silent" : "written"), price), true);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
     }

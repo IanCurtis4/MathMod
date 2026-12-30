@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.tables.Prices;
 import com.mathmod.MathMod;
 import com.mathmod.acquisition.MathModServerConfig;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -64,7 +65,9 @@ public final class ChalkWindowGameTests {
     private static final int HEIGHT = 180;
     private static final int RADIUS = 10;
     private static final int PRESS_TICKS = 8;
-    private static final int CHALK = 40;
+    private static final int STACK = 40;
+    /** The same in blocks of line. */
+    private static final int CHALK = STACK * ChalkPurse.whole();
 
     private ChalkWindowGameTests() {
     }
@@ -79,7 +82,7 @@ public final class ChalkWindowGameTests {
         ChalkScribe.write(player, center, function, false);
         helper.assertTrue(anchor.drawing().isEmpty() && anchor.plan().whole() && chalk(player) == CHALK, "a guide must cost nothing and draw nothing");
         int price = anchor.plan().chalk();
-        int tools = function.drawing().strokes().stream().mapToInt(Stroke::chalk).sum() + function.drawing().marks().size();
+        int tools = function.drawing().strokes().stream().mapToInt(Stroke::chalk).sum() + function.drawing().marks().size() * Prices.BLOCKS_PER_SYMBOL.count();
         helper.assertTrue(price == tools, "the price must be that of the tools: " + price + " and " + tools);
         helper.assertTrue(ChalkFunction.of(anchor.plan().traced(anchor.drawing())).equals(Optional.of(function)), "the guide must say the function");
 
@@ -92,8 +95,8 @@ public final class ChalkWindowGameTests {
         // Another symbol on the same figure only takes the price of the symbol.
         ChalkDrawing before = anchor.drawing();
         ChalkScribe.write(player, center, push(Sign.AHEAD, 4), true);
-        helper.assertTrue(push(Sign.AHEAD, 4).isSaidBy(anchor.drawing()) && anchor.drawing().strokes().equals(before.strokes()) && chalk(player) == CHALK - price - 1,
-                "one symbol must take one chalk: " + chalk(player));
+        helper.assertTrue(push(Sign.AHEAD, 4).isSaidBy(anchor.drawing()) && anchor.drawing().strokes().equals(before.strokes()) && chalk(player) == CHALK - price - Prices.BLOCKS_PER_SYMBOL.count(),
+                "one symbol must take the chalk of one: " + chalk(player));
         finish(helper, center);
     }
 
@@ -129,9 +132,9 @@ public final class ChalkWindowGameTests {
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
         refused(helper, player, anchor, function, "a hand without chalk");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DYED_CHALK.get(ChalkColor.DYED.getFirst()).get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DYED_CHALK.get(ChalkColor.DYED.getFirst()).get(), STACK));
         refused(helper, player, anchor, function, "dyed chalk");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         player.moveTo(center.getX() + 30.5D, center.getY(), center.getZ() + 0.5D);
         refused(helper, player, anchor, function, "a player far away");
         player.moveTo(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
@@ -146,10 +149,10 @@ public final class ChalkWindowGameTests {
 
         ChalkScribe.write(player, center.east(2), function, true);
         helper.assertTrue(chalk(player) == CHALK, "a block that is no Anchor must take nothing");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), function.drawing().marks().size()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ChalkPurse.with(ModItems.CHALK.get(), function.drawing().marks().size()));
         ChalkScribe.write(player, center, function, true);
         helper.assertTrue(anchor.drawing().isEmpty() && chalk(player) == function.drawing().marks().size(), "too little chalk must draw nothing at all");
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
 
         level.setBlockAndUpdate(center.north(3), Blocks.OAK_PLANKS.defaultBlockState());
         ChalkScribe.write(player, center, function, true);
@@ -330,7 +333,7 @@ public final class ChalkWindowGameTests {
     }
 
     private static int chalk(ServerPlayer player) {
-        return player.getInventory().countItem(ModItems.CHALK.get());
+        return ChalkPurse.count(player, ModItems.CHALK.get());
     }
 
     private static BlockPos floor(GameTestHelper helper) {
@@ -353,7 +356,7 @@ public final class ChalkWindowGameTests {
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(near.getX() + 0.5D, near.getY() + 1.0D, near.getZ() + 0.5D);
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         return player;
     }
 

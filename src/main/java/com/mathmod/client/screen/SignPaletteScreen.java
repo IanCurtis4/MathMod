@@ -1,5 +1,6 @@
 package com.mathmod.client.screen;
 
+import com.mathmod.tables.Prices;
 import com.mathmod.network.DrawCipherPayload;
 import com.mathmod.item.CipherScribe;
 import com.mathmod.cipher.CipherText;
@@ -505,7 +506,7 @@ public final class SignPaletteScreen extends Screen {
             // The last group has one tile, and its name may be longer than that.
             graphics.drawString(font, name, left + Math.min(place.x, WIDTH - LEFT + 3 - font.width(name)), top + place.y, MathGuiTheme.TEAL, false);
         }
-        Component below = waiting == null ? Component.translatable(KEY + "choose")
+        Component below = waiting == null ? Component.translatable(KEY + "choose", Prices.BLOCKS_PER_SYMBOL.count())
                 : Component.translatable(KEY + (waiting.sign().group() == Sign.Group.MATTER ? "how_many_stacks" : "how_many"), NetworkWords.matter(waiting));
         graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
         if (waiting == null) {

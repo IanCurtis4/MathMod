@@ -51,11 +51,12 @@ public enum Prices implements Knob {
     CONSERVATION_CHANCE("metamagic.conservation_chance_per_level", 0.0D, 0.9D, false),
     MOST_CONSERVATION_CHANCE("metamagic.most_conservation_chance", 0.0D, 0.9D, false),
 
-    /** Blocks of a line. A line of any length takes at least one. */
-    BLOCKS_PER_CHALK("chalk.blocks_per_chalk", 0.5D, 64.0D, false),
-    CHALK_PER_SYMBOL("chalk.per_symbol", 1, 64, true),
+    /** Blocks of line that one chalk draws before it is gone. A line of any length takes at least one block of it. */
+    BLOCKS_PER_CHALK("chalk.blocks_per_chalk", 1, 65_536, true),
+    /** In the same blocks of line, as everything that chalk pays for. */
+    BLOCKS_PER_SYMBOL("chalk.blocks_per_symbol", 1, 4096, true),
     /** The sigil that keeps a coordinate. */
-    CHALK_PER_SIGIL("chalk.per_sigil", 1, 64, true),
+    BLOCKS_PER_SIGIL("chalk.blocks_per_sigil", 1, 4096, true),
 
     /** One payment on an altar lasts so many times what the same proof does on a talisman. */
     ALTAR_TIMES("rituals.altar_lasts_times", 1, 1000, true),

@@ -4,28 +4,28 @@
   "group": "mathmod:waxed_chalk",
   "ingredients": [
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
-      "item": "mathmod:stability_chalk"
+      "type": "neoforge:components", "items": "mathmod:stability_chalk", "components": {}, "strict": true
     },
     {
       "item": "minecraft:honeycomb"

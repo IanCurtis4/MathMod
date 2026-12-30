@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.ChalkPurse;
+import com.mathmod.tables.Prices;
 import com.mathmod.MathMod;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
@@ -320,7 +322,7 @@ public final class SolidPieceGameTests {
     }
 
     /** A triangle in the air over a push. Its way goes around, and the push goes on by itself. */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", batch = "solid_triangle", timeoutTicks = 300)
     public static void aTriangleTurnsThePushBelowIt(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
@@ -355,11 +357,11 @@ public final class SolidPieceGameTests {
             player.setItemInHand(InteractionHand.MAIN_HAND, chalk);
             NodeScribe.draw(player, SolidPieces.place(middle, bars.getFirst()), Sign.PART_WAY, 0, "");
             NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.HEAL, 0, "");
-            helper.assertTrue(anchor.solid().get().marks().isEmpty() && chalk.getCount() == 5, "an edge takes none, and a node no other symbol");
+            helper.assertTrue(anchor.solid().get().marks().isEmpty() && ChalkPurse.count(player, ModItems.CHALK.get()) == 5 * ChalkPurse.whole(), "an edge takes none, and a node no other symbol");
             NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(0)), Sign.PART_WAY, 0, "");
             NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 4, "");
             NodeScribe.draw(player, SolidPieces.place(middle, nodes.get(1)), Sign.TIME, 8, "");
-            helper.assertTrue(anchor.overhead().filter(over -> over.ticks() == 160).isPresent() && chalk.getCount() == 3, "around once in 8 seconds, for two symbols: " + chalk.getCount());
+            helper.assertTrue(anchor.overhead().filter(over -> over.ticks() == 160).isPresent() && ChalkPurse.count(player, ModItems.CHALK.get()) == 5 * ChalkPurse.whole() - 2 * Prices.BLOCKS_PER_SYMBOL.count(), "around once in 8 seconds, for two symbols: " + ChalkPurse.count(player, ModItems.CHALK.get()));
 
             // The same way as the proof of the circle at this moment.
             CircleReading now = anchor.now(level).orElseThrow();

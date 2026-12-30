@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Writing",
-      "text": "$(li)$(thing)Small$(): on top of the Anchor, for one chalk.$(li)$(thing)Large$(): on the floor around it, one chalk for each pixel.$(br2)A large one can be drawn by hand too, block by block, with north at the top. Its force or time gains a dot. When little is missing, the chalk says which pixel is wrong."
+      "text": "$(li)$(thing)Small$(): on top of the Anchor, for 8 blocks of chalk.$(li)$(thing)Large$(): on the floor around it, one block of chalk for each pixel.$(br2)A large one can be drawn by hand too, block by block, with north at the top. Its force or time gains a dot. When little is missing, the chalk says which pixel is wrong."
     },
     {
       "type": "patchouli:text",
@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Gaps",
-      "text": "When you keep one, you can leave up to three questions open. They are its $(thing)Gaps$(), and each takes only its type: Number, Direction or Point.$(br2)Use white chalk on the written Cipher and choose the answers, for one chalk. Until then, what the circle had counts.$(br2)The dots on the sides of the Anchor show the numbers."
+      "text": "When you keep one, you can leave up to three questions open. They are its $(thing)Gaps$(), and each takes only its type: Number, Direction or Point.$(br2)Use white chalk on the written Cipher and choose the answers, for 8 blocks of chalk. Until then, what the circle had counts.$(br2)The dots on the sides of the Anchor show the numbers."
     },
     {
       "type": "patchouli:text",

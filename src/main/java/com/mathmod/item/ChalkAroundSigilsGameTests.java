@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.tables.Prices;
 import com.mathmod.MathMod;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -44,7 +45,9 @@ public final class ChalkAroundSigilsGameTests {
     private static final String BATCH = "chalk_around_sigils_";
     private static final int HEIGHT = 220;
     private static final int RADIUS = 13;
-    private static final int CHALK = 64;
+    private static final int STACK = 64;
+    /** The same in blocks of line. */
+    private static final int CHALK = STACK * ChalkPurse.whole();
     /** Longer than the pause that tells two presses of the button apart. */
     private static final int PRESS_TICKS = 7;
     private static final Spot NORTH = new Spot(0.0D, -4.0D);
@@ -123,7 +126,7 @@ public final class ChalkAroundSigilsGameTests {
         helper.assertTrue(anchor.drawing().marks().isEmpty() && chalk(player) == CHALK && known(level, home), "a symbol must not cover the sigil: " + anchor.drawing().marks());
         level.setBlockAndUpdate(home, Blocks.AIR.defaultBlockState());
         ChalkItem.drawSign(player, center, corner, Sign.SELF, 0, "");
-        helper.assertTrue(anchor.drawing().marks().size() == 1 && chalk(player) == CHALK - 1, "without the sigil it goes there: " + anchor.drawing().marks());
+        helper.assertTrue(anchor.drawing().marks().size() == 1 && chalk(player) == CHALK - Prices.BLOCKS_PER_SYMBOL.count(), "without the sigil it goes there: " + anchor.drawing().marks());
         finish(helper, center);
     }
 
@@ -170,14 +173,14 @@ public final class ChalkAroundSigilsGameTests {
     }
 
     private static int chalk(ServerPlayer player) {
-        return player.getInventory().countItem(ModItems.CHALK.get());
+        return ChalkPurse.count(player, ModItems.CHALK.get());
     }
 
     /** The item stays in the hand between two presses, because it remembers where it was laid. The chalk is in the pack. */
     private static void use(ServerPlayer player, Item item, boolean sneaking, BlockPos center, Spot spot) {
         if (!player.getMainHandItem().is(item)) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
-            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), CHALK));
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), STACK));
         }
         player.setShiftKeyDown(sneaking);
         Vec3 point = new Vec3(center.getX() + 0.5D + spot.x(), center.getY(), center.getZ() + 0.5D + spot.z());
@@ -206,7 +209,7 @@ public final class ChalkAroundSigilsGameTests {
         player.setGameMode(GameType.SURVIVAL);
         player.moveTo(at.getX() + 0.5D, at.getY(), at.getZ() + 0.5D);
         player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), CHALK));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), STACK));
         return player;
     }
 

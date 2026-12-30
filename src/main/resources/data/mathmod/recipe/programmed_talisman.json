@@ -10,7 +10,7 @@
     "G": { "item": "minecraft:gold_ingot" },
     "P": { "item": "minecraft:paper" },
     "A": { "item": "minecraft:amethyst_shard" },
-    "C": { "item": "mathmod:chalk" }
+    "C": { "type": "neoforge:components", "items": "mathmod:chalk", "components": {}, "strict": true }
   },
   "result": {
     "id": "mathmod:programmed_talisman",

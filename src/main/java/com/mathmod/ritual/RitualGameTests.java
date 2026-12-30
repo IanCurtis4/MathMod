@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.ChalkPurse;
+import com.mathmod.tables.Prices;
 import java.util.Optional;
 import java.util.ArrayList;
 import com.mathmod.drawing.Formula;
@@ -239,12 +241,12 @@ public final class RitualGameTests {
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
             trace(player, center, corner(1));
-            helper.assertTrue(anchor.circle().phrases().getFirst().state() == Sign.RESISTANCE && player.getMainHandItem().getCount() == 63, "traced for one chalk");
+            helper.assertTrue(anchor.circle().phrases().getFirst().state() == Sign.RESISTANCE && ChalkPurse.count(player, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - Prices.BLOCKS_PER_SYMBOL.count(), "traced for one symbol");
             // Two uses in the same tick would be one held button, so another player traces the circle.
             other.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 64));
             trace(other, center, Spot.CENTER.at(radius, 0.7D));
             helper.assertTrue(Math.abs(anchor.circle().until() - radius) < Spot.SAME && anchor.plan().isEmpty(), "and the circle: " + anchor.circle().until());
-            helper.assertTrue(other.getMainHandItem().getCount() < 63, "which costs what the compass asks");
+            helper.assertTrue(ChalkPurse.count(other, ModItems.CHALK.get()) == 64 * ChalkPurse.whole() - (int) Math.ceil(2.0D * Math.PI * radius), "which costs what the compass asks");
 
             player.moveTo(center.getX() + 40.5D, center.getY(), center.getZ() + 0.5D);
             RitualEdits.mark(player, center, new Mark(corner(2), Sign.AMOUNT, 1));
