@@ -148,7 +148,8 @@ public final class CircleProgram {
     }
 
     private static Map<String, String> chord(Chord chord) {
-        return Map.of("corners", Integer.toString(chord.corners()), "first", Double.toString(chord.first()), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined()));
+        // On a line of blocks it costs what it costs around the circle. The path itself does the pushing.
+        return chord.isLine() ? chord(Chord.toward(0.0D)) : Map.of("corners", Integer.toString(chord.corners()), "first", Double.toString(chord.first()), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined()));
     }
 
     private Sign who(Phrase phrase) {

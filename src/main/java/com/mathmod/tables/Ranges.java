@@ -38,6 +38,13 @@ public enum Ranges implements Knob {
     /** Blocks from one wall of a room to the other. An even number gets one more, so that a door has a middle. */
     WORLD_ROOM("world.room", 7, 63, true),
 
+    /** Blocks of line over which half of the force of a path is lost, the blocks of one stretch and the nodes of one Anchor. */
+    PATH_HALF("path.blocks_until_half", 1.0D, 32.0D, false),
+    PATH_STRETCH("path.stretch_blocks", 1, 128, true),
+    /** How far ahead on the line a chord aims. With less, a fast creature leaves a curve. */
+    PATH_AHEAD("path.blocks_ahead", 1.0D, 8.0D, false),
+    PATH_NODES("path.nodes", 0, 128, true),
+
     BLOCK_SEARCH("blocks.search_radius", 2.0D, 5.0D, false),
     /** The Proof Desk asks for 16 at least. */
     BLOCK_LIST("blocks.list", 16, 64, true),

@@ -45,6 +45,7 @@ import com.mathmod.great.WardView;
 import com.mathmod.program.CipherValues;
 import com.mathmod.program.AnchorPresetConfig;
 import com.mathmod.program.AnchorProgramPreset;
+import com.mathmod.path.PathSigns;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.program.ItemSelectors;
@@ -87,6 +88,8 @@ import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SlowPlace;
+import com.mathmod.ritual.PathBook;
+import com.mathmod.ritual.PathWords;
 import com.mathmod.ritual.SunCourse;
 import com.mathmod.ritual.SunHour;
 import com.mathmod.ritual.SunLine;
@@ -283,6 +286,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What those lines are meant to be, or {@code null} when none has a symbol. */
     @Nullable
     private Freehand hand;
+    /** The line that goes out of the circle, and what the drawing is without its symbols, or {@code null}. */
+    @Nullable
+    private PathSigns.Found path;
     private boolean asksHand;
     private long lookedAt;
     /** The lines say something else since the last beat. */
@@ -430,11 +436,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return ground().shines() ? AnchorState.WORKS : AnchorState.WAITS;
         }
         boolean matter = !hasProgram() && great == null && network().speaks();
-        if (signalPower() > 0 || ritual.shines() || moved.shines() || lathe.shines() || center.works() || ward.shines() || melter.shines()
+        if (signalPower() > 0 || ritual.shines() || moved.shines() || pathShines() || lathe.shines() || center.works() || ward.shines() || melter.shines()
                 || matter && network().trouble() == null && !isGroundWork() && NetworkCenters.of(level, worldPosition).isPresent() || measures(level)) {
             return AnchorState.WORKS;
         }
-        if (ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || melter.lit()) {
+        if (ritual.lit() || moved.lit() || pathLit() || lathe.turns() || center.lit() || ward.lit() || melter.lit()) {
             return AnchorState.WAITS;
         }
         boolean readable = hasProgram() || great != null || isRoll() || (matter ? network().trouble() == null : circle().trouble() == null);
@@ -498,7 +504,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             if (!lathe.turns() && !drill.digs() && !descent.active() && !ground().digs()) {
                 trigger(level, null);
             }
-        } else if (program == null && (ritual.lit() || moved.lit() || lathe.turns() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || ground().digs())) {
+        } else if (program == null && (ritual.lit() || moved.lit() || pathLit() || lathe.turns() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || ground().digs())) {
             execute(level);
         }
     }
@@ -507,7 +513,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public CircleReading circle() {
         look(false);
         if (circle == null) {
-            circle = cipher != null ? cipher.reading(cipherWhole) : hand != null ? hand.circle() : CircleReading.of(drawing);
+            circle = cipher != null ? cipher.reading(cipherWhole) : hand != null ? hand.circle(hasWay()) : CircleReading.of(exact(), List.of(), hasWay());
         }
         return circle;
     }
@@ -600,7 +606,36 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** What is drawn around this Anchor as the reader gets it: each corner drawn by hand is where it is meant to be. For a Cipher, its circle. */
     public ChalkDrawing said() {
         look(false);
-        return cipher != null ? cipher.said(cipherWhole) : hand().map(Freehand::said).orElse(drawing);
+        return cipher != null ? cipher.said(cipherWhole) : hand().map(Freehand::said).orElseGet(this::exact);
+    }
+
+    /** The drawing without the symbols on a line that goes out of it. */
+    private ChalkDrawing exact() {
+        return path == null ? drawing : path.drawing();
+    }
+
+    private boolean hasWay() {
+        return path != null && path.signs().hasWay();
+    }
+
+    /** The symbols on the line of blocks that goes out of the circle. */
+    public Optional<PathSigns> path() {
+        look(false);
+        return Optional.ofNullable(path).map(PathSigns.Found::signs);
+    }
+
+    /** True for a circle whose magic goes along a line. */
+    public boolean isPath(ServerLevel level) {
+        return path().filter(signs -> signs.problem().isEmpty()).isPresent() && !hasProgram() && great == null && !isRoll() && !isChamber() && alloy().isEmpty() && !network().speaks()
+                && MovedPush.goesOn(circle()) && altar(level).isEmpty();
+    }
+
+    private boolean pathLit() {
+        return level instanceof ServerLevel serverLevel && PathBook.of(serverLevel).lit(worldPosition);
+    }
+
+    private boolean pathShines() {
+        return level instanceof ServerLevel serverLevel && PathBook.of(serverLevel).shines(worldPosition);
     }
 
     /**
@@ -633,7 +668,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         CircleReading before = circle;
         NetworkReading said = network;
         handFloor = next;
-        hand = next.read(drawing).orElse(null);
+        path = PathSigns.in(drawing, next.drawn(), next.signed()).orElse(null);
+        hand = (path == null ? next : next.only(path.drawn())).read(exact()).orElse(null);
         circle = null;
         fallLine = null;
         network = null;
@@ -659,7 +695,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public NetworkReading network() {
         look(false);
         if (network == null) {
-            network = hand != null ? hand.network() : NetworkReading.of(drawing);
+            network = hand != null ? hand.network() : NetworkReading.of(exact());
         }
         return network;
     }
@@ -721,7 +757,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || moved.lit() || lathe.turns() || center.lit() || ward.lit() || melter.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open() || slow.on();
+        return ritual.lit() || moved.lit() || pathLit() || lathe.turns() || center.lit() || ward.lit() || melter.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open() || slow.on();
     }
 
     public GreatWard ward() {
@@ -973,6 +1009,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (level instanceof ServerLevel serverLevel) {
             ritual.forget(serverLevel, worldPosition);
             moved.forget(serverLevel, worldPosition);
+            PathBook.of(serverLevel).forget(serverLevel, worldPosition);
             corner.forget(serverLevel, worldPosition);
             choir.forget();
             gnomon.forget();
@@ -985,7 +1022,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     /** The block itself says from afar whether the altar is at work. */
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
-        boolean shines = ritual.shines() || moved.shines() || corner.shines(level, worldPosition) || choir.shines()
+        boolean shines = ritual.shines() || moved.shines() || pathShines() || corner.shines(level, worldPosition) || choir.shines()
                 || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || melter.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
@@ -1011,7 +1048,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         look(true);
         settleHand(level);
         // An altar that goes out has not acted.
-        boolean starts = !ritual.lit() && !moved.lit() && !lathe.turns();
+        boolean starts = !ritual.lit() && !moved.lit() && !pathLit() && !lathe.turns();
         Trial tried = toucher != null && starts && !isShown() ? Experiments.of(level, this).orElse(null) : null;
         ProgramExecutionResult result = enact(level, toucher);
         if (tried != null) {
@@ -1156,6 +1193,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (network().speaks()) {
             return executeNetwork(level, toucher);
         }
+        if (pathLit()) {
+            ProgramExecutionResult out = PathBook.of(level).touch(level, this, toucher);
+            shine(level);
+            return out;
+        }
         if (ritual.lit() || moved.lit() || lathe.turns()) {
             ProgramExecutionResult out = moved.lit() ? moved.putOut(level, worldPosition) : ritual.lit() ? ritual.putOut(level, worldPosition) : lathe.stop(level, worldPosition);
             shine(level);
@@ -1166,9 +1208,22 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (!circle().speaks() && altar.isEmpty()) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.empty");
         }
+        Optional<Component> lost = PathWords.problem(level, this);
+        if (lost.isPresent()) {
+            return ProgramExecutionResult.failure(((net.minecraft.network.chat.contents.TranslatableContents) lost.get().getContents()).getKey());
+        }
         Optional<ProgramExecutionResult> silent = silent(level);
         if (silent.isPresent()) {
             return silent.get();
+        }
+        if (isPath(level)) {
+            ProgramExecutionResult result = PathBook.of(level).touch(level, this, toucher);
+            if (result.success()) {
+                glow(level);
+                shine(level);
+                setChanged();
+            }
+            return result;
         }
         if (isMovedPush(level)) {
             ProgramExecutionResult result = moved.light(level, this, toucher);
@@ -1298,7 +1353,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || moved.lit() || center.lit() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open() || slow.on();
+        return ritual.lit() || moved.lit() || pathLit() || center.lit() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open() || slow.on();
     }
 
     /**
@@ -1581,6 +1636,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public void setCipher(@Nullable WrittenCipher next) {
         cipher = next;
         cipherWhole = true;
+        path = null;
         circle = null;
         fallLine = null;
         network = null;
@@ -1658,6 +1714,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         asksHand = HandFloor.asks(next);
         handFloor = null;
         hand = null;
+        path = null;
         handChanged = false;
         plan = plan.kept(next);
         gauges = List.of();
@@ -1690,6 +1747,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             if (!anchor.moved.lit()) {
                 anchor.shine(level);
             }
+        }
+        if (level.getGameTime() % HAND_TICKS == 0L && (anchor.path().isPresent() || PathBook.of(level).lit(pos))) {
+            PathBook.of(level).follow(level, anchor);
+            anchor.shine(level);
         }
         if (tick != 0) {
             return;

@@ -148,6 +148,12 @@
     "diamond_from": 14,
     "fireproof_from": 10
   },
+  "path": {
+    "blocks_until_half": 4,
+    "stretch_blocks": 128,
+    "blocks_ahead": 3,
+    "nodes": 128
+  },
   "shoal": {
     "reach": 8.0,
     "things": 8,

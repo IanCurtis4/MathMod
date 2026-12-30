@@ -59,6 +59,17 @@ public record HandFloor(Set<Cell> drawn, Set<Cell> corners, Set<Cell> signed, Se
         return new HandFloor(drawn, corners, signed, waxed);
     }
 
+    /** The same blocks without those of a line that goes somewhere else. */
+    public HandFloor only(Set<Cell> kept) {
+        return new HandFloor(kept, kept(corners, kept), kept(signed, kept), kept(waxed, kept));
+    }
+
+    private static Set<Cell> kept(Set<Cell> cells, Set<Cell> kept) {
+        Set<Cell> left = new HashSet<>(cells);
+        left.retainAll(kept);
+        return left;
+    }
+
     public Optional<Freehand> read(ChalkDrawing drawing) {
         return Freehand.read(drawing, drawn, corners, signed, waxed);
     }

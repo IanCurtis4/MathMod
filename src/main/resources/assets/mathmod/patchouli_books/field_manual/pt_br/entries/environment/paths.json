@@ -1,0 +1,38 @@
+{
+  "name": "Caminhos",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "Uma linha que sai do círculo",
+      "text": "Desenhe um círculo que $(thing)empurra$() criaturas, com um círculo em volta. Do círculo de fora, risque com o giz branco uma linha de blocos que vai aonde você quiser.$(br2)Toque com o giz em um bloco da linha, perto do círculo, e escreva $(thing)Aqui$(). A mesma magia age na Âncora e em cada nó da linha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Em todos os lugares",
+      "text": "Escreva também $(thing)Refinar$() em outro bloco da linha. As cópias ficam cada vez mais juntas, até a magia valer na $(thing)linha inteira$().$(br2)O raio do círculo de fora é quanto ela alcança para cada lado. Com hostis e $(thing)Para longe$(), um círculo só limpa um corredor inteiro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A força cai",
+      "text": "Cada bloco de giz perde sempre a mesma parte: a cada 4 blocos sobra $(thing)metade$(). De 8 pontos chegam 4, depois 2, depois 1. Abaixo de meio ponto, acabou.$(br2)Toque na linha com a mão vazia: ela diz quantos pontos chegam ali, e de onde. Se há dois jeitos de chegar, vale a maior força."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ao longo da linha",
+      "text": "Com $(thing)Corda$() no lugar de para onde, cada criatura mira a linha $(thing)três blocos adiante$() e faz as curvas.$(br2)O sentido vai de $(thing)Aqui$() para $(thing)Refinar$(). Troque os dois de lugar, e a esteira anda ao contrário, para a Âncora."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nós",
+      "text": "Ponha um $(thing)Nó de giz$(), ou um bloco de gemas, no chão embaixo da linha. Ali a força volta $(thing)inteira$().$(br2)Onde três linhas ou mais se encontram, o nó reparte: cada ramo sai com a força inteira. Com Corda, as criaturas vão uma para cada saída, em rodízio. Sem nó, ela não sabe por onde ir."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O preço",
+      "text": "Cada 16 blocos de linha com a força inteira custam $(thing)um círculo$(). Onde a força cai, o preço cai junto.$(br2)Só paga o trecho com alguém dentro, a cada 30 segundos. Paga a $(l:environment/remainder)Cisterna$(/l) a até 4 blocos do nó dele. Sem ela, a do nó anterior, e assim até a Âncora.$(br2)Um trecho trabalha mesmo com a Âncora longe."
+    }
+  ]
+}

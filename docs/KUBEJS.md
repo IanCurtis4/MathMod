@@ -397,6 +397,7 @@ Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('math
 | `chalk.blocks_per_symbol` | blocos de linha que um símbolo gasta | 8 | 1 | 4096 |
 | `chalk.blocks_per_sigil` | blocos de linha que um sigilo de coordenada gasta | 8 | 1 | 4096 |
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
+| `path.blocks_per_circle` | blocos de linha com a força inteira que custam um círculo, em um caminho | 16 | 1 | 128 |
 | `rituals.folded_times` | vezes o preço do ritual, para dobrá-lo em uma Folha | 2 | 1 | 64 |
 | `rituals.witness_press_ticks` | ticks da Prensa por item, sozinha | 20 | 5 | 12000 |
 | `sun.duration_per_eighth` | duração para levar o sol um oitavo de volta | 4 | 1 | 64 |
@@ -458,6 +459,10 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `world.for_each_player` | mundos próprios que cada pessoa pode fazer | 2 | 0 | 64 |
 | `world.radius` | blocos do meio de um mundo novo até o fim, arredondados para baixo até uma potência de dois | 512 | 64 | 4096 |
 | `world.room` | blocos de uma parede à outra de uma sala, quando a peça é o chão. Um número par ganha mais um | 15 | 7 | 63 |
+| `path.blocks_until_half` | blocos de linha até a força de um caminho cair à metade | 4 | 1 | 32 |
+| `path.stretch_blocks` | blocos de um trecho de caminho, no máximo | 128 | 1 | 128 |
+| `path.blocks_ahead` | quantos blocos adiante na linha a *Corda* mira | 3 | 1 | 8 |
+| `path.nodes` | nós de um caminho, no máximo | 128 | 0 | 128 |
 | `solid_choir.for_each_doubling` | o que cada dobra das vozes de uma peça no ar soma à força de todas | 0,5 | 0 | 4 |
 | `solid_choir.most_times` | o maior reforço de um coro da peça no ar | 4 | 1 | 8 |
 | `shoal.reach` | raio de um baixio | 8 | 1 | 16 |

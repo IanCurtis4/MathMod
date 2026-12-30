@@ -1,0 +1,38 @@
+{
+  "name": "Paths",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "title": "A line that goes out of the circle",
+      "text": "Draw a circle that $(thing)pushes$() creatures, with a circle around it. From the outer circle, draw a line of blocks with white chalk to wherever you want.$(br2)Touch a block of the line near the circle with the chalk, and write $(thing)Here$(). The same magic acts at the Anchor and at each node of the line."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Everywhere",
+      "text": "Write $(thing)Refine$() too, on another block of the line. The copies stand closer and closer, until the magic acts along the $(thing)whole line$().$(br2)The radius of the outer circle is how far it reaches to each side. With hostiles and $(thing)Away$(), a single circle clears a whole corridor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The force falls",
+      "text": "Each block of chalk always loses the same part: every 4 blocks $(thing)half$() is left. Of 8 dots 4 arrive, then 2, then 1. Below half a dot it is over.$(br2)Touch the line with an empty hand: it tells how many dots arrive there, and from where. With two ways to get there, the greatest force counts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Along the line",
+      "text": "With $(thing)Chord$() as where to, each creature aims at the line $(thing)three blocks ahead$(), and goes around the curves.$(br2)The way goes from $(thing)Here$() to $(thing)Refine$(). Swap both, and the belt runs the other way, to the Anchor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Nodes",
+      "text": "Put a $(thing)Chalk Node$(), or a block of gems, into the floor under the line. There the force is $(thing)whole$() again.$(br2)Where three lines or more meet, the node shares out: each branch leaves with the whole force. With Chord, creatures take the ways out in turns. Without a node it does not know where to go."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The price",
+      "text": "Every 16 blocks of line with the whole force cost $(thing)one circle$(). Where the force falls, the price falls too.$(br2)Only a stretch with somebody inside pays, every 30 seconds. The $(l:environment/remainder)Cistern$(/l) up to 4 blocks from its node pays. Without one, that of the node before, and so on back to the Anchor.$(br2)A stretch works even with its Anchor far away."
+    }
+  ]
+}

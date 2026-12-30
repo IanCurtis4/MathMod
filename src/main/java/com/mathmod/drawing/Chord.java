@@ -22,6 +22,9 @@ public record Chord(int corners, double first, double from, double step, boolean
     /** What the window offers: a quarter of the outer circle, from north. */
     static final double USUAL_STEP = 0.25D;
 
+    /** On a line of blocks that goes out of the circle, which has a way of its own. */
+    public static final Chord LINE = new Chord(0, 0.0D, 0.0D, 0.0D, true, true);
+
     public Chord {
         first = grain(first);
         // On its own place it starts anywhere, so where it was drawn says nothing.
@@ -52,6 +55,10 @@ public record Chord(int corners, double first, double from, double step, boolean
         // The shorter way. Half of it is as long both ways, and goes clockwise.
         step = step > 0.5D + Spot.SAME ? step - 1.0D : step <= -0.5D + Spot.SAME ? step + 1.0D : step;
         return Optional.of(new Chord(corners, first, start, step, each, refined));
+    }
+
+    public boolean isLine() {
+        return step == 0.0D;
     }
 
     /** True for one that can be drawn. */
@@ -94,6 +101,9 @@ public record Chord(int corners, double first, double from, double step, boolean
 
     /** The same for one that starts somewhere else. */
     public Optional<Double> direction(double start) {
+        if (isLine()) {
+            return Optional.empty();
+        }
         if (!refined) {
             return straight(start, step);
         }

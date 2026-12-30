@@ -4,6 +4,8 @@ import com.mathmod.figure.ChalkTrigger;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.ritual.PathBook;
+import com.mathmod.ritual.PathWords;
 import java.util.Optional;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.FluidState;
@@ -244,6 +246,11 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel serverLevel) {
+            Optional<Component> arrives = PathWords.arrives(serverLevel, pos);
+            if (arrives.isPresent()) {
+                player.displayClientMessage(arrives.get(), true);
+                return InteractionResult.sidedSuccess(level.isClientSide);
+            }
             OptionalInt value = NetworkCenters.of(serverLevel, pos).map(center -> center.values().wire(serverLevel, pos)).orElse(OptionalInt.empty());
             if (value.isEmpty()) {
                 return InteractionResult.PASS;
@@ -257,6 +264,7 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState before, boolean movedByPiston) {
         if (level instanceof ServerLevel serverLevel && !before.is(this)) {
+            PathBook.changed(serverLevel, pos);
             NetworkCenters.changed(serverLevel, pos);
         }
     }
@@ -267,6 +275,7 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
             if (state.getValue(CORNER)) {
                 AnchorDrawing.forgetSigns(level, pos);
             }
+            PathBook.changed(serverLevel, pos);
             NetworkCenters.changed(serverLevel, pos);
         }
         super.onRemove(state, level, pos, next, movedByPiston);
@@ -284,6 +293,10 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
     @Override
     protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos, boolean movedByPiston) {
         super.neighborChanged(state, level, pos, neighbor, neighborPos, movedByPiston);
+        if (level instanceof ServerLevel serverLevel && neighborPos.equals(pos.below())) {
+            // It may be a node now, or not any more.
+            PathBook.changed(serverLevel, pos);
+        }
         if (level.isClientSide || !state.getValue(TRIGGER)) {
             return;
         }

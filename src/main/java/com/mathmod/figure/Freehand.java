@@ -65,7 +65,12 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
 
     /** What the exact drawing says. A trouble is told where it is on the floor. */
     public CircleReading circle() {
-        CircleReading read = trouble != null ? new CircleReading(List.of(), List.of(), 0.0D, 0.0D, trouble) : CircleReading.of(said, spots());
+        return circle(false);
+    }
+
+    /** @param line true for a circle with a line that goes out of it and has a way */
+    public CircleReading circle(boolean line) {
+        CircleReading read = trouble != null ? new CircleReading(List.of(), List.of(), 0.0D, 0.0D, trouble) : CircleReading.of(said, spots(), line);
         return read.trouble() == null ? read : new CircleReading(read.phrases(), read.frames(), read.until(), read.from(),
                 new Trouble(read.trouble().problem(), real(read.trouble().spot()), read.trouble().question()), read.slice(), read.notice());
     }

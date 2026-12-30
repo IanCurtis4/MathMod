@@ -1,0 +1,143 @@
+package com.mathmod.path;
+
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
+import com.mathmod.figure.ChalkFigure;
+import com.mathmod.figure.ChalkFigure.Cell;
+import com.mathmod.figure.Freehand;
+
+import java.util.ArrayDeque;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The symbols on a line of blocks that goes out of a circle. <em>Here</em> says that the circle also acts in other places of that
+ * line, and the symbol of a limit that it does so in all of them. Everything else around the Anchor is read as if they were not
+ * there, so no other drawing changes its words.
+ *
+ * @param here    the block with the first of them
+ * @param refined the block with the second, or {@code null}. A magic acts at each node then
+ * @param first   the blocks of the line beside the circle
+ * @param circle  the blocks that are the circle itself, when a hand drew it
+ * @param radius  of the outer circle, or 0 without one
+ */
+public record PathSigns(Cell here, Cell refined, Set<Cell> first, Set<Cell> circle, double radius) {
+    /** How far from the circle the line may start, in blocks. A block is as wide as a circle by hand is uneven. */
+    private static final double GAP = 1.5D;
+    private static final double INSIDE = 0.5D;
+    /** How far a block of a round line is past its mean. */
+    private static final double STEP = 0.6D;
+
+    /** Why the line leads nowhere. */
+    public enum Problem { NO_CIRCLE, APART }
+
+    /**
+     * @param drawing the drawing without the symbols of the path
+     * @param drawn   the blocks around the Anchor without those of the path
+     */
+    public record Found(PathSigns signs, ChalkDrawing drawing, Set<Cell> drawn) {
+    }
+
+    public Optional<Problem> problem() {
+        return radius == 0.0D ? Optional.of(Problem.NO_CIRCLE) : first.isEmpty() ? Optional.of(Problem.APART) : Optional.empty();
+    }
+
+    /** True for a line that goes somewhere, and is no row of places. */
+    public boolean hasWay() {
+        return refined != null && problem().isEmpty();
+    }
+
+    /** True when the line goes toward the circle: the second symbol is nearer to it than the first. */
+    public boolean turned() {
+        return refined != null && refined.distanceTo(0.0D, 0.0D) < here.distanceTo(0.0D, 0.0D);
+    }
+
+    private static boolean isOfPath(Mark mark) {
+        return mark.sign() == Sign.HERE || mark.sign() == Sign.REFINE;
+    }
+
+    /** @param drawn the lines of blocks around the Anchor. @param signed those with a symbol, whichever Anchor it speaks to */
+    public static Optional<Found> in(ChalkDrawing drawing, Set<Cell> drawn, Set<Cell> signed) {
+        List<Mark> marks = drawing.marks().stream().filter(mark -> Freehand.onBlock(drawing, mark) && signed.contains(Freehand.cell(mark.spot()))).toList();
+        if (marks.stream().noneMatch(mark -> mark.sign() == Sign.HERE)) {
+            return Optional.empty();
+        }
+        return ChalkFigure.groups(drawn).stream().sorted(Comparator.comparingDouble(PathSigns::nearest))
+                .flatMap(group -> in(drawing, drawn, marks.stream().filter(mark -> group.contains(Freehand.cell(mark.spot()))).toList(), group).stream()).findFirst();
+    }
+
+    private static Optional<Found> in(ChalkDrawing drawing, Set<Cell> drawn, List<Mark> own, Set<Cell> group) {
+        double exact = drawing.strokes().stream().filter(stroke -> !stroke.guide()).filter(Stroke.Circle.class::isInstance).map(Stroke.Circle.class::cast)
+                .filter(circle -> circle.center().same(Spot.CENTER)).mapToDouble(Stroke.Circle::radius).max().orElse(0.0D);
+        // A circle by hand touches its line, and both are one group of blocks.
+        Set<Cell> ring = exact > 0.0D ? Set.of() : ring(group);
+        Set<Cell> line = new HashSet<>(group);
+        line.removeAll(ring);
+        List<Mark> signs = own.stream().filter(mark -> line.contains(Freehand.cell(mark.spot()))).toList();
+        if (signs.isEmpty() || !signs.stream().allMatch(PathSigns::isOfPath) || signs.stream().filter(mark -> mark.sign() == Sign.HERE).count() != 1
+                || signs.stream().filter(mark -> mark.sign() == Sign.REFINE).count() > 1) {
+            return Optional.empty();
+        }
+        double radius = exact > 0.0D ? exact : radius(ring.isEmpty() ? drawn : ring, group, ring.isEmpty());
+        Set<Cell> first = new HashSet<>();
+        for (Cell cell : line) {
+            double away = cell.distanceTo(0.0D, 0.0D);
+            if (radius > 0.0D && away > radius - INSIDE && away <= radius + GAP) {
+                first.add(cell);
+            }
+        }
+        // Only the ones that nothing nearer to the circle leads to, so that the force is not counted from two places of one line.
+        Set<Cell> nearest = new HashSet<>(first);
+        nearest.removeIf(cell -> first.stream().anyMatch(other -> other.distanceTo(0.0D, 0.0D) < cell.distanceTo(0.0D, 0.0D) - 1.0E-6D && Math.abs(other.x() - cell.x()) <= 1 && Math.abs(other.z() - cell.z()) <= 1));
+        Set<Cell> rest = new HashSet<>(drawn);
+        rest.removeAll(line);
+        ChalkDrawing without = new ChalkDrawing(drawing.strokes(), drawing.marks().stream().filter(mark -> !signs.contains(mark)).toList());
+        return Optional.of(new Found(new PathSigns(cell(signs, Sign.HERE), cell(signs, Sign.REFINE), nearest, ring, radius), without, rest));
+    }
+
+    private static Cell cell(List<Mark> signs, Sign sign) {
+        return signs.stream().filter(mark -> mark.sign() == sign).findFirst().map(mark -> Freehand.cell(mark.spot())).orElse(null);
+    }
+
+    private static double nearest(Set<Cell> group) {
+        return group.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).min().orElseThrow();
+    }
+
+    /** The blocks of a closed line that somebody meets who walks out from the Anchor. Empty when nothing is closed. */
+    private static Set<Cell> ring(Set<Cell> group) {
+        Set<Cell> seen = new HashSet<>();
+        Set<Cell> met = new HashSet<>();
+        Deque<Cell> open = new ArrayDeque<>(List.of(new Cell(0, 0)));
+        while (!open.isEmpty()) {
+            Cell cell = open.poll();
+            if (Math.max(Math.abs(cell.x()), Math.abs(cell.z())) > Freehand.REACH) {
+                return Set.of();
+            }
+            if (group.contains(cell)) {
+                met.add(cell);
+            } else if (seen.add(cell)) {
+                open.addAll(List.of(new Cell(cell.x() + 1, cell.z()), new Cell(cell.x() - 1, cell.z()), new Cell(cell.x(), cell.z() + 1), new Cell(cell.x(), cell.z() - 1)));
+            }
+        }
+        // The outer half of a step in it is not seen from inside.
+        double radius = met.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).average().orElse(0.0D);
+        group.stream().filter(cell -> !met.isEmpty() && cell.distanceTo(0.0D, 0.0D) <= radius + STEP).forEach(met::add);
+        return met;
+    }
+
+    /** @param elsewhere true to look for a closed line among all the other groups */
+    private static double radius(Set<Cell> cells, Set<Cell> line, boolean elsewhere) {
+        if (!elsewhere) {
+            return cells.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).average().orElse(0.0D);
+        }
+        return ChalkFigure.groups(cells).stream().filter(group -> !group.equals(line)).map(PathSigns::ring).filter(ring -> !ring.isEmpty())
+                .mapToDouble(ring -> ring.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).average().orElse(0.0D)).max().orElse(0.0D);
+    }
+}

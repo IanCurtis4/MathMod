@@ -169,8 +169,13 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** @param byHand the corners of the figures that were drawn block by block */
     public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand) {
+        return of(drawing, byHand, false);
+    }
+
+    /** @param line true for a circle with a line that goes out of it, on which a chord without a line of its own is */
+    public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand, boolean line) {
         FallLine.Found falls = FallLine.in(drawing);
-        CircleReading said = new Reader(falls.rest(), byHand).read();
+        CircleReading said = new Reader(falls.rest(), byHand, line).read();
         if (falls.lines().isEmpty() || said.trouble != null) {
             return said;
         }
@@ -216,13 +221,14 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        Reader reader = new Reader(FallLine.in(drawing).rest(), List.of());
+        Reader reader = new Reader(FallLine.in(drawing).rest(), List.of(), false);
         return reader.read().found() ? reader.clauses : List.of();
     }
 
     private static final class Reader {
         private final ChalkDrawing drawing;
         private final Collection<Spot> byHand;
+        private final boolean outside;
         private final List<Mark> unread;
         /** Where the outer phrases stand, and the smaller ones by the corner that they stand on. */
         private final List<Formula.Clause> clauses = new ArrayList<>();
@@ -234,7 +240,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         /** The line that says which way order grows, or {@code null}. */
         private PlaceRead climb;
 
-        private Reader(ChalkDrawing drawing, Collection<Spot> byHand) {
+        private Reader(ChalkDrawing drawing, Collection<Spot> byHand, boolean outside) {
+            this.outside = outside;
             this.drawing = drawing;
             this.byHand = byHand;
             this.unread = new ArrayList<>(drawing.marks());
@@ -303,6 +310,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             // A side of a figure is a chord of it too, and shares its corners with the next ones.
             List<Stroke.Line> both = ended.stream().filter(line -> ends(line, Sign.GAP) && ends(line, Sign.REFINE)).toList();
             ended = both.isEmpty() ? ended : both;
+            if (outside && ended.isEmpty() && chorded(Sign.CHORD)) {
+                chord = Chord.LINE;
+                return null;
+            }
             if (ended.size() != 1 || !chorded(Sign.CHORD)) {
                 throw new Unreadable(Problem.NO_CHORD, named, null);
             }

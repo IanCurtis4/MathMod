@@ -113,6 +113,11 @@ public final class CirclePayment {
         return take(level, anchor, again(price), "lit");
     }
 
+    /** Pays from a Cistern near a place, with exactly what it costs. */
+    public static boolean fromCistern(ServerLevel level, BlockPos place, CirclePrice price) {
+        return RemainderCisternBlockEntity.nearest(level, place, null, cistern -> cistern.amount() >= price.points()).filter(cistern -> cistern.take(price.points())).isPresent();
+    }
+
     /** Pays for a corner that is marked for the first time. */
     public static ProgramExecutionResult mark(ServerLevel level, BlockPos anchor, CirclePrice price) {
         return take(level, anchor, price, "marked");

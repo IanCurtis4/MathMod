@@ -65,6 +65,7 @@ class BalanceTest {
             chalk.blocks_per_sigil 8
             rituals.altar_lasts_times 20
             rituals.moved_seconds 30
+            path.blocks_per_circle 16
             rituals.folded_times 2
             rituals.witness_press_ticks 20
             doorway.remainder_to_open 16
@@ -137,6 +138,10 @@ class BalanceTest {
             shoal.slowest_pace 0.25
             shoal.fastest_pace 4
             shoal.extra_ticks 64
+            path.blocks_until_half 4
+            path.stretch_blocks 128
+            path.blocks_ahead 3
+            path.nodes 128
             solid_choir.for_each_doubling 0.5
             solid_choir.most_times 4
             world.for_each_player 2
@@ -228,7 +233,7 @@ class BalanceTest {
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */
     private static final List<Ranges> ONLY_LOWER = List.of(Ranges.CREATURE_LIST, Ranges.BLOCK_SEARCH, Ranges.BLOCK_LIST, Ranges.CARVED_BLOCKS, Ranges.REGION_RADIUS,
             Ranges.REGION_BOX, Ranges.REGION_SAMPLES, Ranges.REGION_STEP_MOST, Ranges.OFFERING_ITEMS, Ranges.FIGURE_MOST, Ranges.ARC_MOST, Ranges.GREAT_REACH, Ranges.LATHE_PACE,
-            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS, Ranges.LENS);
+            Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS, Ranges.LENS, Ranges.PATH_STRETCH, Ranges.PATH_NODES);
 
     @AfterEach
     void backToTheMod() {

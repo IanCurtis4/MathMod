@@ -51,6 +51,9 @@
     "folded_times": 2,
     "witness_press_ticks": 20
   },
+  "path": {
+    "blocks_per_circle": 16
+  },
   "sun": {
     "duration_per_eighth": 4
   },

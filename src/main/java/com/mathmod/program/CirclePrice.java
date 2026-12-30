@@ -79,6 +79,15 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
         return new CirclePrice(points * times, times(quantities, times), times(dyed, times), materials);
     }
 
+    /** A part of the circle, or some of them and a part. No quantity gets more points than it asks for. */
+    public CirclePrice part(double circles) {
+        Map<String, Integer> asked = new LinkedHashMap<>();
+        quantities.forEach((id, amount) -> asked.put(id, (int) Math.floor(amount * circles + 1.0E-6D)));
+        Map<String, Integer> own = new LinkedHashMap<>();
+        dyed.forEach((id, amount) -> own.put(id, (int) Math.floor(amount * circles + 1.0E-6D)));
+        return new CirclePrice((int) Math.ceil(points * circles - 1.0E-6D), asked, own, materials);
+    }
+
     /** The same circle, which asks for this much more Space. Violet chalk pays for that too. */
     public CirclePrice withSpace(int more) {
         Map<String, Integer> space = Map.of(ChalkColor.SPACE.id(), more);

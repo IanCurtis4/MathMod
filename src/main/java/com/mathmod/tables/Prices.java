@@ -62,6 +62,8 @@ public enum Prices implements Knob {
     ALTAR_TIMES("rituals.altar_lasts_times", 1, 1000, true),
     /** Seconds that one price keeps a circle going that a piece in the air moves, while the circle is as large as it is written. */
     MOVED_SECONDS("rituals.moved_seconds", 1, 3600, true),
+    /** Blocks of line with the whole force that cost as much as the circle whose magic goes along them. */
+    PATH_BLOCKS("path.blocks_per_circle", 1.0D, 128.0D, false),
     /** So many times the price of the ritual, for a sheet that does it once somewhere else. */
     FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),

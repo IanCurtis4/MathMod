@@ -79,7 +79,8 @@ public final class SolidPieces {
                 .filter(gems -> gems.size() > 0).isPresent());
     }
 
-    private static boolean isNode(BlockState state) {
+    /** What ends a bar, and a stretch of a path. */
+    public static boolean isNode(BlockState state) {
         return state.is(ModBlocks.CHALK_NODE.get()) || isPrecious(state);
     }
 

@@ -2,6 +2,7 @@ package com.mathmod.ritual;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -203,17 +204,31 @@ public final class MovedPush {
 
     /** Where a phrase pushes to from there, one block long. Clockwise from above is a turn to the right. */
     static Optional<Vec3> way(ServerLevel level, BlockPos anchor, CircleReading circle, Phrase phrase, Vec3 from) {
+        return way(level, anchor, Vec3.atCenterOf(anchor), Vec3.ZERO, circle, phrase, from);
+    }
+
+    /**
+     * @param middle what somebody is pushed away from
+     * @param side   where to, for somebody who stands on that very point, and for a chord on a line of blocks
+     */
+    static Optional<Vec3> way(ServerLevel level, BlockPos anchor, Vec3 middle, Vec3 side, CircleReading circle, Phrase phrase, Vec3 from) {
         if (phrase.where() == Sign.UP) {
             return Optional.of(new Vec3(0.0D, 1.0D, 0.0D));
         }
         Vec3 way = switch (phrase.where()) {
             case STEP -> new Vec3(0.0D, 0.0D, -1.0D);
             case CHORD -> {
-                double angle = phrase.chord().flatMap(com.mathmod.drawing.Chord::direction).orElse(0.0D);
+                if (phrase.chord().filter(Chord::isLine).isPresent()) {
+                    yield side;
+                }
+                double angle = phrase.chord().flatMap(Chord::direction).orElse(0.0D);
                 yield new Vec3(Math.sin(angle), 0.0D, -Math.cos(angle));
             }
             case TOWARD -> PlaceValues.way(level, anchor, phrase.toward()).orElse(Vec3.ZERO);
-            default -> from.subtract(Vec3.atCenterOf(anchor)).multiply(1.0D, 0.0D, 1.0D).normalize();
+            default -> {
+                Vec3 away = from.subtract(middle).multiply(1.0D, 0.0D, 1.0D).normalize();
+                yield away.equals(Vec3.ZERO) ? side : away;
+            }
         };
         double turn = circle.frames().stream().mapToDouble(frame -> 2.0D * Math.PI * frame.step() / frame.corners()).sum();
         Vec3 turned = new Vec3(way.x * Math.cos(turn) - way.z * Math.sin(turn), way.y, way.x * Math.sin(turn) + way.z * Math.cos(turn));
@@ -221,7 +236,7 @@ public final class MovedPush {
     }
 
     /** What already goes out faster is left alone, so that pushes never add up. */
-    private static void push(LivingEntity creature, Vec3 way, double strength) {
+    static void push(LivingEntity creature, Vec3 way, double strength) {
         Entity moved = creature.getRootVehicle();
         if (moved instanceof ServerPlayer || moved.hasPassenger(rider -> rider instanceof ServerPlayer)) {
             return;

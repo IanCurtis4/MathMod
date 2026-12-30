@@ -27,7 +27,7 @@ public record ChalkFigure(int corners, int step, double radius) {
 
     /** A drawn block, counted from the Anchor. */
     public record Cell(int x, int z) {
-        double distanceTo(double otherX, double otherZ) {
+        public double distanceTo(double otherX, double otherZ) {
             return Math.hypot(x - otherX, z - otherZ);
         }
 
@@ -194,7 +194,7 @@ public record ChalkFigure(int corners, int step, double radius) {
         return false;
     }
 
-    static List<Set<Cell>> groups(Set<Cell> drawn) {
+    public static List<Set<Cell>> groups(Set<Cell> drawn) {
         List<Set<Cell>> groups = new ArrayList<>();
         Set<Cell> left = new HashSet<>(drawn);
         while (!left.isEmpty()) {

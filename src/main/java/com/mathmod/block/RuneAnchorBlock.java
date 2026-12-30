@@ -43,6 +43,8 @@ import com.mathmod.ritual.HarmonicChoir;
 import com.mathmod.ritual.KeptCircle;
 import com.mathmod.ritual.NetworkCenter;
 import com.mathmod.ritual.NetworkCenters;
+import com.mathmod.ritual.PathBook;
+import com.mathmod.ritual.PathWords;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunCourse;
@@ -166,6 +168,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                 anchor.passage().forget(serverLevel, pos);
                 anchor.solid().ifPresent(solid -> SolidPieces.restore(serverLevel, pos, solid, null));
             }
+            PathBook.of(serverLevel).forget(serverLevel, pos);
             TriangulationNet.of(serverLevel).remove(pos);
             NetworkCenters.drop(serverLevel, pos);
             NetworkCenters.changed(serverLevel, pos);
@@ -351,6 +354,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             SunHour.of(anchor.circle()).ifPresent(hour -> lines.addAll(SunCourse.describe(player, anchor, hour)));
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
             lines.addAll(OverheadWords.describe(player.serverLevel(), anchor));
+            lines.addAll(PathWords.describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {
