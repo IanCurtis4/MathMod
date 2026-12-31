@@ -35,6 +35,13 @@ O nome *Cifra* é provisório.
 - **A Âncora precisa estar livre:** sem desenho, teorema, figura grande nem outra Cifra. Com uma Cifra nela, os outros instrumentos recusam e dizem como apagar.
 - **Apagar:** agachado, giz na Âncora apaga a Cifra toda. Agachado em um pixel, só ele. Quebrar a Âncora leva os pixels junto.
 
+### Girada (30/12/2026)
+
+- **A grande desenhada pode ser escrita girada,** de quarto em quarto de volta, pelo botão *Alto ao* da janela ou à mão.
+- **A magia gira junto:** a corda, a linha de uma soma e o símbolo *Giro*. *Para cima* não gira, e *Para longe* e *Rumo a* já não dependiam do desenho.
+- **Um símbolo que fica igual depois do giro aponta sempre para o norte.** Duas leituras do mesmo desenho seriam uma adivinhação.
+- **Quem lê experimenta o norte primeiro.** A Âncora guarda a cópia de sempre e o giro ao lado dela.
+
 ## O que ela faz
 
 - **O mesmo que o círculo,** pelo mesmo preço, com os mesmos gatilhos: mão, passo, redstone, rede ou outra magia. Um traço de gatilho pode encostar em qualquer pixel da grande.

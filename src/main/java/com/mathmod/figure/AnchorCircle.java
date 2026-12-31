@@ -94,6 +94,11 @@ public final class AnchorCircle {
         // Once, however many figures a hand drew.
         circle.phrases().stream().filter(HandBonus::gains).findFirst().ifPresent(phrase ->
                 lines.add(words(phrase.kind() == Phrase.Kind.PUSH ? "by_hand_push" : "by_hand_keep", HandBonus.current().dots())));
+        circle.phrases().forEach(phrase -> phrase.kind().questions().forEach(question -> {
+            if (phrase.answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofShape()) {
+                lines.add(words("shape." + symbol.sign().id(), symbol.dots(), Mark.MOST_DOTS));
+            }
+        }));
         circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
         return lines;
     }

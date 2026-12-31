@@ -101,6 +101,40 @@ O giz risca. Onde já existe algo, ele pergunta o que vai ali. É a parte 1 da p
 
 Classes: `Freehand` (os blocos viram desenho exato, sem Minecraft), `HandFloor` (olha os blocos), `HandBonus` e `HandBonusReloadListener` (o bônus).
 
+### A forma do desenho (30/12/2026)
+
+É a parte 6 da proposta das Cifras. Quatro símbolos, do grupo *Forma*, dizem um número que ninguém escolhe: quem o diz é o desenho.
+
+| Símbolo | O que mede | De 1 a 8 |
+|---|---|---|
+| *Abertura* | O canto em que ele está | 1 ponto a cada 22,5°. O do quadrado dá 4 |
+| *Regularidade* | O quanto a figura se afasta da perfeita | 8 é perfeita |
+| *Giro* | Para onde aponta o canto de *quem* | Oitavos de volta, no sentido do relógio. O norte dá 8 |
+| *Distância* | Do canto até a Âncora | 1 ponto por bloco |
+
+- **Onde cabem:** nos cantos *quanto*, *nível* e *por quanto tempo*, como um número qualquer. O preço é o do número.
+- **À mão, a figura pode ser torta.** Com um destes símbolos em um canto, a Âncora aceita cantos em qualquer ângulo, com lados retos. Um triângulo torto dá três valores, conforme o canto em que a *Abertura* está. Sem nenhum deles, vale a regra de antes, e o aviso conta que eles existem.
+- **O bônus da mão continua:** 1 ponto a mais, como nas outras figuras de blocos.
+- **O erro de um bloco não conta como torto.** A *Regularidade* desconta a mesma folga que o leitor já dava.
+- **A janela mostra o número** que a figura exata vai ter. Uma Cifra guardada de uma figura torta continua com o número dela.
+- **O mínimo é 1,** para nenhum desenho virar uma magia que não faz nada.
+
+As nove perguntas:
+
+1. **Primeira vez:** na paleta, em *Forma*, e na lição *Triângulo torto*.
+2. **Tradição e problema:** Medidores. A força passa a ser desenhada, e não contada em pontos.
+3. **Quebra e ruína:** um canto movido muda o número. A Âncora diz qual é.
+4. **Lugar:** o terreno que obriga a figura a entortar passa a servir para alguma coisa.
+5. **O que acorda:** o mesmo de um círculo.
+6. **Quem paga sem ninguém:** o círculo, como sempre.
+7. **O que diz:** a frase da Âncora traz o número e de onde ele vem.
+8. **O que a limita:** 8, como em todo *quanto*, e cantos a até 8 blocos.
+9. **KubeJS:** nada novo. O bônus da mão e os preços já estão em arquivos.
+
+**Ficou de fora:** uma Cifra construída a partir de uma figura torta é escrita grande com a figura certa. Nas redes de itens e nos nós de uma peça, estes símbolos ainda não valem.
+
+Classe: `drawing.FigureShape`.
+
 ### A janela do giz (26/12/2026)
 
 É a parte 3 da proposta das Cifras. Giz branco na Âncora abre uma janela que monta a função por etapas. **Nada se digita.** O texto da função é só para ler.

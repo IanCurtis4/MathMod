@@ -5,6 +5,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Problem;
 import com.mathmod.drawing.CircleReading.Trouble;
+import com.mathmod.drawing.FigureShape;
 import com.mathmod.drawing.Judgement;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.NetworkReading;
@@ -12,6 +13,9 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.figure.ChalkFigure.Cell;
+import java.util.stream.IntStream;
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -136,6 +140,8 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
         private final Set<Cell> waxed;
         private final List<Stroke> strokes;
         private final List<Corner> corners = new ArrayList<>();
+        /** What the figures say by their own shape, for the symbols that ask that. */
+        private final Map<Mark, Integer> shapes = new HashMap<>();
 
         private Reader(ChalkDrawing drawing, List<Mark> marks, Set<Cell> marked, Set<Cell> signed, Set<Cell> waxed) {
             this.drawing = drawing;
@@ -153,7 +159,7 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
                         .thenComparingDouble(group -> group.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).min().orElseThrow())).forEach(this::add);
                 List<Mark> said = new ArrayList<>();
                 for (Mark mark : drawing.marks()) {
-                    said.add(marks.contains(mark) ? corners.stream().filter(corner -> corner.place().same(mark.spot())).findFirst()
+                    said.add(shapes.containsKey(mark) ? new Mark(meant(mark.spot()), mark.sign(), shapes.get(mark)) : marks.contains(mark) ? corners.stream().filter(corner -> corner.place().same(mark.spot())).findFirst()
                             .map(corner -> new Mark(corner.spot(), mark.sign(), mark.dots(), mark.matter())).orElse(mark) : mark);
                 }
                 return new Freehand(new ChalkDrawing(strokes, said), List.copyOf(corners), null);
@@ -191,6 +197,18 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
             // Any other line is a wire or an ornament, and says nothing here.
         }
 
+        private Spot meant(Spot spot) {
+            return corners.stream().filter(corner -> corner.place().same(spot)).findFirst().map(Corner::spot).orElse(spot);
+        }
+
+        /** Measures the corners as they are on the floor. What the chalk takes for even counts as even. */
+        private void measure(List<Mark> own, List<Cell> ring, int step) {
+            List<Spot> places = ring.stream().map(cell -> new Spot(cell.x(), cell.z())).toList();
+            int who = IntStream.range(0, ring.size()).filter(i -> own.stream().anyMatch(mark -> mark.sign().starts() && !mark.sign().ofPlace() && cell(mark.spot()).equals(ring.get(i)))).findFirst().orElse(0);
+            own.stream().filter(mark -> mark.sign().ofShape() && ring.contains(cell(mark.spot()))).forEach(mark ->
+                    shapes.put(mark, FigureShape.dots(mark.sign(), places, step, ring.indexOf(cell(mark.spot())), who, Spot.CENTER, ChalkFigure.TOLERANCE)));
+        }
+
         private boolean waxed(Set<Cell> group) {
             return group.stream().anyMatch(waxed::contains);
         }
@@ -206,10 +224,13 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
 
         private void addFigure(Set<Cell> group, List<Cell> ring, int asked) {
             // Symbols that only one kind of figure takes have the last word.
-            if (asked != ring.size() && lacksOne(ring)) {
+            List<Mark> own = own(group);
+            // Whoever asks what the shape says may want any shape.
+            boolean crooked = own.stream().anyMatch(mark -> mark.sign().ofShape());
+            if (asked != ring.size() && !crooked && lacksOne(ring)) {
                 throw missing(group, ring, asked);
             }
-            ChalkFigure.Reading reading = ChalkFigure.readGroup(group, ring);
+            ChalkFigure.Reading reading = ChalkFigure.readGroup(group, ring, crooked);
             if (!reading.found()) {
                 throw new Unreadable(switch (reading.problem()) {
                     case NO_CORNERS -> Problem.HAND_FEW_CORNERS;
@@ -228,6 +249,7 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
                 exact.add(spot);
                 corners.add(new Corner(spot, ring.get(i)));
             }
+            measure(own, ring, figure.step());
             for (int i = 0; i < exact.size(); i++) {
                 strokes.add(new Stroke.Line(exact.get(i), exact.get((i + figure.step()) % exact.size()), false, ChalkColor.WHITE, waxed(group)));
             }
@@ -296,7 +318,7 @@ public record Freehand(ChalkDrawing said, List<Corner> corners, Trouble trouble)
             Set<Integer> asked = new HashSet<>();
             for (Mark mark : own) {
                 Sign sign = mark.sign();
-                if (sign.ofPlace()) {
+                if (sign.ofPlace() || sign.ofShape()) {
                     // It says how much in a triangle and in a square.
                     continue;
                 }

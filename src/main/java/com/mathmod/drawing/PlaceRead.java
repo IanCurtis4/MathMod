@@ -29,6 +29,15 @@ public record PlaceRead(Sign what, Spot from, Spot to) {
         to = grain(to);
     }
 
+    /** The same line after so many quarters of a turn around the Anchor, clockwise. */
+    PlaceRead turned(int quarters) {
+        return new PlaceRead(what, turned(from, quarters), turned(to, quarters));
+    }
+
+    private static Spot turned(Spot spot, int quarters) {
+        return quarters <= 0 ? spot : turned(new Spot(-spot.z(), spot.x()), quarters - 1);
+    }
+
     /** At the Anchor. */
     public PlaceRead(Sign what) {
         this(what, Spot.CENTER, Spot.CENTER);

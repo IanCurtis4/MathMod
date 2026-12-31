@@ -1752,7 +1752,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     }
 
     private void showDrawing(ChalkDrawing next) {
-        drawing = next;
+        drawing = next.unmeasured();
         asksHand = HandFloor.asks(next);
         handFloor = null;
         hand = null;

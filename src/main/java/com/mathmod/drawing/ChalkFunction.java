@@ -8,6 +8,7 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
 import com.mathmod.tables.PropertyTable;
+import java.util.function.BiFunction;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -91,6 +92,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             this(sign, amount, frame, kind, chosen, "", then);
         }
 
+        private Choice measured() {
+            return new Choice(sign, amount, frame, kind, chosen, matter, then.measured());
+        }
+
         /** True for the choice that leaves the slot empty. */
         public boolean none() {
             return sign == null && amount == 0 && frame == null && kind == null;
@@ -167,7 +172,35 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** True when the reader gets this same function from the drawing. */
     public boolean isSaidBy(ChalkDrawing drawing) {
-        return of(drawing).filter(this::equals).isPresent();
+        return of(drawing).filter(said -> said.unmeasured().equals(unmeasured())).isPresent();
+    }
+
+    /** Without what a shape says, which is only known where it is drawn. */
+    private ChalkFunction unmeasured() {
+        return shaped((said, symbol) -> new Answer.Symbol(symbol.sign(), 0));
+    }
+
+    /** With what its shape says when ruler and compass draw it. A figure of the hand has corners of its own, and this one is even. */
+    public ChalkFunction measured() {
+        if (unmeasured() == this) {
+            return this;
+        }
+        List<Phrase> even = of(drawing()).map(ChalkFunction::phrases).filter(said -> said.size() == phrases.size()).orElse(phrases);
+        return shaped((slot, symbol) -> even.get(slot.phrase()).kind() == phrases.get(slot.phrase()).kind()
+                && even.get(slot.phrase()).answer(slot.question()) instanceof Answer.Symbol said && said.sign() == symbol.sign() ? said : symbol);
+    }
+
+    private ChalkFunction shaped(BiFunction<Slot, Answer.Symbol, Answer> change) {
+        ChalkFunction next = this;
+        for (int i = 0; i < phrases.size(); i++) {
+            for (Question question : phrases.get(i).kind().questions()) {
+                Slot slot = new Slot(Ask.CORNER, i, false, question);
+                if (phrases.get(i).answer(question) instanceof Answer.Symbol symbol && symbol.sign().ofShape()) {
+                    next = next.with(slot, change.apply(slot, symbol));
+                }
+            }
+        }
+        return next;
     }
 
     /** True when it can be written with chalk. */
@@ -287,7 +320,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             case NOTICE -> notices();
             case MORE -> more();
             case CALL -> calls(ciphers);
-        }).stream().filter(choice -> choice.chosen() || choice.then().fits()).toList();
+        }).stream().filter(choice -> choice.chosen() || choice.then().fits()).map(choice -> choice.chosen() ? choice : choice.measured()).toList();
     }
 
     /** The numbers of dots that the symbol in a slot can have. */
@@ -626,5 +659,29 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         List<Answer> answers = new ArrayList<>(phrase.answers());
         answers.set(phrase.kind().questions().indexOf(question), answer);
         return new Phrase(phrase.kind(), Spot.CENTER, answers, phrase.becomes(), phrase.color());
+    }
+
+    /**
+     * What it says after so many quarters of a turn, clockwise: what goes some way goes the turned way. A line that adds up a place
+     * stays where it was when it would touch a symbol after the turn.
+     */
+    public ChalkFunction turned(int quarters) {
+        int turn = Math.floorMod(quarters, 4);
+        if (turn == 0) {
+            return this;
+        }
+        ChalkFunction all = turned(turn, true);
+        return all.fits() ? all : turned(turn, false);
+    }
+
+    private ChalkFunction turned(int quarters, boolean lines) {
+        List<Phrase> next = phrases.stream().map(phrase -> new Phrase(phrase.kind(), phrase.center(), phrase.answers().stream().map(answer -> switch (answer) {
+            case Answer.Along along -> new Answer.Along(along.chord().turned(quarters));
+            case Answer.Summed summed when lines -> new Answer.Summed(summed.read().turned(quarters));
+            case Answer.Symbol symbol when symbol.sign() == Sign.BEARING && symbol.dots() > 0 -> new Answer.Symbol(symbol.sign(), (symbol.dots() + 2 * quarters - 1) % Mark.MOST_DOTS + 1);
+            default -> answer;
+        }).toList(), phrase.becomes(), phrase.color())).toList();
+        return new ChalkFunction(next, frames, until, from, notice, call.isEmpty() ? call
+                : CipherText.inside(call).map(inside -> CipherText.of(inside.turned(quarters))).orElse(call));
     }
 }

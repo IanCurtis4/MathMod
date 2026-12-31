@@ -56,6 +56,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Shape Speaks Too",
+      "text": "In the group $(thing)Shape$(), four symbols say a number that nobody chooses, from 1 to 8:$(li)$(thing)Opening$(): 1 for each 22.5° of the corner.$(li)$(thing)Evenness$(): 8 in a perfect figure.$(li)$(thing)Bearing$(): eighths of a turn to the corner that says who.$(li)$(thing)Distance$(): 1 for each block.$(br2)With one of them, a figure of blocks may be crooked."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Trigger line",
       "text": "Use redstone dust on a line: it becomes a trigger. When a creature steps on it, the joined Anchor enacts its proof.$(br2)The line must touch a side of the Anchor or make a figure around it. The step travels up to 32 blocks of line."
     },

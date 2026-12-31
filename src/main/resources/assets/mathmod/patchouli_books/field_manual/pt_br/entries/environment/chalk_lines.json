@@ -56,6 +56,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "A forma também fala",
+      "text": "No grupo $(thing)Forma$(), quatro símbolos dizem um número que ninguém escolhe, de 1 a 8:$(li)$(thing)Abertura$(): 1 a cada 22,5° do canto.$(li)$(thing)Regularidade$(): 8 na figura perfeita.$(li)$(thing)Giro$(): oitavos de volta até o canto de quem.$(li)$(thing)Distância$(): 1 por bloco.$(br2)Com um deles, a figura de blocos pode ser torta."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Traço de gatilho",
       "text": "Use pó de redstone em um traço: ele vira um gatilho. Quando uma criatura pisa nele, a Âncora ligada realiza a prova.$(br2)A linha precisa encostar em um lado da Âncora ou formar uma figura em volta dela. O passo anda até 32 blocos de linha."
     },

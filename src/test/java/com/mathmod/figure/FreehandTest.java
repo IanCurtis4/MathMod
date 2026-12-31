@@ -7,6 +7,7 @@ import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Phrase.Question;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -355,6 +356,55 @@ class FreehandTest {
         CircleReading circle = CircleReading.of(hand.said(), hand.spots());
         assertTrue(circle.found() && circle.until() == 6.0D && circle.phrases().getFirst().byHand(), circle.toString());
         assertEquals(CircleReading.of(hand.said()), circle.plain(), "without the hand it is the same drawing");
+    }
+
+    /** The three corners of a crooked triangle, clockwise, and what opens on each. */
+    private static final List<Cell> CROOKED = List.of(new Cell(0, -7), new Cell(5, 3), new Cell(-1, 3));
+
+    private static Floor crooked(int first, Sign how) {
+        Floor floor = new Floor();
+        List<Sign> signs = List.of(Sign.SELF, Sign.UP, how);
+        for (int i = 0; i < 3; i++) {
+            Cell corner = CROOKED.get((first + i) % 3);
+            floor.line(corner, CROOKED.get((first + i + 1) % 3));
+            floor.corners.add(corner);
+            floor.marks.add(new Mark(new Spot(corner.x(), corner.z()), signs.get(i), 0));
+        }
+        return floor;
+    }
+
+    private static int says(Floor floor, Sign how) {
+        CircleReading circle = floor.circle();
+        assertTrue(circle.found(), how + ": " + circle.trouble());
+        Phrase.Answer.Symbol said = (Phrase.Answer.Symbol) circle.phrases().getFirst().answer(Question.HOW_MUCH);
+        assertEquals(how, said.sign());
+        return said.dots();
+    }
+
+    @Test
+    void aCrookedTriangleSaysThreeValues() {
+        assertEquals(Problem.HAND_UNEVEN, crooked(0, Sign.IMPULSE).circle().trouble().problem(), "without a symbol of the shape it is a mistake");
+        assertEquals(List.of(4, 1, 3), List.of(says(crooked(0, Sign.ANGLE), Sign.ANGLE), says(crooked(1, Sign.ANGLE), Sign.ANGLE), says(crooked(2, Sign.ANGLE), Sign.ANGLE)));
+        assertEquals(List.of(3, 7, 6), List.of(says(crooked(0, Sign.DISTANCE), Sign.DISTANCE), says(crooked(1, Sign.DISTANCE), Sign.DISTANCE), says(crooked(2, Sign.DISTANCE), Sign.DISTANCE)));
+        assertEquals(List.of(8, 3, 4), List.of(says(crooked(0, Sign.BEARING), Sign.BEARING), says(crooked(1, Sign.BEARING), Sign.BEARING), says(crooked(2, Sign.BEARING), Sign.BEARING)));
+        assertTrue(says(crooked(0, Sign.EVENNESS), Sign.EVENNESS) < 8);
+        Floor open = crooked(0, Sign.ANGLE);
+        open.drawn.remove(new Cell(1, 3));
+        assertEquals(Problem.HAND_OPEN, open.circle().trouble().problem(), "its sides are still whole");
+    }
+
+    @Test
+    void anEvenFigureSaysOneValue() {
+        for (int phase = 0; phase < 4; phase++) {
+            Floor floor = new Floor();
+            assertTrue(floor.figure(3, 1, 6.0D, Math.PI * phase / 6.0D, List.of(Sign.SELF, Sign.UP, Sign.EVENNESS)));
+            assertEquals(8, says(floor, Sign.EVENNESS), "the blocks alone make nothing crooked");
+        }
+        Floor square = new Floor();
+        assertTrue(square.figure(4, 1, 5.0D, 0.0D, List.of(Sign.SELF, Sign.SWIFTNESS, Sign.ANGLE, Sign.ANGLE)));
+        Phrase keeps = square.circle().phrases().getFirst();
+        assertEquals(4, keeps.dots(Question.LEVEL, 1));
+        assertEquals(5, keeps.dots(Question.HOW_LONG, 1), "and what the hand adds");
     }
 
     private static Floor push() {

@@ -20,6 +20,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Girar",
+      "text": "Uma Cifra grande pode ser escrita girada, de quarto em quarto de volta. O botão $(thing)Alto ao$() escolhe para onde vai o alto do símbolo. À mão, basta riscá-la girada.$(br2)A direção da magia gira junto. Para cima não gira.$(br2)Um símbolo que fica igual depois do giro aponta sempre para o norte: ninguém saberia ler outra coisa."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Encaixar",
       "text": "Pela janela do giz, uma Cifra entra em outro círculo:$(br)$(li)$(thing)Uma que mede$() diz quanto, o nível ou o tempo. Ela conta de 0 a 8 na hora. Se der 0, nada acontece e nada se gasta.$(li)$(thing)Uma que age$() vai no meio e age junto.$(br2)Entra uma cópia, em até três andares."
     },

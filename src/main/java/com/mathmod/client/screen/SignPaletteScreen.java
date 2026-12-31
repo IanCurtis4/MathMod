@@ -67,6 +67,8 @@ public final class SignPaletteScreen extends Screen {
     private static final int DOTS_ROW = TOP + 5 * ROW;
     /** The block in the other hand, beside the dots: no other row has room for its groups. */
     private static final int BLOCKS = RIGHT + 102;
+    private static final int SHAPES = RIGHT + 66;
+    private static final List<Sign> SHAPE_SIGNS = Arrays.stream(Sign.values()).filter(Sign::ofShape).toList();
     /** Between the ready theorems and the line under them. */
     private static final int UNDER_THEOREMS = TOP + AnchorProgramPreset.values().length * THEOREM_ROW + 3;
     /** Rows of Ciphers at once. */
@@ -131,6 +133,8 @@ public final class SignPaletteScreen extends Screen {
     private boolean ciphers;
     /** The properties that files of this server describe are open instead of the symbols. */
     private boolean properties;
+    /** What the drawing itself is like is open instead of the symbols. */
+    private boolean shapes;
     private int first;
 
     private SignPaletteScreen(BlockPos anchor, Spot spot, String inscribed) {
@@ -143,6 +147,7 @@ public final class SignPaletteScreen extends Screen {
     public static void open(BlockPos anchor, Spot spot, String inscribed) {
         SignPaletteScreen screen = new SignPaletteScreen(anchor, spot, inscribed);
         screen.theorems = !screen.takesSigns();
+        screen.shapes = screen.drawn().filter(mark -> mark.sign().ofShape()).isPresent();
         screen.properties = screen.drawn().filter(mark -> mark.sign() == Sign.PROPERTY).isPresent();
         screen.ciphers = screen.drawn().filter(mark -> mark.sign() == Sign.CIPHER).isPresent();
         screen.waiting = screen.drawn().filter(screen::asksForDots).orElse(null);
@@ -170,7 +175,7 @@ public final class SignPaletteScreen extends Screen {
 
     @Override
     public Component getTitle() {
-        return theorems ? Component.translatable(KEY + "theorems") : ciphers ? Component.translatable(KEY + "ciphers.title") : properties ? Component.translatable(KEY + "properties") : super.getTitle();
+        return theorems ? Component.translatable(KEY + "theorems") : ciphers ? Component.translatable(KEY + "ciphers.title") : properties ? Component.translatable(KEY + "properties") : shapes ? Component.translatable(KEY + "shapes") : super.getTitle();
     }
 
     /** The symbol that stands on the spot now. */
@@ -191,6 +196,8 @@ public final class SignPaletteScreen extends Screen {
             addCiphers();
         } else if (properties) {
             addProperties();
+        } else if (shapes) {
+            addShapes();
         } else {
             addSigns();
         }
@@ -328,10 +335,18 @@ public final class SignPaletteScreen extends Screen {
         }
     }
 
+    private void addShapes() {
+        for (int i = 0; i < SHAPE_SIGNS.size(); i++) {
+            Mark mark = new Mark(spot, SHAPE_SIGNS.get(i), 0);
+            addRenderableWidget(new ChoiceRow(left + LEFT + TILE, top + TOP + i * THEOREM_ROW, WIDTH - 2 * LEFT - TILE, Component.translatable(mark.sign().translationKey()),
+                    Component.translatable(mark.sign().hintKey()), () -> drawn().filter(before -> isSame(before, mark)).isPresent(), () -> choose(mark)));
+        }
+    }
+
     private void addSigns() {
         for (Place place : Place.values()) {
             List<Sign> signs = Arrays.stream(Sign.values())
-                    .filter(sign -> sign.group() != Sign.Group.PART && (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.PROPERTY).toList();
+                    .filter(sign -> sign.group() != Sign.Group.PART && !sign.ofShape() && (sign == Sign.CHAMBER ? Place.WHERE : Place.valueOf(sign.group().name())) == place && sign != Sign.MATTER && sign != Sign.BLOCK && sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.PROPERTY).toList();
             for (int i = 0; i < signs.size(); i++) {
                 Sign sign = signs.get(i);
                 Tile tile = new Tile(left + place.x + i % place.across * TILE, top + place.y + NAME + i / place.across * ROW, sign, SAMPLE_DOTS,
@@ -351,6 +366,13 @@ public final class SignPaletteScreen extends Screen {
         }, () -> false);
         more.setTooltip(Tooltip.create(Component.empty().append(more.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(Component.translatable(Sign.PROPERTY.hintKey())))));
         addRenderableWidget(more);
+        // Beside the blocks, where the dots do not reach.
+        Tile shape = new Tile(left + SHAPES, top + DOTS_ROW + NAME, Sign.ANGLE, 0, Component.translatable(KEY + "shapes"), () -> {
+            shapes = true;
+            rebuildWidgets();
+        }, () -> false);
+        shape.setTooltip(Tooltip.create(Component.empty().append(shape.getMessage()).append("\n").append(MathGuiTheme.tooltipSecondary(Component.translatable(KEY + "shapes.about")))));
+        addRenderableWidget(shape);
         for (int i = 0; i <= Mark.MOST_DOTS; i++) {
             int many = i;
             Tile tile = new Tile(left + LEFT + i * TILE, top + DOTS_ROW + NAME, Sign.AMOUNT, i,
@@ -452,7 +474,7 @@ public final class SignPaletteScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         int many = key - GLFW.GLFW_KEY_0;
-        if (!theorems && !ciphers && !properties && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
+        if (!theorems && !ciphers && !properties && !shapes && waiting != null && many >= waiting.sign().fewestDots() && many <= Mark.MOST_DOTS) {
             draw(new Mark(spot, waiting.sign(), many, waiting.matter()));
             return true;
         }
@@ -499,6 +521,17 @@ public final class SignPaletteScreen extends Screen {
             graphics.drawString(font, Component.translatable(KEY + (reads() ? "properties.reads" : "properties.gives")), left + LEFT, top + UNDER_THEOREMS, MathGuiTheme.MUTED, false);
             return;
         }
+        if (shapes) {
+            for (int i = 0; i < SHAPE_SIGNS.size(); i++) {
+                draw(graphics, SHAPE_SIGNS.get(i), left + LEFT + TILE / 2 - 2, top + TOP + i * THEOREM_ROW + ChoiceRow.HEIGHT / 2);
+            }
+            int y = top + TOP + SHAPE_SIGNS.size() * THEOREM_ROW + 6;
+            for (var words : font.split(Component.translatable(KEY + "shapes.about"), WIDTH - 2 * LEFT)) {
+                graphics.drawString(font, words, left + LEFT, y, MathGuiTheme.MUTED, false);
+                y += 10;
+            }
+            return;
+        }
         // One panel for the functions, whose second row would seem to go on from the turns.
         MathGuiTheme.fillChamfered(graphics, left + Place.FUNCTION.x - 3, top + Place.FUNCTION.y - 3, Place.FUNCTION.across * TILE + 4, 2 * ROW, MathGuiTheme.SURFACE_RAISED);
         for (Place place : Place.values()) {
@@ -511,6 +544,7 @@ public final class SignPaletteScreen extends Screen {
         graphics.drawString(font, below, left + LEFT, top + DOTS_ROW, waiting == null ? MathGuiTheme.MUTED : MathGuiTheme.GOLD, false);
         if (waiting == null) {
             // A question about dots may need the whole row.
+            graphics.drawString(font, Component.translatable(Sign.Group.SHAPE.translationKey()), left + SHAPES, top + DOTS_ROW, MathGuiTheme.TEAL, false);
             graphics.drawString(font, Component.translatable(Sign.BLOCK.translationKey()), left + BLOCKS, top + DOTS_ROW, MathGuiTheme.TEAL, false);
         }
     }

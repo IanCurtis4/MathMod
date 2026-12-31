@@ -120,11 +120,16 @@ public enum Sign {
     /** The fourth axis. Only a piece in the air turns something around it. */
     OUTSIDE(Group.PART, "formula/outside", 11, 11),
     /** On a node: how many of those that the circle below finds get it. */
-    PART_WHO(Group.PART, "formula/part_who", 11, 11);
+    PART_WHO(Group.PART, "formula/part_who", 11, 11),
+    /** What the drawing itself is like, from 1 to 8. {@link FigureShape} measures it, and it stands where a number is asked. */
+    ANGLE(Group.SHAPE, "formula/angle", 11, 11),
+    EVENNESS(Group.SHAPE, "formula/evenness", 11, 11),
+    BEARING(Group.SHAPE, "formula/bearing", 11, 11),
+    DISTANCE(Group.SHAPE, "formula/distance", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {
-        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, LIMIT, STATE, PART;
+        WHO, WHERE, HOW_MUCH, MATTER, SKY, SITE, TURN, MEASURE, BECOMES, FUNCTION, IF_NONE, LIMIT, STATE, PART, SHAPE;
 
         public String translationKey() {
             return "chalk_sign.mathmod.group." + name().toLowerCase(Locale.ROOT);
@@ -196,6 +201,11 @@ public enum Sign {
     /** What a place is like. As the number of a corner, it is read when the circle acts. */
     public boolean ofPlace() {
         return group == Group.SKY || this == HEAT;
+    }
+
+    /** What the drawing is like. Nobody chooses its dots: they are measured, and a mark on the floor has none. */
+    public boolean ofShape() {
+        return group == Group.SHAPE;
     }
 
     /** Only a list uses these. */

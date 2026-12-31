@@ -184,8 +184,15 @@ public final class CipherScribe {
     }
 
     public static void write(ServerPlayer player, BlockPos pos, String id, boolean large) {
+        write(player, pos, id, large, 0);
+    }
+
+    /** @param turn quarters of a turn, clockwise. Only a large one in pixels has any */
+    public static void write(ServerPlayer player, BlockPos pos, String id, boolean large, int turn) {
         RuneAnchorBlockEntity anchor = ChalkItem.reached(player, pos, Spot.CENTER);
-        Cipher cipher = book(player).byId(id).orElse(null);
+        Cipher known = book(player).byId(id).orElse(null);
+        int turned = known != null && large && known.drawn().isPresent() ? Math.floorMod(turn, 4) : 0;
+        Cipher cipher = known == null ? null : known.turned(turned);
         if (anchor == null || cipher == null) {
             return;
         }
@@ -211,7 +218,7 @@ public final class CipherScribe {
             ChalkItem chalk = ChalkItem.white(player);
             ChalkPurse.take(player, chalk, price);
         }
-        anchor.setCipher(new WrittenCipher(KeptCipher.of(cipher), large, false));
+        anchor.setCipher(new WrittenCipher(KeptCipher.of(known), large, false, turned));
         tell(player, "written", cipher.name(), price);
         ask(player, anchor);
         player.level().playSound(null, pos, SoundEvents.CALCITE_PLACE, SoundSource.BLOCKS, 0.8F, 1.0F);
@@ -257,15 +264,16 @@ public final class CipherScribe {
             }
             BlockPos middle = anchor.getBlockPos();
             CipherPixels lines = CipherFloor.lines(level, middle);
-            Cipher meant = book.meant(lines, leastDifference).orElse(null);
-            if (meant == null) {
+            CipherBook.Meant found = book.meant(lines, leastDifference).orElse(null);
+            if (found == null) {
                 continue;
             }
-            CipherPixels pixels = meant.drawn().orElseThrow();
+            Cipher meant = found.cipher();
+            CipherPixels pixels = found.pixels();
             Spot wrong = lines.wrong(pixels).map(CipherPixels.Pixel::spot).orElse(null);
             if (wrong == null) {
                 pixels.pixels().forEach(pixel -> fill(level, CipherFloor.place(middle, pixel)));
-                anchor.setCipher(new WrittenCipher(KeptCipher.of(meant), true, true));
+                anchor.setCipher(new WrittenCipher(KeptCipher.of(meant), true, true, found.turn()));
                 tell(player, "drawn", meant.name());
                 level.playSound(null, middle, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.7F, 1.0F);
             } else {

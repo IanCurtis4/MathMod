@@ -521,7 +521,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             Collections.rotate(corners, -corners.indexOf(starts.getFirst()));
             List<Phrase.Answer> answers = new ArrayList<>();
             for (int i = 0; i < corners.size(); i++) {
-                answers.add(answer(kind, kind.questions().get(i), corners.get(i)));
+                Phrase.Answer answer = answer(kind, kind.questions().get(i), corners.get(i));
+                // One of blocks was measured on the floor already.
+                answers.add(answer instanceof Phrase.Answer.Symbol symbol && symbol.sign().ofShape() && symbol.dots() == 0
+                        ? new Phrase.Answer.Symbol(symbol.sign(), FigureShape.dots(symbol.sign(), corners, figure.step(), i, 0, figure.center(), 0.0D)) : answer);
             }
             Phrase phrase = new Phrase(kind, figure.center(), answers, kind == Phrase.Kind.MEASURE && outer ? becomes() : null,
                     DrawnFigures.color(drawing, figure), byHand.stream().anyMatch(starts.getFirst()::same));
@@ -710,10 +713,10 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 case WHAT -> sign == Sign.CREATURES || sign == Sign.FOES || sign == Sign.ORE;
                 case WHERE -> sign.group() == Sign.Group.WHERE;
                 case HOW_FAR -> sign == Sign.GAZE || sign.group() == Sign.Group.TURN;
-                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || counted(sign);
+                case HOW_MUCH -> sign == Sign.IMPULSE || sign == Sign.AMOUNT || sign == Sign.WAVE || counted(sign) || sign.ofShape();
                 case STATE -> sign.group() == Sign.Group.STATE;
-                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || counted(sign);
-                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || counted(sign);
+                case LEVEL -> sign == Sign.AMOUNT || sign == Sign.IMPULSE || counted(sign) || sign.ofShape();
+                case HOW_LONG -> sign == Sign.TIME || sign == Sign.AMOUNT || counted(sign) || sign.ofShape();
                 case MEASURE -> sign == Sign.PLACE || sign == Sign.SPEED || sign == Sign.COUNT;
                 case TOGETHER -> sign == Sign.JOIN || sign == Sign.SPLIT;
                 case HOW_MANY -> sign == Sign.COUNT || sign == Sign.AMOUNT;

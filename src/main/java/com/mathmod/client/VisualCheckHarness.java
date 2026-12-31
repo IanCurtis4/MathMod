@@ -1983,9 +1983,9 @@ public final class VisualCheckHarness {
                 Map.entry("basics/current_state", new int[]{0}),
                 Map.entry("basics/world_anchors", new int[]{0, 4, 6}),
                 Map.entry("environment/altar", new int[]{0, 2, 4, 6}),
-                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
+                Map.entry("environment/chalk_lines", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
-                Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
@@ -2855,6 +2855,27 @@ public final class VisualCheckHarness {
         shot("hand-triangle");
         above(minecraft, square);
         shot("hand-square");
+        BlockPos crooked = STAGE.offset(14, 0, 10);
+        server(minecraft, player -> byHand(player.serverLevel(), crooked, new int[][]{{0, -6}, {4, 3}, {-1, 3}}, Sign.SELF, Sign.UP, Sign.ANGLE));
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            near(minecraft, crooked);
+            server(minecraft, player -> useChalk(player, crooked.offset(-1, 0, 3)));
+            shot("hand-shapes-" + size[0]);
+            close(minecraft);
+            inspect(minecraft, crooked);
+            shot("hand-crooked-says-" + size[0]);
+            useItem(minecraft, crooked, chalk);
+            shot("hand-crooked-window-" + size[0]);
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.open(player, crooked));
+            run(30, () -> { });
+            shot("hand-crooked-screen-" + size[0]);
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        above(minecraft, crooked);
+        shot("hand-crooked");
         near(minecraft, triangle);
         server(minecraft, player -> {
             ServerLevel level = player.serverLevel();
@@ -2865,14 +2886,15 @@ public final class VisualCheckHarness {
         useItem(minecraft, triangle, chalk);
         shot("hand-half-made");
         close(minecraft);
-        Lesson lesson = Lessons.of("hand");
-        for (int[] size : SIZES) {
-            resize(minecraft, size);
-            run(4, () -> GuideScreen.open(lesson));
-            for (int step = 0; step < lesson.steps().size(); step++) {
-                step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+        for (Lesson lesson : List.of(Lessons.of("hand"), Lessons.of("crooked"))) {
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                run(4, () -> GuideScreen.open(lesson));
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    step(minecraft, step, 1.0D, lesson.id() + (size == SIZES[0] ? "-" : "-small-") + (step + 1));
+                }
+                close(minecraft);
             }
-            close(minecraft);
         }
     }
 

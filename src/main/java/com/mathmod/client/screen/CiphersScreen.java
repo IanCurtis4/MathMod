@@ -63,6 +63,8 @@ public final class CiphersScreen extends Screen {
     private String chosen;
     /** A second press forgets for good. */
     private boolean sure;
+    /** Quarters of a turn, clockwise, that a large one gets on the floor. */
+    private int turn;
     private int first;
     private int ticks;
     private int left;
@@ -172,6 +174,7 @@ public final class CiphersScreen extends Screen {
             addRenderableWidget(new CipherRow(left + MARGIN, listY() + (i - first) * ROW, listWidth - 3, ROW - 1, one, one.id().equals(chosen), () -> {
                 chosen = one.id();
                 sure = false;
+                turn = 0;
                 rebuildWidgets();
             }));
         }
@@ -204,6 +207,14 @@ public final class CiphersScreen extends Screen {
             small = addRenderableWidget(MathButton.action(rightX, y, half, text("write.small"), pressed -> write(false), MathButton.Tone.PRIMARY));
             large = addRenderableWidget(MathButton.action(rightX + rightWidth - half, y, half, text("write.large"), pressed -> write(true), MathButton.Tone.PRIMARY));
             y -= BUTTON + 3;
+            if (cipher.drawn().isPresent()) {
+                Component ahead = Component.translatable("block.mathmod.rune_anchor.circle.wind." + turn * 2);
+                Component said = text("turn", ahead);
+                addRenderableWidget(MathButton.iconAction(rightX + PICTURE + 10, listY() + PICTURE + 4 - TAB, Math.min(rightWidth - PICTURE - 10, font.width(said) + 14), TAB, text("turn.hint"), said, pressed -> {
+                    turn = (turn + 1) % 4;
+                    rebuildWidgets();
+                }, MathButton.Tone.NEUTRAL));
+            }
         }
         addRenderableWidget(MathButton.action(rightX, y, half, text("change"), pressed -> KeepCipherScreen.open(anchor, inscribed, cipher), MathButton.Tone.NEUTRAL));
         MathButton forget = addRenderableWidget(MathButton.action(rightX + rightWidth - half, y, half, text(sure ? "forget.sure" : "forget"), pressed -> {
@@ -237,7 +248,7 @@ public final class CiphersScreen extends Screen {
     }
 
     private void write(boolean inLarge) {
-        PacketDistributor.sendToServer(new WriteCipherPayload(anchor, chosen, inLarge));
+        PacketDistributor.sendToServer(new WriteCipherPayload(anchor, chosen, inLarge, turn));
         onClose();
     }
 
@@ -261,7 +272,7 @@ public final class CiphersScreen extends Screen {
             keep.setTooltip(Tooltip.create(text(ready ? "keep.hint" : entity.isProved() ? "keep.unreadable" : "keep.unproved")));
             cipher().ifPresent(cipher -> {
                 settle(small, entity, cipher, false);
-                settle(large, entity, cipher, true);
+                settle(large, entity, cipher.turned(turn), true);
             });
         });
     }
@@ -345,7 +356,7 @@ public final class CiphersScreen extends Screen {
     private void drawChosen(GuiGraphics graphics, Cipher cipher) {
         int y = listY();
         graphics.fill(rightX, y, rightX + PICTURE + 4, y + PICTURE + 4, MathGuiTheme.SURFACE);
-        CipherIcons.draw(graphics, cipher, rightX + 2 + PICTURE / 2, y + 2 + PICTURE / 2, PICTURE);
+        CipherIcons.draw(graphics, cipher.turned(turn), rightX + 2 + PICTURE / 2, y + 2 + PICTURE / 2, PICTURE);
         int x = rightX + PICTURE + 10;
         int room = rightWidth - PICTURE - 10;
         int after = lines(graphics, Component.literal(cipher.name()), x, y + 1, room, 2, MathGuiTheme.IVORY);

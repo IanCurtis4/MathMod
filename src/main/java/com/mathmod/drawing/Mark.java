@@ -12,7 +12,7 @@ public record Mark(Spot spot, Sign sign, int dots, String matter) {
     public static final int MOST_DOTS = 8;
 
     public Mark {
-        dots = sign.measured() ? Math.clamp(dots, sign.fewestDots(), MOST_DOTS) : 0;
+        dots = sign.measured() ? Math.clamp(dots, sign.fewestDots(), MOST_DOTS) : sign.ofShape() ? Math.clamp(dots, 0, MOST_DOTS) : 0;
         matter = sign.names() ? matter : "";
     }
 

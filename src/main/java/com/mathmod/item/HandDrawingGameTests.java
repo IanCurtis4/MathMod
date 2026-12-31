@@ -115,6 +115,40 @@ public final class HandDrawingGameTests {
                 });
     }
 
+    /** The same crooked triangle says three numbers, as its symbols go from corner to corner. */
+    @GameTest(template = "empty", batch = BATCH + 6)
+    public static void handCrookedTrianglePushesWithItsAngle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        List<Spot> corners = List.of(new Spot(0.0D, -6.0D), new Spot(4.0D, 3.0D), new Spot(-1.0D, 3.0D));
+        for (int i = 0; i < 3; i++) {
+            Spot from = corners.get(i);
+            Spot to = corners.get((i + 1) % 3);
+            int blocks = (int) Math.max(Math.abs(to.x() - from.x()), Math.abs(to.z() - from.z()));
+            for (int block = 0; block < blocks; block++) {
+                Spot on = from.toward(to, (double) block / blocks);
+                chalk(player, center.offset((int) Math.round(on.x()), -1, (int) Math.round(on.z())), false);
+            }
+        }
+        ItemEntity offering = drop(level, center);
+        int[] opens = {4, 1, 3};
+        for (int first = 0; first < 3; first++) {
+            ChalkItem.drawSign(player, center, corners.get(first), Sign.SELF, 0, "");
+            ChalkItem.drawSign(player, center, corners.get((first + 1) % 3), Sign.UP, 0, "");
+            // Whatever a player sends, the shape is what counts.
+            ChalkItem.drawSign(player, center, corners.get((first + 2) % 3), Sign.ANGLE, 8, "");
+            player.setDeltaMovement(Vec3.ZERO);
+            ProgramExecutionResult result = anchor.execute(level, player);
+            double push = 1.5D * (opens[first] + 1) / 8.0D;
+            helper.assertTrue(result.success() && Math.abs(player.getDeltaMovement().y - push) < 0.001D, "from corner " + first + " it must push with " + push + ": " + result + ", " + player.getDeltaMovement() + ", " + anchor.circle());
+        }
+        ChalkItem.drawSign(player, center, corners.get(1), Sign.IMPULSE, 4, "");
+        helper.assertTrue(anchor.circle().trouble() != null && anchor.circle().trouble().problem() == CircleReading.Problem.HAND_UNEVEN, "without the symbol it is only crooked: " + anchor.circle());
+        finish(helper, center, offering);
+    }
+
     @GameTest(template = "empty", batch = BATCH + 2, timeoutTicks = 100)
     public static void handDrawingBreaksAndIsRubbedOutPieceByPiece(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.CircleReading.Notice;
 import com.mathmod.drawing.Phrase;
@@ -182,13 +183,36 @@ class CipherTest {
     @Test
     void aFloorMeansTheNearestOne() {
         CipherBook book = CipherBook.NONE.with(cipher("a", "Erguer", HOOK, lift(4))).with(cipher("b", "Outra", FORK, lift(2)));
-        assertEquals("a", book.meant(HOOK, 4).orElseThrow().id());
-        assertEquals("a", book.meant(HOOK.with(3, 3, true), 4).orElseThrow().id());
-        assertEquals("b", book.meant(FORK.with(0, 3, false), 4).orElseThrow().id());
+        assertEquals("a", book.meant(HOOK, 4).orElseThrow().cipher().id());
+        assertEquals("a", book.meant(HOOK.with(3, 3, true), 4).orElseThrow().cipher().id());
+        assertEquals("b", book.meant(FORK.with(0, 3, false), 4).orElseThrow().cipher().id());
         assertTrue(book.meant(CipherPixels.EMPTY, 4).isEmpty());
         assertTrue(book.knows(cipher("a", "x", FORK, lift(4))) && book.knows(cipher("z", "x", HOOK, lift(4))) && !book.knows(cipher("z", "x", HOOK, lift(5))));
         assertEquals(List.of("b"), book.without("a").ciphers().stream().map(Cipher::id).toList());
         assertEquals(List.of("Novo", "Outra"), book.with(cipher("a", "Novo", HOOK, lift(4))).ciphers().stream().map(Cipher::name).toList());
+    }
+
+    /** A large symbol that is drawn turned is the same one, and what it does goes the turned way. */
+    @Test
+    void aTurnedSymbolTurnsTheWayOfItsMagic() {
+        ChalkFunction east = new ChalkFunction(List.of(new Phrase(Phrase.Kind.PUSH, Spot.CENTER, List.of(new Phrase.Answer.Symbol(Sign.CREATURES, 0),
+                new Phrase.Answer.Along(Chord.toward(Math.PI / 2.0D)), new Phrase.Answer.Symbol(Sign.BEARING, 8)), null)), List.of(), 5.0D, 0.0D, Optional.empty());
+        assertTrue(east.fits(), "" + east.drawing());
+        CipherBook book = CipherBook.NONE.with(cipher("a", "Vento", HOOK, east));
+        for (int turn = 0; turn < 4; turn++) {
+            CipherPixels floor = HOOK.turned(turn);
+            assertEquals(floor, HOOK.turned(turn - 4));
+            CipherBook.Meant meant = book.meant(floor, 4).orElseThrow();
+            assertEquals(turn, meant.turn());
+            WrittenCipher written = new WrittenCipher(KeptCipher.of(meant.cipher()), true, true, turn);
+            assertEquals(floor, written.floor().orElseThrow());
+            Phrase says = written.reading(true).phrases().getFirst();
+            double way = says.chord().flatMap(Chord::direction).orElseThrow();
+            assertEquals(0.0D, Math.IEEEremainder(way - Math.PI / 2.0D * (turn + 1), Math.PI * 2.0D), 0.05D, "turn " + turn);
+            assertEquals(new Phrase.Answer.Symbol(Sign.BEARING, turn == 0 ? 8 : 2 * turn), says.answer(Phrase.Question.HOW_MUCH));
+        }
+        CipherPixels even = pixels("...#...", "...#...", "...#...", "#######", "...#...", "...#...", "...#...");
+        assertEquals(0, CipherBook.NONE.with(cipher("b", "Cruz", even, east)).meant(even, 4).orElseThrow().turn(), "one that a turn does not change looks to the north");
     }
 
     @Test

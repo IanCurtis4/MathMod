@@ -81,6 +81,11 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
         return new Cipher(id, name, author, drawn, gaps, next);
     }
 
+    /** The same symbol and circle after so many quarters of a turn, clockwise. */
+    public Cipher turned(int quarters) {
+        return Math.floorMod(quarters, 4) == 0 ? this : new Cipher(id, name, author, drawn.map(pixels -> pixels.turned(quarters)), gaps, function.turned(quarters));
+    }
+
     /** What its gaps have now. */
     public List<Phrase.Answer.Symbol> fills() {
         return gaps.stream().map(gap -> gap.answer(function)).toList();

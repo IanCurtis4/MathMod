@@ -1,6 +1,7 @@
 package com.mathmod.cipher;
 
 import com.mathmod.drawing.PlaceGlyph;
+import java.util.stream.IntStream;
 import com.mojang.serialization.Codec;
 
 import java.util.ArrayList;
@@ -54,11 +55,23 @@ public record CipherBook(List<KeptCipher> kept) {
         return ciphers().stream().filter(cipher -> cipher.id().equals(id)).findFirst();
     }
 
-    /** The one that a floor means: the same pixels, or else the nearest that no other one can be mistaken for. */
-    public Optional<Cipher> meant(CipherPixels floor, int leastDifference) {
-        return ciphers().stream().filter(cipher -> cipher.drawn().isPresent())
-                .filter(cipher -> cipher.drawn().get().difference(floor) < leastDifference)
-                .min(Comparator.comparingInt(cipher -> cipher.drawn().get().difference(floor)));
+    /** A Cipher, and how many quarters of a turn it has on a floor. */
+    public record Meant(Cipher cipher, int turn) {
+        /** The pixels as they are on the floor. */
+        public CipherPixels pixels() {
+            return cipher.drawn().orElse(CipherPixels.EMPTY).turned(turn);
+        }
+    }
+
+    /**
+     * The one that a floor means: the same pixels, or else the nearest that no other one can be mistaken for. One that looks to the
+     * north comes first, so a symbol that a turn does not change always looks there.
+     */
+    public Optional<Meant> meant(CipherPixels floor, int leastDifference) {
+        List<Cipher> drawn = ciphers().stream().filter(cipher -> cipher.drawn().isPresent()).toList();
+        return IntStream.range(0, 4).boxed().flatMap(turn -> drawn.stream().map(cipher -> new Meant(cipher, turn)))
+                .filter(meant -> meant.pixels().difference(floor) < leastDifference)
+                .min(Comparator.comparingInt(meant -> meant.pixels().difference(floor)));
     }
 
     /** @param own the id of the one that is changed, or nothing for a new one */

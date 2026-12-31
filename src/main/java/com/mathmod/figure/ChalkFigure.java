@@ -80,6 +80,11 @@ public record ChalkFigure(int corners, int step, double radius) {
     }
 
     static Reading readGroup(Set<Cell> group, List<Cell> marked) {
+        return readGroup(group, marked, false);
+    }
+
+    /** @param crooked true to also take corners at any angle and distance, with straight sides from each to the next one */
+    static Reading readGroup(Set<Cell> group, List<Cell> marked, boolean crooked) {
         int count = marked.size();
         if (count > MAX_CORNERS) {
             return new Reading(null, Problem.TOO_MANY_CORNERS, null);
@@ -95,13 +100,16 @@ public record ChalkFigure(int corners, int step, double radius) {
         }
         double radius = ring.stream().mapToDouble(cell -> cell.distanceTo(0.0D, 0.0D)).average().orElseThrow();
         Cell uneven = worstCorner(ring, radius);
+        if (uneven != null && crooked) {
+            return join(group, ring, 1, radius, false).reading;
+        }
         if (uneven != null) {
             return new Reading(null, Problem.UNEVEN, uneven);
         }
         // A star also joins its neighbours through the crossings, so the longest step is tried first.
         Attempt closest = null;
         for (int step = radius > MIN_STAR_RADIUS - 0.5D ? (count - 1) / 2 : 1; step >= 1; step--) {
-            Attempt attempt = join(group, ring, step, radius);
+            Attempt attempt = join(group, ring, step, radius, step == 1);
             if (closest == null || attempt.faults < closest.faults) {
                 closest = attempt;
             }
@@ -142,7 +150,8 @@ public record ChalkFigure(int corners, int step, double radius) {
         return Math.atan2(sin, cos);
     }
 
-    private static Attempt join(Set<Cell> group, List<Cell> ring, int step, double radius) {
+    /** @param arc true when a side may also bend outwards, as a circle does */
+    private static Attempt join(Set<Cell> group, List<Cell> ring, int step, double radius, boolean arc) {
         Set<Cell> left = new HashSet<>(group);
         ring.forEach(left::remove);
         Set<Cell> lines = Set.copyOf(left);
@@ -151,7 +160,7 @@ public record ChalkFigure(int corners, int step, double radius) {
         for (int i = 0; i < ring.size(); i++) {
             Cell from = ring.get(i);
             Cell to = ring.get((i + step) % ring.size());
-            Set<Cell> path = lines.stream().filter(cell -> follows(cell, from, to, step == 1, radius)).collect(Collectors.toSet());
+            Set<Cell> path = lines.stream().filter(cell -> follows(cell, from, to, step == 1 ? TOLERANCE : STAR_TOLERANCE, arc, radius)).collect(Collectors.toSet());
             left.removeAll(path);
             if (!joined(path, from, to)) {
                 open = open == null ? from : open;
@@ -167,12 +176,12 @@ public record ChalkFigure(int corners, int step, double radius) {
     }
 
     /** Whether a block is on the straight line between two corners or, for neighbours, between it and the arc. */
-    private static boolean follows(Cell cell, Cell from, Cell to, boolean arc, double radius) {
+    private static boolean follows(Cell cell, Cell from, Cell to, double tolerance, boolean arc, double radius) {
         double dx = to.x - from.x;
         double dz = to.z - from.z;
         double along = ((cell.x - from.x) * dx + (cell.z - from.z) * dz) / (dx * dx + dz * dz);
         double clamped = Math.max(0.0D, Math.min(1.0D, along));
-        if (cell.distanceTo(from.x + dx * clamped, from.z + dz * clamped) <= (arc ? TOLERANCE : STAR_TOLERANCE)) {
+        if (cell.distanceTo(from.x + dx * clamped, from.z + dz * clamped) <= tolerance) {
             return true;
         }
         double side = dx * (cell.z - from.z) - dz * (cell.x - from.x);

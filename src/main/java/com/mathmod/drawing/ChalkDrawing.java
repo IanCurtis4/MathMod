@@ -165,6 +165,19 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
 
     /** A symbol on a spot, in the place of the one that stands there. */
     public Drawn mark(Mark mark) {
+        return put(unmeasured(mark));
+    }
+
+    /** Without what the shape says. That is measured where it is drawn, and nobody chooses it. */
+    public ChalkDrawing unmeasured() {
+        return marks.stream().noneMatch(mark -> mark.sign().ofShape() && mark.dots() > 0) ? this : new ChalkDrawing(strokes, marks.stream().map(ChalkDrawing::unmeasured).toList());
+    }
+
+    private static Mark unmeasured(Mark mark) {
+        return mark.sign().ofShape() ? new Mark(mark.spot(), mark.sign(), 0) : mark;
+    }
+
+    private Drawn put(Mark mark) {
         List<Mark> next = new ArrayList<>(marks);
         next.removeIf(other -> other.spot().same(mark.spot()));
         Problem problem = marks.contains(mark) ? Problem.ALREADY_THERE
@@ -193,7 +206,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
             };
         }
         for (Mark mark : marks) {
-            drawing = drawing.mark(mark).drawing();
+            drawing = drawing.put(mark).drawing();
         }
         return drawing;
     }

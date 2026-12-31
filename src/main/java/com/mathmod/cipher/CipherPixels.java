@@ -62,6 +62,19 @@ public record CipherPixels(long mask) {
         return !inside(x, z) ? this : new CipherPixels(full ? mask | bit(x, z) : mask & ~bit(x, z));
     }
 
+    /** The same drawing after so many quarters of a turn, clockwise. */
+    public CipherPixels turned(int quarters) {
+        CipherPixels turned = this;
+        for (int i = Math.floorMod(quarters, 4); i > 0; i--) {
+            CipherPixels next = EMPTY;
+            for (Pixel pixel : turned.pixels()) {
+                next = next.with(-pixel.z(), pixel.x(), true);
+            }
+            turned = next;
+        }
+        return turned;
+    }
+
     /** With the one in the middle. */
     public int count() {
         return Long.bitCount(mask);

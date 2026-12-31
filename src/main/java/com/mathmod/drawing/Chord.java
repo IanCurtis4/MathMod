@@ -57,6 +57,12 @@ public record Chord(int corners, double first, double from, double step, boolean
         return Optional.of(new Chord(corners, first, start, step, each, refined));
     }
 
+    /** The same one after so many quarters of a turn, clockwise. One where each starts from its own place on a circle looks the same. */
+    Chord turned(int quarters) {
+        return isLine() ? this : corners == 0 ? new Chord(0, 0.0D, from + quarters / 4.0D, step, each, refined)
+                : new Chord(corners, (first + quarters * TURN / 4.0D) % TURN, from, step, each, refined);
+    }
+
     public boolean isLine() {
         return step == 0.0D;
     }

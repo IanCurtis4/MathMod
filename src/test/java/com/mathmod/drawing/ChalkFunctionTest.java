@@ -255,7 +255,7 @@ class ChalkFunctionTest {
                     offered.add(slot.ask() + " " + slot.question() + " " + choice.sign() + " " + choice.kind() + " " + choice.none());
                     if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME
                             // The readings are all alike, so one of them is enough to go on from.
-                            && (choice.sign() == null || !choice.sign().ofPlace() && choice.sign() != Sign.SUM || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
+                            && (choice.sign() == null || !choice.sign().ofPlace() && !choice.sign().ofShape() && choice.sign() != Sign.SUM || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
                         left.add(choice.then());
                     }
                 }

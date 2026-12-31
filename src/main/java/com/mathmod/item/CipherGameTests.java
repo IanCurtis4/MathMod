@@ -27,6 +27,7 @@ import com.mathmod.cipher.SheetCipher;
 import com.mathmod.cipher.WorldCiphers;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
@@ -115,6 +116,33 @@ public final class CipherGameTests {
         CipherScribe.write(player, center, cipher.id(), true);
         helper.assertTrue(chalk(player) == CHALK - CipherLimits.current().chalkSmall() - ARROW.blocks() && CipherFloor.missing(level, center, ARROW).isEmpty(), "a large one takes one block for each pixel: " + chalk(player));
         helper.assertTrue(enacted(helper, anchor, player, offering, shards).distanceTo(lifted) < 0.0001D, "a large one lifts as much");
+        finish(helper, center, offering);
+    }
+
+    /** The arrow turned to the east pushes east what it pushes north. */
+    @GameTest(template = "empty", batch = BATCH + 18)
+    public static void cipherTurnedOnTheFloorTurnsItsPush(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        ChalkFunction north = new ChalkFunction(List.of(new Phrase(Kind.PUSH, Spot.CENTER,
+                List.of(new Answer.Symbol(Sign.SELF, 0), new Answer.Along(Chord.toward(0.0D)), new Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 5.0D, 0.0D, Optional.empty());
+        Cipher cipher = learned(player, "Vento", ARROW, north);
+        ItemEntity offering = drop(level, center);
+        for (int turn = 0; turn < 4; turn++) {
+            player.setDeltaMovement(Vec3.ZERO);
+            CipherScribe.write(player, center, cipher.id(), true, turn);
+            helper.assertTrue(CipherFloor.missing(level, center, ARROW.turned(turn)).isEmpty(), "it is drawn turned " + turn);
+            ProgramExecutionResult result = anchor.execute(level, player);
+            Vec3 way = player.getDeltaMovement().multiply(1.0D, 0.0D, 1.0D).normalize();
+            Vec3 wanted = new Vec3(Math.sin(Math.PI / 2.0D * turn), 0.0D, -Math.cos(Math.PI / 2.0D * turn));
+            helper.assertTrue(result.success() && way.distanceTo(wanted) < 0.05D, "turned " + turn + " it must push to " + wanted + ": " + result + ", " + way);
+            use(player, center, true);
+        }
+        // By hand too, and it is still the Cipher of whoever drew it.
+        ARROW.turned(1).pixels().stream().map(pixel -> CipherFloor.place(center, pixel)).filter(pos -> !pos.equals(center)).toList().forEach(pos -> use(player, pos.below(), false));
+        helper.assertTrue(anchor.written().filter(written -> written.byHand() && written.turn() == 1).isPresent(), "the Anchor must read it turned: " + anchor.written());
         finish(helper, center, offering);
     }
 

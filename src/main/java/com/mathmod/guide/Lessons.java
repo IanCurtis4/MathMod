@@ -98,7 +98,7 @@ public final class Lessons {
     private static final String HEAL_NAME = "Curar";
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -284,6 +284,20 @@ public final class Lessons {
                 .step(Tool.CHALK).markByHand(who, Sign.SELF, 0)
                 .step(Tool.CHALK).markByHand(where, Sign.UP, 0).markByHand(much, Sign.IMPULSE, 4)
                 .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D).label(new Place(much.x(), 0.8D, much.z()), "4 + 1")
+                .build();
+    }
+
+    /** Nobody chooses the number: the corner that is asked how much is a wide one. */
+    private static Lesson crooked() {
+        Spot who = new Spot(0.0D, -6.0D);
+        Spot where = new Spot(4.0D, 3.0D);
+        Spot much = new Spot(-1.0D, 3.0D);
+        Spot place = new Spot(1.0D, 0.0D);
+        return new LessonBuilder("crooked", Group.FIGURES)
+                .step(Tool.CHALK).byHand(who, where, much)
+                .step(Tool.CHALK).markByHand(who, Sign.SELF, 0).markByHand(where, Sign.UP, 0)
+                .step(Tool.CHALK).markByHand(much, Sign.ANGLE, 0).label(new Place(much.x(), 0.8D, much.z()), "4")
+                .step(Tool.HAND).flies(Body.PLAYER, place, place, 3.0D)
                 .build();
     }
 
