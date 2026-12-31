@@ -7,6 +7,7 @@ import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPressBlock;
 import com.mathmod.dimension.DimensionConstantsServices;
+import com.mathmod.drawing.ChamberDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Spot;
@@ -545,7 +546,8 @@ public final class NetworkCenter {
         // The one on the corner is always among them, and what comes in goes to them before it goes to a chest.
         chambers.sort(Comparator.comparing((RuneAnchorBlockEntity chamber) -> nexus == null || !nexus.chamber().equals(chamber.getBlockPos()))
                 .thenComparingDouble(chamber -> chamber.getBlockPos().distSqr(anchor)).thenComparing(RuneAnchorBlockEntity::getBlockPos));
-        places.addAll(0, chambers.stream().limit(Ranges.CHAMBERS.count()).map(chamber -> new ItemPlace(chamber.getBlockPos(), Direction.UP)).toList());
+        places.addAll(0, chambers.stream().limit(Ranges.CHAMBERS.count())
+                .sorted(Comparator.comparingInt((RuneAnchorBlockEntity chamber) -> -ChamberDrawing.preference(chamber.drawing()))).map(chamber -> new ItemPlace(chamber.getBlockPos(), Direction.UP)).toList());
         open = chambers.size();
         own = ItemStore.of(level, places.stream()
                 .filter(place -> level.isLoaded(place.pos()) && place.holds(level)).limit(Ranges.PLACES.count()).toList());

@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Símbolos nos nós",
-      "text": "Use giz em um nó, e escolha um símbolo. A ordem não importa: cada nó responde pelo tipo do seu símbolo.$(br2)Um nó diz que $(thing)parte$() do círculo de baixo muda: o $(thing)rumo$(), o $(thing)alcance$() ou a $(thing)força$(). A peça nunca passa do que está escrito no chão, só tira ou gira."
+      "text": "Use giz em um nó, e escolha um símbolo. A ordem não importa: cada nó responde pelo tipo do seu símbolo.$(br2)Um nó diz que $(thing)parte$() do círculo de baixo muda: o $(thing)rumo$(), o $(thing)alcance$(), a $(thing)força$() ou $(thing)quem$() recebe. A peça nunca passa do que está escrito no chão, só tira ou gira."
     },
     {
       "type": "patchouli:text",
@@ -48,6 +48,11 @@
       "type": "patchouli:text",
       "title": "O círculo que continua",
       "text": "Sob um triângulo, um círculo que só empurra fica aceso, até outro toque. É um $(thing)farol$().$(br2)Ele paga o preço do círculo inteiro a cada 30 s com alguém dentro. Quando a peça o deixa menor, o mesmo preço dura mais.$(br2)Um altar aceso também segue a peça. Outros círculos agem uma vez, com os valores daquele momento."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem recebe",
+      "text": "Com $(thing)Quem$(), a peça escolhe entre os que o círculo acha.$(li)$(thing)Linha$() e Quantidade: só os mais perto.$(li)$(thing)Triângulo$() e Tempo: um de cada vez. A Quantidade diz quantos juntos.$(li)Um nó que conta também diz quantos.$(br2)Só se paga a parte que recebe: um de quatro custa um quarto."
     },
     {
       "type": "patchouli:text",
@@ -67,7 +72,7 @@
     {
       "type": "patchouli:text",
       "title": "Hexágono: reescrever",
-      "text": "O hexágono copia a magia de baixo com respostas novas. Um nó diz o que muda, e o $(thing)nó oposto$() diz a resposta. Cabem três pares.$(br2)$(li)$(thing)Rumo$(): cima, longe ou norte.$(li)$(thing)Alcance$(), $(thing)Força$() e $(thing)Tempo$(): uma Quantidade, ou um fio de prumo, que dá o número daquele momento.$(li)$(thing)Força$() aceita também uma Cifra, que entra inteira."
+      "text": "O hexágono copia a magia de baixo com respostas novas. Um nó diz o que muda, e o $(thing)nó oposto$() diz a resposta. Cabem três pares.$(br2)$(li)$(thing)Quem$(): Criaturas ou Hostis.$(li)$(thing)Rumo$(): cima, longe ou norte.$(li)$(thing)Alcance$(), $(thing)Força$() e $(thing)Tempo$(): uma Quantidade, ou um fio de prumo, que dá o número daquele momento.$(li)$(thing)Força$() aceita também uma Cifra, que entra inteira."
     },
     {
       "type": "patchouli:text",

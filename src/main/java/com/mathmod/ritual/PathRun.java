@@ -523,7 +523,8 @@ public final class PathRun {
         double until = CorrespondenceRitual.plainReach(circle.until()) * scale;
         double from = circle.from() * scale;
         List<Phrase> phrases = circle.phrases();
-        List<List<LivingEntity>> found = phrases.stream().map(phrase -> served(level, stretch, from, until, phrase)).toList();
+        List<List<LivingEntity>> all = phrases.stream().map(phrase -> served(level, stretch, from, until, phrase)).toList();
+        List<List<LivingEntity>> found = all.stream().map(creatures -> CorrespondenceRitual.few(circle, creatures)).toList();
         stretch.awake = found.stream().anyMatch(some -> !some.isEmpty());
         if (second) {
             stretch.exits.values().removeIf(exit -> level.getGameTime() - exit.seen() > FORGOTTEN);
@@ -532,7 +533,7 @@ public final class PathRun {
         if (!stretch.awake || kind == PathKind.STATE && (!RitualSwitch.CORRESPONDENCE.on() || TurnedOffRunes.refusal(circle).isPresent())) {
             return false;
         }
-        if (!free && !pays(level, stretch, second && Math.floorMod(time / SECOND, (long) PAY_SECONDS) == 0L)) {
+        if (!free && !pays(level, stretch, found.stream().mapToInt(List::size).sum() / (double) all.stream().mapToInt(List::size).sum(), second && Math.floorMod(time / SECOND, (long) PAY_SECONDS) == 0L)) {
             return false;
         }
         for (int i = 0; i < phrases.size(); i++) {
@@ -862,7 +863,8 @@ public final class PathRun {
         return CirclePayment.price(written).part(circles(stretch));
     }
 
-    private boolean pays(ServerLevel level, Stretch stretch, boolean tries) {
+    /** @param part of those that it finds get it */
+    private boolean pays(ServerLevel level, Stretch stretch, double part, boolean tries) {
         if (stretch.paid <= 0.0D) {
             if (stretch.unpaid && !tries) {
                 return false;
@@ -877,7 +879,7 @@ public final class PathRun {
             stretch.unpaid = false;
             stretch.paid += seconds();
         }
-        stretch.paid -= (double) every() / SECOND;
+        stretch.paid -= part * every() / SECOND;
         return true;
     }
 

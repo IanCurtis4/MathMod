@@ -51,7 +51,7 @@ A ordem não importa: cada nó responde pelo tipo do seu símbolo.
 | Linha | 2 | a parte e um valor que fica |
 | Triângulo | 3 | a parte, um movimento e um tempo |
 
-- **Parte:** Rumo, Alcance ou Força.
+- **Parte:** Rumo, Alcance, Força ou Quem.
 - **Valor:** para o rumo, uma volta de 1/8 a 4/8; para as outras, Quantidade, em oitavos do que está escrito.
 - **Movimento:** Onda vai e volta devagar, com os pontos dizendo até onde. Passo pula. Uma volta gira o rumo a cada ciclo. Sem movimento, o rumo dá a volta inteira, e as outras partes fazem a onda.
 - **Tempo:** cada ponto é um segundo; sem pontos ou sem o nó, 8.
@@ -151,6 +151,7 @@ Um nó diz o que muda, e o **nó oposto** diz a resposta. São três diagonais, 
 
 | O que muda | Resposta |
 | --- | --- |
+| Quem | Criaturas ou Hostis |
 | Rumo | cima, longe ou norte |
 | Alcance | uma Quantidade, em blocos, ou um fio de prumo |
 | Força (ou nível) | uma Quantidade, um fio de prumo ou uma Cifra que conta, que entra inteira |
@@ -243,8 +244,29 @@ Em volta de um ponto do chão cabe uma volta inteira. Em volta da ponta de um s�
 8. **O que limita:** só peças fechadas.
 9. **KubeJS:** nada a abrir: a conta sai da forma.
 
+## Parte 7: quem recebe (30/12/2026)
+
+*Quem de baixo* é mais uma parte que um nó pode dizer. O círculo acha os mesmos de sempre, e a peça escolhe entre eles. Quem conta é `Overhead.few`, e quem escolhe é `drawing.Few`.
+
+| Peça | Escrito | Quem recebe |
+| --- | --- | --- |
+| Linha | Quem e uma Quantidade | só os mais perto, tantos quantos os pontos |
+| Linha | Quem e um nó que conta | os mais perto, tantos quantos o nó conta |
+| Triângulo | Quem e um Tempo | um de cada vez, pelo Tempo. A Quantidade ou o nó dizem quantos juntos |
+| Triângulo | Quem e um nó que conta, sem Tempo | um de cada vez, por tantos segundos |
+| Quadrado | Quem, um nó, Quantidade e Tempo | os mais perto, até a Quantidade |
+| Hexágono | Quem, e do outro lado Criaturas ou Hostis | a Cifra copiada vale para esses |
+
+- **A vez não depende do lugar:** a fila tem uma ordem fixa, e ninguém a fura andando.
+- **O preço** é o do círculo vezes a parte de quem recebe: um de quatro gasta um quarto do tempo pago.
+- **Nunca menos de um,** como o mínimo de 1/8 das outras partes.
+- **Um círculo que age uma vez** vai para os mais perto, sem fila.
+- **Em um caminho,** cada trecho escolhe entre os seus.
+- **Uma Proteção** é para todos dentro dela, e a Âncora diz isso.
+
+As perguntas são as da parte 2. O que muda: o Tempo serve para dividir, e não para mover, e quem gasta menos é quem escolhe menos gente.
+
 ## O que ficou de fora da E12
 
-- Mudar o alvo com o tempo, na parte de animar.
 - O pentágono, na parte de reagir.
 - Magias que agem em um nó: vêm com os sólidos da E13.

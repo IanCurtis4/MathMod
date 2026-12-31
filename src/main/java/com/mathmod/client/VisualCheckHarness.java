@@ -6684,6 +6684,20 @@ public final class VisualCheckHarness {
         }
         resize(minecraft, SIZES[0]);
         actingWords(minecraft, middle, "node");
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WHO, 0));
+            anchor.writeNode(nodes.get(2), new Mark(Spot.CENTER, Sign.AMOUNT, 2));
+        });
+        STEPS.add(() -> waited > 10);
+        shot("node-who");
+        actingWords(minecraft, middle, "node-who");
+        close(minecraft);
+        server(minecraft, player -> {
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(middle);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WAY, 0));
+            anchor.writeNode(nodes.get(2), null);
+        });
         close(minecraft);
         stand(minecraft, middle.getCenter().add(0.0D, 9.0D, -11.0D), 0.0F, 38.0F);
         server(minecraft, player -> {

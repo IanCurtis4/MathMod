@@ -922,6 +922,18 @@ public final class NetworkGameTests {
             sheet(level, chest, Direction.SOUTH, figure(3, matter("minecraft:coal"), sign(Sign.HERE), new Mark(Spot.CENTER, Sign.AMOUNT, 8)));
             beats(level, anchor, 3);
             helper.assertTrue(count(level, chest, Items.COAL) == 192 && chamber.items().getStackInSlot(0).isEmpty(), "and it comes back, a stack each second: " + count(level, chest, Items.COAL));
+
+            // One that is found later, with dots.
+            level.setBlockAndUpdate(chest.relative(Direction.SOUTH), Blocks.AIR.defaultBlockState());
+            RuneAnchorBlockEntity other = floor(level, center.offset(0, -5, 3), circle(ChalkDrawing.EMPTY, Spot.CENTER, 2.0D).mark(new Mark(Spot.CENTER, Sign.CHAMBER, 3)).drawing());
+            other.setProfile(box);
+            box.cells(GreatProfile.Drawn.FIRST).forEach(cell -> level.setBlockAndUpdate(GreatArcs.place(other.getBlockPos(), box, cell), Blocks.STONE.defaultBlockState()));
+            helper.assertTrue(GreatArcs.fuse(level, other, GreatProfile.Drawn.FIRST, player) && other.execute(level, player).success(), "a second Chamber: " + other.isChamber());
+            // The center looks around only now and then.
+            beats(level, anchor, 5);
+            sheet(level, chest, Direction.UP, line(sign(Sign.ANYTHING), sign(Sign.NETWORK)));
+            beats(level, anchor, 8);
+            helper.assertTrue(other.items().getStackInSlot(0).getCount() == 192 && chamber.items().getStackInSlot(0).isEmpty(), "the one with more dots goes first: " + other.items().getStackInSlot(0) + ", " + chamber.items().getStackInSlot(0));
         });
     }
 

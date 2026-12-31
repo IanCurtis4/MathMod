@@ -77,6 +77,7 @@ public record Rewriting(List<Swap> swaps) {
         boolean number = answer.sign() == Sign.AMOUNT && answer.dots() > 0 || answer.sign() == Sign.PLUMB;
         return switch (part) {
             case PART_WAY -> isWay(answer.sign());
+            case PART_WHO -> isKind(answer.sign());
             case PART_REACH, TIME -> number;
             case PART_STRENGTH -> number || answer.sign() == Sign.CIPHER;
             default -> false;
@@ -86,6 +87,11 @@ public record Rewriting(List<Swap> swaps) {
     /** A way that needs nothing else to be known. */
     public static boolean isWay(Sign sign) {
         return sign == Sign.UP || sign == Sign.AWAY || sign == Sign.STEP;
+    }
+
+    /** Whom a magic can be for, besides the one who touches it. */
+    private static boolean isKind(Sign sign) {
+        return sign == Sign.CREATURES || sign == Sign.FOES;
     }
 
     /**
@@ -132,6 +138,7 @@ public record Rewriting(List<Swap> swaps) {
     private static boolean asks(Sign part, Question question) {
         return switch (part) {
             case PART_WAY -> question == Question.WHERE;
+            case PART_WHO -> question == Question.WHO;
             case PART_STRENGTH -> question == Question.HOW_MUCH || question == Question.LEVEL;
             case TIME -> question == Question.HOW_LONG;
             default -> false;
@@ -139,7 +146,7 @@ public record Rewriting(List<Swap> swaps) {
     }
 
     private static Answer answer(Answer before, Question question, Mark said, int number) {
-        if (isWay(said.sign())) {
+        if (isWay(said.sign()) || isKind(said.sign())) {
             return new Answer.Symbol(said.sign(), 0);
         }
         if (said.sign() == Sign.CIPHER) {

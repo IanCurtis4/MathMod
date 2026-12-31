@@ -89,7 +89,7 @@ public final class PieceAbove {
     /** What the piece makes of its part now. */
     private static String now(ServerLevel level, RuneAnchorBlockEntity anchor, Overhead over) {
         OptionalDouble heard = anchor.sense().heard(level, anchor.getBlockPos(), over);
-        return heard.isEmpty() ? "" : over.part() == Sign.PART_WAY ? Math.round(360.0D * over.turn(level.getGameTime(), heard.getAsDouble())) % 360 + "\u00b0"
+        return heard.isEmpty() ? "" : over.part() == Sign.PART_WHO ? Integer.toString(over.few(level.getGameTime(), heard.getAsDouble()).most()) : over.part() == Sign.PART_WAY ? Math.round(360.0D * over.turn(level.getGameTime(), heard.getAsDouble())) % 360 + "\u00b0"
                 : Math.round(100.0D * over.share(level.getGameTime(), heard.getAsDouble())) + "%";
     }
 
@@ -111,16 +111,17 @@ public final class PieceAbove {
             return Component.translatable(KEY + sign.id());
         }
         if (sign == Sign.TIME) {
-            return Component.translatable(KEY + (over.role() == Overhead.Role.FOLLOWS ? "takes" : "round"), over.ticks() / TICKS);
+            return Component.translatable(KEY + (over.role() == Overhead.Role.FOLLOWS ? "takes" : over.part() == Sign.PART_WHO ? "turn" : "round"), over.ticks() / TICKS);
         }
         if (sign == Sign.AMOUNT) {
-            return over.role() == Overhead.Role.FOLLOWS ? Component.translatable(KEY + "most", over.most()) : Component.translatable(KEY + "stays", mark.dots(), EIGHTHS);
+            return over.role() == Overhead.Role.FOLLOWS ? Component.translatable(KEY + "most", over.most()) : over.part() == Sign.PART_WHO ? Component.translatable(KEY + "few", mark.dots())
+                    : Component.translatable(KEY + "stays", mark.dots(), EIGHTHS);
         }
         return Component.translatable(HINT + sign.id());
     }
 
     private static String id(Overhead over) {
-        return over.role().name().toLowerCase(Locale.ROOT);
+        return over.part() == Sign.PART_WHO && over.role() != Overhead.Role.TIME ? "who" : over.role().name().toLowerCase(Locale.ROOT);
     }
 
     private static Optional<Count> count(ServerLevel level, BlockPos middle, BlockPos node, Mark mark) {

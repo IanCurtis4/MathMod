@@ -26,8 +26,9 @@ import java.util.stream.IntStream;
  * @param slice   what a drawing without symbols is the shape of
  * @param notice  what it tells the next Anchors once it has acted
  * @param call    the Cipher in the middle, whose phrases are the last ones
+ * @param few     how many of those that it finds get it, or {@code null} for all. Only a piece in the air says so
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -128,6 +129,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     public record Call(String cipher, int own, List<Frame> frames, double until, double from) {
     }
 
+    /** For all that it finds. */
+    public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call) {
+        this(phrases, frames, until, from, trouble, slice, notice, call, null);
+    }
+
     /** Without a Cipher in the middle. */
     public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice) {
         this(phrases, frames, until, from, trouble, slice, notice, Optional.empty());
@@ -149,18 +155,23 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The same circle with a single one of its phrases. */
     public CircleReading only(Phrase phrase) {
-        return new CircleReading(List.of(phrase), frames, until, from, null);
+        return new CircleReading(List.of(phrase), frames, until, from, null, Optional.empty(), Optional.empty(), Optional.empty(), few);
+    }
+
+    /** The same circle for all that it finds. */
+    public CircleReading forAll() {
+        return few == null ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call);
     }
 
     /** The same words as ruler and compass would write them, which is what is paid for. */
     public CircleReading plain() {
         return phrases.stream().allMatch(phrase -> phrase.plain() == phrase) ? this
-                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call);
+                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call, few);
     }
 
     /** The same circle with what a fall adds to it. The price stays, because it is that of the {@linkplain #plain() plain} one. */
     public CircleReading supported(int dots) {
-        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call);
+        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call, few);
     }
 
     public static CircleReading of(ChalkDrawing drawing) {

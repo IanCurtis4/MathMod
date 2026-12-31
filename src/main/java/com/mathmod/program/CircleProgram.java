@@ -338,7 +338,7 @@ public final class CircleProgram {
         }
         return who == Sign.SELF
                 ? node("player_as_entity_list", Map.of(), "player", self())
-                : creatures(who, Ranges.CREATURE_LIST.count());
+                : creatures(who, reading.few() == null ? Ranges.CREATURE_LIST.count() : Math.min(reading.few().most(), Ranges.CREATURE_LIST.count()));
     }
 
     private String creatures(Sign who, int limit) {

@@ -184,7 +184,7 @@ public final class SceneModel implements AutoCloseable {
             told.mark().filter(mark -> isPart(mark.sign())).ifPresent(mark -> {
                 List<Spot> spots = mark.sign() == Sign.PART_REACH ? reach > 0.0D && Math.hypot(from.x(), from.z()) > 0.1D ? List.of(Spot.CENTER.toward(from, reach / Math.hypot(from.x(), from.z()))) : List.of()
                         : formula.clauses().stream().flatMap(clause -> clause.pieces().stream())
-                                .filter(piece -> mark.sign() == Sign.PART_WAY ? piece.question().equals("where") : piece.question().equals("how_much") || piece.question().equals("level")).map(Formula.Piece::spot).toList();
+                                .filter(piece -> mark.sign() == Sign.PART_WAY ? piece.question().equals("where") : mark.sign() == Sign.PART_WHO ? piece.question().equals("who") : piece.question().equals("how_much") || piece.question().equals("level")).map(Formula.Piece::spot).toList();
                 (spots.isEmpty() ? List.of(Spot.CENTER) : spots).forEach(spot -> ends.add(new Vector3f((float) spot.x() + 0.5F, spot.same(Spot.CENTER) ? 1.0F : ChalkFloor.HEIGHT, (float) spot.z() + 0.5F)));
             });
             told.reads().ifPresent(pos -> {
@@ -559,7 +559,7 @@ public final class SceneModel implements AutoCloseable {
     }
 
     private static boolean isPart(Sign sign) {
-        return sign == Sign.PART_WAY || sign == Sign.PART_REACH || sign == Sign.PART_STRENGTH;
+        return sign == Sign.PART_WAY || sign == Sign.PART_REACH || sign == Sign.PART_STRENGTH || sign == Sign.PART_WHO;
     }
 
     private static void thread(PoseStack pose, VertexConsumer lines, Vector3f from, Vector3f to, int color) {

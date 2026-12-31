@@ -216,11 +216,13 @@ public final class CorrespondenceRitual {
         List<Roll> rolls = automatic ? AutomaticMagic.rolls(level, anchor) : List.of();
         circle.reading().phrases().forEach(phrase -> served.put(phrase, served(level, anchor, circle, phrase).stream()
                 .filter(creature -> !automatic || !(creature instanceof ServerPlayer person) || AutomaticMagic.allows(true, rolls, person)).toList()));
+        int all = served.values().stream().mapToInt(List::size).sum();
+        served.replaceAll((phrase, creatures) -> few(reading, creatures));
         found = circle.reading().phrases().stream().map(phrase -> served.get(phrase).size()).toList();
         if (served.values().stream().allMatch(List::isEmpty)) {
             return false;
         }
-        if (!free && !pays(level, anchor, new KeptCircle(written), reading, look)) {
+        if (!free && !pays(level, anchor, new KeptCircle(written), reading, served.values().stream().mapToInt(List::size).sum() / (double) all, look)) {
             return false;
         }
         served.forEach((phrase, creatures) -> states.give(level, anchor, circle.reading(), phrase, creatures));
@@ -228,8 +230,13 @@ public final class CorrespondenceRitual {
         return true;
     }
 
-    /** Uses up one beat of what is paid, and pays for more when nothing is left. */
-    private boolean pays(ServerLevel level, BlockPos anchor, KeptCircle circle, CircleReading now, boolean look) {
+    /** Those of them that get it now, when a piece in the air says that not all do. */
+    static List<LivingEntity> few(CircleReading circle, List<LivingEntity> found) {
+        return circle.few() == null ? found : circle.few().of(found, LivingEntity::getUUID);
+    }
+
+    /** Uses up one beat of what is paid, and pays for more when nothing is left. @param part of those that it finds, up to 1 */
+    private boolean pays(ServerLevel level, BlockPos anchor, KeptCircle circle, CircleReading now, double part, boolean look) {
         if (paid <= 0) {
             if (unpaid && !look) {
                 return false;
@@ -246,7 +253,7 @@ public final class CorrespondenceRitual {
             unpaid = false;
             paid = circle.period();
         }
-        paid -= now.equals(circle.reading()) ? BEAT : Math.max(1, (int) Math.round(BEAT * MovedPush.shareNow(circle.reading(), now)));
+        paid -= now.equals(circle.reading()) ? BEAT : Math.max(1, (int) Math.round(BEAT * part * MovedPush.shareNow(circle.reading(), now)));
         return true;
     }
 
@@ -283,10 +290,10 @@ public final class CorrespondenceRitual {
         List<LivingEntity> found = new ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
                 creature -> creature.isAlive() && !creature.isSpectator() && is(phrase.who(), creature)
                         && creature.distanceToSqr(center) <= until * until && creature.distanceToSqr(center) >= from * from && inside.test(creature)));
+        found.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
         if (phrase.who() == Sign.SELF) {
             return found;
         }
-        found.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
         return found.subList(0, Math.min(found.size(), Ranges.CREATURE_LIST.count()));
     }
 

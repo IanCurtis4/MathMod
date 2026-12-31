@@ -77,6 +77,10 @@ public final class OverheadWords {
     }
 
     private static Component said(Overhead over) {
+        if (over.part() == Sign.PART_WHO) {
+            return Component.translatable(KEY + "who." + (over.role() != Overhead.Role.NONE ? over.role().name().toLowerCase(Locale.ROOT) : over.ticks() == 0 ? "stays" : "turns"),
+                    over.role() == Overhead.Role.FOLLOWS ? over.most() : over.few(0L, 1.0D).most(), over.ticks() / TICKS);
+        }
         if (over.role() != Overhead.Role.NONE) {
             String part = over.part() == Sign.PART_WAY ? "way." : over.part() == Sign.PART_REACH ? "reach." : "strength.";
             return Component.translatable(KEY + part + over.role().name().toLowerCase(Locale.ROOT), over.most(), over.ticks() / TICKS);
@@ -126,13 +130,13 @@ public final class OverheadWords {
         Overhead over = anchor.overhead().orElse(null);
         if (over != null && over.role() != Overhead.Role.NONE) {
             OptionalDouble heard = anchor.sense().heard(level, anchor.getBlockPos(), over);
-            lines.add(heard.isEmpty() ? Component.translatable(KEY + "heard_nothing") : over.part() == Sign.PART_WAY || over.role() == Overhead.Role.TIME
+            lines.add(heard.isEmpty() ? Component.translatable(KEY + "heard_nothing") : over.part() == Sign.PART_WAY || over.part() == Sign.PART_WHO || over.role() == Overhead.Role.TIME
                     ? Component.translatable(KEY + "heard", anchor.sense().value().orElse(0))
                     : Component.translatable(KEY + "heard_share", anchor.sense().value().orElse(0), Math.round(100.0D * over.share(level.getGameTime(), heard.getAsDouble()))));
             PieceAbove.tooFar(level, anchor, over).ifPresent(lines::add);
         }
         if (anchor.great().isPresent() && over != null) {
-            lines.add(Component.translatable(KEY + (over.part() == Sign.PART_WAY ? "ward_no_way" : "ward")));
+            lines.add(Component.translatable(KEY + (over.part() == Sign.PART_WAY ? "ward_no_way" : over.part() == Sign.PART_WHO ? "ward_no_who" : "ward")));
             return lines;
         }
         if (over != null && over.part() == Sign.PART_REACH && anchor.circle().found() && anchor.circle().until() == 0.0D) {

@@ -8,4 +8,9 @@ public final class ChamberDrawing {
     public static boolean is(ChalkDrawing drawing) {
         return RollDrawing.holds(drawing, Sign.CHAMBER);
     }
+
+    /** The dots of its symbol. A network fills the ones with more dots first. */
+    public static int preference(ChalkDrawing drawing) {
+        return is(drawing) ? drawing.marks().getFirst().dots() : 0;
+    }
 }

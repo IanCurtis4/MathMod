@@ -118,7 +118,9 @@ public enum Sign {
     /** On a node: the magic below once more, in a part of its space. Its dots are into how many the side is cut. */
     ITSELF(Group.PART, "formula/itself", 11, 11),
     /** The fourth axis. Only a piece in the air turns something around it. */
-    OUTSIDE(Group.PART, "formula/outside", 11, 11);
+    OUTSIDE(Group.PART, "formula/outside", 11, 11),
+    /** On a node: how many of those that the circle below finds get it. */
+    PART_WHO(Group.PART, "formula/part_who", 11, 11);
 
     /** The question that a symbol answers. */
     public enum Group {
@@ -170,7 +172,7 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER && this != HEAT || this == GAZE || this == FULL || this == COIL || this == MAYBE || this == ITSELF;
+        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER && this != HEAT || this == GAZE || this == FULL || this == COIL || this == MAYBE || this == ITSELF || this == CHAMBER;
     }
 
     /** The fewest dots it can have. None means the usual amount. */

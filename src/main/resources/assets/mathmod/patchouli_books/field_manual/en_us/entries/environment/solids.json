@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Symbols on nodes",
-      "text": "Use chalk on a node and choose a symbol. The order does not matter: each node answers by the kind of its symbol.$(br2)One node says which $(thing)part$() of the circle below changes: its $(thing)way$(), its $(thing)reach$() or its $(thing)strength$(). The piece never goes past what is written on the floor. It only takes away, or turns."
+      "text": "Use chalk on a node and choose a symbol. The order does not matter: each node answers by the kind of its symbol.$(br2)One node says which $(thing)part$() of the circle below changes: its $(thing)way$(), its $(thing)reach$(), its $(thing)strength$() or $(thing)who$() gets it. The piece never goes past what is written on the floor. It only takes away, or turns."
     },
     {
       "type": "patchouli:text",
@@ -48,6 +48,11 @@
       "type": "patchouli:text",
       "title": "The circle that goes on",
       "text": "Below a triangle, a circle that only pushes stays lit until another touch. It is a $(thing)lighthouse$().$(br2)It pays the price of the whole circle for every 30 s with somebody inside. While the piece makes it smaller, the same price lasts longer.$(br2)A lit altar follows the piece too. Other circles act once, with the values of that moment."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who gets it",
+      "text": "With $(thing)Who$(), the piece chooses among those that the circle finds.$(li)$(thing)Line$() and Amount: only the nearest.$(li)$(thing)Triangle$() and Time: one at a time. The Amount says how many together.$(li)A node that counts says how many too.$(br2)You pay only for the part that gets it: one of four costs a quarter."
     },
     {
       "type": "patchouli:text",
@@ -67,7 +72,7 @@
     {
       "type": "patchouli:text",
       "title": "Hexagon: writing again",
-      "text": "The hexagon copies the magic below with new answers. A node says what changes, and the $(thing)node across$() says the answer. There is room for three pairs.$(br2)$(li)$(thing)Way$(): up, away or north.$(li)$(thing)Reach$(), $(thing)Strength$() and $(thing)Time$(): an Amount, or a plumb line, which gives the number of that moment.$(li)$(thing)Strength$() also takes a Cipher, which goes in whole."
+      "text": "The hexagon copies the magic below with new answers. A node says what changes, and the $(thing)node across$() says the answer. There is room for three pairs.$(br2)$(li)$(thing)Who$(): Creatures or Foes.$(li)$(thing)Way$(): up, away or north.$(li)$(thing)Reach$(), $(thing)Strength$() and $(thing)Time$(): an Amount, or a plumb line, which gives the number of that moment.$(li)$(thing)Strength$() also takes a Cipher, which goes in whole."
     },
     {
       "type": "patchouli:text",

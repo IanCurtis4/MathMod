@@ -2,6 +2,7 @@ package com.mathmod.solid;
 
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.Few;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -77,6 +78,22 @@ class OverheadTest {
         for (long time = 0L; time < 100L; time++) {
             assertTrue(breath.at(PUSH, time).until() <= PUSH.until());
         }
+    }
+
+    @Test
+    void whoGetsItIsAFewOfThem() {
+        List<String> five = List.of("d", "a", "c", "e", "b");
+        Overhead two = said(piece(A, B), Map.of(A, mark(Sign.PART_WHO, 0), B, mark(Sign.AMOUNT, 2)));
+        assertEquals(List.of("d", "a"), two.at(PUSH, 77L).few().of(five, name -> name));
+        assertEquals(PUSH.phrases(), two.at(PUSH, 77L).phrases());
+        Overhead turns = said(piece(A, B, C), Map.of(A, mark(Sign.PART_WHO, 0), C, mark(Sign.TIME, 1)));
+        assertEquals(List.of("a"), turns.at(PUSH, 0L).few().of(five, name -> name));
+        assertEquals(List.of("b"), turns.at(PUSH, 39L).few().of(five, name -> name));
+        assertEquals(List.of("a"), turns.at(PUSH, 100L).few().of(five, name -> name));
+        Overhead pairs = said(piece(A, B, C), Map.of(A, mark(Sign.PART_WHO, 0), B, mark(Sign.AMOUNT, 2), C, mark(Sign.TIME, 1)));
+        assertEquals(List.of("e", "a"), pairs.at(PUSH, 40L).few().of(five, name -> name));
+        assertEquals(new Few(3, Few.NEAREST), said(piece(A, B), Map.of(A, mark(Sign.PART_WHO, 0), B, mark(Sign.PLUMB, 0))).at(PUSH, 9L, 0.375D).few());
+        assertEquals(Overhead.Problem.WRONG_SIGN, Overhead.read(piece(A, B, C), Map.of(A, mark(Sign.PART_WHO, 0), B, mark(Sign.WAVE, 2))).problem());
     }
 
     @Test

@@ -375,6 +375,8 @@ public final class SolidPieceGameTests {
             helper.assertTrue(RitualGameTests.reloaded(level, anchor).moved().lit() && RitualGameTests.reloaded(level, anchor).solid().equals(anchor.solid()), "it is saved");
         });
         int[] paid = new int[1];
+        List<Pig> pigs = new ArrayList<>();
+        Set<Pig> served = new HashSet<>();
         for (int i = 0; i < 4; i++) {
             int look = 10 + 40 * i;
             helper.runAfterDelay(look, () -> {
@@ -393,14 +395,33 @@ public final class SolidPieceGameTests {
             helper.assertTrue(anchor.moved().paid() > 20.0D && anchor.moved().paid() < 25.0D, "seven seconds of thirty are used: " + anchor.moved().paid());
             String told = String.join(" ", RuneAnchorBlock.describe(player, anchor).stream().map(Component::toString).toList());
             helper.assertTrue(told.contains("way.whole") && told.contains("push.runs"), "the Anchor tells it: " + told);
+            anchor.writeNode(nodes.get(0), new Mark(Spot.CENTER, Sign.PART_WHO, 0));
+            anchor.writeNode(nodes.get(1), new Mark(Spot.CENTER, Sign.TIME, 1));
+            pigs.add(pig);
+            pigs.add(RitualGameTests.pig(level, middle.west(2)));
+            pigs.add(RitualGameTests.pig(level, middle.south(2)));
+            pigs.forEach(one -> one.setDeltaMovement(Vec3.ZERO));
+        });
+        for (int i = 0; i < 60; i++) {
+            helper.runAfterDelay(152 + i, () -> {
+                List<Pig> pushed = pigs.stream().filter(one -> one.getDeltaMovement().horizontalDistance() > 0.2D).toList();
+                helper.assertTrue(pushed.size() < 2, "one at a time: " + pushed.size());
+                served.addAll(pushed);
+                pigs.forEach(one -> one.setDeltaMovement(Vec3.ZERO));
+            });
+        }
+        helper.runAfterDelay(214, () -> {
+            helper.assertTrue(served.size() == 3, "each one has a turn: " + served.size());
+            helper.assertTrue(String.join(" ", RuneAnchorBlock.describe(player, anchor).stream().map(Component::toString).toList()).contains("who.turns"), "the Anchor tells it");
             level.destroyBlock(SolidPieces.place(middle, bars.getFirst()), false);
         });
-        helper.runAfterDelay(160, () -> {
+        helper.runAfterDelay(224, () -> {
             helper.assertTrue(anchor.solid().isEmpty() && !anchor.moved().lit() && !RitualGameTests.shines(level, middle), "without the piece it stops");
             nodes.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             bars.forEach(node -> put(level, SolidPieces.place(middle, node), Blocks.AIR.defaultBlockState()));
             BlockPos.betweenClosed(middle.offset(-6, -1, -6), middle.offset(6, -1, 6)).forEach(pos -> put(level, pos.immutable(), Blocks.AIR.defaultBlockState()));
             level.getEntitiesOfClass(ItemEntity.class, new AABB(middle).inflate(12.0D)).forEach(ItemEntity::discard);
+            pigs.forEach(Pig::discard);
             RitualGameTests.finish(level, middle, player, pig, offering);
             helper.succeed();
         });

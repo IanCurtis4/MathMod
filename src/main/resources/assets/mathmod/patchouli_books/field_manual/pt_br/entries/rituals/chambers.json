@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "O Nexus",
-      "text": "É uma rede maior. No quadrado grande, um canto com uma Câmara diz $(thing)onde$(). O arco do meio diz até onde a rede vai, como na Proteção.$(br2)Use a Âncora do meio para acender. As frases, Folhas e listas da área trabalham como em um Centro, sem altar e sem testemunhas. As Câmaras abertas entram no depósito, a do canto primeiro. A Âncora diz quantas cabem."
+      "text": "É uma rede maior. No quadrado grande, um canto com uma Câmara diz $(thing)onde$(). O arco do meio diz até onde a rede vai, como na Proteção.$(br2)Use a Âncora do meio para acender. As frases, Folhas e listas da área trabalham como em um Centro, sem altar e sem testemunhas. As Câmaras abertas entram no depósito: primeiro as de mais $(thing)pontos$() no símbolo, depois a do canto."
     },
     {
       "type": "patchouli:text",

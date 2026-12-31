@@ -3,6 +3,7 @@ package com.mathmod.solid;
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
+import com.mathmod.drawing.Few;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -185,7 +186,7 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
     }
 
     private static boolean moves(Sign part, Sign sign) {
-        return sign == Sign.WAVE || sign == Sign.STEP || part == Sign.PART_WAY && sign.group() == Sign.Group.TURN;
+        return part == Sign.PART_WHO ? sign == Sign.AMOUNT : sign == Sign.WAVE || sign == Sign.STEP || part == Sign.PART_WAY && sign.group() == Sign.Group.TURN;
     }
 
     /** Where in its round it is, from 0 to 1. */
@@ -249,7 +250,7 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
 
     /** How much of what is written is left of the reach or of the strength, up to 1. @param heard what the node counts, from 0 to 1 */
     public double share(long time, double heard) {
-        return part == Sign.PART_WAY ? 1.0D : Math.max(LEAST, switch (role) {
+        return part == Sign.PART_WAY || part == Sign.PART_WHO ? 1.0D : Math.max(LEAST, switch (role) {
             case VALUE, FOLLOWS -> heard;
             case HOW_FAR -> 1.0D - heard * wave(time);
             case TIME -> heard <= 0.0D ? 1.0D : timed(heard).written(time);
@@ -265,6 +266,18 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
         return 1.0D - away * (motion != null && motion.sign() == Sign.STEP ? Math.floor(round(time) * 2.0D) : wave(time));
     }
 
+    /** Who of those that it finds gets it: so many of the nearest, or so many after each other. @param heard what the node counts, from 0 to 1 */
+    public Few few(long time, double heard) {
+        int counted = Math.max(1, (int) Math.round(heard * most));
+        int written = motion == null ? 1 : Math.max(1, motion.dots());
+        return switch (role) {
+            case VALUE, FOLLOWS -> new Few(counted, Few.NEAREST);
+            case HOW_FAR -> new Few(counted, Math.floorDiv(time, (long) ticks));
+            case TIME -> new Few(written, heard <= 0.0D ? Few.NEAREST : Math.floorDiv(time, (long) counted * TICKS_PER_DOT));
+            default -> new Few(written, ticks == 0 ? Few.NEAREST : Math.floorDiv(time, (long) ticks));
+        };
+    }
+
     public CircleReading at(CircleReading circle, long time) {
         return at(circle, time, 1.0D);
     }
@@ -275,7 +288,9 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
         List<Frame> frames = circle.frames();
         double until = circle.until();
         double from = circle.from();
+        Few few = circle.few();
         switch (part) {
+            case PART_WHO -> few = few(time, heard);
             case PART_WAY -> {
                 int step = (int) Math.round(turn(time, heard) * STEPS) % STEPS;
                 if (step != 0) {
@@ -290,13 +305,13 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
             }
             default -> phrases = phrases.stream().map(phrase -> weaker(phrase, share(time, heard))).toList();
         }
-        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call());
+        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call(), few);
     }
 
     /** A circle whose strength has other dots. @param dots of those that are written */
     public static CircleReading dotted(CircleReading circle, IntUnaryOperator dots) {
         return new CircleReading(circle.phrases().stream().map(phrase -> dotted(phrase, dots)).toList(), circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(),
-                circle.notice(), circle.call());
+                circle.notice(), circle.call(), circle.few());
     }
 
     private static Phrase weaker(Phrase phrase, double share) {

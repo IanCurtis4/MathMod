@@ -31,7 +31,7 @@
     {
       "type": "patchouli:text",
       "title": "The Nexus",
-      "text": "It is a larger network. In the great square, a corner with a Chamber says $(thing)where$(). The arc in the middle says how far the network goes, as in the Ward.$(br2)Use the middle Anchor to light it. The phrases, Sheets and lists of the area work as around a Center, without altar or witnesses. Open Chambers join the store, the one on the corner first. The Anchor says how many fit."
+      "text": "It is a larger network. In the great square, a corner with a Chamber says $(thing)where$(). The arc in the middle says how far the network goes, as in the Ward.$(br2)Use the middle Anchor to light it. The phrases, Sheets and lists of the area work as around a Center, without altar or witnesses. Open Chambers join the store: first those with more $(thing)dots$() on their symbol, then the one on the corner."
     },
     {
       "type": "patchouli:text",

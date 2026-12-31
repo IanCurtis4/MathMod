@@ -144,12 +144,14 @@ public final class MovedPush {
         }
         double scale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(pos)).rangeScale();
         double until = CorrespondenceRitual.plainReach(now.until()) * scale;
-        List<List<LivingEntity>> found = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, phrase)).toList();
-        if (found.stream().allMatch(List::isEmpty)) {
+        List<List<LivingEntity>> all = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, phrase)).toList();
+        if (all.stream().allMatch(List::isEmpty)) {
             show(level, pos, now, until);
             return false;
         }
-        if (!free && !pays(level, anchor, second && time / SECOND % PAY_SECONDS == 0L)) {
+        List<List<LivingEntity>> found = all.stream().map(creatures -> CorrespondenceRitual.few(now, creatures)).toList();
+        double part = found.stream().mapToInt(List::size).sum() / (double) all.stream().mapToInt(List::size).sum();
+        if (!free && !pays(level, anchor, part, second && time / SECOND % PAY_SECONDS == 0L)) {
             return false;
         }
         for (int i = 0; i < found.size(); i++) {
@@ -163,10 +165,10 @@ public final class MovedPush {
         return true;
     }
 
-    /** How much of the price of the whole circle this moment of it costs. */
+    /** How much of the price of the whole circle this moment of it costs, for all that it finds. */
     private static double share(CircleReading written, CircleReading now) {
         int whole = CirclePayment.price(written).points();
-        return whole == 0 ? 1.0D : Math.min(1.0D, CirclePayment.price(now).points() / (double) whole);
+        return whole == 0 ? 1.0D : Math.min(1.0D, CirclePayment.price(now.forAll()).points() / (double) whole);
     }
 
     /** The mean of a whole round, in hundredths. */
@@ -183,7 +185,8 @@ public final class MovedPush {
         return share(written, now);
     }
 
-    private boolean pays(ServerLevel level, RuneAnchorBlockEntity anchor, boolean tries) {
+    /** @param part of those that it finds get it */
+    private boolean pays(ServerLevel level, RuneAnchorBlockEntity anchor, double part, boolean tries) {
         if (paid <= 0.0D) {
             if (unpaid && !tries) {
                 return false;
@@ -198,7 +201,7 @@ public final class MovedPush {
             unpaid = false;
             paid += Prices.MOVED_SECONDS.count();
         }
-        paid -= share * EVERY / SECOND;
+        paid -= share * part * EVERY / SECOND;
         return true;
     }
 

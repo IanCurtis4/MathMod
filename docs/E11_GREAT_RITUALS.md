@@ -264,7 +264,7 @@ Volume é capacidade, fatias são tipos, casca é preço.
 
 - A Câmara funciona sozinha e em qualquer rede, não só em um Nexus.
 - Não há perfil livre: círculo e retângulo dão as três formas da proposta. Outros sólidos são da E14.
-- A "ordem de preferência" da proposta para o canto *o quê* ficou de fora: só a peneira foi feita.
+- **Ordem de preferência (30/12/2026):** os pontos no símbolo da Câmara, de 0 a 8. Em qualquer rede, a de mais pontos enche primeiro, e também é a primeira de onde a rede tira. Com pontos iguais, vale a ordem de antes. Ela fica na própria Câmara, e não no canto *o quê* da proposta, para servir também fora de um Nexus. Os pontos não mudam quais 8 entram.
 - Um Nexus não se junta a outros Centros em triângulo.
 - O símbolo da Câmara fica em *Para onde* na paleta, porque a linha *Onde* está cheia.
 - A Câmara selada só vem de uma Câmara com itens, e não aparece no inventário criativo.

@@ -56,6 +56,12 @@ class RewritingTest {
     }
 
     @Test
+    void whomItIsForCanBeWrittenAgain() {
+        ChalkFunction next = read(Map.of(SIX.get(0), mark(Sign.CREATURES, 0), SIX.get(3), mark(Sign.PART_WHO, 0))).said().of(LIFT, node -> OptionalInt.empty()).orElseThrow();
+        assertEquals(Sign.CREATURES, next.phrases().getFirst().who());
+    }
+
+    @Test
     void whatChangesNothingIsNotWritten() {
         assertTrue(read(Map.of(SIX.get(0), mark(Sign.PART_WAY, 0), SIX.get(3), mark(Sign.UP, 0))).said().of(LIFT, node -> OptionalInt.empty()).isEmpty());
         assertTrue(read(Map.of(SIX.get(0), mark(Sign.TIME, 0), SIX.get(3), mark(Sign.AMOUNT, 3))).said().of(LIFT, node -> OptionalInt.empty()).isEmpty(), "a push has no time");
