@@ -52,12 +52,12 @@
     {
       "type": "patchouli:text",
       "title": "Bars in a path",
-      "text": "When the end of a line lies on a $(thing)Chalk Bar$(), the path goes on along the row of bars. It may run inside of the floor, where nobody wipes it off, or through the air.$(br2)The nodes are the same, and the force falls as on plain chalk. To come back to the floor, start another line on top of the last bar."
+      "text": "When the end of a line lies on a $(thing)Chalk Bar$(), the path goes on along the row of bars. It may run inside of the floor or through the air, with the same nodes. To come back to the floor, start another line on the last bar.$(br2)The force falls as on plain chalk. On a crafting table, a $(thing)mineral chalk$() with up to 8 bars around it gives them its magic, for 1 block of its line each."
     },
     {
       "type": "patchouli:text",
       "title": "Here, for a network",
-      "text": "In a $(l:rituals/network_center)network$(/l) the line changes what is $(thing)here$(). Put a circle around the errand, and draw the line out of it.$(br2)A pentagon that counts creatures here counts who is on the road. An errand that $(thing)picks up from the floor$() collects all that falls beside the line. They have no force: each stretch goes as far as 8 dots would."
+      "text": "In a $(l:rituals/network_center)network$(/l) the line changes what is $(thing)here$(). Draw the line out of a circle around the errand.$(br2)A pentagon that counts creatures here counts who is on the road. An errand that $(thing)picks up from the floor$() collects all that falls beside the line. Each stretch goes as far as 8 dots would.$(br2)So does a count that becomes a $(thing)Signal$() or a $(thing)Note$()."
     },
     {
       "type": "patchouli:text",

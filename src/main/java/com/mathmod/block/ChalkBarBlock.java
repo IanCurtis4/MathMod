@@ -15,7 +15,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import java.util.Optional;
 
 /** Pressed chalk: a bar or a node of a piece in the air, and of a path that goes through blocks. */
-public final class ChalkBarBlock extends Block {
+public class ChalkBarBlock extends Block {
     public ChalkBarBlock(Properties properties) {
         super(properties);
     }

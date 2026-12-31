@@ -14,6 +14,7 @@ import com.mathmod.item.FieldManuscriptItem;
 import com.mathmod.item.FieldLedgerItem;
 import com.mathmod.item.FieldLensItem;
 import com.mathmod.item.InstrumentItem;
+import com.mathmod.item.MineralBarItem;
 import com.mathmod.item.MineralChalkItem;
 import com.mathmod.item.PlumbItem;
 import com.mathmod.item.PocketMouldItem;
@@ -78,6 +79,8 @@ public final class ModItems {
             "chalk_bar",
             () -> new DescribedBlockItem(ModBlocks.CHALK_BAR.get(), new Item.Properties())
     );
+
+    public static final DeferredItem<MineralBarItem> MINERAL_BAR = ITEMS.register("mineral_bar", () -> new MineralBarItem(ModBlocks.MINERAL_BAR.get(), new Item.Properties()));
 
     public static final DeferredItem<DescribedBlockItem> CHALK_NODE = ITEMS.register(
             "chalk_node",

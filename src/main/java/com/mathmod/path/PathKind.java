@@ -6,6 +6,6 @@ public enum PathKind {
     PUSH,
     /** The states that an altar around the Anchor keeps, while that altar is lit. */
     STATE,
-    /** Nothing goes along it, but a network takes the whole line for <em>here</em>. */
+    /** Nothing goes along it, but a network, or a circle that counts, takes the whole line for <em>here</em>. */
     PLACE
 }

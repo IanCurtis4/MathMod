@@ -267,7 +267,8 @@ public final class PathRun {
         // What is kept has no end, and its level is no dot of a fall.
         CircleReading now = goes == PathKind.PUSH ? from.helped(level).orElse(null) : goes == PathKind.STATE ? from.now(level).orElse(null) : null;
         boolean altar = goes == PathKind.STATE && serves(level, from, now);
-        double around = goes == PathKind.PLACE ? from.network().until() : area;
+        double around = goes != PathKind.PLACE ? area : from.network().speaks() ? from.network().until()
+                : CorrespondenceRitual.plainReach(from.circle().until()) * DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)).rangeScale();
         if (next.equals(signs) && Objects.equals(now, circle) && goes == kind && around == area) {
             return altar;
         }

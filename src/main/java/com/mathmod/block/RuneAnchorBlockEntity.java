@@ -634,6 +634,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             return !network().errands().isEmpty() && network().errands().stream().allMatch(errand -> errand.gathers() || errand.ofLiving() && errand.place() == Sign.HERE)
                     ? Optional.of(PathKind.PLACE) : Optional.empty();
         }
+        if (PathBook.counts(circle())) {
+            return Optional.of(PathKind.PLACE);
+        }
         if (MovedPush.goesOn(circle())) {
             return altar(level).isEmpty() ? Optional.of(PathKind.PUSH) : Optional.empty();
         }

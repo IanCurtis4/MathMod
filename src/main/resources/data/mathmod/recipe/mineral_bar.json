@@ -1,0 +1,8 @@
+{
+  "type": "mathmod:mineral_bar",
+  "category": "misc",
+  "bar": {
+    "item": "mathmod:chalk_bar"
+  },
+  "blocks": 1
+}

@@ -2,6 +2,9 @@ package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Phrase;
+import com.mathmod.drawing.Sign;
 import com.mathmod.path.PathKind;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
@@ -69,11 +72,26 @@ public final class PathBook extends SavedData {
         return run(anchor).filter(run -> run.kind() == PathKind.PUSH && run.shines()).isPresent();
     }
 
-    /** The line that a network calls <em>here</em>, for the drawing around this Anchor. */
+    /** The line that a network or a count calls <em>here</em>, for the drawing around this Anchor. */
     public static Optional<PathRun> here(ServerLevel level, BlockPos anchor) {
         Optional<PathRun> found = of(level).run(anchor).filter(run -> run.kind() == PathKind.PLACE);
         found.ifPresent(run -> run.look(level));
         return found;
+    }
+
+    /** True for a circle that counts creatures, or how fast they are. Where they are in the mean is one place, and not a line. */
+    public static boolean counts(CircleReading circle) {
+        return circle.found() && circle.from() == 0.0D && !circle.phrases().isEmpty() && circle.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE && phrase.becomes() != Sign.FLAG
+                && (phrase.who() == Sign.CREATURES || phrase.who() == Sign.FOES) && (phrase.measure() == Sign.COUNT || phrase.measure() == Sign.SPEED));
+    }
+
+    /** The line along which the circle of this Anchor counts, as it is drawn at this moment. */
+    public static Optional<PathRun> counted(ServerLevel level, @Nullable BlockPos anchor) {
+        if (anchor == null || !(level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity here) || !counts(here.circle()) || here.pathKind(level).filter(PathKind.PLACE::equals).isEmpty()) {
+            return Optional.empty();
+        }
+        of(level).follow(level, here);
+        return here(level, anchor);
     }
 
     /** Keeps what the Anchor says now. @return true when the path here went out by that */

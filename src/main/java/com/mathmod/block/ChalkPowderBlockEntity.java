@@ -4,6 +4,7 @@ import com.mathmod.item.ChalkItem;
 import com.mathmod.item.ChalkPowder;
 import com.mathmod.registry.ModBlockEntities;
 import com.mathmod.registry.ModDataComponents;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -52,6 +53,24 @@ public class ChalkPowderBlockEntity extends BlockEntity {
         waxed = ChalkItem.isWaxed(chalk);
         setChanged();
         recolor();
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        powder = input.get(ModDataComponents.CHALK_POWDER.get());
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        components.set(ModDataComponents.CHALK_POWDER.get(), powder);
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void removeComponentsFromTag(CompoundTag tag) {
+        tag.remove(POWDER_TAG);
     }
 
     @Override

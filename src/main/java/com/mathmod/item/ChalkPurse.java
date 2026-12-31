@@ -91,6 +91,17 @@ public final class ChalkPurse {
         return chalk;
     }
 
+    /** What is left of one chalk of this stack after so many blocks of line, or nothing. */
+    static ItemStack worn(ItemStack chalk, int blocks) {
+        int left = left(chalk) - blocks;
+        if (left <= 0) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack one = chalk.copyWithCount(1);
+        wear(one, left);
+        return one;
+    }
+
     private static void wear(ItemStack chalk, int left) {
         chalk.set(ModDataComponents.CHALK_USED.get(), whole(chalk) - left);
         // Two that are worn alike do not become a stack.

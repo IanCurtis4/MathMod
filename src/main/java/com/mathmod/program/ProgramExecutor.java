@@ -52,6 +52,8 @@ import com.mathmod.runes.RuneDefinition;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.figure.ChalkFigure;
 import com.mathmod.knowledge.KnowledgeProgressService;
+import com.mathmod.ritual.PathBook;
+import com.mathmod.ritual.PathRun;
 import com.mathmod.seal.SealCircle;
 import com.mathmod.seal.SealHaul;
 import com.mathmod.seal.SealWork;
@@ -402,7 +404,7 @@ public final class ProgramExecutor {
 
     /** The proof of a circle that is not {@link #forgotten}, with the points that its place knows. */
     private static ProgramGraph graph(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
-        return CircleProgram.of(circle, points(level, anchorPos));
+        return PathBook.counts(circle) && PathBook.counted(level, anchorPos).isPresent() ? CircleProgram.along(circle) : CircleProgram.of(circle, points(level, anchorPos));
     }
 
     private static Function<String, CircleProgram.Way> points(ServerLevel level, BlockPos anchorPos) {
@@ -479,7 +481,7 @@ public final class ProgramExecutor {
     /** What a circle counts now, without the signal that it would give. @param circle one that measures, and becomes a signal or a note */
     public static double measured(CircleReading circle, ServerLevel level, BlockPos anchorPos) {
         try {
-            Runtime runtime = new Runtime(CircleProgram.of(circle), level, null, Vec3.atCenterOf(anchorPos), anchorPos,
+            Runtime runtime = new Runtime(graph(circle, level, anchorPos), level, null, Vec3.atCenterOf(anchorPos), anchorPos,
                     DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchorPos)), true);
             return runtime.evaluate(runtime.source(runtime.graph.outputNodeId(), "power")) instanceof Number number ? number.doubleValue() : 0.0D;
         } catch (ProgramExecutionException exception) {
@@ -1328,6 +1330,12 @@ public final class ProgramExecutor {
         }
 
         private List<Entity> senseNearbyEntities(ProgramNode node) {
+            PathRun line = PathBook.counted(level, anchorPos).orElse(null);
+            if (line != null) {
+                String predicate = node.constants().getOrDefault("predicate", "non_player_living");
+                return sortedAndLimited(new ArrayList<>(line.beside(level, LivingEntity.class, entity -> matchesTargetPredicate(entity, predicate))),
+                        vectorInput(node, "center"), intConstant(node, "limit", 4, 1, Ranges.CREATURE_LIST.count()));
+            }
             return nearbyEntities(node, false);
         }
 

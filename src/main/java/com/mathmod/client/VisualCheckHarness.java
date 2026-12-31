@@ -59,6 +59,7 @@ import com.mathmod.alloy.AlloyContent;
 import com.mathmod.alloy.AlloyTools;
 import com.mathmod.alloy.Sheets;
 import com.mathmod.block.ChalkGlyphBlock;
+import com.mathmod.block.ChalkPowderBlockEntity;
 import com.mathmod.block.GreatArcs;
 import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.RemainderCisternBlockEntity;
@@ -106,6 +107,7 @@ import com.mathmod.item.ChalkScribe;
 import com.mathmod.item.ChalkStore;
 import com.mathmod.item.HeldButton;
 import com.mathmod.item.LearnedShapes;
+import com.mathmod.item.MineralBarRecipe;
 import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.SealedChamberItem;
 import com.mathmod.knowledge.Experience;
@@ -3840,6 +3842,10 @@ public final class VisualCheckHarness {
     }
 
     /** A belt with a switch, up a wall in amethyst, a row of bars in the floor, and lines each way on a wall and under a ceiling. */
+    private static ItemStack bars(Item block) {
+        return MineralBarRecipe.made(ChalkPowder.of(new ItemStack(block)).orElseThrow(), 8);
+    }
+
     private static void paths(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         resize(minecraft, SIZES[0]);
@@ -3876,7 +3882,11 @@ public final class VisualCheckHarness {
             }
             // The second way goes down into the floor.
             for (int z = 7; z <= 9; z++) {
-                level.setBlockAndUpdate(node.offset(z - 7, 0, -6), ModBlocks.CHALK_BAR.get().defaultBlockState());
+                BlockPos bar = node.offset(z - 7, 0, -6);
+                level.setBlockAndUpdate(bar, (z == 8 ? ModBlocks.CHALK_BAR : ModBlocks.MINERAL_BAR).get().defaultBlockState());
+                if (level.getBlockEntity(bar) instanceof ChalkPowderBlockEntity mineral) {
+                    mineral.applyComponentsFromItemStack(bars(z == 7 ? Items.AMETHYST_BLOCK : Items.GOLD_BLOCK));
+                }
             }
             ItemStack amethyst = mineral(Items.AMETHYST_BLOCK);
             for (int x = 7; x <= 15; x++) {
@@ -3923,6 +3933,7 @@ public final class VisualCheckHarness {
         server(minecraft, player -> {
             player.getInventory().setItem(9, mineral(Items.AMETHYST_BLOCK));
             player.getInventory().setItem(10, mineral(Items.DIAMOND_BLOCK));
+            player.getInventory().setItem(18, bars(Items.GOLD_BLOCK));
             player.getInventory().setItem(11, mineral(Items.GOLD_BLOCK));
             player.getInventory().setItem(12, mineral(Items.COPPER_BLOCK));
         });

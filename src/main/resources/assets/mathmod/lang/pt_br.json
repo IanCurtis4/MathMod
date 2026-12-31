@@ -4604,7 +4604,7 @@
   "path.mathmod.problem.no_circle": "A linha com Aqui precisa sair de um círculo em volta da Âncora.",
   "path.mathmod.problem.apart": "A linha com Aqui não encosta no círculo. Leve o giz até ele.",
   "path.mathmod.problem.altar": "Com este altar em volta, a magia não segue a linha.",
-  "path.mathmod.problem.only_pushes": "Por esta linha só seguem empurrões, e estados que duram. Olhar e o Eu de um empurrão não servem, porque precisam de alguém na Âncora.",
+  "path.mathmod.problem.only_pushes": "Por esta linha só seguem empurrões, contagens de criaturas e estados que duram. Olhar e o Eu de um empurrão não servem, porque precisam de alguém na Âncora.",
   "path.mathmod.says_each": "Aqui, na linha: a mesma magia age na Âncora e em cada nó, até %s blocos de cada um.",
   "path.mathmod.says_line": "Aqui e Refinar, na linha: a magia age em toda a linha, até %s blocos para cada lado.",
   "path.mathmod.size": "O caminho tem %s trechos e %s blocos de linha com força.",
@@ -4630,8 +4630,11 @@
   "path.mathmod.problem.network": "Na rede, a linha só muda o que é aqui para dois pedidos: contar criaturas aqui, e apanhar do chão.",
   "path.mathmod.here_each": "Aqui, na linha: para este pedido, aqui é a Âncora e cada nó, até %s blocos de cada um.",
   "path.mathmod.here_line": "Aqui e Refinar, na linha: para este pedido, aqui é a linha inteira, até %s blocos para cada lado.",
-  "path.mathmod.here": "Para a rede, este lugar também é aqui: vale o pedido da Âncora em %s, %s, %s.",
+  "path.mathmod.here": "Este lugar também é aqui: vale o pedido da Âncora em %s, %s, %s.",
   "path.mathmod.names": "Longe do altar, Eu só vale para quem assinou um Rol ligado a esta Âncora por um traço. Ninguém assinou ainda.",
   "path.mathmod.ready_altar": "O caminho acende e apaga com o altar.",
-  "path.mathmod.gate": "Daqui em diante a linha só vale para %s: %s."
+  "path.mathmod.gate": "Daqui em diante a linha só vale para %s: %s.",
+  "block.mathmod.mineral_bar": "Barra de giz mineral",
+  "block.mathmod.mineral_bar.of": "Barra de giz mineral: %s",
+  "block.mathmod.mineral_bar.tooltip": "Leva um caminho por dentro do piso ou pelo ar. Uma peça no ar só aceita a barra comum."
 }

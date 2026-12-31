@@ -46,14 +46,17 @@ public final class CircleProgram {
     private final CircleReading reading;
     /** For one creature of a list, whoever the figures name. */
     private final boolean each;
+    /** Whoever runs the proof looks for creatures along a line, and not in the circle. */
+    private final boolean along;
     private final Function<String, Way> points;
     private final Map<String, ProgramNode> nodes = new LinkedHashMap<>();
     private final Map<String, String> known = new HashMap<>();
     private final List<ProgramEdge> edges = new ArrayList<>();
 
-    private CircleProgram(CircleReading reading, Function<String, Way> points, boolean each) {
+    private CircleProgram(CircleReading reading, Function<String, Way> points, boolean each, boolean along) {
         this.reading = reading;
         this.each = each;
+        this.along = along;
         this.points = points;
     }
 
@@ -64,7 +67,12 @@ public final class CircleProgram {
 
     /** @param points the way from the Anchor to a point that its place knows by this name */
     public static ProgramGraph of(CircleReading reading, Function<String, Way> points) {
-        return write(new CircleProgram(reading, points, false));
+        return write(new CircleProgram(reading, points, false, false));
+    }
+
+    /** A circle that counts along a line out of it. */
+    static ProgramGraph along(CircleReading reading) {
+        return write(new CircleProgram(reading, name -> SOMEWHERE, false, true));
     }
 
     /** The same for one creature of a list, which gets all of it. @param reading one of pushes and states */
@@ -73,7 +81,7 @@ public final class CircleProgram {
     }
 
     static ProgramGraph onEach(CircleReading reading, Function<String, Way> points) {
-        return write(new CircleProgram(reading, points, true));
+        return write(new CircleProgram(reading, points, true, false));
     }
 
     private static ProgramGraph write(CircleProgram program) {
@@ -341,7 +349,7 @@ public final class CircleProgram {
                 "predicate", who == Sign.FOES ? "hostile" : "non_player_living",
                 "radius", Double.toString(until),
                 "limit", Integer.toString(late ? Ranges.CREATURE_LIST.count() : limit)), "center", here());
-        if (reading.until() > 0.0D) {
+        if (reading.until() > 0.0D && !along) {
             entities = node("filter_entities_in_region", Map.of(), "entities", entities, "region", ring(until));
         }
         return late ? node("nearest_entities", Map.of("limit", Integer.toString(limit)), "entities", entities, "origin", here()) : entities;

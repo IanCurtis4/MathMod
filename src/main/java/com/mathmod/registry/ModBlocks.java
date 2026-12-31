@@ -129,6 +129,9 @@ public final class ModBlocks {
     /** Pressed chalk, for the edges of a piece in the air. */
     public static final DeferredBlock<Block> CHALK_BAR = BLOCKS.register("chalk_bar", () -> new com.mathmod.block.ChalkBarBlock(pressedChalk()));
 
+    /** Pressed mineral chalk, for a path that goes through blocks. */
+    public static final DeferredBlock<Block> MINERAL_BAR = BLOCKS.register("mineral_bar", () -> new com.mathmod.block.MineralBarBlock(pressedChalk()));
+
     /** Pressed chalk, for the corners of a piece in the air. */
     public static final DeferredBlock<Block> CHALK_NODE = BLOCKS.register("chalk_node", () -> new com.mathmod.block.ChalkBarBlock(pressedChalk()));
 

@@ -608,7 +608,7 @@ public final class SenseGameTests {
         return 64 - place.anchor(anchor).offerings().getStackInSlot(0).getCount();
     }
 
-    private static ChalkDrawing counts(Sign becomes) {
+    static ChalkDrawing counts(Sign becomes) {
         Spot north = new Spot(0.0D, -2.0D);
         return ChalkDrawing.EMPTY.figure(new Shape(5, 1), Spot.CENTER, north, false, ChalkColor.WHITE).drawing().mark(new Mark(north, Sign.CREATURES, 0)).drawing()
                 .mark(new Mark(Spot.CENTER.at(2.0D, Math.PI * 2.0D / 5), Sign.COUNT, 0)).drawing().mark(new Mark(Spot.CENTER, becomes, 0)).drawing();

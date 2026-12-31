@@ -4604,7 +4604,7 @@
   "path.mathmod.problem.no_circle": "The line with Here has to go out of a circle around the Anchor.",
   "path.mathmod.problem.apart": "The line with Here does not touch the circle. Take the chalk up to it.",
   "path.mathmod.problem.altar": "With this altar around it, the magic does not follow the line.",
-  "path.mathmod.problem.only_pushes": "Only pushes and states that last follow this line. Gaze and the Me of a push do not work, because they need somebody at the Anchor.",
+  "path.mathmod.problem.only_pushes": "Only pushes, counts of creatures and lasting states go along this line. Gaze, and the Self of a push, do not work, because they need somebody at the Anchor.",
   "path.mathmod.says_each": "Here, on the line: the same magic acts at the Anchor and at each node, up to %s blocks from each.",
   "path.mathmod.says_line": "Here and Refine, on the line: the magic acts along all of the line, up to %s blocks to each side.",
   "path.mathmod.size": "The path has %s stretches and %s blocks of line with force.",
@@ -4630,8 +4630,11 @@
   "path.mathmod.problem.network": "In a network, the line only changes what is here for two errands: to count creatures here, and to pick up from the floor.",
   "path.mathmod.here_each": "Here, on the line: for this errand, here is the Anchor and each node, up to %s blocks from each.",
   "path.mathmod.here_line": "Here and Refine, on the line: for this errand, here is the whole line, up to %s blocks to each side.",
-  "path.mathmod.here": "For the network this place is here too: it belongs to the errand of the Anchor at %s, %s, %s.",
+  "path.mathmod.here": "This place is here too, for the errand of the Anchor at %s, %s, %s.",
   "path.mathmod.names": "Far from the altar, Me only means who signed a Roll that a line of chalk joins to this Anchor. Nobody has signed yet.",
   "path.mathmod.ready_altar": "The path is lit and put out with the altar.",
-  "path.mathmod.gate": "From here on the line is only for %s: %s."
+  "path.mathmod.gate": "From here on the line is only for %s: %s.",
+  "block.mathmod.mineral_bar": "Mineral chalk bar",
+  "block.mathmod.mineral_bar.of": "Mineral chalk bar: %s",
+  "block.mathmod.mineral_bar.tooltip": "Takes a path through the floor or the air. A piece in the air only takes plain bars."
 }

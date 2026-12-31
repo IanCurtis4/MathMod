@@ -37,7 +37,7 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
     }
 
     private static boolean isBar(BlockState state) {
-        return state.is(ModBlocks.CHALK_BAR.get());
+        return state.is(ModBlocks.CHALK_BAR.get()) || state.is(ModBlocks.MINERAL_BAR.get());
     }
 
     private static boolean isOfRow(BlockState state) {

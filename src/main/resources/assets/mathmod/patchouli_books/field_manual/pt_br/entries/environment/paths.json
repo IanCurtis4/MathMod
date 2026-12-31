@@ -52,12 +52,12 @@
     {
       "type": "patchouli:text",
       "title": "Barras no caminho",
-      "text": "Quando a ponta de um traço fica em cima de uma $(thing)Barra de giz$(), o caminho segue pela fileira de barras. Ela pode ir por dentro do piso, onde ninguém a apaga, ou pelo ar.$(br2)Os nós são os mesmos, e a força cai como no giz comum. Para voltar ao chão, comece outro traço em cima da última barra."
+      "text": "Quando a ponta de um traço fica em cima de uma $(thing)Barra de giz$(), o caminho segue pela fileira de barras. Ela pode ir por dentro do piso ou pelo ar, com os mesmos nós. Para voltar ao chão, comece outro traço na última barra.$(br2)A força cai como no giz comum. Na bancada, um $(thing)giz mineral$() com até 8 barras em volta passa a magia dele para elas, e gasta 1 bloco por barra."
     },
     {
       "type": "patchouli:text",
       "title": "Aqui, para a rede",
-      "text": "Na $(l:rituals/network_center)rede$(/l), a linha muda o que é $(thing)aqui$(). Ponha um círculo em volta do pedido e risque a linha a partir dele.$(br2)Um pentágono que conta criaturas aqui conta quem está na estrada. Um pedido que $(thing)apanha do chão$() recolhe tudo que cai em volta da linha. Neles não há força: cada trecho vai até onde 8 pontos iriam."
+      "text": "Na $(l:rituals/network_center)rede$(/l), a linha muda o que é $(thing)aqui$(). Risque a linha a partir de um círculo em volta do pedido.$(br2)Um pentágono que conta criaturas aqui conta quem está na estrada. Um pedido que $(thing)apanha do chão$() recolhe tudo que cai em volta da linha. Cada trecho vai até onde 8 pontos iriam.$(br2)Sem rede, a conta que vira $(thing)Sinal$() ou $(thing)Recado$() também."
     },
     {
       "type": "patchouli:text",

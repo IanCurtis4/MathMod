@@ -22,8 +22,14 @@ import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.item.ChalkPurse;
+import com.mathmod.item.MineralBarRecipe;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -573,5 +579,56 @@ public final class PathGameTests {
             helper.assertTrue(Math.abs(lost.getZ() - ground.middle.getZ() + 5.5D) < 2.5D, "and one that is not meant there is not taken along, only shoved by those who pass: " + lost.position().subtract(ground.middle.getX(), ground.middle.getY(), ground.middle.getZ()));
             ground.done();
         });
+    }
+
+    /** A circle without a network counts whoever is beside its line, and bars of a mineral chalk take that line farther. */
+    @GameTest(template = "empty", batch = "path_count", timeoutTicks = 300)
+    public static void aCountFollowsItsLineThroughMineralBars(GameTestHelper helper) {
+        Ground ground = new Ground(helper, 9, 8, 34, 8);
+        ground.anchor.setDrawing(SenseGameTests.counts(Sign.SIGNAL).circle(Spot.CENTER, new Spot(3.0D, 0.0D), false).drawing());
+        ground.chalk(3, 0, 8, 0);
+        ground.sign(4, 0, Sign.HERE);
+        ground.sign(6, 0, Sign.REFINE);
+        ItemStack bar = MineralBarRecipe.made(ChalkPowder.of(new ItemStack(Items.AMETHYST_BLOCK)).orElseThrow(), 1);
+        for (int x = 8; x <= 30; x++) {
+            BlockPos pos = ground.at(x, 0).below();
+            ground.put(pos, ModBlocks.MINERAL_BAR.get().defaultBlockState());
+            ground.level.getBlockEntity(pos).applyComponentsFromItemStack(bar);
+        }
+        for (double[] place : new double[][]{{7, 1}, {25, 1}, {28, -1}, {26, 6}}) {
+            ground.guest(EntityType.PIG, place[0], place[1]).setNoAi(true);
+        }
+        ground.offering(64);
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(ground.anchor.pathKind(ground.level).isPresent() && ground.told().contains("path.mathmod.here_line"), "the Anchor says that it counts along its line: " + ground.told());
+            helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success() && ground.anchor.signalPower() == 3, "three are beside the line, and one is not: " + ground.anchor.signalPower() + ", " + ground.run().stretches().stream().map(stretch -> stretch.line() == null ? -1 : stretch.line().length()).toList() + ", " + ground.run().beside(ground.level, Mob.class, mob -> true).size() + " " + ground.anchor.refusal());
+            List<ItemStack> drops = Block.getDrops(ground.level.getBlockState(ground.at(20, 0).below()), ground.level, ground.at(20, 0).below(), ground.level.getBlockEntity(ground.at(20, 0).below()));
+            helper.assertTrue(drops.size() == 1 && ItemStack.isSameItemSameComponents(drops.getFirst(), bar), "a bar keeps what is in it: " + drops);
+            for (int x = 8; x <= 30; x++) {
+                ground.put(ground.at(x, 0).below(), ModBlocks.CHALK_BAR.get().defaultBlockState());
+            }
+        });
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(ground.anchor.execute(ground.level, ground.player).success() && ground.anchor.signalPower() == 1, "plain bars end before: " + ground.anchor.signalPower() + ground.anchor.refusal());
+            ground.done();
+        });
+    }
+
+    /** The chalk that goes over bars wears as by a line of as many blocks. */
+    @GameTest(template = "empty")
+    public static void aMineralChalkGoesOverBars(GameTestHelper helper) {
+        ItemStack chalk = MineralChalkRecipe.made(ChalkPowder.of(new ItemStack(Items.AMETHYST_BLOCK)).orElseThrow(), ItemStack.EMPTY, 1);
+        List<ItemStack> grid = new ArrayList<>(java.util.Collections.nCopies(9, new ItemStack(ModItems.CHALK_BAR.get())));
+        grid.set(4, chalk);
+        for (int round = 0; round < 4; round++) {
+            CraftingInput input = CraftingInput.of(3, 3, grid);
+            var recipe = helper.getLevel().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value();
+            ItemStack made = recipe.assemble(input, helper.getLevel().registryAccess());
+            helper.assertTrue(made.is(ModItems.MINERAL_BAR.get()) && made.getCount() == 8 && ChalkPowder.in(made).equals(ChalkPowder.in(chalk)), "eight bars: " + made);
+            ItemStack left = recipe.getRemainingItems(input).get(4);
+            helper.assertTrue(round == 3 ? left.isEmpty() : ChalkPurse.left(left) == 32 - 8 * (round + 1), "and what is left of the chalk: " + left);
+            grid.set(4, left);
+        }
+        helper.succeed();
     }
 }

@@ -60,6 +60,7 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - **Quando a ponta de um traço fica em cima de uma Barra de giz,** o caminho segue pela fileira de barras, no ar ou dentro do piso. Um traço que só passa por cima não desce.
 - **Para voltar,** outro traço começa em cima da última barra.
 - **Um nó na fileira** é um Nó de giz ou um bloco de gemas. Cada barra perde o mesmo que um bloco de giz comum.
+- **Barra de giz mineral:** um giz mineral na bancada com até 8 barras em volta (receita `mathmod:mineral_bar`). Cada barra gasta 1 bloco de traço dele, e o que sobra do giz fica. Ela guarda as contas do giz e perde força no mesmo ritmo que ele.
 - Duas barras em diagonal só se tocam quando nada leva em volta. Assim um canto não vira bifurcação.
 - Quem segue uma fileira anda por cima dela.
 
@@ -77,6 +78,11 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 - Não há força nem preço da linha: cada trecho vai até onde 8 pontos iriam, e apanhar gasta o de sempre.
 - As regras de `docs/E9_NETWORK.md` ficam: 5 segundos no chão, assinatura de quem jogou, e nada do que é oferenda de outra Âncora.
 - Com só *Aqui* na linha, aqui é a Âncora e cada nó.
+
+## Contar sem a rede
+
+- Um pentágono que mede *Quantos* ou *Velocidade* de criaturas ou hostis, e vira *Sinal* ou *Recado*, também segue a linha (`PathBook.counts`). Cada toque ou gatilho conta uma vez, pelo preço do círculo, sem custo pela linha.
+- O raio é o do círculo de fora, com a escala da dimensão. *Até quantos* continua sendo o máximo que ele conta.
 
 ## O preço
 
@@ -105,8 +111,8 @@ Uma estrada de 3000 blocos com 94 trechos levou 0,06 ms por tique no teste, com 
 ## Escolhas, que podem mudar
 
 - Um altar que não é o da Correspondência não deixa a magia seguir a linha.
-- Um círculo que conta sem a rede (o que vira sinal ou nota) ainda não segue a linha.
-- Barras não têm giz mineral: uma fileira longa pede mais nós.
+- Uma peça no ar só aceita barras comuns. As minerais servem só a caminhos.
+- Um círculo que conta com um círculo de dentro (*de*) não segue a linha, e uma *Marca* também não: a média dos lugares é um ponto só.
 - Um laço com *Corda* pede um nó onde ele se fecha. Os dois lados levam criaturas até o meio dele, e ali elas se encontram.
 - O rodízio não é salvo: ao reabrir o mundo, quem está perto de um nó pode tomar outra saída.
 - A janela do giz não desenha o caminho: ele é riscado à mão. A maquete mostra só o círculo.
@@ -121,4 +127,4 @@ Uma estrada de 3000 blocos com 94 trechos levou 0,06 ms por tique no teste, com 
 6. **Quem paga:** a Cisterna do nó, sem ninguém por perto.
 7. **O que diz para fora:** a luz da Âncora, o comparador e as frases acima.
 8. **O que limita:** só trechos com alguém trabalham, 8 criaturas por vez, 128 nós, e nunca jogadores.
-9. **KubeJS:** `path` em `ranges.json` e em `prices.json`; `chalk.mineral_blocks_per_strength`; a receita, com outro giz e outra quantidade; e o mapa de dados `mathmod:chalk_powder`, que diz de que material é um bloco sem marca `c:storage_blocks`.
+9. **KubeJS:** `path` em `ranges.json` e em `prices.json`; `chalk.mineral_blocks_per_strength`; a receita, com outro giz e outra quantidade; a da barra mineral, com outra barra e outro gasto (`blocks`); e o mapa de dados `mathmod:chalk_powder`, que diz de que material é um bloco sem marca `c:storage_blocks`.

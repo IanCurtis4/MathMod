@@ -115,7 +115,7 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChalkPowderBlockEntity>> CHALK_POWDER =
             BLOCK_ENTITIES.register("chalk_powder", () -> new BlockEntityType<>(
                     ChalkPowderBlockEntity::new,
-                    Set.of(ModBlocks.CHALK_GLYPH.get(), ModBlocks.SURFACE_CHALK.get()),
+                    Set.of(ModBlocks.CHALK_GLYPH.get(), ModBlocks.SURFACE_CHALK.get(), ModBlocks.MINERAL_BAR.get()),
                     null
             ));
 
