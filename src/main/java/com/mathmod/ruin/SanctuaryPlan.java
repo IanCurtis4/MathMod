@@ -76,6 +76,10 @@ public final class SanctuaryPlan {
     public static final BlockPos SUPPLIES = new BlockPos(2, 1, 6);
     public static final BlockPos BOARD = new BlockPos(4, 2, 2);
     public static final BlockPos LAMP = new BlockPos(0, 2, 0);
+    /** Behind the house, under the eaves: a forge with a disc of chalk, and the engine of the cold. */
+    public static final BlockPos FORGE = new BlockPos(1, 1, 8);
+    public static final BlockPos ENGINE = new BlockPos(4, 1, 8);
+    public static final BlockPos ACCUMULATOR = new BlockPos(3, 1, 8);
     /** Between the beds: what the Mathemagician brought along and has not opened since. */
     public static final BlockPos SEALED = new BlockPos(1, 1, 4);
     private static final ResourceKey<LootTable> LOOT = ResourceKey.create(Registries.LOOT_TABLE, MathMod.id("chests/mathemagician_house"));
@@ -86,7 +90,7 @@ public final class SanctuaryPlan {
     private static final int YARD = 4;
     private static final String KEY = "sanctuary.mathmod.";
     /** Units in the Cistern of a sanctuary with a network, so that a first errand can be tried. */
-    private static final int REMAINDER = 8;
+    private static final int REMAINDER = 12;
     /** Blocks for the Lathe to go on with. */
     private static final int PLANKS = 64;
     /** The first layer over the mould of the Lathe. */
@@ -243,12 +247,26 @@ public final class SanctuaryPlan {
         turn(3, 2, 7, house.wall());
         turn(4, 2, 7, "minecraft:glass_pane[east=true,west=true]");
         turn(FURNACE.getX(), FURNACE.getY(), FURNACE.getZ(), "minecraft:furnace[facing=north]");
-        sheet(FURNACE, Direction.UP, HouseDrawings.carry(HouseDrawings.matter("#c:raw_materials"), Sign.HERE));
+        sheet(FURNACE, Direction.UP, HouseDrawings.carry(HouseDrawings.matter("#c:raw_materials/iron"), Sign.HERE));
         sheet(FURNACE, Direction.NORTH, HouseDrawings.keep(HouseDrawings.matter("minecraft:coal"), 1));
         sheet(FURNACE, Direction.DOWN, HouseDrawings.carry(HouseDrawings.sign(Sign.ANYTHING), Sign.NETWORK));
         turning.put(SEALED, new Put(ModBlocks.SEALED_BLOCK.get().defaultBlockState(), "", null, ""));
         turn(LAMP.getX(), LAMP.getY(), LAMP.getZ(), "minecraft:copper_bulb");
         sheet(LAMP, Direction.EAST, HouseDrawings.lesson("night"));
+        for (int x = 0; x <= 5; x++) {
+            floor.add(new BlockPos(x, 0, 8));
+            turn(x, 0, 8, house.floor());
+        }
+        turn(FORGE.getX(), FORGE.getY(), FORGE.getZ(), "minecraft:copper_block");
+        sheet(FORGE, Direction.UP, HouseDrawings.purify("#c:raw_materials/copper"));
+        // What the Dregs of the disc did to it.
+        turn(FORGE.getX() - 1, FORGE.getY(), FORGE.getZ(), "minecraft:weathered_copper");
+        turn(ACCUMULATOR.getX(), ACCUMULATOR.getY(), ACCUMULATOR.getZ(), "mathmod:accumulator");
+        sheet(ACCUMULATOR, Direction.UP, HouseDrawings.store());
+        for (int x = 0; x <= 1; x++) {
+            turn(ENGINE.getX() + x, ENGINE.getY(), ENGINE.getZ(), "minecraft:packed_ice");
+        }
+        sheet(ENGINE, Direction.UP, HouseDrawings.engine("minecraft:coal", 2));
     }
 
     private void sheet(BlockPos carrier, Direction side, ChalkDrawing drawing) {

@@ -56,6 +56,19 @@ public final class HouseDrawings {
         return figure(6, matter(made), null, null, null, null, dots(dots));
     }
 
+    /** A disc: one eighth of it is the disorder that it takes away. */
+    public static ChalkDrawing purify(String what) {
+        Spot start = new Spot(0.0D, -SIZE);
+        Spot end = Spot.CENTER.at(SIZE, Math.PI * 1.75D);
+        ChalkDrawing disc = ChalkDrawing.EMPTY.circle(Spot.CENTER, start, false).drawing().line(Spot.CENTER, start, false).drawing().line(Spot.CENTER, end, false).drawing();
+        return with(with(with(disc, Spot.CENTER, sign(Sign.SPLIT)), start, matter(what)), end, sign(Sign.ENTROPY));
+    }
+
+    /** A hexagon: this burns, and becomes energy until so many eighths are full. */
+    public static ChalkDrawing engine(String fuel, int dots) {
+        return figure(6, sign(Sign.SPARK), null, null, matter(fuel), null, dots(dots));
+    }
+
     /** What lies in a circle goes to the store. */
     public static ChalkDrawing gather(double radius) {
         return figure(3, sign(Sign.ANYTHING)).circle(Spot.CENTER, new Spot(radius, 0.0D), false).drawing()

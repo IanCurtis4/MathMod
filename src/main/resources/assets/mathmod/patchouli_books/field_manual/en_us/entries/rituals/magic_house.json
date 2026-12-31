@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "What is still yours",
-      "text": "To plant and to harvest is still work for hands. The network bakes the bread, but does not sow the wheat.$(br2)In the $(thing)snow$(), some villages have a smaller house like this: a Board, a furnace that feeds itself, and a lamp that knows the night."
+      "text": "To plant and to harvest is still work for hands. The network bakes the bread, but does not sow the wheat.$(br2)In the $(thing)snow$(), some villages have a smaller house like this: a Board, a furnace that feeds itself, and a lamp that knows the night. Behind it, a $(l:rituals/disc)Disc$(/l) purifies copper and an $(l:rituals/engine)engine$(/l) on ice fills an Accumulator."
     }
   ]
 }

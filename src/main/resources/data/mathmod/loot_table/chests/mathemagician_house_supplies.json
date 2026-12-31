@@ -10,7 +10,19 @@
     {
       "rolls": 1,
       "entries": [
-        { "type": "minecraft:item", "name": "minecraft:coal", "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 4, "max": 8 } }] }
+        { "type": "minecraft:item", "name": "minecraft:coal", "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 14, "max": 18 } }] }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "minecraft:raw_copper", "functions": [{ "function": "minecraft:set_count", "count": 16 }] }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        { "type": "minecraft:item", "name": "mathmod:dregs" }
       ]
     }
   ]

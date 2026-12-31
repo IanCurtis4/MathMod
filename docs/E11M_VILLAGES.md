@@ -12,7 +12,7 @@ Algumas aldeias novas têm a casa do matemágico: Mesa de demonstração, duas c
 | Deserto | Medidores | Gnômon de Eratóstenes | As duas horas já medidas |
 | Savana | Coletores | Coro Harmônico | Afinado |
 | Taiga | Construtores | Torno de Cavalieri | Molde pronto, uma fatia feita e outra por fazer, com 64 tábuas no baú |
-| Neve | Guardiões | Centro da rede e Cisterna, sob um telhado | Aceso, com 8 de Resto na Cisterna. A casa usa a rede: `E11M_HOUSE.md` |
+| Neve | Guardiões | Centro da rede e Cisterna, sob um telhado | Aceso, com 12 de Resto na Cisterna. A casa usa a rede: `E11M_HOUSE.md` |
 
 - **A Triangulação não aparece em aldeia.** Ela é de duas tradições e fica entre elas. O mapa do deserto e o da taiga podem levar à ruína dela.
 - **Quem usa paga o preço normal.** A exceção é o primeiro pagamento do Altar. O tempo dele só corre quando há alguém por perto.
@@ -65,7 +65,7 @@ Os pesos são diferentes porque as ruas de cada terra deixam espaços diferentes
 ## O que acontece com o santuário
 
 - **Aldeões não o quebram.** Eles não tiram blocos, e o piso não é terra de plantar. A chuva não lava o giz antigo. Quem visita pode quebrar, como qualquer casa.
-- **Desmontar é permitido.** Os blocos são comuns, a Âncora vem vazia e o giz antigo não vem junto. O que se leva é o que se leva de qualquer casa de aldeia, mais uma Âncora, e no máximo 64 tábuas ou 8 de Resto.
+- **Desmontar é permitido.** Os blocos são comuns, a Âncora vem vazia e o giz antigo não vem junto. O que se leva é o que se leva de qualquer casa de aldeia, mais uma Âncora, e no máximo 64 tábuas ou 12 de Resto.
 - **Não fere ninguém.** O Altar dá velocidade. O Coro só lança quem toca e paga, e segura a queda de volta. O Gnômon leva só quem toca e paga. A opção do servidor sobre magia em pessoas vale para o Altar.
 - O Torno tem um cortador de pedras, que é parte da estrutura dele. Um aldeão sem profissão pode virar pedreiro ali.
 

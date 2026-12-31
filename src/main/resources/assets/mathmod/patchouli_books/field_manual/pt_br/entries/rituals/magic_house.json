@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "O que ainda é seu",
-      "text": "Plantar e colher ainda são trabalho de mãos. A rede faz o pão, mas não planta o trigo.$(br2)Na $(thing)neve$(), algumas aldeias têm uma casa menor assim: Quadro, fornalha que se alimenta e uma lâmpada que conhece a noite."
+      "text": "Plantar e colher ainda são trabalho de mãos. A rede faz o pão, mas não planta o trigo.$(br2)Na $(thing)neve$(), algumas aldeias têm uma casa menor assim: Quadro, fornalha que se alimenta e uma lâmpada que conhece a noite. Atrás dela, um $(l:rituals/disc)Disco$(/l) purifica cobre e um $(l:rituals/engine)motor$(/l) no gelo enche um Acumulador."
     }
   ]
 }

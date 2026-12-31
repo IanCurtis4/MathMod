@@ -746,6 +746,7 @@ public final class VisualCheckHarness {
             houseView(minecraft, "village-" + village + "-inside", 40, new Vec3(1.6D, 3.3D, 6.4D), new Vec3(2.6D, 1.2D, 2.0D));
             if (village.equals("snowy")) {
                 houseView(minecraft, "village-snowy-works", 40, new Vec3(1.6D, 3.3D, 2.4D), new Vec3(3.4D, 1.9D, 6.5D));
+                houseView(minecraft, "village-snowy-forge", 60, new Vec3(2.5D, 3.2D, 12.0D), new Vec3(2.8D, 1.6D, 8.5D));
                 houseView(minecraft, "village-snowy-sealed", 40, new Vec3(3.6D, 2.9D, 4.5D), new Vec3(1.5D, 1.3D, 4.5D));
                 houseView(minecraft, "village-snowy-board", 40, new Vec3(3.2D, 2.7D, 5.0D), new Vec3(4.4D, 2.3D, 2.0D));
             }

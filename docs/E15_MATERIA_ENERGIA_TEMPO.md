@@ -183,7 +183,7 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Na lição *Disco: purificar* e no manual. A forja de aldeia, com a Borra ao lado, fica para depois |
+| 1. Onde se vê primeiro | Na lição *Disco: purificar* e no manual, e na forja atrás da casa da aldeia da neve (`E11M_HOUSE.md`) |
 | 2. Tradição, e para quê | Guardiões do remanescente: o que sai de um lugar fica em outro. É só um ponto de vista |
 | 3. Como quebra | Um raio apagado: a Âncora diz qual símbolo ficou sem linha |
 | 4. O que o lugar muda | A chuva lava o giz, como nos outros desenhos, e molha o que a Borra envelhece |
@@ -196,7 +196,6 @@ A pessoa pode mudar qualquer uma: 10 segundos por leva; o Resto de uma leva sair
 ### O que ficou de fora
 
 - Fundir uma mistura, e os usos dela: a quinta parte começa isso.
-- A forja de aldeia com um Disco riscado.
 - A janela do giz não monta Discos, como não monta nenhum desenho da rede.
 
 ### Classes
@@ -325,7 +324,7 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Nas três lições e no manual. O motor na aldeia da neve fica para depois |
+| 1. Onde se vê primeiro | Nas três lições e no manual, e no gelo atrás da casa da aldeia da neve (`E11M_HOUSE.md`) |
 | 2. Tradição, e para quê | Guardiões do remanescente: passar o inverno. É só um ponto de vista |
 | 3. Como quebra | O gelo derrete e o motor rende menos; tirada a diferença, ele para e diz por quê |
 | 4. O que o lugar muda | O frio perto decide o rendimento. No Nether até o ar é quente |
@@ -339,7 +338,6 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 
 - Calor para um Disco: ele já usa a energia da rede quando não há carvão.
 - Derreter e cavar com o feixe: espera a base do terreno.
-- O motor na aldeia da neve e a forja com um Disco.
 
 ### Classes
 

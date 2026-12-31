@@ -20,11 +20,21 @@ Uma casa em que só a magia trabalha: nenhum bloco de redstone, funil ou máquin
 
 ## Onde ela aparece
 
-- **Na aldeia da neve.** A casa do matemágico de lá já tinha um Centro aceso no quintal. Agora ela usa esse Centro: Quadro na parede, um barril com minério e carvão, uma fornalha que se alimenta e uma lâmpada que conhece a noite. A placa diz o que fazer.
+- **Na aldeia da neve.** A casa do matemágico de lá já tinha um Centro aceso no quintal. Agora ela usa esse Centro: Quadro na parede, um barril com minério e carvão, uma fornalha que se alimenta e uma lâmpada que conhece a noite. A placa diz o que fazer. **Atrás dela, desde 30/12/2026,** há uma forja e um motor, sob o beiral.
 - **No manual,** em *Uma casa só com magia*, com a lista do que montar e quem paga.
 - **No teste.** A casa inteira (`ProofHouse`) existe no código para o teste e para as capturas. Nenhum mundo nasce com ela.
 
 A porta da casa da aldeia continua comum. Ela obedeceria a um Rol, e ninguém assinou um ali: a casa ficaria trancada para o morador e para quem visita.
+
+## A forja e o motor, atrás da casa da neve
+
+- **A forja:** uma Folha com um Disco, sobre um bloco de cobre. Um oitavo é *Entropia*, e o resto é cobre bruto. Cada 8 viram 10 lingotes, por 2 de Resto (uma Folha custa o dobro). O barril já tem 16.
+- **A Borra ao lado:** o cobre velho encostado na forja mostra o que ela faz com um bloco, e há uma no barril para tentar.
+- **O motor:** uma Folha com o hexágono sobre gelo compactado, e um Acumulador do lado. Queima carvão do barril até o Acumulador ter dois oitavos. É o frio da neve que dá o rendimento.
+- **A fornalha continua com carvão.** Esquentá-la com a energia do motor gastaria mais carvão, e a casa não ensina a gastar.
+- **A fornalha da casa agora só leva ferro,** para o cobre ficar com o Disco.
+- **A Cisterna nasce com 12 de Resto,** e não 8, por causa das duas levas de cobre.
+- Aldeias que já nasceram não mudam.
 
 ## Um conserto na aldeia da neve
 

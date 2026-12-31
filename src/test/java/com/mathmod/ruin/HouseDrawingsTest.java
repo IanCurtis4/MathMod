@@ -35,6 +35,10 @@ class HouseDrawingsTest {
         Errand bread = errand(HouseDrawings.make("minecraft:bread", 1));
         assertEquals(Errand.Kind.MAKE, bread.kind());
         assertEquals(1, bread.amount(Errand.Question.UNTIL).dots());
+        assertEquals(Errand.Kind.PART, errand(HouseDrawings.purify("#c:raw_materials/copper")).kind());
+        Errand engine = errand(HouseDrawings.engine("minecraft:coal", 2));
+        assertTrue(engine.burns());
+        assertEquals(2, engine.amount(Errand.Question.UNTIL).dots());
     }
 
     @Test

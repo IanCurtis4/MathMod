@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.AccumulatorBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -242,7 +243,7 @@ public final class SanctuaryGameTests {
         visit(helper, Ruin.NETWORK, Rotation.CLOCKWISE_90, place -> {
             place.check(place.block().center().lit(), "the center is lit");
             BlockPos cistern = place.anchor().offset(SanctuaryPlan.CISTERN);
-            place.check(place.level().getBlockEntity(cistern) instanceof RemainderCisternBlockEntity filled && filled.amount() >= 7, "with something in its Cistern");
+            place.check(place.level().getBlockEntity(cistern) instanceof RemainderCisternBlockEntity filled && filled.amount() >= 9, "with something in its Cistern");
             ServerPlayer who = place.visitor();
             place.touches(who);
             place.touches(who);
@@ -252,9 +253,10 @@ public final class SanctuaryGameTests {
             ServerLevel level = place.level();
             BlockPos furnace = place.at(SanctuaryPlan.FURNACE);
             place.check(level.getBlockState(furnace).getValue(BlockStateProperties.LIT) && ((Container) level.getBlockEntity(furnace)).countItem(Items.RAW_IRON) >= 3, "the furnace feeds itself: " + level.getBlockState(furnace));
-            place.check(level.getBlockEntity(place.anchor().offset(SanctuaryPlan.CISTERN)) instanceof RemainderCisternBlockEntity filled && filled.amount() == 7, "and the Cistern pays for it");
+            place.check(level.getBlockEntity(place.anchor().offset(SanctuaryPlan.CISTERN)) instanceof RemainderCisternBlockEntity filled && filled.amount() < 12 && filled.amount() >= 7, "and the Cistern pays for it");
             place.check(NetworkCenters.of(level, place.at(SanctuaryPlan.BOARD)).filter(center -> center == place.block().center()).isPresent(), "the board on the wall belongs to this network");
-            place.check(level.getBlockState(place.at(SanctuaryPlan.LAMP)).is(Blocks.COPPER_BULB) && place.block().center().posts().size() == 4, "three sheets on the furnace and one on the lamp: " + place.block().center().posts().size());
+            place.check(level.getBlockEntity(place.at(SanctuaryPlan.ACCUMULATOR)) instanceof AccumulatorBlockEntity battery && battery.energy().getEnergyStored() > 0, "the engine in the snow works: " + place.block().center().posts());
+            place.check(level.getBlockState(place.at(SanctuaryPlan.LAMP)).is(Blocks.COPPER_BULB) && place.block().center().posts().size() == 6, "three sheets on the furnace, and one on the lamp, the forge and the engine: " + place.block().center().posts().size());
             // What the resident brought along is still sealed, and nobody has looked into it.
             BlockPos chest = place.at(SanctuaryPlan.SEALED);
             place.check(level.getBlockEntity(chest) instanceof SealedBlockEntity seal && seal.content().items() == SealedContent.UNOPENED && seal.shown().is(Blocks.CHEST)
