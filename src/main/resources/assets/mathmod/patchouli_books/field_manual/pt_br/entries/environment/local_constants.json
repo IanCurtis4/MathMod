@@ -25,6 +25,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Forte e fraco",
+      "text": "O lugar também pesa sobre os aspectos.$(li)Nether: Ígneo e Umbral são mais fortes. Um feixe queima mais, e murchar dura mais.$(li)End: Cinético é mais forte, e Vital é mais fraco. Um salto vai mais longe, e uma cura cura menos.$(br2)O preço não muda. O que está em um altar também não."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Aspectos proibidos",
       "text": "Uma prova com aspecto proibido falha antes de começar: sem material, sem desgaste de catalisador, sem recarga. A mensagem diz a runa e a dimensão.$(br2)Âncoras seguem a dimensão onde estão. Modpacks podem medir outros lugares com um datapack."
     }

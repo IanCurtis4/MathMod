@@ -23,6 +23,8 @@ import com.mathmod.library.RitualTags;
 import com.mathmod.network.LibraryPayload;
 import com.mathmod.network.RitualScenePayload;
 import com.mathmod.network.RitualStatePayload;
+import com.mathmod.program.CircleProgram;
+import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.PieceAbove;
 import com.mathmod.ritual.Ritual;
@@ -150,6 +152,9 @@ public final class RitualScenes {
         }
         Optional<RitualAltar> altar = anchor.altar(level);
         altar.filter(standing -> !standing.complete()).ifPresent(standing -> words.addAll(standing.lines(DimensionConstantsServices.forLevel(level))));
+        if (altar.isEmpty() && !anchor.hasProgram() && anchor.circle().found()) {
+            ProgramMessageComponents.dimensionStrengths(CircleProgram.of(anchor.circle()), DimensionConstantsServices.forPlace(level, pos.getCenter())).ifPresent(words::add);
+        }
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (anchor.isGroundWork() ? anchor.network().harvest().isPresent() ? "haul" : "turn" : !anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
         return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : anchor.alloy().isPresent() ? AlloyWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),

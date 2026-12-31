@@ -4641,5 +4641,7 @@
   "errand.mathmod.state.uncalled": "Waits: it only works when something calls it.",
   "errand.mathmod.pace.called": "Only works when a touch, a trigger or a note calls it. Times for each call: %s.",
   "screen.mathmod.ritual_scene.code.called": "when called %s\n  (%s)",
-  "guide.mathmod.beam.5": "With a Signal in the middle it only shines when a trigger, a note or a touch calls it, once for each call."
+  "guide.mathmod.beam.5": "With a Signal in the middle it only shines when a trigger, a note or a touch calls it, once for each call.",
+  "screen.mathmod.dimension_constants.strengths": "Strength here (%s): %s",
+  "screen.mathmod.dimension_constants.strength": "%s ×%s"
 }

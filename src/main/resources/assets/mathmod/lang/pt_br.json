@@ -4641,5 +4641,7 @@
   "errand.mathmod.state.uncalled": "Espera: só trabalha quando algo o chama.",
   "errand.mathmod.pace.called": "Só trabalha quando um toque, um gatilho ou um recado o chama. Vezes por chamado: %s.",
   "screen.mathmod.ritual_scene.code.called": "ao chamado %s\n  (%s)",
-  "guide.mathmod.beam.5": "Com um Sinal no meio, ele só acende quando um gatilho, um recado ou um toque o chama, uma vez por chamado."
+  "guide.mathmod.beam.5": "Com um Sinal no meio, ele só acende quando um gatilho, um recado ou um toque o chama, uma vez por chamado.",
+  "screen.mathmod.dimension_constants.strengths": "Força aqui (%s): %s",
+  "screen.mathmod.dimension_constants.strength": "%s ×%s"
 }

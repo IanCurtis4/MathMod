@@ -1726,6 +1726,8 @@ public class RuneProgrammerScreen extends AbstractContainerScreen<RuneProgrammer
                     .forEach(reach -> lines.addAll(wrappedGraphLines(
                             ProgramMessageComponents.localReach(reach), MathGuiTheme.IVORY, Integer.MAX_VALUE)));
         }
+        ProgramMessageComponents.dimensionStrengths(preview, constants)
+                .ifPresent(strengths -> lines.addAll(wrappedGraphLines(strengths, MathGuiTheme.GOLD, Integer.MAX_VALUE)));
         if (!plan.fixedRequirements().isEmpty()) {
             lines.addAll(wrappedGraphLines(
                     Component.translatable(

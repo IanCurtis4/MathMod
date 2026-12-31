@@ -554,6 +554,8 @@ public class TalismanResourcesScreen extends AbstractContainerScreen<TalismanRes
                     constants.dimensionId(), constants.rangeScale()), HEADER_COLOR);
             ProgramMessageComponents.dimensionLimits(graph.orElseThrow(), constants)
                     .ifPresent(limits -> addWrapped(lines, limits, TEXT_COLOR));
+            ProgramMessageComponents.dimensionStrengths(graph.orElseThrow(), constants)
+                    .ifPresent(strengths -> addWrapped(lines, strengths, HEADER_COLOR));
             addOutstandingRequirements(lines, costPlan);
             addWrapped(lines, Component.translatable(
                     "screen.mathmod.talisman_resources.cooldown",

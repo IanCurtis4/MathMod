@@ -2,11 +2,14 @@ package com.mathmod.errand;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RitualSheetBlock;
+import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Spot;
 import com.mathmod.errand.ErrandReport.State;
+import com.mathmod.runes.RuneAspect;
 import com.mathmod.tables.Prices;
 import com.mathmod.tables.Ranges;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -78,8 +81,10 @@ final class Beam {
 
     private static ErrandReport burn(ServerLevel level, LivingEntity creature, List<Vessel> batteries, int has) {
         int heart = Prices.BEAM_HEART.count();
-        double hearts = Math.min(Ranges.BEAM_HEARTS.count(), Math.min((double) has / heart, (creature.getHealth() + creature.getAbsorptionAmount()) / HEALTH_PER_HEART));
-        int cost = (int) Math.ceil(hearts * heart);
+        // A place where fire is strong gets more hearts out of the same energy.
+        double times = DimensionConstantsServices.forPlace(level, creature.position()).strength(Set.of(RuneAspect.IGNEOUS));
+        double hearts = Math.min(Ranges.BEAM_HEARTS.count() * times, Math.min(has * times / heart, (creature.getHealth() + creature.getAbsorptionAmount()) / HEALTH_PER_HEART));
+        int cost = (int) Math.ceil(hearts * heart / times);
         if (cost <= 0 || !Refiner.burn(batteries, cost, true)) {
             return ErrandReport.of(State.NO_POWER);
         }

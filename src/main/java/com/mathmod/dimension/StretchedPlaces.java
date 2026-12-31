@@ -48,7 +48,7 @@ public final class StretchedPlaces {
                 times = place.getValue().times;
             }
         }
-        return times == 1.0D ? usual : new DimensionConstants(usual.dimensionId(), Math.clamp(usual.rangeScale() * times, DimensionConstants.MIN_RANGE_SCALE, DimensionConstants.MAX_RANGE_SCALE), usual.blockedAspects());
+        return times == 1.0D ? usual : usual.reaching(usual.rangeScale() * times);
     }
 
     @SubscribeEvent

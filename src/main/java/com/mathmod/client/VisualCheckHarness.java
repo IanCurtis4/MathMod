@@ -9729,7 +9729,7 @@ public final class VisualCheckHarness {
         run(2, () -> {
             Map<String, DimensionConstants> profiles = new TreeMap<>(DimensionConstantsServices.serverProfiles());
             profiles.put("minecraft:the_end", new DimensionConstants(
-                    "minecraft:the_end", 0.5D, blocked ? Set.of(RuneAspect.KINETIC) : Set.of()));
+                    "minecraft:the_end", 0.5D, blocked ? Set.of(RuneAspect.KINETIC) : Set.of(), 1.0D, profiles.get("minecraft:the_end").strengths()));
             DimensionConstantsServices.publishServer(profiles);
             DimensionConstantsServices.publishClient(profiles);
         });

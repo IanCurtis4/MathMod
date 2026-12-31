@@ -25,6 +25,11 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Strong and weak",
+      "text": "A place weighs on aspects too.$(li)Nether: Igneous and Umbral are stronger. A beam burns more, and withering lasts longer.$(li)End: Kinetic is stronger, and Vital is weaker. A leap goes farther, and healing heals less.$(br2)The price stays. So does what an altar keeps."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Forbidden aspects",
       "text": "A proof with a forbidden aspect fails before it begins: no material, no catalyst wear, no cooldown. The message names the rune and the dimension.$(br2)Anchors follow the dimension they stand in. Packs may measure other places with a datapack."
     }

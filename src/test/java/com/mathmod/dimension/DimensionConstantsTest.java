@@ -93,7 +93,24 @@ class DimensionConstantsTest {
 
     @Test
     void reservedFieldsAreAcceptedWithoutEffect() {
-        assertTrue(parse("{\"schema_version\":1,\"gravity_scale\":0.2,\"amplified_aspects\":{\"igneous\":1.5}}").isNeutral());
+        assertTrue(parse("{\"schema_version\":1,\"gravity_scale\":0.2}").isNeutral());
+    }
+
+    @Test
+    void aspectsAreStrongerOrWeaker() throws IOException {
+        DimensionConstants written = parse("{\"schema_version\":1,\"magnitude_scale\":2,\"amplified_aspects\":{\"igneous\":1.5},\"weakened_aspects\":{\"vital\":0.5}}");
+        assertEquals(3.0D, written.strength(Set.of(RuneAspect.IGNEOUS)));
+        assertEquals(1.0D, written.strength(Set.of(RuneAspect.VITAL)));
+        assertEquals(1.5D, written.strength(Set.of(RuneAspect.IGNEOUS, RuneAspect.VITAL)));
+        assertEquals(2.0D, written.strength(Set.of()));
+        assertEquals(written.strengths(), written.reaching(100.0D).in("pack:moon").strengths());
+        for (String wrong : new String[]{"\"amplified_aspects\":{\"vital\":0.5}", "\"weakened_aspects\":{\"vital\":1.5}", "\"amplified_aspects\":[\"vital\"]", "\"amplified_aspects\":{\"salty\":2}",
+                "\"amplified_aspects\":{\"vital\":9}", "\"magnitude_scale\":0", "\"amplified_aspects\":{\"vital\":2},\"weakened_aspects\":{\"vital\":0.5}"}) {
+            assertThrows(IllegalArgumentException.class, () -> parse("{\"schema_version\":1," + wrong + "}"), wrong);
+        }
+        assertEquals(1.5D, shipped("the_end").strength(Set.of(RuneAspect.KINETIC)));
+        assertEquals(0.5D, shipped("the_end").strength(Set.of(RuneAspect.VITAL)));
+        assertEquals(1.5D, shipped("the_nether").strength(Set.of(RuneAspect.IGNEOUS)));
     }
 
     @Test

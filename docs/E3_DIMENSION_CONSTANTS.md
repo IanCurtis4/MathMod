@@ -10,7 +10,8 @@ Arquivo: `data/<namespace>/mathmod/dimension_constants/<dimensão>.json`. O name
 {
   "schema_version": 1,
   "range_scale": 2.0,
-  "blocked_aspects": ["aquatic"]
+  "blocked_aspects": ["aquatic"],
+  "amplified_aspects": {"igneous": 1.5, "umbral": 1.5}
 }
 ```
 
@@ -19,7 +20,10 @@ Arquivo: `data/<namespace>/mathmod/dimension_constants/<dimensão>.json`. O name
 | `schema_version` | sim | `1` |
 | `range_scale` | não (1.0) | de 0.1 a 4.0; multiplica o alcance escrito e os limites de alcance |
 | `blocked_aspects` | não (vazio) | `aquatic`, `igneous`, `vital`, `spatial`, `umbral`, `kinetic`, `sensory`, `metamagic` |
-| `magnitude_scale`, `amplified_aspects`, `weakened_aspects`, `gravity_scale` | não | reservados: aceitos, com aviso no log, sem efeito |
+| `magnitude_scale` | não (1.0) | de 0.1 a 4.0; multiplica a força de toda magia |
+| `amplified_aspects` | não (vazio) | aspecto e número, acima de 1 e até 4.0 |
+| `weakened_aspects` | não (vazio) | aspecto e número, de 0.1 até abaixo de 1. Um aspecto não pode estar nos dois |
+| `gravity_scale` | não | reservado: aceito, com aviso no log, sem efeito |
 
 - **Campo desconhecido ou valor inválido:** o arquivo inteiro é recusado, com erro no log que diz o arquivo, o pack e o motivo. As outras dimensões carregam normalmente.
 - **Arquivo recusado:** a dimensão mantém o último perfil válido desde que o servidor abriu. Se não houver, segue o Overworld.
@@ -56,9 +60,19 @@ O `range_scale` também multiplica o alcance escrito na prova, uma vez por runa:
 
 O Livro-Razão mostra, sem custo, o alcance escrito e o local. Um alcance calculado a partir do mundo só é conhecido ao conjurar e não aparece.
 
+## Força
+
+A força de uma runa aqui é `magnitude_scale` vezes o número de cada aspecto dela, de 0,1 a 4.
+
+- **Muda:** o tamanho de um empurrão ou lançamento, a cura, quanto tempo um estado dura, e quanto uma ficha escreve (ou por quanto tempo). O feixe segue o aspecto *Ígneo*: mais corações pela mesma energia.
+- **Não muda:** preço, nível de um estado, número de alvos e tamanho de regiões. Os máximos do servidor continuam valendo, e um corte aparece como sempre.
+- **Altar aceso:** renova o estado antes de acabar, então ali a duração é a escrita.
+- **Padrão:** no Nether, *Ígneo* e *Umbral* ×1,5. No End, *Cinético* ×1,5 e *Vital* ×0,5. Os números são escolha nossa e um pack os muda. O W0 dava *Espacial* como exemplo para o End, mas nenhuma runa espacial tem força, só alcance.
+- **Onde se vê:** no programador, na tela de recursos e na tela da Âncora, na linha "Força aqui". A maquete já mostra o empurrão com ela.
+
 ## Efeito nos 36 teoremas
 
-Nenhum é proibido e nenhum muda de custo. No Overworld nada muda. Estes 12 mudam de alcance, em blocos:
+Nenhum é proibido e nenhum muda de custo. No Overworld nada muda. Estes 12 mudam de alcance, em blocos (a força está na seção anterior):
 
 | Teorema | Overworld | Nether | End |
 | --- | --- | --- | --- |
@@ -87,6 +101,5 @@ As telas do programador e de recursos avisam antes de conjurar. O Livro-Razão m
 
 ## Falta
 
-- `magnitude_scale` e aspectos amplificados ou enfraquecidos.
 - Manuscrito sobre constantes locais.
 - Runas aquáticas embutidas, sem as quais a proibição do Nether só atinge runas de packs.

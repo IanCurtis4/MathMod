@@ -99,6 +99,19 @@ public final class ProgramMessageComponents {
                 : java.util.Optional.of(Component.translatable("screen.mathmod.dimension_constants.limits", entries));
     }
 
+    /** "Strength here: Vital x0.5". Empty when nothing in the proof is stronger or weaker here. */
+    public static java.util.Optional<Component> dimensionStrengths(ProgramGraph graph, DimensionConstants constants) {
+        MutableComponent entries = Component.empty();
+        constants.strengthsFor(graph, MathModRuneBootstrap.registry()).forEach((aspect, times) -> {
+            if (!entries.getSiblings().isEmpty()) {
+                entries.append(", ");
+            }
+            entries.append(Component.translatable("screen.mathmod.dimension_constants.strength", Component.translatable(aspect.translationKey()), number(times)));
+        });
+        return entries.getSiblings().isEmpty() ? java.util.Optional.empty()
+                : java.util.Optional.of(Component.translatable("screen.mathmod.dimension_constants.strengths", dimension(constants.dimensionId()), entries));
+    }
+
     /** Warning shown before the cast when the dimension forbids a step of the proof. */
     public static java.util.Optional<Component> dimensionWarning(ProgramGraph graph, DimensionConstants constants) {
         return constants.firstBlocked(graph, MathModRuneBootstrap.registry()).map(blocked -> Component.translatable(

@@ -112,6 +112,29 @@ public final class DimensionConstantsGameTests {
         helper.succeed();
     }
 
+    /** The same leap goes farther in the End, for the same feather. */
+    @GameTest(template = "empty")
+    public static void aLeapIsStrongerInTheEnd(GameTestHelper helper) {
+        double usual = 0.0D;
+        for (ResourceKey<Level> dimension : List.of(Level.OVERWORLD, Level.END)) {
+            ServerPlayer player = player(helper);
+            ItemStack talisman = new ItemStack(ModItems.PROGRAMMED_TALISMAN.get());
+            helper.assertTrue(ProgramStorage.saveValidated(talisman, ProgramPresets.hop()).valid(), "hop must inscribe");
+            ProgramResources.set(talisman, List.of(new ResourceSelection("feather", 1)));
+            player.getInventory().items.set(0, new ItemStack(Items.FEATHER, 2));
+            player.setServerLevel(level(helper, dimension));
+            player.setDeltaMovement(Vec3.ZERO);
+            helper.assertTrue(ProgrammedTalismanItem.cast(talisman, player).success(), "it must work in " + dimension.location());
+            double speed = player.getDeltaMovement().length();
+            if (dimension == Level.OVERWORLD) {
+                usual = speed;
+            } else {
+                helper.assertTrue(Math.abs(speed - usual * 1.5D) < 1.0E-6D, "half as strong again: " + speed + " for " + usual);
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void shippedProfilesAreLoaded(GameTestHelper helper) {
         ResourceManager resources = helper.getLevel().getServer().getResourceManager();

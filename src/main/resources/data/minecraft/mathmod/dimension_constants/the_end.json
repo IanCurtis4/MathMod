@@ -1,5 +1,7 @@
 {
   "schema_version": 1,
   "range_scale": 0.5,
-  "blocked_aspects": []
+  "blocked_aspects": [],
+  "amplified_aspects": {"kinetic": 1.5},
+  "weakened_aspects": {"vital": 0.5}
 }

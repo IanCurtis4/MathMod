@@ -1,5 +1,6 @@
 {
   "schema_version": 1,
   "range_scale": 2.0,
-  "blocked_aspects": ["aquatic"]
+  "blocked_aspects": ["aquatic"],
+  "amplified_aspects": {"igneous": 1.5, "umbral": 1.5}
 }

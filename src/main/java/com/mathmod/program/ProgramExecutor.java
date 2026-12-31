@@ -1108,7 +1108,7 @@ public final class ProgramExecutor {
 
         private Unit launchConstruct(ProgramNode node) {
             if (caster == null || !ConstructFlightManager.launch(caster, constructBodyInput(node, "body"),
-                    launchPlace(node), vectorInput(node, "velocity"))) {
+                    launchPlace(node), vectorInput(node, "velocity").scale(strength(node)))) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_region_invalid");
             }
             return Unit.INSTANCE;
@@ -1269,7 +1269,7 @@ public final class ProgramExecutor {
         private Object pulseNearbyEntities(ProgramNode node) {
             Vec3 position = vectorInput(node, "position");
             double radius = reach(node, "radius", doubleConstant(node, "radius", 4.0D), 0.5D, RangeEnvelope.ENTITY_PULSE);
-            double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D), 0.0D, Ranges.PULSE_STRENGTH.now());
+            double strength = limited(node, "strength", doubleConstant(node, "strength", 0.8D) * strength(node), 0.0D, Ranges.PULSE_STRENGTH.now());
             AABB bounds = new AABB(
                     position.x - radius,
                     position.y - radius,
@@ -1670,8 +1670,14 @@ public final class ProgramExecutor {
 
         /** A push within its limit, which is a higher one for a wave that a choir makes stronger. */
         private Vec3 pushed(ProgramNode node, Vec3 vector, double most) {
-            return sung(node) ? limitedLength(node, "vector_length", vector.scale(gain), Ranges.PUSH_SUNG.now())
-                    : limitedLength(node, "vector_length", vector, most);
+            Vec3 here = vector.scale(strength(node));
+            return sung(node) ? limitedLength(node, "vector_length", here.scale(gain), Ranges.PUSH_SUNG.now())
+                    : limitedLength(node, "vector_length", here, most);
+        }
+
+        /** How many times as strong the dimension makes this rune. The limits stay, and so does the price. */
+        private double strength(ProgramNode node) {
+            return constants.strength(definitionsByNode.get(node.id()).aspects());
         }
 
         private boolean sung(ProgramNode node) {
@@ -1689,7 +1695,7 @@ public final class ProgramExecutor {
             double amount = limitedFinite(
                     node,
                     "amount",
-                    numberInput(node, "amount"),
+                    numberInput(node, "amount") * strength(node),
                     0.0D,
                     Ranges.HEALING.now()
             );
@@ -1708,7 +1714,10 @@ public final class ProgramExecutor {
             if (targets.isEmpty() || !Double.isFinite(level) || !Double.isFinite(seconds) || (property.lasts() ? seconds : level) <= 0.0D) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
-            return new PropertyPlan(targets, property, level, seconds);
+            double times = strength(node);
+            return times == 1.0D ? new PropertyPlan(targets, property, level, seconds) : property.lasts()
+                    ? new PropertyPlan(targets, property, level, Math.min(Math.max(seconds, property.most()), seconds * times))
+                    : new PropertyPlan(targets, property, Math.min(Math.max(level, property.most()), level * times), seconds);
         }
 
         private EffectPlan cleanseEntitiesPlan(ProgramNode node) {
@@ -1767,7 +1776,8 @@ public final class ProgramExecutor {
         }
 
         private int effectDurationTicks(ProgramNode node, int maxDurationTicks) {
-            double seconds = limitedFinite(node, "duration", numberInput(node, "duration"), 0.05D, maxDurationTicks / 20.0D);
+            // An altar gives a state anew before it ends, so there it lasts as written.
+            double seconds = limitedFinite(node, "duration", numberInput(node, "duration") * (kept == null ? strength(node) : 1.0D), 0.05D, maxDurationTicks / 20.0D);
             return Math.max(1, Math.min(maxDurationTicks, (int) Math.round(seconds * 20.0D)));
         }
 
@@ -1981,7 +1991,7 @@ public final class ProgramExecutor {
                 case "launch_construct" -> {
                     thrown = constructBodyInput(output, "body").materialId();
                     start = Optional.of(launchPlace(output));
-                    goal = Optional.of(ConstructFlightManager.end(caster, start.get(), vectorInput(output, "velocity")));
+                    goal = Optional.of(ConstructFlightManager.end(caster, start.get(), vectorInput(output, "velocity").scale(strength(output))));
                 }
                 default -> { }
             }
