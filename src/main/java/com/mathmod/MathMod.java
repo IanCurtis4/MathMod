@@ -39,6 +39,7 @@ import com.mathmod.ruin.GreatRuinReloadListener;
 import com.mathmod.acquisition.RuinMaps;
 import com.mathmod.acquisition.MathemagicianOfferReconciler;
 import com.mathmod.knowledge.ExperienceReloadListener;
+import com.mathmod.ruin.RuinRarityReloadListener;
 import com.mathmod.ruin.SmallRuins;
 import com.mathmod.runes.MathModRuneBootstrap;
 import com.mathmod.ritual.NetworkCalls;
@@ -122,6 +123,7 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(RitualReloadListener::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(RitualReloadListener::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SmallRuins::register);
+        NeoForge.EVENT_BUS.addListener(RuinRarityReloadListener::register);
         NeoForge.EVENT_BUS.addListener(SmallRuins::onServerStopped);
         NeoForge.EVENT_BUS.addListener(TradeReloadListener::register);
         NeoForge.EVENT_BUS.addListener(TradeReloadListener::onServerStopped);

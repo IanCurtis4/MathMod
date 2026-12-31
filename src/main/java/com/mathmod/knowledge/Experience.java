@@ -3,6 +3,7 @@ package com.mathmod.knowledge;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mathmod.util.NamespacedId;
+import com.mathmod.util.Nearest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -76,7 +77,7 @@ public record Experience(NamespacedId id, String title, String changes, List<Str
     public static Experience parse(NamespacedId id, JsonElement file) {
         JsonObject json = file.getAsJsonObject();
         json.keySet().stream().filter(field -> !FIELDS.contains(field)).findFirst().ifPresent(field -> {
-            throw new IllegalArgumentException("there is no field " + field);
+            throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, FIELDS));
         });
         if (!json.has("schema_version") || json.get("schema_version").getAsInt() != 1) {
             throw new IllegalArgumentException("schema_version must be 1");

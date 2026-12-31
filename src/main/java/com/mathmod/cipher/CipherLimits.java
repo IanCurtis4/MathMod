@@ -1,5 +1,6 @@
 package com.mathmod.cipher;
 
+import com.mathmod.util.Nearest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -64,7 +65,7 @@ public record CipherLimits(int fewestPixels, int leastDifference, int most, int 
         JsonObject json = element.getAsJsonObject();
         for (String field : json.keySet()) {
             if (!FIELDS.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, FIELDS));
             }
         }
         if (whole(json, "schema_version", 0) != 1) {

@@ -1,5 +1,6 @@
 package com.mathmod.structure;
 
+import com.mathmod.util.Nearest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -27,6 +28,7 @@ public record StructureRule(String id, String core, int level, int radius, int h
                             Map<String, Integer> blocks, Map<String, Integer> pedestals) {
     public static final int MAX_RADIUS = 8;
     public static final int MAX_HEIGHT = 16;
+    private static final Set<String> FIELDS = Set.of("schema_version", "core", "level", "radius", "height", "symmetry", "mass", "blocks", "pedestals");
     private static final int MAX_MASS = 100_000;
     private static final int MAX_COUNT = 999;
     private static final int MAX_SELECTORS = 16;
@@ -97,14 +99,14 @@ public record StructureRule(String id, String core, int level, int radius, int h
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. */
-    static StructureRule parse(String id, JsonElement element) {
+    public static StructureRule parse(String id, JsonElement element) {
         if (!element.isJsonObject()) {
             throw new IllegalArgumentException("the file must be a JSON object");
         }
         JsonObject json = element.getAsJsonObject();
         for (String field : json.keySet()) {
-            if (!Set.of("schema_version", "core", "level", "radius", "height", "symmetry", "mass", "blocks", "pedestals").contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+            if (!FIELDS.contains(field)) {
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, FIELDS));
             }
         }
         if (whole(json, "schema_version") != 1) {

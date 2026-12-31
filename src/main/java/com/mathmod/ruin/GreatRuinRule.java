@@ -7,6 +7,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.knowledge.KnowledgeGrant;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.util.NamespacedId;
+import com.mathmod.util.Nearest;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +66,7 @@ public record GreatRuinRule(boolean enabled, int radius, int height, int thickne
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps what the mod ships. */
-    static GreatRuinRule parse(GreatRuin ruin, JsonElement element) {
+    public static GreatRuinRule parse(GreatRuin ruin, JsonElement element) {
         JsonObject json = object(element, "the file", FIELDS);
         if (whole(json, "schema_version", 0) != 1) {
             throw new IllegalArgumentException("schema_version must be 1");
@@ -187,7 +188,7 @@ public record GreatRuinRule(boolean enabled, int radius, int height, int thickne
         }
         for (String field : element.getAsJsonObject().keySet()) {
             if (!fields.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, fields));
             }
         }
         return element.getAsJsonObject();

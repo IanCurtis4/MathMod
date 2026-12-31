@@ -8,6 +8,7 @@ import com.mathmod.knowledge.KnowledgeDefinitions;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.tables.ShippedMaterials;
 import com.mathmod.util.NamespacedId;
+import com.mathmod.util.Nearest;
 import com.mathmod.runes.AttributeRequirement;
 import com.mathmod.runes.MaterialRequirement;
 import com.mathmod.runes.RuneDefinition;
@@ -38,7 +39,7 @@ public final class KubeJsRuneRegistrationApi {
     public RuneMaterialDefinition addMaterialAttribute(String id, String attribute, int amount) {
         RuneMaterialDefinition material = materials.get(id);
         if (material == null) {
-            throw new IllegalArgumentException("Unknown material '" + id + "'");
+            throw new IllegalArgumentException("Unknown material '" + id + "'" + Nearest.hint(id, materials.keySet()));
         }
         RuneMaterialDefinition updated = material.withAttribute(attribute, amount);
         materials.put(updated.id(), updated);
@@ -48,7 +49,7 @@ public final class KubeJsRuneRegistrationApi {
     public RuneMaterialDefinition setMaterialConsumed(String id, boolean consumed) {
         RuneMaterialDefinition material = materials.get(id);
         if (material == null) {
-            throw new IllegalArgumentException("Unknown material '" + id + "'");
+            throw new IllegalArgumentException("Unknown material '" + id + "'" + Nearest.hint(id, materials.keySet()));
         }
         RuneMaterialDefinition updated = material.withConsumed(consumed);
         materials.put(updated.id(), updated);
@@ -58,7 +59,7 @@ public final class KubeJsRuneRegistrationApi {
     public RuneMaterialDefinition setMaterialTier(String id, int tier) {
         RuneMaterialDefinition material = materials.get(id);
         if (material == null) {
-            throw new IllegalArgumentException("Unknown material '" + id + "'");
+            throw new IllegalArgumentException("Unknown material '" + id + "'" + Nearest.hint(id, materials.keySet()));
         }
         RuneMaterialDefinition updated = material.withTier(tier);
         materials.put(updated.id(), updated);
@@ -68,7 +69,7 @@ public final class KubeJsRuneRegistrationApi {
     public RuneMaterialDefinition setMaterialTranslationKey(String id, String translationKey) {
         RuneMaterialDefinition material = materials.get(id);
         if (material == null) {
-            throw new IllegalArgumentException("Unknown material '" + id + "'");
+            throw new IllegalArgumentException("Unknown material '" + id + "'" + Nearest.hint(id, materials.keySet()));
         }
         RuneMaterialDefinition updated = material.withDisplayTranslationKey(translationKey);
         materials.put(updated.id(), updated);

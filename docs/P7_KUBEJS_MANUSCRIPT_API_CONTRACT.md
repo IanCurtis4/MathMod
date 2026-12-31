@@ -55,8 +55,6 @@ Calling `register()` twice or registering the same kind/id twice is an error.
 Example:
 
 ```js
-const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')
-
 MathMod.tradition('pack:ridge_surveyors')
   .schemaVersion(1)
   .nameKey('tradition.pack.ridge_surveyors.name')
@@ -111,7 +109,7 @@ before one atomic publication. It must distinguish MathMod's built-in resource
 pack from external data packs; treating every selected resource as
 `DATA_PACK` would incorrectly make built-ins override KubeJS.
 
-Within KubeJS there is one source coordinate because `Java.loadClass` does not
+Within KubeJS there is one source coordinate because the bridge does not
 reliably provide the calling script path. Therefore duplicate KubeJS ids are
 rejected, including identical duplicates. Last-call-wins is forbidden.
 

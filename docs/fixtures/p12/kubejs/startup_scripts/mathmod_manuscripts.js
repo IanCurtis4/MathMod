@@ -1,6 +1,5 @@
 // P12 fixture copy of docs/examples/kubejs/mathmod_manuscripts.js.
 // It is declarative and must be copied unchanged into kubejs/startup_scripts.
-const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')
 
 MathMod.tradition('example:field_notation')
   .schemaVersion(1)

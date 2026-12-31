@@ -1,6 +1,5 @@
 // Place this file in kubejs/startup_scripts/mathmod_manuscripts.js.
 // The script contributes bounded reader data during startup.
-const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')
 
 MathMod.tradition('example:field_notation')
   .schemaVersion(1)

@@ -35,6 +35,14 @@ sourceSets.main.resources {
     exclude 'src/generated/**/.cache'
 }
 
+// The few names of KubeJS that the plugin needs. Only to compile: see src/kubejsApi.
+sourceSets {
+    kubejsApi {
+        compileClasspath = files(configurations.compileClasspath)
+    }
+}
+sourceSets.main.compileClasspath += sourceSets.kubejsApi.output
+
 def generatedGameTestResources = layout.buildDirectory.dir('generated/game-test-resources')
 
 tasks.register('generateGameTestStructures', JavaExec) {

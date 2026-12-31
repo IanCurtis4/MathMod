@@ -6,12 +6,17 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "MathMod exposes an optional KubeJS bridge through Java.loadClass.$(br2)Use it from kubejs/startup_scripts to register materials, tune rune budgets, add material requirements, configure anchor presets, and enable or disable runes."
+      "text": "The name MathMod is ready in the scripts of KubeJS, which is optional.$(br2)Use it in kubejs/startup_scripts to register materials, tune rune budgets, add material requirements, configure anchor presets, and enable or disable runes."
     },
     {
       "type": "patchouli:text",
       "title": "Example",
-      "text": "const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')$(br2)MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'energy', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 1)"
+      "text": "MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'energy', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 1)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Changing One Field",
+      "text": "In kubejs/server_scripts, outside of events:$(br2)MathMod.change('structures/lathe', { radius: 5 })$(br)MathMod.change('remainder', { cistern_capacity: 128 })$(br2)The rest stays as in the mod. For something new, MathMod.add('pack:properties/x', {...}). A mistake is told with its file, line and field."
     },
     {
       "type": "patchouli:text",

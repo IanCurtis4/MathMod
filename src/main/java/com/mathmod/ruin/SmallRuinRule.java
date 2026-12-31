@@ -37,7 +37,7 @@ public record SmallRuinRule(boolean enabled, Blocks blocks, String chest) {
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps what the mod ships. */
-    static SmallRuinRule parse(Ruin ruin, JsonElement element) {
+    public static SmallRuinRule parse(Ruin ruin, JsonElement element) {
         Fields file = Fields.file(element, FIELDS);
         SmallRuinRule shipped = ruin.shipped();
         Blocks blocks = shipped.blocks;

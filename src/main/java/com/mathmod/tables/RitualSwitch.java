@@ -84,7 +84,7 @@ public enum RitualSwitch {
     }
 
     /** @return true when the file leaves the ritual on */
-    static boolean parse(JsonElement element) {
+    public static boolean parse(JsonElement element) {
         Boolean enabled = Fields.file(element, FIELDS).yesOrNo("enabled");
         return enabled == null || enabled;
     }

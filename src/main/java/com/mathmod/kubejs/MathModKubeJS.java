@@ -1,7 +1,42 @@
 package com.mathmod.kubejs;
 
+import com.google.gson.JsonObject;
+
+import java.util.Map;
+
+/** What a script calls {@code MathMod}. */
 public final class MathModKubeJS {
+    /** There only while the server scripts run. */
+    private static PackFiles files;
+
     private MathModKubeJS() {
+    }
+
+    /** In a server script: changes only these fields of something of the mod, such as {@code structures/lathe}. */
+    public static void change(String name, JsonObject fields) {
+        files().change(name, fields);
+    }
+
+    /** In a server script: something new, such as {@code my_pack:properties/speed}. */
+    public static void add(String name, JsonObject fields) {
+        files().add(name, fields);
+    }
+
+    static synchronized void open(PackFiles next) {
+        files = next;
+    }
+
+    static synchronized Map<String, JsonObject> close() {
+        Map<String, JsonObject> written = files == null ? Map.of() : files.written();
+        files = null;
+        return written;
+    }
+
+    private static synchronized PackFiles files() {
+        if (files == null) {
+            throw new IllegalStateException("MathMod.change and MathMod.add belong in kubejs/server_scripts, outside of any event");
+        }
+        return files;
     }
 
     public static void material(String id, String itemOrTag, int budgetBonus, int tier) {

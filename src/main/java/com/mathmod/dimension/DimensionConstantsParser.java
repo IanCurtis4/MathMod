@@ -3,6 +3,7 @@ package com.mathmod.dimension;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mathmod.runes.RuneAspect;
+import com.mathmod.util.Nearest;
 import java.util.Map;
 import java.util.EnumMap;
 
@@ -13,6 +14,7 @@ import java.util.function.Consumer;
 /** Strict reader of one profile file. Free of Minecraft classes, so plain unit tests can run it. */
 final class DimensionConstantsParser {
     /** Named in W0 §2 but without effect yet; accepted so packs can prepare for them. */
+    private static final Set<String> FIELDS = Set.of("schema_version", "range_scale", "blocked_aspects", "magnitude_scale", "amplified_aspects", "weakened_aspects");
     private static final Set<String> RESERVED =
             Set.of("gravity_scale");
 
@@ -28,8 +30,8 @@ final class DimensionConstantsParser {
         for (String field : json.keySet()) {
             if (RESERVED.contains(field)) {
                 reservedField.accept(field);
-            } else if (!Set.of("schema_version", "range_scale", "blocked_aspects", "magnitude_scale", "amplified_aspects", "weakened_aspects").contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+            } else if (!FIELDS.contains(field)) {
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, FIELDS));
             }
         }
         if (!json.has("schema_version") || number(json, "schema_version") != 1.0D) {

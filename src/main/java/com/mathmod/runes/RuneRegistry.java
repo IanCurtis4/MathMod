@@ -1,5 +1,7 @@
 package com.mathmod.runes;
 
+import com.mathmod.util.Nearest;
+
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,7 +39,7 @@ public final class RuneRegistry {
     public synchronized void setEnabled(String id, boolean enabled) {
         RuneDefinition definition = definitions.get(id);
         if (definition == null) {
-            throw new IllegalArgumentException("Rune '" + id + "' is not registered");
+            throw new IllegalArgumentException("Rune '" + id + "' is not registered" + Nearest.hint(id, definitions.keySet()));
         }
         RuneDefinition updated = definition.withEnabled(enabled);
         if (!updated.equals(definition)) {
@@ -49,7 +51,7 @@ public final class RuneRegistry {
     public synchronized RuneDefinition update(String id, UnaryOperator<RuneDefinition> updater) {
         RuneDefinition definition = definitions.get(id);
         if (definition == null) {
-            throw new IllegalArgumentException("Rune '" + id + "' is not registered");
+            throw new IllegalArgumentException("Rune '" + id + "' is not registered" + Nearest.hint(id, definitions.keySet()));
         }
         RuneDefinition updated = updater.apply(definition);
         if (!updated.id().equals(id)) {

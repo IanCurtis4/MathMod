@@ -1,6 +1,48 @@
 # MathMod KubeJS Integration
 
-MathMod exposes a small Java bridge that KubeJS scripts can call with `Java.loadClass`. This keeps KubeJS optional: MathMod still loads when KubeJS is not installed.
+Every startup and server script has the name `MathMod` ready to use. KubeJS stays optional: MathMod still loads when it is not installed.
+
+**Old scripts:** delete the line `const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')`. The name is now taken, and with that line KubeJS says `redeclaration of var MathMod` and does not start.
+
+In a server script, two calls change any file of the mod: see "Escrever pouco, com `MathMod.change`".
+
+## Escrever pouco, com `MathMod.change`
+
+Em `kubejs/server_scripts`, fora de qualquer evento. Vale depois de `/reload`.
+
+```js
+// Muda só o que está escrito. O resto fica como o MathMod traz.
+MathMod.change('structures/lathe', { radius: 5, mass: 8 })
+MathMod.change('remainder', { cistern_capacity: 128 })
+MathMod.change('runes/blink_self_to_hit', { enabled: false })
+
+// Algo novo, com o nome do seu pacote.
+MathMod.add('pack:properties/feather', {
+  way: 'effect', effect: 'minecraft:slow_falling', name: 'Pluma', icon: 'minecraft:feather',
+  most: 40, price: { quantity: 'space', per_point: 10 }
+})
+```
+
+- **O nome** é o do arquivo, sem `data/mathmod/mathmod/` e sem `.json`: `prices`, `ranges`, `structures/lathe`, `great_ruins/towers`, `materials/feather`.
+- **`schema_version`** não precisa ser escrito.
+- **Um grupo** muda campo por campo; **uma lista** é trocada inteira. `null` tira um campo.
+- Duas mudanças no mesmo arquivo se somam, na ordem dos scripts.
+- **A raridade das ruínas:** `MathMod.change('ruin_rarity/great_ruins', { spacing: 10, separation: 4 })`, e o mesmo com `small_ruins`. Os números são em chunks, e só valem ao reabrir o mundo, em terreno novo.
+- Um arquivo escrito com `event.json`, ou um datapack do mundo, vence o que `MathMod.change` escreveu no mesmo lugar.
+- Receitas, etiquetas e baús continuam nos eventos do KubeJS. `event.json` também continua valendo.
+- Exemplos prontos: `mathmod_numeros.js`, `mathmod_variantes.js` e `mathmod_propriedades.js`, em `docs/examples/kubejs/`.
+
+**O erro diz onde está.** Ele aparece no log e em `/kubejs errors server`, com o arquivo do script, a linha e o campo:
+
+```
+errado.js#1: MathMod: structures/lathe: unknown field massa (did you mean mass?)
+errado.js#2: MathMod: structures/lateh: there is nothing with this name to change (did you mean structures/lathe?). For something new, use MathMod.add
+errado.js#3: MathMod: remainder: cistern_capacity must be between 1 and 1024, got 0
+```
+
+O arquivo errado é recusado, e no `/reload` fica o último valor válido. Uma raridade errada nem chega a ser escrita, porque com ela o servidor não abriria. Se ela vier de outro arquivo, o `/reload` avisa no log enquanto o servidor ainda está aberto. Alguns erros só o jogo vê, como um item que não existe: esses aparecem só no log, com o nome do arquivo.
+
+Um erro em um script de inicialização, como uma runa que não existe, impede o jogo de abrir. É regra do KubeJS, e a mensagem diz o arquivo e a linha.
 
 ## Progression Status
 
@@ -27,8 +69,6 @@ So are the ready-made magics, a switch for each ritual, and the small ruins: see
 Use this from `kubejs/startup_scripts/mathmod.js`:
 
 ```js
-const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')
-
 MathMod.material('allthemodium', 'allthemodium:allthemodium_ingot', 24, 4)
 MathMod.material('source_gem', '#forge:gems/source', 8, 2)
 MathMod.setMaterialTranslationKey('source_gem', 'material.example.source_gem')
@@ -277,7 +317,7 @@ Um servidor muda, desliga ou cria materiais e runas com arquivos de dados. Basta
 | `data/mathmod/mathmod/runes/<nome>.json` | a runa `mathmod:<nome>` |
 | `data/<pacote>/mathmod/runes/<nome>.json` | a runa `<pacote>:<nome>` |
 
-Os materiais do mod estão em arquivos desse mesmo formato, dentro do `.jar`: servem de exemplo. Com o KubeJS, use `ServerEvents.generateData('after_mods', event => event.json('mathmod:mathmod/materials/feather', {...}))`.
+Os materiais do mod estão em arquivos desse mesmo formato, dentro do `.jar`: servem de exemplo. Com o KubeJS, use `MathMod.change('materials/feather', {...})`.
 
 **Quem vence:** o arquivo vence o script de inicialização, e o script vence o mod. Os arquivos do próprio mod são a base: nunca apagam o que um script mudou.
 
@@ -351,7 +391,7 @@ Três arquivos dizem quanto a magia custa, até onde ela vai e o que o matemági
 | `data/mathmod/mathmod/ranges.json` | até onde cada coisa vai |
 | `data/mathmod/mathmod/mathemagician_trades.json` | as trocas comuns do matemágico |
 
-Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('mathmod:mathmod/prices', {schema_version: 1, lathe: {points_per_payment: 8}}))`.
+Com o KubeJS: `MathMod.change('prices', { lathe: { points_per_payment: 8 } })`.
 
 **Quem vence:** vale o arquivo do pacote de cima. Ele não se junta ao de outro pacote. O campo que ele não escreve fica com o valor do mod.
 
@@ -632,7 +672,7 @@ Uma propriedade é algo que a magia lê e escreve em uma criatura ou em um bloco
 | `data/mathmod/mathmod/properties/<nome>.json` | uma do mod: `wound`, `fire`, `breath`, `growth` ou `crop` |
 | `data/<pacote>/mathmod/properties/<nome>.json` | a propriedade `<pacote>:<nome>` |
 
-Com o KubeJS: `ServerEvents.generateData('after_mods', event => event.json('pack:mathmod/properties/feather', {...}))`. Um exemplo pronto está em `docs/examples/kubejs/mathmod_propriedades.js`.
+Com o KubeJS: `MathMod.add('pack:properties/feather', {...})`. Um exemplo pronto está em `docs/examples/kubejs/mathmod_propriedades.js`.
 
 O arquivo de um pacote vale no lugar do arquivo do mod, inteiro.
 

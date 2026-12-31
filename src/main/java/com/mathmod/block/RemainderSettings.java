@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mathmod.great.ChamberSize;
 import com.mathmod.great.GreatProfile;
+import com.mathmod.util.Nearest;
 
 import java.util.Set;
 
@@ -87,7 +88,7 @@ public record RemainderSettings(double weakestPerHour, double strongestPerHour, 
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps its default. */
-    static RemainderSettings parse(JsonElement element) {
+    public static RemainderSettings parse(JsonElement element) {
         JsonObject json = object(element, "the file", Set.of(
                 "schema_version", "gnomon_units_per_hour", "cistern_capacity", "anchor_price_per_amethyst", "network_items_per_unit", "ward_radius_for_one_per_hour",
                 "chamber_items_per_block", "chamber_kinds_per_slice", "chamber_surface_for_one_per_hour"));
@@ -115,7 +116,7 @@ public record RemainderSettings(double weakestPerHour, double strongestPerHour, 
         }
         for (String field : element.getAsJsonObject().keySet()) {
             if (!fields.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, fields));
             }
         }
         return element.getAsJsonObject();

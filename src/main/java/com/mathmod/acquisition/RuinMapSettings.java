@@ -1,5 +1,6 @@
 package com.mathmod.acquisition;
 
+import com.mathmod.util.Nearest;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -41,14 +42,14 @@ public record RuinMapSettings(int villagerLevel, int emeralds, int maxUses, int 
     }
 
     /** Strict reader: an unknown field or a bad value refuses the file. A field left out keeps its default. */
-    static RuinMapSettings parse(JsonElement element) {
+    public static RuinMapSettings parse(JsonElement element) {
         if (!element.isJsonObject()) {
             throw new IllegalArgumentException("the file must be a JSON object");
         }
         JsonObject json = element.getAsJsonObject();
         for (String field : json.keySet()) {
             if (!FIELDS.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, FIELDS));
             }
         }
         if (whole(json, "schema_version", 0) != 1) {

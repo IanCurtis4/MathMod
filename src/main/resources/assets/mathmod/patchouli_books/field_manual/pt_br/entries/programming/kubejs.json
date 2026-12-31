@@ -6,12 +6,17 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "O MathMod expõe uma ponte opcional para KubeJS usando Java.loadClass.$(br2)Use em kubejs/startup_scripts para registrar materiais, ajustar orçamento de runas, adicionar requisitos de material, configurar predefinições de âncora e ativar ou desativar runas."
+      "text": "O nome MathMod já vem pronto nos scripts do KubeJS, que é opcional.$(br2)Use em kubejs/startup_scripts para registrar materiais, ajustar orçamento de runas, adicionar requisitos de material, configurar predefinições de âncora e ativar ou desativar runas."
     },
     {
       "type": "patchouli:text",
       "title": "Exemplo",
-      "text": "const MathMod = Java.loadClass('com.mathmod.kubejs.MathModKubeJS')$(br2)MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'energy', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 1)"
+      "text": "MathMod.material('steel_plus', '#c:ingots/steel', 8, 2)$(br)MathMod.addMaterialAttribute('steel_plus', 'energy', 3)$(br)MathMod.addRuneAttributeRequirement('mathmod:push_self', 'energy', 1)"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mudar só um campo",
+      "text": "Em kubejs/server_scripts, fora de eventos:$(br2)MathMod.change('structures/lathe', { radius: 5 })$(br)MathMod.change('remainder', { cistern_capacity: 128 })$(br2)O resto fica como no mod. Para algo novo, MathMod.add('pack:properties/x', {...}). Um erro diz o arquivo, a linha e o campo."
     },
     {
       "type": "patchouli:text",

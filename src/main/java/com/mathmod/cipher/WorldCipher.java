@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mathmod.drawing.Foldable;
 import com.mathmod.drawing.PlaceGlyph;
+import com.mathmod.util.Nearest;
 import com.mojang.serialization.JsonOps;
 
 import java.util.LinkedHashSet;
@@ -151,7 +152,7 @@ public record WorldCipher(Cipher cipher, Map<String, String> names, Map<String, 
         }
         for (String field : element.getAsJsonObject().keySet()) {
             if (!fields.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + field);
+                throw new IllegalArgumentException("unknown field " + field + Nearest.hint(field, fields));
             }
         }
         return element.getAsJsonObject();

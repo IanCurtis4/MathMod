@@ -3,6 +3,7 @@ package com.mathmod.tables;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mathmod.runes.ProgramQuantities;
+import com.mathmod.util.Nearest;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -33,7 +34,7 @@ public record Fields(JsonObject json, String at) {
         }
         for (String field : element.getAsJsonObject().keySet()) {
             if (!known.contains(field)) {
-                throw new IllegalArgumentException("unknown field " + at + field + (field.equals("tier") ? ", it is called grade" : ""));
+                throw new IllegalArgumentException("unknown field " + at + field + (field.equals("tier") ? ", it is called grade" : Nearest.hint(field, known)));
             }
         }
         return new Fields(element.getAsJsonObject(), at);
@@ -43,7 +44,7 @@ public record Fields(JsonObject json, String at) {
         return json.has(field);
     }
 
-    Integer whole(String field, int least, int most) {
+    public Integer whole(String field, int least, int most) {
         return has(field) ? whole(json.get(field), at + field, least, most) : null;
     }
 
