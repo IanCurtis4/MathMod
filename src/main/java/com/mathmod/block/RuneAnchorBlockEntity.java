@@ -108,6 +108,7 @@ import com.mathmod.solid.Shoal;
 import com.mathmod.solid.Singing;
 import com.mathmod.solid.SolidForm;
 import com.mathmod.solid.WorldCube;
+import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
 import com.mathmod.tables.TurnedOffRunes;
 import com.mathmod.world.OwnWorlds;
@@ -212,6 +213,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
     private EnvironmentalSampleReport environmentalReport;
     private long triggerRestUntil;
+    /** Beats that are left for each errand here that works only when called. Not saved. */
+    private final Map<Integer, Integer> called = new HashMap<>();
     /** Why the last try did nothing. Not saved. */
     @Nullable
     private ProgramExecutionResult refusal;
@@ -1334,6 +1337,13 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             }
             return result;
         }
+        if (waitsForCall()) {
+            for (int i = 0; i < network().errands().size(); i++) {
+                called.put(i, Ranges.CALL_TIMES.count());
+            }
+            shine(level);
+            return ProgramExecutionResult.success(NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.called" : "errand.mathmod.state.asleep");
+        }
         if (!NetworkCenter.says(network())) {
             return ProgramExecutionResult.success(NetworkCenters.of(level, worldPosition).isPresent() ? "errand.mathmod.by_itself" : "errand.mathmod.state.asleep");
         }
@@ -1352,7 +1362,21 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a note of another Anchor could make this one act. Nobody signs, digs or trades by it. */
     public boolean hears() {
-        return speaks() && !isRoll() && !isDrill() && alloy().isEmpty() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()) || acting().isPresent());
+        return speaks() && !isRoll() && !isDrill() && alloy().isEmpty() && (hasProgram() || great != null || !network().speaks() || NetworkCenter.says(network()) || acting().isPresent() || waitsForCall());
+    }
+
+    /** True for the drawing of an errand that does nothing until a touch, a trigger or a note calls it. */
+    private boolean waitsForCall() {
+        return network().errands().stream().anyMatch(Errand::waits);
+    }
+
+    /** Uses up one beat of the last call. False when none is left. */
+    public boolean answersCall(int errand) {
+        int left = called.getOrDefault(errand, 0);
+        if (left > 0) {
+            called.put(errand, left - 1);
+        }
+        return left > 0;
     }
 
     /** What became of the last note that it sent. Empty when it sent none, or was changed since. */

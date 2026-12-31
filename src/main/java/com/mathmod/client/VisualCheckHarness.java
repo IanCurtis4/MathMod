@@ -2034,7 +2034,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/engine", new int[]{0, 2, 4}),
-                Map.entry("rituals/heat_and_light", new int[]{0, 2, 4}),
+                Map.entry("rituals/heat_and_light", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/magic_house", new int[]{0, 2, 4}),
                 Map.entry("rituals/great_figures", new int[]{0, 2, 4, 6, 8, 10, 12, 14}),
                 Map.entry("rituals/chambers", new int[]{0, 2, 4, 6}),

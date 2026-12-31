@@ -324,6 +324,20 @@ class NetworkReadingTest {
     }
 
     @Test
+    void aSignalInTheMiddleMakesItWaitForACall() {
+        line(sign(Sign.SPARK), sign(Sign.GAZE));
+        assertFalse(only().waits());
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertTrue(only().waits() && only().shines());
+        polygon(4, sign(Sign.HEAT), sign(Sign.HERE), dots(Sign.AMOUNT, 2), null);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertTrue(only().waits() && only().heats());
+        polygon(4, sign(Sign.ORDER), sign(Sign.HERE), null, null);
+        mark(Spot.CENTER, sign(Sign.SIGNAL));
+        assertEquals(Problem.NOT_ASKED, trouble().problem());
+    }
+
+    @Test
     void aSecondLinePutsSomethingInTheirPlace() {
         harvestAnd(COBBLE, ORES);
         NetworkReading reading = NetworkReading.of(drawing);

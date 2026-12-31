@@ -563,6 +563,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `network.shared_inventories` | inventários de uma rede unida | 512 | 1 | 512 |
 | `network.chambers` | Câmaras por Nexus | 8 | 1 | 8 |
 | `network.call_pause_seconds` | segundos que o sino de um Aviso descansa antes de tocar de novo | 10 | 1 | 3600 |
+| `network.times_per_call` | vezes que um chamado faz trabalhar um desenho com *Sinal* no meio | 1 | 1 | 60 |
 | `instruments.cord` | até quantos blocos o Cordel mede | 64 | 1 | 128 |
 | `instruments.lens` | até quantos blocos a Lente de campo mostra setas | 16 | 4 | 16 |
 | `instruments.lens_step` | de quantos em quantos blocos há uma seta | 4 | 3 | 16 |

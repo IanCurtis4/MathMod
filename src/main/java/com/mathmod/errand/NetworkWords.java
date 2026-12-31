@@ -242,6 +242,11 @@ public final class NetworkWords {
     }
 
     public static MutableComponent errand(Errand errand) {
+        MutableComponent all = said(errand);
+        return errand.waits() ? all.append(" ").append(words("pace.called", middle(Ranges.CALL_TIMES.count()))) : all;
+    }
+
+    private static MutableComponent said(Errand errand) {
         if (errand.stores()) {
             return words("store");
         }

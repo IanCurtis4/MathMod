@@ -228,6 +228,7 @@ class BalanceTest {
             network.shared_inventories 512
             network.chambers 8
             network.call_pause_seconds 10
+            network.times_per_call 1
             instruments.cord 64
             instruments.lens 16
             instruments.lens_step 4

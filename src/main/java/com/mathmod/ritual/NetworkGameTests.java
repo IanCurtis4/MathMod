@@ -1732,7 +1732,21 @@ public final class NetworkGameTests {
             helper.assertTrue(before - battery.getEnergyStored() == 32_000, "four hearts: " + (before - battery.getEnergyStored()));
             named.discard();
             husk.discard();
+
+            // With a signal in the middle it waits for a trigger, and shines once for each call.
+            beam.setDrawing(put(beam.drawing(), Spot.CENTER, sign(Sign.SIGNAL)));
             level.setBlockAndUpdate(mirror, Blocks.AIR.defaultBlockState());
+            Husk prey = creature(level, floor.east(5));
+            helper.assertTrue(beam.network().found() && beam.hears(), "a signal may stand in its middle: " + beam.network().trouble());
+            beats(level, anchor, LOOK + 1);
+            helper.assertTrue(state(beam) == State.UNCALLED && prey.getHealth() == prey.getMaxHealth(), "nobody called it: " + state(beam));
+            before = battery.getEnergyStored();
+            helper.assertTrue(beam.trigger(level, null), "a trigger calls it");
+            beats(level, anchor, 1);
+            helper.assertTrue(state(beam) == State.BURNING, "it shines: " + state(beam));
+            beats(level, anchor, 1);
+            helper.assertTrue(state(beam) == State.UNCALLED && before - battery.getEnergyStored() == 32_000, "and not longer: " + state(beam));
+            prey.discard();
             level.setBlockAndUpdate(end, Blocks.AIR.defaultBlockState());
         });
     }

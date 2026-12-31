@@ -163,6 +163,11 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
         return until == 0.0D ? BlockPlaces.USUAL_REACH : until;
     }
 
+    /** A sheet works for as long as redstone reaches it. An Anchor counts the beats that its last call left. */
+    private boolean called(ServerLevel level) {
+        return sheet ? level.hasNeighborSignal(pos) : level.getBlockEntity(pos) instanceof RuneAnchorBlockEntity anchor && anchor.answersCall(index);
+    }
+
     /**
      * Everything that it does on one beat.
      *
@@ -171,6 +176,9 @@ public record ErrandPost(BlockPos pos, int index, Errand errand, List<ItemPlace>
      * @param ordered how many more a player asked for, of what it makes
      */
     public ErrandReport run(ServerLevel level, ItemStore store, NetworkValues values, int ordered, Purse purse, Consumer<ItemStack> lost) {
+        if (errand.waits() && !called(level)) {
+            return ErrandReport.of(State.UNCALLED);
+        }
         int pace = Judgement.YES;
         if (errand.pace() instanceof Answer.Named named) {
             OptionalInt value = values.named(named.seal());

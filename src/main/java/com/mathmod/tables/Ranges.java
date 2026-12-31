@@ -189,6 +189,8 @@ public enum Ranges implements Knob {
     CHAMBERS("network.chambers", 1, 8, true),
     /** From one call of an Anchor to its next. */
     CALL_PAUSE("network.call_pause_seconds", 1, 3600, true),
+    /** How many times one call makes a drawing of a network work that waits for it. */
+    CALL_TIMES("network.times_per_call", 1, 60, true),
 
     /** How long a cord is, how far a lens shows and how close its arrows are, in blocks. */
     CORD("instruments.cord", 1, 128, true),

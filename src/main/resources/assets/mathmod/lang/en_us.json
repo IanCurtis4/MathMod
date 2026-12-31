@@ -4636,5 +4636,10 @@
   "path.mathmod.gate": "From here on the line is only for %s: %s.",
   "block.mathmod.mineral_bar": "Mineral chalk bar",
   "block.mathmod.mineral_bar.of": "Mineral chalk bar: %s",
-  "block.mathmod.mineral_bar.tooltip": "Takes a path through the floor or the air. A piece in the air only takes plain bars."
+  "block.mathmod.mineral_bar.tooltip": "Takes a path through the floor or the air. A piece in the air only takes plain bars.",
+  "errand.mathmod.called": "Called: it works on the next beat of the network.",
+  "errand.mathmod.state.uncalled": "Waits: it only works when something calls it.",
+  "errand.mathmod.pace.called": "Only works when a touch, a trigger or a note calls it. Times for each call: %s.",
+  "screen.mathmod.ritual_scene.code.called": "when called %s\n  (%s)",
+  "guide.mathmod.beam.5": "With a Signal in the middle it only shines when a trigger, a note or a touch calls it, once for each call."
 }

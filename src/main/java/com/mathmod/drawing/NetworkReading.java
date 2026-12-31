@@ -329,7 +329,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
                 return null;
             }
             Optional<Seal> seal = Seal.of(drawing, middle);
-            if (seal.isEmpty() && middle.sign() != Sign.TIME && middle.sign() != Sign.IMPULSE && middle.sign() != Sign.HERE) {
+            if (seal.isEmpty() && middle.sign() != Sign.TIME && middle.sign() != Sign.IMPULSE && middle.sign() != Sign.HERE && middle.sign() != Sign.SIGNAL) {
                 return null;
             }
             checkItem(middle);
@@ -340,7 +340,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         private static Errand paced(Errand errand, Answer pace) {
             // The store does nothing by itself, what changes the ground has a corner for its pace, and a block that already is so gains nothing from
             // being told again.
-            if (errand.stores() || errand.byHand() || (errand.heats() || errand.keepsOrder() || errand.shines()) && pace instanceof Answer.Symbol || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
+            if (errand.stores() || errand.byHand() || (errand.keepsOrder() || (errand.heats() || errand.shines()) && !errand.at(pace).waits()) && pace instanceof Answer.Symbol || errand.writes() && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.IMPULSE) {
                 throw new Unreadable(Problem.NOT_ASKED, Spot.CENTER, null);
             }
             Errand paced = errand.at(pace);

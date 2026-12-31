@@ -32,6 +32,11 @@
       "type": "patchouli:text",
       "title": "O caminho da luz",
       "text": "Ela atravessa vidro. Um bloco de ametista a vira para a direita, algumas vezes. No fim, aquece uma fornalha.$(br2)A primeira criatura no caminho se queima. Jogadores, bichos com dono e quem tem nome ficam de fora. Nenhum bloco muda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Só quando chamado",
+      "text": "Escreva $(thing)Sinal$() no meio de um desenho da rede, e ele espera. Um toque, um $(thing)gatilho$() de redstone ou um recado o chama, e ele trabalha uma vez.$(br2)Serve ao feixe, a um forno com reserva, a uma linha que leva itens. Em uma Folha, ele trabalha enquanto a redstone chega nela."
     }
   ]
 }

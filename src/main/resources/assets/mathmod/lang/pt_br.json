@@ -4636,5 +4636,10 @@
   "path.mathmod.gate": "Daqui em diante a linha só vale para %s: %s.",
   "block.mathmod.mineral_bar": "Barra de giz mineral",
   "block.mathmod.mineral_bar.of": "Barra de giz mineral: %s",
-  "block.mathmod.mineral_bar.tooltip": "Leva um caminho por dentro do piso ou pelo ar. Uma peça no ar só aceita a barra comum."
+  "block.mathmod.mineral_bar.tooltip": "Leva um caminho por dentro do piso ou pelo ar. Uma peça no ar só aceita a barra comum.",
+  "errand.mathmod.called": "Chamado: trabalha na próxima batida da rede.",
+  "errand.mathmod.state.uncalled": "Espera: só trabalha quando algo o chama.",
+  "errand.mathmod.pace.called": "Só trabalha quando um toque, um gatilho ou um recado o chama. Vezes por chamado: %s.",
+  "screen.mathmod.ritual_scene.code.called": "ao chamado %s\n  (%s)",
+  "guide.mathmod.beam.5": "Com um Sinal no meio, ele só acende quando um gatilho, um recado ou um toque o chama, uma vez por chamado."
 }

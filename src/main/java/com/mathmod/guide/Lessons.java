@@ -1192,6 +1192,7 @@ public final class Lessons {
                 .step(Tool.CHALK).mark(north(-2.0D), Sign.SPARK, 0).mark(north(2.0D), Sign.GAZE, 4)
                 .step(Tool.BLOCKS).put(0, 0, -5, "minecraft:amethyst_block").put(5, 0, -5, "minecraft:furnace[facing=west]")
                 .step(Tool.HAND).turn(5, 0, -5, "minecraft:furnace[facing=west,lit=true]")
+                .step(Tool.CHALK).mark(Spot.CENTER, Sign.SIGNAL, 0)
                 .build();
     }
 

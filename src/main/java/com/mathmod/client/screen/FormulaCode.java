@@ -43,7 +43,7 @@ final class FormulaCode {
             if (formula.middle().isPresent() && !clause.kind().endsWith(".part")) {
                 Component middle = PieceLinks.piece(PieceLinks.MIDDLE, answer(formula.middle().get()));
                 line = text(clause.kind().endsWith(".measure") || clause.kind().endsWith(".count") ? "becomes"
-                        : formula.middle().get().sign() == Sign.HERE ? "loose" : "pace", middle, line);
+                        : formula.middle().get().sign() == Sign.HERE ? "loose" : formula.middle().get().sign() == Sign.SIGNAL ? "called" : "pace", middle, line);
             }
             lines.add(PieceLinks.figure(i, line));
         }

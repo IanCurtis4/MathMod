@@ -309,6 +309,14 @@ Feito em 29/12/2026 (`planos-queda`, parte 9). **O mesmo hexágono, sob um sóli
 - **Em uma fornalha:** calor sem perda, a qualquer distância. **Em outros blocos:** nada.
 - Sem nada no caminho, aparece e não gasta.
 
+### Só quando chamado
+
+- *Sinal* no meio de uma figura da rede a faz esperar (`Errand.waits`). Um toque, um gatilho de giz com redstone ou um recado de outra Âncora a chama, e ela trabalha `network.times_per_call` vezes, uma por batida. Vale para o feixe, o forno, a linha, o triângulo, o hexágono e o quadrado de estoque.
+- Não vale onde alguém tem que começar com a mão (minerar e transformar blocos), no quadrado do depósito, no de *Ordem* e no Disco.
+- Outro chamado recomeça a conta, e não soma. O chamado não é salvo: ao reabrir o mundo, a figura espera de novo.
+- Uma Folha não tem gatilho. Ela trabalha enquanto a redstone chega nela.
+- A rede bate uma vez por segundo, então o feixe acende até 1 segundo depois do passo.
+
 ### Escolhas nossas
 
 A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gastar pela fornalha mais distante; a ametista virar sempre para a direita; o vidro deixar passar; a Folha lançar o feixe para fora da face; nunca ferir jogadores, sem opção do servidor; e poupar quem tem nome ou dono.
@@ -321,7 +329,7 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 | 2. Tradição, e para quê | Guardiões do remanescente: passar o inverno. É só um ponto de vista |
 | 3. Como quebra | O gelo derrete e o motor rende menos; tirada a diferença, ele para e diz por quê |
 | 4. O que o lugar muda | O frio perto decide o rendimento. No Nether até o ar é quente |
-| 5. O que a acorda | A batida da rede. O Quadro a desliga, e um nome no meio a segura |
+| 5. O que a acorda | A batida da rede. O Quadro a desliga, um nome no meio a segura, e um *Sinal* no meio a faz esperar um chamado |
 | 6. Quem paga sem ninguém | O combustível do depósito, e depois a energia guardada |
 | 7. O que diz para fora | O Acumulador brilha e fala com o comparador; o motor solta chama e estala; o feixe se vê |
 | 8. O que a limita | O combustível, os números por segundo, a distância e a energia guardada |
@@ -330,7 +338,6 @@ A pessoa pode mudar qualquer uma: a receita e o nome do Acumulador; o forno gast
 ### O que ficou de fora
 
 - Calor para um Disco: ele já usa a energia da rede quando não há carvão.
-- O feixe por gatilho. Quem o liga é o Quadro, ou um nome no meio da linha.
 - Derreter e cavar com o feixe: espera a base do terreno.
 - O motor na aldeia da neve e a forja com um Disco.
 

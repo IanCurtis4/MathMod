@@ -129,7 +129,8 @@
     "inventories": 128,
     "shared_inventories": 512,
     "chambers": 8,
-    "call_pause_seconds": 10
+    "call_pause_seconds": 10,
+    "times_per_call": 1
   },
   "alloy": {
     "bond": 0.5,

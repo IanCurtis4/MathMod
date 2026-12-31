@@ -108,6 +108,11 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.TIME ? dots(symbol.mark()) : 1;
     }
 
+    /** True for one that does nothing until something calls its Anchor. */
+    public boolean waits() {
+        return pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.SIGNAL;
+    }
+
     private static int dots(Mark mark) {
         return mark.dots() == 0 ? USUAL_DOTS : mark.dots();
     }

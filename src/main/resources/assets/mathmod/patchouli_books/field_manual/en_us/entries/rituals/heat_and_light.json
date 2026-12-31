@@ -32,6 +32,11 @@
       "type": "patchouli:text",
       "title": "The way of light",
       "text": "It passes through glass. A block of amethyst turns it to the right, a few times. At its end it heats a furnace.$(br2)The first creature in its way is burnt. Players, animals with an owner and whoever has a name are left alone. No block changes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Only when called",
+      "text": "Write $(thing)Signal$() in the middle of a drawing of the network, and it waits. A touch, a redstone $(thing)trigger$() or a note calls it, and it works once.$(br2)It serves the beam, an oven with a reserve, a line that carries items. On a sheet it works for as long as redstone reaches it."
     }
   ]
 }
