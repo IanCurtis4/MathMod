@@ -312,6 +312,53 @@ public final class NetworkGameTests {
         });
     }
 
+    /** Two lines beside one Anchor, and a third across both: iron or copper, three to five, and never both in one second. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void luckSharesTheBeatsOfANetwork(GameTestHelper helper) {
+        far(helper, 61, center -> {
+            ServerLevel level = helper.getLevel();
+            RuneAnchorBlockEntity anchor = network(level, center);
+            BlockPos store = center.below();
+            BlockPos chest = center.offset(5, 1, 0);
+            level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            ChalkDrawing both = ChalkDrawing.EMPTY.line(new Spot(-3.0D, -2.0D), new Spot(3.0D, -2.0D), false).drawing().line(new Spot(-3.0D, 2.0D), new Spot(3.0D, 2.0D), false).drawing();
+            both = put(put(put(put(both, new Spot(-3.0D, -2.0D), matter("minecraft:iron_ingot")), new Spot(3.0D, -2.0D), sign(Sign.HERE)), new Spot(-3.0D, 2.0D), matter("minecraft:copper_ingot")), new Spot(3.0D, 2.0D), sign(Sign.HERE));
+            Spot three = new Spot(0.0D, -4.0D);
+            Spot five = new Spot(0.0D, 4.0D);
+            both = put(put(both.line(three, five, false).drawing(), three, new Mark(three, Sign.LUCK, 3)), five, new Mark(five, Sign.LUCK, 5));
+            RuneAnchorBlockEntity floor = floor(level, chest.below(), both);
+            helper.assertTrue(floor.network().found() && floor.network().errands().size() == 2, "both lines are read: " + floor.network());
+            ServerPlayer player = RitualGameTests.player(helper, center);
+            player.getAbilities().instabuild = true;
+            helper.assertTrue(anchor.execute(level, player).success(), "it lights");
+            int iron = 0;
+            int copper = 0;
+            for (int i = 0; i < 160; i++) {
+                ((Container) level.getBlockEntity(store)).clearContent();
+                ((Container) level.getBlockEntity(chest)).clearContent();
+                put(level, store, Items.IRON_INGOT, 64);
+                put(level, store, Items.COPPER_INGOT, 64);
+                cistern(level, store.below()).add(1);
+                beats(level, anchor, 1);
+                boolean first = count(level, chest, Items.IRON_INGOT) > 0;
+                boolean second = count(level, chest, Items.COPPER_INGOT) > 0;
+                helper.assertTrue(first != second, "always one of them: " + first + ", " + second + ", " + state(floor));
+                iron += first ? 1 : 0;
+                copper += second ? 1 : 0;
+                helper.assertTrue((state(floor) == State.NOT_NOW) == second, "the other one says why it waits: " + state(floor));
+            }
+            helper.assertTrue(iron > 25 && iron < 95 && copper > 65, "about three to five: " + iron + " and " + copper);
+        });
+    }
+
+    private static RemainderCisternBlockEntity cistern(ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(ModBlocks.REMAINDER_CISTERN.get())) {
+            level.setBlockAndUpdate(pos, ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+        }
+        return (RemainderCisternBlockEntity) level.getBlockEntity(pos);
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aStockIsNeverTooMuch(GameTestHelper helper) {
         far(helper, 4, center -> {

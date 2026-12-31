@@ -8,6 +8,8 @@ import com.mathmod.drawing.Phrase.Answer;
 import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Luck;
+import com.mathmod.guide.Lessons;
 import com.mathmod.runes.BuiltInRunes;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.ProgramNode;
@@ -84,6 +86,18 @@ class CircleProgramTest {
         CircleReading violet = new CircleReading(List.of(new Phrase(Kind.CARRY, Spot.CENTER, sealed.phrases().getFirst().answers(), null, ChalkColor.SPACE)), List.of(), 5.0D, 0.0D, null);
         CirclePrice dyed = CirclePrice.of(violet, runes, AMETHYST_PRICE);
         assertEquals(dyed.dyed().get("space") + 3, dyed.withSpace(3).dyed().get("space"), "violet chalk pays for the blocks too");
+    }
+
+    /** The price of the whole magic, as often as it acts. */
+    @Test
+    void luckPaysWhatItCostsInTheLongRun() {
+        CircleReading lucky = CircleReading.of(Lessons.of("luck").steps().getLast().after());
+        CirclePrice whole = CirclePrice.of(lucky.with(Luck.NONE), runes, AMETHYST_PRICE);
+        CirclePrice quarter = CirclePrice.of(lucky, runes, AMETHYST_PRICE);
+        assertTrue(whole.points() > 1, "" + whole);
+        assertEquals(Math.ceilDiv(whole.points(), 4), quarter.points(), whole + " and " + quarter);
+        whole.quantities().forEach((id, amount) -> assertEquals(amount / 4, quarter.quantities().getOrDefault(id, 0)));
+        assertEquals(whole.materials(), quarter.materials());
     }
 
     /** The price of the proof is that of one block, and each one costs the same. */

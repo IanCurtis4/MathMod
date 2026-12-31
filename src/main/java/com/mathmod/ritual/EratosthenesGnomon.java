@@ -158,6 +158,9 @@ public final class EratosthenesGnomon {
         ProgramExecutionResult result = creative(player)
                 ? new ProgramExecutionResult(true, KEY + "traveled", List.of(trip.distance()), Map.of(), Map.of())
                 : CirclePayment.depart(level, anchor, price(line));
+        if (result.success() && CirclePayment.draw(level, line.reading()).isEmpty()) {
+            return end(CirclePayment.missed(line.reading(), result));
+        }
         if (result.success()) {
             Journey.carry(level, player, landing.get());
         }
@@ -378,7 +381,7 @@ public final class EratosthenesGnomon {
 
     /** The line, as many times as its part of a turn fits in the whole one. Its pearl is given once. */
     public static CirclePrice price(SunLine line) {
-        return CirclePayment.price(line.reading()).times(line.parts());
+        return CirclePayment.price(line.reading(), whole -> whole.times(line.parts()));
     }
 
     static double reach(ServerLevel level, SunLine line) {

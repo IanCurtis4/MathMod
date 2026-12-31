@@ -204,7 +204,9 @@ public final class EachCast {
             return payment;
         }
         for (Target target : targets) {
-            if (ProgramExecutor.enactOn(target.creature(), target.circle(), level, anchor, toucher, place)) {
+            // Each one has a chance of its own.
+            CircleReading acts = CirclePayment.draw(level, target.circle()).orElse(null);
+            if (acts != null && ProgramExecutor.enactOn(target.creature(), acts, level, anchor, toucher, place)) {
                 changed++;
                 if (target.creature() instanceof ServerPlayer person && AutomaticMagic.is(toucher)) {
                     AutomaticMagic.tell(person);

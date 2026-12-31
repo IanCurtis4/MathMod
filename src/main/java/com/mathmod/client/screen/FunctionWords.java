@@ -95,8 +95,15 @@ final class FunctionWords {
             case BECOMES -> Component.translatable(function.phrase(slot).becomes().translationKey());
             case NOTICE -> function.notice().<Component>map(notice -> notice.delay() == 0 ? text("notice.tells") : text("notice.after", notice.delay())).orElseGet(() -> text("notice.nothing"));
             case MORE -> text("more");
+            case CHANCE -> function.luck().whole().map(chance -> lots(slot.ask(), chance.times(), chance.of())).orElseGet(() -> text("none.chance"));
+            case CHOICE -> function.luck().between(slot.phrase() - 1, slot.phrase()).map(choice -> lots(slot.ask(), choice.weight(), choice.otherWeight())).orElseGet(() -> text("none.choice"));
             case CALL -> function.call().isEmpty() ? text("call.nothing") : Component.literal(CipherText.name(function.call()));
         };
+    }
+
+    /** "1 em 4", or "uma só, 5 para 3" */
+    private static Component lots(Ask ask, int one, int other) {
+        return text(id(ask) + ".of", one, other);
     }
 
     private static Sign turned(int eighths) {
@@ -149,6 +156,10 @@ final class FunctionWords {
         if (choice.frame() != null) {
             return text("frame.of", turn(choice.frame()));
         }
+        if (choice.sign() == Sign.LUCK) {
+            String[] parts = choice.matter().split("[/:]");
+            return lots(slot.ask(), Integer.parseInt(parts[0]), Integer.parseInt(parts[1]));
+        }
         if (choice.sign() == Sign.TOWARD) {
             return toward(choice.matter());
         }
@@ -184,6 +195,9 @@ final class FunctionWords {
         if (choice.sign() == Sign.CIPHER) {
             return text(slot.ask() == Ask.CALL ? "call.hint" : "counted.hint");
         }
+        if (choice.sign() == Sign.LUCK) {
+            return text(id(slot.ask()) + ".hint");
+        }
         if (choice.sign() == Sign.PROPERTY) {
             return PropertyTable.find(choice.matter()).map(PropertyWords::does).orElseGet(() -> Component.translatable("property.mathmod.gone"));
         }
@@ -214,7 +228,9 @@ final class FunctionWords {
         List<Slot> slots = function.slots();
         for (int i = 0; i < function.phrases().size(); i++) {
             Phrase phrase = function.phrases().get(i);
-            Slot first = new Slot(Ask.CORNER, i, false, phrase.kind().questions().getFirst());
+            int second = i;
+            function.luck().between(i - 1, i).ifPresent(choice -> lines.add("  " + text("code.choice", choice.weight(), choice.otherWeight()).getString()));
+            Slot first = new Slot(Ask.CORNER, second, false, phrase.kind().questions().getFirst());
             lines.add("  " + low(answer(function, first)));
             // The circle goes around all of it, so each figure is within it.
             if (function.until() > 0.0D && (phrase.who() != Sign.SELF || slots.stream().noneMatch(slot -> slot.ask() == Ask.UNTIL))) {
@@ -228,6 +244,7 @@ final class FunctionWords {
         if (!function.call().isEmpty()) {
             lines.add("  |> " + low(Component.literal(CipherText.name(function.call()))));
         }
+        function.luck().whole().ifPresent(chance -> lines.add("  |> " + text("code.chance", chance.times(), chance.of()).getString()));
         function.notice().ifPresent(notice -> lines.add("  |> " + text("code.notice").getString() + (notice.delay() > 0 ? " " + notice.delay() : "")));
         return lines;
     }

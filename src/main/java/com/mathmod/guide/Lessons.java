@@ -99,7 +99,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
             center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), matter(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -145,6 +145,9 @@ public final class Lessons {
         CircleReading circle = CircleReading.of(drawing);
         if (circle.found() && circle.notice().isPresent()) {
             return of("chain");
+        }
+        if (circle.found() && !circle.luck().sure()) {
+            return of("luck");
         }
         if (circle.found() && FallLine.in(drawing).line().isPresent()) {
             return of(FallLine.in(drawing).line().get().sign() == Sign.ORDER ? "order" : "fall");
@@ -697,6 +700,21 @@ public final class Lessons {
                 .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 1.9D)
                 .step(Tool.BLOCKS).put(8, 0, 0, "minecraft:blue_ice")
                 .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 3.0D)
+                .build();
+    }
+
+    /** Two lines across a push: how often all of it acts, and what comes out of two figures. */
+    private static Lesson luck() {
+        Spot pig = new Spot(1.5D, 0.0D);
+        Spot one = north(6.0D);
+        Spot four = east(6.0D);
+        return new LessonBuilder("luck", Group.CIRCLES)
+                .step(Tool.COMPASS).circle(Spot.CENTER, north(5.0D)).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(one, four)
+                .step(Tool.CHALK).mark(one, Sign.LUCK, 1).mark(four, Sign.LUCK, 4)
+                .step(Tool.HAND).area(5.0D)
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, pig, pig, 1.9D)
                 .build();
     }
 

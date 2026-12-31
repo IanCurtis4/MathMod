@@ -43,6 +43,9 @@ public final class CipherTalisman {
 
     /** Why it cannot go on a talisman, wherever that is inscribed. The client asks the same, to say it before. */
     public static Optional<Component> refusal(Player player, Cipher cipher) {
+        if (!cipher.reading(false).luck().sure()) {
+            return Optional.of(text("luck"));
+        }
         if (needsPlace(cipher.reading(false))) {
             return Optional.of(text("place"));
         }

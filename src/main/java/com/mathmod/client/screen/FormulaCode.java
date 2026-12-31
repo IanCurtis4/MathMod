@@ -3,7 +3,10 @@ package com.mathmod.client.screen;
 import com.mathmod.drawing.Formula;
 import com.mathmod.drawing.FormulaEdits;
 import com.mathmod.drawing.Listing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Sign;
 import com.mathmod.errand.NetworkWords;
 import com.mathmod.program.ProgramMessageComponents;
@@ -47,6 +50,9 @@ final class FormulaCode {
             }
             lines.add(PieceLinks.figure(i, line));
         }
+        Luck luck = NetworkReading.of(scene.drawing()).found() ? NetworkReading.of(scene.drawing()).luck() : CircleReading.of(scene.drawing()).luck();
+        luck.choices().forEach(choice -> lines.add(text("luck_choice", choice.one() + 1, choice.weight(), choice.other() + 1, choice.otherWeight())));
+        luck.chances().forEach(chance -> lines.add(chance.figures().isEmpty() ? text("luck", chance.times(), chance.of()) : text("luck_figure", chance.figures().getFirst() + 1, chance.times(), chance.of())));
         return lines;
     }
 

@@ -305,13 +305,13 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
             }
             default -> phrases = phrases.stream().map(phrase -> weaker(phrase, share(time, heard))).toList();
         }
-        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call(), few);
+        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call(), few, circle.luck());
     }
 
     /** A circle whose strength has other dots. @param dots of those that are written */
     public static CircleReading dotted(CircleReading circle, IntUnaryOperator dots) {
         return new CircleReading(circle.phrases().stream().map(phrase -> dotted(phrase, dots)).toList(), circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(),
-                circle.notice(), circle.call(), circle.few());
+                circle.notice(), circle.call(), circle.few(), circle.luck());
     }
 
     private static Phrase weaker(Phrase phrase, double share) {

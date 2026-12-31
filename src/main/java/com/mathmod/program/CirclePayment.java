@@ -1,5 +1,8 @@
 package com.mathmod.program;
 
+import com.mathmod.figure.AnchorCircle;
+import java.util.function.UnaryOperator;
+import com.mathmod.drawing.Luck;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RuneAnchorBlockEntity;
@@ -77,6 +80,32 @@ public final class CirclePayment {
         MathModRuneBootstrap.bootstrap();
         return circles.stream().map(circle -> CirclePrice.onEach(circle, MathModRuneBootstrap.registry(), RemainderSettings.current().amethystPrice()))
                 .reduce((one, other) -> one.plus(other, CirclePayment::spent)).orElseThrow();
+    }
+
+    /**
+     * What a circle of one figure costs that asks for more than it says, as for each block or each hour. All of that is paid as
+     * often as it acts.
+     *
+     * @param all from the price of the circle to that of all that it does
+     */
+    public static CirclePrice price(CircleReading circle, UnaryOperator<CirclePrice> all) {
+        CirclePrice sure = all.apply(price(circle.with(Luck.NONE)));
+        return circle.luck().sure() ? sure : sure.part(circle.luck().odds(0, circle.phrases().size()).value());
+    }
+
+    /** What is taken once lots are drawn. The things that a rune spends are for what acts. @param acts {@code null} for nothing */
+    static CirclePrice drawn(CirclePrice price, @Nullable CircleReading acts) {
+        return acts == null ? again(price) : price.withMaterials(price(acts));
+    }
+
+    /** Lots are drawn on the server, at the moment in which it would act, and after it was paid. */
+    public static Optional<CircleReading> draw(ServerLevel level, CircleReading circle) {
+        return circle.drawn(level.random.nextDouble());
+    }
+
+    /** It was paid, and nothing came out. */
+    public static ProgramExecutionResult missed(CircleReading circle, ProgramExecutionResult payment) {
+        return paid("missed", AnchorCircle.chance(circle), payment.messageKey().contains(".circle.") ? ProgramMessageComponents.executionResult(payment) : Component.empty());
     }
 
     /** What some circles cost that act at once. */

@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.block.ChalkSurface;
 import net.minecraft.core.Direction;
 import com.mathmod.block.AnchorDrawing;
@@ -135,6 +136,8 @@ public final class PathRun {
         /** Which way each one goes from here, and when it was last seen. Not saved. */
         private final Map<UUID, Exit> exits = new HashMap<>();
         private int turn;
+        /** What pushes in this second, when the circle leaves that to chance. Not saved. */
+        private Luck.Outcome lots;
 
         private Stretch(At from, At parent) {
             this.from = from;
@@ -536,13 +539,19 @@ public final class PathRun {
         if (!free && !pays(level, stretch, found.stream().mapToInt(List::size).sum() / (double) all.stream().mapToInt(List::size).sum(), second && Math.floorMod(time / SECOND, (long) PAY_SECONDS) == 0L)) {
             return false;
         }
+        if (second || stretch.lots == null) {
+            stretch.lots = circle.luck().drawn(phrases.size(), level.random.nextDouble());
+        }
         for (int i = 0; i < phrases.size(); i++) {
             Phrase phrase = phrases.get(i);
+            if (kind == PathKind.PUSH && !stretch.lots.has(i)) {
+                continue;
+            }
             if (kind == PathKind.STATE) {
                 for (LivingEntity creature : found.get(i)) {
                     Step step = stretch.line.steps().get(near(stretch, creature, from, until).orElseThrow().index());
                     Phrase left = phrase.leveled((int) Math.max(1L, Math.round(dots(phrase) * step.share())));
-                    states.give(level, PathFloor.pos(step.at()), circle, left, List.of(creature));
+                    states.give(level, PathFloor.pos(step.at()), circle, i, left, List.of(creature));
                 }
                 continue;
             }

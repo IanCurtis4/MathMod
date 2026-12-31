@@ -15,7 +15,7 @@ class ChalkPlanTest {
     private static final Spot WHO = Spot.CENTER.at(3.0D, 0.0D);
     private static final Spot WHERE = Spot.CENTER.at(3.0D, Math.PI * 2.0D / 3.0D);
     private static final Spot HOW_MUCH = Spot.CENTER.at(3.0D, Math.PI * 4.0D / 3.0D);
-    private static final List<Sign> AMOUNTS = List.of(Sign.IMPULSE, Sign.AMOUNT, Sign.HEAT, Sign.LIGHT, Sign.NIGHT, Sign.RAIN, Sign.ORDER);
+    private static final List<Sign> AMOUNTS = List.of(Sign.IMPULSE, Sign.AMOUNT, Sign.HEAT, Sign.LIGHT, Sign.NIGHT, Sign.RAIN, Sign.ORDER, Sign.ANGLE, Sign.EVENNESS, Sign.BEARING, Sign.DISTANCE);
     /** Pushes creatures up, inside a circle of four blocks. */
     private static final ChalkDrawing PUSH = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(4.0D, 0.0D), false).drawing()
             .figure(new Shape(3, 1), Spot.CENTER, WHO, false, ChalkColor.WHITE).drawing()

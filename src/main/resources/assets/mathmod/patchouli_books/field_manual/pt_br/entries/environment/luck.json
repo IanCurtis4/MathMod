@@ -1,0 +1,37 @@
+{
+  "name": "Sorte",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma magia pode agir só de vez em quando. $(thing)Sorte$() diz quantas vezes em quantas.$(br2)Trace uma linha e ponha $(thing)Sorte$() nas duas pontas, com pontos. Se a linha encosta em uma figura, ou no círculo em volta da Âncora, os pontos menores valem $(o)vezes$() e os maiores valem $(o)em quantas$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Um em quatro",
+      "text": "Um ponto e quatro pontos: 1 em 4. Três e oito: 3 em 8.$(br2)Duas linhas multiplicam. Com 1 em 8 duas vezes, a magia age 1 vez em 64.$(br2)Isso é uma média. Depois de três falhas a quarta não vem com mais certeza: cada sorteio esquece os outros."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Uma ou outra",
+      "text": "Se a linha cruza duas figuras, só uma delas age. Os pontos de cada ponta são o $(thing)peso$() da figura desse lado.$(br2)Com 5 e 3, a primeira sai 5 vezes em 8, e a segunda, 3. Cabem até 6 linhas em um desenho."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando se sorteia",
+      "text": "Só na hora de agir. A Âncora mostra a chance, e ninguém vê antes o que vai sair.$(br2)O preço é o da magia inteira vezes a chance, arredondado para cima, e se paga $(thing)sempre$(). Os itens que uma runa consome só saem quando ela age."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Onde ela serve",
+      "text": "$(li)$(thing)Em uma lista$(), cada alvo tem o seu sorteio.$(li)$(thing)Em um altar$() que guarda estados, cada criatura tem o seu, e ele vale enquanto o estado dura.$(li)$(thing)Na rede$(), há um por segundo para o desenho inteiro. Duas linhas de levar, e uma de Sorte que cruza as duas: ora ferro, ora cobre, 3 para 5.$(li)$(thing)Um gatilho$() com Sorte é uma armadilha que ninguém decora."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Onde não serve",
+      "text": "No depósito, em uma conta, em um julgamento e no que muda o chão, porque ali não há vezes entre as quais escolher. A casca da Proteção e o talismã também a recusam, e dizem por quê.$(br2)$(thing)Sorte$() não é $(thing)Talvez$(). Talvez é não ter o que responder. Sorte sabe a resposta, e escolhe a vez."
+    }
+  ]
+}

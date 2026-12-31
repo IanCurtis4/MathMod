@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.errand.BlockPlaces;
@@ -36,6 +37,7 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
     private CustomData drawing = CustomData.EMPTY;
     /** What the drawing says, read once. */
     private Optional<Errand> errand = Optional.empty();
+    private Luck luck = Luck.NONE;
     private double until;
     private TimedRedstoneSignal signal = TimedRedstoneSignal.off();
 
@@ -45,6 +47,10 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
 
     public Optional<Errand> errand() {
         return errand;
+    }
+
+    public Luck luck() {
+        return luck;
     }
 
     public ChalkDrawing drawing() {
@@ -108,6 +114,7 @@ public class RitualSheetBlockEntity extends BlockEntity implements RedstoneSpeak
     private void show(CustomData next) {
         drawing = next;
         errand = SheetDrawing.errand(next);
+        luck = SheetDrawing.luck(next);
         until = SheetDrawing.until(next);
     }
 

@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.NetworkReading;
@@ -29,6 +30,11 @@ public final class SheetDrawing {
     /** The radius of the circle that was copied with it, or 0. */
     static double until(CustomData copy) {
         return copy.isEmpty() ? 0.0D : NetworkReading.of(load(copy)).until();
+    }
+
+    /** How often it does that. */
+    static Luck luck(CustomData copy) {
+        return copy.isEmpty() ? Luck.NONE : NetworkReading.of(load(copy)).luck();
     }
 
     /** What the copy says. Empty for a blank sheet. */

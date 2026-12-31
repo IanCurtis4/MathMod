@@ -148,7 +148,7 @@ public final class DrawnPixels {
         if (!mark.sign().ofPlace()) {
             return mark.sign().starts();
         }
-        ChalkDrawing rest = FallLine.in(drawing).rest();
+        ChalkDrawing rest = FallLine.in(Luck.in(drawing).rest()).rest();
         return mark.sign().starts() && rest.marks().contains(mark) && !CircleReading.readsPlace(rest) && !CircleReading.chorded(rest);
     }
 

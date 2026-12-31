@@ -7,6 +7,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Trouble;
 import com.mathmod.drawing.HandBonus;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.PlaceRead;
 import com.mathmod.drawing.Phrase.Answer;
@@ -99,8 +100,40 @@ public final class AnchorCircle {
                 lines.add(words("shape." + symbol.sign().id(), symbol.dots(), Mark.MOST_DOTS));
             }
         }));
+        lines.addAll(luck(circle.luck(), circle.phrases().size()));
         circle.notice().ifPresent(notice -> lines.add(notice.delay() == 0 ? words("notice") : words("notice_after", notice.delay() * ChalkWave.WAIT_TICKS / 20)));
         return lines;
+    }
+
+    /** How often each figure acts, when that is left to chance. */
+    public static List<Component> luck(Luck luck, int figures) {
+        List<Component> lines = new ArrayList<>();
+        if (luck.sure()) {
+            return lines;
+        }
+        luck.choices().forEach(choice -> lines.add(words("luck_choice", choice.one() + 1, choice.other() + 1, choice.weight(), choice.otherWeight())));
+        if (figures == 1 || luck.choices().isEmpty() && luck.chances().stream().allMatch(chance -> chance.figures().isEmpty())) {
+            Luck.Odds odds = luck.odds(0, figures);
+            lines.add(words("luck_all", odds.times(), odds.of()));
+        } else {
+            for (int i = 0; i < figures; i++) {
+                Luck.Odds odds = luck.odds(i, figures);
+                lines.add(PieceLinks.figure(i, odds.times() == odds.of() ? words("luck_always", i + 1) : words("luck_figure", i + 1, odds.times(), odds.of())));
+            }
+        }
+        return lines;
+    }
+
+    /** How often anything of a circle acts. */
+    public static Component chance(CircleReading circle) {
+        Luck luck = circle.luck();
+        int figures = circle.phrases().size();
+        if (figures == 1 || luck.choices().isEmpty() && luck.chances().stream().allMatch(chance -> chance.figures().isEmpty())) {
+            Luck.Odds odds = luck.odds(0, figures);
+            return words("odds", odds.times(), odds.of());
+        }
+        double acts = luck.outcomes(figures).stream().filter(outcome -> outcome.figures() != 0).mapToDouble(Luck.Outcome::odds).sum();
+        return Component.literal(Math.round(acts * 100.0D) + "%");
     }
 
     /** What each figure does. */

@@ -18,6 +18,7 @@ import com.mathmod.drawing.NetworkReading.Trouble;
 import com.mathmod.drawing.Seal;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.figure.AnchorCircle;
 import com.mathmod.figure.AnchorFigure;
 import com.mathmod.errand.ErrandReport.State;
 import com.mathmod.program.ProgramExecutionResult;
@@ -71,6 +72,10 @@ public final class NetworkWords {
             if (!errand.stores()) {
                 lines.add(report(level, anchor, i, errand).line());
             }
+        }
+        if (!reading.luck().sure()) {
+            lines.addAll(AnchorCircle.luck(reading.luck(), reading.errands().size()));
+            lines.add(words("luck_beat"));
         }
         if (reading.sight() > 0) {
             lines.add(words("sight"));

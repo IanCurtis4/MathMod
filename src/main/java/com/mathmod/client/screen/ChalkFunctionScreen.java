@@ -419,7 +419,7 @@ public final class ChalkFunctionScreen extends Screen {
                 phrase = slot.phrase();
             }
             switch (slot.ask()) {
-                case UNTIL, BECOMES, NOTICE, CALL -> {
+                case UNTIL, BECOMES, CHANCE, NOTICE, CALL -> {
                     flow.line(0);
                     pipe(flow);
                     flow.say(text("step." + slot.ask().name().toLowerCase(Locale.ROOT)), MathGuiTheme.MUTED);
@@ -430,6 +430,11 @@ public final class ChalkFunctionScreen extends Screen {
                 }
                 case FROM, FRAME, START, END -> flow.say(text("step." + slot.ask().name().toLowerCase(Locale.ROOT)), MathGuiTheme.MUTED);
                 case MORE -> flow.line(PARAGRAPH);
+                case CHOICE -> {
+                    flow.line(PARAGRAPH);
+                    phrase = slot.phrase();
+                    flow.say(text("step.choice"), MathGuiTheme.MUTED);
+                }
                 case CORNER -> {
                     if (slot.inner() && !inner) {
                         flow.line(0);

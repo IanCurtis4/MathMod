@@ -22,7 +22,7 @@ import java.util.stream.Stream;
  * @param sight the dots of the line that joins this center to others, or 0 without that line
  * @param trouble why it says nothing, or {@code null}
  */
-public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, Optional<Listing> list, double until, int sight, Trouble trouble) {
+public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement, Optional<Listing> list, double until, int sight, Trouble trouble, Luck luck) {
     public static final int MAX_ERRANDS = 3;
     /** Nearest a symbol of a judgement can be to the line of a circle, in blocks. Closer, nobody could tell its side. */
     public static final double EDGE = 0.25D;
@@ -110,7 +110,14 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         TWO_FALLS,
         FALL_AWAY,
         /** In a network only an engine needs somewhere for its heat to go. */
-        FALL_IDLE
+        FALL_IDLE,
+        /** What keeps the lines of {@link Luck} from working. */
+        LUCK_LINE,
+        LUCK_AWAY,
+        LUCK_MANY,
+        LUCK_TWICE,
+        LUCK_LIMIT,
+        LUCK_ALONE
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -119,6 +126,11 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
 
     public NetworkReading {
         errands = List.copyOf(errands);
+    }
+
+    /** All of it always acts. */
+    public NetworkReading(List<Errand> errands, Optional<Judgement> judgement, Optional<Listing> list, double until, int sight, Trouble trouble) {
+        this(errands, judgement, list, until, sight, trouble, Luck.NONE);
     }
 
     /** True when the drawing is about matter, even if it cannot be read. Then it is nothing for {@link CircleReading}. */
@@ -146,6 +158,25 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
+        Luck.Found lots = Luck.in(drawing);
+        NetworkReading said = certain(lots.rest());
+        if (lots.isEmpty() || !said.found()) {
+            return said;
+        }
+        Luck.Read read = said.errands.isEmpty() || !said.errands.stream().allMatch(Errand::takesChance) ? null : Luck.read(lots, site(lots.rest()));
+        Problem problem = read == null ? Problem.LUCK_ALONE : read.problem() == null ? null : Problem.valueOf(read.problem().name());
+        return problem == null ? new NetworkReading(said.errands, said.judgement, said.list, said.until, said.sight, null, read.luck())
+                : new NetworkReading(List.of(), Optional.empty(), Optional.empty(), said.until, 0, new Trouble(problem, read == null ? lots.spot() : read.spot(), null));
+    }
+
+    private static Luck.Site site(ChalkDrawing drawing) {
+        List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
+        Reader reader = new Reader(FallLine.in(drawing).rest());
+        reader.errands(circles.size());
+        return new Luck.Site(reader.sides, circles);
+    }
+
+    private static NetworkReading certain(ChalkDrawing drawing) {
         FallLine.Found falls = FallLine.in(drawing);
         NetworkReading said = without(falls.rest());
         if (falls.lines().isEmpty() || !said.found()) {
@@ -213,7 +244,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     /** The errands, or the judgement, with the spot of each corner. None when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing said) {
         NetworkReading reading = of(said);
-        ChalkDrawing drawing = FallLine.in(said).rest();
+        ChalkDrawing drawing = FallLine.in(Luck.in(said).rest()).rest();
         if (!reading.found()) {
             return List.of();
         }
@@ -268,6 +299,8 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         /** Where the outer errands stand, and the smaller ones by the corner that they stand on. */
         private final List<Formula.Clause> clauses = new ArrayList<>();
         private final Map<Spot, Formula.Clause> inners = new HashMap<>();
+        /** The sides of each outer errand. */
+        private final List<List<Stroke.Line>> sides = new ArrayList<>();
         private int sight;
 
         private Reader(ChalkDrawing drawing) {
@@ -282,13 +315,17 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
             for (DrawnFigures.Figure figure : DrawnFigures.figures(drawing, Spot.CENTER)) {
                 if (speaks(figure)) {
                     errands.add(errand(figure, true));
+                    sides.add(DrawnFigures.sides(figure));
                 }
             }
             for (Stroke.Line line : DrawnFigures.lines(drawing)) {
                 if (errands.stream().anyMatch(Errand::stores) && sees(line)) {
                     continue;
                 }
-                carried(line).ifPresent(errands::add);
+                carried(line).ifPresent(errand -> {
+                    errands.add(errand);
+                    sides.add(List.of(line));
+                });
             }
             Answer pace = pace(errands);
             if (circles == 0 && pace instanceof Answer.Symbol symbol && symbol.mark().sign() == Sign.HERE) {

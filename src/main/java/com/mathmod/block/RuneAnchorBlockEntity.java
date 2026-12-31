@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.alloy.AlloyWords;
 import com.mathmod.program.EachCast;
 import com.mathmod.errand.Falls;
@@ -1007,14 +1008,17 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** What the next use of the circle costs. A ritual may ask for more than the circle says, or have a part of it already. */
     public CirclePrice price(ServerLevel level) {
-        CirclePrice price = CirclePayment.price((overhead().filter(Overhead::moves).isPresent() ? written(level) : now(level)).orElse(circle()));
+        CircleReading said = (overhead().filter(Overhead::moves).isPresent() ? written(level) : now(level)).orElse(circle());
+        CirclePrice price = CirclePayment.price(said);
+        if (altar(level).filter(altar -> altar.ritual() == Ritual.TRIANGULATION).isPresent() && !corner.marked(level, worldPosition)) {
+            // To mark a corner takes nothing away, and leaves nothing to chance.
+            return corner.paid() ? CirclePayment.again(price) : CirclePayment.price(said.with(Luck.NONE));
+        }
         if (SealHaul.says(circle())) {
-            // To mark a corner takes none of them away.
-            boolean marks = altar(level).isPresent() && !corner.marked(level, worldPosition);
-            return marks ? price : SealHaul.price(corner.paid() ? CirclePayment.again(price) : price, SealHaul.around(level, worldPosition, circle()));
+            return CirclePayment.price(said, whole -> SealHaul.price(corner.paid() ? CirclePayment.again(whole) : whole, SealHaul.around(level, worldPosition, circle())));
         }
         if (SealCircle.says(circle())) {
-            return SealCircle.price(price, SealCircle.around(level, worldPosition, circle()));
+            return CirclePayment.price(said, whole -> SealCircle.price(whole, SealCircle.around(level, worldPosition, circle())));
         }
         if (ritualPaid()) {
             return CirclePayment.again(price);
@@ -1072,6 +1076,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         boolean starts = !ritual.lit() && !moved.lit() && !pathLit() && !lathe.turns();
         Trial tried = toucher != null && starts && !isShown() && !hides(toucher) ? Experiments.of(level, this).orElse(null) : null;
         ProgramExecutionResult result = enact(level, toucher);
+        starts &= !result.missed();
         if (tried != null) {
             Experiments.note(toucher, tried, result);
         }

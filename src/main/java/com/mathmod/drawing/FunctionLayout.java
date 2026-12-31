@@ -37,11 +37,21 @@ final class FunctionLayout {
     }
 
     static ChalkDrawing of(ChalkFunction function) {
-        return new FunctionLayout(function).fresh();
+        return lots(new FunctionLayout(function).fresh(), function, List.of());
     }
 
     /** Fits the function into what is there already, or gives nothing when its figures are not those of the floor. */
     static Optional<ChalkDrawing> over(ChalkFunction function, ChalkDrawing floor) {
+        Luck.Found lots = Luck.in(floor);
+        return sure(function.sure(), lots.rest()).map(drawing -> lots(drawing, function, lots.lines()));
+    }
+
+    /** Lines of Luck go around what is there, so they come last. */
+    private static ChalkDrawing lots(ChalkDrawing drawing, ChalkFunction function, List<Luck.Line> before) {
+        return function.luck().equals(Luck.NONE) ? drawing : Luck.over(drawing, function.luck(), CircleReading.site(drawing), before);
+    }
+
+    private static Optional<ChalkDrawing> sure(ChalkFunction function, ChalkDrawing floor) {
         ChalkFunction before = ChalkFunction.of(floor).orElse(null);
         if (before == null || !before.frames().equals(function.frames()) || before.phrases().size() != function.phrases().size()
                 || !before.notice().equals(function.notice())

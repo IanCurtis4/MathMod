@@ -84,6 +84,9 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
             if (corner.given().isEmpty() || !(level.getBlockEntity(GreatFigures.place(middle.getBlockPos(), figure, corner.index())) instanceof RuneAnchorBlockEntity drawn)) {
                 continue;
             }
+            if (!drawn.circle().luck().sure()) {
+                return Found.refused("no_luck", GreatWords.asks(corner));
+            }
             switch (corner.question()) {
                 case WHOM -> {
                     if (drawn.roll().isEmpty()) {
@@ -101,7 +104,7 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
                     circle = answered(circle, kind, asked, said.phrases().getFirst().answer(asked));
                     if (asked == Question.WHERE) {
                         // The figures around it turn the way, so they belong to the answer.
-                        circle = new CircleReading(circle.phrases(), said.frames(), circle.until(), circle.from(), null);
+                        circle = new CircleReading(circle.phrases(), said.frames(), circle.until(), circle.from(), null).with(circle.luck());
                     }
                 }
                 case HOW_MUCH, LEVEL, LASTS -> {
@@ -143,7 +146,7 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
             answers.set(kind.questions().indexOf(question), answer);
             return new Phrase(kind, phrase.center(), answers, phrase.becomes(), phrase.color(), phrase.byHand());
         }).toList();
-        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null);
+        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null).with(circle.luck());
     }
 
     /** Who is inside, the nearest first. Only what is loaded counts. */
@@ -164,8 +167,7 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
         if (creature instanceof ServerPlayer person && people.isPresent() && !people.get().has(person.getUUID())) {
             return null;
         }
-        List<Phrase> phrases = circle.phrases().stream().filter(phrase -> CorrespondenceRitual.is(phrase.who(), creature)).toList();
-        return phrases.isEmpty() ? null : new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null);
+        return circle.keeping(phrase -> CorrespondenceRitual.is(phrase.who(), creature)).orElse(null);
     }
 
     private EachCast cast(ServerLevel level, BlockPos pos, @Nullable ServerPlayer toucher) {

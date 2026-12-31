@@ -1,6 +1,7 @@
 package com.mathmod.block;
 
 import com.mathmod.errand.NetworkWords;
+import com.mathmod.figure.AnchorCircle;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.scene.RitualScenes;
 import com.mojang.serialization.MapCodec;
@@ -109,6 +110,7 @@ public class RitualSheetBlock extends BaseEntityBlock {
         } else if (level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof RitualSheetBlockEntity sheet) {
             sheet.errand().ifPresent(errand -> {
                 player.sendSystemMessage(NetworkWords.errand(errand));
+                AnchorCircle.luck(sheet.luck(), 1).forEach(player::sendSystemMessage);
                 if (!errand.stores()) {
                     player.sendSystemMessage(NetworkWords.report(serverLevel, pos, 0, errand).line());
                 }

@@ -143,6 +143,9 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
         if (CipherValues.has(circle)) {
             throw new Refused("no_cipher");
         }
+        if (!circle.luck().sure()) {
+            throw new Refused("no_luck");
+        }
         for (Phrase phrase : circle.phrases()) {
             if (phrase.kind() == Phrase.Kind.PUSH && phrase.who() == Sign.SELF) {
                 throw new Refused("pushes_self");
@@ -181,7 +184,8 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
         if (drawn.network().found()) {
             return OptionalInt.of(NetworkCenters.of(level, drawn.getBlockPos()).map(center -> center.values().greatest(drawn.getBlockPos()).orElse(0)).orElse(0));
         }
-        if (circle.phrases().getFirst().becomes() != Sign.SIGNAL) {
+        if (circle.phrases().getFirst().becomes() != Sign.SIGNAL || !circle.luck().sure()) {
+            // What is only there now and then is no number.
             return OptionalInt.empty();
         }
         if (TurnedOffRunes.refusal(circle).isPresent()) {

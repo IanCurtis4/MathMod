@@ -97,6 +97,6 @@ public final class CipherValues {
             }
             phrases.add(new Phrase(phrase.kind(), phrase.center(), answers, phrase.becomes(), phrase.color(), phrase.byHand()));
         }
-        return Optional.of(new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(), circle.notice(), circle.call()));
+        return Optional.of(new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(), circle.notice(), circle.call(), null, circle.luck()));
     }
 }

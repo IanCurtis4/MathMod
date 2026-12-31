@@ -244,22 +244,39 @@ public final class ProgramExecutor {
         try {
             new Runtime(graph, level, caster, origin, anchorPos, constants, true).checkOutput();
             if (carries || seals) {
-                CirclePrice plain = CirclePayment.price(circle);
-                CirclePrice price = seals ? SealCircle.price(plain, SealCircle.around(level, anchorPos, circle)) : SealHaul.price(plain, SealHaul.around(level, anchorPos, circle));
+                CirclePrice price = CirclePayment.price(circle, plain -> seals ? SealCircle.price(plain, SealCircle.around(level, anchorPos, circle)) : SealHaul.price(plain, SealHaul.around(level, anchorPos, circle)));
+                if (really && CirclePayment.draw(level, circle).isEmpty()) {
+                    ProgramExecutionResult payment = toucher.getAbilities().instabuild ? ProgramExecutionResult.success("") : CirclePayment.take(level, anchorPos, CirclePayment.again(price));
+                    return payment.success() ? CirclePayment.missed(circle, payment) : payment;
+                }
                 return changeBlocks(level, anchorPos, toucher, price, seals, really, () -> new Runtime(graph, level, toucher, origin, anchorPos, constants, false).enact(null));
             }
             if (!really) {
                 return toucher != null && toucher.getAbilities().instabuild ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed")
                         : CirclePayment.refusal(level, anchorPos, CirclePayment.price(circle)).orElseGet(() -> ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.executed"));
             }
+            CirclePrice price = CirclePayment.price(circle);
+            CircleReading acts = circle;
+            if (!circle.luck().sure()) {
+                // Nobody learns what would come out by not paying for it.
+                Optional<ProgramExecutionResult> unpaid = toucher != null && toucher.getAbilities().instabuild ? Optional.empty() : CirclePayment.refusal(level, anchorPos, price);
+                if (unpaid.isPresent()) {
+                    return unpaid.get();
+                }
+                acts = CirclePayment.draw(level, circle).orElse(null);
+                price = CirclePayment.drawn(price, acts);
+            }
             // Who is only acted on does not pay, and does not make it free either.
             ProgramExecutionResult payment = toucher != null && toucher.getAbilities().instabuild
                     ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle." + (chorus == null ? "executed" : "sung"))
-                    : chorus == null ? CirclePayment.take(level, anchorPos, CirclePayment.price(circle))
-                    : CirclePayment.sing(level, anchorPos, CirclePayment.price(circle));
+                    : chorus == null ? CirclePayment.take(level, anchorPos, price)
+                    : CirclePayment.sing(level, anchorPos, price);
+            if (payment.success() && acts == null) {
+                return CirclePayment.missed(circle, payment);
+            }
             // A count that becomes a note has nothing else to do.
             if (payment.success() && !notes) {
-                new Runtime(graph, level, caster, origin, anchorPos, constants, false).enact(chorus);
+                new Runtime(acts == circle ? graph : graph(acts, level, anchorPos), level, caster, origin, anchorPos, constants, false).enact(chorus);
                 if (toucher == null && caster != null) {
                     AutomaticMagic.tell(caster);
                 }
@@ -294,8 +311,9 @@ public final class ProgramExecutor {
         DimensionConstants constants = DimensionConstantsServices.forPlace(level, origin);
         try {
             new Runtime(graph, level, caster, origin, at, constants, true).checkOutput();
-            if (really) {
-                new Runtime(graph, level, caster, origin, at, constants, false).enact(null);
+            CircleReading acts = really ? CirclePayment.draw(level, circle).orElse(null) : null;
+            if (acts != null) {
+                new Runtime(acts == circle ? graph : graph(acts, level, at), level, caster, origin, at, constants, false).enact(null);
                 if (toucher == null && caster != null) {
                     AutomaticMagic.tell(caster);
                 }
@@ -321,9 +339,13 @@ public final class ProgramExecutor {
         DimensionConstants constants = DimensionConstantsServices.forPlace(level, caster.position());
         try {
             new Runtime(graph, level, caster, caster.position(), null, constants, true).checkOutput();
-            Runtime runtime = new Runtime(graph, level, caster, caster.position(), null, constants, false);
+            CircleReading acts = CirclePayment.draw(level, circle).orElse(null);
+            if (acts == null) {
+                return CirclePayment.missed(circle, ProgramExecutionResult.success(""));
+            }
+            Runtime runtime = new Runtime(acts == circle ? graph : CircleProgram.of(acts), level, caster, caster.position(), null, constants, false);
             runtime.gain = gain;
-            runtime.evaluate(graph.outputNodeId());
+            runtime.evaluate(runtime.graph.outputNodeId());
             return ProgramExecutionResult.success("fold.mathmod.cast", runtime.saturations());
         } catch (ProgramExecutionException exception) {
             return ProgramExecutionResult.failure(exception.messageKey(), exception.messageArguments());

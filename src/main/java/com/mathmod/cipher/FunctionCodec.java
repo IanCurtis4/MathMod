@@ -7,6 +7,7 @@ import com.mathmod.drawing.Chord;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.CircleReading.Notice;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.PlaceRead;
@@ -79,6 +80,21 @@ public final class FunctionCodec {
     private static final MapCodec<Answer.Inner> INNER = RecordCodecBuilder.mapCodec(inner -> inner.group(
             Codec.lazyInitialized(() -> phrase(false)).fieldOf("phrase").forGetter(Answer.Inner::phrase)).apply(inner, Answer.Inner::new));
 
+    private static final Codec<Integer> LOTS = Codec.intRange(1, Mark.MOST_DOTS);
+    private static final Codec<Integer> FIGURE = Codec.intRange(0, CircleReading.MAX_PHRASES - 1);
+    private static final Codec<Luck.Chance> CHANCE = RecordCodecBuilder.<Luck.Chance>create(chance -> chance.group(
+            FIGURE.listOf(0, 1).optionalFieldOf("figures", List.of()).forGetter(Luck.Chance::figures),
+            LOTS.fieldOf("times").forGetter(Luck.Chance::times),
+            LOTS.fieldOf("in").forGetter(Luck.Chance::of)).apply(chance, Luck.Chance::new));
+    private static final Codec<Luck.Choice> CHOICE = RecordCodecBuilder.<Luck.Choice>create(choice -> choice.group(
+            FIGURE.fieldOf("one").forGetter(Luck.Choice::one),
+            LOTS.fieldOf("weight").forGetter(Luck.Choice::weight),
+            FIGURE.fieldOf("other").forGetter(Luck.Choice::other),
+            LOTS.fieldOf("other_weight").forGetter(Luck.Choice::otherWeight)).apply(choice, Luck.Choice::new));
+    private static final Codec<Luck> LUCK = RecordCodecBuilder.<Luck>create(luck -> luck.group(
+            CHANCE.listOf(0, Luck.MOST_LINES).optionalFieldOf("chances", List.of()).forGetter(Luck::chances),
+            CHOICE.listOf(0, Luck.MOST_LINES).optionalFieldOf("choices", List.of()).forGetter(Luck::choices)).apply(luck, Luck::new));
+
     private static final Codec<ChalkFunction> BODY = Codec.STRING.partialDispatch(TYPE, function -> DataResult.success(CIRCLE), type -> type.equals(CIRCLE)
             ? DataResult.success(RecordCodecBuilder.<ChalkFunction>mapCodec(circle -> circle.group(
                     phrase(true).listOf(1, CircleReading.MAX_PHRASES).fieldOf("phrases").forGetter(ChalkFunction::phrases),
@@ -86,7 +102,8 @@ public final class FunctionCodec {
                     RADIUS.optionalFieldOf("until", 0.0D).forGetter(ChalkFunction::until),
                     RADIUS.optionalFieldOf("from", 0.0D).forGetter(ChalkFunction::from),
                     DOTS.xmap(Notice::new, Notice::delay).optionalFieldOf("notice").forGetter(ChalkFunction::notice),
-                    COPY.optionalFieldOf("cipher", "").forGetter(ChalkFunction::call)).apply(circle, ChalkFunction::new)))
+                    COPY.optionalFieldOf("cipher", "").forGetter(ChalkFunction::call),
+                    LUCK.optionalFieldOf("luck", Luck.NONE).forGetter(ChalkFunction::luck)).apply(circle, ChalkFunction::new)))
             : unknown(type));
     /** Only what the reader of chalk allows. */
     public static final Codec<ChalkFunction> CODEC = BODY.validate(function -> function.plain().withoutFiles().fits() ? DataResult.success(function)

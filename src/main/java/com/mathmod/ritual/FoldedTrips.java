@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import com.mathmod.program.CirclePayment;
+import com.mathmod.drawing.CircleReading;
 import com.mathmod.MathMod;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.program.ProgramExecutor;
@@ -40,7 +42,7 @@ public final class FoldedTrips {
     private static final Map<UUID, Trip> TRIPS = new HashMap<>();
 
     /** @param spend takes the sheet. False when it is not there any more */
-    private record Trip(ResourceKey<Level> world, Vec3 from, BlockPos goal, long distance, long until, BooleanSupplier spend) {
+    private record Trip(CircleReading circle, ResourceKey<Level> world, Vec3 from, BlockPos goal, long distance, long until, BooleanSupplier spend) {
     }
 
     private FoldedTrips() {
@@ -62,7 +64,7 @@ public final class FoldedTrips {
         if (!level.getWorldBorder().isWithinBounds(goal)) {
             return ProgramExecutionResult.failure(KEY + "border", Math.round(reach));
         }
-        Trip trip = new Trip(level.dimension(), player.position(), goal, Math.round(reach), level.getGameTime() + EratosthenesGnomon.WAIT_TICKS, spend);
+        Trip trip = new Trip(line.reading(), level.dimension(), player.position(), goal, Math.round(reach), level.getGameTime() + EratosthenesGnomon.WAIT_TICKS, spend);
         TRIPS.put(player.getUUID(), trip);
         level.playSound(null, player.blockPosition(), SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 0.8F, 1.0F);
         return new ProgramExecutionResult(true, KEY + "leaves", List.of(Journey.way(goal.getX() - player.getX(), goal.getZ() - player.getZ(), trip.distance())), Map.of(), Map.of());
@@ -114,6 +116,8 @@ public final class FoldedTrips {
             end(player, ProgramMessageComponents.executionResult(ProgramExecutionResult.failure(KEY + "no_room", trip.distance())));
         } else if (!trip.spend().getAsBoolean()) {
             end(player, Component.translatable("fold.mathmod.gone"));
+        } else if (CirclePayment.draw(level, trip.circle()).isEmpty()) {
+            end(player, ProgramMessageComponents.executionResult(CirclePayment.missed(trip.circle(), ProgramExecutionResult.success(""))));
         } else {
             Journey.carry(level, player, landing.get());
             end(player, Component.translatable("fold.mathmod.traveled", trip.distance()));

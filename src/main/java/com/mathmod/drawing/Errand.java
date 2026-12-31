@@ -162,6 +162,11 @@ public record Errand(Kind kind, Spot center, List<Answer> answers, Result result
         return ((Answer.Symbol) answer(Question.WHERE_TO)).mark();
     }
 
+    /** True for what is done again and again, so that it can be left out now and then. What only holds something as it is cannot. */
+    public boolean takesChance() {
+        return kind != Kind.COUNT && kind != Kind.PART && !stores() && !harvests() && !turns() && !heats() && !keepsOrder() && !shines();
+    }
+
     /** True for a hexagon that makes energy, out of heat or of height. */
     public boolean burns() {
         return kind == Kind.MAKE && what().sign() == Sign.SPARK;

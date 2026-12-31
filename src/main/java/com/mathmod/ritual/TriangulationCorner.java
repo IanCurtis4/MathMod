@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
@@ -128,7 +129,7 @@ public final class TriangulationCorner {
     private ProgramExecutionResult mark(ServerLevel level, BlockPos anchor, SightLine line, Corner here, ServerPlayer player) {
         ProgramExecutionResult result = creative(player) ? ProgramExecutionResult.success(KEY + "marked")
                 : paid ? ProgramExecutionResult.success(KEY + "marked_again")
-                : CirclePayment.mark(level, anchor, CirclePayment.price(line.reading()));
+                : CirclePayment.mark(level, anchor, CirclePayment.price(line.reading().with(Luck.NONE)));
         if (result.success()) {
             paid |= !creative(player);
             TriangulationNet.of(level).put(anchor, here);
@@ -171,6 +172,9 @@ public final class TriangulationCorner {
         }
         ProgramExecutionResult result = creative(player) ? new ProgramExecutionResult(true, KEY + "traveled", List.of(distance), Map.of(), Map.of())
                 : CirclePayment.travel(level, anchor, CirclePayment.price(line.reading()));
+        if (result.success() && CirclePayment.draw(level, line.reading()).isEmpty()) {
+            return CirclePayment.missed(line.reading(), result);
+        }
         if (result.success()) {
             Journey.carry(level, player, landing.get());
             AnchorCircle.glow(level, there, other.drawing());
@@ -202,6 +206,9 @@ public final class TriangulationCorner {
         if (landing.isEmpty()) {
             return failure("no_room", distance);
         }
+        if (CirclePayment.draw(level, line.reading()).isEmpty()) {
+            return CirclePayment.missed(line.reading(), ProgramExecutionResult.success(""));
+        }
         Journey.carry(level, player, landing.get());
         AnchorCircle.glow(level, there, corner.drawing());
         return new ProgramExecutionResult(true, "fold.mathmod.home.back", List.of(distance), Map.of(), Map.of());
@@ -213,10 +220,12 @@ public final class TriangulationCorner {
         if (blocks.isEmpty()) {
             return ProgramExecutionResult.failure("block.mathmod.rune_anchor.circle.no_sealed");
         }
-        CirclePrice price = SealHaul.price(CirclePayment.again(CirclePayment.price(line.reading())), blocks);
+        CirclePrice price = CirclePayment.price(line.reading(), whole -> SealHaul.price(CirclePayment.again(whole), blocks));
         Map<BlockPos, BlockPos> ways = SealHaul.across(blocks, anchor, there);
         Optional<ProgramExecutionResult> no = SealHaul.refusal(level, player, ways).map(TriangulationCorner::refused)
                 .or(() -> creative(player) ? Optional.empty() : CirclePayment.refusal(level, anchor, price))
+                .or(() -> CirclePayment.draw(level, line.reading()).isPresent() ? Optional.empty()
+                        : Optional.of(CirclePayment.missed(line.reading(), creative(player) ? ProgramExecutionResult.success("") : CirclePayment.carry(level, anchor, price))))
                 // Another mod may still forbid it while they go, so it is paid once they are there.
                 .or(() -> SealHaul.carry(level, player, ways).map(TriangulationCorner::refused));
         return no.orElseGet(() -> creative(player) ? ProgramExecutionResult.success("block.mathmod.rune_anchor.circle.carried") : CirclePayment.carry(level, anchor, price));

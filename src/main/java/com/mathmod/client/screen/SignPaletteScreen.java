@@ -95,8 +95,8 @@ public final class SignPaletteScreen extends Screen {
         SITE(RIGHT + 82, 2), MATTER(LEFT, 3), SKY(RIGHT + 95, 3), STATE(LEFT, 4),
         /** Under the functions of a list, because it is for when a list is empty. */
         IF_NONE(RIGHT + 142, 2),
-        /** Behind the states, where only a short name has room. */
-        LIMIT(RIGHT + 142, 4);
+        /** Behind the states: what stands on the ends of a line. */
+        LIMIT(RIGHT + 124, 4);
 
         private final int x;
         private final int y;

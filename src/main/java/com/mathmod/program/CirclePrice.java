@@ -2,6 +2,7 @@ package com.mathmod.program;
 
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.runes.ProgramGraph;
 import com.mathmod.runes.RuneRegistry;
@@ -54,6 +55,9 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
     }
 
     private static CirclePrice of(CircleReading said, RuneRegistry runes, int amethystPrice, Function<CircleReading, ProgramGraph> proof) {
+        if (!said.luck().sure()) {
+            return expected(said, runes, amethystPrice, proof);
+        }
         // What a hand adds is a gift.
         CircleReading circle = said.plain();
         ProgramGraph graph = proof.apply(circle);
@@ -72,6 +76,35 @@ public record CirclePrice(int points, Map<String, Integer> quantities, Map<Strin
         Map<String, Integer> materials = new LinkedHashMap<>(ProgramCosts.requirementsFor(graph, runes));
         Integer amethyst = materials.remove(AMETHYST);
         return new CirclePrice(points + (amethyst == null ? 0 : amethyst * amethystPrice), quantities, dyed, materials);
+    }
+
+    /** What it costs in the long run when it only acts now and then: the price of each thing that may come out, as often as it does. */
+    private static CirclePrice expected(CircleReading said, RuneRegistry runes, int amethystPrice, Function<CircleReading, ProgramGraph> proof) {
+        double points = 0.0D;
+        Map<String, Double> asked = new LinkedHashMap<>();
+        Map<String, Double> own = new LinkedHashMap<>();
+        for (Luck.Outcome outcome : said.luck().outcomes(said.phrases().size())) {
+            CirclePrice one = said.having(outcome).map(circle -> of(circle, runes, amethystPrice, proof)).orElse(null);
+            if (one != null) {
+                points += one.points * outcome.odds();
+                one.quantities.forEach((id, amount) -> asked.merge(id, amount * outcome.odds(), Double::sum));
+                one.dyed.forEach((id, amount) -> own.merge(id, amount * outcome.odds(), Double::sum));
+            }
+        }
+        Map<String, Integer> quantities = whole(asked);
+        quantities.values().removeIf(amount -> amount == 0);
+        return new CirclePrice((int) Math.ceil(points - 1.0E-6D), quantities, whole(own), of(said.with(Luck.NONE), runes, amethystPrice, proof).materials);
+    }
+
+    private static Map<String, Integer> whole(Map<String, Double> amounts) {
+        Map<String, Integer> all = new LinkedHashMap<>();
+        amounts.forEach((id, amount) -> all.put(id, (int) Math.floor(amount + 1.0E-6D)));
+        return all;
+    }
+
+    /** The same points, and other things that its runes name. */
+    CirclePrice withMaterials(CirclePrice other) {
+        return new CirclePrice(points, quantities, dyed, other.materials);
     }
 
     /** The same circle this many times over. What its runes spend is given once. */

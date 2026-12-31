@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.drawing.Luck;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Chord;
@@ -59,6 +60,8 @@ public final class MovedPush {
     // Not saved.
     private boolean unpaid;
     private double share = 1.0D;
+    /** What pushes in this second, when the circle leaves that to chance. */
+    private Luck.Outcome lots;
 
     public boolean lit() {
         return lit;
@@ -154,7 +157,13 @@ public final class MovedPush {
         if (!free && !pays(level, anchor, part, second && time / SECOND % PAY_SECONDS == 0L)) {
             return false;
         }
+        if (second || lots == null) {
+            lots = now.luck().drawn(now.phrases().size(), level.random.nextDouble());
+        }
         for (int i = 0; i < found.size(); i++) {
+            if (!lots.has(i)) {
+                continue;
+            }
             Phrase phrase = now.phrases().get(i);
             double strength = phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS) * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS;
             for (LivingEntity creature : found.get(i)) {

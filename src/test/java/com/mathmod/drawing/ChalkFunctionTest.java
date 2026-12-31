@@ -253,7 +253,7 @@ class ChalkFunctionTest {
                     assertTrue(choice.then().fits(), () -> choice + " of " + function);
                     assertTrue(!choice.chosen() || choice.then().equals(function), () -> choice + " changes " + function);
                     offered.add(slot.ask() + " " + slot.question() + " " + choice.sign() + " " + choice.kind() + " " + choice.none());
-                    if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME
+                    if (slot.ask() != Ask.UNTIL && slot.ask() != Ask.FROM && slot.ask() != Ask.FRAME && slot.ask() != Ask.CHANCE && slot.ask() != Ask.CHOICE
                             // The readings are all alike, so one of them is enough to go on from.
                             && (choice.sign() == null || !choice.sign().ofPlace() && !choice.sign().ofShape() && choice.sign() != Sign.SUM || choice.sign() == Sign.HEAT) && seen.add(choice.then())) {
                         left.add(choice.then());
@@ -372,7 +372,7 @@ class ChalkFunctionTest {
 
     private static int away(ChalkFunction one, ChalkFunction other) {
         int away = (one.until() == other.until() ? 0 : 1) + (one.from() == other.from() ? 0 : 1) + (one.frames().equals(other.frames()) ? 0 : 1)
-                + (one.notice().equals(other.notice()) ? 0 : 1);
+                + (one.notice().equals(other.notice()) ? 0 : 1) + (one.luck().equals(other.luck()) ? 0 : 1);
         if (one.phrases().size() != other.phrases().size() || one.phrases().getFirst().kind() != other.phrases().getFirst().kind()) {
             return away + 100;
         }

@@ -91,9 +91,9 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
         return gaps.stream().map(gap -> gap.answer(function)).toList();
     }
 
-    /** True for one that only counts, so it can say how much in another circle. */
+    /** True for one that always counts and does nothing else, so it can say how much in another circle. */
     public boolean counts() {
-        return function.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE && phrase.becomes() == Sign.SIGNAL);
+        return function.luck().sure() && function.phrases().stream().allMatch(phrase -> phrase.kind() == Phrase.Kind.MEASURE && phrase.becomes() == Sign.SIGNAL);
     }
 
     /** True for one that counts and leaves one number open. What fills it in decides what it counts to. */
@@ -150,7 +150,7 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
             Phrase said = i < function.phrases().size() ? function.phrases().get(i) : plain.phrases().get(i);
             phrases.add(new Phrase(said.kind(), plain.phrases().get(i).center(), said.answers(), said.becomes(), said.color(), byHand && i < function.phrases().size()));
         }
-        return new CircleReading(List.copyOf(phrases), plain.frames(), plain.until(), plain.from(), plain.trouble(), plain.slice(), plain.notice(), plain.call());
+        return new CircleReading(List.copyOf(phrases), plain.frames(), plain.until(), plain.from(), plain.trouble(), plain.slice(), plain.notice(), plain.call(), null, plain.luck());
     }
 
     /** True for the same circle in any size, which is how one that is not drawn in pixels is known. */
@@ -160,7 +160,7 @@ public record Cipher(String id, String name, String author, Optional<CipherPixel
 
     private static ChalkFunction proportions(ChalkFunction function) {
         double whole = function.until();
-        return whole == 0.0D ? function : new ChalkFunction(function.phrases(), function.frames(), 1.0D, Math.round(function.from() / whole * 100.0D) / 100.0D, function.notice(), function.call());
+        return whole == 0.0D ? function : new ChalkFunction(function.phrases(), function.frames(), 1.0D, Math.round(function.from() / whole * 100.0D) / 100.0D, function.notice(), function.call(), function.luck());
     }
 
     /** True when some of it is in dyed chalk, which pays for a part of it. */

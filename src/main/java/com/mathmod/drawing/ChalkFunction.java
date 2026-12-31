@@ -27,8 +27,9 @@ import java.util.stream.Stream;
  * @param until   the radius of the outer circle, or 0
  * @param from    the radius of the inner circle, or 0
  * @param call    the copy of the Cipher in the middle, which acts too, or nothing
+ * @param luck    how often each of its own phrases acts
  */
-public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double until, double from, Optional<Notice> notice, String call) {
+public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double until, double from, Optional<Notice> notice, String call, Luck luck) {
     /** The dots that a new symbol starts with, which is what an empty corner means. */
     public static final int USUAL_DOTS = 4;
     private static final Frame USUAL_FRAME = new Frame(6, 1);
@@ -62,8 +63,16 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         /** One more phrase. */
         MORE,
         /** The Cipher in the middle. */
-        CALL
+        CALL,
+        /** How often all of it acts. */
+        CHANCE,
+        /** Which of two figures that follow each other acts. */
+        CHOICE
     }
+
+    /** The parts of a chance that the window offers, out of the second number. */
+    private static final int[][] CHANCES = {{1, 2}, {1, 3}, {2, 3}, {1, 4}, {3, 4}, {1, 8}, {3, 8}, {5, 8}, {7, 8}};
+    private static final int[][] WEIGHTS = {{1, 1}, {2, 1}, {1, 2}, {3, 1}, {1, 3}, {5, 3}, {3, 5}, {7, 1}, {1, 7}};
 
     /**
      * @param phrase   the number of the phrase that it belongs to
@@ -107,9 +116,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         this(phrases, frames, until, from, notice, "");
     }
 
+    /** All of it always acts. */
+    public ChalkFunction(List<Phrase> phrases, List<Frame> frames, double until, double from, Optional<Notice> notice, String call) {
+        this(phrases, frames, until, from, notice, call, Luck.NONE);
+    }
+
     public ChalkFunction {
         phrases = List.copyOf(phrases);
         frames = List.copyOf(frames);
+        luck = luck.among(phrases.size());
     }
 
     /** The function that a drawing says, if it is one about creatures and can be read. */
@@ -126,8 +141,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }
         List<Phrase> phrases = reading.phrases().stream().map(said).toList();
         // What the one in the middle says belongs to it.
-        return Optional.of(reading.call().map(call -> new ChalkFunction(phrases.subList(0, call.own()), call.frames(), call.until(), call.from(), reading.notice(), call.cipher()))
-                .orElseGet(() -> new ChalkFunction(phrases, reading.frames(), reading.until(), reading.from(), reading.notice())));
+        return Optional.of(reading.call().map(call -> new ChalkFunction(phrases.subList(0, call.own()), call.frames(), call.until(), call.from(), reading.notice(), call.cipher(), call.luck()))
+                .orElseGet(() -> new ChalkFunction(phrases, reading.frames(), reading.until(), reading.from(), reading.notice(), "", reading.luck())));
     }
 
     /** The function of a circle, with the colours of its chalk, which say what else can pay for it. Empty for one that cannot be read. */
@@ -142,7 +157,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The same one in white chalk. */
     public ChalkFunction plain() {
-        return new ChalkFunction(phrases.stream().map(ChalkFunction::placeless).toList(), frames, until, from, notice, call);
+        return new ChalkFunction(phrases.stream().map(ChalkFunction::placeless).toList(), frames, until, from, notice, call, luck);
     }
 
     /**
@@ -152,7 +167,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     public ChalkFunction withoutFiles() {
         return new ChalkFunction(phrases.stream().map(phrase -> phrase.kind() != Kind.KEEP || phrase.state() != Sign.PROPERTY ? phrase : new Phrase(phrase.kind(), phrase.center(),
                 phrase.answers().stream().map(answer -> answer instanceof Answer.Symbol symbol && symbol.sign() == Sign.PROPERTY ? new Answer.Symbol(Sign.SWIFTNESS, 0) : answer).toList(),
-                phrase.becomes(), phrase.color(), phrase.byHand())).toList(), frames, until, from, notice, call);
+                phrase.becomes(), phrase.color(), phrase.byHand())).toList(), frames, until, from, notice, call, luck);
     }
 
     private static Phrase placeless(Phrase phrase) {
@@ -223,6 +238,9 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         List<Slot> slots = new ArrayList<>();
         for (int i = 0; i < phrases.size(); i++) {
             Phrase phrase = phrases.get(i);
+            if (i > 0) {
+                slots.add(Slot.of(Ask.CHOICE, i));
+            }
             slots.add(new Slot(Ask.CORNER, i, false, phrase.kind().questions().getFirst()));
             if (i == 0 && reaches()) {
                 slots.add(Slot.of(Ask.UNTIL, i));
@@ -236,6 +254,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 slots.add(Slot.of(Ask.BECOMES, i));
             }
         }
+        slots.add(Slot.of(Ask.CHANCE, 0));
         slots.add(Slot.of(Ask.NOTICE, 0));
         slots.add(Slot.of(Ask.MORE, phrases.size()));
         // Which blocks there are to seal is for whoever has them at hand.
@@ -311,15 +330,17 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             case CORNER -> corner(slot, points, ciphers, blocks);
             case VERB -> verbs(slot.phrase());
             case UNTIL -> IntStream.rangeClosed(0, ChalkDrawing.UNITS).mapToObj(radius -> choice(radius, until,
-                    new ChalkFunction(phrases, frames, radius, radius > from ? from : 0.0D, notice, call))).toList();
+                    new ChalkFunction(phrases, frames, radius, radius > from ? from : 0.0D, notice, call, luck))).toList();
             case FROM -> IntStream.range(0, (int) Math.ceil(until)).mapToObj(radius -> choice(radius, from,
-                    new ChalkFunction(phrases, frames, until, radius, notice, call))).toList();
+                    new ChalkFunction(phrases, frames, until, radius, notice, call, luck))).toList();
             case FRAME -> frames(slot);
             case START, END -> turns(slot);
             case BECOMES -> List.of(Sign.SIGNAL, Sign.FLAG, Sign.NOTE).stream().map(sign -> becomes(slot, sign)).toList();
             case NOTICE -> notices();
             case MORE -> more();
             case CALL -> calls(ciphers);
+            case CHANCE -> chances();
+            case CHOICE -> weights(slot.phrase());
         }).stream().filter(choice -> choice.chosen() || choice.then().fits()).map(choice -> choice.chosen() ? choice : choice.measured()).toList();
     }
 
@@ -327,7 +348,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     public List<Choice> amounts(Slot slot) {
         if (slot.ask() == Ask.NOTICE) {
             return notice.stream().flatMap(now -> IntStream.rangeClosed(0, Mark.MOST_DOTS).mapToObj(dots -> choice(dots, now.delay(),
-                    new ChalkFunction(phrases, frames, until, from, Optional.of(new Notice(dots)), call)))).filter(choice -> choice.then().fits()).toList();
+                    new ChalkFunction(phrases, frames, until, from, Optional.of(new Notice(dots)), call, luck)))).filter(choice -> choice.then().fits()).toList();
         }
         if (slot.ask() != Ask.CORNER) {
             return List.of();
@@ -416,7 +437,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
                 if (!along.equals(now)) {
                     ChalkFunction then = with(slot, along);
                     choices.add(new Choice(Sign.CHORD, 0, null, null, false,
-                            new ChalkFunction(then.phrases, frames, until == 0.0D ? USUAL_CHORD_CIRCLE : until, from, notice, call).tidy()));
+                            new ChalkFunction(then.phrases, frames, until == 0.0D ? USUAL_CHORD_CIRCLE : until, from, notice, call, luck).tidy()));
                 }
             }
         }
@@ -497,12 +518,12 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     /** What can stand in the middle: nothing, or a Cipher that does something. */
     private List<Choice> calls(List<Cipher> ciphers) {
         List<Choice> choices = new ArrayList<>();
-        choices.add(new Choice(null, 0, null, null, call.isEmpty(), new ChalkFunction(phrases, frames, until, from, notice, "")));
+        choices.add(new Choice(null, 0, null, null, call.isEmpty(), new ChalkFunction(phrases, frames, until, from, notice, "", luck)));
         if (!call.isEmpty()) {
             choices.add(new Choice(Sign.CIPHER, 0, null, null, true, call, this));
         }
         ciphers.stream().filter(Cipher::acts).map(CipherText::of).filter(copy -> !copy.equals(call))
-                .forEach(copy -> choices.add(new Choice(Sign.CIPHER, 0, null, null, false, copy, new ChalkFunction(phrases, frames, until, from, notice, copy))));
+                .forEach(copy -> choices.add(new Choice(Sign.CIPHER, 0, null, null, false, copy, new ChalkFunction(phrases, frames, until, from, notice, copy, luck))));
         return choices;
     }
 
@@ -548,7 +569,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         boolean reaches = phrases.stream().anyMatch(ChalkFunction::reaches);
         boolean steps = phrases.stream().anyMatch(phrase -> phrase.kind() == Kind.PUSH && phrase.where() == Sign.STEP);
         return new ChalkFunction(phrases, phrases.stream().noneMatch(ChalkFunction::turned) ? List.of() : frames.isEmpty() && steps ? List.of(USUAL_FRAME) : frames,
-                reaches ? until : 0.0D, reaches ? from : 0.0D, notice, call);
+                reaches ? until : 0.0D, reaches ? from : 0.0D, notice, call, luck);
     }
 
     private List<Choice> verbs(int index) {
@@ -556,7 +577,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         if (phrases.size() > 1) {
             List<Phrase> left = new ArrayList<>(phrases);
             left.remove(index);
-            choices.add(new Choice(null, 0, null, null, false, new ChalkFunction(left, frames, until, from, notice, call).tidy()));
+            choices.add(new Choice(null, 0, null, null, false, new ChalkFunction(left, frames, until, from, notice, call, luck.without(index)).tidy()));
         }
         for (Kind kind : Kind.values()) {
             boolean chosen = phrases.get(index).kind() == kind;
@@ -569,7 +590,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         List<Phrase> next = new ArrayList<>(phrases);
         next.set(index, phrase);
         // A measure has its result in the middle, where the note would stand.
-        return new ChalkFunction(next, frames, until, from, phrase.kind() == Kind.MEASURE ? Optional.empty() : notice, phrase.kind() == Kind.MEASURE || phrase.kind() == Kind.CARRY ? "" : call).tidy();
+        return new ChalkFunction(next, frames, until, from, phrase.kind() == Kind.MEASURE ? Optional.empty() : notice, phrase.kind() == Kind.MEASURE || phrase.kind() == Kind.CARRY ? "" : call, luck).tidy();
     }
 
     /** A phrase of its kind, about the same ones when it can be about them. */
@@ -593,10 +614,10 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
 
     private List<Choice> frames(Slot slot) {
         List<Choice> choices = new ArrayList<>();
-        choices.add(new Choice(null, 0, null, null, frames.isEmpty(), new ChalkFunction(phrases, List.of(), until, from, notice, call)));
+        choices.add(new Choice(null, 0, null, null, frames.isEmpty(), new ChalkFunction(phrases, List.of(), until, from, notice, call, luck)));
         for (Shape shape : Shape.ALL) {
             Frame frame = new Frame(shape.corners(), shape.step());
-            choices.add(new Choice(null, 0, frame, null, frames.equals(List.of(frame)), new ChalkFunction(phrases, List.of(frame), until, from, notice, call)));
+            choices.add(new Choice(null, 0, frame, null, frames.equals(List.of(frame)), new ChalkFunction(phrases, List.of(frame), until, from, notice, call, luck)));
         }
         return choices;
     }
@@ -611,11 +632,49 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
         }).toList();
     }
 
+    /** Without any chance. */
+    ChalkFunction sure() {
+        return with(Luck.NONE);
+    }
+
+    private ChalkFunction with(Luck next) {
+        return new ChalkFunction(phrases, frames, until, from, notice, call, next);
+    }
+
+    /** Always, or so many times in so many. What stands there and is none of these is one more. */
+    private List<Choice> chances() {
+        Luck.Chance now = luck.whole().orElse(null);
+        List<Choice> choices = new ArrayList<>();
+        choices.add(new Choice(null, 0, null, null, luck.chances().stream().noneMatch(chance -> chance.figures().isEmpty()), with(luck.whole(0, 0))));
+        if (now != null && Arrays.stream(CHANCES).noneMatch(said -> said[0] == now.times() && said[1] == now.of())) {
+            choices.add(new Choice(Sign.LUCK, 0, null, null, true, now.times() + "/" + now.of(), this));
+        }
+        for (int[] said : CHANCES) {
+            choices.add(new Choice(Sign.LUCK, 0, null, null, now != null && now.times() == said[0] && now.of() == said[1], said[0] + "/" + said[1], with(luck.whole(said[0], said[1]))));
+        }
+        return choices;
+    }
+
+    /** Both, or one of them by weight. @param index the second one */
+    private List<Choice> weights(int index) {
+        Luck.Choice now = luck.between(index - 1, index).orElse(null);
+        List<Choice> choices = new ArrayList<>();
+        choices.add(new Choice(null, 0, null, null, now == null, with(luck.between(index - 1, 0, index, 0))));
+        if (now != null && Arrays.stream(WEIGHTS).noneMatch(said -> said[0] == now.weight() && said[1] == now.otherWeight())) {
+            choices.add(new Choice(Sign.LUCK, 0, null, null, true, now.weight() + ":" + now.otherWeight(), this));
+        }
+        for (int[] said : WEIGHTS) {
+            choices.add(new Choice(Sign.LUCK, 0, null, null, now != null && now.weight() == said[0] && now.otherWeight() == said[1], said[0] + ":" + said[1],
+                    with(luck.between(index - 1, said[0], index, said[1]))));
+        }
+        return choices;
+    }
+
     private Choice becomes(Slot slot, Sign sign) {
         Phrase phrase = phrases.get(slot.phrase());
         ChalkFunction then = with(slot, becoming(phrase, sign));
         return new Choice(sign, 0, null, null, phrase.becomes() == sign,
-                new ChalkFunction(then.phrases, frames, until, from, sign == Sign.NOTE ? Optional.of(notice.orElse(new Notice(0))) : Optional.empty(), call));
+                new ChalkFunction(then.phrases, frames, until, from, sign == Sign.NOTE ? Optional.of(notice.orElse(new Notice(0))) : Optional.empty(), call, luck));
     }
 
     /** A mark is a place, a note is a count, and neither can be multiplied. */
@@ -632,15 +691,15 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     }
 
     private List<Choice> notices() {
-        return List.of(new Choice(null, 0, null, null, notice.isEmpty(), new ChalkFunction(phrases, frames, until, from, Optional.empty(), call)),
-                new Choice(Sign.NOTE, 0, null, null, notice.isPresent(), notice.isPresent() ? this : new ChalkFunction(phrases, frames, until, from, Optional.of(new Notice(0)), call)));
+        return List.of(new Choice(null, 0, null, null, notice.isEmpty(), new ChalkFunction(phrases, frames, until, from, Optional.empty(), call, luck)),
+                new Choice(Sign.NOTE, 0, null, null, notice.isPresent(), notice.isPresent() ? this : new ChalkFunction(phrases, frames, until, from, Optional.of(new Notice(0)), call, luck)));
     }
 
     private List<Choice> more() {
         return Arrays.stream(Kind.values()).map(kind -> {
             List<Phrase> next = new ArrayList<>(phrases);
             next.add(starting(kind, phrases.getFirst().who()));
-            return new Choice(null, 0, null, kind, false, new ChalkFunction(next, frames, until, from, notice, call));
+            return new Choice(null, 0, null, kind, false, new ChalkFunction(next, frames, until, from, notice, call, luck.grown(until > 0.0D)));
         }).toList();
     }
 
@@ -652,7 +711,7 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     private ChalkFunction with(Slot slot, Phrase phrase) {
         List<Phrase> next = new ArrayList<>(phrases);
         next.set(slot.phrase(), slot.inner() ? with(phrases.get(slot.phrase()), Question.HOW_MUCH, new Answer.Inner(phrase)) : phrase);
-        return new ChalkFunction(next, frames, until, from, notice, call);
+        return new ChalkFunction(next, frames, until, from, notice, call, luck);
     }
 
     private static Phrase with(Phrase phrase, Question question, Answer answer) {
@@ -682,6 +741,6 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
             default -> answer;
         }).toList(), phrase.becomes(), phrase.color())).toList();
         return new ChalkFunction(next, frames, until, from, notice, call.isEmpty() ? call
-                : CipherText.inside(call).map(inside -> CipherText.of(inside.turned(quarters))).orElse(call));
+                : CipherText.inside(call).map(inside -> CipherText.of(inside.turned(quarters))).orElse(call), luck);
     }
 }

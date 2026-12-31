@@ -8,8 +8,11 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.cipher.FunctionCodec;
+import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -25,6 +28,7 @@ import com.mathmod.scene.Flight;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -80,6 +84,57 @@ public final class CircleGameTests {
         helper.assertTrue(outside.getDeltaMovement().equals(Vec3.ZERO), "a creature outside the circle must stay");
         helper.assertTrue(offering.getItem().getCount() + more.getItem().getCount() == 2, "the circle must take exactly its price");
         finish(helper, center, inside, outside, offering, more);
+    }
+
+    /** One in four: it is paid each time, and lots are drawn at that moment. Then one of two figures, and never both. */
+    @GameTest(template = "empty")
+    public static void luckIsPaidAndDrawnWhenItActs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkDrawing sure = signed(polygon(circle(5.0D), 3, 3.0D), 3.0D, sign(Sign.CREATURES), sign(Sign.UP), sign(Sign.IMPULSE, 8));
+        Spot one = new Spot(0.0D, -6.0D);
+        Spot four = new Spot(6.0D, 0.0D);
+        ChalkDrawing lucky = sure.line(one, four, false).drawing().mark(new Mark(one, Sign.LUCK, 1)).drawing().mark(new Mark(four, Sign.LUCK, 4)).drawing();
+        RuneAnchorBlockEntity anchor = anchor(helper, 131, lucky);
+        BlockPos center = anchor.getBlockPos();
+        int shards = CirclePayment.amethyst(price(anchor));
+        Pig pig = pig(level, center.offset(2, 0, 1));
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        int thrown = 0;
+        for (int i = 0; i < 400; i++) {
+            pig.setDeltaMovement(Vec3.ZERO);
+            offering.getItem().setCount(64);
+            ProgramExecutionResult result = anchor.execute(level);
+            boolean flew = pig.getDeltaMovement().y > 0.1D;
+            helper.assertTrue(result.success() && result.missed() != flew && offering.getItem().getCount() == 64 - shards, "it says what came out, and is paid: " + result);
+            thrown += flew ? 1 : 0;
+        }
+        helper.assertTrue(thrown > 50 && thrown < 150, "about one in four of 400: " + thrown);
+        offering.getItem().setCount(0);
+        ProgramExecutionResult poor = anchor.execute(level);
+        helper.assertTrue(!poor.success() && !poor.missed(), "without a payment nothing is drawn: " + poor);
+
+        ChalkFunction up = ChalkFunction.of(sure).orElseThrow();
+        ChalkFunction two = up.choices(ask(up, ChalkFunction.Ask.MORE)).stream().filter(choice -> choice.kind() == Phrase.Kind.KEEP).findFirst().orElseThrow().then();
+        ChalkFunction either = two.choices(ask(two, ChalkFunction.Ask.CHOICE)).stream().filter(choice -> "5:3".equals(choice.matter())).findFirst().orElseThrow().then();
+        helper.assertTrue(FunctionCodec.CODEC.encodeStart(NbtOps.INSTANCE, either).flatMap(tag -> FunctionCodec.CODEC.parse(NbtOps.INSTANCE, tag)).getOrThrow().equals(either), "a Cipher keeps its Luck");
+        anchor.setDrawing(either.drawing());
+        ItemEntity more = drop(level, center, Items.AMETHYST_SHARD, 64);
+        int first = 0;
+        for (int i = 0; i < 400; i++) {
+            pig.setDeltaMovement(Vec3.ZERO);
+            pig.removeAllEffects();
+            more.getItem().setCount(64);
+            ProgramExecutionResult result = anchor.execute(level);
+            boolean flew = pig.getDeltaMovement().y > 0.1D;
+            helper.assertTrue(result.success() && !result.missed() && flew == pig.getActiveEffects().isEmpty(), "one of them, and never both: " + result);
+            first += flew ? 1 : 0;
+        }
+        helper.assertTrue(first > 190 && first < 310, "about five in eight of 400: " + first);
+        finish(helper, center, pig, offering, more);
+    }
+
+    private static ChalkFunction.Slot ask(ChalkFunction function, ChalkFunction.Ask ask) {
+        return function.slots().stream().filter(slot -> slot.ask() == ask).findFirst().orElseThrow();
     }
 
     /** The screen says who would go where, and then they go there. To know it costs nothing. */

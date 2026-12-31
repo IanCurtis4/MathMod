@@ -99,6 +99,9 @@ public final class SunCourse extends SavedData {
             return failure("accord", accord.agree(), accord.needed());
         }
         ProgramExecutionResult result = toucher.getAbilities().instabuild ? ProgramExecutionResult.success(KEY + "leaves") : CirclePayment.dig(level, anchor, price(level, hour));
+        if (result.success() && CirclePayment.draw(level, hour.reading()).isEmpty()) {
+            return CirclePayment.missed(hour.reading(), result);
+        }
         if (result.success()) {
             of(level.getServer()).start(level, hour);
             level.playSound(null, anchor, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 1.0F, 0.8F);
@@ -118,7 +121,7 @@ public final class SunCourse extends SavedData {
 
     /** One line for each eighth of a turn that it has to go from where it stands now. */
     public static CirclePrice price(ServerLevel level, SunHour hour) {
-        return CirclePayment.price(hour.reading()).times(EratosthenesGnomon.sunMoves(level) ? hour.eighths(turn(level, level.getDayTime())) : 1);
+        return CirclePayment.price(hour.reading(), whole -> whole.times(EratosthenesGnomon.sunMoves(level) ? hour.eighths(turn(level, level.getDayTime())) : 1));
     }
 
     /** What a player reads who inspects the Anchor. */

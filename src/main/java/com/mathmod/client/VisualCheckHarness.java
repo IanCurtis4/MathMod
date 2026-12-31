@@ -441,6 +441,9 @@ public final class VisualCheckHarness {
         if (wanted("fall")) {
             fall(minecraft);
         }
+        if (wanted("luck")) {
+            luck(minecraft);
+        }
         if (wanted("instruments")) {
             instruments(minecraft);
         }
@@ -1987,6 +1990,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
+                Map.entry("environment/luck", new int[]{0, 2, 4}),
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
@@ -3665,6 +3669,56 @@ public final class VisualCheckHarness {
             player.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(pos).add(0.0D, 0.5D, 0.0D), Direction.UP, pos, false)));
         });
+    }
+
+    /** A push that comes one time in four, then one of two figures: on the floor, on the ritual screen, in the window and the palette, in words, and the lesson. */
+    private static void luck(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 10);
+        Lesson lesson = Lessons.of("luck");
+        ChalkDrawing one = lesson.steps().getLast().after();
+        ChalkFunction up = ChalkFunction.of(one).orElseThrow();
+        ChalkFunction two = up.choices(luckSlot(up, ChalkFunction.Ask.MORE)).stream().filter(choice -> choice.kind() == Phrase.Kind.KEEP).findFirst().orElseThrow().then();
+        ChalkDrawing either = two.choices(luckSlot(two, ChalkFunction.Ask.CHOICE)).stream().filter(choice -> "5:3".equals(choice.matter())).findFirst().orElseThrow().then().drawing();
+        for (Map.Entry<String, ChalkDrawing> drawn : List.of(Map.entry("luck", one), Map.entry("luck-either", either))) {
+            String name = drawn.getKey();
+            server(minecraft, player -> {
+                tiles(player.serverLevel());
+                player.getInventory().clearContent();
+                drawn(player.serverLevel(), anchor, drawn.getValue());
+            });
+            resize(minecraft, SIZES[0]);
+            above(minecraft, anchor);
+            shot(name + "-world");
+            for (int[] size : SIZES) {
+                wardScene(minecraft, anchor, name, size);
+                near(minecraft, anchor);
+                run(20, () -> { });
+                useItem(minecraft, anchor, new ItemStack(ModItems.CHALK.get(), 64));
+                run(4, () -> expect(minecraft.screen instanceof ChalkFunctionScreen, "white chalk opens the window"));
+                shot(name + "-window-" + size[0]);
+                close(minecraft);
+            }
+            resize(minecraft, SIZES[0]);
+            actingWords(minecraft, anchor, name);
+        }
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK.get(), 8)));
+            run(10, () -> SignPaletteScreen.open(anchor, new Spot(7.0D, 0.0D), ""));
+            shot("luck-palette-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "luck-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    private static ChalkFunction.Slot luckSlot(ChalkFunction function, ChalkFunction.Ask ask) {
+        return function.slots().stream().filter(slot -> slot.ask() == ask).findFirst().orElseThrow();
     }
 
     private static void fall(Minecraft minecraft) {

@@ -116,7 +116,7 @@ public final class Experiments {
 
     /** Remembers a trial that worked, and teaches what it shows beside the last one with the same drawing. */
     public static void note(ServerPlayer player, Trial tried, ProgramExecutionResult result) {
-        if (player instanceof FakePlayer || !result.success() || result.messageKey().equals("errand.mathmod.state.asleep")) {
+        if (player instanceof FakePlayer || !result.success() || result.missed() || result.messageKey().equals("errand.mathmod.state.asleep")) {
             return;
         }
         Map<String, String> seen = new TreeMap<>(tried.seen());

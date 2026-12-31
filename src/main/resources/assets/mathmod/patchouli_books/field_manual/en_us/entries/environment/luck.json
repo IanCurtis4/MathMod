@@ -1,0 +1,37 @@
+{
+  "name": "Luck",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A magic can act only now and then. $(thing)Luck$() says how many times in how many.$(br2)Draw a line and put $(thing)Luck$() on both ends, with dots. Where the line touches a figure, or the circle around the Anchor, the fewer dots are the $(o)times$() and the others are $(o)in how many$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One in four",
+      "text": "One dot and four dots: 1 in 4. Three and eight: 3 in 8.$(br2)Two lines multiply. With 1 in 8 twice, the magic acts 1 time in 64.$(br2)That is an average. After three misses the fourth is no more certain: each draw forgets the others."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "One or the other",
+      "text": "Where the line crosses two figures only one of them acts. The dots of each end are the $(thing)weight$() of the figure on that side.$(br2)With 5 and 3 the first comes out 5 times in 8, and the second 3. Up to 6 lines fit in one drawing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When lots are drawn",
+      "text": "Only when it acts. The Anchor shows the chance, and nobody sees before what will come out.$(br2)The price is that of the whole magic times the chance, rounded up, and it is $(thing)always$() paid. Items that a rune uses up only go when it acts."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where it serves",
+      "text": "$(li)$(thing)In a list$() each target has a draw of its own.$(li)$(thing)On an altar$() that keeps states each creature has one, which counts as long as the state lasts.$(li)$(thing)In a network$() there is one each second for the whole drawing. Two carrying lines, and one of Luck across both: now iron, now copper, 3 to 5.$(li)$(thing)A trigger$() with Luck is a trap that nobody learns by heart."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where it does not",
+      "text": "In a store, a count, a judgement, and in what changes the ground, because there are no times to choose from. The shell of a Ward and a talisman refuse it too, and say why.$(br2)$(thing)Luck$() is not $(thing)Maybe$(). Maybe has nothing to answer. Luck knows the answer, and chooses the time."
+    }
+  ]
+}

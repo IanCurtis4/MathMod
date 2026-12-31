@@ -92,6 +92,8 @@ public enum Sign {
     MAYBE(Group.IF_NONE, "formula/maybe", 11, 11),
     /** On the end of a line: it goes to the other end in halves, until what the line says hardly changes. */
     REFINE(Group.LIMIT, "formula/refine", 11, 11),
+    /** On both ends of a line, which says how often what it touches acts. {@link Luck} reads it. */
+    LUCK(Group.LIMIT, "formula/luck", 11, 11),
 
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),
@@ -177,12 +179,12 @@ public enum Sign {
 
     /** True when dots around it say how much. */
     public boolean measured() {
-        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER && this != HEAT || this == GAZE || this == FULL || this == COIL || this == MAYBE || this == ITSELF || this == CHAMBER;
+        return group == Group.HOW_MUCH && this != CIPHER || group == Group.MATTER && this != HEAT || this == GAZE || this == FULL || this == COIL || this == MAYBE || this == ITSELF || this == CHAMBER || this == LUCK;
     }
 
     /** The fewest dots it can have. None means the usual amount. */
     public int fewestDots() {
-        return this == AMOUNT ? 1 : 0;
+        return this == AMOUNT || this == LUCK ? 1 : 0;
     }
 
     /** A figure is read from the corner that says who, or what, which has a second ring. */

@@ -119,7 +119,7 @@ public record Rewriting(List<Swap> swaps) {
 
     private static ChalkFunction swapped(ChalkFunction function, Swap swap, int number) {
         if (swap.part() == Sign.PART_REACH) {
-            ChalkFunction wide = new ChalkFunction(function.phrases(), function.frames(), number, number > function.from() ? function.from() : 0.0D, function.notice(), function.call());
+            ChalkFunction wide = new ChalkFunction(function.phrases(), function.frames(), number, number > function.from() ? function.from() : 0.0D, function.notice(), function.call(), function.luck());
             return wide.fits() ? wide : function;
         }
         ChalkFunction next = function;

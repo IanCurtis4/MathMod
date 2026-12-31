@@ -27,8 +27,9 @@ import java.util.stream.IntStream;
  * @param notice  what it tells the next Anchors once it has acted
  * @param call    the Cipher in the middle, whose phrases are the last ones
  * @param few     how many of those that it finds get it, or {@code null} for all. Only a piece in the air says so
+ * @param luck    how often each phrase acts
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few, Luck luck) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -97,7 +98,14 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         /** A line that reads the place, and no magic for it. */
         FALL_ALONE,
         /** A chord on a line whose reading goes in leaps, so that it has no way in which it grows. */
-        CLIMB_SIGN
+        CLIMB_SIGN,
+        /** What keeps the lines of {@link Luck} from working. */
+        LUCK_LINE,
+        LUCK_AWAY,
+        LUCK_MANY,
+        LUCK_TWICE,
+        LUCK_LIMIT,
+        LUCK_ALONE
     }
 
     /** @param question what the corner asks, when the symbol on it does not answer that. Otherwise {@code null} */
@@ -125,8 +133,14 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
      * @param cipher its copy
      * @param own    how many of the phrases are drawn here
      * @param frames the figures that are drawn here, and so are the two circles
+     * @param luck   what is drawn here of it
      */
-    public record Call(String cipher, int own, List<Frame> frames, double until, double from) {
+    public record Call(String cipher, int own, List<Frame> frames, double until, double from, Luck luck) {
+    }
+
+    /** All of it always acts. */
+    public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few) {
+        this(phrases, frames, until, from, trouble, slice, notice, call, few, Luck.NONE);
     }
 
     /** For all that it finds. */
@@ -155,23 +169,46 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The same circle with a single one of its phrases. */
     public CircleReading only(Phrase phrase) {
-        return new CircleReading(List.of(phrase), frames, until, from, null, Optional.empty(), Optional.empty(), Optional.empty(), few);
+        int index = phrases.indexOf(phrase);
+        return new CircleReading(List.of(phrase), frames, until, from, null, Optional.empty(), Optional.empty(), Optional.empty(), few, index < 0 ? Luck.NONE : luck.only(index, phrases.size()));
     }
 
     /** The same circle for all that it finds. */
     public CircleReading forAll() {
-        return few == null ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call);
+        return few == null ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, null, luck);
     }
 
     /** The same words as ruler and compass would write them, which is what is paid for. */
     public CircleReading plain() {
         return phrases.stream().allMatch(phrase -> phrase.plain() == phrase) ? this
-                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call, few);
+                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call, few, luck);
     }
 
     /** The same circle with what a fall adds to it. The price stays, because it is that of the {@linkplain #plain() plain} one. */
     public CircleReading supported(int dots) {
-        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call, few);
+        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call, few, luck);
+    }
+
+    /** The same circle, which acts this often. */
+    public CircleReading with(Luck luck) {
+        return luck.equals(this.luck) ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, few, luck);
+    }
+
+    /** Only the figures that are about somebody, or nothing. Each of them acts as often as before. */
+    public Optional<CircleReading> keeping(Predicate<Phrase> which) {
+        List<Integer> kept = IntStream.range(0, phrases.size()).filter(i -> which.test(phrases.get(i))).boxed().toList();
+        return kept.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(kept.stream().map(phrases::get).toList(), frames, until, from, null).with(luck.keeping(kept, phrases.size())));
+    }
+
+    /** What of it acts when this comes out, or nothing. */
+    public Optional<CircleReading> having(Luck.Outcome outcome) {
+        List<Phrase> acts = IntStream.range(0, phrases.size()).filter(outcome::has).mapToObj(phrases::get).toList();
+        return acts.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(acts, frames, until, from, trouble, slice, notice, Optional.empty(), few));
+    }
+
+    /** Draws lots for what acts this time, or gives nothing. @param roll from 0 up to 1, without 1 */
+    public Optional<CircleReading> drawn(double roll) {
+        return luck.sure() ? Optional.of(this) : having(luck.drawn(phrases.size(), roll));
     }
 
     public static CircleReading of(ChalkDrawing drawing) {
@@ -185,13 +222,21 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** @param line true for a circle with a line that goes out of it, on which a chord without a line of its own is */
     public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand, boolean line) {
-        FallLine.Found falls = FallLine.in(drawing);
-        CircleReading said = new Reader(falls.rest(), byHand, line).read();
+        Luck.Found lots = Luck.in(drawing);
+        FallLine.Found falls = FallLine.in(lots.rest());
+        CircleReading said = new Reader(falls.rest(), byHand, line).read(lots);
         if (falls.lines().isEmpty() || said.trouble != null) {
             return said;
         }
         return (said.found() ? falls.problem().map(problem -> Problem.valueOf(problem.name())) : Optional.of(Problem.FALL_ALONE))
                 .map(problem -> new CircleReading(List.of(), said.frames, said.until, said.from, new Trouble(problem, falls.spot(), null))).orElse(said);
+    }
+
+    /** What a line of Luck can touch in a drawing. */
+    static Luck.Site site(ChalkDrawing drawing) {
+        Reader reader = new Reader(FallLine.in(Luck.in(drawing).rest()).rest(), List.of(), false);
+        reader.read();
+        return reader.site();
     }
 
     /** True for a drawing about sealed blocks. No network seals anything, so it is one of a circle, also with the symbol of a block in it. */
@@ -232,8 +277,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        Reader reader = new Reader(FallLine.in(drawing).rest(), List.of(), false);
-        return reader.read().found() ? reader.clauses : List.of();
+        Luck.Found lots = Luck.in(drawing);
+        Reader reader = new Reader(FallLine.in(lots.rest()).rest(), List.of(), false);
+        return lots.loose().isEmpty() && reader.read().found() ? reader.clauses : List.of();
     }
 
     private static final class Reader {
@@ -244,6 +290,8 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         /** Where the outer phrases stand, and the smaller ones by the corner that they stand on. */
         private final List<Formula.Clause> clauses = new ArrayList<>();
         private final Map<Spot, Formula.Clause> inners = new HashMap<>();
+        /** The sides of each outer phrase. */
+        private final List<List<Stroke.Line>> sides = new ArrayList<>();
         /** What the drawing has a chord on, or {@code null}. */
         private Chord chord;
         /** The line that the drawing reads the place along, or {@code null}. */
@@ -256,6 +304,27 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             this.drawing = drawing;
             this.byHand = byHand;
             this.unread = new ArrayList<>(drawing.marks());
+        }
+
+        private Luck.Site site() {
+            return new Luck.Site(List.copyOf(sides), DrawnFigures.circles(drawing, Spot.CENTER));
+        }
+
+        /** With how often it acts. */
+        private CircleReading read(Luck.Found lots) {
+            CircleReading said = read();
+            if (lots.isEmpty() || said.trouble != null) {
+                return said;
+            }
+            if (!said.found()) {
+                return new CircleReading(List.of(), said.frames, said.until, said.from, new Trouble(Problem.LUCK_ALONE, lots.spot(), null));
+            }
+            Luck.Read read = Luck.read(lots, site());
+            if (read.problem() != null) {
+                return new CircleReading(List.of(), said.frames, said.until, said.from, new Trouble(Problem.valueOf(read.problem().name()), read.spot(), null));
+            }
+            Optional<Call> call = said.call.map(called -> new Call(called.cipher(), called.own(), called.frames(), called.until(), called.from(), read.luck()));
+            return new CircleReading(said.phrases, said.frames, said.until, said.from, null, said.slice, said.notice, call, said.few, read.luck().then(said.luck, sides.size(), said.phrases.size() - sides.size()));
         }
 
         private CircleReading read() {
@@ -286,7 +355,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                     }
                     int own = phrases.size();
                     if (called != null && own > 0) {
-                        Call call = new Call(CipherText.of(called), own, List.copyOf(frames), until, from);
+                        Call call = new Call(CipherText.of(called), own, List.copyOf(frames), until, from, Luck.NONE);
                         CircleReading said = called.reading(false);
                         said.phrases().forEach(phrase -> phrases.add(new Phrase(phrase.kind(), Spot.CENTER, phrase.answers(), phrase.becomes(), phrase.color())));
                         if (frames.isEmpty()) {
@@ -294,7 +363,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                         }
                         boolean bare = until == 0.0D;
                         check(phrases, frames, circles.size());
-                        return new CircleReading(List.copyOf(phrases), List.copyOf(frames), bare ? said.until() : until, bare ? said.from() : from, null, Slice.of(drawing), notice, Optional.of(call));
+                        return new CircleReading(List.copyOf(phrases), List.copyOf(frames), bare ? said.until() : until, bare ? said.from() : from, null, Slice.of(drawing), notice, Optional.of(call), null, Luck.NONE.then(said.luck(), own, said.phrases().size()));
                     }
                     if (called != null) {
                         throw new Unreadable(Problem.LOOSE_SIGN, Spot.CENTER, null);
@@ -536,6 +605,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             Formula.Clause clause = clause(kind, corners);
             if (outer) {
                 clauses.add(clause);
+                sides.add(DrawnFigures.sides(figure));
             } else {
                 inners.put(figure.center(), clause);
             }
@@ -640,6 +710,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 reach = between(far, 1, 3, Problem.NO_HOURS);
             }
             clauses.add(clause(Phrase.Kind.CARRY, List.of(who.spot(), far.spot())));
+            sides.add(List.of(line));
             return Optional.of(new Phrase(Phrase.Kind.CARRY, line.from().toward(line.to(), 0.5D), List.of(carried, reach), null,
                     DrawnFigures.color(drawing, line)));
         }

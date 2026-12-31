@@ -1,5 +1,7 @@
 package com.mathmod.ritual;
 
+import java.util.SplittableRandom;
+import com.mathmod.drawing.Luck;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RemainderSettings;
 import com.mathmod.block.RitualSheetBlockEntity;
@@ -375,11 +377,22 @@ public final class NetworkCenter {
         }
     }
 
+    /** False when lots leave it out of this beat. All errands of one drawing share what comes out, so that it can choose between them. */
+    private boolean drawn(ServerLevel level, ErrandPost post) {
+        Luck luck = level.getBlockEntity(post.pos()) instanceof RuneAnchorBlockEntity anchor ? anchor.network().luck()
+                : level.getBlockEntity(post.pos()) instanceof RitualSheetBlockEntity sheet ? sheet.luck() : Luck.NONE;
+        return luck.sure() || luck.drawn(post.index() + 1, new SplittableRandom(level.getSeed() ^ post.pos().asLong() * 31L ^ beats * 0x9E3779B97F4A7C15L).nextDouble()).has(post.index());
+    }
+
     private void run(ServerLevel level, BlockPos anchor, ErrandPost post) {
         if (!level.isLoaded(post.pos()) || !RitualAltar.loaded(level, anchor)) {
             return;
         }
         if (off(post.pos(), post.index())) {
+            return;
+        }
+        if (!drawn(level, post)) {
+            reports.put(post.id(), ErrandReport.of(State.NOT_NOW));
             return;
         }
         Purse purse = new Purse() {

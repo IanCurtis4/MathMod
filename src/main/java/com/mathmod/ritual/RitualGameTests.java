@@ -1,5 +1,6 @@
 package com.mathmod.ritual;
 
+import com.mathmod.item.CipherTalisman;
 import com.mathmod.item.ChalkPurse;
 import com.mathmod.tables.Prices;
 import java.util.Optional;
@@ -345,6 +346,43 @@ public final class RitualGameTests {
         Vec3 at = new Vec3(anchor.getX() + 0.5D + spot.x(), anchor.getY(), anchor.getZ() + 0.5D + spot.z());
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(at, Direction.UP, BlockPos.containing(at.x, at.y - 0.5D, at.z), false)));
+    }
+
+    /** One in two: each creature has a draw of its own, which counts for as long as the state would last. */
+    @GameTest(template = "empty")
+    public static void luckIsDrawnOnceForEachCreatureOfAnAltar(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ChalkFunction sure = ChalkFunction.of(square(Sign.CREATURES, Sign.SWIFTNESS)).orElseThrow();
+        ChalkFunction half = sure.choices(sure.slots().stream().filter(slot -> slot.ask() == ChalkFunction.Ask.CHANCE).findFirst().orElseThrow()).stream()
+                .filter(choice -> "1/2".equals(choice.matter())).findFirst().orElseThrow().then();
+        RuneAnchorBlockEntity anchor = altar(level, helper, 177, half.drawing());
+        BlockPos center = anchor.getBlockPos();
+        ServerPlayer player = player(helper, center);
+        ItemEntity offering = drop(level, center, Items.AMETHYST_SHARD, 64);
+        List<Pig> pigs = new ArrayList<>();
+        int swift = 0;
+        try {
+            hold(level, center, Items.QUARTZ);
+            helper.assertTrue(anchor.execute(level, player).success() && anchor.ritual().lit(), "it is lit whether Luck comes or not");
+            for (int round = 0; round < 12; round++) {
+                pigs.forEach(Entity::discard);
+                pigs.clear();
+                for (int i = 0; i < 8; i++) {
+                    pigs.add(pig(level, center.offset(1, 0, 1)));
+                }
+                beat(level, anchor);
+                List<Boolean> first = pigs.stream().map(pig -> pig.hasEffect(MobEffects.MOVEMENT_SPEED)).toList();
+                beats(level, anchor, 3);
+                helper.assertTrue(first.equals(pigs.stream().map(pig -> pig.hasEffect(MobEffects.MOVEMENT_SPEED)).toList()), "nobody gets a second draw at the next beat: " + first);
+                swift += (int) first.stream().filter(got -> got).count();
+            }
+            helper.assertTrue(swift > 20 && swift < 76, "about half of 96: " + swift);
+            helper.assertTrue(CipherTalisman.refusal(player, new Cipher("half", "Meio", "", Optional.empty(), List.of(), half)).isPresent(), "a talisman does not take it");
+        } finally {
+            pigs.forEach(Entity::discard);
+            finish(level, center, offering, player);
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "empty")

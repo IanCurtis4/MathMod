@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.program.CircleProgram;
@@ -34,8 +35,26 @@ final class KeptStates {
     /** When each creature got its last absorption, which must not fill up again as soon as it is used up. */
     private final Map<UUID, Long> absorbed = new HashMap<>();
 
+    /** What came out for each creature, and until when that counts. Once for each time that its state would last, or it would never end. */
+    private final Map<UUID, Lot> lots = new HashMap<>();
+
+    private record Lot(Luck.Outcome outcome, long until) {
+    }
+
     /** @param phrase one of the reading, that keeps a state */
     void give(ServerLevel level, BlockPos anchor, CircleReading reading, Phrase phrase, Collection<? extends LivingEntity> creatures) {
+        give(level, anchor, reading, reading.phrases().indexOf(phrase), phrase, creatures);
+    }
+
+    /** @param index the number of the figure in the reading that the phrase was before its level changed */
+    void give(ServerLevel level, BlockPos anchor, CircleReading reading, int index, Phrase phrase, Collection<? extends LivingEntity> creatures) {
+        if (!reading.luck().sure()) {
+            lots.values().removeIf(lot -> lot.until <= level.getGameTime());
+            int lasts = Math.max(CorrespondenceRitual.BEAT, reading.phrases().stream().mapToInt(KeptCircle::ticks).min().orElseThrow() - MARGIN);
+            give(level, anchor, reading.with(Luck.NONE), index, phrase, creatures.stream().filter(creature -> lots.computeIfAbsent(creature.getUUID(),
+                    any -> new Lot(reading.luck().drawn(reading.phrases().size(), level.random.nextDouble()), level.getGameTime() + lasts)).outcome.has(index)).toList());
+            return;
+        }
         long now = level.getGameTime();
         absorbed.values().removeIf(tick -> now - tick > Ranges.DEFENSIVE_SECONDS.ticks());
         creatures.stream().filter(creature -> due(creature, phrase, now)).forEach(creature -> {

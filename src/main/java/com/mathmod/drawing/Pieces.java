@@ -65,6 +65,9 @@ public final class Pieces {
         if (function.notice().isPresent()) {
             pieces.add(of(Sign.NOTE));
         }
+        if (!function.luck().sure()) {
+            pieces.add(of(Sign.LUCK));
+        }
         return pieces;
     }
 

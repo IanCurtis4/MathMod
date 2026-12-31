@@ -17,6 +17,9 @@ public record ProgramExecutionResult(
     public static final String UNDONE = "item.mathmod.programmed_talisman.executed_undone";
     public static final String SEALED = "item.mathmod.programmed_talisman.executed_sealed";
 
+    /** Lots were drawn, and nothing came out. It is paid like all the others. */
+    public static final String MISSED = "block.mathmod.rune_anchor.circle.missed";
+
     public ProgramExecutionResult(
             boolean success,
             String messageKey,
@@ -48,6 +51,11 @@ public record ProgramExecutionResult(
         attributeDeficits = attributeDeficits == null || attributeDeficits.isEmpty()
                 ? Map.of()
                 : Collections.unmodifiableMap(new LinkedHashMap<>(attributeDeficits));
+    }
+
+    /** True for one that was paid and did nothing, because lots were drawn. */
+    public boolean missed() {
+        return messageKey.equals(MISSED);
     }
 
     public static ProgramExecutionResult success(String messageKey) {

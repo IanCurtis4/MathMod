@@ -147,13 +147,20 @@ public final class CorrespondenceRitual {
         }
         double reach = Ranges.FOLDED_ALTAR.now() * DimensionConstantsServices.forPlace(level, caster.position()).rangeScale();
         Set<LivingEntity> given = new HashSet<>();
+        Set<LivingEntity> found = new HashSet<>();
         for (Phrase phrase : circle.phrases()) {
             for (LivingEntity creature : served(level, caster.position(), 0.0D, reach, phrase)) {
-                ProgramExecutor.keep(circle.only(phrase), level, caster.blockPosition(), creature);
-                given.add(creature);
+                found.add(creature);
             }
         }
-        if (given.isEmpty()) {
+        for (LivingEntity creature : found) {
+            // Each one has a chance of its own.
+            CirclePayment.draw(level, circle).ifPresent(acts -> acts.phrases().stream().filter(phrase -> is(phrase.who(), creature)).forEach(phrase -> {
+                ProgramExecutor.keep(acts.only(phrase), level, caster.blockPosition(), creature);
+                given.add(creature);
+            }));
+        }
+        if (found.isEmpty()) {
             return ProgramExecutionResult.failure("fold.mathmod.nobody", Math.round(reach));
         }
         ring(caster, caster.blockPosition(), reach);

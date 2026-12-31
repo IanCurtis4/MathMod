@@ -15,6 +15,7 @@ import com.mathmod.drawing.Shape;
 import com.mathmod.cipher.CipherText;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Luck;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -59,6 +60,17 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, Chal
         buffer.writeDouble(function.from());
         buffer.writeVarInt(function.notice().map(notice -> notice.delay() + 1).orElse(0));
         buffer.writeUtf(function.call(), CipherText.MOST_LETTERS);
+        buffer.writeCollection(function.luck().chances(), (to, chance) -> {
+            to.writeVarInt(chance.figures().isEmpty() ? 0 : chance.figures().getFirst() + 1);
+            to.writeVarInt(chance.times());
+            to.writeVarInt(chance.of());
+        });
+        buffer.writeCollection(function.luck().choices(), (to, choice) -> {
+            to.writeVarInt(choice.one());
+            to.writeVarInt(choice.weight());
+            to.writeVarInt(choice.other());
+            to.writeVarInt(choice.otherWeight());
+        });
         buffer.writeOptional(manner.fall(), FriendlyByteBuf::writeEnum);
         buffer.writeEnum(manner.color());
         buffer.writeBoolean(chalk);
@@ -74,8 +86,19 @@ public record WriteFunctionPayload(BlockPos anchor, ChalkFunction function, Chal
         double until = radius(buffer.readDouble());
         double from = radius(buffer.readDouble());
         int notice = between(buffer.readVarInt(), 0, Mark.MOST_DOTS + 1);
-        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1)), buffer.readUtf(CipherText.MOST_LETTERS)),
+        Optional<Notice> told = notice == 0 ? Optional.empty() : Optional.of(new Notice(notice - 1));
+        return new WriteFunctionPayload(anchor, new ChalkFunction(phrases, frames, until, from, told, buffer.readUtf(CipherText.MOST_LETTERS), luck(buffer, phrases.size())),
                 new ChalkScribe.Manner(buffer.readOptional(any -> any.readEnum(Sign.class)), buffer.readEnum(ChalkColor.class)), buffer.readBoolean());
+    }
+
+    private static Luck luck(FriendlyByteBuf buffer, int figures) {
+        List<Luck.Chance> chances = buffer.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, Luck.MOST_LINES), from -> {
+            int figure = between(from.readVarInt(), 0, figures);
+            return new Luck.Chance(figure == 0 ? List.of() : List.of(figure - 1), between(from.readVarInt(), 1, Mark.MOST_DOTS), between(from.readVarInt(), 1, Mark.MOST_DOTS));
+        });
+        List<Luck.Choice> choices = buffer.readCollection(FriendlyByteBuf.limitValue(ArrayList::new, Luck.MOST_LINES), from ->
+                new Luck.Choice(between(from.readVarInt(), 0, figures - 1), between(from.readVarInt(), 1, Mark.MOST_DOTS), between(from.readVarInt(), 0, figures - 1), between(from.readVarInt(), 1, Mark.MOST_DOTS)));
+        return new Luck(chances, choices);
     }
 
     private static void write(FriendlyByteBuf buffer, Phrase phrase) {

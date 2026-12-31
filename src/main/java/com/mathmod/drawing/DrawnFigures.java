@@ -141,6 +141,14 @@ public final class DrawnFigures {
         return corners;
     }
 
+    static List<Stroke.Line> sides(Figure figure) {
+        List<Stroke.Line> sides = new ArrayList<>();
+        for (int i = 0; i < figure.corners(); i++) {
+            sides.add(new Stroke.Line(figure.corner(i), figure.corner(i + figure.step()), false));
+        }
+        return sides;
+    }
+
     private static boolean closes(List<Stroke.Line> lines, Spot center, double radius, double start, int corners, int step) {
         for (int i = 0; i < corners; i++) {
             Spot from = center.at(radius, start + TURN * i / corners);
