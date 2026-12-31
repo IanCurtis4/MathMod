@@ -41,6 +41,14 @@ class ExperienceTest {
     }
 
     @Test
+    void aSecondGapIsAGapToo() {
+        Experience rule = new Experience(ID, "title", "gap", List.of("strength"), 1, List.of());
+        Trial before = new Trial("cipher", Map.of("gap", "up", "gap#2", "4"), Map.of("strength", "4"));
+        assertEquals(new Experience.Note("gap", "4", "8", "strength", "4", "8"), rule.shown(before, new Trial("cipher", Map.of("gap", "up", "gap#2", "8"), Map.of("strength", "8"))).orElseThrow());
+        assertTrue(rule.shown(before, new Trial("cipher", Map.of("gap", "gaze", "gap#2", "8"), Map.of("strength", "8"))).isEmpty(), "two of them changed");
+    }
+
+    @Test
     void theNotebookKeepsTheLastOfEachDrawing() {
         Notebook book = Notebook.EMPTY.with(trial("4/4", "false", "4")).with(trial("7/1", "false", "6"));
         assertEquals(List.of(trial("7/1", "false", "6")), book.trials());
@@ -56,7 +64,7 @@ class ExperienceTest {
 
     @Test
     void theFilesOfTheModCanBeRead() throws Exception {
-        for (String name : List.of("fall", "node", "isolate", "exchange", "limit")) {
+        for (String name : List.of("fall", "node", "isolate", "exchange", "limit", "turn", "rule", "shell")) {
             Path file = Path.of("src/main/resources/data/mathmod/mathmod/experiences", name + ".json");
             Experience read = Experience.parse(NamespacedId.of("mathmod", name), JsonParser.parseString(Files.readString(file)));
             assertEquals("mathmod:experience/" + name, read.epiphany().toString());

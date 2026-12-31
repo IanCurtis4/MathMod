@@ -1070,7 +1070,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         settleHand(level);
         // An altar that goes out has not acted.
         boolean starts = !ritual.lit() && !moved.lit() && !pathLit() && !lathe.turns();
-        Trial tried = toucher != null && starts && !isShown() ? Experiments.of(level, this).orElse(null) : null;
+        Trial tried = toucher != null && starts && !isShown() && !hides(toucher) ? Experiments.of(level, this).orElse(null) : null;
         ProgramExecutionResult result = enact(level, toucher);
         if (tried != null) {
             Experiments.note(toucher, tried, result);

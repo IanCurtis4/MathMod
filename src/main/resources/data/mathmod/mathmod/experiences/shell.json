@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.shell.title",
+  "changes": "reach",
+  "sees": [
+    "cost"
+  ],
+  "least": 0,
+  "teaches": []
+}

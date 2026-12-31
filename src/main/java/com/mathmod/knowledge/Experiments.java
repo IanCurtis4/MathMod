@@ -1,6 +1,8 @@
 package com.mathmod.knowledge;
 
 import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.cipher.Cipher;
+import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
@@ -19,6 +21,7 @@ import com.mathmod.item.ChalkPieces;
 import com.mathmod.knowledge.Experience.Note;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModAttachments;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.chat.Component;
@@ -51,11 +54,29 @@ public final class Experiments {
 
     /** What acts now has to be read before it acts, because it may change the place. */
     public static Optional<Trial> of(ServerLevel level, RuneAnchorBlockEntity anchor) {
-        if (anchor.hasProgram() || anchor.great().isPresent() || anchor.hasCipher()) {
+        if (anchor.hasProgram()) {
             return Optional.empty();
         }
+        if (anchor.great().isPresent()) {
+            return anchor.ward().trial(level, anchor);
+        }
         ChalkDrawing said = anchor.said();
+        // The same Cipher, however it is turned and whatever fills it.
+        ChalkDrawing rule = said;
         Map<String, String> place = new TreeMap<>();
+        WrittenCipher written = anchor.written().orElse(null);
+        Cipher cipher = written == null ? null : written.cipher().orElse(null);
+        if (cipher != null && !said.isEmpty()) {
+            rule = written.kept().cipher().orElseThrow().circle();
+            place.put("turn", Integer.toString(written.turn()));
+            // Nothing asks about the hand, but it counts too, so it may not change unseen.
+            place.put("hand", Boolean.toString(written.byHand()));
+            List<Phrase.Answer.Symbol> fills = cipher.fills();
+            for (int i = 0; i < fills.size(); i++) {
+                Phrase.Answer.Symbol fill = fills.get(i);
+                place.put(i == 0 ? "gap" : "gap#" + (i + 1), fill.dots() > 0 ? Integer.toString(fill.dots()) : fill.matter().isEmpty() ? fill.sign().id() : fill.matter());
+            }
+        }
         Map<String, String> seen = new TreeMap<>();
         FallLine line = FallLine.in(said).line().orElse(null);
         if (line != null) {
@@ -71,7 +92,7 @@ public final class Experiments {
             int cold = HeatEngine.cold(level, anchor.getBlockPos());
             place.put("fall_heat", hot + "/" + cold);
             seen.put("free", Integer.toString(hot <= cold ? 0 : new Fall(hot, cold).percent()));
-            return Optional.of(new Trial(print(said), place, seen));
+            return Optional.of(new Trial(print(rule), place, seen));
         }
         CircleReading now = anchor.helped(level).filter(CircleReading::found).orElse(null);
         if (now == null || now.phrases().stream().anyMatch(phrase -> phrase.kind() != Phrase.Kind.PUSH && phrase.kind() != Phrase.Kind.KEEP)) {
@@ -83,7 +104,7 @@ public final class Experiments {
         seen.put("strength", Integer.toString(now.phrases().stream().mapToInt(phrase -> phrase.dots(phrase.kind() == Phrase.Kind.PUSH ? Question.HOW_MUCH : Question.HOW_LONG, USUAL_DOTS)).sum()));
         now.phrases().stream().flatMap(phrase -> phrase.chord().stream()).findFirst().flatMap(chord -> chord.direction(chord.each() ? 0.0D : chord.from()))
                 .ifPresent(way -> seen.put("way", Long.toString(Math.floorMod(Math.round(Math.toDegrees(way)), 360L))));
-        return Optional.of(new Trial(print(said), place, seen));
+        return Optional.of(new Trial(print(rule), place, seen));
     }
 
     /** The same for the same strokes and symbols, whatever chalk they are in and however often one of them is refined. */
@@ -150,6 +171,8 @@ public final class Experiments {
             case "wax", "refined", "paid" -> Component.translatable(KEY + "value." + name + "." + value);
             case "color" -> value.isEmpty() ? Component.translatable(KEY + "value.color.white")
                     : Component.translatable("attribute.mathmod." + value.split(",")[0]);
+            case "turn" -> Component.translatable("block.mathmod.rune_anchor.circle.wind." + 2 * Integer.parseInt(value));
+            case "gap" -> Sign.fromId(value).map(sign -> Component.translatable(sign.translationKey())).orElseGet(() -> Component.literal(value));
             case "way" -> Component.literal(value + "\u00b0");
             case "free" -> Component.literal(value + "%");
             default -> Component.literal(value);

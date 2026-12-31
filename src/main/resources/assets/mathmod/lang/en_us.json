@@ -4678,5 +4678,18 @@
   "guide.mathmod.crooked.1": "Draw a crooked triangle around the Anchor by hand: each corner opens in its own way.",
   "guide.mathmod.crooked.2": "Clockwise, Me and Up, as in any triangle.",
   "guide.mathmod.crooked.3": "On the corner that asks how much, Opening, from the group Shape. You put no dots: this corner opens a quarter turn, and that gives 4.",
-  "guide.mathmod.crooked.4": "Drop amethyst and touch the Anchor. With the same symbols one corner further, the strength would be another."
+  "guide.mathmod.crooked.4": "Drop amethyst and touch the Anchor. With the same symbols one corner further, the strength would be another.",
+  "experience.mathmod.place.turn": "the top of the Cipher",
+  "experience.mathmod.place.gap": "what fills the gap",
+  "experience.mathmod.place.reach": "the reach of the Ward",
+  "experience.mathmod.seen.cost": "Remainder for an hour",
+  "epiphany.mathmod.experience.turn.title": "Frame of reference",
+  "epiphany.mathmod.experience.rule.title": "Rule",
+  "epiphany.mathmod.experience.shell.title": "Shell",
+  "knowledge.mathmod.route.experience.turn": "A large Cipher with a chord on where to. What changes if you write it turned?",
+  "knowledge.mathmod.route.experience.rule": "A Cipher with a gap on how much. What changes if another number goes in, and what does not?",
+  "knowledge.mathmod.route.experience.shell": "The same Ward with a larger arc. Does its price grow as much as its reach?",
+  "knowledge.mathmod.law.experience.turn": "The top of the symbol is the north of the Cipher. Whoever turns it turns all that it says about a way, and nothing else: strength and price stay.",
+  "knowledge.mathmod.law.experience.rule": "A Cipher is a rule, and the gap is the part that changes. Something else goes in, something else comes out, and the rule stays the same.",
+  "knowledge.mathmod.law.experience.shell": "A Ward charges for its shell. With twice the reach the shell is 4 times as large, and what fits inside, 8 times. A large one guards more for each Remainder."
 }

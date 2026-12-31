@@ -40,6 +40,21 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Frame of Reference",
+      "text": "Keep a push with a $(thing)Chord$() on the corner of where as a $(l:environment/ciphers)Cipher$(/l). Write it large and touch. Erase it, choose another $(thing)Top to the$(), write and touch again.$(br2)$(thing)Which north does it follow?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rule",
+      "text": "Keep a Cipher that pushes, with a $(thing)gap$() on how much. Write it and touch. Use chalk on it, put another number in the gap and touch again.$(br2)$(thing)What belongs to the Cipher, and what to the gap?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shell",
+      "text": "Light a $(l:rituals/great_figures)Ward$(/l) and put it out. Make its standing arc again with another radius, or the figure on the floor wider, and light it again.$(br2)$(thing)With twice the reach, does it cost twice as much?$()"
+    },
+    {
+      "type": "patchouli:text",
       "title": "Fall: the law",
       "text": "What falls from hot to cold leaves a part free: 1 minus cold divided by hot. It helps the magic on its way, or becomes energy.$(br2)The window now offers a $(thing)fall line$().",
       "advancement": "mathmod:experience/fall"
@@ -67,6 +82,24 @@
       "title": "Limit: the law",
       "text": "A chord cuts across. The shorter it is the less it cuts, and the way in which it stops changing is that of the path itself at that point.",
       "advancement": "mathmod:experience/limit"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Frame of Reference: the law",
+      "text": "The top of the symbol is the north of the Cipher. Whoever turns it turns all that it says about a way, and nothing else: strength and price stay.",
+      "advancement": "mathmod:experience/turn"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rule: the law",
+      "text": "A Cipher is a rule, and the gap is the part that changes. Something else goes in, something else comes out, and the rule stays the same.",
+      "advancement": "mathmod:experience/rule"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Shell: the law",
+      "text": "A Ward charges for its shell. With twice the reach the shell is 4 times as large, and what fits inside, 8 times. A large one guards more for each Remainder.",
+      "advancement": "mathmod:experience/shell"
     }
   ]
 }

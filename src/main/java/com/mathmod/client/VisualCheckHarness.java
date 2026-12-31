@@ -1987,7 +1987,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/chalk_window", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
-                Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),

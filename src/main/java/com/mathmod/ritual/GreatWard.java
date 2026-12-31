@@ -17,6 +17,9 @@ import com.mathmod.scene.Gauge;
 import com.mathmod.scene.Gauge.Kind;
 import com.mathmod.errand.ErrandReport.Mood;
 import com.mathmod.drawing.Mark;
+import com.mathmod.great.GreatProfile;
+import com.mathmod.great.Outline;
+import com.mathmod.knowledge.Trial;
 import com.mathmod.tables.Ranges;
 import com.mathmod.tables.RitualSwitch;
 import net.minecraft.core.BlockPos;
@@ -97,6 +100,18 @@ public final class GreatWard {
     /** Ticks that are paid for and not used. */
     public int paid() {
         return paid;
+    }
+
+    /** How far it would reach and what that costs, for whoever compares. Wards of one shape are the same one in two sizes. */
+    public Optional<Trial> trial(ServerLevel level, RuneAnchorBlockEntity middle) {
+        WardPlan plan = lit || middle.profile().isEmpty() ? null : WardPlan.read(level, middle).plan();
+        if (plan == null) {
+            return Optional.empty();
+        }
+        GreatProfile profile = middle.profile().orElseThrow();
+        String shape = profile.drawn() + (profile.round() ? "" : " " + profile.radius() + " " + profile.outline().map(Outline::toString).orElse("")) + " " + profile.motion();
+        return Optional.of(new Trial("ward:" + Integer.toHexString(shape.hashCode()), Map.of("reach", ProgramMessageComponents.number(rounded(plan.whole().reach())).getString()),
+                Map.of("cost", Double.toString(rounded(plan.perHour())))));
     }
 
     /** Lights it or puts it out. Only for somebody of the Roll, when it is a person who asks. */

@@ -712,6 +712,8 @@ Fazer a mesma magia duas vezes, mudar uma coisa só e ver o resultado mudar é u
 - **Linha de queda** (depois de *Queda*): sem linha, *Calor* ou *Ordem*. A janela acha um lugar ao lado, onde a linha encosta no círculo ou na figura e não muda a frase. Uma linha feita à mão fica onde está.
 - **Giz** (depois de *Troca*): a cor do que falta riscar. Gasta o giz dessa cor, e o que já está no chão fica como está.
 
+**Cifras e Proteção (30/12/2026).** Três epifanias a mais, com as mesmas regras: *Referencial* (a mesma Cifra escrita girada), *Regra* (outro número no Vão) e *Casca* (a mesma Proteção com outro alcance). Quem não conhece a Cifra que tocou não aprende com ela. As outras figuras grandes ainda não ensinam assim.
+
 A linha e a cor não fazem parte da função: uma Cifra não as guarda, porque são do lugar e do pagamento.
 
 ### As nove perguntas

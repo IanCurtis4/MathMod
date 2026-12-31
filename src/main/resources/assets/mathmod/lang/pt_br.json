@@ -4678,5 +4678,18 @@
   "guide.mathmod.crooked.1": "Risque à mão um triângulo torto em volta da Âncora: cada canto abre de um jeito.",
   "guide.mathmod.crooked.2": "No sentido do relógio, Eu e Para cima, como em qualquer triângulo.",
   "guide.mathmod.crooked.3": "No canto de quanto, Abertura, do grupo Forma. Você não põe pontos: este canto abre um quarto de volta, e isso dá 4.",
-  "guide.mathmod.crooked.4": "Jogue ametista e toque na Âncora. Com os mesmos símbolos um canto adiante, a força seria outra."
+  "guide.mathmod.crooked.4": "Jogue ametista e toque na Âncora. Com os mesmos símbolos um canto adiante, a força seria outra.",
+  "experience.mathmod.place.turn": "o alto da Cifra",
+  "experience.mathmod.place.gap": "o que está no Vão",
+  "experience.mathmod.place.reach": "o alcance da Proteção",
+  "experience.mathmod.seen.cost": "Resto por hora",
+  "epiphany.mathmod.experience.turn.title": "Referencial",
+  "epiphany.mathmod.experience.rule.title": "Regra",
+  "epiphany.mathmod.experience.shell.title": "Casca",
+  "knowledge.mathmod.route.experience.turn": "Uma Cifra grande com uma corda no para onde. O que muda se você a escrever girada?",
+  "knowledge.mathmod.route.experience.rule": "Uma Cifra com um Vão no quanto. O que muda se outro número entrar nele, e o que não muda?",
+  "knowledge.mathmod.route.experience.shell": "A mesma Proteção com um arco maior. O preço cresce tanto quanto o alcance?",
+  "knowledge.mathmod.law.experience.turn": "O alto do símbolo é o norte da Cifra. Quem a gira, gira tudo o que ela diz sobre direção, e mais nada: a força e o preço ficam.",
+  "knowledge.mathmod.law.experience.rule": "Uma Cifra é uma regra, e o Vão é a parte que muda. Outra entrada dá outra saída, e a regra continua a mesma.",
+  "knowledge.mathmod.law.experience.shell": "A Proteção cobra pela casca. Com o dobro do alcance, a casca é 4 vezes maior, e o que cabe dentro dela, 8 vezes. Uma grande guarda mais por Resto."
 }

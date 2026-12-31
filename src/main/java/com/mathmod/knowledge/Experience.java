@@ -19,9 +19,9 @@ import java.util.Set;
  */
 public record Experience(NamespacedId id, String title, String changes, List<String> sees, double least, List<String> teaches) {
     /** All that a trial knows of a place and of its drawing. */
-    public static final Set<String> PLACE = Set.of("fall_heat", "fall_order", "heat", "order", "light", "night", "rain", "wax", "color", "refined");
+    public static final Set<String> PLACE = Set.of("fall_heat", "fall_order", "heat", "order", "light", "night", "rain", "wax", "color", "refined", "turn", "gap", "reach");
     /** All that a trial knows of what came of it. */
-    public static final Set<String> SEEN = Set.of("strength", "free", "paid", "way");
+    public static final Set<String> SEEN = Set.of("strength", "free", "paid", "way", "cost");
     private static final Set<String> FIELDS = Set.of("schema_version", "title_key", "changes", "sees", "least", "teaches");
     private static final int MOST_PIECES = 16;
 
@@ -53,11 +53,13 @@ public record Experience(NamespacedId id, String title, String changes, List<Str
 
     /** What two trials show about it, if they do. */
     public Optional<Note> shown(Trial before, Trial now) {
-        if (now.changed(before).filter(changes::equals).isEmpty()) {
+        // The second gap of a Cipher is "gap#2".
+        String name = now.changed(before).filter(changed -> changed.equals(changes) || changed.startsWith(changes + "#")).orElse(null);
+        if (name == null) {
             return Optional.empty();
         }
-        return sees.stream().filter(name -> before.seen().containsKey(name) && now.seen().containsKey(name) && apart(before.seen().get(name), now.seen().get(name))).findFirst()
-                .map(name -> new Note(changes, before.place().getOrDefault(changes, ""), now.place().getOrDefault(changes, ""), name, before.seen().get(name), now.seen().get(name)));
+        return sees.stream().filter(seen -> before.seen().containsKey(seen) && now.seen().containsKey(seen) && apart(before.seen().get(seen), now.seen().get(seen))).findFirst()
+                .map(seen -> new Note(changes, before.place().getOrDefault(name, ""), now.place().getOrDefault(name, ""), seen, before.seen().get(seen), now.seen().get(seen)));
     }
 
     private boolean apart(String one, String other) {

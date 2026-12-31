@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.turn.title",
+  "changes": "turn",
+  "sees": [
+    "way"
+  ],
+  "least": 1,
+  "teaches": [
+    "sign/bearing"
+  ]
+}

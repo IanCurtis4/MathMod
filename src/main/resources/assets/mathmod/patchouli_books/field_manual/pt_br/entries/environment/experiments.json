@@ -40,6 +40,21 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Referencial",
+      "text": "Guarde em uma $(l:environment/ciphers)Cifra$(/l) um empurrão com $(thing)Corda$() no canto para onde. Escreva-a grande e toque. Apague, escolha outro $(thing)Alto ao$(), escreva e toque de novo.$(br2)$(thing)Que norte ela segue?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Regra",
+      "text": "Guarde uma Cifra que empurra com um $(thing)Vão$() no quanto. Escreva-a e toque. Use giz nela, ponha outro número no Vão e toque de novo.$(br2)$(thing)O que é da Cifra, e o que é do Vão?$()"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Casca",
+      "text": "Acenda uma $(l:rituals/great_figures)Proteção$(/l) e apague-a. Refaça o arco em pé com outro raio, ou a figura no chão mais larga, e acenda de novo.$(br2)$(thing)Com o dobro do alcance, custa o dobro?$()"
+    },
+    {
+      "type": "patchouli:text",
       "title": "Queda: a lei",
       "text": "O que cai do quente para o frio deixa livre uma parte: 1 menos frio dividido por quente. Ela ajuda a magia no caminho, ou vira energia.$(br2)A janela agora oferece uma $(thing)linha de queda$().",
       "advancement": "mathmod:experience/fall"
@@ -67,6 +82,24 @@
       "title": "Limite: a lei",
       "text": "Uma corda corta caminho. Quanto mais curta, menos corta, e a direção em que ela para de mudar é a do próprio caminho naquele ponto.",
       "advancement": "mathmod:experience/limit"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Referencial: a lei",
+      "text": "O alto do símbolo é o norte da Cifra. Quem a gira, gira tudo o que ela diz sobre direção, e mais nada: a força e o preço ficam.",
+      "advancement": "mathmod:experience/turn"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Regra: a lei",
+      "text": "Uma Cifra é uma regra, e o Vão é a parte que muda. Outra entrada dá outra saída, e a regra continua a mesma.",
+      "advancement": "mathmod:experience/rule"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Casca: a lei",
+      "text": "A Proteção cobra pela casca. Com o dobro do alcance, a casca é 4 vezes maior, e o que cabe dentro dela, 8 vezes. Uma grande guarda mais por Resto.",
+      "advancement": "mathmod:experience/shell"
     }
   ]
 }

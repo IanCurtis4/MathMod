@@ -23,11 +23,16 @@ import com.mathmod.great.Motion;
 import com.mathmod.great.WardView;
 import com.mathmod.great.WardView.State;
 import com.mathmod.guide.Lessons;
+import com.mathmod.knowledge.Experience;
+import com.mathmod.knowledge.Experiments;
+import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.Does;
 import com.mathmod.library.Gives;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.network.RollErasePayload;
 import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModAttachments;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
 import com.mathmod.scene.Gauge;
@@ -386,6 +391,30 @@ public final class GreatWardGameTests {
 
     private static RuneAnchorBlockEntity corner(ServerLevel level, BlockPos middle, int corner, ChalkDrawing drawing) {
         return drawn(level, GreatFigures.place(middle, FIGURE, corner), drawing);
+    }
+
+    /** The same Ward with a smaller arc costs less than its reach says, and who compares sees that. */
+    @GameTest(template = "empty", batch = BATCH + 25)
+    public static void aWardOfTwoSizesTeachesWhatAShellIs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos middle = middle(helper);
+        ServerPlayer signed = RitualGameTests.player(helper, middle);
+        KnowledgeService.replace(signed, PlayerKnowledge.empty());
+        RuneAnchorBlockEntity anchor = figure(level, middle, signed, CIRCLE);
+        RuneAnchorBlockEntity roll = corner(level, middle, WHO, drawing("roll"));
+        BlockPos store = GreatFigures.place(middle, FIGURE, PAYS);
+        put(level, store, ModBlocks.REMAINDER_CISTERN.get());
+        ((RemainderCisternBlockEntity) level.getBlockEntity(store)).add(6);
+        roll.execute(level, signed);
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        said(helper, anchor.execute(level, signed), "ward.put_out");
+        CIRCLE.cells().forEach(cell -> put(level, GreatArcs.place(middle, CIRCLE, cell), Blocks.AIR));
+        anchor = figure(level, middle, signed, new GreatProfile(true, 4));
+        said(helper, anchor.execute(level, signed), "ward.lit");
+        Experience.Note note = signed.getData(ModAttachments.NOTEBOOK).notes().get("mathmod:shell");
+        helper.assertTrue(Experiments.has(signed, "shell") && note.from().equals("100") && note.to().equals("80") && note.before().equals("16.0") && note.after().equals("10.2"), "a fifth less reach, a third less price: " + signed.getData(ModAttachments.NOTEBOOK));
+        RitualGameTests.finish(level, middle, signed);
+        helper.succeed();
     }
 
     /** What is under the slope is inside, and what is beside it at the same distance from the middle is not. */

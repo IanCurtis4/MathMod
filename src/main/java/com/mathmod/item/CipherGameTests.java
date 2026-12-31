@@ -35,8 +35,10 @@ import com.mathmod.drawing.Phrase.Kind;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.guide.Lessons;
+import com.mathmod.knowledge.Experiments;
 import com.mathmod.knowledge.KnowledgeKind;
 import com.mathmod.knowledge.KnowledgeService;
+import com.mathmod.knowledge.PlayerKnowledge;
 import com.mathmod.library.RitualLibrary;
 import com.mathmod.program.CirclePayment;
 import com.mathmod.program.ProgramExecutionResult;
@@ -396,6 +398,35 @@ public final class CipherGameTests {
         loaded.loadWithComponents(saved, level.registryAccess());
         helper.assertTrue(loaded.circle().equals(anchor.circle()), "what fills it is saved");
         helper.assertTrue(CipherScribe.book(player).ciphers().getFirst().equals(cipher), "the one in the book is as it was");
+        finish(helper, center, offering);
+    }
+
+    /** The same Cipher with something else in its gap, and turned, teaches what each of the two does. */
+    @GameTest(template = "empty", batch = BATCH + 19)
+    public static void cipherTeachesWhoCompares(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = player(helper, center);
+        KnowledgeService.replace(player, PlayerKnowledge.empty());
+        ItemEntity offering = drop(level, center);
+        ChalkFunction north = new ChalkFunction(List.of(new Phrase(Kind.PUSH, Spot.CENTER,
+                List.of(new Answer.Symbol(Sign.SELF, 0), new Answer.Along(Chord.toward(0.0D)), new Answer.Symbol(Sign.IMPULSE, 4)), null)), List.of(), 5.0D, 0.0D, Optional.empty());
+        List<Gap> open = Gap.of(north).stream().filter(gap -> gap.question() == Phrase.Question.HOW_MUCH).toList();
+        Cipher cipher = new Cipher("vento_" + player.getId(), "Vento", player.getGameProfile().getName(), Optional.of(ARROW), open, north);
+        player.setData(ModAttachments.CIPHERS, CipherScribe.book(player).with(cipher));
+
+        CipherScribe.write(player, center, cipher.id(), true, 0);
+        helper.assertTrue(anchor.execute(level, player).success() && anchor.execute(level, player).success() && !Experiments.has(player, "rule"), "nothing changed yet");
+        CipherScribe.fill(player, center, List.of(new Answer.Symbol(Sign.IMPULSE, 8)));
+        helper.assertTrue(anchor.execute(level, player).success() && Experiments.has(player, "rule") && !Experiments.has(player, "turn"), "only the gap changed: " + player.getData(ModAttachments.NOTEBOOK));
+        use(player, center, true);
+        CipherScribe.write(player, center, cipher.id(), true, 1);
+        helper.assertTrue(anchor.execute(level, player).success() && !Experiments.has(player, "turn"), "the gap and the turn changed: " + player.getData(ModAttachments.NOTEBOOK));
+        use(player, center, true);
+        CipherScribe.write(player, center, cipher.id(), true, 2);
+        helper.assertTrue(anchor.execute(level, player).success() && Experiments.has(player, "turn"), "only the turn changed: " + player.getData(ModAttachments.NOTEBOOK));
+        helper.assertTrue(player.getData(ModAttachments.NOTEBOOK).notes().get("mathmod:turn").after().equals("180"), "it goes south: " + player.getData(ModAttachments.NOTEBOOK));
         finish(helper, center, offering);
     }
 

@@ -228,10 +228,13 @@ magic worked, when somebody touched the Anchor by hand. It has:
 
 - The drawing, without its wax, its colors and *Refine*.
 - The place, only as far as that drawing reads it: `fall_heat`, `fall_order`,
-  `heat`, `order`, `light`, `night`, `rain`, `wax`, `color`, `refined`.
+  `heat`, `order`, `light`, `night`, `rain`, `wax`, `color`, `refined`. A Cipher
+  adds `turn` (quarters from north) and `gap` (what fills it), and a Ward has
+  only `reach` (blocks).
 - What came of it: `strength` (the dots of a push or of the time of a state),
   `free` (the percent of the heat that an engine turns into energy), `paid`
-  (amethyst, Remainder, the matter of the color) and `way` (degrees).
+  (amethyst, Remainder, the matter of the color), `way` (degrees) and `cost`
+  (the Remainder of a Ward for an hour).
 
 `knowledge.Notebook` keeps the last trial of each of 24 drawings. Two trials show
 something only when exactly one entry of the place differs. With two, nobody
@@ -244,13 +247,19 @@ knows which of them did it, and the ledger stays silent.
 | `isolate` | `wax` | `strength` | `order` with `sum`, and a chord that climbs |
 | `exchange` | `color` | `paid` | the colors |
 | `limit` | `refined` | `way` | `chord` and `refine` |
+| `turn` | `turn` | `way` | `bearing` |
+| `rule` | `gap` | `strength` | nothing |
+| `shell` | `reach` | `cost` | nothing |
 
 Each one is a file, `data/<namespace>/mathmod/experiences/<name>.json`
 (`KUBEJS.md`). The Field Ledger asks its question before, and afterwards keeps the
 law and what was seen: "Only the fall of Heat changed: from 6/4 to 6/1. Strength:
 from 4 to 6." The pages of the manual that tell the law need the advancement
 `mathmod:experience/<name>`, which the epiphany gives. A magic that nobody
-touched teaches nobody, and neither do Ciphers, theorems and great figures yet.
+touched teaches nobody, and neither do theorems, a Cipher that the player does not
+know, and great figures other than the Ward. Two Ciphers are the same trial when
+their circle is the same without its turn and its gaps. Two Wards are, when their
+arcs have the same shape in two sizes, wherever they stand.
 
 Four pocket instruments work after one of these epiphanies: the Cord (`node`), the
 Field Lens (`isolate`), the Chalk Case (`exchange`) and the Pocket Mould (`limit`).
