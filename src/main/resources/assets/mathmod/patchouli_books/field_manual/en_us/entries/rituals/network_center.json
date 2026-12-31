@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "An altar can keep and carry items. The $(thing)Network Center$() joins the inventories of an area, and the chalk says what goes where.$(br2)Build the $(l:rituals/correspondence_altar)Altar of Correspondence$(/l), with a catalyst of any Tier. On its Anchor, draw a square that says $(thing)Anything$() and, on the next corner, $(thing)Network$()."
+      "text": "An altar can keep and carry items. The $(thing)Network Center$() joins the inventories of an area, and the chalk says what goes where.$(br2)Build the $(l:rituals/correspondence_altar)Altar of Correspondence$(/l), with a catalyst of any Grade. On its Anchor, draw a square that says $(thing)Anything$() and, on the next corner, $(thing)Network$()."
     },
     {
       "type": "patchouli:text",

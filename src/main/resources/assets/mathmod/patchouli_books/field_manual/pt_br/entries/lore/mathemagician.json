@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "O que ele troca",
-      "text": "$(li)$(thing)Nível 1$(): costuma comprar papel e vender giz rúnico.$(li)$(thing)Nível 2$(): ametista, e vende uma $(l:environment/ciphers)Cifra$(/l).$(li)$(thing)Nível 3$(): testemunhos prontos de uma grandeza.$(li)$(thing)Nível 4$(): um material de Tier II.$(li)$(thing)Nível 5$(): a lente noctiluzente.$(br2)A tela de troca mostra o que cada um pede. Resto, ele nunca vende."
+      "text": "$(li)$(thing)Nível 1$(): costuma comprar papel e vender giz rúnico.$(li)$(thing)Nível 2$(): ametista, e vende uma $(l:environment/ciphers)Cifra$(/l).$(li)$(thing)Nível 3$(): testemunhos prontos de uma grandeza.$(li)$(thing)Nível 4$(): um material de Grau II.$(li)$(thing)Nível 5$(): a lente noctiluzente.$(br2)A tela de troca mostra o que cada um pede. Resto, ele nunca vende."
     },
     {
       "type": "patchouli:text",

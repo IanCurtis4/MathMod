@@ -15,7 +15,7 @@
     {
       "type": "patchouli:text",
       "title": "Prática harmônica",
-      "text": "Para buscar a $(thing)Correspondência harmônica$(), conjure com sucesso duas vezes tendo $(item)Pena$() preparada na prova e duas vezes com $(item)Quartzo do Nether$().$(br2)Os materiais pertencem a tiers diferentes. Movimento e ressonância juntos revelam seno, cosseno, suas Formas do Laboratório e o $(thing)Passo harmônico$()."
+      "text": "Para buscar a $(thing)Correspondência harmônica$(), conjure com sucesso duas vezes tendo $(item)Pena$() preparada na prova e duas vezes com $(item)Quartzo do Nether$().$(br2)Os materiais pertencem a Graus diferentes. Movimento e ressonância juntos revelam seno, cosseno, suas Formas do Laboratório e o $(thing)Passo harmônico$()."
     },
     {
       "type": "patchouli:text",

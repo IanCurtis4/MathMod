@@ -1,5 +1,5 @@
 {
-  "name": "Tiers and Metamagic",
+  "name": "Grades and Metamagic",
   "category": "mathmod:programming",
   "icon": "mathmod:recursive_seal",
   "sortnum": 10,
@@ -10,13 +10,13 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Four Tiers",
-      "text": "$(li)I: Fundamental$(li)II: Refined$(li)III: Arcane$(li)IV: Metamagical$(br2)A proof inherits the highest tier among its runes. Tier I is the baseline. Higher tiers require a material witness of at least the same tier."
+      "title": "Four Grades",
+      "text": "$(li)I: Fundamental$(li)II: Refined$(li)III: Arcane$(li)IV: Metamagical$(br2)A proof inherits the highest grade among its runes. Grade I is the baseline. Higher grades require a material witness of at least the same grade."
     },
     {
       "type": "patchouli:text",
       "title": "A Witness Must Work",
-      "text": "A high-tier item is not a decorative key. It must contribute a required attribute, supply budget that the graph actually needs, or satisfy a fixed item cost.$(br2)The Resources screen shows required and contributing tiers. Unrelated filler cannot unlock a proof."
+      "text": "A high-grade item is not a decorative key. It must contribute a required attribute, supply budget that the graph actually needs, or satisfy a fixed item cost.$(br2)The Resources screen shows required and contributing grades. Unrelated filler cannot unlock a proof."
     },
     {
       "type": "patchouli:text",
@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Parsimony",
-      "text": "Parsimony cuts a part of the larger attribute requirements, and more at level II. The result is rounded up. Small requirements do not change. The Table says how much it cuts, and from what amount.$(br2)It does not reduce fixed items, graph budget, or required tier."
+      "text": "Parsimony cuts a part of the larger attribute requirements, and more at level II. The result is rounded up. Small requirements do not change. The Table says how much it cuts, and from what amount.$(br2)It does not reduce fixed items, graph budget, or required grade."
     },
     {
       "type": "patchouli:text",
@@ -37,13 +37,13 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:axiomatic_ink",
       "title": "Axiomatic Ink",
-      "text": "Tier IV, consumed. Its dragon breath, echo, lapis, and amethyst carry metamagic and economy. The Axiom of Parsimony needs two measures at base cost, plus two copper for its duration."
+      "text": "Grade IV, consumed. Its dragon breath, echo, lapis, and amethyst carry metamagic and economy. The Axiom of Parsimony needs two measures at base cost, plus two copper for its duration."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "mathmod:recursive_seal",
       "title": "Recursive Seal",
-      "text": "Tier IV catalyst. A nether star closes the seal while echo shards and pearls preserve the remainder. It carries metamagic, conservation, and stability."
+      "text": "Grade IV catalyst. A nether star closes the seal while echo shards and pearls preserve the remainder. It carries metamagic, conservation, and stability."
     },
     {
       "type": "patchouli:text",
@@ -53,7 +53,7 @@
     {
       "type": "patchouli:text",
       "title": "Pack Authority",
-      "text": "KubeJS may tune rune tiers, material tiers, attributes, budget, and consumption. Java retains effect behavior, caps, random rolls, and server authority.$(br2)Metamagic changes accounting, never permission: it cannot bypass target safety or unsupported executors."
+      "text": "KubeJS may tune rune grades, material grades, attributes, budget, and consumption. Java retains effect behavior, caps, random rolls, and server authority.$(br2)Metamagic changes accounting, never permission: it cannot bypass target safety or unsupported executors."
     }
   ]
 }

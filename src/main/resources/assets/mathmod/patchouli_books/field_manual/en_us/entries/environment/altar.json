@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A Demonstration Table by itself inscribes proofs up to Tier II. For Tiers III and IV it needs an altar around it.$(br2)There is no one right plan. The altar is a figure: it holds when a quarter turn around the table leaves it the same.$(br2)Only inscribing needs the altar. An inscribed talisman works anywhere."
+      "text": "A Demonstration Table by itself inscribes proofs up to Grade II. For Grades III and IV it needs an altar around it.$(br2)There is no one right plan. The altar is a figure: it holds when a quarter turn around the table leaves it the same.$(br2)Only inscribing needs the altar. An inscribed talisman works anywhere."
     },
     {
       "type": "patchouli:text",
@@ -15,7 +15,7 @@
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier III",
+      "name": "Grade III",
       "multiblock": {
         "mapping": {
           "0": "mathmod:demonstration_table",
@@ -75,12 +75,12 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Tier IV",
+      "title": "Grade IV",
       "text": "The altar must also be the same in a mirror, weigh 48 and hold:$(li)16 bookshelves;$(li)a Recursive Seal on a Witness Pedestal.$(br2)Only the pedestal counts for the symmetry, not what it holds. One Seal is enough, but the pedestal needs its matches like any other block."
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier IV",
+      "name": "Grade IV",
       "multiblock": {
         "mapping": {
           "0": "mathmod:demonstration_table",
@@ -150,7 +150,7 @@
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier IV in the End",
+      "name": "Grade IV in the End",
       "multiblock": {
         "mapping": {
           "O": "minecraft:obsidian",
@@ -185,7 +185,7 @@
         ],
         "symmetrical": true
       },
-      "text": "One example that fits in the End. Without the Seal it counts as Tier III."
+      "text": "One example that fits in the End. Without the Seal it counts as Grade III."
     }
   ]
 }

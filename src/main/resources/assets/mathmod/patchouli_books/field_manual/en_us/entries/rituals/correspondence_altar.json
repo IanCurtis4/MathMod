@@ -79,7 +79,7 @@
     {
       "type": "patchouli:text",
       "title": "The witnesses",
-      "text": "The catalyst must be of the Tier of the magic, or higher:$(li)Tier II: quartz, lapis lazuli, prismarine crystals or a Noctilucent Lens.$(li)Tier III: Homuncular Matrix. Two states together already need this one.$(li)Tier IV: Recursive Seal.$(br2)The symmetry holds here too: the four witnesses must be the same. They do not wear out."
+      "text": "The catalyst must be of the Grade of the magic, or higher:$(li)Grade II: quartz, lapis lazuli, prismarine crystals or a Noctilucent Lens.$(li)Grade III: Homuncular Matrix. Two states together already need this one.$(li)Grade IV: Recursive Seal.$(br2)The symmetry holds here too: the four witnesses must be the same. They do not wear out."
     },
     {
       "type": "patchouli:text",

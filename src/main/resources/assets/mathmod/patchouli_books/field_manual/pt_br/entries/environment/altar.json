@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "A Mesa de demonstração sozinha inscreve até o Tier II. Os Tiers III e IV pedem um altar em volta dela.$(br2)Não há uma planta certa. O altar é uma figura: ele vale quando, girado um quarto de volta em torno da Mesa, continua igual.$(br2)Só inscrever pede o altar. Lançar, não."
+      "text": "A Mesa de demonstração sozinha inscreve até o Grau II. Os Graus III e IV pedem um altar em volta dela.$(br2)Não há uma planta certa. O altar é uma figura: ele vale quando, girado um quarto de volta em torno da Mesa, continua igual.$(br2)Só inscrever pede o altar. Lançar, não."
     },
     {
       "type": "patchouli:text",
@@ -15,7 +15,7 @@
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier III",
+      "name": "Grau III",
       "multiblock": {
         "mapping": {
           "0": "mathmod:demonstration_table",
@@ -75,12 +75,12 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Tier IV",
+      "title": "Grau IV",
       "text": "O altar também precisa ser igual no espelho, pesar 48 e guardar:$(li)16 estantes;$(li)um Selo recursivo em um Pedestal de testemunho.$(br2)Só o pedestal conta para a simetria, não o que ele segura. Um Selo basta, mas o pedestal precisa de pares, como qualquer bloco."
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier IV",
+      "name": "Grau IV",
       "multiblock": {
         "mapping": {
           "0": "mathmod:demonstration_table",
@@ -150,7 +150,7 @@
     },
     {
       "type": "patchouli:multiblock",
-      "name": "Tier IV no End",
+      "name": "Grau IV no End",
       "multiblock": {
         "mapping": {
           "O": "minecraft:obsidian",
@@ -185,7 +185,7 @@
         ],
         "symmetrical": true
       },
-      "text": "Um exemplo que cabe no End. Sem o Selo, ele vale como Tier III."
+      "text": "Um exemplo que cabe no End. Sem o Selo, ele vale como Grau III."
     }
   ]
 }

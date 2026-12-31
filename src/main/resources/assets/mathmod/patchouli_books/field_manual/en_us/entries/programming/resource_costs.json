@@ -36,7 +36,7 @@
     {
       "type": "patchouli:text",
       "title": "Budget Items",
-      "text": "Registered materials can add budget. Lower-tier budget items are consumed when selected by the plan.$(br2)Catalysts must be present and wear slowly: hover one to see how many uses it lasts. The count is per material and survives death."
+      "text": "Registered materials can add budget. Lower-grade budget items are consumed when selected by the plan.$(br2)Catalysts must be present and wear slowly: hover one to see how many uses it lasts. The count is per material and survives death."
     },
     {
       "type": "patchouli:text",

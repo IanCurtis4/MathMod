@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Testemunhos prontos",
-      "text": "A prensa separa um item em $(thing)testemunhos prontos$(), um por ponto que ele vale. Uma ametista vira 2 de energia, 1 de precisão e 1 de estabilidade.$(br2)Leve-os com você: $(l)Preparar$() os usa no lugar dos itens gastos, sem sobra. Catalisadores ficam, e o que um tier maior pede também. Se acabarem, prepare de novo."
+      "text": "A prensa separa um item em $(thing)testemunhos prontos$(), um por ponto que ele vale. Uma ametista vira 2 de energia, 1 de precisão e 1 de estabilidade.$(br2)Leve-os com você: $(l)Preparar$() os usa no lugar dos itens gastos, sem sobra. Catalisadores ficam, e o que um Grau maior pede também. Se acabarem, prepare de novo."
     }
   ]
 }

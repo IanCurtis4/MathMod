@@ -37,7 +37,7 @@
     {
       "type": "patchouli:text",
       "title": "Prepared Witnesses",
-      "text": "The press splits an item into $(thing)prepared witnesses$(), one for each point it is worth. An amethyst shard becomes 2 of energy, 1 of precision and 1 of stability.$(br2)Carry them: $(l)Prepare$() uses them in place of the items that are spent, with nothing left over. Catalysts stay, and so does what a higher tier asks for. If you run out, prepare again."
+      "text": "The press splits an item into $(thing)prepared witnesses$(), one for each point it is worth. An amethyst shard becomes 2 of energy, 1 of precision and 1 of stability.$(br2)Carry them: $(l)Prepare$() uses them in place of the items that are spent, with nothing left over. Catalysts stay, and so does what a higher grade asks for. If you run out, prepare again."
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
-  "name": "Tiers e metamagia",
+  "name": "Graus e metamagia",
   "category": "mathmod:programming",
   "icon": "mathmod:recursive_seal",
   "sortnum": 10,
@@ -10,13 +10,13 @@
     },
     {
       "type": "patchouli:text",
-      "title": "Quatro tiers",
-      "text": "$(li)I: Fundamental$(li)II: Refinado$(li)III: Arcano$(li)IV: Metamágico$(br2)Uma prova herda o maior tier entre suas runas. Tier I é a base. Tiers superiores exigem um testemunho material de tier igual ou maior."
+      "title": "Quatro Graus",
+      "text": "$(li)I: Fundamental$(li)II: Refinado$(li)III: Arcano$(li)IV: Metamágico$(br2)Uma prova herda o maior Grau entre suas runas. Grau I é a base. Graus superiores exigem um testemunho material de Grau igual ou maior."
     },
     {
       "type": "patchouli:text",
       "title": "O testemunho trabalha",
-      "text": "Um item de tier alto não é uma chave decorativa. Ele deve contribuir com um atributo exigido, fornecer orçamento realmente necessário ou satisfazer um custo fixo.$(br2)A tela Recursos mostra os tiers exigido e contribuinte. Material irrelevante não destrava a prova."
+      "text": "Um item de Grau alto não é uma chave decorativa. Ele deve contribuir com um atributo exigido, fornecer orçamento realmente necessário ou satisfazer um custo fixo.$(br2)A tela Recursos mostra os Graus exigido e contribuinte. Material irrelevante não destrava a prova."
     },
     {
       "type": "patchouli:text",
@@ -26,7 +26,7 @@
     {
       "type": "patchouli:text",
       "title": "Parcimônia",
-      "text": "Parcimônia corta uma parte dos maiores requisitos de atributo, e mais no nível II. O resultado é arredondado para cima. Requisitos pequenos não mudam. A Mesa diz quanto ela corta, e a partir de quanto.$(br2)Ela não reduz itens fixos, orçamento do grafo ou tier exigido."
+      "text": "Parcimônia corta uma parte dos maiores requisitos de atributo, e mais no nível II. O resultado é arredondado para cima. Requisitos pequenos não mudam. A Mesa diz quanto ela corta, e a partir de quanto.$(br2)Ela não reduz itens fixos, orçamento do grafo ou Grau exigido."
     },
     {
       "type": "patchouli:text",
@@ -37,13 +37,13 @@
       "type": "patchouli:crafting",
       "recipe": "mathmod:axiomatic_ink",
       "title": "Tinta axiomática",
-      "text": "Tier IV, consumida. Sopro do dragão, eco, lápis-lazúli e ametista carregam metamagia e economia. O Axioma da Parcimônia requer duas medidas no custo base, além de dois cobres pela duração."
+      "text": "Grau IV, consumida. Sopro do dragão, eco, lápis-lazúli e ametista carregam metamagia e economia. O Axioma da Parcimônia requer duas medidas no custo base, além de dois cobres pela duração."
     },
     {
       "type": "patchouli:crafting",
       "recipe": "mathmod:recursive_seal",
       "title": "Selo recursivo",
-      "text": "Catalisador de tier IV. Uma estrela do Nether fecha o selo, enquanto fragmentos de eco e pérolas preservam o resto. Carrega metamagia, conservação e estabilidade."
+      "text": "Catalisador de Grau IV. Uma estrela do Nether fecha o selo, enquanto fragmentos de eco e pérolas preservam o resto. Carrega metamagia, conservação e estabilidade."
     },
     {
       "type": "patchouli:text",
@@ -53,7 +53,7 @@
     {
       "type": "patchouli:text",
       "title": "Autoridade do modpack",
-      "text": "KubeJS pode ajustar tiers de runa e material, atributos, orçamento e consumo. Java mantém comportamento dos efeitos, limites, sorteios e autoridade do servidor.$(br2)Metamagia altera contabilidade, nunca permissão: não ignora segurança de alvos ou executores não suportados."
+      "text": "KubeJS pode ajustar Graus de runa e material, atributos, orçamento e consumo. Java mantém comportamento dos efeitos, limites, sorteios e autoridade do servidor.$(br2)Metamagia altera contabilidade, nunca permissão: não ignora segurança de alvos ou executores não suportados."
     }
   ]
 }

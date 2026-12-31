@@ -6,7 +6,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Um altar pode guardar e levar itens. O $(thing)Centro da rede$() liga os inventários de uma área, e quem diz o que vai para onde é o giz.$(br2)Monte o $(l:rituals/correspondence_altar)Altar de Correspondência$(/l), com um catalisador de qualquer Tier. Desenhe na Âncora um quadrado que diz $(thing)Tudo$() e, no canto seguinte, $(thing)Rede$()."
+      "text": "Um altar pode guardar e levar itens. O $(thing)Centro da rede$() liga os inventários de uma área, e quem diz o que vai para onde é o giz.$(br2)Monte o $(l:rituals/correspondence_altar)Altar de Correspondência$(/l), com um catalisador de qualquer Grau. Desenhe na Âncora um quadrado que diz $(thing)Tudo$() e, no canto seguinte, $(thing)Rede$()."
     },
     {
       "type": "patchouli:text",

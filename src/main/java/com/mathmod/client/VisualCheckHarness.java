@@ -2014,7 +2014,7 @@ public final class VisualCheckHarness {
                 Map.entry("programming/undoing_blocks", new int[]{0, 2, 4}),
                 Map.entry("programming/sealing_blocks", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("programming/kubejs", new int[]{0, 2, 6, 8, 10, 12}),
-                Map.entry("programming/metamagic", new int[]{4, 6}),
+                Map.entry("programming/metamagic", new int[]{0, 2, 4, 6}),
                 Map.entry("programming/resource_costs", new int[]{4, 6, 8}),
                 Map.entry("rituals/ritual_scene", new int[]{0, 2, 4, 6, 8, 10, 12}),
                 Map.entry("rituals/correspondence_altar", new int[]{0, 2, 4, 6}),

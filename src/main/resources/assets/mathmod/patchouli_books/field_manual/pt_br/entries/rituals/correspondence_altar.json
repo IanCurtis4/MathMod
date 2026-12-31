@@ -79,7 +79,7 @@
     {
       "type": "patchouli:text",
       "title": "Os testemunhos",
-      "text": "O catalisador precisa ser do Tier da magia, ou maior:$(li)Tier II: quartzo, lápis-lazúli, cristais de prismarinho ou Lente noctiluzente.$(li)Tier III: Matriz homuncular. Dois estados juntos já pedem este.$(li)Tier IV: Selo recursivo.$(br2)A simetria vale também aqui: os quatro testemunhos precisam ser iguais. Eles não se desgastam."
+      "text": "O catalisador precisa ser do Grau da magia, ou maior:$(li)Grau II: quartzo, lápis-lazúli, cristais de prismarinho ou Lente noctiluzente.$(li)Grau III: Matriz homuncular. Dois estados juntos já pedem este.$(li)Grau IV: Selo recursivo.$(br2)A simetria vale também aqui: os quatro testemunhos precisam ser iguais. Eles não se desgastam."
     },
     {
       "type": "patchouli:text",

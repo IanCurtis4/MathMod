@@ -29,7 +29,7 @@ class FactoredLeapStatementPresentationTest {
     @Test
     void factoredLeapUsesTheFrozenStatementAndTheScreenRejectsAnUnrepresentableFourthLine() throws Exception {
         var preset = ProgramPresets.presetForId("mathmod:factored_leap").orElseThrow();
-        String screen = Files.readString(Path.of("src/main/java/com/mathmod/client/screen/RuneProgrammerScreen.java"));
+        String screen = Files.readString(Path.of("src/main/java/com/mathmod/client/screen/RuneProgrammerScreen.java")).replace("\r\n", "\n");
         String harness = Files.readString(Path.of("src/main/java/com/mathmod/client/UiPreviewHarness.java"));
 
         assertEquals("let halve(v)=v*0.5 in push(self,halve(look)+halve((0,1,0)))", preset.formula());

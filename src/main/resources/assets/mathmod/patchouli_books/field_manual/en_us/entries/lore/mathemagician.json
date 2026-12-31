@@ -21,7 +21,7 @@
     {
       "type": "patchouli:text",
       "title": "What They Trade",
-      "text": "$(li)$(thing)Level 1$(): they usually buy paper and sell runic chalk.$(li)$(thing)Level 2$(): amethyst, and they sell a $(l:environment/ciphers)Cipher$(/l).$(li)$(thing)Level 3$(): prepared witnesses of one quantity.$(li)$(thing)Level 4$(): one Tier II material.$(li)$(thing)Level 5$(): the noctilucent lens.$(br2)The trade screen shows what each one asks. Remainder they never sell."
+      "text": "$(li)$(thing)Level 1$(): they usually buy paper and sell runic chalk.$(li)$(thing)Level 2$(): amethyst, and they sell a $(l:environment/ciphers)Cipher$(/l).$(li)$(thing)Level 3$(): prepared witnesses of one quantity.$(li)$(thing)Level 4$(): one Grade II material.$(li)$(thing)Level 5$(): the noctilucent lens.$(br2)The trade screen shows what each one asks. Remainder they never sell."
     },
     {
       "type": "patchouli:text",
