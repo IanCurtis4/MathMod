@@ -12,10 +12,20 @@ import net.minecraft.network.codec.StreamCodec;
  * @param anchor the Anchor of the drawing
  * @param first where the ruler starts, the middle of the compass, or one spot of the line under the set square
  * @param second another spot of that line. The same as the first one for the other instruments
+ * @param line   true for the string on a nail and a straight line, where the second spot is the place of that line before the nail
  */
-public record LaidInstrument(BlockPos anchor, Spot first, Spot second) {
+public record LaidInstrument(BlockPos anchor, Spot first, Spot second, boolean line) {
     public static final StreamCodec<ByteBuf, Spot> SPOT = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, Spot::x, ByteBufCodecs.DOUBLE, Spot::z, Spot::new);
     public static final StreamCodec<ByteBuf, LaidInstrument> STREAM_CODEC = StreamCodec.composite(
-            BlockPos.STREAM_CODEC, LaidInstrument::anchor, SPOT, LaidInstrument::first, SPOT, LaidInstrument::second, LaidInstrument::new);
+            BlockPos.STREAM_CODEC, LaidInstrument::anchor, SPOT, LaidInstrument::first, SPOT, LaidInstrument::second, ByteBufCodecs.BOOL, LaidInstrument::line, LaidInstrument::new);
+
+    public LaidInstrument(BlockPos anchor, Spot first, Spot second) {
+        this(anchor, first, second, false);
+    }
+
+    /** True for a string with one end on a nail, and the other one still in the hand. */
+    public boolean isHalf() {
+        return !line && first.same(second);
+    }
 }

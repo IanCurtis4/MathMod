@@ -125,7 +125,21 @@ final class LessonBuilder {
 
     /** The string around two nails, and the chalk that keeps it tight. */
     LessonBuilder ellipse(Spot one, Spot other, Spot through) {
-        return draw(drawing.curve(Curve.Ellipse.through(one, other, through), false, ChalkColor.WHITE, false), null, one, other, through);
+        return curve(Curve.Ellipse.through(one, other, through), one, other, through);
+    }
+
+    /** The string on a nail, and a set square on a straight line. */
+    LessonBuilder parabola(Spot nail, Spot foot, Spot on, Spot until) {
+        return curve(Curve.Parabola.until(nail, foot, until), nail, on, until);
+    }
+
+    /** The string and a ruler around two nails. */
+    LessonBuilder hyperbola(Spot one, Spot other, Spot through) {
+        return curve(Curve.Hyperbola.through(one, other, through), one, other, through);
+    }
+
+    private LessonBuilder curve(Curve curve, Spot... clicks) {
+        return draw(drawing.curve(curve, false, ChalkColor.WHITE, false), null, clicks);
     }
 
     /** The set square on a direction of the Anchor, and then on a spot. */

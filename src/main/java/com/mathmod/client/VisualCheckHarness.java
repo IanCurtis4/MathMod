@@ -429,6 +429,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("open-curves")) {
+            openCurves(minecraft);
+        }
         if (wanted("curves")) {
             curves(minecraft);
         }
@@ -3487,6 +3490,68 @@ public final class VisualCheckHarness {
             }
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** A parabola with a wall, and a hyperbola with a ruler beside the string. */
+    private static void openCurves(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Spot foot = new Spot(0.0D, -4.0D);
+        Spot wall = new Spot(1.4D, -4.0D);
+        Spot until = new Spot(4.0D, 0.0D);
+        Spot other = new Spot(0.0D, 4.0D);
+        Spot through = new Spot(0.0D, -2.0D);
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 32));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY.line(new Spot(-5.0D, -4.0D), new Spot(5.0D, -4.0D), true).drawing());
+        });
+        aim(minecraft, anchor, new Spot(1.0D, 4.0D), Spot.CENTER, new ItemStack(ModItems.MARKING_STRING.get()));
+        useInstrument(minecraft, anchor, Spot.CENTER);
+        aim(minecraft, anchor, new Spot(3.0D, -1.0D), wall, null);
+        shot("open-curves-wall");
+        useInstrument(minecraft, anchor, wall);
+        aim(minecraft, anchor, new Spot(5.0D, 3.0D), until, null);
+        shot("open-curves-aim");
+        useInstrument(minecraft, anchor, until);
+        above(minecraft, anchor);
+        shot("open-curves-parabola");
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.RULER.get()));
+        });
+        aim(minecraft, anchor, new Spot(3.0D, -2.0D), foot, null);
+        useInstrument(minecraft, anchor, foot);
+        aim(minecraft, anchor, new Spot(3.0D, 2.0D), other, null);
+        useInstrument(minecraft, anchor, other);
+        aim(minecraft, anchor, new Spot(3.5D, 1.0D), through, null);
+        shot("open-curves-ruler");
+        useInstrument(minecraft, anchor, through);
+        above(minecraft, anchor);
+        shot("open-curves-hyperbola");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.MARKING_STRING.get()));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+            });
+            shot("open-curves-tooltip-" + size[0]);
+            close(minecraft);
+            for (Lesson lesson : List.of(Lessons.of("parabola"), Lessons.of("hyperbola"))) {
+                run(4, () -> GuideScreen.open(lesson));
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    step(minecraft, step, 1.0D, lesson.id() + "-" + size[0] + "-" + (step + 1));
+                }
+                close(minecraft);
+            }
+        }
+        resize(minecraft, SIZES[0]);
     }
 
     /** Pigs that go around a circle, and what a corner of a square says. */

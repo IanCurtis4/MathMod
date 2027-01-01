@@ -33,6 +33,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * Ruler, compass, set square and string. Each stroke takes two uses on the floor around an Anchor, or three with the string, and an instrument only goes
@@ -74,9 +75,23 @@ public class InstrumentItem extends Item {
             case RULER -> drawing.line(laid.first(), spot, guide, color, waxed);
             case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide, color, waxed))
                     .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color, waxed));
-            case STRING -> drawing.curve(Curve.Ellipse.through(laid.first(), laid.second(), spot), guide, color, waxed);
+            case STRING -> drawing.curve(laid.line() ? Curve.Parabola.until(laid.first(), laid.second(), spot)
+                    : ruler(player) ? Curve.Hyperbola.through(laid.first(), laid.second(), spot) : Curve.Ellipse.through(laid.first(), laid.second(), spot), guide, color, waxed);
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
+    }
+
+    /** With a ruler beside it the string keeps the difference of both ways, and not their sum. */
+    private static boolean ruler(Player player) {
+        return Stream.of(InteractionHand.values()).anyMatch(hand -> player.getItemInHand(hand).getItem() instanceof InstrumentItem item && item.kind == Kind.RULER);
+    }
+
+    /** The place of a straight line before a nail. */
+    private static Spot foot(Stroke.Line line, Spot nail) {
+        double x = line.to().x() - line.from().x();
+        double z = line.to().z() - line.from().z();
+        double share = ((nail.x() - line.from().x()) * x + (nail.z() - line.from().z()) * z) / (x * x + z * z);
+        return new Spot(line.from().x() + x * share, line.from().z() + z * share);
     }
 
     /** The chalk in the other hand, or else white chalk from anywhere in the inventory. */
@@ -154,13 +169,20 @@ public class InstrumentItem extends Item {
             return;
         }
         Spot spot = ChalkDrawing.nearest(drawing.spots(), pointer, AnchorDrawing.SNAP).orElse(null);
-        if (spot == null) {
+        if (spot == null && kind == Kind.STRING && laid != null && laid.isHalf()) {
+            Spot nail = laid.first();
+            drawing.lineAt(pointer, AnchorDrawing.SNAP).ifPresentOrElse(line -> {
+                stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), nail, foot(line, nail), true));
+                tell(player, "laid_string_line");
+                sound(player, SoundEvents.CALCITE_HIT, 1.4F);
+            }, () -> tell(player, "no_spot"));
+        } else if (spot == null) {
             tell(player, "no_spot");
         } else if (laid == null) {
             layAt(stack, player, anchor.getBlockPos(), spot, spot);
-        } else if (kind != Kind.SET_SQUARE && spot.same(laid.first())) {
+        } else if (kind != Kind.SET_SQUARE && spot.same(laid.first()) && !laid.line()) {
             lift(stack, player);
-        } else if (kind == Kind.STRING && laid.first().same(laid.second())) {
+        } else if (kind == Kind.STRING && laid.isHalf()) {
             layAt(stack, player, anchor.getBlockPos(), laid.first(), spot);
         } else {
             draw(level, player, stack, anchor, laid, spot);
@@ -199,7 +221,7 @@ public class InstrumentItem extends Item {
             if (kind == Kind.RULER && drawn.problem() == ChalkDrawing.Problem.ALREADY_THERE) {
                 stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), spot, spot));
             }
-            tell(player, kind == Kind.STRING && drawn.problem() == ChalkDrawing.Problem.TOO_SMALL ? "string_tight" : drawn.problem().name().toLowerCase(Locale.ROOT));
+            tell(player, kind == Kind.STRING && drawn.problem() == ChalkDrawing.Problem.TOO_SMALL ? laid.line() ? "string_on_line" : ruler(player) ? "string_even" : "string_tight" : drawn.problem().name().toLowerCase(Locale.ROOT));
             return;
         }
         List<Stroke> strokes = before.added(drawn.drawing());
@@ -270,7 +292,7 @@ public class InstrumentItem extends Item {
         } else if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && !middle.isDrill())) {
             tell(player, middle.isChamber() ? kind == Kind.COMPASS ? "laid_chamber" : "laid_chamber_ruler" : kind == Kind.COMPASS ? "laid_great" : "laid_great_ruler");
         } else if (shape == null) {
-            tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT) + (kind == Kind.STRING && !first.same(second) ? "_second" : ""));
+            tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT) + (kind != Kind.STRING || first.same(second) ? "" : ruler(player) ? "_ruler" : "_second"));
         } else {
             tell(player, "laid_shape", AnchorDrawing.name(shape));
         }
@@ -314,6 +336,10 @@ public class InstrumentItem extends Item {
                 .map(shape -> Component.translatable(KEY + "traces", AnchorDrawing.name(shape)))
                 .orElseGet(() -> Component.translatable(getDescriptionId() + ".tooltip"))));
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.use")));
+        if (kind == Kind.STRING) {
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.line")));
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.ruler")));
+        }
         lines.add(kind == Kind.SET_SQUARE
                 ? ItemTooltipStyles.destructiveAction(Component.translatable(KEY + "tooltip.clear"))
                 : ItemTooltipStyles.secondaryAction(Component.translatable(KEY + "tooltip.guide")));

@@ -45,7 +45,9 @@ class LessonsTest {
                         // Chalk also goes on a line of blocks that is there by now.
                         boolean onBlock = act.piece().mark() != null && lesson.steps().stream().flatMap(any -> any.puts().stream()).anyMatch(put ->
                                 put.block().startsWith("mathmod:chalk_glyph") && click.same(new Spot(put.cell().x(), put.cell().z())));
-                        assertTrue(onBlock || spots.stream().anyMatch(click::same), () -> lesson.id() + " clicks on nothing at " + click);
+                        // The string also takes a straight line in place of its second nail.
+                        boolean onLine = step.tool() == Step.Tool.STRING && drawing.lineAt(click, Spot.SAME).isPresent();
+                        assertTrue(onBlock || onLine || spots.stream().anyMatch(click::same), () -> lesson.id() + " clicks on nothing at " + click);
                     }
                     time += act.piece().ticks();
                 }

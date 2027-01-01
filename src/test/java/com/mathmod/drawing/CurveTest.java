@@ -132,6 +132,79 @@ class CurveTest {
     }
 
     @Test
+    void aParabolaIsAsFarFromTheNailAsFromTheLine() {
+        Spot foot = new Spot(0.0D, -4.0D);
+        Curve curve = Curve.Parabola.until(Spot.CENTER, foot, new Spot(5.0D, 3.0D));
+        for (Spot spot : curve.trace().along(0.25D)) {
+            assertEquals(spot.distanceTo(Spot.CENTER), spot.z() + 4.0D, 1.0E-9D, spot::toString);
+        }
+        assertTrue(Math.abs(Math.abs(curve.at(0.0D).x()) - 5.0D) < 1.0E-9D && Math.abs(curve.at(0.0D).x() + curve.at(1.0D).x()) < 1.0E-9D, "as far to both sides");
+        Curve whole = Curve.Parabola.until(Spot.CENTER, foot, new Spot(0.0D, 2.0D));
+        assertTrue(whole.trace().extent() > 7.99D && whole.trace().extent() <= 8.0D + 1.0E-9D, "on to the edge of the drawing: " + whole.trace().extent());
+        assertEquals(ChalkDrawing.Problem.TOO_SMALL, ChalkDrawing.EMPTY.curve(Curve.Parabola.until(foot, foot, new Spot(5.0D, 3.0D)), false, ChalkColor.WHITE, false).problem());
+    }
+
+    @Test
+    void aHyperbolaKeepsTheDifference() {
+        for (Spot through : List.of(new Spot(0.0D, -2.0D), new Spot(0.0D, 2.0D), new Spot(2.0D, -4.0D), new Spot(-5.0D, -1.0D))) {
+            Spot high = new Spot(0.0D, -4.0D);
+            Spot low = new Spot(0.0D, 4.0D);
+            Curve.Hyperbola curve = Curve.Hyperbola.through(high, low, through);
+            double more = Math.abs(high.distanceTo(through) - low.distanceTo(through));
+            assertEquals(curve, Curve.Hyperbola.through(low, high, through));
+            assertTrue(curve.trace().distanceTo(through) < 1.0E-6D, through::toString);
+            for (Spot spot : curve.trace().along(0.25D)) {
+                assertEquals(more, spot.distanceTo(curve.far()) - spot.distanceTo(curve.near()), 1.0E-9D);
+            }
+        }
+        for (Spot even : List.of(new Spot(3.0D, 0.0D), new Spot(0.0D, -6.0D))) {
+            assertEquals(ChalkDrawing.Problem.TOO_SMALL, ChalkDrawing.EMPTY.curve(Curve.Hyperbola.through(new Spot(0.0D, -4.0D), new Spot(0.0D, 4.0D), even), false, ChalkColor.WHITE, false).problem());
+        }
+    }
+
+    @Test
+    void openCurvesAreReadTurnedAndOnlyPaths() {
+        Curve parabola = Curve.Parabola.until(Spot.CENTER, new Spot(0.0D, -4.0D), new Spot(5.0D, 3.0D));
+        Curve hyperbola = Curve.Hyperbola.through(new Spot(0.0D, -4.0D), new Spot(0.0D, 4.0D), new Spot(0.0D, -2.0D));
+        for (Curve curve : List.of(parabola, hyperbola)) {
+            assertEquals(curve, Curve.read(curve.text()).orElseThrow());
+            assertFalse(curve.trace().reaches());
+            assertTrue(curve.turned(1).turned(3).same(curve));
+            assertTrue(curve.turned(1).trace().distanceTo(new Spot(-curve.at(0.2D).z(), curve.at(0.2D).x())) < 1.0E-6D);
+        }
+        for (String wrong : List.of("parabola 0 0 0 0 5", "parabola 0 0 0 -4 0", "parabola 0 0 0 -4", "hyperbola 0 -4 0 4 9 3", "hyperbola 0 -4 0 4 4", "hyperbola 0 -4 0 4 4 NaN")) {
+            assertTrue(Curve.read(wrong).isEmpty(), wrong);
+        }
+    }
+
+    @Test
+    void whoeverFollowsAnOpenCurveStopsAtItsEnd() {
+        Curve curve = Curve.Parabola.until(Spot.CENTER, new Spot(0.0D, -4.0D), new Spot(5.0D, 3.0D));
+        Chord chord = Chord.between(curve, curve.at(0.0D), curve.at(1.0D), true, true).orElseThrow();
+        assertTrue(chord.valid());
+        Spot at = curve.at(0.1D);
+        int steps = 0;
+        while (chord.direction(at).isPresent() && steps++ < 2000) {
+            at = at.at(0.05D, chord.direction(at).orElseThrow());
+            assertTrue(curve.trace().distanceTo(at) < 0.3D, at::toString);
+        }
+        assertTrue(at.distanceTo(curve.at(1.0D)) < 0.3D, "it ends where the curve ends: " + at);
+        assertEquals(1.0D, Chord.between(curve, curve.at(1.0D), curve.at(0.0D), false, false).orElseThrow().from(), 1.0E-6D);
+    }
+
+    @Test
+    void theLessonFindsPlacesOfTheParabolaFirst() {
+        for (String id : List.of("parabola", "hyperbola")) {
+            ChalkDrawing done = Lessons.of(id).steps().getLast().after();
+            Curve curve = DrawnFigures.curves(done).getFirst();
+            List<Spot> places = id.equals("parabola") ? List.of(new Spot(0.0D, -2.0D), new Spot(4.0D, 0.0D), new Spot(-4.0D, 0.0D), new Spot(Math.sqrt(32.0D), 2.0D))
+                    : List.of(new Spot(0.0D, -2.0D), new Spot(Math.sqrt(15.0D), -3.0D), new Spot(6.0D, -4.0D));
+            places.forEach(place -> assertTrue(curve.trace().distanceTo(place) < 1.0E-5D, id + place));
+            assertEquals(id, Lessons.like("", done).id());
+        }
+    }
+
+    @Test
     void theWindowDoesNotLoseACurve() {
         assertTrue(ChalkFunction.of(push(with(ELLIPSE), Sign.UP)).isEmpty());
         assertTrue(ChalkFunction.of(push(ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(0.0D, -5.0D), false).drawing(), Sign.UP)).isPresent());

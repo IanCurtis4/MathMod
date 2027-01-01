@@ -79,6 +79,16 @@
       "type": "patchouli:text",
       "title": "Curvas que alcançam",
       "text": "Uma curva em volta da Âncora diz até onde, em cada direção. Com outro traço por dentro, a magia começa nele.$(br2)Cada reta que sai da Âncora deve cruzar a curva uma vez só. Senão, ela serve só de caminho para a $(l:environment/circles)Corda$(/l), e pode ficar em qualquer lugar do desenho."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Parábola",
+      "text": "Com o barbante: um prego, uma linha reta no lugar do outro prego, e até onde ir. Um ponto bem em frente ao prego a leva até o fim do desenho.$(br2)Cada lugar dela está tão longe do prego quanto da linha. A lição mostra como achar alguns só com compasso e esquadro."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hipérbole",
+      "text": "Com a régua na outra mão, o barbante guarda a diferença entre os dois caminhos, e não a soma. São dois pregos e um ponto, e o giz fica do lado do prego mais perto.$(br2)A régua ocupa o lugar do giz colorido, e por isso esta curva sai branca."
     }
   ]
 }

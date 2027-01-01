@@ -8,6 +8,7 @@ import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.FallLine;
@@ -99,7 +100,7 @@ public final class Lessons {
     private static final String HEAL_NAME = "Curar";
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -168,7 +169,7 @@ public final class Lessons {
                 case MEASURE -> "measure";
             });
         }
-        return of(drawing.marks().isEmpty() ? "points" : "symbols");
+        return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast().id());
     }
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
@@ -264,6 +265,37 @@ public final class Lessons {
                 .step(Tool.COMPASS).figure(new Shape(5, 1), Spot.CENTER, north(4.0D), true)
                 .step(Tool.RULER).lines(around(5, 4.0D, 2))
                 .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    /** As far from a wall as from the Anchor: first some places of it, with rings and lines, and then all of them with the string. */
+    private static Lesson parabola() {
+        Spot wall = north(4.0D);
+        Spot far = new Spot(Math.sqrt(32.0D), 2.0D);
+        Spot farWest = new Spot(-far.x(), 2.0D);
+        return new LessonBuilder("parabola", Group.FIGURES)
+                .step(Tool.SET_SQUARE).square(DOWN, wall)
+                .step(Tool.HAND).points(north(2.0D))
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, east(4.0D)).points(east(4.0D), east(-4.0D))
+                .step(Tool.SET_SQUARE).square(DOWN, north(-2.0D))
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, north(-6.0D)).points(far, farWest)
+                .step(Tool.HAND).points(north(2.0D), east(4.0D), east(-4.0D), far, farWest)
+                .label(new Place(0.0D, 1.9D, -2.0D), "2 = 2").label(new Place(4.0D, 0.9D, 0.0D), "4 = 4").label(new Place(far.x(), 0.9D, 2.0D), "6 = 6")
+                .step(Tool.STRING).parabola(Spot.CENTER, wall, new Spot(2.0D, -4.0D), far)
+                .step(Tool.SET_SQUARE).clearGuides()
+                .build();
+    }
+
+    /** As much farther from one nail than from the other. */
+    private static Lesson hyperbola() {
+        Spot high = north(4.0D);
+        Spot low = north(-4.0D);
+        return new LessonBuilder("hyperbola", Group.FIGURES)
+                .step(Tool.HAND).points(high, low)
+                .step(Tool.STRING).hyperbola(high, low, north(2.0D))
+                .step(Tool.HAND).points(north(2.0D), new Spot(Math.sqrt(15.0D), -3.0D), new Spot(6.0D, -4.0D))
+                .label(new Place(0.0D, 1.9D, -2.0D), "6 - 2").label(new Place(Math.sqrt(15.0D), 0.9D, -3.0D), "8 - 4").label(new Place(6.0D, 0.9D, -4.0D), "10 - 6")
+                .step(Tool.STRING).hyperbola(high, low, north(-2.0D))
                 .build();
     }
 

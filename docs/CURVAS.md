@@ -35,6 +35,19 @@ A *Corda* aceita uma curva, em qualquer lugar do desenho. Com *Vão* e *Refinar*
 - **A janela do giz e as Cifras** não abrem um desenho que depende de uma curva. Elas só guardam tamanhos, e a curva se perderia.
 - **A rede de itens, a fatia de uma Matriz e o julgamento** leem só círculos.
 
+## Parte 2: a parábola e a hipérbole
+
+O mesmo barbante faz as duas. Nada se escolhe em uma lista: muda onde ele está preso.
+
+- **Parábola:** um prego, uma linha reta no lugar do segundo prego, e até onde ir. Cada lugar dela está tão longe do prego quanto da linha.
+- **Hipérbole:** a régua na outra mão, dois pregos e um ponto por onde o giz passa. Vale a diferença entre os dois caminhos. O lado traçado é o do prego mais perto do ponto.
+- **Até onde ir:** as duas vão até o ponto escolhido, e o mesmo tanto do outro lado. Um ponto bem em frente ao prego não diz isso, e a curva vai até o fim do desenho.
+- **A linha reta** se escolhe longe de um ponto do desenho, porque um ponto seria o segundo prego. Ela acende quando a mira está nela.
+- **Cor:** a régua ocupa a mão do giz colorido, e por isso a hipérbole sai branca.
+- **Curvas abertas** nunca dizem até onde. Servem de caminho, e quem chega ao fim para ali.
+
+A lição *Parábola* acha cinco lugares com anéis e linhas, à mesma distância da Âncora e da parede, e só depois passa o barbante por eles.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |

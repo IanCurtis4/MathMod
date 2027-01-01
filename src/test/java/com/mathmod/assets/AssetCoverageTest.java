@@ -518,7 +518,7 @@ class AssetCoverageTest {
         }
         for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "tooltip.change", "tooltip.color",
                 "traces", "laid_shape", "learned", "nothing_learned", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
-                "laid_ruler", "laid_compass", "laid_set_square", "laid_string", "laid_string_second", "string_tight", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
+                "laid_ruler", "laid_compass", "laid_set_square", "laid_string", "laid_string_second", "string_tight", "laid_string_line", "laid_string_ruler", "string_on_line", "string_even", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
             assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);
         }
         for (ChalkDrawing.Problem problem : ChalkDrawing.Problem.values()) {
@@ -526,7 +526,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
             }
         }
-        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".ellipse.path")) {
+        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".ellipse.path", ".parabola", ".parabola.path", ".hyperbola", ".hyperbola.path")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);
         }
         for (int corners : DrawnFigures.CORNERS) {

@@ -170,6 +170,45 @@ public final class CurveGameTests {
         });
     }
 
+    @GameTest(template = "empty", batch = BATCH + 4, timeoutTicks = 200)
+    public static void theStringDrawsOpenCurvesToo(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 2.5D);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.MARKING_STRING.get()));
+        Spot until = new Spot(4.0D, 0.0D);
+        anchor.setDrawing(ChalkDrawing.EMPTY.line(new Spot(-5.0D, -4.0D), new Spot(5.0D, -4.0D), true).drawing());
+        helper.runAfterDelay(1, () -> use(player, center, Spot.CENTER));
+        helper.runAfterDelay(8, () -> use(player, center, new Spot(1.4D, -4.0D)));
+        helper.runAfterDelay(15, () -> {
+            use(player, center, until);
+            Curve expected = Curve.Parabola.until(Spot.CENTER, NORTH, until);
+            helper.assertTrue(DrawnFigures.curves(anchor.drawing()).size() == 1 && DrawnFigures.curves(anchor.drawing()).getFirst().same(expected), "the parabola: " + anchor.drawing());
+            // Two guides that cross, so that there is a spot beside the nails, and the curve ends on the floor.
+            anchor.setDrawing(ChalkDrawing.EMPTY.line(new Spot(-5.0D, -4.0D), new Spot(5.0D, -4.0D), true).drawing().line(new Spot(3.0D, -5.0D), new Spot(3.0D, 5.0D), true).drawing());
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(ModItems.RULER.get()));
+        });
+        helper.runAfterDelay(22, () -> use(player, center, NORTH));
+        helper.runAfterDelay(29, () -> use(player, center, new Spot(0.0D, 4.0D)));
+        helper.runAfterDelay(36, () -> {
+            use(player, center, new Spot(3.0D, -4.0D));
+            Curve expected = Curve.Hyperbola.through(NORTH, new Spot(0.0D, 4.0D), new Spot(3.0D, -4.0D));
+            helper.assertTrue(DrawnFigures.curves(anchor.drawing()).size() == 1 && DrawnFigures.curves(anchor.drawing()).getFirst().same(expected), "the hyperbola: " + anchor.drawing());
+            CompoundTag saved = anchor.saveWithFullMetadata(level.registryAccess());
+            RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+            loaded.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(loaded.drawing().equals(anchor.drawing()), "saved with the world: " + loaded.drawing());
+            clear(level, center);
+            player.discard();
+            helper.succeed();
+        });
+    }
+
     private static void use(ServerPlayer player, BlockPos center, Spot spot) {
         ItemStack stack = player.getMainHandItem();
         Item item = stack.getItem();

@@ -15,6 +15,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
 import com.mathmod.figure.Freehand;
 import com.mathmod.great.GreatProfile;
@@ -697,7 +698,7 @@ public final class RitualSceneScreen extends Screen {
         }
         Writing.Piece now = writing.pieces().get(piece);
         Component what = now.mark() != null ? FormulaPanel.name(now.mark())
-                : now.tool() == Writing.Tool.STRING ? Component.translatable("block.mathmod.rune_anchor.drawing.ellipse") : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
+                : now.tool() == Writing.Tool.STRING ? Component.translatable("block.mathmod.rune_anchor.drawing." + ((Stroke.Bend) now.strokes().getFirst()).curve().id()) : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
         return text("piece", piece + 1, count, text("tool." + now.tool().name().toLowerCase(Locale.ROOT)), what, now.chalk());
     }
 

@@ -3,6 +3,8 @@ package com.mathmod.drawing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.DoubleFunction;
+import java.util.stream.Stream;
 
 /**
  * A line that bends, known by the rule that keeps the chalk on it and never by straight pieces. Two curves with the same rule
@@ -59,8 +61,14 @@ public sealed interface Curve {
         } catch (NumberFormatException wrong) {
             return Optional.empty();
         }
-        Curve curve = words[0].equals(Ellipse.ID) && numbers.size() == 5
-                ? new Ellipse(new Spot(numbers.get(0), numbers.get(1)), new Spot(numbers.get(2), numbers.get(3)), numbers.get(4)) : null;
+        Curve curve = null;
+        if (numbers.size() >= 5) {
+            Spot one = new Spot(numbers.get(0), numbers.get(1));
+            Spot other = new Spot(numbers.get(2), numbers.get(3));
+            curve = words[0].equals(Ellipse.ID) && numbers.size() == 5 ? new Ellipse(one, other, numbers.get(4))
+                    : words[0].equals(Parabola.ID) && numbers.size() == 5 ? new Parabola(one, other, numbers.get(4))
+                    : words[0].equals(Hyperbola.ID) && numbers.size() == 6 ? new Hyperbola(one, other, numbers.get(4), numbers.get(5)) : null;
+        }
         return Optional.ofNullable(curve).filter(Curve::drawable);
     }
 
@@ -71,6 +79,171 @@ public sealed interface Curve {
             case 3 -> new Spot(spot.z(), -spot.x());
             default -> spot;
         };
+    }
+
+    /** How far an open curve goes to each side when nobody says it: as far as the drawing does. */
+    private static double widest(DoubleFunction<Curve> curves) {
+        double side = 0.0D;
+        double over = 4.0D * ChalkDrawing.UNITS;
+        for (int i = 0; i < 40; i++) {
+            double middle = (side + over) / 2.0D;
+            Curve curve = curves.apply(middle);
+            if (Stream.of(curve.at(0.0D), curve.at(1.0D)).allMatch(end -> Math.max(Math.abs(end.x()), Math.abs(end.z())) <= ChalkDrawing.UNITS)) {
+                side = middle;
+            } else {
+                over = middle;
+            }
+        }
+        return side;
+    }
+
+    /** Blocks from one spot to another along the line from a third one to a fourth. */
+    private static double along(Spot from, Spot to, Spot start, Spot end) {
+        return ((to.x() - from.x()) * (end.x() - start.x()) + (to.z() - from.z()) * (end.z() - start.z())) / start.distanceTo(end);
+    }
+
+    /** From a spot, some blocks along the way between two others, and some to the right of it. */
+    private static Spot moved(Spot spot, Spot start, Spot end, double along, double aside) {
+        double length = start.distanceTo(end);
+        double dx = (end.x() - start.x()) / length;
+        double dz = (end.z() - start.z()) / length;
+        return new Spot(spot.x() + dx * along - dz * aside, spot.z() + dz * along + dx * aside);
+    }
+
+    /**
+     * A string as long as the leg of a set square that slides along a straight line, from the end of that leg to a nail. What is left
+     * of the leg, from the chalk to the line, is always as long as the string from the chalk to the nail.
+     *
+     * @param foot the place of the line that is nearest to the nail
+     * @param side how far it goes to each side of the nail, along the line
+     */
+    record Parabola(Spot nail, Spot foot, double side) implements Curve {
+        static final String ID = "parabola";
+
+        /** As far as a spot on both sides. One right before the nail says nothing, and then it goes on to the edge of the drawing. */
+        public static Parabola until(Spot nail, Spot foot, Spot spot) {
+            if (nail.distanceTo(foot) < ChalkDrawing.MIN_SIZE) {
+                return new Parabola(nail, foot, 0.0D);
+            }
+            double ahead = along(foot, spot, foot, nail);
+            double side = Math.sqrt(Math.max(0.0D, foot.distanceTo(spot) * foot.distanceTo(spot) - ahead * ahead));
+            return new Parabola(nail, foot, side >= ChalkDrawing.MIN_SIZE ? side : widest(wide -> new Parabola(nail, foot, wide)));
+        }
+
+        @Override
+        public Spot at(double moment) {
+            double aside = side * (2.0D * moment - 1.0D);
+            double apart = nail.distanceTo(foot);
+            return moved(foot, foot, nail, (aside * aside / apart + apart) / 2.0D, aside);
+        }
+
+        @Override
+        public boolean closed() {
+            return false;
+        }
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        @Override
+        public List<Double> numbers() {
+            return List.of(nail.x(), nail.z(), foot.x(), foot.z(), side);
+        }
+
+        @Override
+        public List<Spot> nails() {
+            return List.of(nail);
+        }
+
+        @Override
+        public boolean same(Curve curve) {
+            return curve instanceof Parabola other && nail.same(other.nail) && foot.same(other.foot) && Math.abs(side - other.side) < Spot.SAME;
+        }
+
+        @Override
+        public Curve turned(int quarters) {
+            return new Parabola(Curve.turned(nail, quarters), Curve.turned(foot, quarters), side);
+        }
+
+        @Override
+        public boolean drawable() {
+            return nail.distanceTo(foot) >= ChalkDrawing.MIN_SIZE && side >= ChalkDrawing.MIN_SIZE;
+        }
+    }
+
+    /**
+     * A ruler that turns around the far nail, and a string from its end to the near one. The chalk is always as much farther from one
+     * nail than from the other. The same with both nails the other way around is the other branch.
+     *
+     * @param more how much farther it is from the far nail
+     * @param side how far it goes to each side of the line through the nails
+     */
+    record Hyperbola(Spot near, Spot far, double more, double side) implements Curve {
+        static final String ID = "hyperbola";
+
+        /** The branch through a spot, up to there on both sides. One between the nails lets it go on to the edge of the drawing. */
+        public static Hyperbola through(Spot one, Spot other, Spot spot) {
+            boolean first = one.distanceTo(spot) < other.distanceTo(spot);
+            Spot near = first ? one : other;
+            Spot far = first ? other : one;
+            double more = far.distanceTo(spot) - near.distanceTo(spot);
+            double apart = near.distanceTo(far);
+            if (apart - more < ChalkDrawing.MIN_SIZE || more < ChalkDrawing.MIN_SIZE) {
+                return new Hyperbola(near, far, more, 0.0D);
+            }
+            double ahead = along(far, spot, far, near);
+            double side = Math.sqrt(Math.max(0.0D, far.distanceTo(spot) * far.distanceTo(spot) - ahead * ahead));
+            return new Hyperbola(near, far, more, side >= ChalkDrawing.MIN_SIZE ? side : widest(wide -> new Hyperbola(near, far, more, wide)));
+        }
+
+        private double opening() {
+            double nail = near.distanceTo(far) / 2.0D;
+            return Math.sqrt(Math.max(0.0D, nail * nail - more * more / 4.0D));
+        }
+
+        @Override
+        public Spot at(double moment) {
+            double share = side / opening();
+            double turn = Math.log(share + Math.sqrt(share * share + 1.0D)) * (2.0D * moment - 1.0D);
+            return moved(far.toward(near, 0.5D), far, near, more / 2.0D * Math.cosh(turn), opening() * Math.sinh(turn));
+        }
+
+        @Override
+        public boolean closed() {
+            return false;
+        }
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        @Override
+        public List<Double> numbers() {
+            return List.of(near.x(), near.z(), far.x(), far.z(), more, side);
+        }
+
+        @Override
+        public List<Spot> nails() {
+            return List.of(near, far);
+        }
+
+        @Override
+        public boolean same(Curve curve) {
+            return curve instanceof Hyperbola other && near.same(other.near) && far.same(other.far) && Math.abs(more - other.more) < Spot.SAME && Math.abs(side - other.side) < Spot.SAME;
+        }
+
+        @Override
+        public Curve turned(int quarters) {
+            return new Hyperbola(Curve.turned(near, quarters), Curve.turned(far, quarters), more, side);
+        }
+
+        @Override
+        public boolean drawable() {
+            return more >= ChalkDrawing.MIN_SIZE && near.distanceTo(far) - more >= ChalkDrawing.MIN_SIZE && side >= ChalkDrawing.MIN_SIZE;
+        }
     }
 
     /**

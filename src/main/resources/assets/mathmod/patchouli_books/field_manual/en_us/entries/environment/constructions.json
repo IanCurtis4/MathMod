@@ -79,6 +79,16 @@
       "type": "patchouli:text",
       "title": "Curves that reach",
       "text": "A curve around the Anchor says how far, in each direction. With another stroke inside it, the magic starts there.$(br2)Each straight line from the Anchor must cross the curve only once. If not, it is only a path for the $(l:environment/circles)Chord$(/l), and it may be anywhere in the drawing."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Parabola",
+      "text": "With the string: one nail, a straight line in place of the other nail, and how far to go. A spot right before the nail takes it to the end of the drawing.$(br2)Each place on it is as far from the nail as from the line. The lesson shows how to find some with only compass and set square."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Hyperbola",
+      "text": "With the ruler in the other hand, the string keeps the difference of both ways, and not the sum. It takes two nails and a spot, and the chalk stays on the side of the nearer nail.$(br2)The ruler takes the place of colored chalk, so this curve comes out white."
     }
   ]
 }

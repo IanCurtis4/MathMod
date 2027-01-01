@@ -36,7 +36,7 @@ public record Chord(int corners, double first, double from, double step, boolean
     public Chord {
         first = grain(first);
         // On its own place it starts anywhere, so where it was drawn says nothing.
-        from = each ? 0.0D : grain(from) % 1.0D;
+        from = each ? 0.0D : curve != null && !curve.closed() ? grain(from) : grain(from) % 1.0D;
         step = grain(step);
     }
 
@@ -88,7 +88,7 @@ public record Chord(int corners, double first, double from, double step, boolean
 
     /** True for one that can be drawn. */
     public boolean valid() {
-        return (curve != null ? corners == 0 && first == 0.0D && curve.drawable() : corners == 0 ? first == 0.0D : corners >= 3 && corners <= 12 && first >= 0.0D && first < TURN) && from >= 0.0D && Math.abs(step) >= 0.01D && Math.abs(step) <= 0.5D + Spot.SAME;
+        return (curve != null ? corners == 0 && first == 0.0D && curve.drawable() : corners == 0 ? first == 0.0D : corners >= 3 && corners <= 12 && first >= 0.0D && first < TURN) && from >= 0.0D && Math.abs(step) >= 0.01D && Math.abs(step) <= (curve != null && !curve.closed() ? 1.0D : 0.5D) + Spot.SAME;
     }
 
     /** The place on a path of this size. */
