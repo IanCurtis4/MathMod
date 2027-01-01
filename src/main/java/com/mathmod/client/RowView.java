@@ -107,7 +107,7 @@ final class RowView {
         return to.equals(from) || !BarRow.reaches(from, to) ? null : to;
     }
 
-    private static void box(PoseStack pose, VertexConsumer lines, BlockPos at, int color, double inset) {
+    static void box(PoseStack pose, VertexConsumer lines, BlockPos at, int color, double inset) {
         LevelRenderer.renderLineBox(pose, lines, at.getX() + inset, at.getY() + inset, at.getZ() + inset, at.getX() + 1.0D - inset, at.getY() + 1.0D - inset, at.getZ() + 1.0D - inset,
                 (color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, 1.0F);
     }

@@ -58,6 +58,7 @@ import com.mathmod.program.ProgramStorage;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.great.GreatVerb;
 import com.mathmod.item.ChalkPieces;
+import com.mathmod.item.WorkKinds;
 import com.mathmod.knowledge.Experiments;
 import com.mathmod.knowledge.Trial;
 import com.mathmod.program.ChoirCast;
@@ -209,6 +210,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String CIPHER_TAG = "cipher";
     private static final String LOOK_TAG = "cipher_look";
     private static final String PROVED_TAG = "proved";
+    private static final String PIECE_WORKED_TAG = "piece_worked";
+    private static final String ARC_WORKED_TAG = "arc_worked";
     private static final String CHANGED_TAG = "changed";
 
     private ProgramGraph program;
@@ -240,6 +243,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private CipherLook cipherLook;
     /** The circle has worked as it is now, so it may be kept as a Cipher. */
     private boolean proved;
+    /** True when the piece in the air, or the arc, has worked in the form that it has now. */
+    private boolean pieceWorked;
+    private boolean arcWorked;
     /** @see #changed() */
     private int changed;
     /** The golden guide on the floor, which says nothing yet. */
@@ -1102,6 +1108,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             ChalkFunction.of(said()).ifPresent(function -> ChalkPieces.learn(toucher, function));
         }
         learn(level, toucher, result);
+        if (WorkKinds.acted(result)) {
+            worked(level, toucher);
+        }
         refusal = result.success() || isRoll() ? null : result;
         told = null;
         int woken = result.success() && starts && notes() ? wave.goOn(level, this) : 0;
@@ -1119,6 +1128,25 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             setChanged();
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         }
+    }
+
+    /** Remembers that what stands here works, and who made it work, for a sheet that is to keep its form. */
+    public void worked(ServerLevel level, @Nullable ServerPlayer toucher) {
+        WorkKinds.of(level, this, true).ifPresent(kind -> {
+            pieceWorked = true;
+            WorkKinds.learn(toucher, kind);
+            setChanged();
+        });
+        WorkKinds.of(level, this, false).ifPresent(kind -> {
+            arcWorked = true;
+            WorkKinds.learn(toucher, kind);
+            setChanged();
+        });
+    }
+
+    /** @param air true for the piece in the air, false for the arc that stands */
+    public boolean hasWorked(boolean air) {
+        return air ? pieceWorked : arcWorked;
     }
 
     /** True for a circle that has worked as it is now. */
@@ -1550,6 +1578,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             melter.forget(serverLevel, worldPosition);
             descent.forget(serverLevel, worldPosition);
         }
+        arcWorked &= great != null && next != null && next.shape().equals(great.shape()) && next.first().equals(great.first());
         great = next;
         greatFloor.clear();
         plan = next == null ? plan : ChalkPlan.NONE;
@@ -1577,6 +1606,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** @param next {@code null} for none. The blocks of an arc are not changed */
     public void setProfile(@Nullable GreatProfile next) {
+        arcWorked &= next != null && profile != null && next.with(GreatProfile.Drawn.NOTHING).equals(profile.with(GreatProfile.Drawn.NOTHING));
         profile = next;
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -1598,6 +1628,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** @param next {@code null} for none. The blocks are not changed */
     public void setSolid(@Nullable SolidForm next) {
+        pieceWorked &= next != null && solid != null && next.nodes().equals(solid.nodes()) && next.chalk().equals(solid.chalk());
         solid = next;
         if (level instanceof ServerLevel serverLevel && passage.open() && doorway().isEmpty()) {
             passage.forget(serverLevel, worldPosition);
@@ -1973,6 +2004,8 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         cipherWhole = true;
         cipherLook = tag.contains(LOOK_TAG) ? CipherLook.load(tag.getCompound(LOOK_TAG)) : null;
         proved = tag.getBoolean(PROVED_TAG);
+        pieceWorked = tag.getBoolean(PIECE_WORKED_TAG);
+        arcWorked = tag.getBoolean(ARC_WORKED_TAG);
         changed = Math.clamp(tag.getInt(CHANGED_TAG), 0, Judgement.YES);
         ancient = AnchorDrawing.load(tag.getList(ANCIENT_TAG, Tag.TAG_COMPOUND));
         plan = AnchorDrawing.loadPlan(tag.getCompound(PLAN_TAG)).kept(drawing);
@@ -2083,6 +2116,12 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (proved) {
             tag.putBoolean(PROVED_TAG, true);
+        }
+        if (pieceWorked) {
+            tag.putBoolean(PIECE_WORKED_TAG, true);
+        }
+        if (arcWorked) {
+            tag.putBoolean(ARC_WORKED_TAG, true);
         }
         if (changed > 0) {
             tag.putInt(CHANGED_TAG, changed);

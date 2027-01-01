@@ -198,6 +198,8 @@ public enum Ranges implements Knob {
     LENS_STEP("instruments.lens_step", 3, 16, true),
     /** How many blocks a ruler shows between two nodes. */
     ROW_GUIDE("instruments.row_guide", 1, 128, true),
+    /** How many times as large as its work a sheet may show a form. */
+    BLUEPRINT_TIMES("instruments.blueprint_times", 1, 8, true),
     /** The chalk of one kind that a case holds. */
     CASE("instruments.case_of_each", 64, 65_536, true);
 

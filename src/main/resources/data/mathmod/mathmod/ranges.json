@@ -179,6 +179,7 @@
     "lens": 16,
     "lens_step": 4,
     "row_guide": 128,
+    "blueprint_times": 4,
     "case_of_each": 1024
   }
 }

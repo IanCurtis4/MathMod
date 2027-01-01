@@ -544,6 +544,9 @@ public final class VisualCheckHarness {
         if (wanted("rows")) {
             rows(minecraft);
         }
+        if (wanted("plans")) {
+            plans(minecraft);
+        }
         if (wanted("solid")) {
             solid(minecraft);
         }
@@ -2072,6 +2075,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/block_haul", new int[]{0, 2, 4}),
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
+                Map.entry("environment/plans", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
@@ -6116,6 +6120,87 @@ public final class VisualCheckHarness {
         });
         shot("rows-tooltip");
         close(minecraft);
+    }
+
+    /** The form of a passage over an empty Anchor: whole, half built, and twice as large. Then an arc with its figure, and the words. */
+    private static void plans(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(160, -60, 480);
+        List<Node> nodes = List.of(new Node(0, 1, 0), new Node(0, 13, 0), new Node(0, 7, -6), new Node(6, 7, 0), new Node(0, 7, 6), new Node(-6, 7, 0));
+        List<com.mathmod.solid.Edge> edges = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            edges.add(new com.mathmod.solid.Edge(nodes.get(2 + i), nodes.get(0)));
+            edges.add(new com.mathmod.solid.Edge(nodes.get(2 + i), nodes.get(1)));
+            edges.add(new com.mathmod.solid.Edge(nodes.get(2 + i), nodes.get(2 + (i + 1) % 4)));
+        }
+        com.mathmod.structure.Blueprint passage = new com.mathmod.structure.Blueprint(nodes, edges, Optional.empty(), Optional.empty());
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(-4.0D, 5.0D, -15.0D), -12.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-9, -1, -9), middle.offset(9, -1, 9)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, plan(passage));
+        });
+        usePlan(minecraft, middle);
+        shot("plans-guide");
+        server(minecraft, player -> {
+            player.getInventory().setItem(20, player.getMainHandItem().copy());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK_BAR.get(), 32));
+            nodes.forEach(node -> player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, node), ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            edges.subList(0, 5).forEach(edge -> edge.row().forEach(bar -> player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, bar), ModBlocks.CHALK_BAR.get().defaultBlockState())));
+            player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, edges.get(8).row().get(2)), Blocks.STONE.defaultBlockState());
+        });
+        STEPS.add(() -> waited > 20);
+        shot("plans-built");
+        BlockPos other = middle.offset(48, 0, 0);
+        stand(minecraft, other.getCenter().add(-6.0D, 8.0D, -28.0D), -10.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(other.offset(0, 0, 20)) && waited > 40);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(other, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            ItemStack large = plan(passage);
+            large.set(ModDataComponents.BLUEPRINT_GUIDE.get(), new com.mathmod.item.BlueprintGuide(Optional.empty(), 0, 2));
+            player.setItemInHand(InteractionHand.MAIN_HAND, large);
+        });
+        usePlan(minecraft, other);
+        shot("plans-large");
+        BlockPos figure = middle.offset(0, 0, 60);
+        stand(minecraft, figure.getCenter().add(-9.0D, 9.0D, -19.0D), -25.0F, 25.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(figure.offset(0, 0, 20)) && waited > 40);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(figure, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, plan(com.mathmod.structure.Blueprint.of(new GreatProfile(true, 4), Optional.of(new GreatFigure(new Shape(4, 1), new DrawnPixels.Cell(0, -12))))));
+        });
+        usePlan(minecraft, figure);
+        shot("plans-figure");
+        for (int slot = 0; slot < 2; slot++) {
+            boolean blank = slot == 1;
+            server(minecraft, player -> {
+                ItemStack shown = blank ? new ItemStack(ModItems.RITUAL_SHEET.get()) : player.getMainHandItem().copy();
+                player.getInventory().clearContent();
+                player.getInventory().setItem(0, shown);
+            });
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+            });
+            shot("plans-tooltip-" + (blank ? "blank" : "figure"));
+            close(minecraft);
+        }
+    }
+
+    private static ItemStack plan(com.mathmod.structure.Blueprint form) {
+        ItemStack sheet = new ItemStack(ModItems.RITUAL_SHEET.get());
+        sheet.set(ModDataComponents.BLUEPRINT.get(), net.minecraft.world.item.component.CustomData.of(com.mathmod.item.BlueprintSheets.save(form)));
+        return sheet;
+    }
+
+    private static void usePlan(Minecraft minecraft, BlockPos anchor) {
+        server(minecraft, 20, player -> player.getMainHandItem().onItemUseFirst(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(anchor.getCenter(), Direction.NORTH, anchor, false))));
+        STEPS.add(() -> waited > 20);
     }
 
     private static void layRuler(Minecraft minecraft, BlockPos node) {

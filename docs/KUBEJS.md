@@ -610,6 +610,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `instruments.lens` | até quantos blocos a Lente de campo mostra setas | 16 | 4 | 16 |
 | `instruments.lens_step` | de quantos em quantos blocos há uma seta | 4 | 3 | 16 |
 | `instruments.row_guide` | até quantos blocos a régua mostra uma fileira de barras | 128 | 1 | 128 |
+| `instruments.blueprint_times` | até quantas vezes maior uma Planta mostra a obra | 4 | 1 | 8 |
 | `instruments.case_of_each` | quanto de cada giz cabe em um Estojo | 1024 | 64 | 65536 |
 
 Alguns pares têm ordem: `times_for_two_targets` não passa de `times_for_five_targets`; `push.creatures` não passa de `push.sung`; e o menor não passa do maior nas amostras, nos sinais, nas figuras e nos arcos.

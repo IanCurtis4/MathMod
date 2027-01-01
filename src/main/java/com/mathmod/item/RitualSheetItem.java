@@ -34,6 +34,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
@@ -41,7 +42,7 @@ import java.util.Optional;
 
 /**
  * Paper for one thing: the phrase of a network, which then sticks to any block, a Cipher, which whoever reads it learns, or a
- * folded magic, which whoever holds it casts once.
+ * folded magic, which whoever holds it casts once. It can also keep the form of a work, which whoever holds it builds by hand.
  */
 public class RitualSheetItem extends BlockItem {
     public RitualSheetItem(Block block, Properties properties) {
@@ -60,7 +61,11 @@ public class RitualSheetItem extends BlockItem {
             return InteractionResult.PASS;
         }
         Level level = context.getLevel();
-        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.SOLID_PIECE.get())) {
+        BlockState clicked = level.getBlockState(context.getClickedPos());
+        if (BlueprintSheets.isOn(stack) || CipherSheets.isBlank(stack) && (clicked.is(ModBlocks.SOLID_PIECE.get()) || clicked.is(ModBlocks.GREAT_ARC.get()))) {
+            return form(stack, context, player);
+        }
+        if (clicked.is(ModBlocks.SOLID_PIECE.get())) {
             if (player instanceof ServerPlayer writer) {
                 NodeScribe.sheet(writer, context.getClickedPos(), stack);
             }
@@ -93,6 +98,24 @@ public class RitualSheetItem extends BlockItem {
         return errand(stack).isPresent() ? place(new BlockPlaceContext(context)) : InteractionResult.PASS;
     }
 
+    /** A blank sheet takes the form of a work. One with a form shows it on an Anchor, and anywhere else is used as in the air. */
+    private static InteractionResult form(ItemStack stack, UseOnContext context, Player player) {
+        Level level = context.getLevel();
+        boolean kept = BlueprintSheets.isOn(stack);
+        RuneAnchorBlockEntity anchor = level.getBlockEntity(context.getClickedPos()) instanceof RuneAnchorBlockEntity any ? any : null;
+        if (kept && (anchor == null || player.isSecondaryUseActive())) {
+            return InteractionResult.PASS;
+        }
+        if (player instanceof ServerPlayer writer && !HeldButton.repeats(writer)) {
+            if (kept) {
+                BlueprintSheets.show(writer, stack, anchor);
+            } else {
+                BlueprintSheets.record(writer, stack, context.getClickedPos());
+            }
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         // Without a phrase it is used as in the air.
@@ -107,6 +130,16 @@ public class RitualSheetItem extends BlockItem {
             if (player instanceof ServerPlayer caster) {
                 ProgramExecutionResult result = Folding.cast(caster, stack);
                 caster.displayClientMessage(ProgramMessageComponents.executionResult(result), true);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
+        if (BlueprintSheets.isOn(stack)) {
+            if (player instanceof ServerPlayer builder && !HeldButton.repeats(builder)) {
+                if (player.isSecondaryUseActive()) {
+                    BlueprintSheets.grow(builder, stack);
+                } else {
+                    BlueprintSheets.rollUp(builder, stack);
+                }
             }
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
         }
@@ -131,6 +164,9 @@ public class RitualSheetItem extends BlockItem {
             return FoldedMagic.on(stack).map(FoldedWords::name).<Component>map(name -> Component.translatable("item.mathmod.ritual_sheet.folded", name))
                     .orElseGet(() -> Component.translatable("item.mathmod.ritual_sheet.folded_unknown"));
         }
+        if (BlueprintSheets.isOn(stack)) {
+            return BlueprintSheets.name(stack);
+        }
         SheetCipher sheet = CipherSheets.on(stack).orElse(null);
         return sheet == null ? super.getName(stack) : sheet.cipher().<Component>map(cipher -> Component.translatable("item.mathmod.ritual_sheet.named", CipherSheets.name(sheet, cipher)))
                 .orElseGet(() -> super.getName(stack));
@@ -139,7 +175,7 @@ public class RitualSheetItem extends BlockItem {
     /** It shines, to be told from a blank one. */
     @Override
     public boolean isFoil(ItemStack stack) {
-        return CipherSheets.on(stack).isPresent() || FoldedMagic.isOn(stack) || super.isFoil(stack);
+        return CipherSheets.on(stack).isPresent() || FoldedMagic.isOn(stack) || BlueprintSheets.isOn(stack) || super.isFoil(stack);
     }
 
     @Override
@@ -200,6 +236,13 @@ public class RitualSheetItem extends BlockItem {
             }
             return;
         }
+        if (BlueprintSheets.isOn(stack)) {
+            BlueprintSheets.materials(stack).forEach(line -> lines.add(ItemTooltipStyles.identity(line.copy())));
+            lines.add(ItemTooltipStyles.detail(Component.translatable(BlueprintSheets.KEY + "tooltip.only")));
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(BlueprintSheets.KEY + "tooltip.show")));
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(BlueprintSheets.KEY + "tooltip.size")));
+            return;
+        }
         SheetCipher sheet = CipherSheets.on(stack).orElse(null);
         if (sheet != null) {
             // It says whose it is and how it looks. What it does is for whoever reads it.
@@ -222,6 +265,7 @@ public class RitualSheetItem extends BlockItem {
         } else {
             lines.add(ItemTooltipStyles.identity(Component.translatable("item.mathmod.ritual_sheet.tooltip.blank")));
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.choose")));
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.form")));
         }
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.copy")));
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable("item.mathmod.ritual_sheet.tooltip.fold")));

@@ -1,0 +1,37 @@
+{
+  "name": "Plans",
+  "category": "mathmod:environment",
+  "icon": "mathmod:ritual_sheet",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A work that acts can be raised again without counting it all once more.$(br2)Use a blank $(thing)ritual Sheet$() on a bar or a node of a $(l:environment/solids)piece in the air$(/l), or on the upright arc of a Chamber or of a $(l:rituals/great_figures)great figure$(/l). It becomes a $(thing)Plan$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What it keeps",
+      "text": "$(li)Of a piece: where the nodes go and which are joined.$(li)Of an arc: its outline and how it moves.$(li)Of a figure: its shape and size.$(br2)Nothing else. Blocks, items, contents and symbols stay there. There is no list of forms: one that you made up is as good."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who can keep one",
+      "text": "The work must have acted as it is now, and you must have made a work that does the same act. Owning it is not enough: what counts is what it does, and not how it looks.$(br2)Whoever gets a Plan can build it without that.$(br2)Houses and other buildings are not magic, and the Sheet does not keep them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Show and turn",
+      "text": "Use the Plan on another $(thing)Anchor$(). The guide appears. Use it there again, and it turns a quarter.$(br2)A piece is shown while the Plan, a bar or a node is in your hand. Ivory is for a node, gold for a bar, and red is taken.$(br2)Then the plumb line on the Anchor, as always."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Arcs and figures",
+      "text": "The guide stays on the Anchor itself, like that of the compass. Trace the sides, put the blocks and use white chalk.$(br2)The arc of a Chamber needs the drawing of the Chamber on the floor first.$(br2)The Plan does not say what goes in each corner, nor which symbol goes on each node. That is the magic, and you write it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Larger",
+      "text": "$(thing)Sneak and use$() for the next size: 2, 3 or 4 times. Each block of distance becomes two, and a row of 5 bars becomes one of 11.$(br2)A larger work keeps to the usual limits. If it does not fit, the Plan says which one it would pass and goes back to the size of the work.$(br2)Used in the air, it puts the guide away."
+    }
+  ]
+}

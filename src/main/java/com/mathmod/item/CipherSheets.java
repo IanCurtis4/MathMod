@@ -51,7 +51,7 @@ public final class CipherSheets {
     }
 
     public static boolean isBlank(ItemStack stack) {
-        return stack.is(ModItems.RITUAL_SHEET.get()) && on(stack).isEmpty() && RitualSheetItem.errand(stack).isEmpty() && !FoldedMagic.isOn(stack);
+        return stack.is(ModItems.RITUAL_SHEET.get()) && on(stack).isEmpty() && RitualSheetItem.errand(stack).isEmpty() && !FoldedMagic.isOn(stack) && !BlueprintSheets.isOn(stack);
     }
 
     /** A sheet with it. Empty when it is too long for one. */
@@ -134,6 +134,7 @@ public final class CipherSheets {
             return;
         }
         write(player, stack, next);
+        anchor.worked(player.serverLevel(), player);
     }
 
     private static boolean taken(List<Cipher> own, String name) {

@@ -1,0 +1,37 @@
+{
+  "name": "Plantas",
+  "category": "mathmod:environment",
+  "icon": "mathmod:ritual_sheet",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Uma obra que funciona pode ser erguida outra vez sem recontar.$(br2)Use uma $(thing)Folha ritual$() em branco em uma barra ou em um nó de uma $(l:environment/solids)peça no ar$(/l), ou no arco em pé de uma Câmara ou de uma $(l:rituals/great_figures)figura grande$(/l). Ela vira uma $(thing)Planta$()."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que ela guarda",
+      "text": "$(li)Da peça: onde vão os nós e quais se ligam.$(li)Do arco: o contorno e o movimento dele.$(li)Da figura: a forma e o tamanho.$(br2)Nada mais. Blocos, itens, conteúdo e símbolos ficam lá. Não há lista de formas: uma que você inventou também vale."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem pode guardar",
+      "text": "A obra precisa ter funcionado como está agora, e você já precisa ter feito uma obra que faz o mesmo funcionar. Ter a obra não basta: conta o que ela faz, e não o desenho.$(br2)Quem recebe uma Planta pode erguer a obra sem isso.$(br2)Casas e outras construções não são magia, e a Folha não as guarda."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Mostrar e girar",
+      "text": "Use a Planta em outra $(thing)Âncora$(). A guia aparece. Use de novo ali, e ela gira um quarto de volta.$(br2)Uma peça se mostra enquanto a Planta, uma barra ou um nó está na sua mão. Marfim é lugar de nó, dourado é de barra, e vermelho está ocupado.$(br2)Depois, o prumo na Âncora, como sempre."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Arcos e figuras",
+      "text": "A guia fica na própria Âncora, como a do compasso. Trace os lados, ponha os blocos e passe o giz branco.$(br2)O arco de uma Câmara pede o desenho da Câmara já feito no chão.$(br2)A Planta não diz o que vai em cada canto, nem que símbolo vai em cada nó. Isso é a magia, e você a escreve."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Maior",
+      "text": "$(thing)Agache e use$() para o próximo tamanho: 2, 3 ou 4 vezes. Cada bloco de distância vira dois, e uma fileira de 5 barras vira uma de 11.$(br2)Uma obra maior segue os limites de sempre. Se não cabe, a Planta diz qual deles passou e volta ao tamanho da obra.$(br2)Usada no ar, ela recolhe a guia."
+    }
+  ]
+}

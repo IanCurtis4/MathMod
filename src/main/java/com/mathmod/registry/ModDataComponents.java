@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.MathMod;
 import com.mathmod.alloy.AlloyContent;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.item.BlueprintGuide;
 import com.mathmod.item.RowGuide;
 import com.mathmod.program.GuidedWorkspaceState;
 import com.mathmod.program.ResourceSelection;
@@ -133,6 +134,20 @@ public final class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<RowGuide>> ROW_GUIDE =
             DATA_COMPONENTS.registerComponentType("row_guide", builder -> builder
                     .networkSynchronized(RowGuide.STREAM_CODEC));
+
+    /** The form of a work on a ritual sheet. Such a sheet has nothing else on it. {@code BlueprintSheets} reads it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomData>> BLUEPRINT =
+            DATA_COMPONENTS.registerComponentType("blueprint", builder -> builder
+                    .persistent(CustomData.CODEC)
+                    .networkSynchronized(CustomData.STREAM_CODEC)
+                    .cacheEncoding());
+
+    /** Where such a sheet shows its form, and how. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlueprintGuide>> BLUEPRINT_GUIDE =
+            DATA_COMPONENTS.registerComponentType("blueprint_guide", builder -> builder
+                    .persistent(BlueprintGuide.CODEC)
+                    .networkSynchronized(ByteBufCodecs.fromCodec(BlueprintGuide.CODEC))
+                    .cacheEncoding());
 
     /** The figure that a compass draws. Without it, a circle. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COMPASS_SHAPE =

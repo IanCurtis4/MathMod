@@ -254,11 +254,11 @@ public final class SolidPieces {
         return all(form).filter(node -> !form.lost().contains(node)).map(node -> place(middle, node)).allMatch(pos -> !level.isLoaded(pos) || level.getBlockState(pos).is(ModBlocks.SOLID_PIECE.get()));
     }
 
-    static int[] numbers(List<Node> nodes) {
+    public static int[] numbers(List<Node> nodes) {
         return nodes.stream().flatMapToInt(node -> java.util.stream.IntStream.of(node.x(), node.y(), node.z())).toArray();
     }
 
-    static List<Node> nodes(int[] numbers) {
+    public static List<Node> nodes(int[] numbers) {
         List<Node> nodes = new ArrayList<>();
         for (int i = 0; i + 2 < numbers.length; i += 3) {
             nodes.add(new Node(numbers[i], numbers[i + 1], numbers[i + 2]));
