@@ -69,6 +69,8 @@ class BalanceTest {
             chalk.mineral_blocks_per_strength 8
             rituals.folded_times 2
             rituals.witness_press_ticks 20
+            rebound.times_per_payment 16
+            rebound.points_per_payment 4
             doorway.remainder_to_open 16
             doorway.passages_per_remainder 8
             doorway.passages_for_another_dimension 4

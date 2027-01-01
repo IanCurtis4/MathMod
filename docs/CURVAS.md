@@ -48,16 +48,40 @@ O mesmo barbante faz as duas. Nada se escolhe em uma lista: muda onde ele está 
 
 A lição *Parábola* acha cinco lugares com anéis e linhas, à mesma distância da Âncora e da parede, e só depois passa o barbante por eles.
 
+## Parte 3: o rebote
+
+O símbolo *Rebote*, em um lugar de qualquer traço de giz, faz o traço inteiro devolver os itens que chegam nele. Eles saem com o mesmo ângulo e a mesma velocidade. Uma guia não devolve nada.
+
+**Nenhuma regra conhece o nome de uma curva.** O código só sabe o ângulo do traço onde o item chega (`drawing/Rebound`). O resto sai da geometria:
+
+- **Parábola:** o que vem reto, de frente para a parede, vai ao prego.
+- **Elipse:** o que sai de um prego vai ao outro.
+- **Hipérbole:** o que vai a um prego volta ao outro. Em frente à parábola, e com um prego no mesmo lugar, ela manda tudo para trás da parábola.
+
+### Como age (`ritual/Rebounds`)
+
+- **Sozinho, sem toque.** O que o acorda é o item que chega. Ele vale ao lado de um círculo ou de uma rede, sem mudar o que eles dizem.
+- **Só itens.** Criaturas e jogadores passam. Uma cerca de giz custaria menos que a Proteção.
+- **Cada traço desvia um item uma vez por viagem.** Assim, uma curva fechada não prende nada para sempre, e o segundo traço pode mandar o item para fora pelo primeiro.
+- **Depois do rebote, o item mantém a velocidade.** O chão não o freia até ele bater em algo, sair do alcance ou passar por um funil no chão, que o segura. Antes do rebote, ele freia como qualquer item.
+- **Altura:** de meio bloco abaixo até 2 blocos acima do chão da Âncora. Até 64 itens por vez.
+- **Preço:** 4 de Resto, ou a ametista que os vale, a cada 16 rebotes. Sem pagamento, os itens passam por cima, e a Âncora diz isso. O que já foi pago fica salvo com o mundo.
+- **Fica quieto** com um teorema, uma Cifra ou uma figura grande na Âncora.
+
+### O que a forma não faz
+
+A Âncora é um bloco, e ocupa lugar. Com a hipérbole das lições (diferença de 3 blocos), chega ao baú o que entra a mais de uns 2,6 blocos do meio, de cada lado. Mais perto, o item esbarra na Âncora ou nas costas da hipérbole.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse* e *Andar na curva*, e em três páginas do manual |
-| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo |
+| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote* e *Dois espelhos*, e no manual. O *Rebote* está na paleta do giz |
+| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só |
 | 3. Como quebra | Como qualquer traço: apagado, lavado pela chuva ou sem chão |
 | 4. O que o lugar muda | Nada além do que muda em um círculo |
-| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. O rebote acorda com o item que chega |
 | 6. Quem paga sem ninguém | A oferta no chão ou a Cisterna |
-| 7. O que diz para fora | A Âncora diz a curva, e se ela é só caminho. O comparador e a tela do ritual seguem iguais |
-| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem |
-| 9. O que se edita por KubeJS ou datapack | A receita, o preço da runa `curve_region`, e os alcances em `ranges.json`. A leitura da curva fica fechada |
+| 7. O que diz para fora | A Âncora diz a curva, e se ela é só caminho. O comparador e a tela do ritual seguem iguais. Com o rebote, a Âncora diz quantos traços devolvem, o preço e quantos rebotes restam, e fica acesa |
+| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço |
+| 9. O que se edita por KubeJS ou datapack | A receita, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. A leitura da curva e o ângulo ficam fechados |

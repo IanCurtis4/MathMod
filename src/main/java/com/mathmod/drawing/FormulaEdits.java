@@ -38,7 +38,7 @@ public final class FormulaEdits {
             // A smaller figure stands there.
             return List.of();
         }
-        return Arrays.stream(Sign.values()).filter(sign -> sign != Sign.TOWARD && sign != Sign.CIPHER)
+        return Arrays.stream(Sign.values()).filter(sign -> sign != Sign.TOWARD && sign != Sign.CIPHER && sign != Sign.REBOUND)
                 .flatMap(sign -> sign == Sign.PROPERTY ? PropertyTable.ofCreatures().stream().map(property -> new Mark(spot, sign, 0, property.id())) : Stream.of(new Mark(spot, sign, sign == Sign.AMOUNT ? USUAL_DOTS : 0, sign == Sign.MATTER || sign == Sign.BLOCK ? ANY_THING : "")))
                 .filter(mark -> fits(drawing, mark)).toList();
     }

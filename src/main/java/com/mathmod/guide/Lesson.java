@@ -37,7 +37,7 @@ public record Lesson(String id, Group group, List<Step> steps) {
 
     /** Layers of blocks from the floor up. */
     public int height() {
-        return steps.stream().flatMap(step -> step.puts().stream()).map(Step.Put::cell).mapToInt(Cell::y).max().orElse(0) + 1;
+        return steps.stream().flatMap(step -> step.puts().stream()).map(Step.Put::cell).mapToInt(Cell::y).filter(y -> y > 0).max().orElse(0) + 1;
     }
 
     private static double extent(Stroke stroke) {

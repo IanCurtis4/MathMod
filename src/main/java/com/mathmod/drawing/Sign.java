@@ -94,6 +94,8 @@ public enum Sign {
     REFINE(Group.LIMIT, "formula/refine", 11, 11),
     /** On both ends of a line, which says how often what it touches acts. {@link Luck} reads it. */
     LUCK(Group.LIMIT, "formula/luck", 11, 11),
+    /** On any stroke: what reaches it leaves at the same angle. {@link Rebound} reads it. */
+    REBOUND(Group.LIMIT, "formula/rebound", 11, 11),
 
     HEAL(Group.STATE, "quantities/vitality", 16, 16),
     CLEANSE(Group.STATE, "runes/cleanse_entities_plan", 16, 16),

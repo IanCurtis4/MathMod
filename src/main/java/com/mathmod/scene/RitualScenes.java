@@ -28,6 +28,7 @@ import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.PieceAbove;
 import com.mathmod.ritual.Ritual;
+import com.mathmod.ritual.Rebounds;
 import com.mathmod.ritual.RitualAltar;
 import com.mathmod.ritual.RitualEffects;
 import com.mathmod.ritual.RitualGauges;
@@ -157,7 +158,7 @@ public final class RitualScenes {
         }
         String title = altar.map(RitualAltar::ritual).map(Ritual::titleKey).orElseGet(() -> KEY
                 + (anchor.isGroundWork() ? anchor.network().harvest().isPresent() ? "haul" : "turn" : !anchor.hasProgram() && anchor.network().speaks() ? "network" : !anchor.hasProgram() && anchor.circle().found() ? "circle" : "drawing"));
-        return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : anchor.alloy().isPresent() ? AlloyWords.TITLE : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
+        return new RitualScene(pos, false, altar.isEmpty() && !anchor.hasProgram() && anchor.hasCipher() ? anchor.cipherLine(player) : Component.translatable(anchor.isRoll() ? RollWords.TITLE : anchor.alloy().isPresent() ? AlloyWords.TITLE : anchor.isRebound() && altar.isEmpty() ? Rebounds.KEY + "title" : title), words, anchor.said(), anchor.plan(), !anchor.hasProgram(),
                 altar.map(standing -> standing.rule().radius()).orElse(0), altar.map(standing -> standing.rule().height()).orElse(0),
                 Stream.concat(altar.map(standing -> gaps(pos, standing)).orElse(List.of()).stream(), lost(anchor)).limit(RitualScene.MOST_GAPS).toList(), RitualGauges.of(level, anchor, true), RitualEffects.of(player, anchor),
                 RitualLinks.of(player, anchor));

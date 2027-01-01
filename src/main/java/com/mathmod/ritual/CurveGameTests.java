@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
@@ -22,6 +23,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,7 +41,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /** Curves with the string: how far a magic goes, where creatures walk, and what each use of the string leaves on the floor. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -207,6 +211,88 @@ public final class CurveGameTests {
             player.discard();
             helper.succeed();
         });
+    }
+
+    /** Straight throws over a parabola, first with nothing to pay and then with an amethyst. */
+    @GameTest(template = "empty", batch = BATCH + 5, timeoutTicks = 260)
+    public static void straightThrowsGatherAtTheAnchor(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(mirror());
+        List<ItemEntity> lost = thrown(level, center, 3.0D, -4.0D);
+        List<ItemEntity> gathered = new ArrayList<>();
+        ItemEntity[] offering = new ItemEntity[1];
+        helper.runAfterDelay(40, () -> {
+            for (ItemEntity item : lost) {
+                helper.assertTrue(far(center, Spot.CENTER, item) > 2.0D, "unpaid, it goes over the chalk: " + item.position().subtract(Vec3.atCenterOf(center)));
+                item.discard();
+            }
+            offering[0] = drop(level, center);
+            offering[0].setItem(new ItemStack(Items.AMETHYST_SHARD, 2));
+            gathered.addAll(thrown(level, center, -5.0D, -4.0D, -3.0D, -2.0D, 2.5D, 3.5D, 4.5D, 5.25D));
+        });
+        helper.runAfterDelay(120, () -> {
+            for (ItemEntity item : gathered) {
+                helper.assertTrue(item.isAlive() && far(center, Spot.CENTER, item) < 1.0D, "at the Anchor: " + item.getItem() + item.position().subtract(Vec3.atCenterOf(center)));
+            }
+            helper.assertTrue(offering[0].getItem().getCount() == 1 && anchor.rebounds().left() == 8, "one amethyst is for sixteen: " + offering[0].getItem() + ", " + anchor.rebounds().left());
+            RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+            loaded.loadWithComponents(anchor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+            helper.assertTrue(loaded.rebounds().left() == 8 && loaded.drawing().equals(anchor.drawing()), "what is paid stays paid");
+            helper.assertTrue(level.getBlockState(center).getValue(RuneAnchorBlock.LIT), "it is lit while it turns things");
+            anchor.setDrawing(ChalkDrawing.EMPTY);
+            helper.assertTrue(!level.getBlockState(center).getValue(RuneAnchorBlock.LIT), "and dark without its drawing");
+            gathered.forEach(ItemEntity::discard);
+            finish(helper, center, List.of(), offering[0]);
+        });
+    }
+
+    /** The same throws, with a hyperbola before the Anchor, end in a chest behind the parabola. Nearer to the middle, the Anchor is in the way. */
+    @GameTest(template = "empty", batch = BATCH + 6, timeoutTicks = 320)
+    public static void aSecondCurveSendsThemToTheChestBehind(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        BlockPos hopper = center.offset(0, -1, -4);
+        level.setBlockAndUpdate(hopper.below(), Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState());
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        Spot through = new Spot(Math.sqrt(4.0D - 0.390625D), 0.625D);
+        anchor.setDrawing(mirror().curve(Curve.Hyperbola.through(Spot.CENTER, NORTH, through), false, ChalkColor.WHITE, false).drawing().mark(new Mark(through, Sign.REBOUND, 0)).drawing());
+        ItemEntity offering = drop(level, center);
+        List<ItemEntity> items = thrown(level, center, -5.0D, -4.0D, -2.75D, 3.0D, 3.5D, 4.5D);
+        helper.runAfterDelay(200, () -> {
+            Container chest = (Container) level.getBlockEntity(hopper.below());
+            int in = IntStream.range(0, chest.getContainerSize()).map(slot -> chest.getItem(slot).getCount()).sum();
+            helper.assertTrue(in == 6, in + " in the chest, and " + items.stream().filter(ItemEntity::isAlive).map(item -> item.getItem() + " " + item.position().subtract(Vec3.atCenterOf(center))).toList());
+            chest.clearContent();
+            level.setBlockAndUpdate(hopper.below(), Blocks.AIR.defaultBlockState());
+            finish(helper, center, List.of(), offering);
+        });
+    }
+
+    /** A parabola around the Anchor that turns what reaches it. */
+    private static ChalkDrawing mirror() {
+        Curve parabola = Curve.Parabola.until(Spot.CENTER, NORTH, new Spot(Math.sqrt(32.0D), 2.0D));
+        return ChalkDrawing.EMPTY.curve(parabola, false, ChalkColor.WHITE, false).drawing().mark(new Mark(new Spot(0.0D, -2.0D), Sign.REBOUND, 0)).drawing();
+    }
+
+    /** To the north, as a throw from the hand: three blocks or so before it lies on the floor. Each is another item, so they never join. */
+    private static List<ItemEntity> thrown(ServerLevel level, BlockPos center, double... places) {
+        List<Item> kinds = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.COAL, Items.STICK, Items.BRICK, Items.FLINT, Items.BONE, Items.STRING);
+        List<ItemEntity> items = new ArrayList<>();
+        for (int i = 0; i < places.length; i++) {
+            double x = places[i];
+            ItemEntity item = new ItemEntity(level, center.getX() + 0.5D + x, center.getY() + 1.0D, center.getZ() + 0.5D + x * x / 8.0D - 2.0D + 1.8D, new ItemStack(kinds.get(i)), 0.0D, 0.1D, -0.3D);
+            item.setNeverPickUp();
+            level.addFreshEntity(item);
+            items.add(item);
+        }
+        return items;
+    }
+
+    private static double far(BlockPos center, Spot goal, ItemEntity item) {
+        return goal.distanceTo(new Spot(item.getX() - center.getX() - 0.5D, item.getZ() - center.getZ() - 0.5D));
     }
 
     private static void use(ServerPlayer player, BlockPos center, Spot spot) {

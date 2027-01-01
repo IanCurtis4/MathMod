@@ -322,6 +322,12 @@ public class RuneAnchorBlock extends BaseEntityBlock {
         if (anchor.isRoll()) {
             return RollWords.describe(anchor.roll(), player);
         }
+        if (anchor.isRebound()) {
+            List<Component> lines = new ArrayList<>(anchor.rebounds().describe(player.serverLevel(), anchor));
+            lines.add(AnchorDrawing.describe(anchor.said()));
+            offerings(anchor).ifPresent(lines::add);
+            return lines;
+        }
         if (!anchor.hasProgram() && anchor.network().speaks()) {
             return describeNetwork(player, anchor);
         }
@@ -355,6 +361,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             lines.addAll(HarmonicChoir.describe(player.serverLevel(), anchor));
             lines.addAll(OverheadWords.describe(player.serverLevel(), anchor));
             lines.addAll(PathWords.describe(player.serverLevel(), anchor));
+            lines.addAll(anchor.rebounds().describe(player.serverLevel(), anchor));
         }
         if (!reads || !anchor.circle().found()) {
             if (anchor.drawing().hasChalk()) {

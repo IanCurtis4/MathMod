@@ -17,6 +17,7 @@ import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.NetworkReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.PlaceRead;
+import com.mathmod.drawing.Rebound;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -99,8 +100,12 @@ public final class Lessons {
     private static final String COUNT_NAME = "Contar";
     private static final String HEAL_NAME = "Curar";
 
+    private static final String THROWN = "minecraft:iron_ingot";
+    /** How far the parabola of these lessons goes. */
+    private static final Spot OPEN = new Spot(4.0D, 0.0D);
+
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -168,6 +173,10 @@ public final class Lessons {
                 case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
             });
+        }
+        int walls = Rebound.in(drawing).walls().size();
+        if (walls > 0) {
+            return of(walls == 1 ? "rebound" : "mirrors");
         }
         return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast().id());
     }
@@ -297,6 +306,43 @@ public final class Lessons {
                 .label(new Place(0.0D, 1.9D, -2.0D), "6 - 2").label(new Place(Math.sqrt(15.0D), 0.9D, -3.0D), "8 - 4").label(new Place(6.0D, 0.9D, -4.0D), "10 - 6")
                 .step(Tool.STRING).hyperbola(high, low, north(-2.0D))
                 .build();
+    }
+
+    /** Nothing says that it gathers: each thing only leaves the chalk at the angle at which it came. */
+    private static Lesson rebound() {
+        LessonBuilder lesson = new LessonBuilder("rebound", Group.FIGURES)
+                .step(Tool.RULER).lines(east(-4.0D), north(-4.0D))
+                .step(Tool.CHALK).mark(north(-4.0D), Sign.REBOUND, 0)
+                .step(Tool.HAND).trip(THROWN, new Place(-2.0D, 0.0D, 6.0D), new Place(-2.0D, 0.0D, 2.0D)).tripBack(THROWN, new Place(-2.0D, 0.0D, 2.0D), new Place(-6.0D, 0.0D, 2.0D))
+                .step(Tool.HAND).clear()
+                .step(Tool.SET_SQUARE).square(DOWN, north(4.0D))
+                .step(Tool.STRING).parabola(Spot.CENTER, north(4.0D), new Spot(2.0D, -4.0D), OPEN)
+                .step(Tool.CHALK).mark(north(2.0D), Sign.REBOUND, 0)
+                .step(Tool.HAND);
+        return gathers(lesson, Spot.CENTER).build();
+    }
+
+    /** The second curve stands before the nail of the first one, and shares it. */
+    private static Lesson mirrors() {
+        Spot behind = north(4.0D);
+        Spot through = new Spot(Math.sqrt(4.0D - 0.390625D), 0.625D);
+        LessonBuilder lesson = new LessonBuilder("mirrors", Group.FIGURES)
+                .step(Tool.SET_SQUARE).square(DOWN, behind)
+                .step(Tool.STRING).parabola(Spot.CENTER, behind, new Spot(2.0D, -4.0D), OPEN)
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, north(2.0D)).guideCircle(behind, north(-1.0D)).points(through)
+                .step(Tool.STRING).hyperbola(Spot.CENTER, behind, through)
+                .step(Tool.CHALK).mark(north(2.0D), Sign.REBOUND, 0).mark(through, Sign.REBOUND, 0)
+                .step(Tool.BLOCKS).put(0, -1, -4, "minecraft:hopper")
+                .step(Tool.HAND);
+        return gathers(lesson, behind).build();
+    }
+
+    private static LessonBuilder gathers(LessonBuilder lesson, Spot goal) {
+        for (double x : new double[]{-3.75D, 3.0D, 3.5D, -2.75D}) {
+            Place met = new Place(x, 0.0D, x * x / 8.0D - 2.0D);
+            lesson.trip(THROWN, new Place(x, 0.0D, 6.0D), met).tripBack(THROWN, met, new Place(goal.x(), 0.0D, goal.z()));
+        }
+        return lesson;
     }
 
     private static Lesson symbols() {

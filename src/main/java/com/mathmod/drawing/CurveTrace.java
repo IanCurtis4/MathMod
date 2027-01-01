@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * What can be measured along a {@link Curve}. Many places of it are kept to find the right part at once, and then the rule of
@@ -241,6 +242,41 @@ public final class CurveTrace {
             CROSSINGS.put(pair, found);
         }
         return found;
+    }
+
+    /**
+     * Where a straight way meets it first.
+     *
+     * @param part  how much of the way is gone by then
+     * @param along the direction of the curve there
+     */
+    record Met(double part, double along) {
+    }
+
+    /** Nothing of this is remembered, because something that moves asks every time for another way. */
+    Optional<Met> first(Spot from, Spot to) {
+        double left = Math.min(from.x(), to.x());
+        double right = Math.max(from.x(), to.x());
+        double high = Math.min(from.z(), to.z());
+        double low = Math.max(from.z(), to.z());
+        Met first = null;
+        for (int i = 0; i < PARTS; i++) {
+            Spot a = spots[i];
+            Spot b = spots[i + 1];
+            if (Math.max(a.x(), b.x()) < left || Math.min(a.x(), b.x()) > right || Math.max(a.z(), b.z()) < high || Math.min(a.z(), b.z()) > low) {
+                continue;
+            }
+            double part = Rebound.crossing(from, to, a, b).orElse(2.0D);
+            if (part <= 1.0D && (first == null || part < first.part)) {
+                // Between the directions at both ends of the part, by where it is met.
+                double share = (i + a.distanceTo(from.toward(to, part)) / a.distanceTo(b)) / PARTS;
+                double near = 0.5D / PARTS;
+                double start = curve.closed() ? share - near : Math.max(0.0D, share - near);
+                double end = curve.closed() ? share + near : Math.min(1.0D, share + near);
+                first = new Met(part, curve.at(start).angleTo(curve.at(end)));
+            }
+        }
+        return Optional.ofNullable(first);
     }
 
     /** Less than 0 on one side of a stroke, and more on the other. */

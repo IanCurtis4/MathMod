@@ -89,6 +89,16 @@
       "type": "patchouli:text",
       "title": "Hyperbola",
       "text": "With the ruler in the other hand, the string keeps the difference of both ways, and not the sum. It takes two nails and a spot, and the chalk stays on the side of the nearer nail.$(br2)The ruler takes the place of colored chalk, so this curve comes out white."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rebound",
+      "text": "With the symbol Rebound, a stroke turns back the items that reach it, at the same angle and as fast as they came. Any stroke will do: a line, a circle or a curve.$(br2)It works by itself. One amethyst pays for 16 rebounds. Each stroke turns an item once in a trip, and a hopper in the floor holds it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Where they gather",
+      "text": "Throw items straight into a parabola: all go to the nail. From one nail of an ellipse, all go to the other. What goes to one nail of a hyperbola turns to the other.$(br2)None of this is a rule of the symbol: the angle is always the same. What comes along the middle meets the Anchor or the second stroke first."
     }
   ]
 }

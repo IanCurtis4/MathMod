@@ -89,6 +89,7 @@ import com.mathmod.ritual.Passage;
 import com.mathmod.ritual.RitualEpiphany;
 import com.mathmod.ritual.RitualGauges;
 import com.mathmod.ritual.SightLine;
+import com.mathmod.ritual.Rebounds;
 import com.mathmod.ritual.SlowPlace;
 import com.mathmod.ritual.PathBook;
 import com.mathmod.ritual.PathWords;
@@ -197,6 +198,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private static final String TURN_TAG = "block_turn";
     private static final String PASSAGE_TAG = "doorway";
     private static final String SLOW_TAG = "shoal";
+    private static final String REBOUNDS_TAG = "rebounds";
     private static final String HOME_TAG = "leads_home";
     private static final String VEIL_TAG = "veil";
     private static final String VIEW_TAG = "ward_view";
@@ -264,6 +266,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final Passage passage = new Passage();
     private final Carriage carriage = new Carriage();
     private final SlowPlace slow = new SlowPlace();
+    private final Rebounds rebounds = new Rebounds();
     private boolean leadsHome;
     /** On clients: whether the doorway over it is open. */
     private boolean veiled;
@@ -758,6 +761,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (singing().isPresent()) {
             return Optional.of(RitualSwitch.SOLID_CHOIR);
         }
+        if (isRebound()) {
+            return Optional.of(RitualSwitch.REBOUND);
+        }
         if (great == null && isRoll()) {
             return Optional.empty();
         }
@@ -960,6 +966,15 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return slow.on() || shoal().isPresent();
     }
 
+    public Rebounds rebounds() {
+        return rebounds;
+    }
+
+    /** True for a drawing whose strokes turn things, and that says nothing else. */
+    public boolean isRebound() {
+        return !rebounds.said(this).isEmpty() && !circle().speaks() && !network().speaks() && !isRoll() && !isChamber();
+    }
+
     public SlowPlace slow() {
         return slow;
     }
@@ -1048,7 +1063,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || moved.shines() || pathShines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || melter.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || melter.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || rebounds.shines(this) || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -1215,6 +1230,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (alloy().isPresent()) {
             return ProgramExecutionResult.failure(AlloyWords.KEY + "only_says");
+        }
+        if (isRebound()) {
+            return ProgramExecutionResult.failure(Rebounds.KEY + "by_itself");
         }
         if (network().speaks()) {
             return executeNetwork(level, toucher);
@@ -1634,7 +1652,11 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         CircleReading before = circle();
         NetworkReading said = network();
         boolean kept = isChamber();
+        boolean turned = rebounds.shines(this);
         showDrawing(next);
+        if (level instanceof ServerLevel serverLevel && turned != rebounds.shines(this)) {
+            shine(serverLevel);
+        }
         if (level instanceof ServerLevel serverLevel && kept != isChamber()) {
             // Another inventory opens here now.
             serverLevel.invalidateCapabilities(worldPosition);
@@ -1788,6 +1810,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         }
         if (anchor.ward.lit()) {
             anchor.ward.tick(level, pos);
+        }
+        if (anchor.rebounds.tick(level, anchor)) {
+            anchor.setChanged();
         }
         if (anchor.moved.lit() && anchor.moved.tick(level, anchor)) {
             anchor.setChanged();
@@ -1966,6 +1991,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         turn.load(tag.getCompound(TURN_TAG));
         passage.load(tag.getCompound(PASSAGE_TAG));
         slow.load(tag.getCompound(SLOW_TAG));
+        rebounds.load(tag.getInt(REBOUNDS_TAG));
         leadsHome = tag.getBoolean(HOME_TAG);
         veiled = tag.getBoolean(VEIL_TAG);
         if (veiled) {
@@ -2048,6 +2074,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             tag.putBoolean(HOME_TAG, true);
         }
         slow.save().ifPresent(saved -> tag.put(SLOW_TAG, saved));
+        if (rebounds.left() > 0) {
+            tag.putInt(REBOUNDS_TAG, rebounds.left());
+        }
         passage.save().ifPresent(saved -> tag.put(PASSAGE_TAG, saved));
         if (cipher != null) {
             WrittenCipher.CODEC.encodeStart(NbtOps.INSTANCE, cipher).result().ifPresent(saved -> tag.put(CIPHER_TAG, saved));

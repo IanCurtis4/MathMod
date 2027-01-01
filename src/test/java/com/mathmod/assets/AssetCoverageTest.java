@@ -222,6 +222,13 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everythingAReboundSaysIsBilingual() {
+        for (String part : Set.of("title", "says", "says_many", "price", "left", "waits", "ready", "by_itself")) {
+            assertBilingualKey(language("en_us"), language("pt_br"), "ritual.mathmod.rebound." + part);
+        }
+    }
+
+    @Test
     void everythingACircleSaysIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");

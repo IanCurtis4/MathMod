@@ -466,6 +466,8 @@ Com o KubeJS: `MathMod.change('prices', { lathe: { points_per_payment: 8 } })`.
 | `block_haul.points_per_payment_with_filling` | Resto por pagamento, quando outro bloco fica no lugar | 5 | 1 | 1000 |
 | `block_turn.blocks_per_payment` | blocos transformados no lugar por pagamento | 64 | 1 | 4096 |
 | `block_turn.points_per_payment` | Resto por pagamento, ao transformar blocos | 4 | 1 | 1000 |
+| `rebound.times_per_payment` | rebotes por pagamento | 16 | 1 | 4096 |
+| `rebound.points_per_payment` | Resto por pagamento dos rebotes | 4 | 1 | 1000 |
 | `doorway.remainder_to_open` | Resto para abrir um lado de uma passagem | 16 | 1 | 1024 |
 | `doorway.passages_per_remainder` | travessias por 1 de Resto | 8 | 1 | 4096 |
 | `doorway.passages_for_another_dimension` | quantas travessias conta uma ida a outra dimensão | 4 | 1 | 64 |
@@ -740,7 +742,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) e `solid_choir` (coro da peça no ar).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) `solid_choir` (coro da peça no ar) e `rebound` (traços que devolvem).
 
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.

@@ -89,6 +89,16 @@
       "type": "patchouli:text",
       "title": "Hipérbole",
       "text": "Com a régua na outra mão, o barbante guarda a diferença entre os dois caminhos, e não a soma. São dois pregos e um ponto, e o giz fica do lado do prego mais perto.$(br2)A régua ocupa o lugar do giz colorido, e por isso esta curva sai branca."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rebote",
+      "text": "Com o símbolo Rebote, um traço devolve os itens que chegam nele, com o mesmo ângulo e a mesma velocidade. Serve qualquer traço: linha, círculo ou curva.$(br2)Ele age sozinho. Uma ametista paga 16 rebotes. Cada traço desvia um item uma vez por viagem, e um funil no chão o segura."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Onde se juntam",
+      "text": "Jogue itens retos em uma parábola: todos vão ao prego. De um prego da elipse, todos vão ao outro. O que vai a um prego da hipérbole volta ao outro.$(br2)Nada disso é regra do símbolo: o ângulo é sempre igual. Quem vem pelo meio esbarra antes na Âncora ou no segundo traço."
     }
   ]
 }

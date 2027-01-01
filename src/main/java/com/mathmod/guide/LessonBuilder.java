@@ -154,6 +154,12 @@ final class LessonBuilder {
 
     // ---- symbols
 
+    /** An empty floor again, for another drawing. */
+    LessonBuilder clear() {
+        drawing = ChalkDrawing.EMPTY;
+        return this;
+    }
+
     LessonBuilder mark(Spot spot, Sign sign, int dots) {
         return mark(spot, sign, dots, "");
     }

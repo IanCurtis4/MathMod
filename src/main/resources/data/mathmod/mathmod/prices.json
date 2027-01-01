@@ -106,6 +106,10 @@
     "blocks_per_payment": 64,
     "points_per_payment": 4
   },
+  "rebound": {
+    "times_per_payment": 16,
+    "points_per_payment": 4
+  },
   "doorway": {
     "remainder_to_open": 16,
     "passages_per_remainder": 8,

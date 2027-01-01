@@ -158,7 +158,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     }
 
     public static NetworkReading of(ChalkDrawing drawing) {
-        Luck.Found lots = Luck.in(drawing);
+        Luck.Found lots = Luck.in(Rebound.in(drawing).rest());
         NetworkReading said = certain(lots.rest());
         if (lots.isEmpty() || !said.found()) {
             return said;
@@ -244,7 +244,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
     /** The errands, or the judgement, with the spot of each corner. None when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing said) {
         NetworkReading reading = of(said);
-        ChalkDrawing drawing = FallLine.in(Luck.in(said).rest()).rest();
+        ChalkDrawing drawing = FallLine.in(Luck.in(Rebound.in(said).rest()).rest()).rest();
         if (!reading.found()) {
             return List.of();
         }

@@ -429,6 +429,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("rebound")) {
+            rebound(minecraft);
+        }
         if (wanted("open-curves")) {
             openCurves(minecraft);
         }
@@ -2025,7 +2028,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
-                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10}),
+                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/paths", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40}),
@@ -3490,6 +3493,59 @@ public final class VisualCheckHarness {
             }
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** A parabola and a hyperbola that send what is thrown at them to a hopper in the floor. */
+    private static void rebound(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Spot middle = new Spot(0.0D, -2.0D);
+        ChalkDrawing both = Lessons.of("mirrors").steps().getLast().after();
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.CHALK.get(), 32));
+            drawn(player.serverLevel(), anchor, both);
+        });
+        above(minecraft, anchor);
+        shot("rebound-floor");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(6, () -> SignPaletteScreen.open(anchor, middle, ""));
+            shot("rebound-palette-" + size[0]);
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.open(player, anchor));
+            shot("rebound-screen-" + size[0]);
+            close(minecraft);
+            for (Lesson lesson : List.of(Lessons.of("rebound"), Lessons.of("mirrors"))) {
+                run(4, () -> GuideScreen.open(lesson));
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    step(minecraft, step, 0.6D, lesson.id() + "-" + size[0] + "-" + (step + 1));
+                }
+                close(minecraft);
+            }
+        }
+        resize(minecraft, SIZES[0]);
+        above(minecraft, anchor);
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(anchor.offset(0, -1, -4), Blocks.HOPPER.defaultBlockState());
+            ItemEntity offering = new ItemEntity(player.serverLevel(), anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD), 0.0D, 0.0D, 0.0D);
+            offering.setNeverPickUp();
+            player.serverLevel().addFreshEntity(offering);
+            for (double x : new double[]{-3.75D, -3.25D, -2.75D, 2.75D, 3.25D, 3.75D}) {
+                ItemEntity thrown = new ItemEntity(player.serverLevel(), anchor.getX() + 0.5D + x, anchor.getY() + 1.0D, anchor.getZ() + 0.5D + x * x / 8.0D - 0.2D, new ItemStack(x < 0.0D ? Items.IRON_INGOT : Items.GOLD_INGOT), 0.0D, 0.1D, -0.3D);
+                thrown.setNeverPickUp();
+                player.serverLevel().addFreshEntity(thrown);
+            }
+        });
+        run(14, () -> { });
+        shot("rebound-thrown");
+        server(minecraft, player -> {
+            player.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(anchor).inflate(12.0D)).forEach(ItemEntity::discard);
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+            tiles(player.serverLevel());
+        });
     }
 
     /** A parabola with a wall, and a hyperbola with a ruler beside the string. */

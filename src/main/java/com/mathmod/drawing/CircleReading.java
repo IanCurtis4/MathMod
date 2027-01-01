@@ -247,7 +247,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** @param line true for a circle with a line that goes out of it, on which a chord without a line of its own is */
     public static CircleReading of(ChalkDrawing drawing, Collection<Spot> byHand, boolean line) {
-        Luck.Found lots = Luck.in(drawing);
+        Luck.Found lots = Luck.in(Rebound.in(drawing).rest());
         FallLine.Found falls = FallLine.in(lots.rest());
         CircleReading said = new Reader(falls.rest(), byHand, line).read(lots);
         if (falls.lines().isEmpty() || said.trouble != null) {
@@ -259,7 +259,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** What a line of Luck can touch in a drawing. */
     static Luck.Site site(ChalkDrawing drawing) {
-        Reader reader = new Reader(FallLine.in(Luck.in(drawing).rest()).rest(), List.of(), false);
+        Reader reader = new Reader(FallLine.in(Luck.in(Rebound.in(drawing).rest()).rest()).rest(), List.of(), false);
         reader.read();
         return reader.site();
     }
@@ -302,7 +302,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
 
     /** The phrases with the spot of each corner, or none when the drawing cannot be read. */
     static List<Formula.Clause> clauses(ChalkDrawing drawing) {
-        Luck.Found lots = Luck.in(drawing);
+        Luck.Found lots = Luck.in(Rebound.in(drawing).rest());
         Reader reader = new Reader(FallLine.in(lots.rest()).rest(), List.of(), false);
         return lots.loose().isEmpty() && reader.read().found() ? reader.clauses : List.of();
     }

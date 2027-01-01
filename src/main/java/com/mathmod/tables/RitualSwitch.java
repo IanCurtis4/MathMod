@@ -31,6 +31,8 @@ public enum RitualSwitch {
     STRUCTURE,
     /** The magics on the nodes of a piece in the air. */
     SOLID_CHOIR,
+    /** Strokes that turn back what reaches them. */
+    REBOUND,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** The crucible. What is in it stays there. */
     MELTING(true),

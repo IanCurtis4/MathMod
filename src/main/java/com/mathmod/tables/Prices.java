@@ -70,6 +70,10 @@ public enum Prices implements Knob {
     FOLDED_TIMES("rituals.folded_times", 1, 64, true),
     PRESS_TICKS("rituals.witness_press_ticks", 5, 12000, true),
 
+    /** Times that something is turned by a stroke, for one payment. */
+    REBOUND_TIMES("rebound.times_per_payment", 1, 4096, true),
+    REBOUND_POINTS("rebound.points_per_payment", 1, 1000, true),
+
     /** Remainder that opens one side of a doorway. It stays open. */
     DOORWAY_OPENS("doorway.remainder_to_open", 1, 1024, true),
     /** What one Remainder is for, on the side where they go in. */

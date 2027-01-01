@@ -276,6 +276,10 @@ class ChalkFunctionTest {
                 // Only the nodes of a piece take a part. A Cipher is not here either, because it needs a player who knows one.
                 continue;
             }
+            if (sign == Sign.REBOUND) {
+                // It belongs to a stroke, and no function asks for it.
+                continue;
+            }
             if (sign == Sign.REFINE) {
                 // It comes with the chord and with the sum.
                 continue;
