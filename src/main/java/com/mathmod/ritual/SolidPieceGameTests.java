@@ -134,8 +134,8 @@ public final class SolidPieceGameTests {
         });
     }
 
-    /** What goes into one side of a doorway comes out across from there on the other one, and goes on. */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    /** What goes into one side of a doorway comes out across from there on the other one, and goes on. Three pieces over each other are as high as many tests, so it runs alone. */
+    @GameTest(template = "empty", batch = "solid_doorway", timeoutTicks = 300)
     public static void whatGoesInComesOutOfTheOther(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);

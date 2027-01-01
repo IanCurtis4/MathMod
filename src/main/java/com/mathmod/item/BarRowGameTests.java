@@ -32,7 +32,7 @@ import java.util.List;
 @GameTestHolder(MathMod.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class BarRowGameTests {
-    /** Two tests may stand over the same place, so each has its own height. */
+    /** Two tests may stand over the same place, so each has its own height. Others clear these heights too, so each runs alone. */
     private static final int HIGH = 284;
     private static final int HIGHER = 303;
     /** Longer than the pause that tells two presses of the button apart. */
@@ -48,7 +48,7 @@ public final class BarRowGameTests {
     }
 
     /** Nobody counts here: every bar goes where a golden box is, and the plumb line finds eight sides. */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", batch = "bar_row_1", timeoutTicks = 300)
     public static void theRulerRaisesAnOctahedron(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos middle = middle(helper, HIGH);
@@ -85,7 +85,7 @@ public final class BarRowGameTests {
     }
 
     /** The guide says what is in the way and what a row is good for, and it puts no block. The ruler on the floor is as before. */
-    @GameTest(template = "empty", timeoutTicks = 300)
+    @GameTest(template = "empty", batch = "bar_row_2", timeoutTicks = 300)
     public static void theRulerSaysWhatARowLacks(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos middle = middle(helper, HIGHER);

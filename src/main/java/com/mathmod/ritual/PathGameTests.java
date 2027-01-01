@@ -27,6 +27,7 @@ import com.mathmod.item.MineralBarRecipe;
 import com.mathmod.structure.StructureGameTests;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModItems;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -46,9 +47,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.locks.LockSupport;
+import java.util.stream.Stream;
 
 /** A circle whose magic goes along a line of chalk. */
 @GameTestHolder(MathMod.MOD_ID)
@@ -57,6 +61,8 @@ public final class PathGameTests {
     /** South of the places of the other tests. */
     private static final int SOUTH = 160 * 300;
     private static final int HEIGHT = 120;
+    /** How long the ground of a test may take to load. This is time, and no beat of the test passes meanwhile. */
+    private static final Duration LOADING = Duration.ofSeconds(30L);
 
     private PathGameTests() {
     }
@@ -82,6 +88,7 @@ public final class PathGameTests {
             BlockPos origin = helper.absolutePos(BlockPos.ZERO);
             middle = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, SOUTH + number * 160 + 8);
             force(true);
+            waitForChunks();
             BlockPos.betweenClosed(middle.offset(-west, -1, -side), middle.offset(east, -1, side)).forEach(pos -> put(pos.immutable(), Blocks.STONE.defaultBlockState()));
             put(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
             anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
@@ -89,9 +96,20 @@ public final class PathGameTests {
         }
 
         private void force(boolean loaded) {
-            for (int x = (middle.getX() - west - 8) >> 4; x <= (middle.getX() + east + 8) >> 4; x++) {
-                for (int z = (middle.getZ() - side - 8) >> 4; z <= (middle.getZ() + side + 8) >> 4; z++) {
-                    level.setChunkForced(x, z, loaded);
+            chunks().forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, loaded));
+        }
+
+        private Stream<ChunkPos> chunks() {
+            return ChunkPos.rangeClosed(new ChunkPos(middle.offset(-west - 8, 0, -side - 8)), new ChunkPos(middle.offset(east + 8, 0, side + 8)));
+        }
+
+        /** A creature or an item in a chunk that is still loading is not found and does not move, and the beats of a test go by faster than chunks load. */
+        private void waitForChunks() {
+            long end = System.nanoTime() + LOADING.toNanos();
+            while (!chunks().allMatch(chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()))) {
+                helper.assertTrue(System.nanoTime() < end, "the chunks are still loading");
+                if (!level.getChunkSource().pollTask()) {
+                    LockSupport.parkNanos(100_000L);
                 }
             }
         }
