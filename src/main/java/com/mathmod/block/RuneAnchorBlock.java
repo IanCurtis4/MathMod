@@ -29,6 +29,7 @@ import com.mathmod.great.GreatWords;
 import com.mathmod.great.RollWords;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CipherScribe;
+import com.mathmod.item.ContourWheels;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LearnedItem;
 import com.mathmod.item.PlumbItem;
@@ -280,6 +281,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             lines.add(Component.translatable(Tracer.KEY + "made_by"));
             lines.addAll(pieces);
         });
+        lines.addAll(ContourWheels.describe(player.serverLevel(), anchor.getBlockPos(), anchor.said()));
         ServerLevel level = player.serverLevel();
         anchor.turnedOff(level).ifPresent(ritual -> lines.addFirst(ritual.line()));
         // A drawing that cannot be read says so by itself.

@@ -37,6 +37,8 @@ public enum RitualSwitch {
     PLOTTER,
     /** Pieces that carry a chalk, and what somebody keeps of them in the pocket. */
     TRACER,
+    /** Wheels on wheels, for a line that a hand drew. */
+    CONTOUR,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** The crucible. What is in it stays there. */
     MELTING(true),

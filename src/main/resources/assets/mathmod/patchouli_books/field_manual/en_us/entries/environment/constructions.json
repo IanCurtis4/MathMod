@@ -120,6 +120,21 @@
       "type": "patchouli:text",
       "title": "Try it",
       "text": "Change one thing at a time: the wheel, the hole or the side. The chalk goes from the middle of the wheel to its rim.$(br2)A curve that goes once around the Anchor without crossing itself also says how far magic goes. The others are paths, with the Chord. Whoever walks on them goes straight on where they cross."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wheels on wheels",
+      "text": "A wheel can carry another on its rim. Draw a closed line by hand with chalk, at most 8 blocks from the Anchor, and touch it with the $(thing)Toothed Wheel$(). Each touch puts one more wheel, and sneaking takes one off.$(br2)The floor shows the wheels as they turn, the curve that they make, and in red the place where it misses most."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is missing",
+      "text": "Touch the Anchor to draw. Sneaking draws only the guide, for free. Each wheel takes 2 blocks of chalk beside those of the curve, and up to 16 fit.$(br2)The Anchor says the radius and the turns of each wheel. While the line by hand is on the floor, it also says the miss. More wheels miss less, but a sharp corner never gets perfect."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Why it works",
+      "text": "Walk on the line at one pace, and look only at what repeats once each lap: that is the wheel of one turn. What repeats twice is the wheel of two.$(br2)Each wheel comes out of this by itself, so a new one does not change the others. A round drawing needs few. One full of corners needs many."
     }
   ]
 }

@@ -57,6 +57,8 @@ public enum Prices implements Knob {
     BLOCKS_PER_SYMBOL("chalk.blocks_per_symbol", 1, 4096, true),
     /** The sigil that keeps a coordinate. */
     BLOCKS_PER_SIGIL("chalk.blocks_per_sigil", 1, 4096, true),
+    /** For each wheel on a line that a hand drew, over the chalk of the curve. */
+    BLOCKS_PER_WHEEL("chalk.blocks_per_wheel", 1, 4096, true),
 
     /** One payment on an altar lasts so many times what the same proof does on a talisman. */
     ALTAR_TIMES("rituals.altar_lasts_times", 1, 1000, true),

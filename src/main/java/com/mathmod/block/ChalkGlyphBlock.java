@@ -2,6 +2,7 @@ package com.mathmod.block;
 
 import com.mathmod.figure.ChalkTrigger;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.item.InstrumentItem;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.ritual.NetworkCenters;
 import com.mathmod.ritual.PathBook;
@@ -244,6 +245,10 @@ public class ChalkGlyphBlock extends Block implements LiquidBlockContainer, Buck
     @Override
     protected ItemInteractionResult useItemOn(
             ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof InstrumentItem) {
+            // It is laid on the line, which then has nothing to tell.
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
         if (!stack.is(Tags.Items.DUSTS_REDSTONE) || !player.getAbilities().mayBuild) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

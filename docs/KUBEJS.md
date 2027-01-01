@@ -436,6 +436,7 @@ Com o KubeJS: `MathMod.change('prices', { lathe: { points_per_payment: 8 } })`.
 | `chalk.blocks_per_chalk` | blocos de linha que um giz inteiro risca | 256 | 1 | 65536 |
 | `chalk.blocks_per_symbol` | blocos de linha que um símbolo gasta | 8 | 1 | 4096 |
 | `chalk.blocks_per_sigil` | blocos de linha que um sigilo de coordenada gasta | 8 | 1 | 4096 |
+| `chalk.blocks_per_wheel` | blocos de giz que cada roda sobre um contorno gasta, além da curva | 2 | 1 | 4096 |
 | `chalk.mineral_blocks_per_strength` | blocos de linha de um giz mineral, por ponto da resistência do material | 8 | 0,1 | 1024 |
 | `rituals.altar_lasts_times` | quantas vezes o tempo escrito dura um pagamento do altar | 20 | 1 | 1000 |
 | `path.blocks_per_circle` | blocos de linha com a força inteira que custam um círculo, em um caminho | 16 | 1 | 128 |
@@ -558,6 +559,7 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `plotter.longest_row` | barras que contam em cada fileira do Plotter | 64 | 3 | 64 |
 | `tracer.longest_row` | peças que contam em cada fileira do Traçador | 4 | 1 | 8 |
 | `tracer.crank_to_anchor` | blocos da Manivela do Traçador até a Âncora | 16 | 4 | 32 |
+| `contour.most_wheels` | rodas que cabem em um contorno à mão | 16 | 1 | 16 |
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
 | `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
 | `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |

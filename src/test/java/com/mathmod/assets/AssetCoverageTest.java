@@ -236,6 +236,17 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everythingWheelsOnWheelsSayIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String part : Set.of("lies", "most", "on_anchor", "open", "two_rooms", "too_small", "broken", "drawn", "wheels", "error")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.instrument.contour_" + part);
+        }
+        assertBilingualKey(english, portuguese, "ritual.mathmod.contour.title");
+        assertBilingualKey(english, portuguese, "item.mathmod.toothed_wheel.tooltip.contour");
+    }
+
+    @Test
     void everythingATracerSaysIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");
@@ -567,7 +578,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
             }
         }
-        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".parabola", ".hyperbola", ".wheels", ".traced", ".only_path")) {
+        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".parabola", ".hyperbola", ".wheels", ".rims", ".traced", ".only_path")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);
         }
         for (int corners : DrawnFigures.CORNERS) {

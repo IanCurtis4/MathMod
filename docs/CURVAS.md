@@ -111,16 +111,30 @@ Uma **Manivela** gira, e as peças ao lado dela levam o giz. Nenhuma lista de cu
 - A opção do servidor é a mesma do Plotter, `helpers.helpersWork`: `EARNED`, `NEVER` ou `FREE`. Com `NEVER`, a estrutura de blocos continua traçando.
 - `rituals/tracer.json` desliga os dois.
 
+## Parte 6: rodas sobre rodas
+
+Uma roda pode levar outra na borda. Com duas, é a curva da parte 4. Com muitas, sai quase qualquer contorno fechado (`figure/Contour`, `item/ContourWheels`).
+
+- **O caminho contrário.** A pessoa risca à mão, com blocos de giz, um contorno fechado a até 8 blocos da Âncora, e toca nele com a Roda dentada. Cada toque põe mais uma roda, e agachar tira uma. No ar, todas saem.
+- **A conta.** O contorno é andado em passo igual, em 512 lugares. Cada roda é a parte do passeio que se repete no ritmo dela, de 1 a 16 vezes por volta, para um lado ou para o outro. A maior entra primeiro. Uma roda nova não muda as outras.
+- **O erro à vista.** O chão mostra as rodas girando, a curva, e em vermelho o bloco do contorno que fica mais longe dela. A mensagem diz essa distância, e a Âncora a repete enquanto o contorno estiver no chão. A maior distância cai com mais rodas, mas um passo isolado pode não baixá-la.
+- **Traçar** é tocar na Âncora. Agachando, sai só a guia, de graça, e as rodas ficam. O contorno à mão não se apaga.
+- **Preço:** o giz da curva, mais 2 blocos por roda (`chalk.blocks_per_wheel`). Cabem até 16 (`contour.most_wheels`).
+- **A Âncora lembra as rodas,** e diz o raio e as voltas de cada uma. O formato é o da parte 4.
+- **Vale a forma:** uma roda é um círculo, e duas de mesmo passo, uma para cada lado, são uma elipse. Um contorno em volta da Âncora, sem cruzamento, diz até onde.
+- **O que recusa:** contorno aberto, giz que cerca mais de um lugar, e contorno com menos de 8 blocos. Pontas soltas não contam. Um contorno que muda derruba as rodas.
+- **Um anel vem primeiro.** Se o ponto tocado é de um círculo traçado, a roda corre nele, como na parte 4.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote*, *Dois espelhos*, *Rodas dentadas* e *Traçador*, e no manual. O *Rebote* está na paleta do giz |
+| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote*, *Dois espelhos*, *Rodas dentadas*, *Traçador* e *Roda sobre roda*, e no manual. O *Rebote* está na paleta do giz |
 | 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só. A roda faz pistas que passam muitas vezes pelo mesmo lugar. O Traçador é dos Construtores também: uma máquina que outro pode ler e mudar |
 | 3. Como quebra | Como qualquer traço: apagado, lavado pela chuva ou sem chão. Um Traçador quebrado não apaga o que já traçou |
 | 4. O que o lugar muda | Nada além do que muda em um círculo |
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. O rebote acorda com o item que chega. O Traçador só traça com giz na mão de alguém |
 | 6. Quem paga sem ninguém | A oferta no chão ou a Cisterna |
 | 7. O que diz para fora | A Âncora diz a curva, e se ela é só caminho. O comparador e a tela do ritual seguem iguais. Com o rebote, a Âncora diz quantos traços devolvem, o preço e quantos rebotes restam, e fica acesa |
-| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço. Para o Traçador, 4 peças por fileira, 24 voltas e 16 blocos até a Âncora |
-| 9. O que se edita por KubeJS ou datapack | As receitas do barbante e da roda, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. O Traçador tem `tracer.longest_row` e `tracer.crank_to_anchor` em `ranges.json`, as receitas, `rituals/tracer.json`, `experiences/motion.json` e a opção `helpers.helpersWork`. Um arquivo de Cifra aceita uma curva dele em texto. A leitura da curva, o ângulo e o que cada peça faz ficam fechados |
+| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço. Para o Traçador, 4 peças por fileira, 24 voltas e 16 blocos até a Âncora. Para as rodas sobre rodas, 16 rodas |
+| 9. O que se edita por KubeJS ou datapack | As receitas do barbante e da roda, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. O Traçador tem `tracer.longest_row` e `tracer.crank_to_anchor` em `ranges.json`, as receitas, `rituals/tracer.json`, `experiences/motion.json` e a opção `helpers.helpersWork`. As rodas sobre rodas têm `chalk.blocks_per_wheel` em `prices.json`, `contour.most_wheels` em `ranges.json` e `rituals/contour.json`. Um arquivo de Cifra aceita uma curva dele em texto. A leitura da curva, o ângulo e o que cada peça faz ficam fechados |

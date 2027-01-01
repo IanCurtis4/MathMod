@@ -42,7 +42,7 @@ import java.util.stream.Stream;
  * on spots that the drawing already has. The compass also draws at once the figures that its player has built before.
  */
 public class InstrumentItem extends Item {
-    private static final String KEY = "item.mathmod.instrument.";
+    static final String KEY = "item.mathmod.instrument.";
 
     public enum Kind { RULER, COMPASS, SET_SQUARE, STRING, GEAR }
 
@@ -166,6 +166,11 @@ public class InstrumentItem extends Item {
             return;
         }
         Optional<AnchorDrawing.Click> click = AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor());
+        // A ring goes first, so a wheel can also start where a line of blocks lies over one.
+        if (kind == Kind.GEAR && (laid != null || click.flatMap(there -> ChalkDrawing.nearest(there.anchor().drawing().spots(), there.pointer(), AnchorDrawing.SNAP)
+                .filter(spot -> Rolling.starts(there.anchor().drawing(), spot))).isEmpty()) && ContourWheels.use(level, player, stack, laid, hit.getBlockPos())) {
+            return;
+        }
         if (click.isEmpty()) {
             // The floor around an Anchor goes first, so a block of gems in it is still floor.
             if (kind != Kind.RULER || !BarRow.lay(level, player, stack, hit.getBlockPos())) {
@@ -299,6 +304,11 @@ public class InstrumentItem extends Item {
      * @return the blocks of chalk that it took, or nothing when nothing was drawn
      */
     public static OptionalInt chalk(Player player, RuneAnchorBlockEntity anchor, ChalkDrawing.Drawn drawn, boolean guide) {
+        return chalk(player, anchor, drawn, guide, 0);
+    }
+
+    /** @param more blocks of chalk that the instrument takes beside those on the floor */
+    static OptionalInt chalk(Player player, RuneAnchorBlockEntity anchor, ChalkDrawing.Drawn drawn, boolean guide, int more) {
         Level level = player.level();
         if (anchor.great().isPresent()) {
             tell(player, "great_here");
@@ -309,7 +319,7 @@ public class InstrumentItem extends Item {
             return OptionalInt.empty();
         }
         List<Stroke> strokes = anchor.drawing().added(drawn.drawing());
-        int price = strokes.stream().mapToInt(Stroke::chalk).sum();
+        int price = strokes.stream().mapToInt(Stroke::chalk).sum() + (guide ? 0 : more);
         if (!guide && !strokes.stream().allMatch(stroke -> AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
             tell(player, "no_floor");
             return OptionalInt.empty();
@@ -381,11 +391,11 @@ public class InstrumentItem extends Item {
         sound(player, SoundEvents.CALCITE_BREAK, 1.4F);
     }
 
-    private static void tell(Player player, String message, Object... arguments) {
+    static void tell(Player player, String message, Object... arguments) {
         player.displayClientMessage(Component.translatable(KEY + message, arguments), true);
     }
 
-    private static void sound(Player player, SoundEvent sound, float pitch) {
+    static void sound(Player player, SoundEvent sound, float pitch) {
         player.level().playSound(null, player.blockPosition(), sound, SoundSource.PLAYERS, 0.6F, pitch);
     }
 
@@ -406,6 +416,7 @@ public class InstrumentItem extends Item {
         }
         if (kind == Kind.GEAR) {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.side")));
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.contour")));
         }
         if (kind == Kind.STRING) {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.line")));

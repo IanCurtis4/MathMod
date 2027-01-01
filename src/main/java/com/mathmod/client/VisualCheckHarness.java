@@ -430,6 +430,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("contour")) {
+            contour(minecraft);
+        }
         if (wanted("tracer")) {
             tracer(minecraft);
         }
@@ -2044,7 +2047,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
-                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
+                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/paths", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42}),
@@ -3512,6 +3515,71 @@ public final class VisualCheckHarness {
             }
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** Wheels on a line by hand, one and then more, and what the Anchor says of them. */
+    private static void contour(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Lesson lesson = Lessons.of("contour");
+        List<BlockPos> line = new ArrayList<>();
+        for (int i = -5; i <= 5; i++) {
+            line.addAll(List.of(anchor.offset(i, 0, Math.abs(i) - 6), anchor.offset(i, 0, 4)));
+        }
+        for (int i = 0; i < 4; i++) {
+            line.addAll(List.of(anchor.offset(-5, 0, i), anchor.offset(5, 0, i)));
+        }
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            line.forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, ModBlocks.CHALK_GLYPH.get().defaultBlockState()));
+            line.forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(player.serverLevel().getBlockState(pos), player.serverLevel(), pos)));
+        });
+        for (int wheels : new int[]{1, 2, 5, 12}) {
+            above(minecraft, anchor);
+            server(minecraft, player -> {
+                ItemStack wheel = new ItemStack(ModItems.TOOTHED_WHEEL.get());
+                for (int i = 0; i < wheels; i++) {
+                    com.mathmod.item.HeldButton.release(player);
+                    wheel.useOn(new UseOnContext(player.serverLevel(), player, InteractionHand.MAIN_HAND, wheel, new BlockHitResult(Vec3.atBottomCenterOf(line.getLast()), Direction.UP, line.getLast(), false)));
+                }
+                player.setItemInHand(InteractionHand.MAIN_HAND, wheel);
+            });
+            shot("contour-" + wheels);
+        }
+        server(minecraft, player -> {
+            com.mathmod.item.HeldButton.release(player);
+            player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(anchor), Direction.UP, anchor, false)));
+        });
+        shot("contour-drawn");
+        actingWords(minecraft, anchor, "contour");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.TOOTHED_WHEEL.get()));
+        });
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+            });
+            shot("contour-tooltip-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "contour-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            line.forEach(pos -> player.serverLevel().removeBlock(pos, false));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+        });
     }
 
     /** The pieces of a Tracer, what they say while somebody looks at them, and what the chalk leaves. */

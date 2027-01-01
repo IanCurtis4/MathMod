@@ -16,6 +16,8 @@ import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigure;
 import com.mathmod.great.GreatProfile;
 import com.mathmod.item.ChalkItem;
+import com.mathmod.figure.Contour;
+import com.mathmod.item.ContourWheels;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.item.TracerItem;
@@ -123,6 +125,11 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         if (machine != null) {
             machine(floor, machine, level.getGameTime() + partialTick);
         }
+        LaidInstrument lies = instrument.get(ModDataComponents.LAID_INSTRUMENT.get());
+        if (lies != null && lies.wheels() > 0 && lies.anchor().equals(anchor.getBlockPos())) {
+            // Also while nothing is under the pointer: the whole line is seen best from farther away.
+            contour(floor, lies);
+        }
         if (close && anchor.great().isEmpty() && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             Baked now = shown;
             if (instrument.getItem() instanceof InstrumentItem) {
@@ -184,6 +191,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             // It lies in the middle of a great figure, and looks at the air.
             return;
         }
+        if (waiting && laid.wheels() > 0) {
+            return;
+        }
         Spot chosen = ChalkDrawing.nearest(shown.spots(), pointer, AnchorDrawing.SNAP).orElse(null);
         shown.spots().stream()
                 .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
@@ -233,6 +243,44 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             floor.ring(rolling.chalk(chosen, moment), MathSemanticColors.IVORY);
         }
     }
+
+    /** The wheels on a line by hand, each on the rim of the one before it, what they draw, and where they miss the line most. */
+    private void contour(ChalkFloor floor, LaidInstrument laid) {
+        long time = Minecraft.getInstance().level.getGameTime();
+        if (lying == null || !lying.laid().equals(laid) || time < lying.read() || time - lying.read() > LINE_READ_TICKS) {
+            lying = new Lying(laid, time, ContourWheels.contour(Minecraft.getInstance().level, laid).orElse(null));
+        }
+        Contour contour = lying.contour();
+        if (contour == null) {
+            return;
+        }
+        Stroke stroke = contour.stroke(laid.wheels(), false, ChalkColor.WHITE, false);
+        preview(floor, List.of(stroke));
+        List<Spot> arms = contour.arms(laid.wheels(), (time + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) % LAP_TICKS / LAP_TICKS);
+        for (int wheel = 0; wheel + 1 < arms.size(); wheel++) {
+            double radius = arms.get(wheel).distanceTo(arms.get(wheel + 1));
+            int dots = (int) Math.ceil(radius * RIM_DOTS);
+            for (int dot = 0; dot < dots && dots > 3; dot++) {
+                floor.dot(arms.get(wheel).at(radius, Math.PI * 2.0D * dot / dots), MathSemanticColors.TEAL);
+            }
+            floor.mark(arms.get(wheel), 1, MathSemanticColors.TEAL);
+        }
+        floor.ring(arms.getLast(), MathSemanticColors.IVORY);
+        Spot worst = contour.worst(stroke);
+        floor.mark(worst, 2, MathSemanticColors.CORAL);
+        floor.ring(worst, MathSemanticColors.CORAL);
+    }
+
+    private static final int LINE_READ_TICKS = 10;
+    private static final float LAP_TICKS = 160.0F;
+    /** For each block of its radius. */
+    private static final double RIM_DOTS = 12.0D;
+
+    /** @param contour nothing when somebody broke the line */
+    private record Lying(LaidInstrument laid, long read, Contour contour) {
+    }
+
+    private Lying lying;
 
     /** The machine that the player looks at, if it draws around this Anchor, or the one that is kept in the hand. */
     private static Machine machine(RuneAnchorBlockEntity anchor, Level level, LocalPlayer player) {

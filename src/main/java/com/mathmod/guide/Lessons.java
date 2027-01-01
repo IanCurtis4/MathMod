@@ -61,7 +61,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
             Map.entry("ritual.mathmod.block_turn.title", "turn"), Map.entry("ritual.mathmod.sun.title", "sun"),
-            Map.entry("ritual.mathmod.lathe.title", "lathe"), Map.entry("ritual.mathmod.plotter.title", "plotter"), Map.entry("ritual.mathmod.tracer.title", "tracer"),
+            Map.entry("ritual.mathmod.lathe.title", "lathe"), Map.entry("ritual.mathmod.plotter.title", "plotter"), Map.entry("ritual.mathmod.tracer.title", "tracer"), Map.entry("ritual.mathmod.contour.title", "contour"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
@@ -106,7 +106,7 @@ public final class Lessons {
     private static final Spot OPEN = new Spot(4.0D, 0.0D);
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), tracer(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), tracer(), contour(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -179,7 +179,7 @@ public final class Lessons {
         if (walls > 0) {
             return of(walls == 1 ? "rebound" : "mirrors");
         }
-        return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast() instanceof Curve.Traced ? "tracer" : DrawnFigures.curves(drawing).getLast().id());
+        return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast() instanceof Curve.Traced ? "tracer" : DrawnFigures.curves(drawing).getLast() instanceof Curve.Wheels wheels && wheels.turns().size() > 2 ? "contour" : DrawnFigures.curves(drawing).getLast().id());
     }
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
@@ -679,6 +679,18 @@ public final class Lessons {
                 .step(Tool.CHALK).trace("both n=p0,p4 e=p8")
                 .step(Tool.BLOCKS).clear().put(0, 0, 8, "mathmod:hole_wheel[hole=3,facing=east]").turn(0, 0, 7, plate(2))
                 .step(Tool.CHALK).trace("both n=w3e,p2 e=p8")
+                .step(Tool.HAND).points(Spot.CENTER)
+                .build();
+    }
+
+    /** A house by hand, and more and more wheels on it. */
+    private static Lesson contour() {
+        return new LessonBuilder("contour", Group.FIGURES)
+                .step(Tool.CHALK).byHand(new Spot(0.0D, -6.0D), new Spot(5.0D, -1.0D), new Spot(5.0D, 4.0D), new Spot(-5.0D, 4.0D), new Spot(-5.0D, -1.0D))
+                .step(Tool.GEAR).rims(1, true)
+                .step(Tool.GEAR).rims(2, true)
+                .step(Tool.GEAR).rims(5, true)
+                .step(Tool.GEAR).rims(12, false)
                 .step(Tool.HAND).points(Spot.CENTER)
                 .build();
     }

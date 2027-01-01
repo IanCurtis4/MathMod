@@ -1,5 +1,7 @@
 package com.mathmod.tables;
 
+import com.mathmod.drawing.Curve;
+
 /**
  * How far and how strong magic goes at most. The numbers are in {@code data/mathmod/mathmod/ranges.json}, and a pack changes them
  * there. Here is only how far. Nothing that keeps a server fast may go over what the mod ships: a pack can only lower it.
@@ -106,6 +108,8 @@ public enum Ranges implements Knob {
     /** Pieces of one row of a Tracer that count, and blocks from its crank to the Anchor. */
     TRACER_ROW("tracer.longest_row", 1, 8, true),
     TRACER_REACH("tracer.crank_to_anchor", 4, 32, true),
+    /** A curve takes no more of them. */
+    CONTOUR_WHEELS("contour.most_wheels", 1, Curve.Wheels.MOST_TURNS, true),
 
     /** How far a folded altar gives its states. */
     FOLDED_ALTAR("folded.altar_reach", 1.0D, 16.0D, false),

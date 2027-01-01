@@ -1,5 +1,6 @@
 package com.mathmod.drawing;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -102,21 +103,30 @@ public record Rolling(Spot ring, Spot touch, Spot wheel, int laps, int parts) {
         if (!holds(hole)) {
             return Optional.empty();
         }
-        double one = ring.distanceTo(wheel);
-        double other = wheel.distanceTo(hole);
-        if (other < Spot.SAME) {
-            return Optional.of(new Stroke.Circle(ring, one, guide, color, waxed));
+        List<Curve.Turn> turns = new ArrayList<>(List.of(new Curve.Turn(laps, arm(ring, wheel))));
+        if (wheel.distanceTo(hole) >= Spot.SAME) {
+            turns.add(new Curve.Turn(spin(), arm(wheel, hole)));
         }
-        if (spin() != -laps) {
-            return Optional.of(new Stroke.Bend(new Curve.Wheels(ring, List.of(new Curve.Turn(laps, arm(ring, wheel)), new Curve.Turn(spin(), arm(wheel, hole)))), guide, color, waxed));
+        return Optional.of(stroke(ring, turns, guide, color, waxed));
+    }
+
+    /** What arms draw that turn on the ends of each other, as the simplest stroke that is the same. */
+    public static Stroke stroke(Spot center, List<Curve.Turn> turns, boolean guide, ChalkColor color, boolean waxed) {
+        double one = turns.getFirst().size();
+        if (turns.size() == 1) {
+            return new Stroke.Circle(center, one, guide, color, waxed);
         }
+        if (turns.size() > 2 || turns.get(0).speed() != -turns.get(1).speed()) {
+            return new Stroke.Bend(new Curve.Wheels(center, turns), guide, color, waxed);
+        }
+        double other = turns.get(1).size();
         // Two turns as fast as each other, one each way: they are on one line halfway between both starts.
-        double angle = halfway(Spot.CENTER.angleTo(arm(ring, wheel)), Spot.CENTER.angleTo(arm(wheel, hole)));
+        double angle = halfway(Spot.CENTER.angleTo(turns.get(0).arm()), Spot.CENTER.angleTo(turns.get(1).arm()));
         if (Math.abs(one - other) < Spot.SAME) {
-            return Optional.of(new Stroke.Line(ring.at(one + other, angle), ring.at(-one - other, angle), guide, color, waxed));
+            return new Stroke.Line(center.at(one + other, angle), center.at(-one - other, angle), guide, color, waxed);
         }
         double nail = 2.0D * Math.sqrt(one * other);
-        return Optional.of(new Stroke.Bend(new Curve.Ellipse(ring.at(nail, angle), ring.at(-nail, angle), 2.0D * (one + other)), guide, color, waxed));
+        return new Stroke.Bend(new Curve.Ellipse(center.at(nail, angle), center.at(-nail, angle), 2.0D * (one + other)), guide, color, waxed);
     }
 
     private static double halfway(double one, double other) {

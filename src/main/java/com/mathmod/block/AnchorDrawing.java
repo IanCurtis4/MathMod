@@ -227,6 +227,9 @@ public final class AnchorDrawing {
 
     /** What a curve is called, with the numbers that say how it was made. */
     public static Component name(Curve curve) {
+        if (curve instanceof Curve.Wheels wheels && wheels.turns().size() > 2) {
+            return Component.translatable(KEY + ".rims", wheels.turns().size());
+        }
         return curve instanceof Curve.Wheels wheels ? Component.translatable(KEY + "." + curve.id(), wheels.points(), wheels.laps()) : Component.translatable(KEY + "." + curve.id());
     }
 

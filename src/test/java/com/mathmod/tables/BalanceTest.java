@@ -65,6 +65,7 @@ class BalanceTest {
             chalk.blocks_per_chalk 256
             chalk.blocks_per_symbol 8
             chalk.blocks_per_sigil 8
+            chalk.blocks_per_wheel 2
             rituals.altar_lasts_times 20
             rituals.moved_seconds 30
             path.blocks_per_circle 16
@@ -119,6 +120,7 @@ class BalanceTest {
             plotter.longest_row 64
             tracer.longest_row 4
             tracer.crank_to_anchor 16
+            contour.most_wheels 16
             push.self 1.5
             push.creatures 1
             push.sung 3.75

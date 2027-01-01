@@ -120,6 +120,21 @@
       "type": "patchouli:text",
       "title": "Experimente",
       "text": "Mude uma coisa de cada vez: a roda, o furo ou o lado. O giz vai do meio da roda até a borda.$(br2)Uma curva que dá uma volta só em torno da Âncora, sem se cruzar, também diz até onde a magia vai. As outras servem de caminho, com a Corda. Quem anda nelas segue em frente nos cruzamentos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Rodas sobre rodas",
+      "text": "Uma roda pode levar outra na borda. Risque à mão, com giz, um contorno fechado a até 8 blocos da Âncora, e toque nele com a $(thing)Roda dentada$(). Cada toque põe mais uma roda, e agachar tira uma.$(br2)O chão mostra as rodas girando, a curva que elas fazem, e em vermelho o lugar onde ela mais falha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que falta",
+      "text": "Toque na Âncora para traçar. Agachando, sai só a guia, de graça. Cada roda gasta 2 blocos de giz além dos da curva, e cabem até 16.$(br2)A Âncora diz o raio e as voltas de cada roda. Enquanto o contorno à mão estiver no chão, ela diz também a falha. Mais rodas erram menos, mas um canto vivo nunca fica perfeito."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Por que dá certo",
+      "text": "Ande no contorno em passo igual, e olhe só o que se repete uma vez por volta: é a roda de uma volta. O que se repete duas vezes é a de duas.$(br2)Cada roda sai sozinha dessa conta, e por isso uma nova não muda as outras. Um desenho redondo pede poucas. Um cheio de cantos pede muitas."
     }
   ]
 }

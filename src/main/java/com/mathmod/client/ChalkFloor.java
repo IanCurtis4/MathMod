@@ -217,6 +217,11 @@ record ChalkFloor(PoseStack.Pose pose, VertexConsumer buffer, Light light) {
         glow(pixel(spot.x()) - half, pixel(spot.z()) - half, half * 2, half * 2, color, 0.02F);
     }
 
+    /** One pixel. */
+    void dot(Spot spot, int color) {
+        glow(pixel(spot.x()), pixel(spot.z()), 1, 1, color, 0.012F);
+    }
+
     /** Around the middle it is as wide as the Anchor, which covers that spot. */
     void ring(Spot spot, int color) {
         int half = spot.same(Spot.CENTER) ? DrawnPixels.BLOCK / 2 + 2 : 3;

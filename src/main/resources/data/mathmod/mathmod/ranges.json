@@ -73,6 +73,9 @@
     "longest_row": 4,
     "crank_to_anchor": 16
   },
+  "contour": {
+    "most_wheels": 16
+  },
   "folded": {
     "altar_reach": 8,
     "solid_blocks": 128

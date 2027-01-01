@@ -64,7 +64,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/chalk_lines", 19);
         addEntry(targets, "environment/chalk_window", 7);
         addEntry(targets, "environment/ciphers", 12);
-        addEntry(targets, "environment/constructions", 23);
+        addEntry(targets, "environment/constructions", 26);
         addEntry(targets, "environment/solids", 44);
         addEntry(targets, "environment/solid_choir", 6);
         addEntry(targets, "environment/paths", 12);

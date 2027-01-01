@@ -11,6 +11,8 @@ import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.drawing.Writing;
+import com.mathmod.figure.ChalkFigure;
+import com.mathmod.figure.Contour;
 import com.mathmod.guide.Show.Actor;
 import com.mathmod.guide.Show.Dial;
 import com.mathmod.guide.Show.Label;
@@ -20,13 +22,15 @@ import com.mathmod.guide.Step.Act;
 import com.mathmod.guide.Step.Put;
 import com.mathmod.guide.Step.Tool;
 import com.mathmod.structure.Cell;
-import java.util.Arrays;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.StringJoiner;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /** Writes a lesson with the same instruments as a player, so that a drawing that nobody could make is no lesson. */
@@ -143,6 +147,16 @@ final class LessonBuilder {
     /** A toothed wheel in a ring that is there, or around it. */
     LessonBuilder wheel(Spot touch, Spot middle, Spot hole) {
         return draw(drawing.stroke(Rolling.lay(drawing, touch, middle).rolling().stroke(hole, false, ChalkColor.WHITE, false).orElseThrow()), null, touch, middle, hole);
+    }
+
+    /** So many wheels on the line that a hand drew. Guides of fewer wheels go. The label says how far the line is where it is farthest. */
+    LessonBuilder rims(int wheels, boolean guide) {
+        Contour contour = Contour.of(hand.stream().map(cell -> new ChalkFigure.Cell(cell.x(), cell.z())).collect(Collectors.toSet()), new ChalkFigure.Cell(hand.iterator().next().x(), hand.iterator().next().z())).contour();
+        Stroke stroke = contour.stroke(wheels, guide, ChalkColor.WHITE, false);
+        Spot worst = contour.worst(stroke);
+        drawing = drawing.withoutGuides();
+        draw(drawing.stroke(stroke), null);
+        return label(new Place(worst.x(), 0.8D, worst.z()), String.format(Locale.ROOT, "%.1f", contour.error(stroke)));
     }
 
     /** What the pieces of a Tracer draw with real chalk. */
