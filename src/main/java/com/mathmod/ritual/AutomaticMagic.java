@@ -78,7 +78,7 @@ public final class AutomaticMagic {
         double from = circle.from();
         Vec3 center = Vec3.atCenterOf(anchor);
         return level.players().stream().filter(player -> player.isAlive() && !player.isSpectator() && allows(false, rolls, player))
-                .filter(player -> player.distanceToSqr(center) <= until * until && player.distanceToSqr(center) >= from * from)
+                .filter(player -> player.distanceToSqr(center) <= until * until && player.distanceToSqr(center) >= from * from && CorrespondenceRitual.holds(circle.outline(), center, player))
                 .min(Comparator.comparingDouble(player -> player.distanceToSqr(center)))
                 .map(player -> new Self(player, null)).orElseGet(() -> Self.refused(KEY + (anyone ? "nobody_at_all" : "nobody_near")));
     }

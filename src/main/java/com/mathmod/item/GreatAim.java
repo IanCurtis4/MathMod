@@ -33,6 +33,7 @@ public final class GreatAim {
                     : before != null && before.outline().isPresent() ? GreatProfile.aimedBend(before, from.x, from.y, from.z, look.x, look.y, look.z, FAR)
                     : GreatProfile.aimed(from.x, from.y, from.z, look.x, look.y, look.z, FAR);
             case RULER -> middle.isDrill() ? Optional.empty() : GreatProfile.aimedCorner(before, sneaking, from.x, from.y, from.z, look.x, look.y, look.z, FAR);
+            case STRING -> Optional.empty();
             case SET_SQUARE -> middle.isDrill() || middle.isChamber() || before == null ? Optional.empty() : GreatProfile.aimedMotion(before, sneaking, from.x, from.y, from.z, look.x, look.y, look.z, FAR);
         };
     }

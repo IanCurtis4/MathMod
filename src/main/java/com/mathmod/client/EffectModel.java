@@ -5,6 +5,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import com.mathmod.presentation.MathSemanticColors;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.DoubleBinaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
@@ -128,7 +130,7 @@ public final class EffectModel implements AutoCloseable {
     }
 
     public void show(RitualScene next) {
-        boolean painted = effect == null || !scene.pos().equals(next.pos()) || effect.until() != next.effect().until() || effect.from() != next.effect().from() || !effect.sites().equals(next.effect().sites());
+        boolean painted = effect == null || !scene.pos().equals(next.pos()) || effect.until() != next.effect().until() || effect.from() != next.effect().from() || !effect.sites().equals(next.effect().sites()) || !effect.outline().equals(next.effect().outline());
         scene = next;
         effect = next.effect();
         chalk = DrawnPixels.chalk(next.drawing());
@@ -228,8 +230,10 @@ public final class EffectModel implements AutoCloseable {
             return caster == null ? OUTSIDE : AROUND;
         }
         double away = away(Vec3.atCenterOf(pos));
-        return Math.abs(away - effect.until()) < EDGE_WIDTH || effect.from() > 0.0D && Math.abs(away - effect.from()) < EDGE_WIDTH ? EDGE
-                : away < effect.until() && away >= effect.from() ? INSIDE : OUTSIDE;
+        double until = effect.outline().until(pos.getX() - scene.pos().getX(), pos.getZ() - scene.pos().getZ(), effect.until());
+        double from = effect.outline().from(pos.getX() - scene.pos().getX(), pos.getZ() - scene.pos().getZ(), effect.from());
+        return Math.abs(away - until) < EDGE_WIDTH || from > 0.0D && Math.abs(away - from) < EDGE_WIDTH ? EDGE
+                : away < until && away >= from ? INSIDE : OUTSIDE;
     }
 
     private void paths() {
@@ -360,7 +364,12 @@ public final class EffectModel implements AutoCloseable {
     /** True once the magic came to a creature. */
     private boolean touched(Body body, Entity entity, double share) {
         return body.counts() && effect.note().isEmpty()
-                && (share >= effect.act().phases().get(1) || effect.until() > 0.0D && away(entity.position()) <= wave(share));
+                && (share >= effect.act().phases().get(1) || effect.until() > 0.0D && away(entity.position()) <= outline(entity) * wave(share) / effect.until());
+    }
+
+    /** How far it goes at most on the way to a creature. */
+    private double outline(Entity entity) {
+        return effect.outline().until(entity.getX() - scene.pos().getX() - 0.5D, entity.getZ() - scene.pos().getZ() - 0.5D, effect.until());
     }
 
     /** How far the magic came, from the Anchor on. */
@@ -464,34 +473,44 @@ public final class EffectModel implements AutoCloseable {
         pose.pushPose();
         pose.translate(middle.x, caster == null ? 0.0D : middle.y, middle.z);
         int points = caster == null ? WALL_POINTS : BOX_POINTS;
-        wall(pose, buffer, effect.until(), 110, points);
-        wall(pose, buffer, effect.from(), 60, points);
+        Outline outline = effect.outline();
+        wall(pose, buffer, effect.until(), 110, points, (x, z) -> outline.until(x, z, effect.until()));
+        wall(pose, buffer, effect.from(), 60, points, (x, z) -> outline.from(x, z, effect.from()));
         if (effect.note().isEmpty() && effect.act().phases().size() > 2 && wave(share) < effect.until()) {
-            wall(pose, buffer, wave(share), 160, points);
+            double part = wave(share) / effect.until();
+            wall(pose, buffer, wave(share), 160, points, (x, z) -> outline.until(x, z, effect.until()) * part);
         }
         pose.popPose();
     }
 
     /** A round wall around the middle of a block. */
     static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha) {
+        wall(pose, buffer, radius, alpha, (x, z) -> radius);
+    }
+
+    /** @param most the farthest that it goes */
+    static void wall(PoseStack pose, VertexConsumer buffer, double most, int alpha, DoubleBinaryOperator edge) {
         pose.pushPose();
         pose.translate(0.5F, 0.0F, 0.5F);
-        wall(pose, buffer, radius, alpha, WALL_POINTS);
+        wall(pose, buffer, most, alpha, WALL_POINTS, edge);
         pose.popPose();
     }
 
-    /** @param points where the wall turns. With four of them each side is the radius away. */
-    private static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha, int points) {
+    /**
+     * @param points where the wall turns. With four of them each side is the radius away
+     * @param edge   how far it is in a direction, to the east and to the south
+     */
+    private static void wall(PoseStack pose, VertexConsumer buffer, double radius, int alpha, int points, DoubleBinaryOperator edge) {
         if (radius <= 0.0D || radius > MOST_REACH) {
             return;
         }
         int strong = alpha << 24 | MathSemanticColors.TEAL;
         int none = MathSemanticColors.TEAL;
-        float far = (float) (points == BOX_POINTS ? radius * Mth.SQRT_OF_TWO : radius);
         for (int point = 0; point < points; point++) {
             float[] ends = new float[4];
             for (int end = 0; end < 2; end++) {
                 float turn = Mth.TWO_PI * (point + end + 0.5F) / points;
+                float far = (float) (points == BOX_POINTS ? radius * Mth.SQRT_OF_TWO : edge.applyAsDouble(Mth.sin(turn), Mth.cos(turn)));
                 ends[end * 2] = far * Mth.sin(turn);
                 ends[end * 2 + 1] = far * Mth.cos(turn);
             }

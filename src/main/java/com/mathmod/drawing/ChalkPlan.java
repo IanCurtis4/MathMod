@@ -51,6 +51,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
     private static boolean outside(Stroke stroke, ChalkDrawing target) {
         return switch (stroke) {
             case Stroke.Circle circle -> target.strokes().stream().noneMatch(other -> other instanceof Stroke.Circle same && circle.same(same));
+            case Stroke.Bend bend -> target.strokes().stream().noneMatch(other -> other instanceof Stroke.Bend same && bend.curve().same(same.curve()));
             case Stroke.Line line -> DrawnFigures.lines(target).stream().noneMatch(other -> other.distanceTo(line.from()) < Spot.SAME && other.distanceTo(line.to()) < Spot.SAME);
         };
     }
@@ -140,6 +141,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         return switch (stroke) {
             case Stroke.Line line -> drawing.line(line.from(), line.to(), false, color, waxed);
             case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), false, color, waxed);
+            case Stroke.Bend bend -> drawing.curve(bend.curve(), false, color, waxed);
         };
     }
 
@@ -189,6 +191,7 @@ public record ChalkPlan(List<Stroke> strokes, List<Mark> marks, Optional<Resize>
         return drawing.strokes().stream().anyMatch(other -> !other.guide() && switch (stroke) {
             case Stroke.Line line -> other.distanceTo(line.from()) < Spot.SAME && other.distanceTo(line.to()) < Spot.SAME && other instanceof Stroke.Line;
             case Stroke.Circle circle -> other instanceof Stroke.Circle same && circle.same(same);
+            case Stroke.Bend bend -> other instanceof Stroke.Bend same && bend.curve().same(same.curve());
         });
     }
 }

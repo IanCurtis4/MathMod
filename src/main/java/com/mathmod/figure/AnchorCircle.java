@@ -91,6 +91,9 @@ public final class AnchorCircle {
         lines.add(circle.until() == 0.0D ? words("says") : circle.from() == 0.0D
                 ? words("says_until", reach(circle.until()))
                 : words("says_between", blocks(circle.from()), reach(circle.until())));
+        if (!circle.outline().isEmpty()) {
+            lines.add(words(circle.outline().past() > 0.0D ? "says_curve_walked" : "says_curve"));
+        }
         lines.addAll(phrases(circle));
         // Once, however many figures a hand drew.
         circle.phrases().stream().filter(HandBonus::gains).findFirst().ifPresent(phrase ->

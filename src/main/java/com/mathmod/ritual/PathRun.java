@@ -615,7 +615,7 @@ public final class PathRun {
         boolean root = stretch.from.equals(PathFloor.at(anchor));
         Vec3 start = root ? Vec3.atCenterOf(anchor) : point(stretch, 0);
         double first = start.distanceTo(where);
-        Near best = first <= until && first >= from && passes.test(stretch.gates.getFirst()) ? new Near(start, 0, first) : null;
+        Near best = first <= until && first >= from && inside(start, where, until) && passes.test(stretch.gates.getFirst()) ? new Near(start, 0, first) : null;
         if (signs.refined() == null || root && best != null) {
             return Optional.ofNullable(best);
         }
@@ -633,11 +633,17 @@ public final class PathRun {
                 point = other.add(along.scale(part));
             }
             double distance = point.distanceTo(where);
-            if (distance <= until && distance >= from && (best == null || distance < best.distance() - 1.0E-9D)) {
+            if (distance <= until && distance >= from && inside(point, where, until) && (best == null || distance < best.distance() - 1.0E-9D)) {
                 best = new Near(point, i, distance);
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /** True within the curves of the circle, which go along with each place of the line. */
+    private boolean inside(Vec3 point, Vec3 where, double until) {
+        return circle == null || circle.outline().isEmpty() || circle.outline().scaled(until / CorrespondenceRitual.plainReach(circle.until()))
+                .holds(where.x - point.x, where.y - point.y, where.z - point.z);
     }
 
     /** How much of a way somebody has done. Chalk and the bar under it are in one place. */

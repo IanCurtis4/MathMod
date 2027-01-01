@@ -63,6 +63,22 @@
       "type": "patchouli:text",
       "title": "Learned figures",
       "text": "Close a figure with the ruler once, and it is learned.$(br2)Use the compass in the air to change from the circle to it. Then, on the floor: the middle, and the first corner. Every side is drawn at once, for the same chalk. Sneaking draws only guides."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:marking_string",
+      "title": "Marking String",
+      "text": "It goes around two nails."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Ellipse",
+      "text": "With the string: one nail, the other, and a spot where the chalk passes. The nails are spots of the drawing.$(br2)From the chalk to both nails, the sum is always the whole string. With the nails farther apart, the ellipse is thinner."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Curves that reach",
+      "text": "A curve around the Anchor says how far, in each direction. With another stroke inside it, the magic starts there.$(br2)Each straight line from the Anchor must cross the curve only once. If not, it is only a path for the $(l:environment/circles)Chord$(/l), and it may be anywhere in the drawing."
     }
   ]
 }

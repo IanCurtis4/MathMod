@@ -3,6 +3,7 @@ package com.mathmod.block;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -50,6 +51,7 @@ public final class AnchorDrawing {
     private static final String KEY = "block.mathmod.rune_anchor.drawing";
     private static final String LINE_TAG = "line";
     private static final String CIRCLE_TAG = "circle";
+    private static final String CURVE_TAG = "curve";
     private static final String GUIDE_TAG = "guide";
     private static final String COLOR_TAG = "color";
     private static final String WAXED_TAG = "waxed";
@@ -200,6 +202,8 @@ public final class AnchorDrawing {
         DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> parts.add(new Part(circle.radius(), name(null))));
         DrawnFigures.figures(drawing, Spot.CENTER).forEach(figure ->
                 parts.add(new Part(figure.radius(), name(new Shape(figure.corners(), figure.step())))));
+        DrawnFigures.curves(drawing).forEach(curve -> parts.add(new Part(curve.trace().farthest(), Component.translatable(KEY + "." + curve.id()
+                + (curve.trace().reaches() ? "" : ".path")))));
         if (parts.isEmpty()) {
             return Component.translatable(KEY + ".loose");
         }
@@ -251,6 +255,7 @@ public final class AnchorDrawing {
             switch (stroke) {
                 case Stroke.Line line -> tag.put(LINE_TAG, numbers(line.from().x(), line.from().z(), line.to().x(), line.to().z()));
                 case Stroke.Circle circle -> tag.put(CIRCLE_TAG, numbers(circle.center().x(), circle.center().z(), circle.radius()));
+                case Stroke.Bend bend -> tag.putString(CURVE_TAG, bend.curve().text());
             }
             if (stroke.guide()) {
                 tag.putBoolean(GUIDE_TAG, true);
@@ -291,6 +296,8 @@ public final class AnchorDrawing {
                 loaded.add(new Stroke.Line(new Spot(line.getDouble(0), line.getDouble(1)), new Spot(line.getDouble(2), line.getDouble(3)), guide, color, waxed));
             } else if (circle.size() == 3) {
                 loaded.add(new Stroke.Circle(new Spot(circle.getDouble(0), circle.getDouble(1)), circle.getDouble(2), guide, color, waxed));
+            } else if (tag.contains(CURVE_TAG, Tag.TAG_STRING)) {
+                Curve.read(tag.getString(CURVE_TAG)).ifPresent(curve -> loaded.add(new Stroke.Bend(curve, guide, color, waxed)));
             } else if (spot.size() == 2) {
                 Sign.fromId(tag.getString(SIGN_TAG)).ifPresent(sign ->
                         marks.add(new Mark(new Spot(spot.getDouble(0), spot.getDouble(1)), sign, tag.getInt(DOTS_TAG), tag.getString(MATTER_TAG))));

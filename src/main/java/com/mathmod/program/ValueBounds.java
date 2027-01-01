@@ -72,7 +72,7 @@ final class ValueBounds {
             return Double.POSITIVE_INFINITY;
         }
         return switch (executorKey(region)) {
-            case "sphere_region" -> {
+            case "sphere_region", "curve_region" -> {
                 double radius = upper(region, "radius", 0.0D, Ranges.REGION_RADIUS.now());
                 yield 4.0D / 3.0D * Math.PI * radius * radius * radius;
             }

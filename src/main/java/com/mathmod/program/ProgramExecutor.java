@@ -9,6 +9,8 @@ import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Chord;
+import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
@@ -710,6 +712,7 @@ public final class ProgramExecutor {
                 case "figure_turn" -> new CyclicGroupElement(figure().corners(), figure().step());
                 case "figure_radius" -> figure().radius();
                 case "sphere_region" -> sphereRegion(node);
+                case "curve_region" -> curveRegion(node);
                 case "box_region" -> boxRegion(node);
                 case "region_union" -> new UnionSpatialRegion(
                         regionInput(node, "first"), regionInput(node, "second")
@@ -944,6 +947,39 @@ public final class ProgramExecutor {
             return new SphereSpatialRegion(center, radius);
         }
 
+        private SpatialRegion curveRegion(ProgramNode node) {
+            Curve curve = curve(node, "curve");
+            if (curve == null || !curve.trace().reaches()) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_invalid");
+            }
+            Vec3 center = finiteVector(vectorInput(node, "center"));
+            double radius = limitedFinite(node, "radius", numberInput(node, "radius"), 0.0D, constants.limit(RangeEnvelope.REGION_RADIUS));
+            return new CurveSpatialRegion(center, radius, new Outline(curve, null, beside(node, "past"), 0.0D, curveScale(node)));
+        }
+
+        /** @return {@code null} without one */
+        @Nullable
+        private Curve curve(ProgramNode node, String name) {
+            return Curve.read(node.constants().getOrDefault(name, "")).orElse(null);
+        }
+
+        private double beside(ProgramNode node, String name) {
+            return Math.clamp(doubleConstant(node, name, 0.0D), -ChalkDrawing.UNITS, ChalkDrawing.UNITS);
+        }
+
+        private double curveScale(ProgramNode node) {
+            return Math.clamp(doubleConstant(node, "scale", 1.0D), 1.0E-3D, 1.0E3D);
+        }
+
+        private Outline outline(ProgramNode node) {
+            Curve outer = curve(node, "outer");
+            Curve inner = curve(node, "inner");
+            if (outer != null && !outer.trace().reaches() || inner != null && !inner.trace().reaches()) {
+                throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_invalid");
+            }
+            return new Outline(outer, inner, beside(node, "past"), beside(node, "before"), curveScale(node));
+        }
+
         private SpatialRegion boxRegion(ProgramNode node) {
             Vec3 first = finiteVector(vectorInput(node, "min"));
             Vec3 second = finiteVector(vectorInput(node, "max"));
@@ -1059,7 +1095,7 @@ public final class ProgramExecutor {
             }
             Mark block = new Mark(Spot.CENTER, Sign.BLOCK, 0, node.constants().getOrDefault("selector", ""));
             List<BlockPos> blocks = SealCircle.around(level, BlockPos.containing(vectorInput(node, "center")), block,
-                    limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"));
+                    limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"), outline(node));
             if (blocks.isEmpty()) {
                 throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.nothing_to_seal", NetworkWords.matter(block));
             }
@@ -1656,7 +1692,7 @@ public final class ProgramExecutor {
             double outward = limitedFinite(node, "outward", numberInput(node, "outward"), 0.0D, most);
             double turn = numberInput(node, "turn");
             Chord chord = new Chord(intConstant(node, "corners", 0, 0, 12), doubleConstant(node, "first", 0.0D), 0.0D, doubleConstant(node, "step", 0.25D), true,
-                    Boolean.parseBoolean(node.constants().getOrDefault("refined", "false")));
+                    Boolean.parseBoolean(node.constants().getOrDefault("refined", "false")), curve(node, "curve"));
             if (targets.isEmpty()) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_empty_targets");
             }
@@ -1665,7 +1701,7 @@ public final class ProgramExecutor {
             }
             return targets.stream().<Optional<EffectPlan>>map(target -> {
                 Spot place = new Spot(target.getX() - center.x, target.getZ() - center.z);
-                Optional<Double> angle = place.same(Spot.CENTER) ? Optional.empty() : chord.direction(chord.along(Spot.CENTER.angleTo(place)));
+                Optional<Double> angle = chord.direction(place);
                 Vec3 rest = vector.add(outward == 0.0D ? Vec3.ZERO : away(center, target.position(), turn).scale(outward));
                 if (angle.isEmpty() && rest.lengthSqr() == 0.0D) {
                     return Optional.empty();
@@ -2094,7 +2130,7 @@ public final class ProgramExecutor {
             if (hit.getType() == HitResult.Type.MISS) {
                 throw new ProgramExecutionException("item.mathmod.programmed_talisman.execute_miss");
             }
-            List<BlockPos> blocks = SealHaul.around(level, anchorPos, limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"));
+            List<BlockPos> blocks = SealHaul.around(level, anchorPos, limited(node, "until", numberInput(node, "until"), 0.0D, ChalkDrawing.UNITS), numberInput(node, "from"), outline(node));
             if (blocks.isEmpty()) {
                 throw new ProgramExecutionException("block.mathmod.rune_anchor.circle.no_sealed");
             }

@@ -1,6 +1,7 @@
 package com.mathmod.program;
 
 import com.mathmod.dimension.RangeEnvelope;
+import com.mathmod.drawing.Outline;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,6 +29,20 @@ record SphereSpatialRegion(Vec3 center, double radius) implements SpatialRegion 
                 center.y + radius,
                 center.z + radius
         );
+    }
+}
+
+/** As far as a curve says in each direction, and never past a radius. */
+record CurveSpatialRegion(Vec3 center, double radius, Outline outline) implements SpatialRegion {
+    @Override
+    public boolean contains(Vec3 position) {
+        return position.distanceToSqr(center) <= radius * radius + SpatialRegion.EPSILON
+                && outline.holds(position.x - center.x, position.y - center.y, position.z - center.z);
+    }
+
+    @Override
+    public AABB bounds() {
+        return new SphereSpatialRegion(center, radius).bounds();
     }
 }
 

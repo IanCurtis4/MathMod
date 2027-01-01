@@ -1,6 +1,8 @@
 package com.mathmod.program;
 
 import com.mathmod.drawing.Chord;
+import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -103,7 +105,7 @@ public final class CircleProgram {
         String range = number(eighths(phrase, Question.HOW_FAR, Ranges.BLINK.now()));
         String hit = node("raycast_block", Map.of(), "player", self(), "range", range);
         if (phrase.carriesSealed()) {
-            return node("carry_sealed", Map.of(), "player", self(), "hit", hit, "until", number(blocksUntil()), "from", number(reading.from()));
+            return node("carry_sealed", reading.outline().constants(), "player", self(), "hit", hit, "until", number(blocksUntil()), "from", number(reading.from()));
         }
         return phrase.who() == Sign.SELF
                 ? node("blink_self_to_hit", Map.of(), "player", self(), "hit", hit)
@@ -137,7 +139,9 @@ public final class CircleProgram {
         }
         List<Phrase> states = reading.phrases().stream().filter(phrase -> phrase.kind() == Phrase.Kind.KEEP).toList();
         if (reading.phrases().getFirst().sealsBlocks()) {
-            return node("seal_blocks", Map.of("selector", reading.phrases().getFirst().whoMark().matter()), "player", self(), "center", here(),
+            Map<String, String> constants = new LinkedHashMap<>(reading.outline().constants());
+            constants.put("selector", reading.phrases().getFirst().whoMark().matter());
+            return node("seal_blocks", Map.copyOf(constants), "player", self(), "center", here(),
                     "until", number(blocksUntil()), "from", number(reading.from()));
         }
         if (states.isEmpty() && outward.isEmpty() && along.isEmpty() && pushes.keySet().equals(java.util.Set.of(Sign.SELF))) {
@@ -157,7 +161,7 @@ public final class CircleProgram {
 
     private static Map<String, String> chord(Chord chord) {
         // On a line of blocks it costs what it costs around the circle. The path itself does the pushing.
-        return chord.isLine() ? chord(Chord.toward(0.0D)) : Map.of("corners", Integer.toString(chord.corners()), "first", Double.toString(chord.first()), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined()));
+        return chord.isLine() ? chord(Chord.toward(0.0D)) : chord.curve() != null ? Map.of("curve", chord.curve().text(), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined())) : Map.of("corners", Integer.toString(chord.corners()), "first", Double.toString(chord.first()), "step", Double.toString(chord.step()), "refined", Boolean.toString(chord.refined()));
     }
 
     private Sign who(Phrase phrase) {
@@ -321,7 +325,7 @@ public final class CircleProgram {
         String blocks = node("nearby_blocks", Map.of("selector", "#c:ores",
                 "radius", Double.toString(until(Ranges.BLOCK_SEARCH.now())),
                 "limit", Integer.toString(part(phrase.dots(Question.HOW_MANY, DOTS), Ranges.BLOCK_LIST))), "center", here());
-        return reading.from() > 0.0D
+        return reading.from() > 0.0D || !reading.outline().isEmpty()
                 ? node("filter_blocks_in_region", Map.of(), "blocks", blocks, "region", ring(until(Ranges.BLOCK_SEARCH.now())))
                 : blocks;
     }
@@ -343,8 +347,8 @@ public final class CircleProgram {
 
     private String creatures(Sign who, int limit) {
         double until = until(Ranges.CREATURE_SEARCH.now());
-        // The nearest ones may stand inside the inner circle, so they are only left out after the ring is known.
-        boolean late = reading.from() > 0.0D && limit < Ranges.CREATURE_LIST.count();
+        // The nearest ones may stand inside the inner circle or beside a curve, so they are only left out after the ring is known.
+        boolean late = (reading.from() > 0.0D || !reading.outline().isEmpty()) && limit < Ranges.CREATURE_LIST.count();
         String entities = node("sense_nearby_entities", Map.of(
                 "predicate", who == Sign.FOES ? "hostile" : "non_player_living",
                 "radius", Double.toString(until),
@@ -361,11 +365,18 @@ public final class CircleProgram {
     }
 
     private String ring(double until) {
-        String outer = node("sphere_region", Map.of(), "center", here(), "radius", number(until));
+        Outline outline = reading.outline();
+        String outer = region(outline.outer(), until, outline.past());
         return reading.from() > 0.0D
                 ? node("region_difference", Map.of(), "first", outer,
-                        "second", node("sphere_region", Map.of(), "center", here(), "radius", number(reading.from())))
+                        "second", region(outline.inner(), outline.inner() == null ? reading.from() : outline.inner().trace().farthest() * outline.scale(), -outline.before()))
                 : outer;
+    }
+
+    /** @param curve {@code null} for a ball */
+    private String region(Curve curve, double radius, double past) {
+        return curve == null ? node("sphere_region", Map.of(), "center", here(), "radius", number(radius))
+                : node("curve_region", Map.of("curve", curve.text(), "past", Double.toString(past), "scale", Double.toString(reading.outline().scale())), "center", here(), "radius", number(radius));
     }
 
     private String self() {

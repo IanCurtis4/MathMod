@@ -429,6 +429,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("curves")) {
+            curves(minecraft);
+        }
         if (wanted("chords")) {
             chords(minecraft);
         }
@@ -1045,7 +1048,8 @@ public final class VisualCheckHarness {
         for (int slot = 0; slot < shown.size(); slot++) {
             int index = 36 + slot;
             run(6, () -> hoverSlot(minecraft, index));
-            shot("manuscripts-name-" + slot);
+            run(6, () -> hoverSlot(minecraft, index));
+            shot("manuscripts-tooltip-" + slot);
         }
         close(minecraft);
     }
@@ -3427,6 +3431,64 @@ public final class VisualCheckHarness {
         resize(minecraft, SIZES[0]);
     }
 
+    /** An ellipse with two nails and a string, as an edge and as a path. */
+    private static void curves(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Spot west = new Spot(-3.0D, 0.0D);
+        Spot east = new Spot(3.0D, 0.0D);
+        Spot north = new Spot(0.0D, -4.0D);
+        Lesson edge = Lessons.of("ellipse");
+        Lesson path = Lessons.of("bend");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 32));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+        });
+        aim(minecraft, anchor, new Spot(1.5D, 3.0D), west, new ItemStack(ModItems.MARKING_STRING.get()));
+        useInstrument(minecraft, anchor, west);
+        shot("curves-nail");
+        aim(minecraft, anchor, new Spot(4.5D, 2.5D), east, null);
+        shot("curves-second-nail");
+        useInstrument(minecraft, anchor, east);
+        aim(minecraft, anchor, new Spot(2.0D, -6.5D), north, null);
+        shot("curves-aim");
+        useInstrument(minecraft, anchor, north);
+        shot("curves-drawn");
+        above(minecraft, anchor);
+        shot("curves-above");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.MARKING_STRING.get()));
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("curves-tooltip");
+        close(minecraft);
+        for (Lesson lesson : List.of(edge, path)) {
+            String name = "curves-" + lesson.id();
+            server(minecraft, player -> drawn(player.serverLevel(), anchor, lesson.steps().getLast().after()));
+            for (int[] size : SIZES) {
+                wardScene(minecraft, anchor, name, size);
+            }
+            resize(minecraft, SIZES[0]);
+            actingWords(minecraft, anchor, name);
+            for (int[] size : SIZES) {
+                resize(minecraft, size);
+                run(4, () -> GuideScreen.open(lesson));
+                for (int step = 0; step < lesson.steps().size(); step++) {
+                    step(minecraft, step, 1.0D, lesson.id() + "-" + size[0] + "-" + (step + 1));
+                }
+                close(minecraft);
+            }
+            resize(minecraft, SIZES[0]);
+        }
+    }
+
     /** Pigs that go around a circle, and what a corner of a square says. */
     private static void chords(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
@@ -3861,6 +3923,7 @@ public final class VisualCheckHarness {
         ChalkDrawing waxed = new ChalkDrawing(plain.strokes().stream().<Stroke>map(stroke -> switch (stroke) {
             case Stroke.Line line -> new Stroke.Line(line.from(), line.to(), line.guide(), line.color(), true);
             case Stroke.Circle circle -> new Stroke.Circle(circle.center(), circle.radius(), circle.guide(), circle.color(), true);
+            case Stroke.Bend bend -> new Stroke.Bend(bend.curve(), bend.guide(), bend.color(), true);
         }).toList(), plain.marks());
         server(minecraft, player -> {
             tiles(player.serverLevel());

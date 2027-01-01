@@ -697,7 +697,7 @@ public final class RitualSceneScreen extends Screen {
         }
         Writing.Piece now = writing.pieces().get(piece);
         Component what = now.mark() != null ? FormulaPanel.name(now.mark())
-                : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
+                : now.tool() == Writing.Tool.STRING ? Component.translatable("block.mathmod.rune_anchor.drawing.ellipse") : now.shape() != null || now.tool() == Writing.Tool.COMPASS ? AnchorDrawing.name(now.shape()) : text("line");
         return text("piece", piece + 1, count, text("tool." + now.tool().name().toLowerCase(Locale.ROOT)), what, now.chalk());
     }
 

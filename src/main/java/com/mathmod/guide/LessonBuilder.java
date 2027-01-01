@@ -2,6 +2,7 @@ package com.mathmod.guide;
 
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
@@ -91,7 +92,7 @@ final class LessonBuilder {
         if (drawn.problem() != null) {
             throw new IllegalStateException(id + ": " + drawn.problem());
         }
-        acts.add(new Act(List.of(clicks), new Writing.Piece(tool == Tool.COMPASS ? Writing.Tool.COMPASS : Writing.Tool.RULER, shape,
+        acts.add(new Act(List.of(clicks), new Writing.Piece(tool == Tool.COMPASS ? Writing.Tool.COMPASS : tool == Tool.STRING ? Writing.Tool.STRING : Writing.Tool.RULER, shape,
                 drawing.added(drawn.drawing()), null)));
         drawing = drawn.drawing();
         return this;
@@ -120,6 +121,11 @@ final class LessonBuilder {
     /** With a figure that the compass has learned. */
     LessonBuilder figure(Shape shape, Spot center, Spot corner, boolean guide) {
         return draw(drawing.figure(shape, center, corner, guide, ChalkColor.WHITE), shape, center, corner);
+    }
+
+    /** The string around two nails, and the chalk that keeps it tight. */
+    LessonBuilder ellipse(Spot one, Spot other, Spot through) {
+        return draw(drawing.curve(Curve.Ellipse.through(one, other, through), false, ChalkColor.WHITE, false), null, one, other, through);
     }
 
     /** The set square on a direction of the Anchor, and then on a spot. */

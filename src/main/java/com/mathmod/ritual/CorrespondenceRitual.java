@@ -4,6 +4,7 @@ import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Sign;
 import com.mathmod.figure.AnchorCircle;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.phys.AABB;
@@ -278,19 +280,29 @@ public final class CorrespondenceRitual {
         double rangeScale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)).rangeScale();
         double until = circle.until(rangeScale);
         double from = circle.from(rangeScale);
+        Outline outline = circle.outline(rangeScale);
         Itself itself = level.getBlockEntity(anchor) instanceof RuneAnchorBlockEntity drawn ? drawn.itself().orElse(null) : null;
         if (itself == null) {
-            return served(level, Vec3.atCenterOf(anchor), from, until, phrase);
+            return served(level, Vec3.atCenterOf(anchor), from, until, outline, phrase);
         }
         int side = itself.side(until);
         return served(level, Vec3.atCenterOf(anchor), from, until, phrase, creature -> {
             BlockPos at = creature.blockPosition().subtract(anchor);
-            return itself.holds(at.getX(), at.getY(), at.getZ(), side);
+            return itself.holds(at.getX(), at.getY(), at.getZ(), side) && holds(outline, Vec3.atCenterOf(anchor), creature);
         });
     }
 
     static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase) {
-        return served(level, center, from, until, phrase, creature -> true);
+        return served(level, center, from, until, Outline.NONE, phrase);
+    }
+
+    /** @param outline as large as it is in the world */
+    static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Outline outline, Phrase phrase) {
+        return served(level, center, from, until, phrase, creature -> holds(outline, center, creature));
+    }
+
+    static boolean holds(Outline outline, Vec3 center, Entity creature) {
+        return outline.holds(creature.getX() - center.x, creature.getY() - center.y, creature.getZ() - center.z);
     }
 
     private static List<LivingEntity> served(ServerLevel level, Vec3 center, double from, double until, Phrase phrase, Predicate<LivingEntity> inside) {
@@ -378,12 +390,18 @@ public final class CorrespondenceRitual {
 
     /** Shows one player where the area ends. */
     private static void ring(ServerPlayer player, BlockPos anchor, KeptCircle circle) {
-        ring(player, anchor, circle.until(DimensionConstantsServices.forPlace(player.serverLevel(), Vec3.atCenterOf(anchor)).rangeScale()));
+        double rangeScale = DimensionConstantsServices.forPlace(player.serverLevel(), Vec3.atCenterOf(anchor)).rangeScale();
+        ring(player, anchor, circle.until(rangeScale), circle.outline(rangeScale));
     }
 
-    static void ring(ServerPlayer player, BlockPos anchor, double reach) {
+    static void ring(ServerPlayer player, BlockPos anchor, double until) {
+        ring(player, anchor, until, Outline.NONE);
+    }
+
+    private static void ring(ServerPlayer player, BlockPos anchor, double until, Outline outline) {
         for (int point = 0; point < RING_POINTS; point++) {
             float turn = Mth.TWO_PI * point / RING_POINTS;
+            double reach = outline.until(Mth.sin(turn), Mth.cos(turn), until);
             player.serverLevel().sendParticles(player, ParticleTypes.END_ROD, true,
                     anchor.getX() + 0.5D + reach * Mth.sin(turn), anchor.getY() + 0.8D, anchor.getZ() + 0.5D + reach * Mth.cos(turn),
                     2, 0.0D, 0.4D, 0.0D, 0.0D);

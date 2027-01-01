@@ -20,7 +20,7 @@ public record Writing(List<Piece> pieces) {
     /** The straight parts of a circle that is not closed yet. */
     private static final int ARCS = 72;
 
-    public enum Tool { RULER, COMPASS, CHALK }
+    public enum Tool { RULER, COMPASS, STRING, CHALK }
 
     /**
      * One thing that is drawn at once.
@@ -70,6 +70,14 @@ public record Writing(List<Piece> pieces) {
                     }
                     yield arcs;
                 }
+                case Stroke.Bend bend -> {
+                    List<Stroke> parts = new ArrayList<>();
+                    int count = (int) Math.ceil(share * ARCS);
+                    for (int i = 0; i < count; i++) {
+                        parts.add(new Stroke.Line(bend.curve().trace().on((double) i / ARCS), bend.curve().trace().on(Math.min(share, (i + 1.0D) / ARCS)), false, bend.color(), bend.waxed()));
+                    }
+                    yield parts;
+                }
             };
         }
     }
@@ -104,7 +112,7 @@ public record Writing(List<Piece> pieces) {
                 }
             }
         }
-        left.forEach(stroke -> pieces.add(new Piece(stroke instanceof Stroke.Circle ? Tool.COMPASS : Tool.RULER, null, List.of(stroke), null)));
+        left.forEach(stroke -> pieces.add(new Piece(stroke instanceof Stroke.Circle ? Tool.COMPASS : stroke instanceof Stroke.Bend ? Tool.STRING : Tool.RULER, null, List.of(stroke), null)));
         marks(drawing).forEach(mark -> pieces.add(new Piece(Tool.CHALK, null, List.of(), mark)));
         return new Writing(pieces);
     }

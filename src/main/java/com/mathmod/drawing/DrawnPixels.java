@@ -72,11 +72,11 @@ public final class DrawnPixels {
         return runs(pixels);
     }
 
-    /** The colour of the last line that reaches the spot, because symbols answer for lines. A circle only counts without any. */
+    /** The colour of the last line that reaches the spot, because symbols answer for lines. What is round only counts without any. */
     private static ChalkColor ringColor(ChalkDrawing drawing, Spot spot) {
         return drawing.strokes().stream()
                 .filter(stroke -> !stroke.guide() && stroke.distanceTo(spot) < Spot.SAME)
-                .reduce((one, other) -> one instanceof Stroke.Line && other instanceof Stroke.Circle ? one : other)
+                .reduce((one, other) -> one instanceof Stroke.Line && !(other instanceof Stroke.Line) ? one : other)
                 .map(Stroke::color).orElse(ChalkColor.WHITE);
     }
 
@@ -236,7 +236,19 @@ public final class DrawnPixels {
     }
 
     private static void forChalk(Stroke stroke, Pixel pixel) {
-        for (Spot spot : along(stroke)) {
+        List<Spot> along = along(stroke);
+        if (stroke instanceof Stroke.Bend bend) {
+            // To measure from a pixel to all of a curve would take long, and the nearest part is the one at hand.
+            for (int i = bend.curve().closed() ? 0 : 1; i < along.size(); i++) {
+                forChalk(new Stroke.Line(along.get(i == 0 ? along.size() - 1 : i - 1), along.get(i), false), List.of(along.get(i)), pixel);
+            }
+            return;
+        }
+        forChalk(stroke, along, pixel);
+    }
+
+    private static void forChalk(Stroke stroke, List<Spot> along, Pixel pixel) {
+        for (Spot spot : along) {
             int x = pixelOf(spot.x());
             int z = pixelOf(spot.z());
             for (int nearX = x - 1; nearX <= x + 1; nearX++) {
@@ -283,6 +295,7 @@ public final class DrawnPixels {
                     spots.add(circle.center().at(circle.radius(), Math.PI * 2.0D * i / steps));
                 }
             }
+            case Stroke.Bend bend -> spots.addAll(bend.curve().trace().along(STEP));
         }
         return spots;
     }

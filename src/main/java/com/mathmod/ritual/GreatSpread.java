@@ -104,7 +104,7 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
                     circle = answered(circle, kind, asked, said.phrases().getFirst().answer(asked));
                     if (asked == Question.WHERE) {
                         // The figures around it turn the way, so they belong to the answer.
-                        circle = new CircleReading(circle.phrases(), said.frames(), circle.until(), circle.from(), null).with(circle.luck());
+                        circle = new CircleReading(circle.phrases(), said.frames(), circle.until(), circle.from(), null).with(circle.luck()).within(circle.outline());
                     }
                 }
                 case HOW_MUCH, LEVEL, LASTS -> {
@@ -146,7 +146,7 @@ public record GreatSpread(CircleReading circle, Optional<Roll> people, GreatShel
             answers.set(kind.questions().indexOf(question), answer);
             return new Phrase(kind, phrase.center(), answers, phrase.becomes(), phrase.color(), phrase.byHand());
         }).toList();
-        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null).with(circle.luck());
+        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null).with(circle.luck()).within(circle.outline());
     }
 
     /** Who is inside, the nearest first. Only what is loaded counts. */

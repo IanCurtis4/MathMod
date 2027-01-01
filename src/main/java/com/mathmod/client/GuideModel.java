@@ -4,6 +4,8 @@ import com.mathmod.block.RitualSheetBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
@@ -174,6 +176,9 @@ public final class GuideModel implements SceneModel.Extra {
         return body;
     }
 
+    private ChalkDrawing reached;
+    private Outline edge = Outline.NONE;
+
     public void render(GuiGraphics graphics, int x, int y, int width, int height, float yaw, float pitch, float zoom, Playback.Moment now, float partialTick) {
         if (now.step() != index) {
             turnTo(now.step());
@@ -213,7 +218,7 @@ public final class GuideModel implements SceneModel.Extra {
 
     @Override
     public boolean guides() {
-        return step.tool() == Step.Tool.RULER || step.tool() == Step.Tool.COMPASS || step.tool() == Step.Tool.SET_SQUARE;
+        return step.tool() == Step.Tool.RULER || step.tool() == Step.Tool.COMPASS || step.tool() == Step.Tool.SET_SQUARE || step.tool() == Step.Tool.STRING;
     }
 
     @Override
@@ -261,7 +266,12 @@ public final class GuideModel implements SceneModel.Extra {
             pose.popPose();
         }
         if (step.show().until() > 0.0D) {
-            EffectModel.wall(pose, buffers.getBuffer(RenderType.debugQuads()), step.show().until(), 110);
+            // The edge is the one that its drawing says.
+            if (!step.after().equals(reached)) {
+                reached = step.after();
+                edge = CircleReading.of(reached).outline();
+            }
+            EffectModel.wall(pose, buffers.getBuffer(RenderType.debugQuads()), step.show().until(), 110, (x, z) -> edge.until(x, z, step.show().until()));
         }
         buffers.endBatch();
         tool().ifPresent(item -> moment.tip().or(() -> step.acts().isEmpty() && step.puts().isEmpty() && step.tool() == Step.Tool.SHEET
@@ -279,6 +289,7 @@ public final class GuideModel implements SceneModel.Extra {
             case RULER -> Optional.of("mathmod:ruler");
             case COMPASS -> Optional.of("mathmod:drawing_compass");
             case SET_SQUARE -> Optional.of("mathmod:set_square");
+            case STRING -> Optional.of("mathmod:marking_string");
             case CHALK -> Optional.of("mathmod:chalk");
             case SHEET -> Optional.of("mathmod:ritual_sheet");
             case HAND, BLOCKS -> Optional.empty();

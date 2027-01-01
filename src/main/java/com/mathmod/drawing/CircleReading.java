@@ -28,8 +28,9 @@ import java.util.stream.IntStream;
  * @param call    the Cipher in the middle, whose phrases are the last ones
  * @param few     how many of those that it finds get it, or {@code null} for all. Only a piece in the air says so
  * @param luck    how often each phrase acts
+ * @param outline the curves that stand where a circle could, which {@code until} and {@code from} only go around
  */
-public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few, Luck luck) {
+public record CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few, Luck luck, Outline outline) {
     /** More phrases than this would not fit in one proof. */
     public static final int MAX_PHRASES = 3;
 
@@ -138,6 +139,11 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
     public record Call(String cipher, int own, List<Frame> frames, double until, double from, Luck luck) {
     }
 
+    /** With circles and no curves. */
+    public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few, Luck luck) {
+        this(phrases, frames, until, from, trouble, slice, notice, call, few, luck, Outline.NONE);
+    }
+
     /** All of it always acts. */
     public CircleReading(List<Phrase> phrases, List<Frame> frames, double until, double from, Trouble trouble, Optional<Slice> slice, Optional<Notice> notice, Optional<Call> call, Few few) {
         this(phrases, frames, until, from, trouble, slice, notice, call, few, Luck.NONE);
@@ -167,43 +173,62 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         return trouble == null && !phrases.isEmpty();
     }
 
+    /** Goes a little past a curve that it also leads creatures along. */
+    private CircleReading walked(Chord chord) {
+        if (chord == null || !chord.each() || chord.curve() == null || outline.isEmpty()) {
+            return this;
+        }
+        Outline wide = outline.walked(chord.curve(), Outline.BESIDE);
+        return new CircleReading(phrases, frames, until + wide.past(), Math.max(0.0D, from - wide.before()), trouble, slice, notice, call, few, luck, wide);
+    }
+
+    /** True when it goes up to a curve, or along one. */
+    public boolean bends() {
+        return !outline.isEmpty() || phrases.stream().flatMap(phrase -> phrase.chord().stream()).anyMatch(chord -> chord.curve() != null);
+    }
+
     /** The same circle with a single one of its phrases. */
     public CircleReading only(Phrase phrase) {
         int index = phrases.indexOf(phrase);
-        return new CircleReading(List.of(phrase), frames, until, from, null, Optional.empty(), Optional.empty(), Optional.empty(), few, index < 0 ? Luck.NONE : luck.only(index, phrases.size()));
+        return new CircleReading(List.of(phrase), frames, until, from, null, Optional.empty(), Optional.empty(), Optional.empty(), few, index < 0 ? Luck.NONE : luck.only(index, phrases.size()), outline);
     }
 
     /** The same circle for all that it finds. */
     public CircleReading forAll() {
-        return few == null ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, null, luck);
+        return few == null ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, null, luck, outline);
     }
 
     /** The same words as ruler and compass would write them, which is what is paid for. */
     public CircleReading plain() {
         return phrases.stream().allMatch(phrase -> phrase.plain() == phrase) ? this
-                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call, few, luck);
+                : new CircleReading(phrases.stream().map(Phrase::plain).toList(), frames, until, from, trouble, slice, notice, call, few, luck, outline);
     }
 
     /** The same circle with what a fall adds to it. The price stays, because it is that of the {@linkplain #plain() plain} one. */
     public CircleReading supported(int dots) {
-        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call, few, luck);
+        return dots == 0 ? this : new CircleReading(phrases.stream().map(phrase -> phrase.supported(dots)).toList(), frames, until, from, trouble, slice, notice, call, few, luck, outline);
     }
 
     /** The same circle, which acts this often. */
     public CircleReading with(Luck luck) {
-        return luck.equals(this.luck) ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, few, luck);
+        return luck.equals(this.luck) ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, few, luck, outline);
+    }
+
+    /** The same circle with curves where it ends. They stand inside of its two radii. */
+    public CircleReading within(Outline outline) {
+        return outline.equals(this.outline) ? this : new CircleReading(phrases, frames, until, from, trouble, slice, notice, call, few, luck, outline);
     }
 
     /** Only the figures that are about somebody, or nothing. Each of them acts as often as before. */
     public Optional<CircleReading> keeping(Predicate<Phrase> which) {
         List<Integer> kept = IntStream.range(0, phrases.size()).filter(i -> which.test(phrases.get(i))).boxed().toList();
-        return kept.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(kept.stream().map(phrases::get).toList(), frames, until, from, null).with(luck.keeping(kept, phrases.size())));
+        return kept.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(kept.stream().map(phrases::get).toList(), frames, until, from, null).with(luck.keeping(kept, phrases.size())).within(outline));
     }
 
     /** What of it acts when this comes out, or nothing. */
     public Optional<CircleReading> having(Luck.Outcome outcome) {
         List<Phrase> acts = IntStream.range(0, phrases.size()).filter(outcome::has).mapToObj(phrases::get).toList();
-        return acts.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(acts, frames, until, from, trouble, slice, notice, Optional.empty(), few));
+        return acts.isEmpty() ? Optional.empty() : Optional.of(new CircleReading(acts, frames, until, from, trouble, slice, notice, Optional.empty(), few).within(outline));
     }
 
     /** Draws lots for what acts this time, or gives nothing. @param roll from 0 up to 1, without 1 */
@@ -307,7 +332,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
         }
 
         private Luck.Site site() {
-            return new Luck.Site(List.copyOf(sides), DrawnFigures.circles(drawing, Spot.CENTER));
+            return new Luck.Site(List.copyOf(sides), DrawnFigures.circles(drawing, Spot.CENTER), DrawnFigures.curves(drawing));
         }
 
         /** With how often it acts. */
@@ -324,13 +349,15 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                 return new CircleReading(List.of(), said.frames, said.until, said.from, new Trouble(Problem.valueOf(read.problem().name()), read.spot(), null));
             }
             Optional<Call> call = said.call.map(called -> new Call(called.cipher(), called.own(), called.frames(), called.until(), called.from(), read.luck()));
-            return new CircleReading(said.phrases, said.frames, said.until, said.from, null, said.slice, said.notice, call, said.few, read.luck().then(said.luck, sides.size(), said.phrases.size() - sides.size()));
+            return new CircleReading(said.phrases, said.frames, said.until, said.from, null, said.slice, said.notice, call, said.few, read.luck().then(said.luck, sides.size(), said.phrases.size() - sides.size()), said.outline);
         }
 
         private CircleReading read() {
-            List<Double> circles = DrawnFigures.circles(drawing, Spot.CENTER).stream().map(Stroke.Circle::radius).toList();
-            double until = circles.isEmpty() ? 0.0D : circles.getFirst();
-            double from = circles.size() < 2 ? 0.0D : circles.get(1);
+            List<Edge> circles = edges();
+            double until = circles.isEmpty() ? 0.0D : circles.getFirst().farthest();
+            double from = circles.size() < 2 ? 0.0D : circles.get(1).nearest();
+            Outline outline = circles.stream().allMatch(edge -> edge.curve() == null) ? Outline.NONE
+                    : new Outline(circles.getFirst().curve(), circles.size() < 2 ? null : circles.get(1).curve());
             List<Phrase> phrases = new ArrayList<>();
             List<Frame> frames = new ArrayList<>();
             if (RollDrawing.is(drawing) || ChamberDrawing.is(drawing) || AlloyDisc.drawn(drawing)) {
@@ -363,7 +390,7 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                         }
                         boolean bare = until == 0.0D;
                         check(phrases, frames, circles.size());
-                        return new CircleReading(List.copyOf(phrases), List.copyOf(frames), bare ? said.until() : until, bare ? said.from() : from, null, Slice.of(drawing), notice, Optional.of(call), null, Luck.NONE.then(said.luck(), own, said.phrases().size()));
+                        return new CircleReading(List.copyOf(phrases), List.copyOf(frames), bare ? said.until() : until, bare ? said.from() : from, null, Slice.of(drawing), notice, Optional.of(call), null, Luck.NONE.then(said.luck(), own, said.phrases().size()), outline).walked(chord);
                     }
                     if (called != null) {
                         throw new Unreadable(Problem.LOOSE_SIGN, Spot.CENTER, null);
@@ -373,10 +400,24 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
                         throw new Unreadable(Problem.NOTE_ALONE, Spot.CENTER, null);
                     }
                 }
-                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null, Slice.of(drawing), notice);
+                return new CircleReading(List.copyOf(phrases), List.copyOf(frames), until, from, null, Slice.of(drawing), notice).within(outline).walked(chord);
             } catch (Unreadable unreadable) {
                 return new CircleReading(List.of(), List.copyOf(frames), until, from, unreadable.trouble);
             }
+        }
+
+        /** What can say how far: a circle around the Anchor, or a curve that every way out from it meets once. */
+        private record Edge(double farthest, double nearest, Curve curve) {
+        }
+
+        /** From the largest to the smallest. */
+        private List<Edge> edges() {
+            List<Edge> edges = new ArrayList<>();
+            DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> edges.add(new Edge(circle.radius(), circle.radius(), null)));
+            DrawnFigures.curves(drawing).stream().filter(curve -> curve.trace().reaches())
+                    .forEach(curve -> edges.add(new Edge(curve.trace().farthest(), curve.trace().nearest(), curve)));
+            edges.sort(Comparator.comparingDouble(Edge::farthest).reversed());
+            return edges;
         }
 
         /**
@@ -409,6 +450,9 @@ public record CircleReading(List<Phrase> phrases, List<Frame> frames, double unt
             DrawnFigures.Figure walked = null;
             for (Stroke.Circle circle : DrawnFigures.circles(drawing, Spot.CENTER)) {
                 chord = chord != null ? chord : Chord.between(0, 0.0D, circle.radius(), from, to, each, refined).orElse(null);
+            }
+            for (Curve curve : DrawnFigures.curves(drawing)) {
+                chord = chord != null ? chord : Chord.between(curve, from, to, each, refined).orElse(null);
             }
             for (DrawnFigures.Figure figure : chord != null ? List.<DrawnFigures.Figure>of() : around) {
                 Chord found = figure.step() == 1 && chord == null ? Chord.between(figure.corners(), figure.first(), figure.radius(), from, to, each, refined).orElse(null) : null;

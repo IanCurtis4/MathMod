@@ -1,6 +1,9 @@
 package com.mathmod.path;
 
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.CurveTrace;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -89,8 +92,11 @@ public record PathSigns(Cell here, Cell refined, Set<Cell> first, Map<Cell, Sign
     private static Optional<Found> in(ChalkDrawing drawing, Set<Cell> drawn, List<Mark> own, Set<Cell> group) {
         double exact = drawing.strokes().stream().filter(stroke -> !stroke.guide()).filter(Stroke.Circle.class::isInstance).map(Stroke.Circle.class::cast)
                 .filter(circle -> circle.center().same(Spot.CENTER)).mapToDouble(Stroke.Circle::radius).max().orElse(0.0D);
+        // The line may also start at a curve that says how far, and then the edge is another one in each direction.
+        CurveTrace curve = DrawnFigures.curves(drawing).stream().map(Curve::trace).filter(CurveTrace::reaches).max(Comparator.comparingDouble(CurveTrace::farthest))
+                .filter(trace -> trace.farthest() > exact).orElse(null);
         // A circle by hand touches its line, and both are one group of blocks.
-        Set<Cell> ring = exact > 0.0D ? Set.of() : ring(group);
+        Set<Cell> ring = exact > 0.0D || curve != null ? Set.of() : ring(group);
         Set<Cell> line = new HashSet<>(group);
         line.removeAll(ring);
         List<Mark> signs = own.stream().filter(mark -> line.contains(Freehand.cell(mark.spot()))).toList();
@@ -100,11 +106,12 @@ public record PathSigns(Cell here, Cell refined, Set<Cell> first, Map<Cell, Sign
                 || signs.stream().anyMatch(mark -> isGate(mark.sign())) && signs.stream().noneMatch(mark -> mark.sign() == Sign.REFINE)) {
             return Optional.empty();
         }
-        double radius = exact > 0.0D ? exact : radius(ring.isEmpty() ? drawn : ring, group, ring.isEmpty());
+        double radius = curve != null ? curve.farthest() : exact > 0.0D ? exact : radius(ring.isEmpty() ? drawn : ring, group, ring.isEmpty());
         Set<Cell> first = new HashSet<>();
         for (Cell cell : line) {
             double away = cell.distanceTo(0.0D, 0.0D);
-            if (radius > 0.0D && away > radius - INSIDE && away <= radius + GAP) {
+            double edge = curve == null || away < Spot.SAME ? radius : curve.reach(Spot.CENTER.angleTo(new Spot(cell.x(), cell.z())));
+            if (radius > 0.0D && away > edge - INSIDE && away <= edge + GAP) {
                 first.add(cell);
             }
         }

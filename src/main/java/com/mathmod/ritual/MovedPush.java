@@ -4,6 +4,7 @@ import com.mathmod.drawing.Luck;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.drawing.Chord;
+import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Answer;
@@ -147,7 +148,7 @@ public final class MovedPush {
         }
         double scale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(pos)).rangeScale();
         double until = CorrespondenceRitual.plainReach(now.until()) * scale;
-        List<List<LivingEntity>> all = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, phrase)).toList();
+        List<List<LivingEntity>> all = now.phrases().stream().map(phrase -> CorrespondenceRitual.served(level, Vec3.atCenterOf(pos), now.from() * scale, until, now.outline().scaled(scale), phrase)).toList();
         if (all.stream().allMatch(List::isEmpty)) {
             show(level, pos, now, until);
             return false;
@@ -233,7 +234,12 @@ public final class MovedPush {
                 if (phrase.chord().filter(Chord::isLine).isPresent()) {
                     yield side;
                 }
-                double angle = phrase.chord().flatMap(Chord::direction).orElse(0.0D);
+                Chord bent = phrase.chord().filter(chord -> chord.each() && chord.curve() != null).orElse(null);
+                Optional<Double> own = bent == null ? phrase.chord().flatMap(Chord::direction) : bent.direction(new Spot(from.x - middle.x, from.z - middle.z));
+                if (bent != null && own.isEmpty()) {
+                    yield Vec3.ZERO;
+                }
+                double angle = own.orElse(0.0D);
                 yield new Vec3(Math.sin(angle), 0.0D, -Math.cos(angle));
             }
             case TOWARD -> PlaceValues.way(level, anchor, phrase.toward()).orElse(Vec3.ZERO);

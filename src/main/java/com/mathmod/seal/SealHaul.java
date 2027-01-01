@@ -3,6 +3,7 @@ package com.mathmod.seal;
 import com.mathmod.MathMod;
 import com.mathmod.block.AnchorDrawing;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.errand.BlockPlaces;
 import com.mathmod.program.CirclePrice;
 import com.mathmod.registry.ModBlocks;
@@ -48,12 +49,12 @@ public final class SealHaul {
 
     /** What the line takes now, the nearest to the Anchor first. */
     public static List<BlockPos> around(ServerLevel level, BlockPos anchor, CircleReading circle) {
-        return around(level, anchor, circle.until() > 0.0D ? circle.until() : BlockPlaces.USUAL_REACH, circle.from());
+        return around(level, anchor, circle.until() > 0.0D ? circle.until() : BlockPlaces.USUAL_REACH, circle.from(), circle.outline());
     }
 
-    public static List<BlockPos> around(ServerLevel level, BlockPos anchor, double until, double from) {
+    public static List<BlockPos> around(ServerLevel level, BlockPos anchor, double until, double from, Outline outline) {
         return BlockPlaces.find(level, anchor, state -> state.is(ModBlocks.SEALED_BLOCK.get()), until).stream()
-                .filter(pos -> pos.distSqr(anchor) >= from * from).limit(Ranges.SEALS_CARRIED.count()).toList();
+                .filter(pos -> pos.distSqr(anchor) >= from * from && outline.holds(pos.getX() - anchor.getX(), pos.getY() - anchor.getY(), pos.getZ() - anchor.getZ())).limit(Ranges.SEALS_CARRIED.count()).toList();
     }
 
     /** What it costs to take these, over the price of the line. */

@@ -2,6 +2,7 @@ package com.mathmod.solid;
 
 import com.mathmod.drawing.ChalkFunction;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.CircleReading.Frame;
 import com.mathmod.drawing.Few;
 import com.mathmod.drawing.Mark;
@@ -289,6 +290,7 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
         double until = circle.until();
         double from = circle.from();
         Few few = circle.few();
+        Outline outline = circle.outline();
         switch (part) {
             case PART_WHO -> few = few(time, heard);
             case PART_WAY -> {
@@ -302,16 +304,17 @@ public record Overhead(Sign part, Mark motion, int ticks, Node heard, Mark said,
                 // Both circles, so that a ring stays a ring.
                 until *= share(time, heard);
                 from *= share(time, heard);
+                outline = outline.scaled(share(time, heard));
             }
             default -> phrases = phrases.stream().map(phrase -> weaker(phrase, share(time, heard))).toList();
         }
-        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call(), few, circle.luck());
+        return new CircleReading(phrases, frames, until, from, circle.trouble(), circle.slice(), circle.notice(), circle.call(), few, circle.luck(), outline);
     }
 
     /** A circle whose strength has other dots. @param dots of those that are written */
     public static CircleReading dotted(CircleReading circle, IntUnaryOperator dots) {
         return new CircleReading(circle.phrases().stream().map(phrase -> dotted(phrase, dots)).toList(), circle.frames(), circle.until(), circle.from(), circle.trouble(), circle.slice(),
-                circle.notice(), circle.call(), circle.few(), circle.luck());
+                circle.notice(), circle.call(), circle.few(), circle.luck(), circle.outline());
     }
 
     private static Phrase weaker(Phrase phrase, double share) {

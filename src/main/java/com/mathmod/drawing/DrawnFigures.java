@@ -36,6 +36,11 @@ public final class DrawnFigures {
                 .toList();
     }
 
+    /** The curves of a drawing in the order in which they were drawn, wherever they are. */
+    public static List<Curve> curves(ChalkDrawing drawing) {
+        return drawing.strokes().stream().filter(stroke -> !stroke.guide()).filter(Stroke.Bend.class::isInstance).map(stroke -> ((Stroke.Bend) stroke).curve()).toList();
+    }
+
     /** From the largest to the smallest. Two equal figures that cross, as in a hexagram, are two figures. */
     public static List<Figure> figures(ChalkDrawing drawing, Spot center) {
         List<Stroke.Line> lines = lines(drawing);

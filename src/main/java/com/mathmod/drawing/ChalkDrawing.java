@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * What was drawn around one Anchor with ruler, compass and set square. The Anchor gives the middle, the four directions
+ * What was drawn around one Anchor with ruler, compass, set square and string. The Anchor gives the middle, the four directions
  * and the block as the unit. Every other spot has to be found where two strokes cross, as in a real construction, so
- * only figures that ruler and compass can make are ever exact. Symbols stand on some of those spots.
+ * only what those instruments can make is ever exact. Symbols stand on some of those spots.
  */
 public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
     public static final ChalkDrawing EMPTY = new ChalkDrawing(List.of(), List.of());
@@ -59,6 +59,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
             extent = stroke.guide() ? extent : switch (stroke) {
                 case Stroke.Line line -> Math.max(extent, Math.max(extent(line.from()), extent(line.to())));
                 case Stroke.Circle circle -> Math.max(extent, extent(circle.center()) + circle.radius());
+                case Stroke.Bend bend -> Math.max(extent, bend.curve().trace().extent());
             };
         }
         for (Mark mark : marks) {
@@ -104,6 +105,14 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         }
         return add(new Stroke.Circle(center, radius, guide, guide ? ChalkColor.WHITE : color, waxed && !guide),
                 guide || new Spot(Math.abs(center.x()) + radius, Math.abs(center.z()) + radius).within(REACH));
+    }
+
+    /** What a string draws. It is too small when the string is hardly longer than the way between its nails. */
+    public Drawn curve(Curve curve, boolean guide, ChalkColor color, boolean waxed) {
+        if (!curve.drawable()) {
+            return new Drawn(this, Problem.TOO_SMALL);
+        }
+        return add(new Stroke.Bend(curve, guide, guide ? ChalkColor.WHITE : color, waxed && !guide), curve.trace().extent() <= REACH + Spot.SAME);
     }
 
     /** Every side of a figure at once, from its middle and one corner. Sides that are already there stay as they are. */
@@ -160,6 +169,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
         return switch (old) {
             case Stroke.Line line -> stroke instanceof Stroke.Line other ? line.without(other) : List.of(old);
             case Stroke.Circle circle -> stroke instanceof Stroke.Circle other && circle.same(other) ? List.of() : List.of(old);
+            case Stroke.Bend bend -> stroke instanceof Stroke.Bend other && bend.curve().same(other.curve()) ? List.of() : List.of(old);
         };
     }
 
@@ -203,6 +213,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
             drawing = switch (stroke) {
                 case Stroke.Line line -> drawing.line(line.from(), line.to(), line.guide(), line.color(), line.waxed()).drawing();
                 case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide(), circle.color(), circle.waxed()).drawing();
+                case Stroke.Bend bend -> drawing.curve(bend.curve(), bend.guide(), bend.color(), bend.waxed()).drawing();
             };
         }
         for (Mark mark : marks) {
@@ -250,6 +261,10 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
             if (all.get(i) instanceof Stroke.Line line && !line.guide()) {
                 addNew(spots, line.from());
                 addNew(spots, line.to());
+            }
+            if (all.get(i) instanceof Stroke.Bend bend && !bend.curve().closed()) {
+                addNew(spots, bend.curve().at(0.0D));
+                addNew(spots, bend.curve().at(1.0D));
             }
             for (int j = 0; j < i; j++) {
                 Stroke.crossings(all.get(i), all.get(j)).forEach(spot -> addNew(spots, spot));

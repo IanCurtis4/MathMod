@@ -163,7 +163,7 @@ record WardPlan(Roll people, CircleReading circle, OptionalInt level, double gai
         }
         List<Phrase> phrases = new ArrayList<>(circle.phrases());
         phrases.add(PUSH);
-        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null);
+        return new CircleReading(phrases, circle.frames(), circle.until(), circle.from(), null).within(circle.outline());
     }
 
     static boolean choir(ServerLevel level, RuneAnchorBlockEntity drawn) {

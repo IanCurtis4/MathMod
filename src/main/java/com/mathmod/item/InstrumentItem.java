@@ -4,6 +4,7 @@ import com.mathmod.block.AnchorDrawing;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Shape;
@@ -34,13 +35,13 @@ import java.util.Locale;
 import java.util.Optional;
 
 /**
- * Ruler, compass and set square. Each stroke takes two uses on the floor around an Anchor, and an instrument only goes
+ * Ruler, compass, set square and string. Each stroke takes two uses on the floor around an Anchor, or three with the string, and an instrument only goes
  * on spots that the drawing already has. The compass also draws at once the figures that its player has built before.
  */
 public class InstrumentItem extends Item {
     private static final String KEY = "item.mathmod.instrument.";
 
-    public enum Kind { RULER, COMPASS, SET_SQUARE }
+    public enum Kind { RULER, COMPASS, SET_SQUARE, STRING }
 
     private final Kind kind;
 
@@ -73,6 +74,7 @@ public class InstrumentItem extends Item {
             case RULER -> drawing.line(laid.first(), spot, guide, color, waxed);
             case COMPASS -> shape(stack, player).map(shape -> drawing.figure(shape, laid.first(), spot, guide, color, waxed))
                     .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color, waxed));
+            case STRING -> drawing.curve(Curve.Ellipse.through(laid.first(), laid.second(), spot), guide, color, waxed);
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
     }
@@ -158,6 +160,8 @@ public class InstrumentItem extends Item {
             layAt(stack, player, anchor.getBlockPos(), spot, spot);
         } else if (kind != Kind.SET_SQUARE && spot.same(laid.first())) {
             lift(stack, player);
+        } else if (kind == Kind.STRING && laid.first().same(laid.second())) {
+            layAt(stack, player, anchor.getBlockPos(), laid.first(), spot);
         } else {
             draw(level, player, stack, anchor, laid, spot);
         }
@@ -195,7 +199,7 @@ public class InstrumentItem extends Item {
             if (kind == Kind.RULER && drawn.problem() == ChalkDrawing.Problem.ALREADY_THERE) {
                 stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), spot, spot));
             }
-            tell(player, drawn.problem().name().toLowerCase(Locale.ROOT));
+            tell(player, kind == Kind.STRING && drawn.problem() == ChalkDrawing.Problem.TOO_SMALL ? "string_tight" : drawn.problem().name().toLowerCase(Locale.ROOT));
             return;
         }
         List<Stroke> strokes = before.added(drawn.drawing());
@@ -266,7 +270,7 @@ public class InstrumentItem extends Item {
         } else if (middle != null && (kind == Kind.COMPASS || kind == Kind.RULER && !middle.isDrill())) {
             tell(player, middle.isChamber() ? kind == Kind.COMPASS ? "laid_chamber" : "laid_chamber_ruler" : kind == Kind.COMPASS ? "laid_great" : "laid_great_ruler");
         } else if (shape == null) {
-            tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT));
+            tell(player, "laid_" + kind.name().toLowerCase(Locale.ROOT) + (kind == Kind.STRING && !first.same(second) ? "_second" : ""));
         } else {
             tell(player, "laid_shape", AnchorDrawing.name(shape));
         }

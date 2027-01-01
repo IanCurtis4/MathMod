@@ -136,7 +136,8 @@ public record ChalkFunction(List<Phrase> phrases, List<Frame> frames, double unt
     }
 
     private static Optional<ChalkFunction> of(CircleReading reading, UnaryOperator<Phrase> said) {
-        if (!reading.found()) {
+        if (!reading.found() || reading.bends()) {
+            // A function only has sizes, and a curve is more than that.
             return Optional.empty();
         }
         List<Phrase> phrases = reading.phrases().stream().map(said).toList();

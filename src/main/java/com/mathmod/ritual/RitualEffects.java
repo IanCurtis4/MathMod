@@ -6,6 +6,7 @@ import com.mathmod.dimension.DimensionConstants;
 import com.mathmod.dimension.DimensionConstantsServices;
 import com.mathmod.dimension.RangeEnvelope;
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
@@ -96,7 +97,7 @@ public final class RitualEffects {
     private static Effect sealed(ServerLevel level, BlockPos anchor, CircleReading circle) {
         List<BlockPos> blocks = SealHaul.around(level, anchor, circle);
         return new Effect(Act.SEND, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(),
-                blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.no_sealed")) : note(ProgramExecutor.refusal(circle, level)));
+                blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.no_sealed")) : note(ProgramExecutor.refusal(circle, level)), circle.outline());
     }
 
     /** The blocks that would be sealed. What keeps one of them keeps all, so the screen says why. */
@@ -105,7 +106,7 @@ public final class RitualEffects {
         List<BlockPos> blocks = SealCircle.around(level, anchor, circle);
         Optional<Component> note = blocks.isEmpty() ? Optional.of(Component.translatable("block.mathmod.rune_anchor.circle.nothing_to_seal", NetworkWords.matter(circle.phrases().getFirst().whoMark())))
                 : note(ProgramExecutor.refusal(circle, level)).or(() -> SealWork.refusal(level, viewer, blocks).map(TerrainRefusal::message));
-        return new Effect(Act.SEAL, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(), note);
+        return new Effect(Act.SEAL, circle.until(), circle.from(), List.of(), blocks.stream().map(pos -> new Site(pos, false)).toList(), List.of(), note, circle.outline());
     }
 
     // ---- about creatures
@@ -115,16 +116,16 @@ public final class RitualEffects {
         double scale = DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(anchor)).rangeScale();
         List<Phrase> phrases = circle.reading().phrases();
         List<List<LivingEntity>> served = phrases.stream().map(phrase -> CorrespondenceRitual.served(level, anchor, circle, phrase)).toList();
-        List<Body> bodies = around(viewer, anchor, circle.until(scale)).stream().map(creature -> {
+        List<Body> bodies = around(viewer, anchor, circle.until(scale), circle.outline(scale)).stream().map(creature -> {
             List<Mark> states = new ArrayList<>();
             for (int i = 0; i < phrases.size(); i++) {
                 if (served.get(i).contains(creature)) {
                     states.add(phrases.get(i).givenMark());
                 }
             }
-            return new Body(creature.getId(), states.isEmpty() ? why(phrases, creature, anchor, circle.from(scale)) : Why.COUNTS, Vec3.ZERO, states);
+            return new Body(creature.getId(), states.isEmpty() ? why(phrases, creature, anchor, circle.from(scale), circle.outline(scale)) : Why.COUNTS, Vec3.ZERO, states);
         }).toList();
-        return new Effect(Act.KEEP, circle.until(scale), circle.from(scale), bodies, List.of(), List.of(), note(ProgramExecutor.refusal(circle.reading(), level)));
+        return new Effect(Act.KEEP, circle.until(scale), circle.from(scale), bodies, List.of(), List.of(), note(ProgramExecutor.refusal(circle.reading(), level)), circle.outline(scale));
     }
 
     /** Everybody on a list, wherever they are in the area of its network. */
@@ -144,17 +145,17 @@ public final class RitualEffects {
         Foresight seen = ProgramExecutor.foresee(circle, level, pos, viewer, anchor.choir().shines() ? anchor.choir().gain() : 1.0D);
         boolean wide = circle.phrases().stream().anyMatch(phrase -> phrase.who() != Sign.SELF);
         double until = wide ? until(circle, DimensionConstantsServices.forPlace(level, Vec3.atCenterOf(pos))) : 0.0D;
-        List<LivingEntity> near = around(viewer, pos, until);
+        List<LivingEntity> near = around(viewer, pos, until, circle.outline());
         seen.reached().stream().filter(LivingEntity.class::isInstance).map(LivingEntity.class::cast).filter(creature -> !near.contains(creature)).forEach(near::add);
         List<Body> bodies = near.stream().map(creature -> {
             boolean counts = seen.reached().contains(creature);
             List<Mark> states = !counts ? List.of() : circle.phrases().stream()
                     .filter(phrase -> phrase.kind() == Phrase.Kind.KEEP && CorrespondenceRitual.is(phrase.who(), creature)).map(Phrase::givenMark).toList();
-            return new Body(creature.getId(), counts ? Why.COUNTS : why(circle.phrases(), creature, pos, circle.from()),
+            return new Body(creature.getId(), counts ? Why.COUNTS : why(circle.phrases(), creature, pos, circle.from(), circle.outline()),
                     seen.pushes().containsKey(creature) ? creature.getDeltaMovement().add(seen.pushes().get(creature)) : Vec3.ZERO, states);
         }).toList();
         boolean pushes = circle.phrases().stream().anyMatch(phrase -> phrase.kind() == Phrase.Kind.PUSH);
-        return new Effect(pushes ? Act.PUSH : Act.GIVE, until, wide ? circle.from() : 0.0D, bodies, List.of(), List.of(), note(seen.refusal()));
+        return new Effect(pushes ? Act.PUSH : Act.GIVE, until, wide ? circle.from() : 0.0D, bodies, List.of(), List.of(), note(seen.refusal()), wide ? circle.outline() : Outline.NONE);
     }
 
     /** As far as the senses of a circle reach here, and never past its own line. */
@@ -166,21 +167,23 @@ public final class RitualEffects {
     }
 
     /** Everybody in the area whom the viewer could see, the nearest first. */
-    private static List<LivingEntity> around(ServerPlayer viewer, BlockPos anchor, double until) {
+    private static List<LivingEntity> around(ServerPlayer viewer, BlockPos anchor, double until, Outline outline) {
         Vec3 center = Vec3.atCenterOf(anchor);
         List<LivingEntity> near = new ArrayList<>(viewer.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(center, 2.0D * until, 2.0D * until, 2.0D * until),
-                creature -> creature.isAlive() && !creature.isSpectator() && !creature.isInvisibleTo(viewer) && creature.distanceToSqr(center) <= until * until));
+                creature -> creature.isAlive() && !creature.isSpectator() && !creature.isInvisibleTo(viewer) && creature.distanceToSqr(center) <= until * until
+                        && CorrespondenceRitual.holds(outline.end(), center, creature)));
         near.sort(Comparator.comparingDouble(creature -> creature.distanceToSqr(center)));
         return near;
     }
 
-    private static Why why(List<Phrase> phrases, LivingEntity creature, BlockPos anchor, double from) {
+    private static Why why(List<Phrase> phrases, LivingEntity creature, BlockPos anchor, double from, Outline outline) {
         if (phrases.stream().noneMatch(phrase -> CorrespondenceRitual.is(phrase.who(), creature))) {
             boolean players = phrases.stream().anyMatch(phrase -> phrase.who() == Sign.SELF);
             boolean creatures = phrases.stream().anyMatch(phrase -> phrase.who() == Sign.CREATURES);
             return creature instanceof ServerPlayer ? Why.NO_PLAYERS : players && !creatures ? Why.ONLY_PLAYERS : Why.ONLY_FOES;
         }
-        return creature.distanceToSqr(Vec3.atCenterOf(anchor)) < from * from ? Why.TOO_CLOSE
+        Vec3 center = Vec3.atCenterOf(anchor);
+        return creature.distanceToSqr(center) < from * from || !CorrespondenceRitual.holds(outline.start(), center, creature) ? Why.TOO_CLOSE
                 : creature instanceof ServerPlayer ? Why.NOT_NOW : Why.TOO_MANY;
     }
 

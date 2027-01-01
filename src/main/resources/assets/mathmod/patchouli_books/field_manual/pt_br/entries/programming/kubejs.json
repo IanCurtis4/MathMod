@@ -16,7 +16,7 @@
     {
       "type": "patchouli:text",
       "title": "Mudar só um campo",
-      "text": "Em kubejs/server_scripts, fora de eventos:$(br2)MathMod.change('structures/lathe', { radius: 5 })$(br)MathMod.change('remainder', { cistern_capacity: 128 })$(br2)O resto fica como no mod. Para algo novo, MathMod.add('pack:properties/x', {...}). Um erro diz o arquivo, a linha e o campo."
+      "text": "Em kubejs/server_scripts, fora de eventos:$(br2)MathMod.change('structures/lathe', { radius: 5 })$(br)MathMod.change('remainder', { cistern_capacity: 128 })$(br2)O resto fica como no mod. Para algo novo, MathMod.add('servidor:properties/x', {...}). Um erro diz o arquivo, a linha e o campo."
     },
     {
       "type": "patchouli:text",

@@ -4,16 +4,20 @@ import java.util.Optional;
 
 /**
  * A straight line between two places of a path, which gives the direction from one to the other. The path is a circle or a polygon
- * around the Anchor. How large it is does not matter, because everything is said in shares of one turn along it.
+ * around the Anchor, whose size does not matter, or a curve anywhere. Everything is said in shares of its whole length.
  *
  * @param corners of the polygon, or 0 for a circle
  * @param first   the angle of its first corner, clockwise from north. 0 for a circle
  * @param from    where it starts, from the first corner, or from north on a circle
  * @param step    how far along the path it ends, clockwise, or the other way when it is less than 0
  * @param each    true when each one starts from its own place, which is where the way out from the Anchor to it meets the path
+ *                On a curve it is the place of it that is nearest
  * @param refined true when its end goes to its start in halves, so that the direction is that of the path itself
+ * @param curve   the path when it is a curve, or {@code null}
  */
-public record Chord(int corners, double first, double from, double step, boolean each, boolean refined) {
+public record Chord(int corners, double first, double from, double step, boolean each, boolean refined, Curve curve) {
+    /** How far ahead of its own place somebody looks on a curve, in blocks. Farther than this cuts the bends, and nearer makes them sway. */
+    private static final double AHEAD = 1.0D;
     private static final double TURN = Math.PI * 2.0D;
     /** One degree. Both sides of a place may be that far from what they go to. */
     private static final double STILL = Math.PI / 180.0D;
@@ -24,6 +28,10 @@ public record Chord(int corners, double first, double from, double step, boolean
 
     /** On a line of blocks that goes out of the circle, which has a way of its own. */
     public static final Chord LINE = new Chord(0, 0.0D, 0.0D, 0.0D, true, true);
+
+    public Chord(int corners, double first, double from, double step, boolean each, boolean refined) {
+        this(corners, first, from, step, each, refined, null);
+    }
 
     public Chord {
         first = grain(first);
@@ -48,18 +56,29 @@ public record Chord(int corners, double first, double from, double step, boolean
         Chord path = new Chord(corners, first, 0.0D, USUAL_STEP, each, refined);
         double start = path.along(Spot.CENTER.angleTo(from));
         double end = path.along(Spot.CENTER.angleTo(to));
-        if (!path.on(radius, start).same(from) || !path.on(radius, end).same(to)) {
-            return Optional.empty();
-        }
+        return path.on(radius, start).same(from) && path.on(radius, end).same(to) ? Optional.of(path.between(start, end, true)) : Optional.empty();
+    }
+
+    /** The same on a curve. */
+    static Optional<Chord> between(Curve curve, Spot from, Spot to, boolean each, boolean refined) {
+        CurveTrace trace = curve.trace();
+        return trace.distanceTo(from) < Spot.SAME && trace.distanceTo(to) < Spot.SAME
+                ? Optional.of(new Chord(0, 0.0D, 0.0D, USUAL_STEP, each, refined, curve).between(trace.share(from), trace.share(to), curve.closed())) : Optional.empty();
+    }
+
+    private Chord between(double start, double end, boolean closed) {
         double step = end - start;
+        if (!closed) {
+            return new Chord(corners, first, start, step, each, refined, curve);
+        }
         // The shorter way. Half of it is as long both ways, and goes clockwise.
         step = step > 0.5D + Spot.SAME ? step - 1.0D : step <= -0.5D + Spot.SAME ? step + 1.0D : step;
-        return Optional.of(new Chord(corners, first, start, step, each, refined));
+        return new Chord(corners, first, start, step, each, refined, curve);
     }
 
     /** The same one after so many quarters of a turn, clockwise. One where each starts from its own place on a circle looks the same. */
     Chord turned(int quarters) {
-        return isLine() ? this : corners == 0 ? new Chord(0, 0.0D, from + quarters / 4.0D, step, each, refined)
+        return isLine() ? this : curve != null ? new Chord(0, 0.0D, from, step, each, refined, curve.turned(quarters)) : corners == 0 ? new Chord(0, 0.0D, from + quarters / 4.0D, step, each, refined)
                 : new Chord(corners, (first + quarters * TURN / 4.0D) % TURN, from, step, each, refined);
     }
 
@@ -69,11 +88,14 @@ public record Chord(int corners, double first, double from, double step, boolean
 
     /** True for one that can be drawn. */
     public boolean valid() {
-        return (corners == 0 ? first == 0.0D : corners >= 3 && corners <= 12 && first >= 0.0D && first < TURN) && from >= 0.0D && Math.abs(step) >= 0.01D && Math.abs(step) <= 0.5D + Spot.SAME;
+        return (curve != null ? corners == 0 && first == 0.0D && curve.drawable() : corners == 0 ? first == 0.0D : corners >= 3 && corners <= 12 && first >= 0.0D && first < TURN) && from >= 0.0D && Math.abs(step) >= 0.01D && Math.abs(step) <= 0.5D + Spot.SAME;
     }
 
     /** The place on a path of this size. */
     public Spot on(double radius, double share) {
+        if (curve != null) {
+            return curve.trace().on(share);
+        }
         double turns = share - Math.floor(share);
         if (corners == 0) {
             return Spot.CENTER.at(radius, turns * TURN);
@@ -103,6 +125,20 @@ public record Chord(int corners, double first, double from, double step, boolean
     /** The direction as an angle, clockwise from north. Nothing where the path has a corner, and it is refined. */
     public Optional<Double> direction() {
         return direction(from);
+    }
+
+    /**
+     * Where to for somebody at a place, when {@link #each} starts from its own. Around the Anchor only the side of it counts. On a
+     * curve everybody goes from where they stand to a place ahead on it, so nobody is left beside it.
+     */
+    public Optional<Double> direction(Spot place) {
+        if (curve == null) {
+            return place.same(Spot.CENTER) ? Optional.empty() : direction(along(Spot.CENTER.angleTo(place)));
+        }
+        CurveTrace trace = curve.trace();
+        double ahead = refined ? Math.copySign(Math.min(0.5D, AHEAD / trace.length()), step) : step;
+        Spot goal = trace.on(trace.share(place) + ahead);
+        return goal.distanceTo(place) < ChalkDrawing.MIN_SIZE ? Optional.empty() : Optional.of(place.angleTo(goal));
     }
 
     /** The same for one that starts somewhere else. */

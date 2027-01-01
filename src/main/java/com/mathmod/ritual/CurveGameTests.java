@@ -1,0 +1,247 @@
+package com.mathmod.ritual;
+
+import com.mathmod.MathMod;
+import com.mathmod.block.RuneAnchorBlockEntity;
+import com.mathmod.drawing.ChalkColor;
+import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.DrawnFigures;
+import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Shape;
+import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Spot;
+import com.mathmod.item.ChalkPurse;
+import com.mathmod.program.ProgramExecutionResult;
+import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModItems;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+
+/** Curves with the string: how far a magic goes, where creatures walk, and what each use of the string leaves on the floor. */
+@GameTestHolder(MathMod.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class CurveGameTests {
+    private static final String BATCH = "curve_";
+    private static final int HEIGHT = 262;
+    private static final int RADIUS = 7;
+    private static final Spot WEST = new Spot(-3.0D, 0.0D);
+    private static final Spot EAST = new Spot(3.0D, 0.0D);
+    private static final Spot NORTH = new Spot(0.0D, -4.0D);
+    private static final Curve ELLIPSE = Curve.Ellipse.through(WEST, EAST, NORTH);
+
+    private CurveGameTests() {
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 1)
+    public static void aPushStopsAtTheEdgeOfAnEllipse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Pig in = pig(level, center, new Spot(4.6D, 0.0D));
+        // As far from the Anchor as the other one, where the curve is nearer.
+        Pig out = pig(level, center, new Spot(0.0D, 4.6D));
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(figure(ellipse(), Sign.UP, 4));
+        ProgramExecutionResult result = anchor.execute(level);
+        helper.assertTrue(result.success() && in.getDeltaMovement().y > 0.3D && out.getDeltaMovement().y < 0.1D,
+                "only the one inside: " + result + ", " + in.getDeltaMovement() + ", " + out.getDeltaMovement());
+        int paid = 64 - offering.getItem().getCount();
+
+        // With a circle inside, it starts there.
+        in.setDeltaMovement(Vec3.ZERO);
+        Pig near = pig(level, center, new Spot(0.0D, 1.5D));
+        anchor.setDrawing(figure(ellipse().circle(Spot.CENTER, new Spot(0.0D, -2.0D), false).drawing(), Sign.UP, 4));
+        ProgramExecutionResult between = anchor.execute(level);
+        helper.assertTrue(between.success() && in.getDeltaMovement().y > 0.3D && near.getDeltaMovement().y < 0.1D && out.getDeltaMovement().y < 0.1D,
+                "only the one between both: " + between + ", " + anchor.circle());
+        helper.assertTrue(64 - offering.getItem().getCount() == 2 * paid && paid > 0, "a curve costs what a circle costs: " + paid);
+
+        // The same edge, larger, for a magic that stays lit.
+        CircleReading circle = CircleReading.of(figure(ellipse(), Sign.UP, 4));
+        KeptCircle kept = new KeptCircle(circle);
+        double scale = kept.until(1.0D) / circle.until();
+        in.moveTo(center.getX() + 0.5D + 4.6D * scale, center.getY(), center.getZ() + 0.5D);
+        out.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 0.5D + 4.6D * scale);
+        List<LivingEntity> served = CorrespondenceRitual.served(level, center, kept, circle.phrases().getFirst());
+        helper.assertTrue(scale > 1.0D && served.contains(in) && !served.contains(out), "the same edge at " + scale + ": " + served);
+        finish(helper, center, List.of(in, out, near), offering);
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 2, timeoutTicks = 540)
+    public static void pigsWalkAlongAnEllipse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        List<Pig> pigs = List.of(walker(level, center, new Spot(0.0D, -4.0D)), walker(level, center, new Spot(4.2D, 1.0D)), walker(level, center, new Spot(-3.0D, 1.5D)));
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(figure(ellipse(), Sign.CHORD, 1).line(NORTH, new Spot(5.0D, 0.0D), false).drawing()
+                .mark(new Mark(NORTH, Sign.GAP, 0)).drawing().mark(new Mark(new Spot(5.0D, 0.0D), Sign.REFINE, 0)).drawing());
+        helper.assertTrue(anchor.circle().found() && anchor.circle().phrases().getFirst().chord().orElseThrow().curve().same(ELLIPSE), "the ellipse is the path: " + anchor.circle());
+        double[] went = new double[3];
+        double[] last = pigs.stream().mapToDouble(pig -> ELLIPSE.trace().share(spot(center, pig))).toArray();
+        double[] farthest = new double[1];
+        int ticks = 440;
+        for (int tick = 1; tick <= ticks; tick++) {
+            int now = tick;
+            helper.runAfterDelay(tick, () -> {
+                offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+                if (now % 4 == 0) {
+                    ProgramExecutionResult result = anchor.execute(level);
+                    helper.assertTrue(result.success(), "it must go on: " + result);
+                }
+                for (int i = 0; i < 3; i++) {
+                    Spot at = spot(center, pigs.get(i));
+                    double share = ELLIPSE.trace().share(at);
+                    went[i] += Math.IEEEremainder(share - last[i], 1.0D);
+                    last[i] = share;
+                    if (now > 60) {
+                        farthest[0] = Math.max(farthest[0], ELLIPSE.trace().distanceTo(at));
+                    }
+                }
+            });
+        }
+        helper.runAfterDelay(ticks + 1, () -> {
+            MathMod.LOGGER.info("Pigs on an ellipse went {} of it, {} blocks beside it at most", went, farthest[0]);
+            helper.assertTrue(went[0] > 1.0D && went[1] > 1.0D && went[2] > 1.0D, "all the way around: " + java.util.Arrays.toString(went));
+            helper.assertTrue(farthest[0] < 0.8D, "and on the line: " + farthest[0]);
+            finish(helper, center, pigs, offering);
+        });
+    }
+
+    @GameTest(template = "empty", batch = BATCH + 3, timeoutTicks = 200)
+    public static void threeUsesOfTheStringDrawAnEllipse(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 2.5D);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+        ItemStack string = new ItemStack(ModItems.MARKING_STRING.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, string);
+        int before = ChalkPurse.count(player, ModItems.CHALK.get());
+        helper.runAfterDelay(1, () -> use(player, center, WEST));
+        helper.runAfterDelay(8, () -> use(player, center, EAST));
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(anchor.drawing().isEmpty(), "two nails draw nothing");
+            // Between the nails there is nothing left of the string.
+            use(player, center, new Spot(1.0D, 0.0D));
+            helper.assertTrue(anchor.drawing().isEmpty(), "a tight string draws nothing");
+        });
+        helper.runAfterDelay(22, () -> {
+            use(player, center, NORTH);
+            helper.assertTrue(DrawnFigures.curves(anchor.drawing()).size() == 1 && DrawnFigures.curves(anchor.drawing()).getFirst().same(ELLIPSE), "the ellipse: " + anchor.drawing());
+            int spent = before - ChalkPurse.count(player, ModItems.CHALK.get());
+            helper.assertTrue(spent == Math.ceil(ELLIPSE.trace().length() - 1.0E-6D), "a block for each block of it: " + spent);
+            CompoundTag saved = anchor.saveWithFullMetadata(level.registryAccess());
+            RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+            loaded.loadWithComponents(saved, level.registryAccess());
+            helper.assertTrue(loaded.drawing().equals(anchor.drawing()), "saved with the world: " + loaded.drawing());
+        });
+        helper.runAfterDelay(29, () -> {
+            clear(level, center);
+            player.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void use(ServerPlayer player, BlockPos center, Spot spot) {
+        ItemStack stack = player.getMainHandItem();
+        Item item = stack.getItem();
+        BlockPos floor = BlockPos.containing(center.getX() + 0.5D + spot.x(), center.getY() - 1, center.getZ() + 0.5D + spot.z());
+        item.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(
+                new Vec3(center.getX() + 0.5D + spot.x(), center.getY(), center.getZ() + 0.5D + spot.z()), Direction.UP, floor, false)));
+    }
+
+    private static ChalkDrawing ellipse() {
+        return ChalkDrawing.EMPTY.curve(ELLIPSE, false, ChalkColor.WHITE, false).drawing();
+    }
+
+    private static ChalkDrawing figure(ChalkDrawing around, Sign where, int dots) {
+        ChalkDrawing drawing = around.figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -3.0D), false, ChalkColor.WHITE).drawing();
+        Sign[] signs = {Sign.CREATURES, where, Sign.IMPULSE};
+        for (int i = 0; i < 3; i++) {
+            drawing = drawing.mark(new Mark(Spot.CENTER.at(3.0D, Math.PI * 2.0D * i / 3.0D), signs[i], i == 2 ? dots : 0)).drawing();
+        }
+        return drawing;
+    }
+
+    private static Spot spot(BlockPos center, Pig pig) {
+        return new Spot(pig.getX() - center.getX() - 0.5D, pig.getZ() - center.getZ() - 0.5D);
+    }
+
+    /** One that has weight and feet, and no wishes. */
+    private static Pig walker(ServerLevel level, BlockPos center, Spot spot) {
+        Pig pig = pig(level, center, spot);
+        pig.setNoAi(false);
+        pig.goalSelector.removeAllGoals(goal -> true);
+        return pig;
+    }
+
+    private static Pig pig(ServerLevel level, BlockPos center, Spot spot) {
+        Pig pig = EntityType.PIG.create(level);
+        pig.setNoAi(true);
+        pig.moveTo(center.getX() + 0.5D + spot.x(), center.getY(), center.getZ() + 0.5D + spot.z(), 0.0F, 0.0F);
+        level.addFreshEntity(pig);
+        return pig;
+    }
+
+    private static BlockPos floor(GameTestHelper helper) {
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos center = new BlockPos((origin.getX() & ~15) + 8, HEIGHT, (origin.getZ() & ~15) + 8);
+        clear(helper.getLevel(), center);
+        BlockPos.betweenClosed(center.offset(-RADIUS, -1, -RADIUS), center.offset(RADIUS, -1, RADIUS))
+                .forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState()));
+        return center;
+    }
+
+    private static RuneAnchorBlockEntity anchor(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        return (RuneAnchorBlockEntity) level.getBlockEntity(pos);
+    }
+
+    private static ItemEntity drop(ServerLevel level, BlockPos anchor) {
+        ItemEntity entity = new ItemEntity(level, anchor.getX() + 0.5D, anchor.getY() + 1.0D, anchor.getZ() + 0.5D, new ItemStack(Items.AMETHYST_SHARD, 64), 0.0D, 0.0D, 0.0D);
+        entity.setNeverPickUp();
+        level.addFreshEntity(entity);
+        return entity;
+    }
+
+    private static void clear(ServerLevel level, BlockPos center) {
+        for (BlockPos pos : BlockPos.betweenClosed(center.offset(-RADIUS, -1, -RADIUS), center.offset(RADIUS, 2, RADIUS))) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private static void finish(GameTestHelper helper, BlockPos center, List<Pig> pigs, ItemEntity offering) {
+        pigs.forEach(Pig::discard);
+        offering.discard();
+        clear(helper.getLevel(), center);
+        helper.succeed();
+    }
+}

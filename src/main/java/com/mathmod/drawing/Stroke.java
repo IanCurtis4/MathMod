@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * What a ruler or a compass draws. A guide is the light line of a construction: it only gives crossings, so a straight
+ * What a ruler, a compass or a string draws. A guide is the light line of a construction: it only gives crossings, so a straight
  * guide runs on past both of its ends. A guide leaves no chalk, so it is always white.
  */
 public sealed interface Stroke {
@@ -127,12 +127,38 @@ public sealed interface Stroke {
         }
     }
 
+    /** A curve that a string keeps the chalk on. */
+    record Bend(Curve curve, boolean guide, ChalkColor color, boolean waxed) implements Stroke {
+        public Bend(Curve curve, boolean guide) {
+            this(curve, guide, ChalkColor.WHITE, false);
+        }
+
+        @Override
+        public double length() {
+            return curve.trace().length();
+        }
+
+        @Override
+        public double distanceTo(Spot spot) {
+            return curve.trace().distanceTo(spot);
+        }
+
+        @Override
+        public boolean covers(Stroke other) {
+            return other instanceof Bend bend && bend.guide == guide && bend.color == color && (waxed || !bend.waxed) && curve.same(bend.curve);
+        }
+    }
+
     /** Where two strokes cross or touch. Two pieces of the same line or circle give nothing new. */
     static List<Spot> crossings(Stroke first, Stroke second) {
-        return switch (first) {
-            case Line line -> second instanceof Line other ? crossings(line, other) : crossings(line, (Circle) second);
-            case Circle circle -> second instanceof Line other ? crossings(other, circle) : crossings(circle, (Circle) second);
-        };
+        if (first instanceof Bend bend) {
+            return bend.curve.trace().crossings(second);
+        }
+        if (second instanceof Bend bend) {
+            return bend.curve.trace().crossings(first);
+        }
+        return first instanceof Line line ? second instanceof Line other ? crossings(line, other) : crossings(line, (Circle) second)
+                : second instanceof Line other ? crossings(other, (Circle) first) : crossings((Circle) first, (Circle) second);
     }
 
     private static List<Spot> crossings(Line a, Line b) {

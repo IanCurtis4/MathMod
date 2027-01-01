@@ -173,7 +173,7 @@ public record NetworkReading(List<Errand> errands, Optional<Judgement> judgement
         List<Stroke.Circle> circles = DrawnFigures.circles(drawing, Spot.CENTER);
         Reader reader = new Reader(FallLine.in(drawing).rest());
         reader.errands(circles.size());
-        return new Luck.Site(reader.sides, circles);
+        return new Luck.Site(reader.sides, circles, DrawnFigures.curves(drawing));
     }
 
     private static NetworkReading certain(ChalkDrawing drawing) {

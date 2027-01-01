@@ -66,6 +66,7 @@ public final class ProgramExecutionPolicy {
             "figure_turn",
             "figure_radius",
             "sphere_region",
+            "curve_region",
             "box_region",
             "region_union",
             "region_intersection",

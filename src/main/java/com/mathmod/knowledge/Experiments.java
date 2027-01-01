@@ -109,7 +109,7 @@ public final class Experiments {
 
     /** The same for the same strokes and symbols, whatever chalk they are in and however often one of them is refined. */
     private static String print(ChalkDrawing said) {
-        String all = Stream.concat(said.strokes().stream().filter(stroke -> !stroke.guide()).map(stroke -> stroke instanceof Stroke.Line line ? line.from() + " " + line.to() : stroke instanceof Stroke.Circle circle ? circle.center() + " " + circle.radius() : ""),
+        String all = Stream.concat(said.strokes().stream().filter(stroke -> !stroke.guide()).map(stroke -> stroke instanceof Stroke.Line line ? line.from() + " " + line.to() : stroke instanceof Stroke.Circle circle ? circle.center() + " " + circle.radius() : ((Stroke.Bend) stroke).curve().text()),
                 said.marks().stream().filter(mark -> mark.sign() != Sign.REFINE).map(Mark::toString)).sorted().collect(Collectors.joining(";"));
         return UUID.nameUUIDFromBytes(all.getBytes(StandardCharsets.UTF_8)).toString();
     }

@@ -81,6 +81,7 @@ rune mathmod:cyclic_rotate_y budget=2 grade=2 enabled=true materials=[] quantiti
 rune mathmod:figure_turn budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[symmetry] executor=figure_turn purity=OBSERVATION
 rune mathmod:figure_radius budget=2 grade=2 enabled=true materials=[] quantities=[AttributeRequirement[attribute=space, amount=1]] declared=[spatial] executor=figure_radius purity=OBSERVATION
 rune mathmod:sphere_region budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=sphere_region purity=PURE
+rune mathmod:curve_region budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=curve_region purity=PURE
 rune mathmod:box_region budget=2 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=box_region purity=PURE
 rune mathmod:region_union budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_union purity=PURE
 rune mathmod:region_intersection budget=1 grade=1 enabled=true materials=[] quantities=[] declared=[] executor=region_intersection purity=PURE

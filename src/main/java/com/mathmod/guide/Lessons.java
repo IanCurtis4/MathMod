@@ -7,6 +7,7 @@ import com.mathmod.cipher.Cipher;
 import com.mathmod.cipher.CipherPixels;
 import com.mathmod.drawing.AlloyDisc;
 import com.mathmod.drawing.ChalkDrawing;
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.FallLine;
@@ -71,7 +72,7 @@ public final class Lessons {
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.ofEntries(
-            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("chalk", "symbols"),
+            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
             Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("dregs_heap", "order"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
@@ -99,7 +100,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
             center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), matter(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -162,7 +163,7 @@ public final class Lessons {
             }
             return of(switch (first.kind()) {
                 case CARRY -> circle.phrases().getFirst().carriesSun() ? "sun" : circle.phrases().getFirst().carriesSealed() ? "sealed_line" : "line";
-                case PUSH -> circle.phrases().getFirst().chord().isPresent() ? "path" : circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
+                case PUSH -> circle.phrases().getFirst().chord().isPresent() ? circle.phrases().getFirst().chord().get().curve() != null ? "bend" : "path" : !circle.outline().isEmpty() ? "ellipse" : circle.phrases().getFirst().answer(Phrase.Question.WHERE) instanceof Phrase.Answer.Symbol symbol && symbol.sign() == Sign.STEP ? "sweep" : "jump";
                 case KEEP -> circle.phrases().getFirst().sealsBlocks() ? "seal_square" : circle.phrases().getFirst().state() == Sign.PROPERTY ? "property" : "state";
                 case MEASURE -> "measure";
             });
@@ -622,6 +623,41 @@ public final class Lessons {
         lesson.step(Tool.CHALK).mark(east(5.0D), Sign.REFINE, 0)
                 .step(Tool.HAND).area(5.0D);
         pigs.forEach(pig -> lesson.flies(Body.PIG, pig, pig.at(3.0D, Spot.CENTER.angleTo(pig) + Math.PI / 2.0D), 0.4D));
+        return lesson.build();
+    }
+
+    /** Two nails and a string. The sum of both ways never changes, and the magic goes up to the curve. */
+    private static Lesson ellipse() {
+        Spot west = east(-3.0D);
+        Spot east = east(3.0D);
+        Spot far = east(5.0D);
+        Spot between = new Spot(10.0D / 3.0D, Math.sqrt(16.0D * (1.0D - 4.0D / 9.0D)));
+        Spot in = new Spot(4.0D, 1.0D);
+        Spot out = new Spot(0.5D, -5.5D);
+        return new LessonBuilder("ellipse", Group.CIRCLES)
+                .step(Tool.HAND).points(west, east)
+                .step(Tool.STRING).ellipse(west, east, north(4.0D))
+                .step(Tool.HAND).points(north(4.0D), between, far).label(new Place(0.0D, 0.9D, -4.0D), "5 + 5")
+                .label(new Place(between.x(), 0.9D, between.z()), "7 + 3").label(new Place(5.0D, 0.9D, 0.0D), "8 + 2")
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.UP, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.HAND).area(5.0D).flies(Body.PIG, in, in, 2.2D).stands(Body.PIG, out)
+                .build();
+    }
+
+    /** The Chord that gets short, on an ellipse: everybody walks along it. */
+    private static Lesson bend() {
+        Curve curve = Curve.Ellipse.through(east(-3.0D), east(3.0D), north(4.0D));
+        LessonBuilder lesson = new LessonBuilder("bend", Group.CIRCLES)
+                .step(Tool.STRING).ellipse(east(-3.0D), east(3.0D), north(4.0D))
+                .step(Tool.COMPASS).figure(new Shape(3, 1), Spot.CENTER, north(3.0D), false)
+                .step(Tool.CHALK).mark(corner(3, 3.0D, 0), Sign.CREATURES, 0).mark(corner(3, 3.0D, 1), Sign.CHORD, 0).mark(corner(3, 3.0D, 2), Sign.IMPULSE, 4)
+                .step(Tool.RULER).lines(north(4.0D), east(5.0D))
+                .step(Tool.CHALK).mark(north(4.0D), Sign.GAP, 0).mark(east(5.0D), Sign.REFINE, 0)
+                .step(Tool.HAND).area(5.0D);
+        for (double share : new double[]{0.05D, 0.4D, 0.7D}) {
+            lesson.flies(Body.PIG, curve.trace().on(share), curve.trace().on(share + 0.08D), 0.3D);
+        }
         return lesson.build();
     }
 

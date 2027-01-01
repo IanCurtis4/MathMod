@@ -174,7 +174,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         shown.spots().stream()
                 .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
                 .forEach(spot -> floor.mark(spot, 1, MathSemanticColors.TEAL));
-        if (waiting && chosen != null) {
+        boolean half = waiting && item.kind() == InstrumentItem.Kind.STRING && laid.first().same(laid.second());
+        if (waiting && chosen != null && !half) {
             ChalkDrawing.Drawn drawn = item.draw(shown.drawing(), instrument, player, laid, chosen);
             if (drawn.problem() == null) {
                 preview(floor, shown.drawing().added(drawn.drawing()));
@@ -182,6 +183,7 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
         if (waiting && item.kind() != InstrumentItem.Kind.SET_SQUARE) {
             floor.mark(laid.first(), 2, MathSemanticColors.GOLD);
+            floor.mark(laid.second(), 2, MathSemanticColors.GOLD);
             if (laid.first().same(Spot.CENTER)) {
                 floor.ring(laid.first(), MathSemanticColors.GOLD);
             }

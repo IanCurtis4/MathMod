@@ -16,7 +16,7 @@ public enum RangeEnvelope {
     TARGET_QUERY(Ranges.CREATURE_SEARCH, 16.0D, true, "nearby_entities", "sense_nearby_entities"),
     ENTITY_PULSE(Ranges.PULSE_RADIUS, 12.0D, true, "pulse_nearby_entities"),
     BLOCK_QUERY(Ranges.BLOCK_SEARCH, 8.0D, true, "nearby_blocks"),
-    REGION_RADIUS(Ranges.REGION_RADIUS, 12.0D, false, "sphere_region", "solid_of_revolution"),
+    REGION_RADIUS(Ranges.REGION_RADIUS, 12.0D, false, "sphere_region", "curve_region", "solid_of_revolution"),
     REGION_BOX(Ranges.REGION_BOX, 24.0D, false, "box_region"),
     /**
      * From a Gnomon or an Anchor to its Remainder Cistern, and from a Witness Pedestal to its caster

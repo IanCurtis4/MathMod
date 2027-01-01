@@ -132,7 +132,7 @@ public record Luck(List<Chance> chances, List<Choice> choices) {
     }
 
     /** What a line can touch. @param figures the sides of each one that says something, in the order in which they are read */
-    record Site(List<List<Stroke.Line>> figures, List<Stroke.Circle> circles) {
+    record Site(List<List<Stroke.Line>> figures, List<Stroke.Circle> circles, List<Curve> curves) {
     }
 
     /** @param problem {@code null} when all of it can be read */
@@ -199,7 +199,8 @@ public record Luck(List<Chance> chances, List<Choice> choices) {
     private static boolean touchesCircle(Stroke.Line line, Site site) {
         double near = line.distanceTo(Spot.CENTER);
         double far = Math.max(line.from().distanceTo(Spot.CENTER), line.to().distanceTo(Spot.CENTER));
-        return site.circles.stream().anyMatch(circle -> near <= circle.radius() + TOUCHES && far >= circle.radius() - TOUCHES);
+        return site.circles.stream().anyMatch(circle -> near <= circle.radius() + TOUCHES && far >= circle.radius() - TOUCHES)
+                || site.curves.stream().map(Curve::trace).anyMatch(curve -> curve.distanceTo(line.from()) <= TOUCHES || curve.distanceTo(line.to()) <= TOUCHES || !curve.crossings(line).isEmpty());
     }
 
     static Read read(Found found, Site site) {

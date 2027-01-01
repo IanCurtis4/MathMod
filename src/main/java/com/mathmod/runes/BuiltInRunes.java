@@ -426,6 +426,17 @@ public final class BuiltInRunes {
                 .purity(RunePurity.PURE)
                 .build());
 
+        // The curve stands in the node, and the radius is the farthest that it may go.
+        registry.register(builtIn("mathmod:curve_region")
+                .tier(RuneTier.FUNDAMENTAL)
+                .input("center", RuneType.VEC3)
+                .input("radius", RuneType.NUMBER)
+                .output(RuneType.REGION)
+                .budgetCost(2)
+                .executorKey("curve_region")
+                .purity(RunePurity.PURE)
+                .build());
+
         registry.register(builtIn("mathmod:box_region")
                 .tier(RuneTier.FUNDAMENTAL)
                 .input("min", RuneType.VEC3)

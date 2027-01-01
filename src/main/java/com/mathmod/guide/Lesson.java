@@ -44,6 +44,7 @@ public record Lesson(String id, Group group, List<Step> steps) {
         return switch (stroke) {
             case Stroke.Line line -> Math.max(extent(line.from()), extent(line.to()));
             case Stroke.Circle circle -> extent(circle.center()) + circle.radius();
+            case Stroke.Bend bend -> bend.curve().trace().extent();
         };
     }
 

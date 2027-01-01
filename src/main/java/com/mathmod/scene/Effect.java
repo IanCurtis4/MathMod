@@ -1,6 +1,8 @@
 package com.mathmod.scene;
 
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
 import net.minecraft.core.BlockPos;
@@ -24,8 +26,9 @@ import java.util.Optional;
  * @param sites  the blocks that it works with
  * @param trips  what goes from one block to another
  * @param note   why nothing would happen now
+ * @param outline the curves that the area ends at, which {@code until} and {@code from} only go around
  */
-public record Effect(Act act, double until, double from, List<Body> bodies, List<Site> sites, List<Trip> trips, Optional<Component> note) {
+public record Effect(Act act, double until, double from, List<Body> bodies, List<Site> sites, List<Trip> trips, Optional<Component> note, Outline outline) {
     /** As many as the blocks that one work may change. */
     private static final int MOST = 128;
     private static final StreamCodec<RegistryFriendlyByteBuf, Vec3> VECTOR = StreamCodec.of(
@@ -136,6 +139,11 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
     public static final StreamCodec<RegistryFriendlyByteBuf, Effect> STREAM_CODEC = StreamCodec.ofMember(Effect::write, Effect::read);
     public static final Effect NONE = new Effect(Act.NONE, 0.0D, 0.0D, List.of(), List.of(), List.of(), Optional.empty());
 
+    /** With round edges. */
+    public Effect(Act act, double until, double from, List<Body> bodies, List<Site> sites, List<Trip> trips, Optional<Component> note) {
+        this(act, until, from, bodies, sites, trips, note, Outline.NONE);
+    }
+
     public Effect {
         bodies = few(bodies);
         sites = few(sites);
@@ -158,11 +166,21 @@ public record Effect(Act act, double until, double from, List<Body> bodies, List
         Site.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).encode(buffer, sites);
         Trip.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).encode(buffer, trips);
         ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.encode(buffer, note);
+        buffer.writeUtf(outline.outer() == null ? "" : outline.outer().text());
+        buffer.writeUtf(outline.inner() == null ? "" : outline.inner().text());
+        buffer.writeDouble(outline.past());
+        buffer.writeDouble(outline.before());
+        buffer.writeDouble(outline.scale());
+    }
+
+    private static Curve curve(RegistryFriendlyByteBuf buffer) {
+        return Curve.read(buffer.readUtf()).filter(curve -> curve.trace().reaches()).orElse(null);
     }
 
     private static Effect read(RegistryFriendlyByteBuf buffer) {
         return new Effect(buffer.readEnum(Act.class), buffer.readDouble(), buffer.readDouble(),
                 Body.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).decode(buffer), Site.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).decode(buffer),
-                Trip.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).decode(buffer), ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.decode(buffer));
+                Trip.STREAM_CODEC.apply(ByteBufCodecs.list(MOST)).decode(buffer), ComponentSerialization.TRUSTED_OPTIONAL_STREAM_CODEC.decode(buffer),
+                new Outline(curve(buffer), curve(buffer), buffer.readDouble(), buffer.readDouble(), buffer.readDouble()));
     }
 }

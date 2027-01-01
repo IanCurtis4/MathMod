@@ -63,6 +63,22 @@
       "type": "patchouli:text",
       "title": "Figuras aprendidas",
       "text": "Feche uma figura com a régua uma vez, e ela fica aprendida.$(br2)Use o compasso no ar para trocar o círculo por ela. Depois, no chão: o meio, e o primeiro canto. Todos os lados saem de uma vez, e gastam o mesmo giz. Agachado, saem só guias."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:marking_string",
+      "title": "Barbante",
+      "text": "Gira em volta de dois pregos."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Elipse",
+      "text": "Com o barbante: um prego, o outro, e um ponto por onde o giz passa. Os pregos são pontos do desenho.$(br2)Do giz aos dois pregos, a soma é sempre o barbante inteiro. Com os pregos mais longe um do outro, a elipse fica mais fina."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Curvas que alcançam",
+      "text": "Uma curva em volta da Âncora diz até onde, em cada direção. Com outro traço por dentro, a magia começa nele.$(br2)Cada reta que sai da Âncora deve cruzar a curva uma vez só. Senão, ela serve só de caminho para a $(l:environment/circles)Corda$(/l), e pode ficar em qualquer lugar do desenho."
     }
   ]
 }

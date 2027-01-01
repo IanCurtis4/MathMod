@@ -1,6 +1,7 @@
 package com.mathmod.ritual;
 
 import com.mathmod.drawing.CircleReading;
+import com.mathmod.drawing.Outline;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.program.CircleProgram;
 import com.mathmod.program.ProgramExecutionPolicy;
@@ -33,6 +34,11 @@ public record KeptCircle(CircleReading reading) {
     /** Where the area starts, or 0. */
     public double from(double rangeScale) {
         return reading.from() * scale(rangeScale);
+    }
+
+    /** The curves that it ends at, as large as the two radii are. */
+    public Outline outline(double rangeScale) {
+        return reading.outline().scaled(scale(rangeScale));
     }
 
     private double written() {

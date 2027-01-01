@@ -58,6 +58,8 @@ public final class ProgramSaturationAnalyzer {
                         Envelope.constant("limit", 1.0D, Ranges.REGION_SAMPLES.count()))),
                 Map.entry("sphere_region", List.of(
                         Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
+                Map.entry("curve_region", List.of(
+                        Envelope.range("radius", Source.NUMBER, 0.0D, RangeEnvelope.REGION_RADIUS))),
                 Map.entry("disintegrate_region", List.of(
                         Envelope.constant("hardest", 0.0D, Ranges.CARVED_HARDNESS.now()))),
                 Map.entry("raycast_block", List.of(
