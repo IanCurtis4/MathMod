@@ -57,7 +57,11 @@ public final class GreatArcs {
         if (!level.isLoaded(pos)) {
             return false;
         }
-        BlockState state = level.getBlockState(pos);
+        return fits(level, pos, level.getBlockState(pos));
+    }
+
+    /** The same for a block that is still to come. */
+    public static boolean fits(Level level, BlockPos pos, BlockState state) {
         Block block = state.getBlock();
         return state.isCollisionShapeFullBlock(level, pos) && state.isFaceSturdy(level, pos, Direction.UP) && !state.hasBlockEntity()
                 && !(block instanceof Fallable) && state.getDestroySpeed(level, pos) >= 0.0F && block.asItem() instanceof BlockItem item && item.getBlock() == block;

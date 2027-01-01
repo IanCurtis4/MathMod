@@ -33,6 +33,8 @@ public enum RitualSwitch {
     SOLID_CHOIR,
     /** Strokes that turn back what reaches them. */
     REBOUND,
+    /** Blocks that go up by the form of a plan. */
+    PLOTTER,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** The crucible. What is in it stays there. */
     MELTING(true),

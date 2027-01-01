@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "title_key": "epiphany.mathmod.experience.scale.title",
+  "changes": "size",
+  "sees": [
+    "blocks"
+  ],
+  "least": 1
+}

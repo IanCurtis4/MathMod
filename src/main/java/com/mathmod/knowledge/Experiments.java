@@ -21,6 +21,7 @@ import com.mathmod.item.ChalkPieces;
 import com.mathmod.knowledge.Experience.Note;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModAttachments;
+import com.mathmod.structure.Likeness;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.advancements.AdvancementHolder;
@@ -124,7 +125,17 @@ public final class Experiments {
         if (paid >= 0) {
             seen.put("paid", result.messageKey().substring(paid + ".executed_".length()));
         }
-        Trial now = new Trial(tried.what(), tried.place(), seen);
+        remember(player, new Trial(tried.what(), tried.place(), seen));
+    }
+
+    /** The form of a work that somebody made work. Which magic it is does not count, and neither does what it is made of. */
+    public static void note(ServerPlayer player, Likeness work) {
+        if (!(player instanceof FakePlayer)) {
+            remember(player, new Trial(work.form(), Map.of("size", Integer.toString(work.size())), Map.of("blocks", Integer.toString(work.blocks()))));
+        }
+    }
+
+    private static void remember(ServerPlayer player, Trial now) {
         Notebook book = player.getData(ModAttachments.NOTEBOOK);
         Trial before = book.trials().stream().filter(old -> old.what().equals(now.what())).findFirst().orElse(null);
         if (now.equals(before)) {

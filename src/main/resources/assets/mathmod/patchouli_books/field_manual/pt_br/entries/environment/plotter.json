@@ -1,0 +1,47 @@
+{
+  "name": "Plotter",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk_bar",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um $(thing)Plotter$() ergue o que uma $(l:environment/plans)Planta$(/l) mostra, com blocos do seu baú.$(br2)Ele não escolhe nada. Você diz até onde, com as barras. Diz qual forma, com a Planta. E depois escreve a magia."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As três fileiras",
+      "text": "De uma $(thing)Âncora$() vazia saem três fileiras de $(thing)Barras de giz$(): uma para o lado, uma para a frente e uma para cima, com pelo menos 3 barras cada.$(br2)O comprimento de cada uma é até onde ele ergue naquela direção. Uma quarta fileira, ou giz nessa Âncora, desfaz o Plotter."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "A obra",
+      "text": "Ponha outra Âncora entre as fileiras, a 2 blocos ou mais delas: é a da obra. Use a Planta nela, como sempre. Depois use a mesma Planta na Âncora do Plotter.$(br2)Ele lê a forma, e a Folha fica com você. Se girar ou aumentar a guia, use a Planta nele de novo."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O ensaio",
+      "text": "Ler a Planta já é o ensaio, de graça: os lugares brilham, e a conversa diz o que falta pôr, o que há no baú e o preço. $(thing)Agache e toque$() para ver de novo.$(br2)Se uma barra é curta, ele diz qual, quantas ela tem e quantas a obra pede."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Erguer",
+      "text": "Um toque começa, e outro para. Sobem até 16 blocos por segundo, de baixo para cima, de um baú encostado ou do depósito da $(l:rituals/network)rede$(/l).$(br2)Cada 64 blocos custam 1 de ametista ou 4 de Resto. O que foi pago continua valendo depois de parar."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quando ele espera",
+      "text": "Falta bloco, falta pagamento, há algo no lugar, há alguém no caminho ou a obra está longe: ele diz o motivo e continua sozinho quando puder.$(br2)Ele só preenche o vazio. Nunca quebra nem troca um bloco. Você precisa estar no mesmo mundo, e ele só põe onde você poderia pôr."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que fica com você",
+      "text": "Nós servem de giz ou de gema, o que vier primeiro no baú. Um arco usa qualquer bloco firme.$(br2)Ele não escreve símbolos, não usa o prumo e não passa giz. Em uma $(l:rituals/great_figures)figura grande$(/l), ergue o arco, e os lados e círculos no chão são seus."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem pode usar",
+      "text": "O Plotter trabalha para quem tem a epifania $(l:environment/experiments)Escala$(/l): a mesma forma, funcionando em dois tamanhos.$(br2)Um servidor pode liberar para todos ou para ninguém. Nada disso apaga o que você aprendeu, e a Planta continua valendo."
+    }
+  ]
+}

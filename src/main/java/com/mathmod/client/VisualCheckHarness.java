@@ -547,6 +547,9 @@ public final class VisualCheckHarness {
         if (wanted("plans")) {
             plans(minecraft);
         }
+        if (wanted("plotter")) {
+            plotter(minecraft);
+        }
         if (wanted("solid")) {
             solid(minecraft);
         }
@@ -2031,7 +2034,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/ciphers", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/order", new int[]{0, 2, 4}),
                 Map.entry("environment/luck", new int[]{0, 2, 4}),
-                Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16}),
+                Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
@@ -2076,6 +2079,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/block_turn", new int[]{0, 2, 4}),
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("environment/plans", new int[]{0, 2, 4}),
+                Map.entry("environment/plotter", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
@@ -6205,6 +6209,90 @@ public final class VisualCheckHarness {
         });
         run(20, () -> minecraft.createWorldOpenFlows().openWorld(name[0], () -> {
         }));
+    }
+
+    /** The rehearsal of a cube with sides of seven blocks, the cube half built before and after the world was closed, and the lesson. */
+    private static void plotter(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(320, -60, 480);
+        BlockPos work = middle.offset(6, 0, 6);
+        List<Node> nodes = new ArrayList<>();
+        List<com.mathmod.solid.Edge> edges = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            nodes.add(new Node((i & 1) * 6 - 3, 2 + (i >> 1 & 1) * 6, (i >> 2) * 6 - 3));
+        }
+        for (int i = 0; i < 8; i++) {
+            for (int bit = 1; bit < 8; bit *= 2) {
+                if ((i & bit) == 0) {
+                    edges.add(new com.mathmod.solid.Edge(nodes.get(i), nodes.get(i | bit)));
+                }
+            }
+        }
+        com.mathmod.structure.Blueprint cube = new com.mathmod.structure.Blueprint(nodes, edges, Optional.empty(), Optional.empty());
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(-7.0D, 5.0D, -9.0D), -38.0F, 8.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-3, -1, -3), middle.offset(12, -1, 12)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            level.setBlockAndUpdate(work, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            for (int i = 1; i <= 9; i++) {
+                level.setBlockAndUpdate(middle.offset(i, 0, 0), ModBlocks.CHALK_BAR.get().defaultBlockState());
+                level.setBlockAndUpdate(middle.offset(0, 0, i), ModBlocks.CHALK_BAR.get().defaultBlockState());
+                level.setBlockAndUpdate(middle.above(i), ModBlocks.CHALK_BAR.get().defaultBlockState());
+            }
+            level.setBlockAndUpdate(middle.west(), Blocks.CHEST.defaultBlockState());
+            net.minecraft.world.level.block.entity.ChestBlockEntity chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(middle.west());
+            chest.setItem(0, new ItemStack(ModItems.CHALK_BAR.get(), 36));
+            chest.setItem(1, new ItemStack(ModBlocks.CHALK_NODE.get(), 4));
+            chest.setItem(2, new ItemStack(Items.AMETHYST_BLOCK, 4));
+            player.setItemInHand(InteractionHand.MAIN_HAND, plan(cube));
+        });
+        usePlan(minecraft, work);
+        usePlan(minecraft, middle);
+        shot("plotter-rehearsal");
+        server(minecraft, player -> tell(player, middle));
+        STEPS.add(() -> waited > 10);
+        shot("plotter-lacking");
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getAbilities().instabuild = false;
+            // What is learned is kept with the world, unlike an option that nobody wrote to its file.
+            com.mathmod.knowledge.Experiments.note(player, com.mathmod.structure.Likeness.of(cube));
+            com.mathmod.knowledge.Experiments.note(player, com.mathmod.structure.Likeness.of(cube.larger(2)));
+            player.serverLevel().setBlockAndUpdate(middle.offset(-1, 0, -2), ModBlocks.REMAINDER_CISTERN.get().defaultBlockState());
+            ((RemainderCisternBlockEntity) player.serverLevel().getBlockEntity(middle.offset(-1, 0, -2))).add(20);
+        });
+        STEPS.add(() -> waited > 10);
+        shot("plotter-scale");
+        server(minecraft, player -> tell(player, middle));
+        STEPS.add(() -> waited > 160);
+        shot("plotter-waits");
+        openAgain(minecraft);
+        STEPS.add(() -> minecraft.level != null && minecraft.player != null && minecraft.screen == null && minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 200);
+        shot("plotter-opened-again");
+        server(minecraft, player -> ((net.minecraft.world.level.block.entity.ChestBlockEntity) player.serverLevel().getBlockEntity(middle.west())).setItem(3, new ItemStack(ModItems.CHALK_BAR.get(), 30)));
+        STEPS.add(() -> waited > 200);
+        shot("plotter-done");
+        server(minecraft, player -> player.getAbilities().instabuild = true);
+        Lesson lesson = Lessons.of("plotter");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 0.6D, "plotter-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** What a touch with an empty hand says. */
+    private static void tell(ServerPlayer player, BlockPos pos) {
+        player.sendSystemMessage(com.mathmod.program.ProgramMessageComponents.executionResult(((RuneAnchorBlockEntity) player.serverLevel().getBlockEntity(pos)).execute(player.serverLevel(), player)));
     }
 
     private static ItemStack plan(com.mathmod.structure.Blueprint form) {

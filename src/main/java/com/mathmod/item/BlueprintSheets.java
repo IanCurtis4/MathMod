@@ -82,7 +82,7 @@ public final class BlueprintSheets {
         return tag;
     }
 
-    static Optional<Blueprint> load(CompoundTag tag) {
+    public static Optional<Blueprint> load(CompoundTag tag) {
         List<Node> ends = SolidPieces.nodes(tag.getIntArray(EDGES_TAG));
         List<Edge> edges = new ArrayList<>();
         for (int i = 0; i + 1 < ends.size(); i += 2) {
@@ -93,6 +93,12 @@ public final class BlueprintSheets {
     }
 
     // ---- taking a form
+
+    /** The form of what stands over an Anchor, a piece in the air or an arc. */
+    public static Optional<Blueprint> standing(RuneAnchorBlockEntity anchor, boolean air) {
+        return air ? anchor.solid().map(solid -> solid.reading().solid()).map(Blueprint::of)
+                : anchor.profile().filter(GreatProfile::stands).map(profile -> Blueprint.of(profile, anchor.great()));
+    }
 
     /** A blank sheet on a part of a piece in the air, or of an arc. */
     static void record(ServerPlayer player, ItemStack stack, BlockPos pos) {
@@ -107,8 +113,7 @@ public final class BlueprintSheets {
             return;
         }
         boolean air = part instanceof SolidPieceBlockEntity;
-        Blueprint form = (air ? anchor.solid().map(solid -> solid.reading().solid()).map(Blueprint::of)
-                : anchor.profile().filter(GreatProfile::stands).map(profile -> Blueprint.of(profile, anchor.great()))).orElse(null);
+        Blueprint form = standing(anchor, air).orElse(null);
         String kind = WorkKinds.of(player.serverLevel(), anchor, air).orElse(null);
         if (form == null || kind == null || !anchor.hasWorked(air)) {
             tell(player, "not_yet");

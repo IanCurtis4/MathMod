@@ -100,6 +100,12 @@
       "title": "Casca: a lei",
       "text": "A Proteção cobra pela casca. Com o dobro do alcance, a casca é 4 vezes maior, e o que cabe dentro dela, 8 vezes. Uma grande guarda mais por Resto.",
       "advancement": "mathmod:experience/shell"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Escala: a lei",
+      "text": "A forma é uma coisa, o tamanho e a matéria são outras. Com cada medida multiplicada pelo mesmo número, a forma fica, e só muda quantos blocos ela pede.$(br2)Três barras dizem um tamanho. Um $(l:environment/plotter)Plotter$(/l) lê as três e uma Planta.",
+      "advancement": "mathmod:experience/scale"
     }
   ]
 }

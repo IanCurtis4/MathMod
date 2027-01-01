@@ -93,6 +93,10 @@
     "blocks_per_payment": 64,
     "points_per_payment": 4
   },
+  "plotter": {
+    "blocks_per_payment": 64,
+    "points_per_payment": 4
+  },
   "archimedes_drill": {
     "blocks_per_payment": 64,
     "points_per_payment": 1

@@ -27,6 +27,7 @@ public final class MathModServerConfig {
     private static final ModConfigSpec.EnumValue<PeopleRule> AUTOMATIC_MAGIC_ON_PEOPLE;
     private static final ModConfigSpec.EnumValue<SunRule> HOUR_OF_DAY_NEEDS;
     private static final ModConfigSpec.BooleanValue WINDOW_LEARNS;
+    private static final ModConfigSpec.EnumValue<HelperRule> HELPERS_WORK;
     private static final ModConfigSpec.BooleanValue SEAL_ACCEPTS_ONLY_ALLOWED;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> SEAL_REFUSED_MODS;
     /** Mods whose machines are parts of something bigger, or remember where they stand. */
@@ -96,6 +97,15 @@ public final class MathModServerConfig {
                         "Mods whose blocks the Seal refuses, by the first part of their ids. A block in the tag mathmod:seal_allowed is taken all the same.")
                 .defineListAllowEmpty("sealRefusedMods", USUALLY_REFUSED, () -> "", mod -> mod instanceof String);
         builder.pop();
+        builder.push("helpers");
+        HELPERS_WORK = builder.comment(
+                        "For whom what saves work after somebody has done it by hand works. Today that is the Plotter.",
+                        "EARNED: whoever has the epiphany that the helper asks for. The Plotter asks for Scale, one form that worked in two sizes.",
+                        "NEVER: nobody. Plans and their guides stay, and hands put up the blocks.",
+                        "FREE: everybody, from the start.",
+                        "What a player has learned stays, whatever is chosen here.")
+                .defineEnum("helpersWork", HelperRule.USUAL);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -121,6 +131,10 @@ public final class MathModServerConfig {
 
     public static SunRule hourOfDayNeeds() {
         return SPEC.isLoaded() ? HOUR_OF_DAY_NEEDS.get() : SunRule.USUAL;
+    }
+
+    public static HelperRule helpersWork() {
+        return SPEC.isLoaded() ? HELPERS_WORK.get() : HelperRule.USUAL;
     }
 
     public static boolean windowLearns() {

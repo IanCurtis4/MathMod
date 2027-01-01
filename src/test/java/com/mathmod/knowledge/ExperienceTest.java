@@ -64,7 +64,7 @@ class ExperienceTest {
 
     @Test
     void theFilesOfTheModCanBeRead() throws Exception {
-        for (String name : List.of("fall", "node", "isolate", "exchange", "limit", "turn", "rule", "shell")) {
+        for (String name : List.of("fall", "node", "isolate", "exchange", "limit", "turn", "rule", "shell", "scale")) {
             Path file = Path.of("src/main/resources/data/mathmod/mathmod/experiences", name + ".json");
             Experience read = Experience.parse(NamespacedId.of("mathmod", name), JsonParser.parseString(Files.readString(file)));
             assertEquals("mathmod:experience/" + name, read.epiphany().toString());

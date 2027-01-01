@@ -134,6 +134,9 @@ public enum Prices implements Knob {
     LATHE_BLOCKS("lathe.blocks_per_payment", 1, 4096, true),
     LATHE_POINTS("lathe.points_per_payment", 1, 1000, true),
 
+    PLOTTER_BLOCKS("plotter.blocks_per_payment", 1, 4096, true),
+    PLOTTER_POINTS("plotter.points_per_payment", 1, 1000, true),
+
     ARCHIMEDES_BLOCKS("archimedes_drill.blocks_per_payment", 1, 4096, true),
     ARCHIMEDES_POINTS("archimedes_drill.points_per_payment", 1, 1000, true),
 

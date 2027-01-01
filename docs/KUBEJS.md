@@ -459,6 +459,8 @@ Com o KubeJS: `MathMod.change('prices', { lathe: { points_per_payment: 8 } })`.
 | `beam.energy_per_heart` | energia do feixe por coração | 8000 | 1 | 1000000 |
 | `lathe.blocks_per_payment` | blocos do Torno por pagamento | 64 | 1 | 4096 |
 | `lathe.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
+| `plotter.blocks_per_payment` | blocos do Plotter por pagamento | 64 | 1 | 4096 |
+| `plotter.points_per_payment` | pontos de Espaço por pagamento | 4 | 1 | 1000 |
 | `archimedes_drill.blocks_per_payment` | blocos por pagamento | 64 | 1 | 4096 |
 | `archimedes_drill.points_per_payment` | Resto por pagamento | 1 | 1 | 1000 |
 | `block_haul.blocks_per_payment` | blocos levados por pagamento | 64 | 1 | 4096 |
@@ -552,6 +554,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `great_figures.spread_creatures` | criaturas que uma Cifra ampliada alcança de uma vez | 32 | 1 | 128 |
 | `great_figures.ward_patience_seconds` | segundos para consertar a Proteção | 30 | 5 | 3600 |
 | `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
+| `plotter.blocks_per_second` | blocos por segundo do Plotter | 16 | 1 | 64 |
+| `plotter.longest_row` | barras que contam em cada fileira do Plotter | 64 | 3 | 64 |
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
 | `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
 | `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |
@@ -744,8 +748,9 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 ### Rituais
 
-O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) `solid_choir` (coro da peça no ar) e `rebound` (traços que devolvem).
+O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) `solid_choir` (coro da peça no ar), `rebound` (traços que devolvem) e `plotter` (erguer uma Planta).
 
+- **Facilitadores,** como o Plotter, têm também uma opção no arquivo do servidor, `helpers.helpersWork`: `EARNED` (quem tem a epifania), `NEVER` ou `FREE` (`docs/PLOTTER.md`).
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
 - **No guia,** a lição continua, com um aviso de que aqui o ritual não age.

@@ -1,5 +1,8 @@
 package com.mathmod.block;
 
+import com.mathmod.structure.Likeness;
+import com.mathmod.item.BlueprintSheets;
+import com.mathmod.ritual.Plotter;
 import com.mathmod.drawing.Luck;
 import com.mathmod.alloy.AlloyWords;
 import com.mathmod.program.EachCast;
@@ -188,6 +191,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     public static final String CORNER_TAG = "triangulation";
     public static final String SHADOWS_TAG = "gnomon";
     public static final String LATHE_TAG = "lathe";
+    private static final String PLOTTER_TAG = "plotter";
     public static final String CENTER_TAG = "network";
     public static final String OFFERINGS_TAG = "offerings";
     private static final String WARD_TAG = "ward";
@@ -314,6 +318,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private final HarmonicChoir choir = new HarmonicChoir();
     private final EratosthenesGnomon gnomon = new EratosthenesGnomon();
     private final CavalieriLathe lathe = new CavalieriLathe();
+    private final Plotter plotter = new Plotter();
     private final NetworkCenter center = new NetworkCenter();
     private final ItemStackHandler offerings = new ItemStackHandler(OFFERINGS) {
         @Override
@@ -440,6 +445,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     // ---- what a comparator reads
 
     public AnchorState state(ServerLevel level) {
+        if (plotter.draws()) {
+            return plotter.shines() ? AnchorState.WORKS : AnchorState.WAITS;
+        }
         if (isDoorway()) {
             return passage.shines() ? AnchorState.WORKS : passage.open() ? AnchorState.WAITS : AnchorState.resting(true, true, refusal);
         }
@@ -515,10 +523,10 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         toldToWork = works;
         setChanged();
         if (works) {
-            if (!lathe.turns() && !drill.digs() && !descent.active() && !ground().digs()) {
+            if (!lathe.turns() && !plotter.draws() && !drill.digs() && !descent.active() && !ground().digs()) {
                 trigger(level, null);
             }
-        } else if (program == null && (ritual.lit() || moved.lit() || pathLit() || lathe.turns() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || ground().digs())) {
+        } else if (program == null && (ritual.lit() || moved.lit() || pathLit() || lathe.turns() || plotter.draws() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || ground().digs())) {
             execute(level);
         }
     }
@@ -752,6 +760,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (hasProgram() || leadsHome) {
             return Optional.empty();
         }
+        if (isPlotter()) {
+            return Optional.of(RitualSwitch.PLOTTER);
+        }
         if (world().isPresent()) {
             return Optional.of(RitualSwitch.WORLD);
         }
@@ -791,7 +802,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True when a touch would only put something out, which nobody is kept from. */
     private boolean ends() {
-        return ritual.lit() || moved.lit() || pathLit() || lathe.turns() || center.lit() || ward.lit() || melter.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open() || slow.on();
+        return plotter.draws() || ritual.lit() || moved.lit() || pathLit() || lathe.turns() || center.lit() || ward.lit() || melter.lit() || drill.digs() || descent.ends() || ground().digs() || passage.open() || slow.on();
     }
 
     public GreatWard ward() {
@@ -1014,6 +1025,16 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         return gnomon;
     }
 
+    public Plotter plotter() {
+        return plotter;
+    }
+
+    /** True for an Anchor that says nothing by itself, with the three rows of a Plotter. Any chalk makes it something else. */
+    public boolean isPlotter() {
+        return level != null && !hasProgram() && !leadsHome && drawing.isEmpty() && great == null && cipher == null && solid().isEmpty() && profile().isEmpty() && !isRoll()
+                && Plotter.rows(level, worldPosition).isPresent();
+    }
+
     public CavalieriLathe lathe() {
         return lathe;
     }
@@ -1060,6 +1081,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             choir.forget();
             gnomon.forget();
             lathe.forget();
+            plotter.forget();
             center.forget(serverLevel, worldPosition);
             shine(serverLevel);
         }
@@ -1069,7 +1091,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     private void shine(ServerLevel level) {
         BlockState state = level.getBlockState(worldPosition);
         boolean shines = ritual.shines() || moved.shines() || pathShines() || corner.shines(level, worldPosition) || choir.shines()
-                || gnomon.shines() || lathe.shines() || center.works() || ward.shines() || melter.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || rebounds.shines(this) || chamber.lit() && chamber.open(level, this);
+                || gnomon.shines() || lathe.shines() || plotter.shines() || center.works() || ward.shines() || melter.shines() || drill.shines() || descent.shines() || ground().shines() || passage.shines() || slow.shines() || rebounds.shines(this) || chamber.lit() && chamber.open(level, this);
         if (state.getBlock() instanceof RuneAnchorBlock && state.getValue(RuneAnchorBlock.LIT) != shines) {
             level.setBlockAndUpdate(worldPosition, state.setValue(RuneAnchorBlock.LIT, shines));
         }
@@ -1111,7 +1133,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (WorkKinds.acted(result)) {
             worked(level, toucher);
         }
-        refusal = result.success() || isRoll() ? null : result;
+        refusal = result.success() || isRoll() || isPlotter() ? null : result;
         told = null;
         int woken = result.success() && starts && notes() ? wave.goOn(level, this) : 0;
         if (toucher != null && result.success() && starts && great == null) {
@@ -1135,13 +1157,21 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         WorkKinds.of(level, this, true).ifPresent(kind -> {
             pieceWorked = true;
             WorkKinds.learn(toucher, kind);
+            noteForm(toucher, true);
             setChanged();
         });
         WorkKinds.of(level, this, false).ifPresent(kind -> {
             arcWorked = true;
             WorkKinds.learn(toucher, kind);
+            noteForm(toucher, false);
             setChanged();
         });
+    }
+
+    private void noteForm(@Nullable ServerPlayer toucher, boolean air) {
+        if (toucher != null) {
+            BlueprintSheets.standing(this, air).ifPresent(form -> Experiments.note(toucher, Likeness.of(form)));
+        }
     }
 
     /** @param air true for the piece in the air, false for the arc that stands */
@@ -1187,6 +1217,14 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         Optional<RitualSwitch> none = turnedOff(level);
         if (none.isPresent() && !ends()) {
             return none.get().refusal();
+        }
+        if (plotter.draws() || isPlotter()) {
+            ProgramExecutionResult result = plotter.touch(level, this, toucher);
+            if (result.success()) {
+                shine(level);
+                setChanged();
+            }
+            return result;
         }
         if (world().isPresent()) {
             WorldCube.Found found = world().get();
@@ -1446,7 +1484,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
 
     /** True while something is lit that a trigger leaves as it is. */
     private boolean isLit() {
-        return ritual.lit() || moved.lit() || pathLit() || center.lit() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open() || slow.on();
+        return plotter.draws() || ritual.lit() || moved.lit() || pathLit() || center.lit() || ward.lit() || melter.lit() || chamber.lit() || drill.digs() || descent.active() || ground().digs() || passage.open() || slow.on();
     }
 
     /**
@@ -1832,7 +1870,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         if (anchor.slow.tick(level, anchor)) {
             anchor.setChanged();
         }
-        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null && !anchor.passage.open() && !anchor.slow.on()) {
+        if (anchor.drawing.isEmpty() && anchor.great == null && anchor.cipher == null && !anchor.passage.open() && !anchor.slow.on() && !anchor.plotter.draws()) {
             return;
         }
         int tick = (int) Math.floorMod(level.getGameTime() + pos.hashCode(), (long) FLOOR_TICKS);
@@ -1919,6 +1957,9 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
             setChanged();
         }
         if (lathe.beat(level, worldPosition, this)) {
+            setChanged();
+        }
+        if (plotter.beat(level, this)) {
             setChanged();
         }
         shine(level);
@@ -2044,6 +2085,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
         corner.load(tag.getCompound(CORNER_TAG));
         gnomon.load(tag.getCompound(SHADOWS_TAG));
         lathe.load(tag.getCompound(LATHE_TAG));
+        plotter.load(tag.getCompound(PLOTTER_TAG));
         center.load(tag.getCompound(CENTER_TAG));
         if (tag.contains(OFFERINGS_TAG)) {
             offerings.deserializeNBT(registries, tag.getCompound(OFFERINGS_TAG));
@@ -2074,6 +2116,7 @@ public class RuneAnchorBlockEntity extends BlockEntity implements RedstoneSpeake
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        plotter.save().ifPresent(saved -> tag.put(PLOTTER_TAG, saved));
         if (program != null) {
             ProgramGraph.CODEC.encodeStart(NbtOps.INSTANCE, program)
                     .result()

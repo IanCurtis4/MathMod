@@ -107,7 +107,9 @@ public class RitualSheetItem extends BlockItem {
             return InteractionResult.PASS;
         }
         if (player instanceof ServerPlayer writer && !HeldButton.repeats(writer)) {
-            if (kept) {
+            if (kept && (anchor.isPlotter() || anchor.plotter().draws())) {
+                anchor.plotter().read(writer, stack, anchor);
+            } else if (kept) {
                 BlueprintSheets.show(writer, stack, anchor);
             } else {
                 BlueprintSheets.record(writer, stack, context.getClickedPos());

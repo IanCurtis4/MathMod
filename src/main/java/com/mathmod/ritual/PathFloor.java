@@ -65,7 +65,7 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
         List<At> next = new ArrayList<>();
         Direction face = ChalkSurface.face(state);
         if (face == null) {
-            if (isOfRow(state)) {
+            if (isOfRow(state) && !Plotter.isRow(level, pos)) {
                 row(pos, next);
                 if (isBar(state)) {
                     chalkOn(pos).stream().filter(chalk -> isEnd(level.getBlockState(chalk))).forEach(chalk -> next.add(at(chalk)));
@@ -81,7 +81,7 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
         BlockPos ground = pos.relative(face);
         BlockState under = level.getBlockState(ground);
         if (isBar(under)) {
-            if (isEnd(state)) {
+            if (isEnd(state) && !Plotter.isRow(level, ground)) {
                 next.add(at(ground));
             }
         } else if (SolidPieces.isNode(under)) {
@@ -114,7 +114,8 @@ record PathFloor(ServerLevel level) implements PathLine.Floor {
     private void row(BlockPos pos, List<At> next) {
         boolean[] there = new boolean[27];
         for (int i = 0; i < there.length; i++) {
-            there[i] = i != 13 && isOfRow(level.getBlockState(pos.offset(i / 9 - 1, i / 3 % 3 - 1, i % 3 - 1)));
+            BlockPos beside = pos.offset(i / 9 - 1, i / 3 % 3 - 1, i % 3 - 1);
+            there[i] = i != 13 && isOfRow(level.getBlockState(beside)) && !Plotter.isRow(level, beside);
         }
         for (int i = 0; i < there.length; i++) {
             if (!there[i]) {

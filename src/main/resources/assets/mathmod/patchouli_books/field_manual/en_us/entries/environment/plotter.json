@@ -1,0 +1,47 @@
+{
+  "name": "Plotter",
+  "category": "mathmod:environment",
+  "icon": "mathmod:chalk_bar",
+  "sortnum": 7,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Plotter$() builds what a $(l:environment/plans)Plan$(/l) shows, with blocks from your chest.$(br2)It chooses nothing. You say how far, with the bars. You say which form, with the Plan. And then you write the magic."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The three rows",
+      "text": "Three rows of $(thing)Chalk Bars$() leave an empty $(thing)Anchor$(): one to the side, one to the front and one up, each with at least 3 bars.$(br2)The length of each is how far it builds that way. A fourth row, or chalk on that Anchor, makes it no Plotter."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The work",
+      "text": "Put another Anchor between the rows, 2 blocks or more away from them: that is the one of the work. Use the Plan on it, as always. Then use the same Plan on the Anchor of the Plotter.$(br2)It reads the form, and the sheet stays with you. If you turn or enlarge the guide, use the Plan on it again."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The rehearsal",
+      "text": "Reading the Plan is the rehearsal already, and free: the places shine, and the chat says what is missing, what the chest has and the price. $(thing)Sneak and touch$() to see it again.$(br2)If a bar is short, it says which, how many it has and how many the work needs."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Building",
+      "text": "One touch starts it, and another stops it. Up to 16 blocks go up each second, from below, from a chest that touches it or from the store of the $(l:rituals/network)network$(/l).$(br2)Each 64 blocks cost 1 amethyst or 4 Remainder. What was paid still counts after it stops."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "When it waits",
+      "text": "A block or a payment is missing, something is in the place, somebody is in the way or the work is far: it says why, and goes on by itself when it can.$(br2)It only fills what is empty. It never breaks or changes a block. You have to be in the same world, and it only builds where you could."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is left to you",
+      "text": "Nodes may be chalk or gem, whichever comes first in the chest. An arc takes any firm block.$(br2)It writes no symbols, and uses no plumb and no chalk. Of a $(l:rituals/great_figures)great figure$(/l) it builds the arc, and the sides and circles on the floor are yours."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who can use it",
+      "text": "The Plotter works for whoever has the epiphany $(l:environment/experiments)Scale$(/l): one form that worked in two sizes.$(br2)A server may free it for everybody, or for nobody. None of that takes away what you learned, and Plans still work."
+    }
+  ]
+}

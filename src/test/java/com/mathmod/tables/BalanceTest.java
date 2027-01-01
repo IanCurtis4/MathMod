@@ -30,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BalanceTest {
     /** What the code of 5ce12d8 had as constants. A change on purpose has to change it here too. */
     private static final String PRICES_BEFORE = """
+            plotter.blocks_per_payment 64
+            plotter.points_per_payment 4
             effect_strength.speed_squared_per_energy 0.55
             effect_strength.most_energy 12
             effect_strength.construct_mass 2
@@ -113,6 +115,8 @@ class BalanceTest {
             network.energy_per_item 1000
             """;
     private static final String RANGES_BEFORE = """
+            plotter.blocks_per_second 16
+            plotter.longest_row 64
             push.self 1.5
             push.creatures 1
             push.sung 3.75
@@ -240,7 +244,7 @@ class BalanceTest {
             """;
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */
     private static final List<Ranges> ONLY_LOWER = List.of(Ranges.CREATURE_LIST, Ranges.BLOCK_SEARCH, Ranges.BLOCK_LIST, Ranges.CARVED_BLOCKS, Ranges.REGION_RADIUS,
-            Ranges.REGION_BOX, Ranges.REGION_SAMPLES, Ranges.REGION_STEP_MOST, Ranges.OFFERING_ITEMS, Ranges.FIGURE_MOST, Ranges.ARC_MOST, Ranges.GREAT_REACH, Ranges.LATHE_PACE,
+            Ranges.REGION_BOX, Ranges.REGION_SAMPLES, Ranges.REGION_STEP_MOST, Ranges.OFFERING_ITEMS, Ranges.FIGURE_MOST, Ranges.ARC_MOST, Ranges.GREAT_REACH, Ranges.LATHE_PACE, Ranges.PLOTTER_REACH,
             Ranges.DRILL_PACE, Ranges.HAUL_REACH, Ranges.HAUL_PACE, Ranges.TURN_REACH, Ranges.TURN_PACE, Ranges.SHEETS, Ranges.ERRANDS, Ranges.LOGIC, Ranges.PLACES, Ranges.SHARED, Ranges.CHAMBERS, Ranges.LENS, Ranges.PATH_STRETCH, Ranges.PATH_NODES);
 
     @AfterEach

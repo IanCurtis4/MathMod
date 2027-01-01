@@ -222,6 +222,20 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everythingAPlotterSaysIsBilingual() {
+        for (String part : Set.of(
+                "title", "rows", "no_plan", "first_there", "busy", "gone", "stands", "changed", "short", "near",
+                "way.north", "way.south", "way.east", "way.west", "way.up", "nothing", "no_store", "lacks", "part.node",
+                "part.bar", "part.block", "taken", "by_hand", "price", "ready", "drawing", "starts", "stopped", "fell",
+                "guarded", "waits_far", "waits_taken", "waits_way", "waits_blocks", "done", "done_arc", "done_figure")) {
+            assertBilingualKey(language("en_us"), language("pt_br"), "ritual.mathmod.plotter." + part);
+        }
+        for (String key : Set.of("helper.mathmod.never", "helper.mathmod.lacking", "experience.mathmod.place.size", "experience.mathmod.seen.blocks")) {
+            assertBilingualKey(language("en_us"), language("pt_br"), key);
+        }
+    }
+
+    @Test
     void everythingAReboundSaysIsBilingual() {
         for (String part : Set.of("title", "says", "says_many", "price", "left", "waits", "ready", "by_itself")) {
             assertBilingualKey(language("en_us"), language("pt_br"), "ritual.mathmod.rebound." + part);

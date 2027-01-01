@@ -100,6 +100,9 @@ public enum Ranges implements Knob {
     WARD_PATIENCE("great_figures.ward_patience_seconds", 5, 3600, true),
 
     LATHE_PACE("lathe.blocks_per_second", 1, 64, true),
+    PLOTTER_PACE("plotter.blocks_per_second", 1, 64, true),
+    /** Bars of one row that count. */
+    PLOTTER_REACH("plotter.longest_row", 3, 64, true),
 
     /** How far a folded altar gives its states. */
     FOLDED_ALTAR("folded.altar_reach", 1.0D, 16.0D, false),

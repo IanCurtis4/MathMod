@@ -20,9 +20,9 @@ import java.util.Set;
  */
 public record Experience(NamespacedId id, String title, String changes, List<String> sees, double least, List<String> teaches) {
     /** All that a trial knows of a place and of its drawing. */
-    public static final Set<String> PLACE = Set.of("fall_heat", "fall_order", "heat", "order", "light", "night", "rain", "wax", "color", "refined", "turn", "gap", "reach");
+    public static final Set<String> PLACE = Set.of("fall_heat", "fall_order", "heat", "order", "light", "night", "rain", "wax", "color", "refined", "turn", "gap", "reach", "size");
     /** All that a trial knows of what came of it. */
-    public static final Set<String> SEEN = Set.of("strength", "free", "paid", "way", "cost");
+    public static final Set<String> SEEN = Set.of("strength", "free", "paid", "way", "cost", "blocks");
     private static final Set<String> FIELDS = Set.of("schema_version", "title_key", "changes", "sees", "least", "teaches");
     private static final int MOST_PIECES = 16;
 

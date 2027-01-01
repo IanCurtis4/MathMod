@@ -100,6 +100,12 @@
       "title": "Shell: the law",
       "text": "A Ward charges for its shell. With twice the reach the shell is 4 times as large, and what fits inside, 8 times. A large one guards more for each Remainder.",
       "advancement": "mathmod:experience/shell"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Scale: the law",
+      "text": "The form is one thing, the size and the matter are others. With each length multiplied by the same number the form stays, and only the blocks that it takes change.$(br2)Three bars tell a size. A $(l:environment/plotter)Plotter$(/l) reads the three, and a Plan.",
+      "advancement": "mathmod:experience/scale"
     }
   ]
 }

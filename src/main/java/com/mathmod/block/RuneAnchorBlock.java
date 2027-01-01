@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.ritual.Plotter;
 import com.mathmod.alloy.AlloyWords;
 import com.mathmod.program.EachCast;
 import com.mathmod.cipher.CipherFloor;
@@ -246,7 +247,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
                     // The report goes to the chat, which would cover the line above the hotbar.
                     incomplete.ifPresentOrElse(altar -> altar.report(serverPlayer, pos), () -> serverPlayer.displayClientMessage(
                             ProgramMessageComponents.executionResult(result),
-                            !GreatDrill.shows(result) && !GroundWork.shows(result) && !Carriage.shows(result)
+                            !GreatDrill.shows(result) && !GroundWork.shows(result) && !Carriage.shows(result) && !Plotter.shows(result)
                     ));
                     if (!result.success() && !anchor.hasProgram() && anchor.missingPixel().isPresent()) {
                         AnchorCircle.pointAt(serverPlayer, pos, anchor.missingPixel().get());
@@ -290,6 +291,9 @@ public class RuneAnchorBlock extends BaseEntityBlock {
     private static List<Component> describeDrawing(ServerPlayer player, RuneAnchorBlockEntity anchor) {
         if (anchor.leadsHome()) {
             return List.of(Component.translatable(OwnWorlds.KEY + "leads_home"));
+        }
+        if (anchor.isPlotter() || anchor.plotter().draws()) {
+            return anchor.plotter().describe(player, anchor);
         }
         if (!anchor.hasProgram() && anchor.world().isPresent()) {
             return WorldWords.describe(player.serverLevel(), anchor);

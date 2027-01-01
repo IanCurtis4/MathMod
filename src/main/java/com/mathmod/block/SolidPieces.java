@@ -1,5 +1,6 @@
 package com.mathmod.block;
 
+import com.mathmod.ritual.Plotter;
 import com.mathmod.MathMod;
 import com.mathmod.block.SolidPieceBlockEntity.Piece;
 import com.mathmod.drawing.Mark;
@@ -97,7 +98,7 @@ public final class SolidPieces {
             if (state.is(ModBlocks.CHALK_BAR.get()) || state.is(ModBlocks.CHALK_NODE.get())) {
                 Node node = node(middle, pos);
                 int distance = node.x() * node.x() + node.y() * node.y() + node.z() * node.z();
-                if (distance < nearest) {
+                if (distance < nearest && !(state.is(ModBlocks.CHALK_BAR.get()) && Plotter.isRow(level, pos))) {
                     nearest = distance;
                     first = node;
                 }
@@ -120,7 +121,7 @@ public final class SolidPieces {
             for (BlockPos near : BlockPos.betweenClosed(-1, -1, -1, 1, 1, 1)) {
                 Node next = new Node(at.x() + near.getX(), at.y() + near.getY(), at.z() + near.getZ());
                 BlockState state = level.getBlockState(place(middle, next));
-                if (!seen.contains(next) && (state.is(ModBlocks.CHALK_BAR.get()) || isNode(state))) {
+                if (!seen.contains(next) && (state.is(ModBlocks.CHALK_BAR.get()) && !Plotter.isRow(level, place(middle, next)) || isNode(state))) {
                     if (Math.abs(next.x()) > REACH || Math.abs(next.z()) > REACH || next.y() < 1 || next.y() > HEIGHT || seen.size() >= MOST_BLOCKS) {
                         return new Found(Search.TOO_LARGE, null);
                     }

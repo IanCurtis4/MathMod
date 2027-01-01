@@ -60,7 +60,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
             Map.entry("ritual.mathmod.block_turn.title", "turn"), Map.entry("ritual.mathmod.sun.title", "sun"),
-            Map.entry("ritual.mathmod.lathe.title", "lathe"),
+            Map.entry("ritual.mathmod.lathe.title", "lathe"), Map.entry("ritual.mathmod.plotter.title", "plotter"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
@@ -106,7 +106,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
             center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), matter(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -632,6 +632,28 @@ public final class Lessons {
         lesson.step(Tool.CHALK).holds(-3, 8, -3, Sign.OUTSIDE).holds(3, 8, -3, Sign.PLACE);
         lesson.step(Tool.CHALK).holds(-3, 8, -3, Sign.OUTSIDE).holds(3, 8, -3, Sign.PLACE).holds(3, 8, 3, Sign.BLOCK);
         return lesson.step(Tool.HAND).holds(-3, 8, -3, Sign.OUTSIDE).holds(3, 8, -3, Sign.PLACE).holds(3, 8, 3, Sign.BLOCK).build();
+    }
+
+    /** Three rows, the Anchor of the work between them with the guide of a plan, and a cube with sides of seven blocks. */
+    private static Lesson plotter() {
+        LessonBuilder lesson = new LessonBuilder("plotter", Group.RITUALS).step(Tool.BLOCKS).put(-1, 0, 0, "minecraft:chest[facing=west]");
+        for (int i = 1; i <= 8; i++) {
+            lesson.put(i, 0, 0, "mathmod:chalk_bar").put(0, 0, i, "mathmod:chalk_bar").put(0, i, 0, "mathmod:chalk_bar");
+        }
+        lesson.step(Tool.SHEET).put(5, 0, 5, "mathmod:rune_anchor").step(Tool.HAND);
+        List<Node> low = List.of(new Node(2, 2, 2), new Node(8, 2, 2), new Node(8, 2, 8), new Node(2, 2, 8));
+        for (int layer = 2; layer <= 8; layer++) {
+            for (int i = 0; i < low.size(); i++) {
+                Node node = low.get(i);
+                Node next = low.get((i + 1) % low.size());
+                lesson.put(node.x(), layer, node.z(), layer % 6 == 2 ? "mathmod:chalk_node" : "mathmod:chalk_bar");
+                if (layer % 6 == 2) {
+                    int level = layer;
+                    Node.between(node, next).forEach(bar -> lesson.put(bar.x(), level, bar.z(), "mathmod:chalk_bar"));
+                }
+            }
+        }
+        return lesson.build();
     }
 
     private static Lesson world() {

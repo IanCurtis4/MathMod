@@ -65,6 +65,10 @@
   "lathe": {
     "blocks_per_second": 64
   },
+  "plotter": {
+    "blocks_per_second": 16,
+    "longest_row": 64
+  },
   "folded": {
     "altar_reach": 8,
     "solid_blocks": 128
