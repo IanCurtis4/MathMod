@@ -127,6 +127,12 @@ public final class AnchorDrawing {
         return anchors(level, anchor, 2 * (REACH + 1)).stream().filter(other -> !other.getBlockPos().equals(anchor)).toList();
     }
 
+    /** The Anchor on the same floor that is nearest to a place, at most so many blocks away. */
+    public static Optional<RuneAnchorBlockEntity> nearest(Level level, BlockPos pos, int reach) {
+        return anchors(level, pos, reach).stream().filter(anchor -> anchor.getBlockPos().distSqr(pos) <= (double) reach * reach)
+                .min(Comparator.comparingDouble(anchor -> anchor.getBlockPos().distSqr(pos)));
+    }
+
     /** @param reach blocks along each axis at which an Anchor still counts. A few more may come along */
     private static List<RuneAnchorBlockEntity> anchors(Level level, BlockPos pos, int reach) {
         List<RuneAnchorBlockEntity> anchors = new ArrayList<>();

@@ -106,6 +106,12 @@
       "title": "Scale: the law",
       "text": "The form is one thing, the size and the matter are others. With each length multiplied by the same number the form stays, and only the blocks that it takes change.$(br2)Three bars tell a size. A $(l:environment/plotter)Plotter$(/l) reads the three, and a Plan.",
       "advancement": "mathmod:experience/scale"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Motion: the law",
+      "text": "A curve is a sum of motions at the same time. Each row gives its own, and the chalk makes all of them together.$(br2)One hole moved changes one motion, and the whole curve answers. So the pieces of a $(l:environment/tracer)Tracer$(/l) tell the whole curve.",
+      "advancement": "mathmod:experience/motion"
     }
   ]
 }

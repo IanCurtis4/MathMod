@@ -34,6 +34,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Stream;
 
 /**
@@ -103,7 +104,7 @@ public class InstrumentItem extends Item {
     }
 
     /** The chalk in the other hand, or else white chalk from anywhere in the inventory. */
-    private static ChalkItem chalk(Player player) {
+    public static ChalkItem chalk(Player player) {
         return ChalkItem.held(player).getItem() instanceof ChalkItem held ? held : ModItems.CHALK.get();
     }
 
@@ -264,26 +265,10 @@ public class InstrumentItem extends Item {
         }
         List<Stroke> strokes = before.added(drawn.drawing());
         boolean guide = drawsGuide(player);
-        int price = strokes.stream().mapToInt(Stroke::chalk).sum();
-        if (!guide && !strokes.stream().allMatch(stroke -> AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
-            tell(player, "no_floor");
+        int price = chalk(player, anchor, drawn, guide).orElse(-1);
+        if (price < 0) {
             return;
         }
-        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.crossesValue(player, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
-            return;
-        }
-        ChalkItem chalk = chalk(player);
-        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.washes(player, chalk, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
-            return;
-        }
-        if (!player.hasInfiniteMaterials() && ChalkPurse.count(player, chalk) < price) {
-            tell(player, "no_chalk", price, chalk.getDescription());
-            return;
-        }
-        if (!player.hasInfiniteMaterials() && price > 0) {
-            ChalkPurse.take(player, chalk, price);
-        }
-        anchor.setDrawing(drawn.drawing());
         if (kind == Kind.RULER) {
             // The next line starts where this one ends, so a figure takes one use for each corner.
             stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), spot, spot));
@@ -306,6 +291,45 @@ public class InstrumentItem extends Item {
                 sound(player, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F);
             });
         }
+    }
+
+    /**
+     * Puts new strokes on the floor and takes the chalk for them, or says why not.
+     *
+     * @return the blocks of chalk that it took, or nothing when nothing was drawn
+     */
+    public static OptionalInt chalk(Player player, RuneAnchorBlockEntity anchor, ChalkDrawing.Drawn drawn, boolean guide) {
+        Level level = player.level();
+        if (anchor.great().isPresent()) {
+            tell(player, "great_here");
+            return OptionalInt.empty();
+        }
+        if (drawn.problem() != null) {
+            tell(player, drawn.problem().name().toLowerCase(Locale.ROOT));
+            return OptionalInt.empty();
+        }
+        List<Stroke> strokes = anchor.drawing().added(drawn.drawing());
+        int price = strokes.stream().mapToInt(Stroke::chalk).sum();
+        if (!guide && !strokes.stream().allMatch(stroke -> AnchorDrawing.carries(level, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
+            tell(player, "no_floor");
+            return OptionalInt.empty();
+        }
+        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.crossesValue(player, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
+            return OptionalInt.empty();
+        }
+        ChalkItem chalk = chalk(player);
+        if (!guide && strokes.stream().anyMatch(stroke -> ChalkItem.washes(player, chalk, anchor.getBlockPos(), DrawnPixels.cells(stroke)))) {
+            return OptionalInt.empty();
+        }
+        if (!player.hasInfiniteMaterials() && ChalkPurse.count(player, chalk) < price) {
+            tell(player, "no_chalk", price, chalk.getDescription());
+            return OptionalInt.empty();
+        }
+        if (!player.hasInfiniteMaterials() && price > 0) {
+            ChalkPurse.take(player, chalk, price);
+        }
+        anchor.setDrawing(drawn.drawing());
+        return OptionalInt.of(price);
     }
 
     private static void change(ItemStack stack, Player player) {

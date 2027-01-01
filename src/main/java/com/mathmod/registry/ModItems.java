@@ -23,6 +23,7 @@ import com.mathmod.item.ProgrammedTalismanItem;
 import com.mathmod.item.RitualSheetItem;
 import com.mathmod.item.RuneAnchorItem;
 import com.mathmod.item.SealedChamberItem;
+import com.mathmod.item.TracerItem;
 import com.mathmod.program.PreparedWitnesses;
 import com.mathmod.runes.ProgramQuantities;
 import com.mathmod.seal.SealedBlockItem;
@@ -76,6 +77,23 @@ public final class ModItems {
     public static final DeferredItem<FieldLensItem> FIELD_LENS = ITEMS.register("field_lens", () -> new FieldLensItem(new Item.Properties()));
     public static final DeferredItem<ChalkCaseItem> CHALK_CASE = ITEMS.register("chalk_case", () -> new ChalkCaseItem(new Item.Properties()));
     public static final DeferredItem<PocketMouldItem> POCKET_MOULD = ITEMS.register("pocket_mould", () -> new PocketMouldItem(new Item.Properties()));
+
+    public static final DeferredItem<DescribedBlockItem> TRACER_CRANK = ITEMS.register(
+            "tracer_crank",
+            () -> new DescribedBlockItem(ModBlocks.TRACER_CRANK.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<DescribedBlockItem> HOLE_WHEEL = ITEMS.register(
+            "hole_wheel",
+            () -> new DescribedBlockItem(ModBlocks.HOLE_WHEEL.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<DescribedBlockItem> ROLLER_PLATE = ITEMS.register(
+            "roller_plate",
+            () -> new DescribedBlockItem(ModBlocks.ROLLER_PLATE.get(), new Item.Properties())
+    );
+
+    public static final DeferredItem<TracerItem> POCKET_TRACER = ITEMS.register("pocket_tracer", () -> new TracerItem(new Item.Properties().stacksTo(1)));
 
     public static final DeferredItem<DescribedBlockItem> CHALK_BAR = ITEMS.register(
             "chalk_bar",

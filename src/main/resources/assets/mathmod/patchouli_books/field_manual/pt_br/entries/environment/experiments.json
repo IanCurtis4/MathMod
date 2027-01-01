@@ -106,6 +106,12 @@
       "title": "Escala: a lei",
       "text": "A forma é uma coisa, o tamanho e a matéria são outras. Com cada medida multiplicada pelo mesmo número, a forma fica, e só muda quantos blocos ela pede.$(br2)Três barras dizem um tamanho. Um $(l:environment/plotter)Plotter$(/l) lê as três e uma Planta.",
       "advancement": "mathmod:experience/scale"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Movimento: a lei",
+      "text": "Uma curva é a soma de movimentos feitos ao mesmo tempo. Cada fileira dá o seu, e o giz faz todos juntos.$(br2)Um furo mudado muda um movimento só, e a curva inteira responde. Por isso as peças de um $(l:environment/tracer)Traçador$(/l) dizem a curva inteira.",
+      "advancement": "mathmod:experience/motion"
     }
   ]
 }

@@ -1,5 +1,6 @@
 package com.mathmod.item;
 
+import com.mathmod.block.RollerPlateBlock;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SheetDrawing;
 import com.mathmod.cipher.Cipher;
@@ -18,6 +19,7 @@ import com.mathmod.ritual.RitualAltar;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.solid.SolidForm;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -64,6 +66,12 @@ public class RitualSheetItem extends BlockItem {
         BlockState clicked = level.getBlockState(context.getClickedPos());
         if (BlueprintSheets.isOn(stack) || CipherSheets.isBlank(stack) && (clicked.is(ModBlocks.SOLID_PIECE.get()) || clicked.is(ModBlocks.GREAT_ARC.get()))) {
             return form(stack, context, player);
+        }
+        if (clicked.is(ModBlocks.ROLLER_PLATE.get()) && CipherSheets.on(stack).isPresent() && !player.isSecondaryUseActive()) {
+            if (level instanceof ServerLevel serverLevel) {
+                CipherSheets.on(stack).get().cipher().ifPresent(cipher -> RollerPlateBlock.cut(serverLevel, context.getClickedPos(), player, cipher));
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
         }
         if (clicked.is(ModBlocks.SOLID_PIECE.get())) {
             if (player instanceof ServerPlayer writer) {

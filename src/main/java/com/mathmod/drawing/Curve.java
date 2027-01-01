@@ -54,6 +54,9 @@ public sealed interface Curve {
 
     /** @return nothing for a text that says no curve that could be drawn */
     static Optional<Curve> read(String text) {
+        if (text.startsWith(Traced.ID + " ")) {
+            return Machine.read(text.substring(Traced.ID.length() + 1)).<Curve>map(Traced::new).filter(Curve::drawable);
+        }
         String[] words = text.split(" ");
         List<Double> numbers = new ArrayList<>();
         try {
@@ -283,7 +286,7 @@ public sealed interface Curve {
         static final String ID = "wheels";
         /** The fastest arm that keeps its bends wider than the chalk. */
         static final int FASTEST = 32;
-        static final int MOST_TURNS = 16;
+        public static final int MOST_TURNS = 16;
         private static final int PARTS_PER_TURN = 48;
 
         /** The longest arm first, and that one clockwise. */
@@ -383,6 +386,78 @@ public sealed interface Curve {
             return turns.size() >= 2 && turns.size() <= MOST_TURNS && turns.getFirst().size() >= ChalkDrawing.MIN_SIZE
                     && turns.stream().allMatch(turn -> turn.speed() != 0 && Math.abs(turn.speed()) <= FASTEST && turn.size() > Spot.SAME)
                     && turns.stream().mapToInt(Turn::speed).distinct().count() == turns.size();
+        }
+    }
+
+    /** What a machine draws whose pieces somebody put together. Its text says each of them, so whoever gets the curve also gets the machine. */
+    record Traced(Machine machine) implements Curve {
+        static final String ID = "traced";
+        /** Turns of all its bends together, before they are closer than the chalk is wide. */
+        public static final int MOST_TURNS = 24;
+        private static final int PARTS_PER_TURN = 48;
+        private static final int LOOKS = 64;
+
+        @Override
+        public Spot at(double moment) {
+            return machine.way().at(closed() ? moment - Math.floor(moment) : moment);
+        }
+
+        @Override
+        public int parts() {
+            return Math.max(512, (int) Math.ceil(PARTS_PER_TURN * machine.way().turns()));
+        }
+
+        @Override
+        public boolean closed() {
+            return machine.way().closed();
+        }
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        /** Its text says it better. */
+        @Override
+        public List<Double> numbers() {
+            return List.of();
+        }
+
+        @Override
+        public String text() {
+            return ID + " " + machine.text();
+        }
+
+        @Override
+        public List<Spot> nails() {
+            return List.of();
+        }
+
+        /** Two machines may draw the same. */
+        @Override
+        public boolean same(Curve curve) {
+            if (!(curve instanceof Traced other) || machine.equals(other.machine)) {
+                return curve instanceof Traced;
+            }
+            if (closed() != other.closed() || Math.abs(trace().length() - other.trace().length()) > Spot.SAME) {
+                return false;
+            }
+            for (int i = 0; i <= LOOKS; i++) {
+                if (other.trace().distanceTo(at((double) i / LOOKS)) > Spot.SAME) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public Curve turned(int quarters) {
+            return new Traced(machine.turned(quarters));
+        }
+
+        @Override
+        public boolean drawable() {
+            return !machine.isEmpty() && machine.way().starts() && machine.way().turns() <= MOST_TURNS && trace().length() >= ChalkDrawing.MIN_SIZE;
         }
     }
 

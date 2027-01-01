@@ -3,6 +3,7 @@ package com.mathmod.guide;
 import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.Machine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Shape;
@@ -142,6 +143,12 @@ final class LessonBuilder {
     /** A toothed wheel in a ring that is there, or around it. */
     LessonBuilder wheel(Spot touch, Spot middle, Spot hole) {
         return draw(drawing.stroke(Rolling.lay(drawing, touch, middle).rolling().stroke(hole, false, ChalkColor.WHITE, false).orElseThrow()), null, touch, middle, hole);
+    }
+
+    /** What the pieces of a Tracer draw with real chalk. */
+    LessonBuilder trace(String machine) {
+        Stroke stroke = Machine.read(machine).flatMap(pieces -> pieces.stroke(false, ChalkColor.WHITE, false)).orElseThrow();
+        return draw(drawing.stroke(stroke), null);
     }
 
     private LessonBuilder curve(Curve curve, Spot... clicks) {

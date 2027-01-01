@@ -12,6 +12,7 @@ import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.FallLine;
+import com.mathmod.drawing.Machine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Listing;
 import com.mathmod.drawing.NetworkReading;
@@ -60,7 +61,7 @@ public final class Lessons {
             Map.entry("ritual.mathmod.triangulation.title", "triangulation"), Map.entry("ritual.mathmod.choir.title", "choir"),
             Map.entry("ritual.mathmod.gnomon.title", "gnomon"), Map.entry("ritual.mathmod.block_haul.title", "haul"),
             Map.entry("ritual.mathmod.block_turn.title", "turn"), Map.entry("ritual.mathmod.sun.title", "sun"),
-            Map.entry("ritual.mathmod.lathe.title", "lathe"), Map.entry("ritual.mathmod.plotter.title", "plotter"),
+            Map.entry("ritual.mathmod.lathe.title", "lathe"), Map.entry("ritual.mathmod.plotter.title", "plotter"), Map.entry("ritual.mathmod.tracer.title", "tracer"),
             Map.entry("great.mathmod.roll", "roll"), Map.entry("great.mathmod.ward", "ward"),
             Map.entry("great.mathmod.title", "ward"), Map.entry("great.mathmod.chamber", "chamber"),
             Map.entry("great.mathmod.nexus", "nexus"), Map.entry("great.mathmod.drill", "drill"),
@@ -74,7 +75,7 @@ public final class Lessons {
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.ofEntries(
-            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("toothed_wheel", "wheels"), Map.entry("chalk", "symbols"),
+            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("toothed_wheel", "wheels"), Map.entry("tracer_crank", "tracer"), Map.entry("hole_wheel", "tracer"), Map.entry("roller_plate", "tracer"), Map.entry("pocket_tracer", "tracer"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
             Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("dregs_heap", "order"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
@@ -105,7 +106,7 @@ public final class Lessons {
     private static final Spot OPEN = new Spot(4.0D, 0.0D);
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), tracer(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -178,7 +179,7 @@ public final class Lessons {
         if (walls > 0) {
             return of(walls == 1 ? "rebound" : "mirrors");
         }
-        return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast().id());
+        return of(!drawing.marks().isEmpty() ? "symbols" : DrawnFigures.curves(drawing).isEmpty() ? "points" : DrawnFigures.curves(drawing).getLast() instanceof Curve.Traced ? "tracer" : DrawnFigures.curves(drawing).getLast().id());
     }
 
     /** The lesson about what a phrase feels or picks up, or {@code null} when it does neither. */
@@ -667,6 +668,23 @@ public final class Lessons {
             }
         }
         return lesson.build();
+    }
+
+    /** A crank to the south of the drawing. First one row, then another that it pushes, and then one piece changed. */
+    private static Lesson tracer() {
+        return new LessonBuilder("tracer", Group.FIGURES)
+                .step(Tool.BLOCKS).put(0, 0, 9, "mathmod:tracer_crank[both=true]").put(1, 0, 9, plate(8))
+                .step(Tool.CHALK).trace("both e=p8")
+                .step(Tool.BLOCKS).clear().put(0, 0, 8, plate(0)).put(0, 0, 7, plate(4))
+                .step(Tool.CHALK).trace("both n=p0,p4 e=p8")
+                .step(Tool.BLOCKS).clear().put(0, 0, 8, "mathmod:hole_wheel[hole=3,facing=east]").turn(0, 0, 7, plate(2))
+                .step(Tool.CHALK).trace("both n=w3e,p2 e=p8")
+                .step(Tool.HAND).points(Spot.CENTER)
+                .build();
+    }
+
+    private static String plate(int notch) {
+        return "mathmod:roller_plate[notch=" + (notch + Machine.NOTCHES) + ",tied=false,cut=false]";
     }
 
     private static Lesson world() {

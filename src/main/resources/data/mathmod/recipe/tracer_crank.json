@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SSS",
+    " I ",
+    "PCP"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "C": {
+      "type": "neoforge:components",
+      "items": "mathmod:chalk",
+      "components": {},
+      "strict": true
+    }
+  },
+  "result": {
+    "id": "mathmod:tracer_crank",
+    "count": 1
+  }
+}

@@ -9,6 +9,7 @@ import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Errand;
 import com.mathmod.drawing.Fall;
 import com.mathmod.drawing.FallLine;
+import com.mathmod.drawing.Machine;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Phrase;
 import com.mathmod.drawing.Phrase.Question;
@@ -133,6 +134,40 @@ public final class Experiments {
         if (!(player instanceof FakePlayer)) {
             remember(player, new Trial(work.form(), Map.of("size", Integer.toString(work.size())), Map.of("blocks", Integer.toString(work.blocks()))));
         }
+    }
+
+    /** A machine that drew. The same pieces in the same rows are the same machine, and only how they are set may change. */
+    public static void note(ServerPlayer player, Machine machine) {
+        Stroke stroke = machine.stroke(false, ChalkColor.WHITE, false).orElse(null);
+        if (player instanceof FakePlayer || stroke == null) {
+            return;
+        }
+        Map<String, String> place = new TreeMap<>();
+        place.put("crank", Boolean.toString(machine.both()));
+        StringBuilder pieces = new StringBuilder();
+        int number = 0;
+        for (Map.Entry<Machine.Row, List<Machine.Piece>> row : machine.rows().entrySet()) {
+            pieces.append(row.getKey());
+            for (Machine.Piece piece : row.getValue()) {
+                String nth = ++number == 1 ? "" : "#" + number;
+                switch (piece) {
+                    case Machine.Wheel wheel -> {
+                        pieces.append(" wheel");
+                        place.put("notch" + nth, Integer.toString(wheel.hole()));
+                        place.put("side" + nth, Integer.toString(wheel.side()));
+                    }
+                    case Machine.Plate plate -> {
+                        pieces.append(plate.tied() ? " tied" : " plate");
+                        place.put("notch" + nth, Integer.toString(plate.notch()));
+                    }
+                    case Machine.Cam cam -> {
+                        pieces.append(" cam");
+                        place.put("edge" + nth, cam.heights().toString());
+                    }
+                }
+            }
+        }
+        remember(player, new Trial("machine " + UUID.nameUUIDFromBytes(pieces.toString().getBytes(StandardCharsets.UTF_8)), place, Map.of("length", Integer.toString((int) Math.round(stroke.length())))));
     }
 
     private static void remember(ServerPlayer player, Trial now) {

@@ -556,6 +556,8 @@ O teto de cada faixa é fixo no código. O que pesa no servidor, como blocos por
 | `lathe.blocks_per_second` | blocos por segundo do Torno | 64 | 1 | 64 |
 | `plotter.blocks_per_second` | blocos por segundo do Plotter | 16 | 1 | 64 |
 | `plotter.longest_row` | barras que contam em cada fileira do Plotter | 64 | 3 | 64 |
+| `tracer.longest_row` | peças que contam em cada fileira do Traçador | 4 | 1 | 8 |
+| `tracer.crank_to_anchor` | blocos da Manivela do Traçador até a Âncora | 16 | 4 | 32 |
 | `folded.altar_reach` | blocos que um altar dobrado alcança | 8 | 1 | 16 |
 | `folded.solid_blocks` | blocos da maior peça que cabe em uma Folha | 128 | 1 | 128 |
 | `sun.seconds_per_eighth` | segundos que o sol leva em um oitavo de volta | 10 | 1 | 60 |
@@ -750,7 +752,7 @@ São as da lista da Mesa de Demonstração e do giz. **Não escreva o programa �
 
 O arquivo só tem `schema_version` e `enabled`. Os nomes são `correspondence`, `network`, `triangulation`, `choir`, `gnomon`, `sun` (a hora do dia), `lathe`, `ward`, `nexus`, `drill` (Arquimedes), `descent` (Riemann), `melting` (cadinho), `spread` (Cifra ampliada), `chamber`, `block_haul` (levar blocos), `block_turn` (transformar blocos), `doorway` (passagens), `structure` (levar uma estrutura) `shoal` (baixios), `world` (mundo próprio) `solid_choir` (coro da peça no ar), `rebound` (traços que devolvem) e `plotter` (erguer uma Planta).
 
-- **Facilitadores,** como o Plotter, têm também uma opção no arquivo do servidor, `helpers.helpersWork`: `EARNED` (quem tem a epifania), `NEVER` ou `FREE` (`docs/PLOTTER.md`).
+- **Facilitadores,** como o Plotter e o Traçador de bolso, têm também uma opção no arquivo do servidor, `helpers.helpersWork`: `EARNED` (quem tem a epifania), `NEVER` ou `FREE` (`docs/PLOTTER.md`). O nome `tracer` em `rituals/` desliga o Traçador de blocos e o de bolso.
 - **Desligado,** a Âncora diz qual é, não cobra e não age. O que estava aceso espera, sem gastar nada, e volta quando o ritual voltar.
 - **Uma Câmara com itens** continua a abrir, para ninguém perder nada.
 - **No guia,** a lição continua, com um aviso de que aqui o ritual não age.

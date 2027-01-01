@@ -1,0 +1,57 @@
+{
+  "name": "Traçador",
+  "category": "mathmod:environment",
+  "icon": "mathmod:tracer_crank",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "Um $(thing)Traçador$() leva o giz com peças que giram juntas. Nenhuma lista de curvas: o que sai é só o que as peças fazem.$(br2)Ponha uma $(thing)Manivela$() no chão de uma Âncora, a até 16 blocos dela. As peças saem da Manivela em fileiras."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "As fileiras",
+      "text": "Cada lado da Manivela move o giz para aquele lado: uma peça a leste puxa para leste. Norte e leste juntos fazem o giz andar nos dois.$(br2)Uma fileira tem até 4 peças. A primeira move o giz, e cada outra empurra a anterior. Uma peça $(thing)em cima$() da Manivela gira o braço inteiro."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:tracer_crank",
+      "recipe2": "mathmod:hole_wheel"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Roda com furo",
+      "text": "O furo vai e volta quando a roda gira. Com a mão vazia, toque em cima para afastá-lo do meio, e agachando, para aproximá-lo.$(br2)Toque em um lado para virar o furo para lá. Duas rodas com o furo em lados diferentes não chegam juntas, e a curva se abre."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Prato e rolete",
+      "text": "O rolete anda mais depressa quanto mais longe do meio está. Um toque o leva um furo adiante, e agachando, para trás. Do outro lado do meio, ele anda ao contrário.$(br2)Empurrado por outra peça, ele muda de passo enquanto anda."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:roller_plate",
+      "recipe2": "mathmod:pocket_tracer"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Fio e Cifra",
+      "text": "Um $(thing)fio$() no prato prende o rolete ao próprio caminho: quanto mais andou, mais depressa vai. Outro fio o solta.$(br2)Uma Folha com uma Cifra que recebe um número e devolve outro corta a borda do prato. A altura em cada número é a resposta dela. A mão vazia desfaz o corte."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Traçar",
+      "text": "Olhe para uma peça: a curva aparece, e um anel mostra onde o giz vai. Passe $(thing)giz$() na Manivela para traçar, um giz por bloco. Agachando, sai só a guia, de graça.$(br2)A mão vazia na Manivela diz as peças em palavras. Agachando, ela passa a ir só para a frente, ou para os dois lados."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que a curva faz",
+      "text": "Fechada em volta da Âncora e sem se cruzar, ela diz até onde a magia vai, como um círculo. As outras servem de caminho.$(br2)O giz para onde sairia do desenho, a 8 blocos da Âncora. A Âncora lembra as peças: quem recebe a curva pode lê-las e mudá-las."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Traçador de bolso",
+      "text": "Use-o em um Traçador de blocos para guardar as peças, e em volta de outra Âncora para traçar. No ar, ele gira um quarto de volta. Agachando na Âncora, abre a curva que está ali.$(br2)Ele trabalha para quem tem a epifania $(l:environment/experiments)Movimento$(/l). Um servidor pode liberar para todos ou para ninguém."
+    }
+  ]
+}

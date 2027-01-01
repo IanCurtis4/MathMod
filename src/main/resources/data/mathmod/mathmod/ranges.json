@@ -69,6 +69,10 @@
     "blocks_per_second": 16,
     "longest_row": 64
   },
+  "tracer": {
+    "longest_row": 4,
+    "crank_to_anchor": 16
+  },
   "folded": {
     "altar_reach": 8,
     "solid_blocks": 128

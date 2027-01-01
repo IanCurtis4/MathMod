@@ -19,7 +19,7 @@ public final class HeldButton {
     }
 
     /** Call once for each use, on the server. */
-    static boolean repeats(Player player) {
+    public static boolean repeats(Player player) {
         long now = player.level().getGameTime();
         Long last = LAST_USE.put(player, now);
         return last != null && now >= last && now - last <= REPEAT_TICKS;

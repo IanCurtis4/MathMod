@@ -103,6 +103,9 @@ public enum Ranges implements Knob {
     PLOTTER_PACE("plotter.blocks_per_second", 1, 64, true),
     /** Bars of one row that count. */
     PLOTTER_REACH("plotter.longest_row", 3, 64, true),
+    /** Pieces of one row of a Tracer that count, and blocks from its crank to the Anchor. */
+    TRACER_ROW("tracer.longest_row", 1, 8, true),
+    TRACER_REACH("tracer.crank_to_anchor", 4, 32, true),
 
     /** How far a folded altar gives its states. */
     FOLDED_ALTAR("folded.altar_reach", 1.0D, 16.0D, false),

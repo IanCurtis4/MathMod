@@ -88,16 +88,39 @@ Nenhuma curva tem nome em uma lista. Enquanto se escolhe o furo, a roda gira no 
 - **Por onde:** quem anda em uma curva que se cruza segue em frente no cruzamento. Conta para onde ele já vai (`CurveTrace.share` com a direção). Em uma ponta aguda, ele olha até 2 blocos adiante.
 - **Como se guarda:** uma soma de braços que giram, cada um com um número inteiro de voltas (`Curve.Wheels`). A roda em um anel são dois braços.
 
+## Parte 5: o Traçador
+
+Uma **Manivela** gira, e as peças ao lado dela levam o giz. Nenhuma lista de curvas: o que sai é só o que as peças fazem (`drawing/Machine`, `ritual/Tracer`).
+
+- **Fileiras.** Cada lado da Manivela move o giz para aquele lado. A primeira peça de uma fileira move o giz, e cada outra empurra a anterior. Uma fileira em cima da Manivela gira o braço inteiro. Contam até 4 peças por fileira (`tracer.longest_row`).
+- **A Manivela** vai meia volta para cada lado (de −1 a 1), ou só para a frente (de 0 a 1). Ela procura a Âncora mais próxima no mesmo chão, a até 16 blocos (`tracer.crank_to_anchor`).
+- **Roda com furo** (furo de 0 a 8, virado para um dos quatro lados): vai e volta. Sozinha, dá uma volta inteira enquanto a Manivela vai de ponta a ponta.
+- **Prato e rolete** (rolete de −8 a 8): o rolete anda tão depressa quanto está longe do meio. Empurrado por outra peça, muda de passo no caminho. Com **fio**, o próprio caminho o empurra, e ele cresce cada vez mais.
+- **Prato cortado:** uma Folha com uma Cifra que recebe um número e devolve outro corta a borda. São 9 alturas, a resposta dela para 0 a 8, lidas uma vez, naquele lugar e naquela hora. A Folha fica com quem a usou.
+- **Ver antes de traçar.** Quem olha para uma peça vê a curva no chão, e um anel que mostra o giz no caminho. A mão vazia na Manivela diz as peças em palavras, só para ler.
+- **Traçar** é passar giz na Manivela: um giz por bloco. Agachando, sai só a guia, de graça.
+- **O giz para na beira** do desenho, a 8 blocos da Âncora, e um caminho repetido é traçado uma vez só. Com mais de 24 voltas, ele recusa. Não traça por cima do próprio Traçador.
+- **Vale a forma:** uma reta e um círculo viram os traços da régua e do compasso. Uma curva fechada, em volta da Âncora e sem cruzamento, diz até onde. As outras são caminho.
+- **A Âncora lembra as peças** (`traced both n=w3e,p2 e=p8`). Quem recebe a curva lê as peças na Âncora, e pode abri-las com o Traçador de bolso.
+
+### O Traçador de bolso
+
+É o facilitador, e vem depois da estrutura. Ele guarda as peças de um Traçador de blocos, ou de uma curva já traçada, e traça igual em outra Âncora. No ar, gira um quarto de volta.
+
+- Ele só traça para quem tem a epifania **Movimento**: a mesma máquina de blocos, com um furo ou rolete em outro lugar, e duas curvas traçadas com giz. A guia também pede a epifania.
+- A opção do servidor é a mesma do Plotter, `helpers.helpersWork`: `EARNED`, `NEVER` ou `FREE`. Com `NEVER`, a estrutura de blocos continua traçando.
+- `rituals/tracer.json` desliga os dois.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote*, *Dois espelhos* e *Rodas dentadas*, e no manual. O *Rebote* está na paleta do giz |
-| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só. A roda faz pistas que passam muitas vezes pelo mesmo lugar |
-| 3. Como quebra | Como qualquer traço: apagado, lavado pela chuva ou sem chão |
+| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote*, *Dois espelhos*, *Rodas dentadas* e *Traçador*, e no manual. O *Rebote* está na paleta do giz |
+| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só. A roda faz pistas que passam muitas vezes pelo mesmo lugar. O Traçador é dos Construtores também: uma máquina que outro pode ler e mudar |
+| 3. Como quebra | Como qualquer traço: apagado, lavado pela chuva ou sem chão. Um Traçador quebrado não apaga o que já traçou |
 | 4. O que o lugar muda | Nada além do que muda em um círculo |
-| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. O rebote acorda com o item que chega |
+| 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. O rebote acorda com o item que chega. O Traçador só traça com giz na mão de alguém |
 | 6. Quem paga sem ninguém | A oferta no chão ou a Cisterna |
 | 7. O que diz para fora | A Âncora diz a curva, e se ela é só caminho. O comparador e a tela do ritual seguem iguais. Com o rebote, a Âncora diz quantos traços devolvem, o preço e quantos rebotes restam, e fica acesa |
-| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço |
-| 9. O que se edita por KubeJS ou datapack | As receitas do barbante e da roda, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. A leitura da curva e o ângulo ficam fechados |
+| 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço. Para o Traçador, 4 peças por fileira, 24 voltas e 16 blocos até a Âncora |
+| 9. O que se edita por KubeJS ou datapack | As receitas do barbante e da roda, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. O Traçador tem `tracer.longest_row` e `tracer.crank_to_anchor` em `ranges.json`, as receitas, `rituals/tracer.json`, `experiences/motion.json` e a opção `helpers.helpersWork`. Um arquivo de Cifra aceita uma curva dele em texto. A leitura da curva, o ângulo e o que cada peça faz ficam fechados |

@@ -35,6 +35,8 @@ public enum RitualSwitch {
     REBOUND,
     /** Blocks that go up by the form of a plan. */
     PLOTTER,
+    /** Pieces that carry a chalk, and what somebody keeps of them in the pocket. */
+    TRACER,
     WARD(true), NEXUS(true), DRILL(true), DESCENT(true),
     /** The crucible. What is in it stays there. */
     MELTING(true),

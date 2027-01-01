@@ -8,6 +8,7 @@ import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Machine;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Spot;
@@ -17,8 +18,10 @@ import com.mathmod.great.GreatProfile;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.item.TracerItem;
 import com.mathmod.presentation.MathSemanticColors;
 import com.mathmod.registry.ModDataComponents;
+import com.mathmod.ritual.Tracer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -48,6 +51,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private static final double SPOTS_SEEN = 3.0D;
     /** Blocks that a toothed wheel rolls while its hole is chosen. */
     private static final double ROLLED_PER_TICK = 0.2D;
+    /** Ticks for the whole way of the crank of a Tracer that somebody looks at. */
+    private static final double CRANK_TICKS = 120.0D;
 
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     private final GreatFloor great = new GreatFloor();
@@ -91,7 +96,8 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         ItemStack instrument = held(player);
         great.draw(anchor, level, player, instrument, pose, buffers, partialTick);
         boolean close = player.distanceToSqr(anchor.getBlockPos().getCenter()) < GUIDES_SEEN * GUIDES_SEEN;
-        boolean guides = close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
+        Machine machine = anchor.great().isEmpty() ? machine(anchor, level, player) : null;
+        boolean guides = machine != null || close && anchor.great().isEmpty() && (!instrument.isEmpty() || !ChalkItem.held(player).isEmpty() && player.isSecondaryUseActive());
         anchor.cipherLook().filter(look -> !look.large()).ifPresent(look -> cipher(anchor, look, pose, buffers, level));
         if (anchor.drawing().isEmpty() && anchor.plan().isEmpty() && !guides) {
             baked.remove(anchor);
@@ -113,6 +119,9 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         floor.guide(shown.plan(), shown.circle());
         if (guides) {
             shown.guides().forEach(run -> floor.run(run, MathSemanticColors.BLUE));
+        }
+        if (machine != null) {
+            machine(floor, machine, level.getGameTime() + partialTick);
         }
         if (close && anchor.great().isEmpty() && Minecraft.getInstance().hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
             Baked now = shown;
@@ -224,6 +233,36 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
             floor.ring(rolling.chalk(chosen, moment), MathSemanticColors.IVORY);
         }
     }
+
+    /** The machine that the player looks at, if it draws around this Anchor, or the one that is kept in the hand. */
+    private static Machine machine(RuneAnchorBlockEntity anchor, Level level, LocalPlayer player) {
+        if (!(Minecraft.getInstance().hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            return null;
+        }
+        BlockPos crank = Tracer.crank(level, hit.getBlockPos()).orElse(null);
+        if (crank != null) {
+            return Tracer.anchor(level, crank).filter(near -> near == anchor).map(near -> Tracer.read(level, crank)).orElse(null);
+        }
+        return TracerItem.kept(player.getMainHandItem()).filter(kept -> TracerItem.aims(level, hit).filter(near -> near == anchor).isPresent()).orElse(null);
+    }
+
+    /** What it would draw, and the chalk on its way while the crank turns. */
+    private void machine(ChalkFloor floor, Machine machine, float time) {
+        if (traced == null || !traced.machine().equals(machine)) {
+            traced = new Traced(machine, machine.stroke(false, ChalkColor.WHITE, false).orElse(null));
+        }
+        if (traced.stroke() == null) {
+            return;
+        }
+        preview(floor, List.of(traced.stroke()));
+        double part = time % CRANK_TICKS / CRANK_TICKS;
+        machine.way().chalk(machine.both() ? 2.0D * part - 1.0D : part).ifPresent(chalk -> floor.ring(chalk, MathSemanticColors.IVORY));
+    }
+
+    private record Traced(Machine machine, Stroke stroke) {
+    }
+
+    private Traced traced;
 
     private void preview(ChalkFloor floor, List<Stroke> strokes) {
         if (preview == null || !preview.strokes().equals(strokes)) {

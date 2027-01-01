@@ -251,6 +251,7 @@ knows which of them did it, and the ledger stays silent.
 | `rule` | `gap` | `strength` | nothing |
 | `shell` | `reach` | `cost` | nothing |
 | `scale` | `size` | `blocks` | nothing. A Plotter works for whoever has it (`docs/PLOTTER.md`) |
+| `motion` | `notch` | `length` | nothing. A pocket Tracer works for whoever has it (`docs/CURVAS.md`) |
 
 Each one is a file, `data/<namespace>/mathmod/experiences/<name>.json`
 (`KUBEJS.md`). The Field Ledger asks its question before, and afterwards keeps the

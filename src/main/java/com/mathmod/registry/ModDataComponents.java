@@ -142,6 +142,13 @@ public final class ModDataComponents {
                     .networkSynchronized(CustomData.STREAM_CODEC)
                     .cacheEncoding());
 
+    /** The pieces of a machine that a pocket Tracer keeps, as {@code Machine} writes them. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> TRACER_MACHINE =
+            DATA_COMPONENTS.registerComponentType("tracer_machine", builder -> builder
+                    .persistent(Codec.STRING)
+                    .networkSynchronized(ByteBufCodecs.STRING_UTF8)
+                    .cacheEncoding());
+
     /** Where such a sheet shows its form, and how. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<BlueprintGuide>> BLUEPRINT_GUIDE =
             DATA_COMPONENTS.registerComponentType("blueprint_guide", builder -> builder

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WAR",
+    " K "
+  ],
+  "key": {
+    "W": {
+      "item": "mathmod:hole_wheel"
+    },
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "R": {
+      "item": "mathmod:roller_plate"
+    },
+    "K": {
+      "item": "mathmod:tracer_crank"
+    }
+  },
+  "result": {
+    "id": "mathmod:pocket_tracer",
+    "count": 1
+  }
+}

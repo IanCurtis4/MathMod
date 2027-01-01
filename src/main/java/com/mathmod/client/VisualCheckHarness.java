@@ -430,6 +430,9 @@ public final class VisualCheckHarness {
         if (wanted("acting")) {
             acting(minecraft);
         }
+        if (wanted("tracer")) {
+            tracer(minecraft);
+        }
         if (wanted("wheels")) {
             wheels(minecraft);
         }
@@ -2084,6 +2087,7 @@ public final class VisualCheckHarness {
                 Map.entry("rituals/folded_sheet", new int[]{0, 2, 4}),
                 Map.entry("environment/plans", new int[]{0, 2, 4}),
                 Map.entry("environment/plotter", new int[]{0, 2, 4, 6}),
+                Map.entry("environment/tracer", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
@@ -3508,6 +3512,79 @@ public final class VisualCheckHarness {
             }
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** The pieces of a Tracer, what they say while somebody looks at them, and what the chalk leaves. */
+    private static void tracer(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        BlockPos crank = anchor.offset(0, 0, 9);
+        Lesson lesson = Lessons.of("tracer");
+        net.minecraft.world.level.block.state.BlockState plate = ModBlocks.ROLLER_PLATE.get().defaultBlockState();
+        net.minecraft.world.level.block.state.BlockState wheel = ModBlocks.HOLE_WHEEL.get().defaultBlockState();
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            tiles(level);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+            drawn(level, anchor, ChalkDrawing.EMPTY);
+            level.setBlockAndUpdate(crank, ModBlocks.TRACER_CRANK.get().defaultBlockState());
+            level.setBlockAndUpdate(crank.east(), plate.setValue(com.mathmod.block.RollerPlateBlock.NOTCH, 16));
+            level.setBlockAndUpdate(crank.north(), wheel.setValue(com.mathmod.block.HoleWheelBlock.HOLE, 3).setValue(com.mathmod.block.HoleWheelBlock.SIDE, Direction.EAST));
+            level.setBlockAndUpdate(crank.north(2), plate.setValue(com.mathmod.block.RollerPlateBlock.NOTCH, 10).setValue(com.mathmod.block.RollerPlateBlock.TIED, true));
+            level.setBlockAndUpdate(crank.west(3), plate.setValue(com.mathmod.block.RollerPlateBlock.CUT, true));
+            level.setBlockAndUpdate(crank.west(4), ModBlocks.TRACER_CRANK.get().defaultBlockState().setValue(com.mathmod.block.TracerCrankBlock.BOTH, false));
+        });
+        stand(minecraft, crank.getCenter().add(-1.0D, 0.5D, 1.6D), 180.0F, 50.0F);
+        shot("tracer-pieces");
+        stand(minecraft, crank.getCenter().add(0.0D, 0.0D, 1.0D), 180.0F, 34.0F);
+        shot("tracer-look");
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> {
+            player.serverLevel().setBlockAndUpdate(crank.north(2), plate.setValue(com.mathmod.block.RollerPlateBlock.NOTCH, 10));
+            com.mathmod.ritual.Tracer.describe(player, crank).forEach(player::sendSystemMessage);
+        });
+        shot("tracer-words");
+        run(2, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, player -> com.mathmod.ritual.Tracer.turn(player, crank, false));
+        above(minecraft, anchor);
+        shot("tracer-drawn");
+        actingWords(minecraft, anchor, "tracer");
+        server(minecraft, player -> {
+            ItemStack pocket = new ItemStack(ModItems.POCKET_TRACER.get());
+            pocket.set(ModDataComponents.TRACER_MACHINE.get(), "ahead e=w6e,p3 s=w6s,p2 u=p1");
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+            player.getInventory().setItem(1, new ItemStack(ModItems.TRACER_CRANK.get()));
+            player.getInventory().setItem(2, new ItemStack(ModItems.HOLE_WHEEL.get()));
+            player.getInventory().setItem(3, new ItemStack(ModItems.ROLLER_PLATE.get()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, pocket);
+        });
+        aim(minecraft, anchor, new Spot(3.0D, 5.0D), new Spot(1.0D, 3.0D), null);
+        shot("tracer-pocket");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            for (int slot : new int[]{0, 1, 2, 3}) {
+                run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+                run(6, () -> {
+                    AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                    moveCursor(minecraft, screen.getGuiLeft() + 17 + 18 * slot, screen.getGuiTop() + 151);
+                });
+                shot("tracer-tooltip-" + size[0] + "-" + slot);
+                close(minecraft);
+            }
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, lesson.steps().get(step).tool() == Step.Tool.CHALK ? 0.7D : 1.0D, "tracer-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            BlockPos.betweenClosed(crank.west(4).north(2), crank.east()).forEach(pos -> player.serverLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+        });
     }
 
     /** A toothed wheel in a ring: where it may lie, how it rolls, and what the chalk leaves. */

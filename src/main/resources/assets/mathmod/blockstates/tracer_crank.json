@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "both=true": {
+      "model": "mathmod:block/tracer_crank"
+    },
+    "both=false": {
+      "model": "mathmod:block/tracer_crank_ahead"
+    }
+  }
+}

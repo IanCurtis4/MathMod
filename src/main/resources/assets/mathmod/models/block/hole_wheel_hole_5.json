@@ -1,0 +1,145 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "mathmod:block/tracer_side",
+    "metal": "mathmod:block/tracer_metal"
+  },
+  "elements": [
+    {
+      "from": [
+        6.75,
+        8,
+        3.25
+      ],
+      "to": [
+        9.25,
+        10,
+        5.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            1,
+            1,
+            5,
+            5
+          ],
+          "texture": "#metal"
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        10,
+        4.0
+      ],
+      "to": [
+        8.5,
+        10.5,
+        5.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        },
+        "south": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        },
+        "east": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        },
+        "west": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        },
+        "up": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        },
+        "down": {
+          "uv": [
+            9,
+            9,
+            13,
+            13
+          ],
+          "texture": "#metal"
+        }
+      }
+    }
+  ]
+}

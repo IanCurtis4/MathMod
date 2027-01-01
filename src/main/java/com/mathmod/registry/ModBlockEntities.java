@@ -9,6 +9,7 @@ import com.mathmod.block.GreatArcBlockEntity;
 import com.mathmod.block.PlaceSigilBlockEntity;
 import com.mathmod.block.RemainderCisternBlockEntity;
 import com.mathmod.block.RitualSheetBlockEntity;
+import com.mathmod.block.RollerPlateBlockEntity;
 import com.mathmod.block.RuneAnchorBlockEntity;
 import com.mathmod.block.SolidPieceBlockEntity;
 import com.mathmod.block.WitnessPedestalBlockEntity;
@@ -39,6 +40,13 @@ public final class ModBlockEntities {
             BLOCK_ENTITIES.register("gnomon", () -> new BlockEntityType<>(
                     GnomonBlockEntity::new,
                     Set.of(ModBlocks.GNOMON.get()),
+                    null
+            ));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RollerPlateBlockEntity>> ROLLER_PLATE =
+            BLOCK_ENTITIES.register("roller_plate", () -> new BlockEntityType<>(
+                    RollerPlateBlockEntity::new,
+                    Set.of(ModBlocks.ROLLER_PLATE.get()),
                     null
             ));
 

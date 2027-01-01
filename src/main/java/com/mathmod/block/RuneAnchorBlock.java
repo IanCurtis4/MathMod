@@ -7,6 +7,8 @@ import com.mathmod.cipher.CipherFloor;
 import com.mathmod.cipher.WrittenCipher;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.ChalkFunction;
+import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Errand;
 import com.mathmod.environment.EnvironmentalSampleReport;
 import com.mathmod.errand.Falls;
@@ -31,6 +33,7 @@ import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LearnedItem;
 import com.mathmod.item.PlumbItem;
 import com.mathmod.item.SealedChamberItem;
+import com.mathmod.item.TracerItem;
 import com.mathmod.program.ChoirCast;
 import com.mathmod.program.CipherValues;
 import com.mathmod.program.ProgramExecutionResult;
@@ -51,6 +54,7 @@ import com.mathmod.ritual.SightLine;
 import com.mathmod.ritual.SunCourse;
 import com.mathmod.ritual.SunHour;
 import com.mathmod.ritual.SunLine;
+import com.mathmod.ritual.Tracer;
 import com.mathmod.ritual.TriangulationNet;
 import com.mathmod.scene.RitualScenes;
 import com.mathmod.seal.SealCircle;
@@ -200,7 +204,7 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             InteractionHand hand,
             BlockHitResult hitResult
     ) {
-        if (stack.getItem() instanceof InstrumentItem || stack.getItem() instanceof PlumbItem || stack.getItem() instanceof LearnedItem) {
+        if (stack.getItem() instanceof InstrumentItem || stack.getItem() instanceof PlumbItem || stack.getItem() instanceof TracerItem || stack.getItem() instanceof LearnedItem) {
             // The Anchor is the middle of the drawing: the instrument is laid on it instead of enacting the proof.
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
@@ -271,6 +275,11 @@ public class RuneAnchorBlock extends BaseEntityBlock {
             return List.of(anchor.cipherLine(player));
         }
         List<Component> lines = new ArrayList<>(describeDrawing(player, anchor));
+        // Whoever gets such a curve may see the pieces that made it.
+        DrawnFigures.curves(anchor.said()).stream().filter(Curve.Traced.class::isInstance).map(curve -> Tracer.words(((Curve.Traced) curve).machine())).forEach(pieces -> {
+            lines.add(Component.translatable(Tracer.KEY + "made_by"));
+            lines.addAll(pieces);
+        });
         ServerLevel level = player.serverLevel();
         anchor.turnedOff(level).ifPresent(ritual -> lines.addFirst(ritual.line()));
         // A drawing that cannot be read says so by itself.

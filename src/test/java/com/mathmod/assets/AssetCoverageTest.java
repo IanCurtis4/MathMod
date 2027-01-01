@@ -230,8 +230,28 @@ class AssetCoverageTest {
                 "guarded", "waits_far", "waits_taken", "waits_way", "waits_blocks", "done", "done_arc", "done_figure")) {
             assertBilingualKey(language("en_us"), language("pt_br"), "ritual.mathmod.plotter." + part);
         }
-        for (String key : Set.of("helper.mathmod.never", "helper.mathmod.lacking", "experience.mathmod.place.size", "experience.mathmod.seen.blocks")) {
+        for (String key : Set.of("helper.mathmod.never.scale", "helper.mathmod.never.motion", "experience.mathmod.place.notch", "experience.mathmod.seen.length", "helper.mathmod.lacking", "experience.mathmod.place.size", "experience.mathmod.seen.blocks")) {
             assertBilingualKey(language("en_us"), language("pt_br"), key);
+        }
+    }
+
+    @Test
+    void everythingATracerSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String part : Set.of("title", "both", "ahead", "row", "row.north", "row.east", "row.south", "row.west", "row.up", "pushed_by", "wheel", "side.north", "side.east", "side.south", "side.west", "plate", "plate_tied", "cam", "would", "empty", "outside", "bends", "stands", "no_anchor", "in_the_way", "drew_line", "drew_circle", "drew_reach", "drew_path", "cut_first", "no_function", "cut", "made_by")) {
+            assertBilingualKey(english, portuguese, "ritual.mathmod.tracer." + part);
+        }
+        for (String part : Set.of("", ".tooltip", ".tooltip.keep", ".tooltip.use", ".tooltip.open", ".tooltip.turn", ".kept", ".nothing_there", ".no_anchor", ".no_curve", ".empty", ".turned")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.pocket_tracer" + part);
+        }
+        for (String block : Set.of("tracer_crank", "hole_wheel", "roller_plate")) {
+            assertBilingualKey(english, portuguese, "block.mathmod." + block);
+            assertBilingualKey(english, portuguese, "block.mathmod." + block + ".tooltip");
+        }
+        assertTexture16("textures/item/pocket_tracer.png");
+        for (String texture : Set.of("tracer_crank_top", "tracer_side", "tracer_metal", "hole_wheel_top", "roller_plate_top", "roller_plate_cut", "roller_plate_side")) {
+            assertTexture16("textures/block/" + texture + ".png");
         }
     }
 
@@ -547,7 +567,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
             }
         }
-        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".parabola", ".hyperbola", ".wheels", ".only_path")) {
+        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".parabola", ".hyperbola", ".wheels", ".traced", ".only_path")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);
         }
         for (int corners : DrawnFigures.CORNERS) {

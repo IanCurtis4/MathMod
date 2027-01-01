@@ -30,6 +30,7 @@ import com.mathmod.network.OpenSignsPayload;
 import com.mathmod.program.AnchorProgramPreset;
 import com.mathmod.program.ProgramMessageComponents;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.ritual.Tracer;
 import com.mathmod.registry.ModItems;
 import com.mathmod.tables.Prices;
 import net.minecraft.core.BlockPos;
@@ -156,6 +157,12 @@ public class ChalkItem extends ItemNameBlockItem {
         if (level.getBlockState(context.getClickedPos()).is(ModBlocks.SOLID_PIECE.get())) {
             if (player instanceof ServerPlayer serverPlayer && !HeldButton.repeats(player)) {
                 NodeScribe.use(serverPlayer, context.getClickedPos(), context.isSecondaryUseActive());
+            }
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (level.getBlockState(context.getClickedPos()).is(ModBlocks.TRACER_CRANK.get())) {
+            if (player instanceof ServerPlayer serverPlayer && !HeldButton.repeats(player)) {
+                Tracer.turn(serverPlayer, context.getClickedPos(), context.isSecondaryUseActive());
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

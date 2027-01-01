@@ -7,6 +7,9 @@ import com.mathmod.block.ChalkGlyphBlock;
 import com.mathmod.block.CipherPixelBlock;
 import com.mathmod.block.DemonstrationTableBlock;
 import com.mathmod.block.GnomonBlock;
+import com.mathmod.block.HoleWheelBlock;
+import com.mathmod.block.RollerPlateBlock;
+import com.mathmod.block.TracerCrankBlock;
 import com.mathmod.block.GreatArcBlock;
 import com.mathmod.block.NetworkBoardBlock;
 import com.mathmod.block.PlaceSigilBlock;
@@ -124,6 +127,33 @@ public final class ModBlocks {
                     .dynamicShape()
                     .pushReaction(PushReaction.BLOCK)
                     .noLootTable())
+    );
+
+    public static final DeferredBlock<TracerCrankBlock> TRACER_CRANK = BLOCKS.register(
+            "tracer_crank",
+            () -> new TracerCrankBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(1.5F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<HoleWheelBlock> HOLE_WHEEL = BLOCKS.register(
+            "hole_wheel",
+            () -> new HoleWheelBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.WOOD)
+                    .strength(1.5F)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion())
+    );
+
+    public static final DeferredBlock<RollerPlateBlock> ROLLER_PLATE = BLOCKS.register(
+            "roller_plate",
+            () -> new RollerPlateBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(1.5F)
+                    .sound(SoundType.STONE)
+                    .noOcclusion())
     );
 
     /** Pressed chalk, for the edges of a piece in the air. */

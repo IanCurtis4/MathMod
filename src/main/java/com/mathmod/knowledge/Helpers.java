@@ -13,6 +13,8 @@ public final class Helpers {
     private static final String KEY = "helper.mathmod.";
     /** What a Plotter asks for: one form in two sizes. */
     public static final String SCALE = "scale";
+    /** What a pocket Tracer asks for: one machine with one notch changed. */
+    public static final String MOTION = "motion";
 
     private Helpers() {
     }
@@ -27,7 +29,7 @@ public final class Helpers {
         if (rule.allows(Experiments.has(player, experience))) {
             return Optional.empty();
         }
-        return Optional.of(rule == HelperRule.NEVER ? ProgramExecutionResult.failure(KEY + "never")
+        return Optional.of(rule == HelperRule.NEVER ? ProgramExecutionResult.failure(KEY + "never." + experience)
                 : ProgramExecutionResult.failure(KEY + "lacking", Component.translatable("epiphany.mathmod.experience." + experience + ".title"), Component.translatable("knowledge.mathmod.route.experience." + experience)));
     }
 }

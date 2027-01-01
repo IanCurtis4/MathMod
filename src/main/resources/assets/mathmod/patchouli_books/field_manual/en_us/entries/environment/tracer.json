@@ -1,0 +1,57 @@
+{
+  "name": "Tracer",
+  "category": "mathmod:environment",
+  "icon": "mathmod:tracer_crank",
+  "sortnum": 8,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Tracer$() carries the chalk with pieces that turn together. There is no list of curves: what comes out is only what the pieces do.$(br2)Put a $(thing)crank$() on the floor of an Anchor, at most 16 blocks from it. The pieces leave the crank in rows."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The rows",
+      "text": "Each side of the crank moves the chalk to that side: a piece to the east pulls east. North and east together move it both ways.$(br2)A row has up to 4 pieces. The first moves the chalk, and each other one pushes the one before it. A piece $(thing)on top$() of the crank turns the whole arm."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:tracer_crank",
+      "recipe2": "mathmod:hole_wheel"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Wheel with a hole",
+      "text": "The hole goes there and back when the wheel turns. With an empty hand, touch the top to move it from the middle, and sneak to move it back.$(br2)Touch a side to turn the hole there. Two wheels with holes on different sides do not arrive together, and the curve opens."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Plate and roller",
+      "text": "The roller goes faster the farther it is from the middle. A touch moves it one step, and back while sneaking. On the other side of the middle it goes the other way.$(br2)Pushed by another piece, it changes its pace on the way."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:roller_plate",
+      "recipe2": "mathmod:pocket_tracer"
+    },
+    {
+      "type": "patchouli:text",
+      "title": "String and Cipher",
+      "text": "$(thing)String$() on the plate ties the roller to its own way: the farther it went, the faster it goes. String again unties it.$(br2)A sheet with a Cipher that takes a number and gives another cuts the edge of the plate. Its height at each number is the answer. An empty hand undoes the cut."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Drawing",
+      "text": "Look at a piece: the curve shows, and a ring shows where the chalk goes. Use $(thing)chalk$() on the crank to draw, one chalk for each block. Sneaking draws only the guide, for free.$(br2)An empty hand on the crank says the pieces in words. Sneaking makes it go only ahead, or both ways."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What the curve does",
+      "text": "Closed around the Anchor and never crossing itself, it says how far a magic goes, like a circle. The others are paths.$(br2)The chalk stops where it would leave the drawing, 8 blocks from the Anchor. The Anchor remembers the pieces: who gets the curve can read and change them."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Pocket Tracer",
+      "text": "Use it on a Tracer of blocks to keep its pieces, and around another Anchor to draw. In the air it turns by a quarter. Sneaking on the Anchor, it opens the curve that is there.$(br2)It works for who has the epiphany $(l:environment/experiments)Motion$(/l). A server may free it for everybody or for nobody."
+    }
+  ]
+}

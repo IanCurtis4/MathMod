@@ -212,8 +212,8 @@ public final class PlotterGameTests {
             option().set(HelperRule.FREE);
             site.usePlan(CUBE);
             option().set(HelperRule.NEVER);
-            helper.assertTrue(site.describes("plotter.lacks") && site.describes("plotter.price") && site.describes("helper.mathmod.never") && site.standing(CUBE, ModBlocks.CHALK_BAR.get()) == 0, "the rehearsal is free, and says why it will not work");
-            site.said(site.machine().execute(level, site.player), "never");
+            helper.assertTrue(site.describes("plotter.lacks") && site.describes("plotter.price") && site.describes("helper.mathmod.never.scale") && site.standing(CUBE, ModBlocks.CHALK_BAR.get()) == 0, "the rehearsal is free, and says why it will not work");
+            site.said(site.machine().execute(level, site.player), "never.scale");
             option().set(HelperRule.EARNED);
             site.said(site.machine().execute(level, site.player), "lacking");
             option().set(HelperRule.FREE);

@@ -80,7 +80,7 @@ public record Step(Tool tool, ChalkDrawing before, ChalkDrawing after, List<Act>
             if (left < piece.ticks() - Spot.SAME) {
                 List<Stroke> fresh = piece.upTo(Math.max(0.0D, left) / piece.ticks());
                 Spot tip = piece.mark() != null ? piece.mark().spot()
-                        : !fresh.isEmpty() && fresh.getLast() instanceof Stroke.Line line ? line.to() : acts.get(i).clicks().getFirst();
+                        : !fresh.isEmpty() && fresh.getLast() instanceof Stroke.Line line ? line.to() : acts.get(i).clicks().stream().findFirst().orElse(Spot.CENTER);
                 return new Moment(new Writing.Moment(drawn, fresh, i), acts.get(i).clicks(), Optional.of(tip));
             }
             left -= piece.ticks();

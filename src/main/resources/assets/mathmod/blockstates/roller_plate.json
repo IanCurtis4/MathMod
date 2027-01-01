@@ -1,0 +1,181 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "cut": "false"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate"
+      }
+    },
+    {
+      "when": {
+        "cut": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_cut"
+      }
+    },
+    {
+      "when": {
+        "tied": "true"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_tied"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "0"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_0"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "1"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_1"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "2"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_2"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "3"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_3"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "4"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_4"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "5"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_5"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "6"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_6"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "7"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_7"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "8"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_8"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "9"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_9"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "10"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_10"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "11"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_11"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "12"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_12"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "13"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_13"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "14"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_14"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "15"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_15"
+      }
+    },
+    {
+      "when": {
+        "cut": "false",
+        "notch": "16"
+      },
+      "apply": {
+        "model": "mathmod:block/roller_plate_roller_16"
+      }
+    }
+  ]
+}
