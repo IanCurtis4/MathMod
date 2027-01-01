@@ -26,6 +26,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Erguer sem contar",
+      "text": "Use a $(thing)régua$() em um nó e depois em outro. Caixas douradas mostram o lugar de cada barra, e ela diz quantas faltam.$(br2)Com barras na mão, a guia continua, desde que a régua esteja com você. Vermelho é um bloco no caminho. A guia não põe nada: quem põe é você."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Os nós primeiro",
+      "text": "Com a régua em um nó, mire qualquer bloco: ela diz quantas barras cabem até ali. Ponha o nó onde os lados ficam iguais.$(br2)$(thing)Octaedro$(): um nó embaixo, quatro em volta e um em cima. Ligue cada um dos quatro aos dois vizinhos, ao de baixo e ao de cima. São 12 fileiras, e a próxima parte de onde a última acabou."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Aberta ou fechada",
       "text": "Uma peça é $(thing)fechada$() quando cada aresta tem uma face de cada lado. Só ela tem dentro e fora.$(br2)Uma linha, um triângulo e um cubo sem tampa também são peças. Se algo falta, os blocos que não encaixam brilham."
     },

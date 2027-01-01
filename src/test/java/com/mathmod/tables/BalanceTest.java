@@ -234,6 +234,7 @@ class BalanceTest {
             instruments.cord 64
             instruments.lens 16
             instruments.lens_step 4
+            instruments.row_guide 128
             instruments.case_of_each 1024
             """;
     /** What each beat, search or list costs the server. A pack may lower it and never raise it. */

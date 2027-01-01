@@ -472,6 +472,7 @@ Primeira das quatro partes da linguagem geométrica (E5.7). O chão em volta de 
 | Compasso | O centro | Um ponto por onde o círculo passa | Só uma guia |
 | Esquadro | Uma linha reta | Um ponto: guia em ângulo reto com a linha | Apaga todas as guias |
 
+- **Em um nó no ar,** a régua mostra a fileira de barras até outro nó (parte 8 de `docs/E12_METAMAGIA.md`). O uso no chão não mudou.
 - Usar no ar, ou de novo no mesmo ponto, levanta o instrumento. Os instrumentos não se gastam.
 - **Guia:** traço leve, tracejado e sem custo. Uma guia reta segue além das pontas. Ela só cria cruzamentos, não faz parte de figura nenhuma e só aparece com um instrumento na mão, ou agachado com giz.
 - Com um instrumento na mão, os pontos perto da mira aparecem no chão, um quadro mostra o que será usado, e o próximo traço aparece antes de ser feito.

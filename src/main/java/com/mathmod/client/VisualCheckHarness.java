@@ -541,6 +541,9 @@ public final class VisualCheckHarness {
         if (wanted("spread")) {
             spread(minecraft);
         }
+        if (wanted("rows")) {
+            rows(minecraft);
+        }
         if (wanted("solid")) {
             solid(minecraft);
         }
@@ -2031,7 +2034,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/paths", new int[]{0, 2, 4, 6, 8, 10}),
-                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40}),
+                Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42}),
                 Map.entry("environment/dyed_chalk", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/local_constants", new int[]{0, 2, 4}),
                 Map.entry("environment/remainder", new int[]{0, 2, 4, 6}),
@@ -6063,6 +6066,63 @@ public final class VisualCheckHarness {
     }
 
     /** An icosahedron of chalk with corners of diamond, as blocks and as one piece, from far and from near. */
+    /** The guide of a ruler in the air: an aim at the floor, a row that lacks bars, one with a stone in the way, a short one, and the tooltip. */
+    private static void rows(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(64, -60, 480);
+        BlockPos low = middle.above();
+        BlockPos east = middle.offset(-6, 7, 0);
+        BlockPos top = middle.offset(0, 13, 0);
+        List<BlockPos> nodes = List.of(low, east, top, middle.offset(6, 7, 0), middle.offset(0, 7, -6), middle.offset(0, 7, 6), middle.offset(3, 1, 0));
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(-3.0D, 3.0D, -12.0D), 0.0F, 0.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            BlockPos.betweenClosed(middle.offset(-9, -1, -9), middle.offset(9, -1, 9)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            nodes.forEach(node -> level.setBlockAndUpdate(node, ModBlocks.CHALK_NODE.get().defaultBlockState()));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RULER.get()));
+        });
+        layRuler(minecraft, low);
+        stand(minecraft, middle.getCenter().add(-4.0D, -0.5D, -5.0D), 0.0F, 42.0F);
+        shot("rows-aim");
+        stand(minecraft, middle.getCenter().add(-3.0D, 3.0D, -12.0D), 0.0F, 0.0F);
+        layRuler(minecraft, east);
+        shot("rows-guide");
+        server(minecraft, player -> {
+            player.getInventory().setItem(20, player.getMainHandItem().copy());
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.CHALK_BAR.get(), 32));
+            List<Node> row = Node.between(new Node(0, 1, 0), new Node(-6, 7, 0));
+            player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, row.get(0)), ModBlocks.CHALK_BAR.get().defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, row.get(1)), ModBlocks.CHALK_BAR.get().defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(SolidPieces.place(middle, row.get(3)), Blocks.STONE.defaultBlockState());
+        });
+        STEPS.add(() -> waited > 20);
+        shot("rows-blocked");
+        server(minecraft, player -> player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.RULER.get())));
+        layRuler(minecraft, low);
+        layRuler(minecraft, middle.offset(3, 1, 0));
+        shot("rows-short");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.RULER.get()));
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        run(6, () -> {
+            AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+            moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+        });
+        shot("rows-tooltip");
+        close(minecraft);
+    }
+
+    private static void layRuler(Minecraft minecraft, BlockPos node) {
+        run(10, () -> { });
+        server(minecraft, 20, player -> player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(node.getCenter(), Direction.NORTH, node, false))));
+    }
+
     private static void solid(Minecraft minecraft) {
         goTo(minecraft, Level.OVERWORLD);
         BlockPos middle = new BlockPos(0, -60, 480);

@@ -104,6 +104,13 @@ public class InstrumentItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         boolean laid = stack.has(ModDataComponents.LAID_INSTRUMENT.get());
+        if (!laid && kind == Kind.RULER && BarRow.guide(stack).isPresent() && (hand == InteractionHand.MAIN_HAND || !BarRow.builds(player.getMainHandItem()))) {
+            // With bars in the other hand, a click that misses must not take the guide away.
+            if (!level.isClientSide && !HeldButton.repeats(player)) {
+                BarRow.lift(player, stack);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         if (!laid && kind != Kind.COMPASS) {
             return InteractionResultHolder.pass(stack);
         }
@@ -138,8 +145,12 @@ public class InstrumentItem extends Item {
 
     private void lay(Level level, Player player, ItemStack stack, BlockHitResult hit) {
         LaidInstrument laid = stack.get(ModDataComponents.LAID_INSTRUMENT.get());
+        if (kind == Kind.RULER && BarRow.guide(stack).filter(RowGuide::waits).isPresent() && BarRow.lay(level, player, stack, hit.getBlockPos())) {
+            return;
+        }
         if (kind == Kind.COMPASS && laid != null && (GreatDrawing.compass(level, player, stack, laid, hit) || GreatDrawing.profile(level, player, stack))
                 || kind == Kind.RULER && (GreatDrawing.profile(level, player, stack) || GreatDrawing.ruler(level, player, stack, laid, hit))) {
+            BarRow.forgetStart(stack);
             return;
         }
         if (kind == Kind.SET_SQUARE && setSquare(level, player, stack, laid, hit)) {
@@ -147,9 +158,13 @@ public class InstrumentItem extends Item {
         }
         Optional<AnchorDrawing.Click> click = AnchorDrawing.click(level, hit, laid == null ? null : laid.anchor());
         if (click.isEmpty()) {
-            tell(player, "no_anchor");
+            // The floor around an Anchor goes first, so a block of gems in it is still floor.
+            if (kind != Kind.RULER || !BarRow.lay(level, player, stack, hit.getBlockPos())) {
+                tell(player, kind == Kind.RULER && BarRow.guide(stack).filter(RowGuide::waits).isPresent() ? "row_waits" : "no_anchor");
+            }
             return;
         }
+        BarRow.forgetStart(stack);
         RuneAnchorBlockEntity anchor = click.get().anchor();
         Spot pointer = click.get().pointer();
         if (CipherScribe.refuses(player, anchor)) {
@@ -336,6 +351,9 @@ public class InstrumentItem extends Item {
                 .map(shape -> Component.translatable(KEY + "traces", AnchorDrawing.name(shape)))
                 .orElseGet(() -> Component.translatable(getDescriptionId() + ".tooltip"))));
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.use")));
+        if (kind == Kind.RULER) {
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.row")));
+        }
         if (kind == Kind.STRING) {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.line")));
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.ruler")));

@@ -196,6 +196,8 @@ public enum Ranges implements Knob {
     CORD("instruments.cord", 1, 128, true),
     LENS("instruments.lens", 4, 16, true),
     LENS_STEP("instruments.lens_step", 3, 16, true),
+    /** How many blocks a ruler shows between two nodes. */
+    ROW_GUIDE("instruments.row_guide", 1, 128, true),
     /** The chalk of one kind that a case holds. */
     CASE("instruments.case_of_each", 64, 65_536, true);
 

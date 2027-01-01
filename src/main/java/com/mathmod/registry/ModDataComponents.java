@@ -3,6 +3,7 @@ package com.mathmod.registry;
 import com.mathmod.MathMod;
 import com.mathmod.alloy.AlloyContent;
 import com.mathmod.item.LaidInstrument;
+import com.mathmod.item.RowGuide;
 import com.mathmod.program.GuidedWorkspaceState;
 import com.mathmod.program.ResourceSelection;
 import com.mathmod.program.ScopedSourceEnvelope;
@@ -127,6 +128,11 @@ public final class ModDataComponents {
             DATA_COMPONENTS.registerComponentType("pocket_profile", builder -> builder
                     .persistent(CompoundTag.CODEC)
                     .networkSynchronized(ByteBufCodecs.COMPOUND_TAG));
+
+    /** The row of bars that a ruler shows in the air. It is not kept with the world either. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<RowGuide>> ROW_GUIDE =
+            DATA_COMPONENTS.registerComponentType("row_guide", builder -> builder
+                    .networkSynchronized(RowGuide.STREAM_CODEC));
 
     /** The figure that a compass draws. Without it, a circle. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COMPASS_SHAPE =

@@ -26,6 +26,16 @@
     },
     {
       "type": "patchouli:text",
+      "title": "Raise it without counting",
+      "text": "Use the $(thing)ruler$() on one node and then on another. Golden boxes show where each bar goes, and it says how many are missing.$(br2)With bars in your hand the guide stays, as long as you carry the ruler. Red is a block in the way. The guide puts nothing: you do."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The nodes first",
+      "text": "With the ruler on a node, look at any block: it says how many bars fit up to there. Put the node where the sides are equal.$(br2)$(thing)Octahedron$(): one node below, four around and one above. Join each of the four to its two neighbours, to the lower one and to the upper one. That is 12 rows, and the next starts where the last one ended."
+    },
+    {
+      "type": "patchouli:text",
       "title": "Open or closed",
       "text": "A piece is $(thing)closed$() when every edge has a side to its left and to its right. Only then is there an inside.$(br2)A line, a triangle and a cube without a lid are pieces too. If something is missing, the blocks that do not fit glow."
     },

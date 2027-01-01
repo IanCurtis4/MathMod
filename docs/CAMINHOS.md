@@ -59,6 +59,7 @@ Nenhum símbolo é novo. *Aqui* já era um símbolo da rede, então o leitor (`p
 
 - **Quando a ponta de um traço fica em cima de uma Barra de giz,** o caminho segue pela fileira de barras, no ar ou dentro do piso. Um traço que só passa por cima não desce.
 - **Para voltar,** outro traço começa em cima da última barra.
+- **A régua, de um nó ao outro,** mostra o lugar de cada barra (fim de `docs/E12_METAMAGIA.md`).
 - **Um nó na fileira** é um Nó de giz ou um bloco de gemas. Cada barra perde o mesmo que um bloco de giz comum.
 - **Barra de giz mineral:** um giz mineral na bancada com até 8 barras em volta (receita `mathmod:mineral_bar`). Cada barra gasta 1 bloco de traço dele, e o que sobra do giz fica. Ela guarda as contas do giz e perde força no mesmo ritmo que ele.
 - Duas barras em diagonal só se tocam quando nada leva em volta. Assim um canto não vira bifurcação.

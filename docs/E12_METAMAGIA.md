@@ -266,6 +266,38 @@ Em volta de um ponto do chão cabe uma volta inteira. Em volta da ponta de um s�
 
 As perguntas são as da parte 2. O que muda: o Tempo serve para dividir, e não para mover, e quem gasta menos é quem escolhe menos gente.
 
+## Parte 8: a guia no ar (01/01/2027)
+
+Um agilizador, pedido por João em 01/01/2027. A régua usada em um nó e depois em outro mostra o lugar de cada Barra de giz entre os dois. Ela usa a mesma conta do leitor (`solid.Node.between`), então a guia e o prumo nunca discordam. Nenhum bloco é posto: quem põe é a pessoa.
+
+- **Nó:** o que o leitor aceita, um Nó de giz ou um bloco de gemas. Um traço de giz em cima do nó também vale.
+- **O chão vem antes.** Perto de uma Âncora, na altura do desenho, um bloco de gemas no piso continua sendo piso para a régua. Uma fileira que começou no ar pode acabar nele.
+- **Mirar:** com a régua em um nó, ela diz quantas barras cabem até o lugar da mira, com nó ou sem. É assim que se acha um lado igual ao outro sem contar.
+- **Cores:** dourado é lugar livre, vermelho é um bloco no caminho. Água e grama não atrapalham.
+- **A próxima fileira** parte do nó em que a última acabou, como as linhas no chão. O mesmo nó de novo, ou a régua no ar, tira a guia.
+- **Com barras ou nós na mão,** a guia continua, se a régua estiver na mochila.
+- **Aviso:** uma fileira de menos de 5 blocos não é aresta. Ela ainda serve a um caminho, e uma com giz mineral só serve a ele.
+
+Classes: `item.RowGuide` (o que a régua lembra), `item.BarRow` (o que a fileira tem e o que falta) e `client.RowView`. Testes: `BarRowGameTests`. Capturas: grupo `rows`.
+
+### Escolhas nossas
+
+- Vale desde o começo, sem epifania.
+- Até 128 blocos, `instruments.row_guide` em `ranges.json`.
+- A guia não é salva com o mundo, como a régua pousada.
+
+### As perguntas
+
+1. **Onde se vê primeiro:** na lição do farol, na dica da régua e no manual, *Peças no ar*.
+2. **Que tradição:** proposta, os Medidores.
+3. **Quando quebra:** sem um dos nós, a guia some. Se ele volta, ela volta.
+4. **O lugar:** só o que o jogo de quem olha já carregou.
+5. **O que acorda, quem paga:** a mão, e é grátis.
+6. **O que diz para fora:** só quem leva a régua vê.
+7. **O que limita:** os 128 blocos.
+8. **Explicado no jogo, número legível, peça que serve a outro ritual:** serve a toda peça e a todo caminho por barras.
+9. **KubeJS:** `instruments.row_guide`.
+
 ## O que ficou de fora da E12
 
 - O pentágono, na parte de reagir.
