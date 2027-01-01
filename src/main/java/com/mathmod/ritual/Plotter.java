@@ -64,6 +64,7 @@ public final class Plotter {
     public static final String KEY = "ritual.mathmod.plotter.";
     private static final String PAID_TAG = "paid";
     private static final String MADE_TAG = "made";
+    private static final String RAISED_TAG = "raised";
     private static final String DRAWER_TAG = "drawer";
     private static final String FORM_TAG = "form";
     private static final String AT_TAG = "at";
@@ -84,6 +85,8 @@ public final class Plotter {
     private int paid;
     /** Blocks that were put up since it was started. */
     private int made;
+    /** The same since it read this work, however often it was stopped. */
+    private int raised;
     /** Who started it, and whose hand puts up the blocks. {@code null} while it stands still. */
     @Nullable
     private UUID drawer;
@@ -158,6 +161,7 @@ public final class Plotter {
             tell(player, Component.translatable(shown == null ? BlueprintSheets.KEY + "later" : KEY + "first_there"));
             return;
         }
+        raised = shown.equals(form) && there.equals(at) ? raised : 0;
         form = shown;
         at = there;
         places = null;
@@ -332,6 +336,7 @@ public final class Plotter {
                 paid--;
             }
             made++;
+            raised++;
             put++;
             last = pos;
         }
@@ -341,6 +346,11 @@ public final class Plotter {
         if (missing == null) {
             player.sendSystemMessage(Component.translatable(KEY + (form.isPiece() ? "done" : form.figure().isPresent() ? "done_figure" : "done_arc"), made));
             level.playSound(null, anchor, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.0F, 1.2F);
+            if (raised * 2 >= places().size()) {
+                // The last block of a work that hands built is no work of a Plotter.
+                Helpers.finishedWork(player);
+            }
+            raised = 0;
             halt();
         }
         return missing;
@@ -552,6 +562,7 @@ public final class Plotter {
         CompoundTag tag = new CompoundTag();
         tag.putInt(PAID_TAG, paid);
         tag.putInt(MADE_TAG, made);
+        tag.putInt(RAISED_TAG, raised);
         if (form != null) {
             tag.put(FORM_TAG, BlueprintSheets.save(form));
             tag.put(AT_TAG, NbtUtils.writeBlockPos(at));
@@ -565,6 +576,7 @@ public final class Plotter {
     public void load(CompoundTag tag) {
         paid = Math.clamp(tag.getInt(PAID_TAG), 0, (int) Prices.PLOTTER_BLOCKS.most());
         made = tag.getInt(MADE_TAG);
+        raised = tag.contains(RAISED_TAG) ? tag.getInt(RAISED_TAG) : made;
         at = NbtUtils.readBlockPos(tag, AT_TAG).orElse(null);
         form = at == null ? null : BlueprintSheets.load(tag.getCompound(FORM_TAG)).orElse(null);
         drawer = form != null && tag.hasUUID(DRAWER_TAG) ? tag.getUUID(DRAWER_TAG) : null;

@@ -15,6 +15,6 @@ public final class LearnedWords {
     public static Optional<Component> lacking(LearnedItem item) {
         var player = Minecraft.getInstance().player;
         return player == null || item.isLearned(player) ? Optional.empty()
-                : Optional.of(Component.translatable("item.mathmod.learned.tooltip").withStyle(ChatFormatting.GOLD));
+                : Optional.of(item.hint(player).copy().withStyle(ChatFormatting.GOLD));
     }
 }

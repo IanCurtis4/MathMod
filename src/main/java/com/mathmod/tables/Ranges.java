@@ -105,6 +105,10 @@ public enum Ranges implements Knob {
     PLOTTER_PACE("plotter.blocks_per_second", 1, 64, true),
     /** Bars of one row that count. */
     PLOTTER_REACH("plotter.longest_row", 3, 64, true),
+    /** Of a Builder's hand: how fast it puts blocks, how far from the eyes, and how many blocks of an arc one use takes. */
+    BUILDER_PACE("builders_hand.blocks_per_second", 1, 64, true),
+    BUILDER_REACH("builders_hand.reach", 4, 64, true),
+    BUILDER_ARC("builders_hand.arc_blocks", 1, 64, true),
     /** Pieces of one row of a Tracer that count, and blocks from its crank to the Anchor. */
     TRACER_ROW("tracer.longest_row", 1, 8, true),
     TRACER_REACH("tracer.crank_to_anchor", 4, 32, true),

@@ -298,6 +298,8 @@ Classes: `item.RowGuide` (o que a régua lembra), `item.BarRow` (o que a fileira
 8. **Explicado no jogo, número legível, peça que serve a outro ritual:** serve a toda peça e a todo caminho por barras.
 9. **KubeJS:** `instruments.row_guide`.
 
+A *Mão do construtor* preenche essa fileira: `docs/MAO.md`.
+
 ## O que ficou de fora da E12
 
 - O pentágono, na parte de reagir.

@@ -328,6 +328,45 @@ public final class PlotterGameTests {
         }
     }
 
+    /** Whoever lets a Plotter put up most of a work, and lets it finish, gets a hand that fills guides. */
+    @GameTest(template = "empty", batch = "plotter5")
+    public static void aWholeWorkTeachesTheHand(GameTestHelper helper) {
+        Site site = new Site(helper, 4, 12);
+        ServerLevel level = site.level;
+        try {
+            option().set(HelperRule.FREE);
+            site.usePlan(CUBE);
+            site.cistern.add(40);
+            site.chest.setItem(0, new ItemStack(ModBlocks.CHALK_NODE.get(), 64));
+            for (int slot = 1; slot < 5; slot++) {
+                site.chest.setItem(slot, new ItemStack(ModItems.CHALK_BAR.get(), 64));
+            }
+            CUBE.bars().stream().limit(50).forEach(bar -> site.put(SolidPieces.place(site.work, bar), ModBlocks.CHALK_BAR.get()));
+            site.said(site.machine().execute(level, site.player), "starts");
+            site.beats(4);
+            option().set(HelperRule.EARNED);
+            helper.assertTrue(standing(site) == 68 && !site.machine().plotter().draws() && Helpers.handRefusal(site.player).isPresent(), "the end of a work that hands built teaches nothing: " + standing(site));
+            option().set(HelperRule.FREE);
+            java.util.stream.Stream.concat(CUBE.nodes().stream(), CUBE.bars().stream()).forEach(node -> level.setBlockAndUpdate(SolidPieces.place(site.work, node), Blocks.AIR.defaultBlockState()));
+            site.said(site.machine().execute(level, site.player), "starts");
+            site.beats(3);
+            site.said(site.machine().execute(level, site.player), "stopped");
+            site.openAgain();
+            option().set(HelperRule.EARNED);
+            helper.assertTrue(Helpers.handRefusal(site.player).isPresent(), "nor does half of one");
+            option().set(HelperRule.FREE);
+            site.said(site.machine().execute(level, site.player), "starts");
+            site.beats(4);
+            option().set(HelperRule.EARNED);
+            helper.assertTrue(standing(site) == 68 && Helpers.handRefusal(site.player).isEmpty(), "a whole one does, also when it was stopped: " + standing(site));
+            option().set(HelperRule.NEVER);
+            helper.assertTrue(Helpers.handRefusal(site.player).isPresent(), "unless the server says no");
+        } finally {
+            option().set(HelperRule.USUAL);
+            site.finish();
+        }
+    }
+
     /** A line of chalk that ends on a row of bars goes along it, and not along the rows of a Plotter. */
     @GameTest(template = "empty", batch = "plotter3")
     public static void noPathGoesAlongTheRowsOfAPlotter(GameTestHelper helper) {

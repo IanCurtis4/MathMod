@@ -55,6 +55,8 @@ Mudar a opção não apaga o que alguém aprendeu. O servidor confere ao começa
 
 `rituals/plotter.json` desliga só o Plotter.
 
+Quem termina uma obra com ele ganha a *Mão do construtor*: `docs/MAO.md`.
+
 Classes: `ritual.Plotter`, `structure.AxisRows`, `structure.Likeness`, `acquisition.HelperRule` e `knowledge.Helpers`. Testes: `LikenessTest` e `PlotterGameTests`. Capturas: grupo `plotter`.
 
 ## Escolhas nossas

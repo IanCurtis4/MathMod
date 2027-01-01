@@ -27,7 +27,7 @@ public record Step(Tool tool, ChalkDrawing before, ChalkDrawing after, List<Act>
     private static final double SHOW = 70.0D;
 
     /** What the player holds. A tool that is not there is the empty hand. */
-    public enum Tool { HAND, RULER, COMPASS, SET_SQUARE, STRING, GEAR, CHALK, SHEET, BLOCKS }
+    public enum Tool { HAND, RULER, COMPASS, SET_SQUARE, STRING, GEAR, CHALK, SHEET, BUILDER, BLOCKS }
 
     /** One use of an instrument: the spots that it is laid on, and what it draws. */
     public record Act(List<Spot> clicks, Writing.Piece piece) {

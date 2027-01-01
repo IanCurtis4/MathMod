@@ -267,6 +267,20 @@ class AssetCoverageTest {
     }
 
     @Test
+    void everythingABuildersHandSaysIsBilingual() {
+        JsonObject english = language("en_us");
+        JsonObject portuguese = language("pt_br");
+        for (String part : Set.of("", ".tooltip", ".tooltip.use", ".tooltip.other", ".nothing", ".only_crossings", ".symbol", ".choose", ".busy", ".stopped", ".guide_gone", ".guarded", ".done", ".put", ".lacks",
+                ".part.node", ".part.bar", ".taken", ".people", ".far")) {
+            assertBilingualKey(english, portuguese, "item.mathmod.builders_hand" + part);
+        }
+        for (String key : Set.of("helper.mathmod.hand_earned", "helper.mathmod.lacking_work", "helper.mathmod.never.hand", "epiphany.mathmod.place.plotter.title")) {
+            assertBilingualKey(english, portuguese, key);
+        }
+        assertTexture16("textures/item/builders_hand.png");
+    }
+
+    @Test
     void everythingAReboundSaysIsBilingual() {
         for (String part : Set.of("title", "says", "says_many", "price", "left", "waits", "ready", "by_itself")) {
             assertBilingualKey(language("en_us"), language("pt_br"), "ritual.mathmod.rebound." + part);

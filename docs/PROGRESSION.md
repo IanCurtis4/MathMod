@@ -250,7 +250,7 @@ knows which of them did it, and the ledger stays silent.
 | `turn` | `turn` | `way` | `bearing` |
 | `rule` | `gap` | `strength` | nothing |
 | `shell` | `reach` | `cost` | nothing |
-| `scale` | `size` | `blocks` | nothing. A Plotter works for whoever has it (`docs/PLOTTER.md`) |
+| `scale` | `size` | `blocks` | nothing. A Plotter works for whoever has it (`docs/PLOTTER.md`), and a whole work of one gives `place/plotter`, which a Builder's Hand asks for (`docs/MAO.md`) |
 | `motion` | `notch` | `length` | nothing. A pocket Tracer works for whoever has it (`docs/CURVAS.md`) |
 
 Each one is a file, `data/<namespace>/mathmod/experiences/<name>.json`

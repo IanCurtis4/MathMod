@@ -314,6 +314,7 @@ public final class GuideModel implements SceneModel.Extra {
             case GEAR -> Optional.of("mathmod:toothed_wheel");
             case CHALK -> Optional.of("mathmod:chalk");
             case SHEET -> Optional.of("mathmod:ritual_sheet");
+            case BUILDER -> Optional.of("mathmod:builders_hand");
             case HAND, BLOCKS -> Optional.empty();
         };
     }

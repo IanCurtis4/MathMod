@@ -34,6 +34,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.HOLE_WHEEL.get());
                         output.accept(ModItems.ROLLER_PLATE.get());
                         output.accept(ModItems.POCKET_TRACER.get());
+                        output.accept(ModItems.BUILDERS_HAND.get());
                         output.accept(ModItems.PLUMB.get());
                         output.accept(ModItems.CORD.get());
                         output.accept(ModItems.FIELD_LENS.get());

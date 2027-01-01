@@ -4,7 +4,6 @@ import com.mathmod.MathMod;
 import com.mathmod.item.BarRow;
 import com.mathmod.item.RowGuide;
 import com.mathmod.presentation.MathSemanticColors;
-import com.mathmod.registry.ModItems;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -24,8 +23,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.stream.Stream;
 
 /**
  * The row of bars that a ruler shows between two nodes: a golden box for each bar that is missing, a red one where something is in
@@ -48,7 +45,7 @@ final class RowView {
         }
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
-        ItemStack ruler = ruler(player);
+        ItemStack ruler = BarRow.shown(player);
         RowGuide guide = BarRow.guide(ruler).orElse(null);
         if (guide == null || !BarRow.isEnd(level, guide.from())) {
             told = null;
@@ -79,21 +76,6 @@ final class RowView {
         }
         pose.popPose();
         buffers.endBatch(RenderType.lines());
-    }
-
-    /** The one in a hand, or while a hand holds bars or nodes, the first one in the bag that shows a row. */
-    private static ItemStack ruler(LocalPlayer player) {
-        ItemStack main = player.getMainHandItem();
-        ItemStack off = player.getOffhandItem();
-        if (shows(main) || shows(off)) {
-            return shows(main) ? main : off;
-        }
-        return main.is(ModItems.RULER.get()) || !BarRow.builds(main) && !BarRow.builds(off) ? ItemStack.EMPTY
-                : Stream.concat(Stream.of(off), player.getInventory().items.stream()).filter(stack -> BarRow.guide(stack).filter(guide -> !guide.waits()).isPresent()).findFirst().orElse(ItemStack.EMPTY);
-    }
-
-    private static boolean shows(ItemStack stack) {
-        return BarRow.guide(stack).isPresent();
     }
 
     /** The node under the pointer, or the free place at the face that it is on, where somebody would put one. */

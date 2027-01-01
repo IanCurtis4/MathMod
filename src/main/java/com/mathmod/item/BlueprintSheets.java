@@ -67,6 +67,20 @@ public final class BlueprintSheets {
         return on(stack).map(form -> form.larger(guide.times()).turned(guide.quarters()));
     }
 
+    /** The sheet in a hand, or while a hand goes on with a piece, the first one in the bag that is shown somewhere. */
+    public static ItemStack shownBy(Player player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        if (shows(main) || shows(off)) {
+            return shows(main) ? main : off;
+        }
+        return !BarRow.builds(main) && !BarRow.builds(off) ? ItemStack.EMPTY : player.getInventory().items.stream().filter(BlueprintSheets::shows).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    private static boolean shows(ItemStack stack) {
+        return isOn(stack) && guide(stack).anchor().isPresent();
+    }
+
     public static CompoundTag save(Blueprint form) {
         CompoundTag tag = new CompoundTag();
         if (form.isPiece()) {

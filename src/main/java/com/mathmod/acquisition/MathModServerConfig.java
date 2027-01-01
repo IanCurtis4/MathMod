@@ -99,9 +99,10 @@ public final class MathModServerConfig {
         builder.pop();
         builder.push("helpers");
         HELPERS_WORK = builder.comment(
-                        "For whom what saves work after somebody has done it by hand works. Today that is the Plotter and the pocket Tracer.",
+                        "For whom what saves work after somebody has done it by hand works. Today that is the Plotter, the pocket Tracer and the Builder's Hand.",
                         "EARNED: whoever has the epiphany that the helper asks for. The Plotter asks for Scale, one form that worked in two sizes.",
                         "The pocket Tracer asks for Motion, one machine of blocks that drew with one notch changed.",
+                        "The Builder's Hand asks for one whole work that a Plotter put up.",
                         "NEVER: nobody. Plans and their guides stay, and hands put up the blocks. A Tracer of blocks still draws.",
                         "FREE: everybody, from the start.",
                         "What a player has learned stays, whatever is chosen here.")

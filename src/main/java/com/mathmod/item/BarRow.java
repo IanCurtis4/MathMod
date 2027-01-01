@@ -4,6 +4,7 @@ import com.mathmod.block.ChalkSurface;
 import com.mathmod.block.SolidPieces;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
+import com.mathmod.registry.ModItems;
 import com.mathmod.solid.Node;
 import com.mathmod.solid.SolidReading;
 import com.mathmod.tables.Ranges;
@@ -101,9 +102,20 @@ public record BarRow(int bars, List<BlockPos> missing, List<BlockPos> blocked, b
         return Optional.ofNullable(stack.get(ModDataComponents.ROW_GUIDE.get()));
     }
 
-    /** What belongs in a row, in a hand. */
+    /** The ruler in a hand, or while a hand goes on with a row, the first one in the bag that shows one. */
+    public static ItemStack shown(Player player) {
+        ItemStack main = player.getMainHandItem();
+        ItemStack off = player.getOffhandItem();
+        if (guide(main).isPresent() || guide(off).isPresent()) {
+            return guide(main).isPresent() ? main : off;
+        }
+        return main.is(ModItems.RULER.get()) || !builds(main) && !builds(off) ? ItemStack.EMPTY
+                : player.getInventory().items.stream().filter(stack -> guide(stack).filter(guide -> !guide.waits()).isPresent()).findFirst().orElse(ItemStack.EMPTY);
+    }
+
+    /** What goes on with a row, in a hand. */
     public static boolean builds(ItemStack stack) {
-        return stack.getItem() instanceof BlockItem item && (item.getBlock() == ModBlocks.CHALK_BAR.get() || item.getBlock() == ModBlocks.MINERAL_BAR.get()
+        return stack.getItem() instanceof BuilderHandItem || stack.getItem() instanceof BlockItem item && (item.getBlock() == ModBlocks.CHALK_BAR.get() || item.getBlock() == ModBlocks.MINERAL_BAR.get()
                 || SolidPieces.isNode(item.getBlock().defaultBlockState()));
     }
 

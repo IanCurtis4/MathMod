@@ -118,6 +118,9 @@ class BalanceTest {
     private static final String RANGES_BEFORE = """
             plotter.blocks_per_second 16
             plotter.longest_row 64
+            builders_hand.blocks_per_second 16
+            builders_hand.reach 32
+            builders_hand.arc_blocks 16
             tracer.longest_row 4
             tracer.crank_to_anchor 16
             contour.most_wheels 16

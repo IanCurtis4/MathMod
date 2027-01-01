@@ -2,7 +2,6 @@ package com.mathmod.client;
 
 import com.mathmod.MathMod;
 import com.mathmod.block.RuneAnchorBlockEntity;
-import com.mathmod.item.BarRow;
 import com.mathmod.item.BlueprintGuide;
 import com.mathmod.item.BlueprintPlace;
 import com.mathmod.item.BlueprintSheets;
@@ -12,7 +11,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -25,8 +23,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.stream.Stream;
 
 /**
  * The form of a piece over the Anchor that a sheet shows it on: a small golden box for each bar that is missing, a large one in
@@ -57,7 +53,7 @@ final class BlueprintView {
             return;
         }
         ClientLevel level = minecraft.level;
-        ItemStack sheet = sheet(minecraft.player);
+        ItemStack sheet = BlueprintSheets.shownBy(minecraft.player);
         BlueprintGuide guide = BlueprintSheets.guide(sheet);
         GlobalPos at = guide.anchor().filter(pos -> pos.dimension().equals(level.dimension())).orElse(null);
         if (at == null || !(level.getBlockEntity(at.pos()) instanceof RuneAnchorBlockEntity anchor) || anchor.solid().isPresent()) {
@@ -100,20 +96,5 @@ final class BlueprintView {
         }
         pose.popPose();
         buffers.endBatch(RenderType.lines());
-    }
-
-    /** The one in a hand, or while a hand holds bars or nodes, the first one in the bag that shows something. */
-    private static ItemStack sheet(LocalPlayer player) {
-        ItemStack main = player.getMainHandItem();
-        ItemStack off = player.getOffhandItem();
-        if (shows(main) || shows(off)) {
-            return shows(main) ? main : off;
-        }
-        return !BarRow.builds(main) && !BarRow.builds(off) ? ItemStack.EMPTY
-                : Stream.concat(Stream.of(off), player.getInventory().items.stream()).filter(BlueprintView::shows).findFirst().orElse(ItemStack.EMPTY);
-    }
-
-    private static boolean shows(ItemStack stack) {
-        return BlueprintSheets.isOn(stack) && BlueprintSheets.guide(stack).anchor().isPresent();
     }
 }

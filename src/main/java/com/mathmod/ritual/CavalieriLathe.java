@@ -34,6 +34,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -391,7 +392,7 @@ public final class CavalieriLathe {
     }
 
     /** True for a place where a hand could put a block without taking anything away: no fluids and no chalk. */
-    static boolean empty(ServerLevel level, BlockPos pos) {
+    public static boolean empty(Level level, BlockPos pos) {
         if (level.isOutsideBuildHeight(pos) || !level.getWorldBorder().isWithinBounds(pos)) {
             return false;
         }
@@ -399,12 +400,12 @@ public final class CavalieriLathe {
         return state.isAir() || state.canBeReplaced() && state.getFluidState().isEmpty();
     }
 
-    static boolean mayPut(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
+    public static boolean mayPut(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
         return level.mayInteract(player, pos) && player.mayUseItemAt(pos, Direction.UP, new ItemStack(state.getBlock().asItem()));
     }
 
     /** One block, as if the player had put it there. False when something else forbids it, which leaves everything as it was. */
-    static boolean put(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
+    public static boolean put(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player) {
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
         BlockState old = level.getBlockState(pos);
         if (!level.setBlock(pos, Block.updateFromNeighbourShapes(state, level, pos), Block.UPDATE_ALL)) {

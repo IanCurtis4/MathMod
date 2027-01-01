@@ -1,0 +1,37 @@
+{
+  "name": "Builder's Hand",
+  "category": "mathmod:environment",
+  "icon": "mathmod:builders_hand",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Builder's Hand$() fills the golden guide that you look at, one stretch for each use, with what is in your bag.$(br2)Without a guide it does nothing. It copies, swaps and breaks nothing: it only takes what is empty."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "In the air",
+      "text": "Of a $(l:environment/solids)ruler$(/l) between two nodes it puts the whole row. Of a $(l:environment/plans)plan$(/l), one row and the nodes at its ends.$(br2)The ruler or the sheet may stay in your bag. The stretch that comes now shines in another color."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "The standing arc",
+      "text": "Of the arc of a $(l:rituals/great_figures)great figure$(/l) or a Chamber it puts up to 16 blocks for each use, around the place that you look at. You need no scaffold.$(br2)Hold the block for the arc in your other hand. It does not choose for you, and spends no gem that you did not show."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "On the floor",
+      "text": "On the guide that the chalk window or a great figure left on the floor it draws as chalk does: the same price, the same refusals, and the color of the chalk in your other hand.$(br2)The light line of ruler and compass only marks crossings. It has no end, so nothing fills it."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "What is missing",
+      "text": "It puts up to 16 blocks a second, up to 32 blocks from your eyes. At the end it tells what your bag lacked, what is in the way and what was too far.$(br2)Change to another item to stop. Symbols, the plumb and white chalk on the arc are still yours."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Who may use it",
+      "text": "It works for whoever put up a whole work with a $(l:environment/plotter)Plotter$(/l): that has to put at least half of the blocks, and finish.$(br2)A server may allow it to everybody or to nobody."
+    }
+  ]
+}

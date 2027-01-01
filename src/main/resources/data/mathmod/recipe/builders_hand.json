@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BNB",
+    " P ",
+    " L "
+  ],
+  "key": {
+    "B": {
+      "item": "mathmod:chalk_bar"
+    },
+    "N": {
+      "item": "mathmod:chalk_node"
+    },
+    "P": {
+      "item": "mathmod:plumb"
+    },
+    "L": {
+      "item": "minecraft:leather"
+    }
+  },
+  "result": {
+    "id": "mathmod:builders_hand",
+    "count": 1
+  }
+}

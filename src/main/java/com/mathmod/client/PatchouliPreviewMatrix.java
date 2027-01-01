@@ -77,6 +77,7 @@ public final class PatchouliPreviewMatrix {
         addEntry(targets, "environment/plans", 6);
         addEntry(targets, "environment/plotter", 8);
         addEntry(targets, "environment/tracer", 10);
+        addEntry(targets, "environment/builder", 6);
         addEntry(targets, "environment/altar", 8);
         addEntry(targets, "rituals/ritual_scene", 14);
         addEntry(targets, "rituals/correspondence_altar", 8);

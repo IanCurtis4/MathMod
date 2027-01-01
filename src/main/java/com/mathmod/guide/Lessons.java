@@ -36,10 +36,12 @@ import com.mathmod.structure.Cell;
 import java.util.stream.Stream;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -75,7 +77,7 @@ public final class Lessons {
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.ofEntries(
-            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("toothed_wheel", "wheels"), Map.entry("tracer_crank", "tracer"), Map.entry("hole_wheel", "tracer"), Map.entry("roller_plate", "tracer"), Map.entry("pocket_tracer", "tracer"), Map.entry("chalk", "symbols"),
+            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("toothed_wheel", "wheels"), Map.entry("tracer_crank", "tracer"), Map.entry("hole_wheel", "tracer"), Map.entry("roller_plate", "tracer"), Map.entry("pocket_tracer", "tracer"), Map.entry("builders_hand", "builder"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
             Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("dregs_heap", "order"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
@@ -107,7 +109,7 @@ public final class Lessons {
 
     public static final List<Lesson> ALL = List.of(
             points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), tracer(), contour(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
-            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
+            jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), builder(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
             center(), carry(), sheet(), keep(), make(), disc(), alloy(), engine(), height(), matter(), oven(), orderSquare(), beam(), judgement(), night(), door(), call(), gather(), haul(), turn(), list(), people(), maybe(), union());
@@ -664,6 +666,33 @@ public final class Lessons {
                 if (layer % 6 == 2) {
                     int level = layer;
                     Node.between(node, next).forEach(bar -> lesson.put(bar.x(), level, bar.z(), "mathmod:chalk_bar"));
+                }
+            }
+        }
+        return lesson.build();
+    }
+
+    /** The cube of a plan, one row and then the others. */
+    private static Lesson builder() {
+        LessonBuilder lesson = new LessonBuilder("builder", Group.RITUALS).step(Tool.SHEET).points(Spot.CENTER).step(Tool.BUILDER);
+        List<Node> nodes = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            nodes.add(new Node((i & 1) * 6 - 3, 2 + (i >> 1 & 1) * 6, (i >> 2) * 6 - 3));
+        }
+        Set<Node> there = new HashSet<>();
+        for (int bit = 1; bit < 8; bit *= 2) {
+            for (int i = 0; i < 8; i++) {
+                if ((i & bit) != 0) {
+                    continue;
+                }
+                for (Node end : List.of(nodes.get(i), nodes.get(i | bit))) {
+                    if (there.add(end)) {
+                        lesson.put(end.x(), end.y(), end.z(), "mathmod:chalk_node");
+                    }
+                }
+                Node.between(nodes.get(i), nodes.get(i | bit)).forEach(bar -> lesson.put(bar.x(), bar.y(), bar.z(), "mathmod:chalk_bar"));
+                if (i == 0 && bit == 1) {
+                    lesson.step(Tool.BUILDER);
                 }
             }
         }

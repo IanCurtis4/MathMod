@@ -560,6 +560,9 @@ public final class VisualCheckHarness {
         if (wanted("plotter")) {
             plotter(minecraft);
         }
+        if (wanted("builder")) {
+            builder(minecraft);
+        }
         if (wanted("solid")) {
             solid(minecraft);
         }
@@ -2091,6 +2094,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/plans", new int[]{0, 2, 4}),
                 Map.entry("environment/plotter", new int[]{0, 2, 4, 6}),
                 Map.entry("environment/tracer", new int[]{0, 2, 4, 6, 8}),
+                Map.entry("environment/builder", new int[]{0, 2, 4}),
                 Map.entry("rituals/hour_of_day", new int[]{0, 2}),
                 Map.entry("rituals/disc", new int[]{0, 2, 4, 6}),
                 Map.entry("rituals/melting", new int[]{0, 2, 4, 6, 8}),
@@ -6501,6 +6505,104 @@ public final class VisualCheckHarness {
             close(minecraft);
         }
         resize(minecraft, SIZES[0]);
+    }
+
+    /** A Builder's hand on a cube of a plan, on a great arc and in the bag of somebody who has not earned it, and its lesson. */
+    private static void builder(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos middle = new BlockPos(416, -60, 480);
+        com.mathmod.great.GreatProfile arc = new com.mathmod.great.GreatProfile(true, 8);
+        List<Node> nodes = new ArrayList<>();
+        List<com.mathmod.solid.Edge> edges = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            nodes.add(new Node((i & 1) * 6 - 3, 2 + (i >> 1 & 1) * 6, (i >> 2) * 6 - 3));
+        }
+        for (int i = 0; i < 8; i++) {
+            for (int bit = 1; bit < 8; bit *= 2) {
+                if ((i & bit) == 0) {
+                    edges.add(new com.mathmod.solid.Edge(nodes.get(i), nodes.get(i | bit)));
+                }
+            }
+        }
+        com.mathmod.structure.Blueprint cube = new com.mathmod.structure.Blueprint(nodes, edges, Optional.empty(), Optional.empty());
+        resize(minecraft, SIZES[0]);
+        stand(minecraft, middle.getCenter().add(-5.0D, -0.5D, -10.0D), -26.0F, -14.0F);
+        STEPS.add(() -> minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 40);
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            player.getInventory().clearContent();
+            player.getAbilities().instabuild = false;
+            BlockPos.betweenClosed(middle.offset(-12, -1, -12), middle.offset(12, -1, 12)).forEach(floor -> level.setBlockAndUpdate(floor, Blocks.DEEPSLATE_TILES.defaultBlockState()));
+            level.setBlockAndUpdate(middle, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+            player.setItemInHand(InteractionHand.MAIN_HAND, plan(cube));
+        });
+        usePlan(minecraft, middle);
+        server(minecraft, player -> {
+            player.getInventory().setItem(20, player.getMainHandItem().copy());
+            player.getInventory().setItem(21, new ItemStack(ModItems.CHALK_BAR.get(), 12));
+            player.getInventory().setItem(22, new ItemStack(ModBlocks.CHALK_NODE.get(), 8));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BUILDERS_HAND.get()));
+            player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND);
+        });
+        STEPS.add(() -> waited > 20);
+        shot("builder-lacking");
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        server(minecraft, com.mathmod.knowledge.Helpers::finishedWork);
+        STEPS.add(() -> waited > 20);
+        shot("builder-earned");
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        for (int i = 0; i < 3; i++) {
+            Node aimed = edges.get(new int[]{1, 0, 5}[i]).row().get(2);
+            lookAt(minecraft, com.mathmod.block.SolidPieces.place(middle, aimed));
+            shot("builder-aim-" + (i + 1));
+            server(minecraft, 20, player -> player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND));
+            STEPS.add(() -> waited > 20);
+            shot("builder-plan-" + (i + 1));
+        }
+        server(minecraft, player -> {
+            ServerLevel level = player.serverLevel();
+            BlockPos.betweenClosed(middle.offset(-4, 1, -4), middle.offset(4, 10, 4)).forEach(pos -> level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState()));
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.BUILDERS_HAND.get()));
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Blocks.STONE_BRICKS, 40));
+            RuneAnchorBlockEntity anchor = (RuneAnchorBlockEntity) level.getBlockEntity(middle);
+            anchor.setGreat(new com.mathmod.great.GreatFigure(new com.mathmod.drawing.Shape(4, 1), new DrawnPixels.Cell(0, -12)));
+            anchor.setProfile(arc);
+        });
+        run(4, () -> minecraft.gui.getChat().clearMessages(false));
+        List<BlockPos> places = arc.cells().stream().map(cell -> com.mathmod.block.GreatArcs.place(middle, arc, cell)).toList();
+        BlockPos top = places.stream().max(java.util.Comparator.comparingInt(BlockPos::getY)).orElseThrow();
+        stand(minecraft, middle.getCenter().add(-3.0D, -0.5D, -17.0D), -10.0F, -18.0F);
+        lookAt(minecraft, top);
+        STEPS.add(() -> waited > 10);
+        shot("builder-arc");
+        server(minecraft, player -> player.getMainHandItem().use(player.level(), player, InteractionHand.MAIN_HAND));
+        STEPS.add(() -> waited > 50);
+        shot("builder-arc-filled");
+        Lesson lesson = Lessons.of("builder");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+            });
+            shot("builder-tooltip-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, 1.0D, "builder-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        server(minecraft, player -> player.getAbilities().instabuild = true);
+        resize(minecraft, SIZES[0]);
+    }
+
+    /** Turns the head of the player of this client, and the one of the server with it. */
+    private static void lookAt(Minecraft minecraft, BlockPos pos) {
+        run(4, () -> minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, pos.getCenter()));
+        STEPS.add(() -> waited > 10);
     }
 
     /** What a touch with an empty hand says. */

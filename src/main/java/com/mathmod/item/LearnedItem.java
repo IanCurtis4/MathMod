@@ -35,6 +35,11 @@ public abstract class LearnedItem extends Item {
                 Component.translatable("knowledge.mathmod.route.experience." + experience));
     }
 
+    /** What its tooltip says to somebody for whom it does not work yet. */
+    public Component hint(Player player) {
+        return Component.translatable("item.mathmod.learned.tooltip");
+    }
+
     /** True, and says why, for somebody who still has to compare something. */
     protected boolean refuses(Player player) {
         if (isLearned(player)) {

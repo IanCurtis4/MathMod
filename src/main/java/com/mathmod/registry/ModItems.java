@@ -5,6 +5,7 @@ import com.mathmod.alloy.AlloyBlockItem;
 import com.mathmod.alloy.AlloyIngotItem;
 import com.mathmod.alloy.AlloyTools;
 import com.mathmod.drawing.ChalkColor;
+import com.mathmod.item.BuilderHandItem;
 import com.mathmod.item.ChalkCaseItem;
 import com.mathmod.item.ChalkItem;
 import com.mathmod.item.CordItem;
@@ -94,6 +95,8 @@ public final class ModItems {
     );
 
     public static final DeferredItem<TracerItem> POCKET_TRACER = ITEMS.register("pocket_tracer", () -> new TracerItem(new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<BuilderHandItem> BUILDERS_HAND = ITEMS.register("builders_hand", () -> new BuilderHandItem(new Item.Properties()));
 
     public static final DeferredItem<DescribedBlockItem> CHALK_BAR = ITEMS.register(
             "chalk_bar",

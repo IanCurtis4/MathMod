@@ -69,6 +69,11 @@
     "blocks_per_second": 16,
     "longest_row": 64
   },
+  "builders_hand": {
+    "blocks_per_second": 16,
+    "reach": 32,
+    "arc_blocks": 16
+  },
   "tracer": {
     "longest_row": 4,
     "crank_to_anchor": 16

@@ -35,7 +35,7 @@ Um ensaio não conta, nem uma máquina. Quem recebe uma Planta pode usá-la sem 
 - **Arco e figura:** a guia é a mesma que o compasso deixa na Âncora, de graça. As recusas também são as dele: um arco de pé, lados já em giz, uma Âncora em uso. O arco de uma Câmara pede o desenho dela no chão antes.
 - **Maior:** 2, 3 ou 4 vezes. Valem os limites de cada obra (24 blocos para o lado e 48 de altura em uma peça, 8 de raio e 16 de altura em um arco, 24 do meio ao canto em uma figura), e a Planta diz qual deles passou. Um mastro de broca só tem um tamanho.
 
-Um Plotter ergue o que ela mostra: `docs/PLOTTER.md`.
+Um Plotter ergue o que ela mostra: `docs/PLOTTER.md`. Uma Mão do construtor preenche a guia, trecho por trecho: `docs/MAO.md`.
 
 Classes: `structure.Blueprint` (a forma), `item.BlueprintSheets` (os gestos), `item.BlueprintGuide` (como ela se mostra), `item.BlueprintPlace` (o que falta), `item.WorkKinds` (quem já fez o quê) e `client.BlueprintView`. Testes: `BlueprintTest` e `BlueprintGameTests`. Capturas: grupo `plans`.
 

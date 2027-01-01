@@ -1,0 +1,37 @@
+{
+  "name": "Mão do construtor",
+  "category": "mathmod:environment",
+  "icon": "mathmod:builders_hand",
+  "sortnum": 9,
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "A $(thing)Mão do construtor$() preenche a guia dourada para onde você olha, um trecho por uso, com o que há na sua bolsa.$(br2)Sem guia, ela não faz nada. Ela não copia, não troca e não quebra: só ocupa o vazio."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No ar",
+      "text": "Da $(l:environment/solids)régua$(/l) entre dois nós, ela põe a fileira inteira. De uma $(l:environment/plans)Planta$(/l), uma fileira e os nós das pontas.$(br2)A régua ou a Folha pode ficar na bolsa. O trecho que sai agora brilha em outra cor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O arco em pé",
+      "text": "Do arco de uma $(l:rituals/great_figures)figura grande$(/l) ou de uma Câmara, ela põe até 16 blocos por uso, em volta do lugar para onde você olha. Não é preciso andaime.$(br2)Ponha na outra mão o bloco do arco. Ela não escolhe por você, nem gasta uma gema que você não mostrou."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "No chão",
+      "text": "Na guia que a janela do giz ou a figura grande deixou no chão, ela traça como o giz: o mesmo preço, as mesmas recusas e a cor do giz da outra mão.$(br2)A linha leve da régua e do compasso só marca cruzamentos. Ela não tem fim, e por isso não se preenche."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "O que falta",
+      "text": "Ela põe até 16 blocos por segundo, a até 32 blocos dos seus olhos. No fim, diz o que faltou na bolsa, o que está no caminho e o que ficou longe.$(br2)Troque de item para parar. Símbolos, prumo e giz branco no arco continuam com você."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Quem pode usar",
+      "text": "Ela trabalha para quem já ergueu uma obra inteira com um $(l:environment/plotter)Plotter$(/l): ele põe pelo menos metade dos blocos, e termina.$(br2)Um servidor pode liberar para todos ou para ninguém."
+    }
+  ]
+}
