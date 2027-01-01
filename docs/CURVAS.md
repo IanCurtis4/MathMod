@@ -72,16 +72,32 @@ O símbolo *Rebote*, em um lugar de qualquer traço de giz, faz o traço inteiro
 
 A Âncora é um bloco, e ocupa lugar. Com a hipérbole das lições (diferença de 3 blocos), chega ao baú o que entra a mais de uns 2,6 blocos do meio, de cada lado. Mais perto, o item esbarra na Âncora ou nas costas da hipérbole.
 
+## Parte 4: rodas dentadas
+
+A **roda dentada** é um instrumento, e não se gasta. Ela corre em um anel, com o giz em um furo. São três usos no chão:
+
+1. **um ponto do anel**, que é um círculo já traçado, de giz ou guia;
+2. **o meio da roda**, na linha que sai do meio do anel e passa por aquele ponto. Ele diz o tamanho da roda, e se ela corre por dentro ou por fora;
+3. **o furo**, entre o meio e a borda da roda.
+
+Nenhuma curva tem nome em uma lista. Enquanto se escolhe o furo, a roda gira no chão, e a curva que sairia dela já aparece.
+
+- **Dentes inteiros.** O anel e a roda dividem o mesmo tamanho, em até 16 partes cada um (`Rolling.MOST_PARTS`). Um anel de 8 com uma roda de 3 fecha em 3 voltas, com 8 pontas. Um tamanho que não divide não encaixa, e o jogo diz o motivo.
+- **Vale a forma, e não a roda.** Meia roda faz a elipse do barbante, com furo na borda faz uma linha reta, e com o furo no meio, um círculo. São os mesmos traços dos outros instrumentos, e o jogo diz isso só depois do traço. A lição avisa que uma das rodas faz uma curva conhecida, e não diz qual.
+- **Até onde:** a regra da parte 1. Duas rodas iguais, com o furo na borda, fazem uma borda com um recuo, e quem está no recuo fica de fora.
+- **Por onde:** quem anda em uma curva que se cruza segue em frente no cruzamento. Conta para onde ele já vai (`CurveTrace.share` com a direção). Em uma ponta aguda, ele olha até 2 blocos adiante.
+- **Como se guarda:** uma soma de braços que giram, cada um com um número inteiro de voltas (`Curve.Wheels`). A roda em um anel são dois braços.
+
 ## As nove perguntas
 
 | Pergunta | Resposta |
 | --- | --- |
-| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote* e *Dois espelhos*, e no manual. O *Rebote* está na paleta do giz |
-| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só |
+| 1. Onde se vê primeiro | Na receita do barbante, que abre com o primeiro giz, nas lições *Elipse*, *Andar na curva*, *Rebote*, *Dois espelhos* e *Rodas dentadas*, e no manual. O *Rebote* está na paleta do giz |
+| 2. Tradição, e para quê | Medidores de horizonte. Cercar um lugar comprido sem gastar alcance nos lados, e fazer uma pista que volta ao começo. O rebote junta itens soltos em um lugar só. A roda faz pistas que passam muitas vezes pelo mesmo lugar |
 | 3. Como quebra | Como qualquer traço: apagado, lavado pela chuva ou sem chão |
 | 4. O que o lugar muda | Nada além do que muda em um círculo |
 | 5. O que a acorda | O mesmo de um círculo: mão, passo, redstone, rede ou outra magia. O rebote acorda com o item que chega |
 | 6. Quem paga sem ninguém | A oferta no chão ou a Cisterna |
 | 7. O que diz para fora | A Âncora diz a curva, e se ela é só caminho. O comparador e a tela do ritual seguem iguais. Com o rebote, a Âncora diz quantos traços devolvem, o preço e quantos rebotes restam, e fica acesa |
 | 8. O que a limita | 8 blocos da Âncora, 48 traços, e os limites de alcance e de empurrão que já existem. Para o rebote, 64 itens por vez e uma volta por traço |
-| 9. O que se edita por KubeJS ou datapack | A receita, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. A leitura da curva e o ângulo ficam fechados |
+| 9. O que se edita por KubeJS ou datapack | As receitas do barbante e da roda, o preço da runa `curve_region`, e os alcances em `ranges.json`. O rebote tem `rebound.times_per_payment` e `rebound.points_per_payment` em `prices.json`, e se desliga em `rituals/rebound.json`. A leitura da curva e o ângulo ficam fechados |

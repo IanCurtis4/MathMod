@@ -1701,7 +1701,8 @@ public final class ProgramExecutor {
             }
             return targets.stream().<Optional<EffectPlan>>map(target -> {
                 Spot place = new Spot(target.getX() - center.x, target.getZ() - center.z);
-                Optional<Double> angle = chord.direction(place);
+                Vec3 going = turned(target.getRootVehicle().getDeltaMovement(), -turn);
+                Optional<Double> angle = chord.direction(place, new Spot(going.x, going.z));
                 Vec3 rest = vector.add(outward == 0.0D ? Vec3.ZERO : away(center, target.position(), turn).scale(outward));
                 if (angle.isEmpty() && rest.lengthSqr() == 0.0D) {
                     return Optional.empty();

@@ -7,6 +7,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.DrawnPixels;
+import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
@@ -36,13 +37,13 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * Ruler, compass, set square and string. Each stroke takes two uses on the floor around an Anchor, or three with the string, and an instrument only goes
+ * Ruler, compass, set square, string and toothed wheel. Each stroke takes two uses on the floor around an Anchor, or three with the last two, and an instrument only goes
  * on spots that the drawing already has. The compass also draws at once the figures that its player has built before.
  */
 public class InstrumentItem extends Item {
     private static final String KEY = "item.mathmod.instrument.";
 
-    public enum Kind { RULER, COMPASS, SET_SQUARE, STRING }
+    public enum Kind { RULER, COMPASS, SET_SQUARE, STRING, GEAR }
 
     private final Kind kind;
 
@@ -77,8 +78,15 @@ public class InstrumentItem extends Item {
                     .orElseGet(() -> drawing.circle(laid.first(), spot, guide, color, waxed));
             case STRING -> drawing.curve(laid.line() ? Curve.Parabola.until(laid.first(), laid.second(), spot)
                     : ruler(player) ? Curve.Hyperbola.through(laid.first(), laid.second(), spot) : Curve.Ellipse.through(laid.first(), laid.second(), spot), guide, color, waxed);
+            case GEAR -> wheel(drawing, laid).flatMap(wheel -> wheel.stroke(spot, guide, color, waxed)).map(drawing::stroke)
+                    .orElseGet(() -> new ChalkDrawing.Drawn(drawing, ChalkDrawing.Problem.TOO_FAR));
             case SET_SQUARE -> drawing.perpendicular(new Stroke.Line(laid.first(), laid.second(), true), spot);
         };
+    }
+
+    /** The wheel that lies in a ring or around it, and waits for its hole. */
+    public static Optional<Rolling> wheel(ChalkDrawing drawing, LaidInstrument laid) {
+        return laid.isHalf() ? Optional.empty() : Optional.ofNullable(Rolling.lay(drawing, laid.first(), laid.second()).rolling());
     }
 
     /** With a ruler beside it the string keeps the difference of both ways, and not their sum. */
@@ -193,12 +201,23 @@ public class InstrumentItem extends Item {
             }, () -> tell(player, "no_spot"));
         } else if (spot == null) {
             tell(player, "no_spot");
+        } else if (laid == null && kind == Kind.GEAR && !Rolling.starts(drawing, spot)) {
+            tell(player, "gear_no_ring");
         } else if (laid == null) {
             layAt(stack, player, anchor.getBlockPos(), spot, spot);
-        } else if (kind != Kind.SET_SQUARE && spot.same(laid.first()) && !laid.line()) {
+        } else if (kind != Kind.SET_SQUARE && spot.same(laid.first()) && !laid.line() && (kind != Kind.GEAR || laid.isHalf())) {
             lift(stack, player);
         } else if (kind == Kind.STRING && laid.isHalf()) {
             layAt(stack, player, anchor.getBlockPos(), laid.first(), spot);
+        } else if (kind == Kind.GEAR && laid.isHalf()) {
+            Rolling.Laid wheel = Rolling.lay(drawing, laid.first(), spot);
+            if (wheel.problem() != null) {
+                tell(player, "gear_" + wheel.problem().name().toLowerCase(Locale.ROOT), Rolling.MOST_PARTS);
+            } else {
+                stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), laid.first(), spot));
+                tell(player, wheel.rolling().inside() ? "gear_inside" : "gear_outside", wheel.rolling().parts(), wheel.rolling().laps());
+                sound(player, SoundEvents.CALCITE_HIT, 1.4F);
+            }
         } else {
             draw(level, player, stack, anchor, laid, spot);
         }
@@ -236,6 +255,10 @@ public class InstrumentItem extends Item {
             if (kind == Kind.RULER && drawn.problem() == ChalkDrawing.Problem.ALREADY_THERE) {
                 stack.set(ModDataComponents.LAID_INSTRUMENT.get(), new LaidInstrument(anchor.getBlockPos(), spot, spot));
             }
+            if (kind == Kind.GEAR && wheel(before, laid).filter(wheel -> wheel.holds(spot)).isEmpty()) {
+                tell(player, wheel(before, laid).isEmpty() ? "gear_no_ring" : "gear_hole");
+                return;
+            }
             tell(player, kind == Kind.STRING && drawn.problem() == ChalkDrawing.Problem.TOO_SMALL ? laid.line() ? "string_on_line" : ruler(player) ? "string_even" : "string_tight" : drawn.problem().name().toLowerCase(Locale.ROOT));
             return;
         }
@@ -269,6 +292,9 @@ public class InstrumentItem extends Item {
         }
         if (guide) {
             tell(player, "drawn_guide");
+        } else if (kind == Kind.GEAR && !(strokes.getFirst() instanceof Stroke.Bend bend && bend.curve() instanceof Curve.Wheels)) {
+            // The wheel finds what another instrument draws, and only what came out of it is told.
+            tell(player, "gear_" + (strokes.getFirst() instanceof Stroke.Line ? "line" : strokes.getFirst() instanceof Stroke.Circle ? "circle" : "ellipse"), price);
         } else {
             tell(player, "drawn", price);
         }
@@ -353,6 +379,9 @@ public class InstrumentItem extends Item {
         lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.use")));
         if (kind == Kind.RULER) {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.row")));
+        }
+        if (kind == Kind.GEAR) {
+            lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.side")));
         }
         if (kind == Kind.STRING) {
             lines.add(ItemTooltipStyles.primaryAction(Component.translatable(getDescriptionId() + ".tooltip.line")));

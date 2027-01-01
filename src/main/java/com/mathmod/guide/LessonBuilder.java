@@ -4,6 +4,7 @@ import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
@@ -92,7 +93,7 @@ final class LessonBuilder {
         if (drawn.problem() != null) {
             throw new IllegalStateException(id + ": " + drawn.problem());
         }
-        acts.add(new Act(List.of(clicks), new Writing.Piece(tool == Tool.COMPASS ? Writing.Tool.COMPASS : tool == Tool.STRING ? Writing.Tool.STRING : Writing.Tool.RULER, shape,
+        acts.add(new Act(List.of(clicks), new Writing.Piece(tool == Tool.COMPASS ? Writing.Tool.COMPASS : tool == Tool.STRING ? Writing.Tool.STRING : tool == Tool.GEAR ? Writing.Tool.GEAR : Writing.Tool.RULER, shape,
                 drawing.added(drawn.drawing()), null)));
         drawing = drawn.drawing();
         return this;
@@ -136,6 +137,11 @@ final class LessonBuilder {
     /** The string and a ruler around two nails. */
     LessonBuilder hyperbola(Spot one, Spot other, Spot through) {
         return curve(Curve.Hyperbola.through(one, other, through), one, other, through);
+    }
+
+    /** A toothed wheel in a ring that is there, or around it. */
+    LessonBuilder wheel(Spot touch, Spot middle, Spot hole) {
+        return draw(drawing.stroke(Rolling.lay(drawing, touch, middle).rolling().stroke(hole, false, ChalkColor.WHITE, false).orElseThrow()), null, touch, middle, hole);
     }
 
     private LessonBuilder curve(Curve curve, Spot... clicks) {

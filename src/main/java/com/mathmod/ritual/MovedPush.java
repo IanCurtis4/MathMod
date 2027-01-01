@@ -168,7 +168,7 @@ public final class MovedPush {
             Phrase phrase = now.phrases().get(i);
             double strength = phrase.dots(Question.HOW_MUCH, CircleProgram.USUAL_DOTS) * Ranges.PUSH_CREATURES.now() / CircleProgram.DOTS;
             for (LivingEntity creature : found.get(i)) {
-                way(level, pos, now, phrase, creature.position()).ifPresent(way -> push(creature, way, strength));
+                way(level, pos, Vec3.atCenterOf(pos), Vec3.ZERO, now, phrase, creature.position(), step(creature, now)).ifPresent(way -> push(creature, way, strength));
             }
         }
         show(level, pos, now, until);
@@ -220,11 +220,26 @@ public final class MovedPush {
         return way(level, anchor, Vec3.atCenterOf(anchor), Vec3.ZERO, circle, phrase, from);
     }
 
+    /** Where somebody goes now, as it was before the turns of the frames. */
+    private static Spot step(LivingEntity creature, CircleReading circle) {
+        Vec3 going = creature.getRootVehicle().getDeltaMovement();
+        double turn = turn(circle);
+        return new Spot(going.x * Math.cos(turn) + going.z * Math.sin(turn), going.z * Math.cos(turn) - going.x * Math.sin(turn));
+    }
+
+    private static double turn(CircleReading circle) {
+        return circle.frames().stream().mapToDouble(frame -> 2.0D * Math.PI * frame.step() / frame.corners()).sum();
+    }
+
     /**
      * @param middle what somebody is pushed away from
      * @param side   where to, for somebody who stands on that very point, and for a chord on a line of blocks
      */
     static Optional<Vec3> way(ServerLevel level, BlockPos anchor, Vec3 middle, Vec3 side, CircleReading circle, Phrase phrase, Vec3 from) {
+        return way(level, anchor, middle, side, circle, phrase, from, Spot.CENTER);
+    }
+
+    private static Optional<Vec3> way(ServerLevel level, BlockPos anchor, Vec3 middle, Vec3 side, CircleReading circle, Phrase phrase, Vec3 from, Spot going) {
         if (phrase.where() == Sign.UP) {
             return Optional.of(new Vec3(0.0D, 1.0D, 0.0D));
         }
@@ -235,7 +250,7 @@ public final class MovedPush {
                     yield side;
                 }
                 Chord bent = phrase.chord().filter(chord -> chord.each() && chord.curve() != null).orElse(null);
-                Optional<Double> own = bent == null ? phrase.chord().flatMap(Chord::direction) : bent.direction(new Spot(from.x - middle.x, from.z - middle.z));
+                Optional<Double> own = bent == null ? phrase.chord().flatMap(Chord::direction) : bent.direction(new Spot(from.x - middle.x, from.z - middle.z), going);
                 if (bent != null && own.isEmpty()) {
                     yield Vec3.ZERO;
                 }
@@ -248,7 +263,7 @@ public final class MovedPush {
                 yield away.equals(Vec3.ZERO) ? side : away;
             }
         };
-        double turn = circle.frames().stream().mapToDouble(frame -> 2.0D * Math.PI * frame.step() / frame.corners()).sum();
+        double turn = turn(circle);
         Vec3 turned = new Vec3(way.x * Math.cos(turn) - way.z * Math.sin(turn), way.y, way.x * Math.sin(turn) + way.z * Math.cos(turn));
         return turned.lengthSqr() < 1.0E-6D ? Optional.empty() : Optional.of(turned);
     }

@@ -199,11 +199,10 @@ public final class AnchorDrawing {
     /** The circles and figures around the Anchor, from the outside in, which is the order they are read. */
     public static Component describe(ChalkDrawing drawing) {
         List<Part> parts = new ArrayList<>();
-        DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> parts.add(new Part(circle.radius(), name(null))));
+        DrawnFigures.circles(drawing, Spot.CENTER).forEach(circle -> parts.add(new Part(circle.radius(), name((Shape) null))));
         DrawnFigures.figures(drawing, Spot.CENTER).forEach(figure ->
                 parts.add(new Part(figure.radius(), name(new Shape(figure.corners(), figure.step())))));
-        DrawnFigures.curves(drawing).forEach(curve -> parts.add(new Part(curve.trace().farthest(), Component.translatable(KEY + "." + curve.id()
-                + (curve.trace().reaches() ? "" : ".path")))));
+        DrawnFigures.curves(drawing).forEach(curve -> parts.add(new Part(curve.trace().farthest(), curve.trace().reaches() ? name(curve) : Component.translatable(KEY + ".only_path", name(curve)))));
         if (parts.isEmpty()) {
             return Component.translatable(KEY + ".loose");
         }
@@ -218,6 +217,11 @@ public final class AnchorDrawing {
                     ProgramMessageComponents.number(Math.round(part.radius() * 100.0D) / 100.0D)));
         }
         return Component.translatable(KEY, list);
+    }
+
+    /** What a curve is called, with the numbers that say how it was made. */
+    public static Component name(Curve curve) {
+        return curve instanceof Curve.Wheels wheels ? Component.translatable(KEY + "." + curve.id(), wheels.points(), wheels.laps()) : Component.translatable(KEY + "." + curve.id());
     }
 
     private record Part(double radius, Component name) {

@@ -7,14 +7,18 @@ import com.mathmod.drawing.ChalkColor;
 import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.CircleReading;
 import com.mathmod.drawing.Curve;
+import com.mathmod.drawing.CurveTrace;
 import com.mathmod.drawing.DrawnFigures;
 import com.mathmod.drawing.Mark;
+import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Shape;
 import com.mathmod.drawing.Sign;
 import com.mathmod.drawing.Spot;
+import com.mathmod.drawing.Stroke;
 import com.mathmod.item.ChalkPurse;
 import com.mathmod.program.ProgramExecutionResult;
 import com.mathmod.registry.ModBlocks;
+import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -210,6 +214,125 @@ public final class CurveGameTests {
             clear(level, center);
             player.discard();
             helper.succeed();
+        });
+    }
+
+    /** Ring, wheel and hole on the floor: what does not fit, a curve with three points, and then the wheel that somebody has to find. */
+    @GameTest(template = "empty", batch = BATCH + 7, timeoutTicks = 200)
+    public static void threeUsesOfTheWheelRollIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.moveTo(center.getX() + 0.5D, center.getY(), center.getZ() + 2.5D);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+        ItemStack wheel = new ItemStack(ModItems.TOOTHED_WHEEL.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, wheel);
+        ChalkDrawing ring = ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(6.0D, 0.0D), true).drawing();
+        List<Spot> uses = List.of(new Spot(6.0D, 0.0D), new Spot(6.0D, 0.0D), new Spot(0.0D, 5.0D), new Spot(2.0D, 0.0D), new Spot(-3.0D, 0.0D), new Spot(5.0D, 0.0D),
+                new Spot(6.0D, 0.0D), new Spot(3.0D, 0.0D), new Spot(5.0D, 0.0D), new Spot(6.0D, 0.0D), new Spot(3.0D, 0.0D), new Spot(6.0D, 0.0D));
+        for (int i = 0; i < uses.size(); i++) {
+            int now = i;
+            helper.runAfterDelay(1 + 7L * i, () -> {
+                if (now == 1) {
+                    helper.assertTrue(!wheel.has(ModDataComponents.LAID_INSTRUMENT.get()), "without a ring it does not lie");
+                    anchor.setDrawing(ring);
+                }
+                int before = ChalkPurse.count(player, ModItems.CHALK.get());
+                use(player, center, uses.get(now));
+                List<Stroke> drawn = anchor.drawing().strokes();
+                int spent = before - ChalkPurse.count(player, ModItems.CHALK.get());
+                switch (now) {
+                    case 2 -> helper.assertTrue(wheel.get(ModDataComponents.LAID_INSTRUMENT.get()).isHalf(), "its middle is not in line with the ring there");
+                    case 4 -> helper.assertTrue(drawn.size() == 1 && !wheel.get(ModDataComponents.LAID_INSTRUMENT.get()).isHalf(), "the hole is not in the wheel");
+                    case 5 -> {
+                        helper.assertTrue(drawn.size() == 2 && drawn.getLast() instanceof Stroke.Bend bend && bend.curve() instanceof Curve.Wheels three && three.points() == 3, "three points: " + drawn);
+                        helper.assertTrue(spent == drawn.getLast().chalk() && spent > 20, "a block for each block of it: " + spent);
+                        RuneAnchorBlockEntity loaded = new RuneAnchorBlockEntity(center, anchor.getBlockState());
+                        loaded.loadWithComponents(anchor.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+                        helper.assertTrue(loaded.drawing().equals(anchor.drawing()), "saved with the world: " + loaded.drawing());
+                        anchor.setDrawing(ring);
+                    }
+                    case 8 -> helper.assertTrue(drawn.size() == 2 && drawn.getLast() instanceof Stroke.Bend bend && bend.curve() instanceof Curve.Ellipse, "half a ring draws an ellipse: " + drawn);
+                    case 11 -> {
+                        // At the rim it goes over the direction of the Anchor, in real chalk.
+                        helper.assertTrue(drawn.size() == 3 && drawn.getLast() instanceof Stroke.Line line && line.length() > 11.9D && spent == 12, "and a straight line at the rim: " + drawn);
+                        clear(level, center);
+                        player.discard();
+                        helper.succeed();
+                    }
+                    default -> { }
+                }
+            });
+        }
+    }
+
+    /** All the way along a star of eight points, over every one of its crossings. */
+    @GameTest(template = "empty", batch = BATCH + 8, timeoutTicks = 1400)
+    public static void aPigGoesStraightOnWhereAPathCrossesItself(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        ChalkDrawing star = ChalkDrawing.EMPTY.stroke(Rolling.lay(ChalkDrawing.EMPTY.circle(Spot.CENTER, new Spot(6.0D, 0.0D), true).drawing(), new Spot(6.0D, 0.0D), new Spot(3.75D, 0.0D)).rolling()
+                .stroke(new Spot(6.0D, 0.0D), false, ChalkColor.WHITE, false).orElseThrow()).drawing();
+        CurveTrace trace = DrawnFigures.curves(star).getFirst().trace();
+        Spot from = trace.on(0.0D);
+        Spot to = trace.on(0.1D);
+        List<Pig> pigs = List.of(walker(level, center, trace.on(0.04D)));
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        anchor.setDrawing(figure(star.circle(Spot.CENTER, new Spot(7.0D, 0.0D), false).drawing(), Sign.CHORD, 1).line(from, to, false).drawing()
+                .mark(new Mark(from, Sign.GAP, 0)).drawing().mark(new Mark(to, Sign.REFINE, 0)).drawing());
+        helper.assertTrue(anchor.circle().found() && anchor.circle().phrases().getFirst().chord().orElseThrow().curve() != null, "the star is the path: " + anchor.circle());
+        double[] seen = {0.0D, trace.share(spot(center, pigs.getFirst())), 0.0D, 0.0D};
+        int ticks = 1300;
+        for (int tick = 1; tick <= ticks; tick++) {
+            int now = tick;
+            helper.runAfterDelay(tick, () -> {
+                offering.setItem(new ItemStack(Items.AMETHYST_SHARD, 64));
+                if (now % 4 == 0) {
+                    ProgramExecutionResult result = anchor.execute(level);
+                    helper.assertTrue(result.success(), "it must go on: " + result);
+                }
+                Vec3 going = pigs.getFirst().getDeltaMovement();
+                double share = trace.share(spot(center, pigs.getFirst()), new Spot(going.x, going.z), 1.0D);
+                double part = Math.IEEEremainder(share - seen[1], 1.0D);
+                seen[0] += part;
+                seen[1] = share;
+                seen[2] = Math.max(seen[2], Math.abs(part));
+                seen[3] = Math.max(seen[3], trace.distanceTo(spot(center, pigs.getFirst())));
+            });
+        }
+        helper.runAfterDelay(ticks + 1, () -> {
+            MathMod.LOGGER.info("A pig on a star went {} of it, {} at once at most, {} blocks beside it at most", seen[0], seen[2], seen[3]);
+            helper.assertTrue(seen[0] > 1.0D && seen[2] < 0.06D && seen[3] < 0.9D, "all of it, and never to another piece: " + java.util.Arrays.toString(seen));
+            finish(helper, center, pigs, offering);
+        });
+    }
+
+    /** Two equal wheels make an edge with a dent, and whoever stands in the dent is outside. */
+    @GameTest(template = "empty", batch = BATCH + 9, timeoutTicks = 100)
+    public static void aPushStopsInTheDentOfAWheelCurve(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos center = floor(helper);
+        Spot rim = new Spot(2.0D, 0.0D);
+        ChalkDrawing heart = ChalkDrawing.EMPTY.stroke(Rolling.lay(ChalkDrawing.EMPTY.circle(Spot.CENTER, rim, true).drawing(), rim, new Spot(4.0D, 0.0D)).rolling().stroke(rim, false, ChalkColor.WHITE, false).orElseThrow()).drawing();
+        List<Pig> pigs = List.of(pig(level, center, new Spot(-4.0D, 0.0D)), pig(level, center, new Spot(4.0D, 0.0D)));
+        ItemEntity offering = drop(level, center);
+        RuneAnchorBlockEntity anchor = anchor(level, center);
+        // The figure lies inside the dent, so it is as small as its symbols allow.
+        ChalkDrawing drawing = heart.figure(new Shape(3, 1), Spot.CENTER, new Spot(0.0D, -1.5D), false, ChalkColor.WHITE).drawing();
+        Sign[] signs = {Sign.CREATURES, Sign.UP, Sign.IMPULSE};
+        for (int i = 0; i < 3; i++) {
+            drawing = drawing.mark(new Mark(Spot.CENTER.at(1.5D, Math.PI * 2.0D * i / 3.0D), signs[i], 0)).drawing();
+        }
+        anchor.setDrawing(drawing);
+        helper.runAfterDelay(2, () -> {
+            ProgramExecutionResult result = anchor.execute(level);
+            helper.assertTrue(result.success(), "it works: " + result + " " + anchor.circle());
+            helper.assertTrue(pigs.get(0).getDeltaMovement().y > 0.1D && pigs.get(1).getDeltaMovement().y < 0.1D, "one is in and one is in the dent: " + pigs.get(0).getDeltaMovement() + pigs.get(1).getDeltaMovement());
+            finish(helper, center, pigs, offering);
         });
     }
 

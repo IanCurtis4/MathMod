@@ -9,6 +9,7 @@ import com.mathmod.drawing.ChalkDrawing;
 import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Rolling;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.great.GreatFigure;
@@ -45,10 +46,14 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
     private static final double GUIDES_SEEN = 16.0D;
     /** Blocks from the pointer at which the spots are shown. */
     private static final double SPOTS_SEEN = 3.0D;
+    /** Blocks that a toothed wheel rolls while its hole is chosen. */
+    private static final double ROLLED_PER_TICK = 0.2D;
 
     private final Map<RuneAnchorBlockEntity, Baked> baked = new WeakHashMap<>();
     private final GreatFloor great = new GreatFloor();
     private Preview preview;
+    /** The rim of a toothed wheel that rolls. */
+    private Preview wheel;
 
     /**
      * @param base   the drawing with the symbols that are planned for empty places
@@ -174,8 +179,12 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         shown.spots().stream()
                 .filter(spot -> spot.distanceTo(pointer) < SPOTS_SEEN)
                 .forEach(spot -> floor.mark(spot, 1, MathSemanticColors.TEAL));
-        boolean half = waiting && item.kind() == InstrumentItem.Kind.STRING && laid.isHalf();
-        if (half && chosen == null) {
+        boolean gear = waiting && item.kind() == InstrumentItem.Kind.GEAR;
+        boolean half = waiting && (item.kind() == InstrumentItem.Kind.STRING || gear) && laid.isHalf();
+        if (gear) {
+            wheel(floor, shown.drawing(), laid, chosen);
+        }
+        if (half && !gear && chosen == null) {
             shown.drawing().lineAt(pointer, AnchorDrawing.SNAP).ifPresent(line -> preview(floor, List.of(new Stroke.Line(line.from(), line.to(), true))));
         }
         if (waiting && chosen != null && !half) {
@@ -193,6 +202,26 @@ final class RuneAnchorRenderer implements BlockEntityRenderer<RuneAnchorBlockEnt
         }
         if (chosen != null) {
             floor.ring(chosen, MathSemanticColors.GOLD);
+        }
+    }
+
+    /** The wheel that would lie there, and then the one that does, as it rolls with the chalk in the hole under the pointer. */
+    private void wheel(ChalkFloor floor, ChalkDrawing drawing, LaidInstrument laid, Spot chosen) {
+        Rolling rolling = laid.isHalf() ? chosen == null ? null : Rolling.lay(drawing, laid.first(), chosen).rolling() : InstrumentItem.wheel(drawing, laid).orElse(null);
+        if (rolling == null) {
+            return;
+        }
+        double way = Math.PI * 2.0D * rolling.ring().distanceTo(rolling.wheel()) * rolling.laps();
+        double moment = laid.isHalf() ? 0.0D : Minecraft.getInstance().level.getGameTime() * ROLLED_PER_TICK / way % 1.0D;
+        Spot middle = rolling.wheel(moment);
+        Stroke.Circle rim = new Stroke.Circle(middle, rolling.radius(), true);
+        if (wheel == null || !wheel.strokes().getFirst().equals(rim)) {
+            wheel = new Preview(List.of(rim), DrawnPixels.guides(List.of(rim)));
+        }
+        wheel.runs().forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.TEAL, 0.012F));
+        floor.mark(middle, 1, MathSemanticColors.TEAL);
+        if (!laid.isHalf() && chosen != null && rolling.holds(chosen)) {
+            floor.ring(rolling.chalk(chosen, moment), MathSemanticColors.IVORY);
         }
     }
 

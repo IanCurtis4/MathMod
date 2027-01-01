@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.DoubleFunction;
@@ -33,6 +34,11 @@ public sealed interface Curve {
 
     /** What the string went around. */
     List<Spot> nails();
+
+    /** In how many pieces it is looked at first. Only one with many bends needs more than the others. */
+    default int parts() {
+        return 512;
+    }
 
     /** Everything that is measured along it, which is worked out once. */
     default CurveTrace trace() {
@@ -68,6 +74,9 @@ public sealed interface Curve {
             curve = words[0].equals(Ellipse.ID) && numbers.size() == 5 ? new Ellipse(one, other, numbers.get(4))
                     : words[0].equals(Parabola.ID) && numbers.size() == 5 ? new Parabola(one, other, numbers.get(4))
                     : words[0].equals(Hyperbola.ID) && numbers.size() == 6 ? new Hyperbola(one, other, numbers.get(4), numbers.get(5)) : null;
+        }
+        if (words[0].equals(Wheels.ID)) {
+            curve = Wheels.read(numbers);
         }
         return Optional.ofNullable(curve).filter(Curve::drawable);
     }
@@ -243,6 +252,137 @@ public sealed interface Curve {
         @Override
         public boolean drawable() {
             return more >= ChalkDrawing.MIN_SIZE && near.distanceTo(far) - more >= ChalkDrawing.MIN_SIZE && side >= ChalkDrawing.MIN_SIZE;
+        }
+    }
+
+    /**
+     * An arm that turns evenly.
+     *
+     * @param speed whole turns until the curve is closed. Less than 0 is the other way
+     * @param arm   from the middle to the end of it at the start, in blocks
+     */
+    record Turn(int speed, Spot arm) {
+        /** The end of it at a moment, when its middle is at a spot. */
+        public Spot from(Spot middle, double moment) {
+            double angle = Math.PI * 2.0D * speed * moment;
+            double sin = Math.sin(angle);
+            double cos = Math.cos(angle);
+            return new Spot(middle.x() + arm.x() * cos - arm.z() * sin, middle.z() + arm.x() * sin + arm.z() * cos);
+        }
+
+        public double size() {
+            return arm.distanceTo(Spot.CENTER);
+        }
+    }
+
+    /**
+     * Arms that turn, each on the end of the one before, and the chalk on the last. A toothed wheel in a ring is two of them. Whole
+     * turns close it, and the order of the arms makes no difference.
+     */
+    record Wheels(Spot center, List<Turn> turns) implements Curve {
+        static final String ID = "wheels";
+        /** The fastest arm that keeps its bends wider than the chalk. */
+        static final int FASTEST = 32;
+        static final int MOST_TURNS = 16;
+        private static final int PARTS_PER_TURN = 48;
+
+        /** The longest arm first, and that one clockwise. */
+        public Wheels {
+            List<Turn> sorted = new ArrayList<>(turns);
+            sorted.sort(Comparator.<Turn>comparingLong(turn -> -Math.round(turn.size() / Spot.SAME)).thenComparingInt(turn -> Math.abs(turn.speed())).thenComparingInt(Turn::speed));
+            turns = List.copyOf(!sorted.isEmpty() && sorted.getFirst().speed() < 0 ? sorted.stream().map(turn -> new Turn(-turn.speed(), turn.arm())).toList() : sorted);
+        }
+
+        private static Wheels read(List<Double> numbers) {
+            if (numbers.size() < 2 || numbers.size() % 3 != 2) {
+                return null;
+            }
+            List<Turn> turns = new ArrayList<>();
+            for (int i = 2; i < numbers.size(); i += 3) {
+                turns.add(new Turn((int) Math.round(numbers.get(i)), new Spot(numbers.get(i + 1), numbers.get(i + 2))));
+            }
+            return new Wheels(new Spot(numbers.get(0), numbers.get(1)), turns);
+        }
+
+        /** How often it goes around its middle. */
+        public int laps() {
+            return turns.getFirst().speed();
+        }
+
+        /** How many times the same piece comes again on the way, for two arms. */
+        public int points() {
+            return Math.abs(turns.get(0).speed() - turns.get(1).speed());
+        }
+
+        @Override
+        public Spot at(double moment) {
+            Spot spot = center;
+            for (Turn turn : turns) {
+                spot = turn.from(spot, moment);
+            }
+            return spot;
+        }
+
+        @Override
+        public int parts() {
+            return Math.max(512, PARTS_PER_TURN * turns.stream().mapToInt(turn -> Math.abs(turn.speed())).max().orElse(0));
+        }
+
+        @Override
+        public boolean closed() {
+            return true;
+        }
+
+        @Override
+        public String id() {
+            return ID;
+        }
+
+        @Override
+        public List<Double> numbers() {
+            List<Double> numbers = new ArrayList<>(List.of(center.x(), center.z()));
+            turns.forEach(turn -> numbers.addAll(List.of((double) turn.speed(), turn.arm().x(), turn.arm().z())));
+            return List.copyOf(numbers);
+        }
+
+        @Override
+        public List<Spot> nails() {
+            return List.of(center);
+        }
+
+        /** It may start anywhere on it, so the other one is looked at from each moment at which one of its arms points the same way. */
+        @Override
+        public boolean same(Curve curve) {
+            if (!(curve instanceof Wheels other) || !center.same(other.center) || turns.size() != other.turns.size()) {
+                return false;
+            }
+            for (int way : new int[]{1, -1}) {
+                Turn first = turns.getFirst();
+                Turn like = other.of(first.speed() * way);
+                for (int i = 0; like != null && i < Math.abs(first.speed()); i++) {
+                    double start = (Spot.CENTER.angleTo(like.arm()) - Spot.CENTER.angleTo(first.arm()) + Math.PI * 2.0D * i) / (Math.PI * 2.0D * first.speed());
+                    if (turns.stream().allMatch(turn -> other.of(turn.speed() * way) != null && turn.from(Spot.CENTER, start).same(other.of(turn.speed() * way).arm()))) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private Turn of(int speed) {
+            return turns.stream().filter(turn -> turn.speed() == speed).findFirst().orElse(null);
+        }
+
+        @Override
+        public Curve turned(int quarters) {
+            return new Wheels(Curve.turned(center, quarters), turns.stream().map(turn -> new Turn(turn.speed(), Curve.turned(turn.arm(), quarters))).toList());
+        }
+
+        @Override
+        public boolean drawable() {
+            return turns.size() >= 2 && turns.size() <= MOST_TURNS && turns.getFirst().size() >= ChalkDrawing.MIN_SIZE
+                    && turns.stream().allMatch(turn -> turn.speed() != 0 && Math.abs(turn.speed()) <= FASTEST && turn.size() > Spot.SAME)
+                    && turns.stream().mapToInt(Turn::speed).distinct().count() == turns.size();
         }
     }
 

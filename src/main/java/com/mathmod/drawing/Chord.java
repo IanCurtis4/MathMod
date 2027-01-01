@@ -1,6 +1,7 @@
 package com.mathmod.drawing;
 
 import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * A straight line between two places of a path, which gives the direction from one to the other. The path is a circle or a polygon
@@ -132,12 +133,24 @@ public record Chord(int corners, double first, double from, double step, boolean
      * curve everybody goes from where they stand to a place ahead on it, so nobody is left beside it.
      */
     public Optional<Double> direction(Spot place) {
+        return direction(place, Spot.CENTER);
+    }
+
+    /** @param going where that one goes now, as a step from the middle. It only counts where a curve crosses itself */
+    public Optional<Double> direction(Spot place, Spot going) {
         if (curve == null) {
             return place.same(Spot.CENTER) ? Optional.empty() : direction(along(Spot.CENTER.angleTo(place)));
         }
         CurveTrace trace = curve.trace();
-        double ahead = refined ? Math.copySign(Math.min(0.5D, AHEAD / trace.length()), step) : step;
-        Spot goal = trace.on(trace.share(place) + ahead);
+        double here = trace.share(place, going, step);
+        if (!refined) {
+            return toward(place, trace.on(here + step));
+        }
+        // Before a sharp point the place ahead may lie right beside this one, on the way back, and then the next one counts.
+        return Stream.of(1.0D, 1.5D, 2.0D).map(far -> toward(place, trace.on(here + Math.copySign(Math.min(0.5D, far * AHEAD / trace.length()), step)))).flatMap(Optional::stream).findFirst();
+    }
+
+    private static Optional<Double> toward(Spot place, Spot goal) {
         return goal.distanceTo(place) < ChalkDrawing.MIN_SIZE ? Optional.empty() : Optional.of(place.angleTo(goal));
     }
 

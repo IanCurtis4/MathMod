@@ -10,6 +10,8 @@ import com.mathmod.drawing.ChalkPlan;
 import com.mathmod.drawing.DrawnPixels;
 import com.mathmod.drawing.Mark;
 import com.mathmod.drawing.Sign;
+import com.mathmod.drawing.Rolling;
+import com.mathmod.drawing.Curve;
 import com.mathmod.drawing.Spot;
 import com.mathmod.drawing.Stroke;
 import com.mathmod.errand.ErrandReport.Mood;
@@ -218,7 +220,7 @@ public final class GuideModel implements SceneModel.Extra {
 
     @Override
     public boolean guides() {
-        return step.tool() == Step.Tool.RULER || step.tool() == Step.Tool.COMPASS || step.tool() == Step.Tool.SET_SQUARE || step.tool() == Step.Tool.STRING;
+        return step.tool() == Step.Tool.RULER || step.tool() == Step.Tool.COMPASS || step.tool() == Step.Tool.SET_SQUARE || step.tool() == Step.Tool.STRING || step.tool() == Step.Tool.GEAR;
     }
 
     @Override
@@ -227,6 +229,7 @@ public final class GuideModel implements SceneModel.Extra {
         moment.writing().done().marks().stream().filter(MatterIcons::has).filter(mark -> !mark.spot().same(Spot.CENTER)).forEach(mark -> floor.glow(
                 DrawnPixels.center(mark.spot().x()) - PLATE / 2, DrawnPixels.center(mark.spot().z()) - PLATE / 2, PLATE, PLATE, MathSemanticColors.IVORY, 0.001F));
         moment.clicks().forEach(spot -> floor.ring(spot, MathSemanticColors.GOLD));
+        wheel(floor);
         for (Spot spot : step.points()) {
             if (step.points().size() > FEW) {
                 floor.mark(spot, 2, MathSemanticColors.TEAL);
@@ -244,6 +247,24 @@ public final class GuideModel implements SceneModel.Extra {
                     .<Stroke>map(spot -> new Stroke.Line(Spot.CENTER, Spot.CENTER.toward(spot, reached), false)).toList(), List.of()));
         }
         beams.forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.TEAL, 0.012F));
+    }
+
+    /** The toothed wheel, where the chalk is in its hole by now. */
+    private void wheel(ChalkFloor floor) {
+        if (step.tool() != Step.Tool.GEAR || moment.clicks().size() != 3 || moment.tip().isEmpty()) {
+            return;
+        }
+        Step.Act act = step.acts().get(moment.writing().piece());
+        Rolling rolling = Rolling.lay(step.before(), act.clicks().get(0), act.clicks().get(1)).rolling();
+        if (rolling != null && act.piece().strokes().getFirst() instanceof Stroke.Bend bend && bend.curve() instanceof Curve.Wheels wheels) {
+            double length = 0.0D;
+            for (Stroke part : moment.writing().fresh()) {
+                length += part.length();
+            }
+            Spot middle = rolling.wheel(wheels.trace().moment(length / wheels.trace().length()));
+            DrawnPixels.guides(List.of(new Stroke.Circle(middle, rolling.radius(), true))).forEach(run -> floor.glow(run.x(), run.z(), run.length(), 1, MathSemanticColors.TEAL, 0.012F));
+            floor.mark(middle, 1, MathSemanticColors.TEAL);
+        }
     }
 
     @Override
@@ -290,6 +311,7 @@ public final class GuideModel implements SceneModel.Extra {
             case COMPASS -> Optional.of("mathmod:drawing_compass");
             case SET_SQUARE -> Optional.of("mathmod:set_square");
             case STRING -> Optional.of("mathmod:marking_string");
+            case GEAR -> Optional.of("mathmod:toothed_wheel");
             case CHALK -> Optional.of("mathmod:chalk");
             case SHEET -> Optional.of("mathmod:ritual_sheet");
             case HAND, BLOCKS -> Optional.empty();

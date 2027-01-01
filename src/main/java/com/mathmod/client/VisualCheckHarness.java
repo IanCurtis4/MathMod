@@ -98,6 +98,7 @@ import com.mathmod.great.Motion;
 import com.mathmod.great.Outline;
 import com.mathmod.guide.Lesson;
 import com.mathmod.guide.Lessons;
+import com.mathmod.guide.Step;
 import com.mathmod.item.InstrumentItem;
 import com.mathmod.item.LaidInstrument;
 import com.mathmod.block.PlaceSigilBlockEntity;
@@ -428,6 +429,9 @@ public final class VisualCheckHarness {
         }
         if (wanted("acting")) {
             acting(minecraft);
+        }
+        if (wanted("wheels")) {
+            wheels(minecraft);
         }
         if (wanted("rebound")) {
             rebound(minecraft);
@@ -2037,7 +2041,7 @@ public final class VisualCheckHarness {
                 Map.entry("environment/experiments", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
                 Map.entry("environment/pocket_instruments", new int[]{0, 2, 4, 6, 8}),
                 Map.entry("environment/circles", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
-                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18}),
+                Map.entry("environment/constructions", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20}),
                 Map.entry("environment/solid_choir", new int[]{0, 2, 4}),
                 Map.entry("environment/paths", new int[]{0, 2, 4, 6, 8, 10}),
                 Map.entry("environment/solids", new int[]{0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42}),
@@ -3504,6 +3508,70 @@ public final class VisualCheckHarness {
             }
             resize(minecraft, SIZES[0]);
         }
+    }
+
+    /** A toothed wheel in a ring: where it may lie, how it rolls, and what the chalk leaves. */
+    private static void wheels(Minecraft minecraft) {
+        goTo(minecraft, Level.OVERWORLD);
+        BlockPos anchor = STAGE.offset(0, 0, 9);
+        Spot touch = new Spot(8.0D, 0.0D);
+        Lesson lesson = Lessons.of("wheels");
+        server(minecraft, player -> {
+            tiles(player.serverLevel());
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(ModItems.CHALK.get(), 64));
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY.circle(Spot.CENTER, touch, true).drawing());
+        });
+        aim(minecraft, anchor, new Spot(7.0D, 2.5D), touch, new ItemStack(ModItems.TOOTHED_WHEEL.get()));
+        useInstrument(minecraft, anchor, touch);
+        aim(minecraft, anchor, new Spot(4.5D, 3.0D), new Spot(5.0D, 0.0D), null);
+        shot("wheels-middle");
+        useInstrument(minecraft, anchor, new Spot(5.0D, 0.0D));
+        aim(minecraft, anchor, new Spot(6.0D, 3.2D), new Spot(7.0D, 0.0D), null);
+        shot("wheels-hole");
+        useInstrument(minecraft, anchor, new Spot(7.0D, 0.0D));
+        shot("wheels-drawn");
+        above(minecraft, anchor);
+        shot("wheels-above");
+        actingWords(minecraft, anchor, "wheels");
+        server(minecraft, player -> drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY.circle(Spot.CENTER, touch, true).drawing()));
+        aim(minecraft, anchor, new Spot(7.0D, 2.5D), touch, new ItemStack(ModItems.TOOTHED_WHEEL.get()));
+        useInstrument(minecraft, anchor, touch);
+        aim(minecraft, anchor, new Spot(4.5D, 3.0D), new Spot(4.0D, 0.0D), null);
+        useInstrument(minecraft, anchor, new Spot(4.0D, 0.0D));
+        aim(minecraft, anchor, new Spot(6.0D, 3.2D), new Spot(6.0D, 0.0D), null);
+        useInstrument(minecraft, anchor, new Spot(6.0D, 0.0D));
+        shot("wheels-known");
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(0, new ItemStack(ModItems.TOOTHED_WHEEL.get()));
+            drawn(player.serverLevel(), anchor, lesson.steps().getLast().after());
+        });
+        above(minecraft, anchor);
+        shot("wheels-outside");
+        for (int[] size : SIZES) {
+            resize(minecraft, size);
+            run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+            run(6, () -> {
+                AbstractContainerScreen<?> screen = (AbstractContainerScreen<?>) minecraft.screen;
+                moveCursor(minecraft, screen.getGuiLeft() + 17, screen.getGuiTop() + 151);
+            });
+            shot("wheels-tooltip-" + size[0]);
+            close(minecraft);
+            server(minecraft, player -> RitualScenes.open(player, anchor));
+            shot("wheels-screen-" + size[0]);
+            close(minecraft);
+            run(4, () -> GuideScreen.open(lesson));
+            for (int step = 0; step < lesson.steps().size(); step++) {
+                step(minecraft, step, lesson.steps().get(step).tool() == Step.Tool.GEAR ? 0.6D : 1.0D, "wheels-" + size[0] + "-" + (step + 1));
+            }
+            close(minecraft);
+        }
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            drawn(player.serverLevel(), anchor, ChalkDrawing.EMPTY);
+            player.getInventory().clearContent();
+        });
     }
 
     /** A parabola and a hyperbola that send what is thrown at them to a hopper in the floor. */

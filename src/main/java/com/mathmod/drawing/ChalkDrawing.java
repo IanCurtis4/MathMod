@@ -107,6 +107,15 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
                 guide || new Spot(Math.abs(center.x()) + radius, Math.abs(center.z()) + radius).within(REACH));
     }
 
+    /** Any stroke, as the instrument for it would draw it. */
+    public Drawn stroke(Stroke stroke) {
+        return switch (stroke) {
+            case Stroke.Line line -> line(line.from(), line.to(), line.guide(), line.color(), line.waxed());
+            case Stroke.Circle circle -> circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide(), circle.color(), circle.waxed());
+            case Stroke.Bend bend -> curve(bend.curve(), bend.guide(), bend.color(), bend.waxed());
+        };
+    }
+
     /** What a string draws. It is too small when the string is hardly longer than the way between its nails. */
     public Drawn curve(Curve curve, boolean guide, ChalkColor color, boolean waxed) {
         if (!curve.drawable()) {
@@ -210,11 +219,7 @@ public record ChalkDrawing(List<Stroke> strokes, List<Mark> marks) {
     public static ChalkDrawing checked(List<Stroke> strokes, List<Mark> marks) {
         ChalkDrawing drawing = EMPTY;
         for (Stroke stroke : strokes) {
-            drawing = switch (stroke) {
-                case Stroke.Line line -> drawing.line(line.from(), line.to(), line.guide(), line.color(), line.waxed()).drawing();
-                case Stroke.Circle circle -> drawing.circle(circle.center(), circle.center().at(circle.radius(), 0.0D), circle.guide(), circle.color(), circle.waxed()).drawing();
-                case Stroke.Bend bend -> drawing.curve(bend.curve(), bend.guide(), bend.color(), bend.waxed()).drawing();
-            };
+            drawing = drawing.stroke(stroke).drawing();
         }
         for (Mark mark : marks) {
             drawing = drawing.put(mark).drawing();

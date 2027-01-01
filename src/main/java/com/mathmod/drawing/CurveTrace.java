@@ -11,9 +11,11 @@ import java.util.Optional;
  * the curve gives the exact answer there. A share is a part of its length, from 0 to 1.
  */
 public final class CurveTrace {
-    private static final int PARTS = 512;
     /** Rounds of halving, down to the limit of the numbers. */
     private static final int ROUNDS = 45;
+    /** Blocks that somebody may be beside the curve and still be on that piece of it, and the slowest step that says a direction. */
+    private static final double ASTRAY = 1.0D;
+    private static final double STANDS = 0.01D;
     private static final double TURN = Math.PI * 2.0D;
     /** How many curves, and how many pairs of strokes, are remembered. */
     private static final int KNOWN = 256;
@@ -25,9 +27,11 @@ public final class CurveTrace {
     }
 
     private final Curve curve;
-    private final Spot[] spots = new Spot[PARTS + 1];
+    /** In how many pieces it was looked at. */
+    private final int parts;
+    private final Spot[] spots;
     /** Blocks along it up to each of the places. */
-    private final double[] lengths = new double[PARTS + 1];
+    private final double[] lengths;
     private final double widest;
     private final double extent;
     /** The angle from the Anchor to each of the places, which goes on past a full turn, or {@code null} when it is not a reach. */
@@ -37,12 +41,15 @@ public final class CurveTrace {
 
     private CurveTrace(Curve curve) {
         this.curve = curve;
+        this.parts = curve.parts();
+        this.spots = new Spot[parts + 1];
+        this.lengths = new double[parts + 1];
         double widest = 0.0D;
         double extent = 0.0D;
         double nearest = Double.POSITIVE_INFINITY;
         double farthest = 0.0D;
-        for (int i = 0; i <= PARTS; i++) {
-            spots[i] = curve.at((double) i / PARTS);
+        for (int i = 0; i <= parts; i++) {
+            spots[i] = curve.at((double) i / parts);
             double away = spots[i].distanceTo(Spot.CENTER);
             extent = Math.max(extent, Math.max(Math.abs(spots[i].x()), Math.abs(spots[i].z())));
             nearest = Math.min(nearest, away);
@@ -84,18 +91,18 @@ public final class CurveTrace {
         if (!curve.closed() || nearest < ChalkDrawing.MIN_SIZE) {
             return null;
         }
-        double[] angles = new double[PARTS + 1];
+        double[] angles = new double[parts + 1];
         angles[0] = Spot.CENTER.angleTo(spots[0]);
-        for (int i = 1; i <= PARTS; i++) {
+        for (int i = 1; i <= parts; i++) {
             angles[i] = angles[i - 1] + Math.IEEEremainder(Spot.CENTER.angleTo(spots[i]) - angles[i - 1], TURN);
         }
-        double way = Math.signum(angles[PARTS] - angles[0]);
-        for (int i = 1; i <= PARTS; i++) {
+        double way = Math.signum(angles[parts] - angles[0]);
+        for (int i = 1; i <= parts; i++) {
             if ((angles[i] - angles[i - 1]) * way <= 0.0D) {
                 return null;
             }
         }
-        return Math.abs(Math.abs(angles[PARTS] - angles[0]) - TURN) < 1.0E-6D ? angles : null;
+        return Math.abs(Math.abs(angles[parts] - angles[0]) - TURN) < 1.0E-6D ? angles : null;
     }
 
     /** True when it says how far magic goes, in each direction. */
@@ -105,11 +112,11 @@ public final class CurveTrace {
 
     /** Blocks from the Anchor to the curve in a direction, clockwise from north. Only for one that {@linkplain #reaches() reaches}. */
     public double reach(double angle) {
-        boolean clockwise = angles[PARTS] > angles[0];
-        double first = clockwise ? angles[0] : angles[PARTS];
+        boolean clockwise = angles[parts] > angles[0];
+        double first = clockwise ? angles[0] : angles[parts];
         double goal = first + ((angle - first) % TURN + TURN) % TURN;
         int low = 0;
-        int high = PARTS;
+        int high = parts;
         while (high - low > 1) {
             int middle = (low + high) / 2;
             if (angles[middle] <= goal == clockwise) {
@@ -118,8 +125,8 @@ public final class CurveTrace {
                 high = middle;
             }
         }
-        double from = (double) low / PARTS;
-        double to = (double) high / PARTS;
+        double from = (double) low / parts;
+        double to = (double) high / parts;
         for (int i = 0; i < ROUNDS; i++) {
             double middle = (from + to) / 2.0D;
             double at = angles[low] + Math.IEEEremainder(Spot.CENTER.angleTo(curve.at(middle)) - angles[low], TURN);
@@ -147,7 +154,7 @@ public final class CurveTrace {
     }
 
     public double length() {
-        return lengths[PARTS];
+        return lengths[parts];
     }
 
     /** The place at a share of its length. A closed one goes around, and the others stop at their ends. */
@@ -155,10 +162,11 @@ public final class CurveTrace {
         return curve.at(moment(share));
     }
 
-    private double moment(double share) {
+    /** The moment at which it has come that far. */
+    public double moment(double share) {
         double goal = (curve.closed() ? share - Math.floor(share) : Math.max(0.0D, Math.min(1.0D, share))) * length();
         int low = 0;
-        int high = PARTS;
+        int high = parts;
         while (high - low > 1) {
             int middle = (low + high) / 2;
             if (lengths[middle] <= goal) {
@@ -167,22 +175,58 @@ public final class CurveTrace {
                 high = middle;
             }
         }
-        return (low + (goal - lengths[low]) / (lengths[high] - lengths[low])) / PARTS;
+        return (low + (goal - lengths[low]) / (lengths[high] - lengths[low])) / parts;
     }
 
     /** The share of its length where it comes nearest to a spot. */
     public double share(Spot spot) {
-        double moment = nearest(spot) * PARTS;
-        int part = Math.min(PARTS - 1, (int) moment);
+        double moment = nearest(spot) * parts;
+        int part = Math.min(parts - 1, (int) moment);
         double share = (lengths[part] + (lengths[part + 1] - lengths[part]) * (moment - part)) / length();
         return curve.closed() && share >= 1.0D ? 0.0D : share;
+    }
+
+    /**
+     * The same for somebody who moves. Where the curve crosses itself two places are as near, and the one that goes on ahead counts.
+     *
+     * @param going any length, and nothing for somebody who stands
+     * @param way   less than 0 when the curve is followed against its own direction
+     */
+    public double share(Spot spot, Spot going, double way) {
+        double speed = going.distanceTo(Spot.CENTER);
+        if (reaches() || !curve.closed() || speed < STANDS) {
+            return share(spot);
+        }
+        double least = distanceTo(spot);
+        int best = -1;
+        double lowest = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < parts; i++) {
+            double away = spots[i].distanceTo(spot);
+            if (away > least + ASTRAY) {
+                continue;
+            }
+            Spot next = spots[i + 1];
+            double ahead = ((next.x() - spots[i].x()) * going.x() + (next.z() - spots[i].z()) * going.z()) * Math.signum(way) / (Math.max(1.0E-9D, next.distanceTo(spots[i])) * speed);
+            double cost = away + ASTRAY * (1.0D - ahead);
+            if (cost < lowest) {
+                lowest = cost;
+                best = i;
+            }
+        }
+        // From there down to the nearest place of the same piece.
+        for (int step : new int[]{1, -1}) {
+            for (int i = 0; i < parts && spots[Math.floorMod(best + step, parts)].distanceTo(spot) < spots[best].distanceTo(spot); i++) {
+                best = Math.floorMod(best + step, parts);
+            }
+        }
+        return lengths[best] / length();
     }
 
     /** The moment at which it is nearest to a spot. */
     private double nearest(Spot spot) {
         int best = 0;
         double least = Double.POSITIVE_INFINITY;
-        for (int i = 0; i <= PARTS; ) {
+        for (int i = 0; i <= parts; ) {
             double away = spots[i].distanceTo(spot);
             if (away < least) {
                 least = away;
@@ -191,8 +235,8 @@ public final class CurveTrace {
             // Nothing that is nearer can come sooner than this.
             i += Math.max(1, (int) ((away - least) / widest));
         }
-        double from = (best - 1.0D) / PARTS;
-        double to = (best + 1.0D) / PARTS;
+        double from = (best - 1.0D) / parts;
+        double to = (best + 1.0D) / parts;
         if (!curve.closed()) {
             from = Math.max(0.0D, from);
             to = Math.min(1.0D, to);
@@ -207,7 +251,7 @@ public final class CurveTrace {
             }
         }
         double moment = (from + to) / 2.0D;
-        return curve.at(moment).distanceTo(spot) <= least ? curve.closed() ? moment - Math.floor(moment) : moment : (double) best / PARTS;
+        return curve.at(moment).distanceTo(spot) <= least ? curve.closed() ? moment - Math.floor(moment) : moment : (double) best / parts;
     }
 
     public double distanceTo(Spot spot) {
@@ -260,7 +304,7 @@ public final class CurveTrace {
         double high = Math.min(from.z(), to.z());
         double low = Math.max(from.z(), to.z());
         Met first = null;
-        for (int i = 0; i < PARTS; i++) {
+        for (int i = 0; i < parts; i++) {
             Spot a = spots[i];
             Spot b = spots[i + 1];
             if (Math.max(a.x(), b.x()) < left || Math.min(a.x(), b.x()) > right || Math.max(a.z(), b.z()) < high || Math.min(a.z(), b.z()) > low) {
@@ -269,8 +313,8 @@ public final class CurveTrace {
             double part = Rebound.crossing(from, to, a, b).orElse(2.0D);
             if (part <= 1.0D && (first == null || part < first.part)) {
                 // Between the directions at both ends of the part, by where it is met.
-                double share = (i + a.distanceTo(from.toward(to, part)) / a.distanceTo(b)) / PARTS;
-                double near = 0.5D / PARTS;
+                double share = (i + a.distanceTo(from.toward(to, part)) / a.distanceTo(b)) / parts;
+                double near = 0.5D / parts;
                 double start = curve.closed() ? share - near : Math.max(0.0D, share - near);
                 double end = curve.closed() ? share + near : Math.min(1.0D, share + near);
                 first = new Met(part, curve.at(start).angleTo(curve.at(end)));
@@ -291,21 +335,21 @@ public final class CurveTrace {
 
     private List<Spot> sides(Stroke other) {
         List<Spot> found = new ArrayList<>();
-        double[] sides = new double[PARTS + 1];
-        for (int i = 0; i <= PARTS; i++) {
+        double[] sides = new double[parts + 1];
+        for (int i = 0; i <= parts; i++) {
             sides[i] = side(other, spots[i]);
         }
         double none = Spot.SAME * 1.0E-3D;
-        for (int i = 0; i <= PARTS; i++) {
+        for (int i = 0; i <= parts; i++) {
             double here = sides[i];
             // A closed one has the same place at both ends.
-            double before = i > 0 ? sides[i - 1] : curve.closed() ? sides[PARTS - 1] : Double.POSITIVE_INFINITY;
-            double after = i < PARTS ? sides[i + 1] : curve.closed() ? sides[1] : Double.POSITIVE_INFINITY;
+            double before = i > 0 ? sides[i - 1] : curve.closed() ? sides[parts - 1] : Double.POSITIVE_INFINITY;
+            double after = i < parts ? sides[i + 1] : curve.closed() ? sides[1] : Double.POSITIVE_INFINITY;
             if (Math.abs(here) < none) {
                 add(found, other, spots[i]);
-            } else if (i < PARTS && Math.abs(after) >= none && here * after < 0.0D) {
-                double from = (double) i / PARTS;
-                double to = (i + 1.0D) / PARTS;
+            } else if (i < parts && Math.abs(after) >= none && here * after < 0.0D) {
+                double from = (double) i / parts;
+                double to = (i + 1.0D) / parts;
                 for (int round = 0; round < ROUNDS; round++) {
                     double middle = (from + to) / 2.0D;
                     if (side(other, curve.at(middle)) < 0.0D == here < 0.0D) {
@@ -318,8 +362,8 @@ public final class CurveTrace {
             } else if (Math.abs(here) <= widest && Math.abs(here) <= Math.abs(before) && Math.abs(here) <= Math.abs(after) && before * here > 0.0D && here * after > 0.0D
                     && Double.isFinite(before) && Double.isFinite(after)) {
                 // It may only touch here, without going to the other side, or cross twice within one part.
-                double from = (i - 1.0D) / PARTS;
-                double to = (i + 1.0D) / PARTS;
+                double from = (i - 1.0D) / parts;
+                double to = (i + 1.0D) / parts;
                 double sign = Math.signum(here);
                 for (int round = 0; round < ROUNDS; round++) {
                     double one = from + (to - from) / 3.0D;
@@ -352,10 +396,10 @@ public final class CurveTrace {
             return found;
         }
         CurveTrace trace = other.trace();
-        for (int i = 0; i < PARTS; i++) {
+        for (int i = 0; i < parts; i++) {
             Spot a = spots[i];
             Spot b = spots[i + 1];
-            for (int j = 0; j < PARTS; j++) {
+            for (int j = 0; j < trace.parts; j++) {
                 Spot c = trace.spots[j];
                 Spot d = trace.spots[j + 1];
                 if (Math.max(a.x(), b.x()) < Math.min(c.x(), d.x()) || Math.max(c.x(), d.x()) < Math.min(a.x(), b.x())
@@ -363,8 +407,8 @@ public final class CurveTrace {
                     continue;
                 }
                 for (Spot near : Stroke.crossings(new Stroke.Line(a, b, false), new Stroke.Line(c, d, false))) {
-                    Spot exact = meeting(other, (i + 0.5D) / PARTS, (j + 0.5D) / PARTS);
-                    if (exact.distanceTo(near) < widest && found.stream().noneMatch(exact::same)) {
+                    Spot exact = meeting(other, (i + 0.5D) / parts, (j + 0.5D) / trace.parts);
+                    if (exact.distanceTo(near) < Math.max(widest, trace.widest) && found.stream().noneMatch(exact::same)) {
                         found.add(exact);
                     }
                 }

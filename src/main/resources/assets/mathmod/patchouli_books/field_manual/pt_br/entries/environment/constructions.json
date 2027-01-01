@@ -99,6 +99,27 @@
       "type": "patchouli:text",
       "title": "Onde se juntam",
       "text": "Jogue itens retos em uma parábola: todos vão ao prego. De um prego da elipse, todos vão ao outro. O que vai a um prego da hipérbole volta ao outro.$(br2)Nada disso é regra do símbolo: o ângulo é sempre igual. Quem vem pelo meio esbarra antes na Âncora ou no segundo traço."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:toothed_wheel",
+      "title": "Roda dentada",
+      "text": "Não escorrega, e por isso a curva sempre fecha."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Roda dentada",
+      "text": "A roda corre em um anel, com o giz em um furo. O anel é um círculo já traçado, de giz ou guia. Use a roda em um ponto dele, depois onde fica o meio da roda, e por fim no furo.$(br2)O meio da roda diz o tamanho dela, e se ela corre por dentro ou por fora. Enquanto você escolhe o furo, a roda gira no chão."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Dentes inteiros",
+      "text": "Os dentes do anel e da roda são do mesmo tamanho. Um anel de 8 blocos e uma roda de 3 se reencontram depois de 3 voltas, com 8 pontas.$(br2)Cada um tem até 16 partes. Uma roda que não divide o anel em partes inteiras nunca fecharia, e não encaixa."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Experimente",
+      "text": "Mude uma coisa de cada vez: a roda, o furo ou o lado. O giz vai do meio da roda até a borda.$(br2)Uma curva que dá uma volta só em torno da Âncora, sem se cruzar, também diz até onde a magia vai. As outras servem de caminho, com a Corda. Quem anda nelas segue em frente nos cruzamentos."
     }
   ]
 }

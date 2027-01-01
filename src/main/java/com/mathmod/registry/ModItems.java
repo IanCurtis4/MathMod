@@ -68,6 +68,7 @@ public final class ModItems {
     public static final DeferredItem<InstrumentItem> DRAWING_COMPASS = instrument("drawing_compass", InstrumentItem.Kind.COMPASS);
     public static final DeferredItem<InstrumentItem> SET_SQUARE = instrument("set_square", InstrumentItem.Kind.SET_SQUARE);
     public static final DeferredItem<InstrumentItem> MARKING_STRING = instrument("marking_string", InstrumentItem.Kind.STRING);
+    public static final DeferredItem<InstrumentItem> TOOTHED_WHEEL = instrument("toothed_wheel", InstrumentItem.Kind.GEAR);
 
     public static final DeferredItem<PlumbItem> PLUMB = ITEMS.register("plumb", () -> new PlumbItem(new Item.Properties().stacksTo(1)));
 

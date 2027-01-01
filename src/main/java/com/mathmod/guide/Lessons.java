@@ -74,7 +74,7 @@ public final class Lessons {
 
     /** The items that have a lesson of their own. A chalk of any color has the one of the plain chalk. */
     private static final Map<String, String> ITEMS = Map.ofEntries(
-            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("chalk", "symbols"),
+            Map.entry("ruler", "points"), Map.entry("drawing_compass", "triangle"), Map.entry("set_square", "square"), Map.entry("marking_string", "ellipse"), Map.entry("toothed_wheel", "wheels"), Map.entry("chalk", "symbols"),
             Map.entry("rune_anchor", "jump"), Map.entry("ritual_sheet", "sheet"), Map.entry("witness_pedestal", "correspondence"), Map.entry("gnomon", "gnomon"),
             Map.entry("network_board", "center"), Map.entry("dregs", "disc"), Map.entry("dregs_heap", "order"), Map.entry("alloy_ingot", "melting"), Map.entry("plumb", "lighthouse"), Map.entry("chalk_node", "lighthouse"), Map.entry("chalk_bar", "lighthouse"), Map.entry("accumulator", "engine"));
 
@@ -105,7 +105,7 @@ public final class Lessons {
     private static final Spot OPEN = new Spot(4.0D, 0.0D);
 
     public static final List<Lesson> ALL = List.of(
-            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
+            points(), triangle(), square(), hexagon(), pentagon(), star(), parabola(), hyperbola(), rebound(), mirrors(), wheels(), symbols(), hand(), crooked(), cipher(), fitting(), through(), act(), pass(),
             jump(), sweep(), lighthouse(), heeds(), rewrites(), itself(), doorway(), structure(), shoal(), twins(), world(), rooms(), plotter(), path(), ellipse(), bend(), place(), sum(), climb(), fall(), order(), luck(), state(), property(), sealSquare(), line(), sealedLine(), measure(), chain(),
             correspondence(), wake(), choir(), triangulation(), gnomon(), sun(), lathe(), fold(),
             roll(), ward(), outline(), motion(), spread(), chamber(), nexus(), drill(), descent(), melting(),
@@ -335,6 +335,19 @@ public final class Lessons {
                 .step(Tool.BLOCKS).put(0, -1, -4, "minecraft:hopper")
                 .step(Tool.HAND);
         return gathers(lesson, behind).build();
+    }
+
+    /** One inside and one outside. That some wheel draws a curve of another lesson is only said, and not which. */
+    private static Lesson wheels() {
+        return new LessonBuilder("wheels", Group.FIGURES)
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, east(8.0D))
+                .step(Tool.GEAR).wheel(east(8.0D), east(5.0D), east(7.0D))
+                .step(Tool.HAND).points(IntStream.range(0, 8).mapToObj(point -> Spot.CENTER.at(7.0D, Math.PI / 4.0D * point)).toArray(Spot[]::new))
+                .step(Tool.HAND).clear()
+                .step(Tool.COMPASS).guideCircle(Spot.CENTER, east(2.0D))
+                .step(Tool.GEAR).wheel(east(2.0D), east(4.0D), east(2.0D))
+                .step(Tool.HAND).points(east(2.0D), east(-6.0D))
+                .build();
     }
 
     private static LessonBuilder gathers(LessonBuilder lesson, Spot goal) {

@@ -99,6 +99,27 @@
       "type": "patchouli:text",
       "title": "Where they gather",
       "text": "Throw items straight into a parabola: all go to the nail. From one nail of an ellipse, all go to the other. What goes to one nail of a hyperbola turns to the other.$(br2)None of this is a rule of the symbol: the angle is always the same. What comes along the middle meets the Anchor or the second stroke first."
+    },
+    {
+      "type": "patchouli:crafting",
+      "recipe": "mathmod:toothed_wheel",
+      "title": "Toothed Wheel",
+      "text": "It never slips, so the curve always closes."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Toothed Wheel",
+      "text": "The wheel rolls in a ring, with the chalk in a hole. The ring is a circle that is already drawn, in chalk or as a guide. Use the wheel on a spot of it, then where the middle of the wheel is, and last on the hole.$(br2)The middle of the wheel says its size, and whether it rolls inside or outside. While you choose the hole, the wheel turns on the floor."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Whole teeth",
+      "text": "The teeth of the ring and of the wheel are the same size. A ring of 8 blocks and a wheel of 3 meet again after 3 laps, with 8 points.$(br2)Each has up to 16 parts. A wheel that does not share whole parts with the ring would never close, and does not fit."
+    },
+    {
+      "type": "patchouli:text",
+      "title": "Try it",
+      "text": "Change one thing at a time: the wheel, the hole or the side. The chalk goes from the middle of the wheel to its rim.$(br2)A curve that goes once around the Anchor without crossing itself also says how far magic goes. The others are paths, with the Chord. Whoever walks on them goes straight on where they cross."
     }
   ]
 }

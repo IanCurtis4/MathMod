@@ -530,7 +530,7 @@ class AssetCoverageTest {
     void theInstrumentsAreDrawnAndEveryAnswerIsBilingual() {
         JsonObject english = language("en_us");
         JsonObject portuguese = language("pt_br");
-        for (String instrument : Set.of("ruler", "drawing_compass", "set_square", "marking_string")) {
+        for (String instrument : Set.of("ruler", "drawing_compass", "set_square", "marking_string", "toothed_wheel")) {
             assertTexture16("textures/item/" + instrument + ".png");
             assertModelDoesNotUseMinecraftTexture("models/item/" + instrument + ".json");
             for (String line : Set.of("", ".tooltip", ".tooltip.use")) {
@@ -539,7 +539,7 @@ class AssetCoverageTest {
         }
         for (String answer : Set.of("tooltip.guide", "tooltip.clear", "tooltip.lift", "tooltip.change", "tooltip.color",
                 "traces", "laid_shape", "learned", "nothing_learned", "no_anchor", "no_spot", "no_line", "no_floor", "no_chalk",
-                "laid_ruler", "laid_compass", "laid_set_square", "laid_string", "laid_string_second", "string_tight", "laid_string_line", "laid_string_ruler", "string_on_line", "string_even", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
+                "laid_ruler", "laid_compass", "laid_set_square", "laid_string", "laid_string_second", "string_tight", "laid_string_line", "laid_string_ruler", "string_on_line", "string_even", "laid_gear", "gear_inside", "gear_outside", "gear_no_ring", "gear_off_line", "gear_no_teeth", "gear_hole", "gear_line", "gear_circle", "gear_ellipse", "lifted", "drawn", "drawn_guide", "guides_cleared", "no_guides")) {
             assertBilingualKey(english, portuguese, "item.mathmod.instrument." + answer);
         }
         for (ChalkDrawing.Problem problem : ChalkDrawing.Problem.values()) {
@@ -547,7 +547,7 @@ class AssetCoverageTest {
                 assertBilingualKey(english, portuguese, "item.mathmod.instrument." + problem.name().toLowerCase(Locale.ROOT));
             }
         }
-        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".ellipse.path", ".parabola", ".parabola.path", ".hyperbola", ".hyperbola.path")) {
+        for (String part : Set.of("", ".loose", ".part", ".circle", ".star", ".ellipse", ".parabola", ".hyperbola", ".wheels", ".only_path")) {
             assertBilingualKey(english, portuguese, "block.mathmod.rune_anchor.drawing" + part);
         }
         for (int corners : DrawnFigures.CORNERS) {

@@ -29,6 +29,7 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DRAWING_COMPASS.get());
                         output.accept(ModItems.SET_SQUARE.get());
                         output.accept(ModItems.MARKING_STRING.get());
+                        output.accept(ModItems.TOOTHED_WHEEL.get());
                         output.accept(ModItems.PLUMB.get());
                         output.accept(ModItems.CORD.get());
                         output.accept(ModItems.FIELD_LENS.get());
