@@ -16,6 +16,7 @@ import com.mathmod.guide.Lessons;
 import com.mathmod.registry.ModBlocks;
 import com.mathmod.registry.ModDataComponents;
 import com.mathmod.registry.ModItems;
+import com.mathmod.solid.Edge;
 import com.mathmod.solid.Node;
 import com.mathmod.structure.Blueprint;
 import net.minecraft.core.BlockPos;
@@ -195,6 +196,43 @@ public final class BlueprintGameTests {
             anchor.undoArc();
             finish(helper, here, player);
         });
+    }
+
+    /** What a player has in the bag goes to a file and back, as when the world is closed and opened. */
+    @GameTest(template = "empty", batch = "blueprint3")
+    public static void aPlanIsTheSameAfterTheWorldIsOpenedAgain(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos here = middle(helper);
+        ServerPlayer player = player(helper, here);
+        level.setBlockAndUpdate(here, ModBlocks.RUNE_ANCHOR.get().defaultBlockState());
+        List<Node> nodes = List.of(new Node(-3, 2, -3), new Node(3, 2, -3), new Node(3, 8, 3), new Node(-3, 2, 4));
+        List<Edge> edges = List.of(new Edge(nodes.get(0), nodes.get(1)), new Edge(nodes.get(1), nodes.get(2)), new Edge(nodes.get(2), nodes.get(3)), new Edge(nodes.get(3), nodes.get(0)),
+                new Edge(nodes.get(0), nodes.get(2)), new Edge(nodes.get(1), nodes.get(3)));
+        List<Blueprint> forms = List.of(new Blueprint(nodes, edges, Optional.empty(), Optional.empty()),
+                Blueprint.of(new GreatProfile(false, 4).moving(new com.mathmod.great.Motion(2, 0, 4, 0)), Optional.of(new GreatFigure(new Shape(5, 2), new DrawnPixels.Cell(3, -12)))));
+        for (int i = 0; i < forms.size(); i++) {
+            ItemStack plan = new ItemStack(ModItems.RITUAL_SHEET.get());
+            plan.set(ModDataComponents.BLUEPRINT.get(), CustomData.of(BlueprintSheets.save(forms.get(i))));
+            plan.set(ModDataComponents.BLUEPRINT_GUIDE.get(), new BlueprintGuide(Optional.of(GlobalPos.of(level.dimension(), here)), 3, 2));
+            player.getInventory().setItem(10 + i, plan);
+        }
+        CompoundTag read;
+        try {
+            java.io.ByteArrayOutputStream file = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.writeCompressed(player.saveWithoutId(new CompoundTag()), file);
+            read = net.minecraft.nbt.NbtIo.readCompressed(new java.io.ByteArrayInputStream(file.toByteArray()), net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+        } catch (java.io.IOException exception) {
+            throw new java.io.UncheckedIOException(exception);
+        }
+        ServerPlayer back = player(helper, here);
+        back.load(read);
+        for (int i = 0; i < forms.size(); i++) {
+            ItemStack before = player.getInventory().getItem(10 + i);
+            ItemStack plan = back.getInventory().getItem(10 + i);
+            helper.assertTrue(ItemStack.isSameItemSameComponents(before, plan) && BlueprintSheets.on(plan).filter(forms.get(i)::equals).isPresent(), "the same form: " + BlueprintSheets.on(plan));
+            helper.assertTrue(BlueprintSheets.guide(plan).equals(BlueprintSheets.guide(before)) && BlueprintSheets.shown(plan).equals(Optional.of(forms.get(i).larger(2).turned(3))), "shown where it was: " + BlueprintSheets.guide(plan));
+        }
+        finish(helper, here, player, back);
     }
 
     private static BlueprintPlace place(ServerLevel level, BlockPos middle, ItemStack plan) {

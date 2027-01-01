@@ -6155,6 +6155,9 @@ public final class VisualCheckHarness {
         });
         STEPS.add(() -> waited > 20);
         shot("plans-built");
+        openAgain(minecraft);
+        STEPS.add(() -> minecraft.level != null && minecraft.player != null && minecraft.screen == null && minecraft.level.hasChunkAt(middle.offset(0, 0, 30)) && waited > 200);
+        shot("plans-built-opened-again");
         BlockPos other = middle.offset(48, 0, 0);
         stand(minecraft, other.getCenter().add(-6.0D, 8.0D, -28.0D), -10.0F, 0.0F);
         STEPS.add(() -> minecraft.level.hasChunkAt(other.offset(0, 0, 20)) && waited > 40);
@@ -6190,6 +6193,18 @@ public final class VisualCheckHarness {
             shot("plans-tooltip-" + (blank ? "blank" : "figure"));
             close(minecraft);
         }
+    }
+
+    /** Closes the world, which saves it, and opens it from the disk. */
+    private static void openAgain(Minecraft minecraft) {
+        String[] name = new String[1];
+        run(4, () -> {
+            name[0] = minecraft.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize().getFileName().toString();
+            minecraft.level.disconnect();
+            minecraft.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
+        });
+        run(20, () -> minecraft.createWorldOpenFlows().openWorld(name[0], () -> {
+        }));
     }
 
     private static ItemStack plan(com.mathmod.structure.Blueprint form) {
@@ -6778,14 +6793,7 @@ public final class VisualCheckHarness {
         STEPS.add(() -> minecraft.level != null && minecraft.screen == null && com.mathmod.world.OwnWorlds.isOne(minecraft.level) && waited > 200);
         server(minecraft, player -> player.serverLevel().setBlockAndUpdate(player.blockPosition().south(3), Blocks.GOLD_BLOCK.defaultBlockState()));
         shot("world-volume");
-        String[] name = new String[1];
-        run(4, () -> {
-            name[0] = minecraft.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize().getFileName().toString();
-            minecraft.level.disconnect();
-            minecraft.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
-        });
-        run(20, () -> minecraft.createWorldOpenFlows().openWorld(name[0], () -> {
-        }));
+        openAgain(minecraft);
         STEPS.add(() -> minecraft.level != null && minecraft.player != null && minecraft.screen == null && com.mathmod.world.OwnWorlds.isOne(minecraft.level) && waited > 200);
         shot("world-opened-again");
         server(minecraft, player -> com.mathmod.world.OwnWorlds.leave(player));
