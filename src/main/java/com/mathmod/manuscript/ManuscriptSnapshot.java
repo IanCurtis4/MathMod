@@ -3,6 +3,7 @@ package com.mathmod.manuscript;
 import com.mathmod.util.NamespacedId;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -42,6 +43,14 @@ public final class ManuscriptSnapshot {
 
     public List<ManuscriptDefinition> manuscripts() {
         return sortedManuscripts;
+    }
+
+    /** The translation key of every title, also under the old names of a manuscript. */
+    public Map<NamespacedId, String> titles() {
+        Map<NamespacedId, String> titles = new HashMap<>();
+        sortedManuscripts.forEach(manuscript -> titles.put(manuscript.id(), manuscript.titleTranslationKey()));
+        aliases.keySet().forEach(old -> manuscript(old).ifPresent(manuscript -> titles.put(old, manuscript.titleTranslationKey())));
+        return titles;
     }
 
     public Optional<TraditionDefinition> tradition(NamespacedId id) {

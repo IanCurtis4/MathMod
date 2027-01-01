@@ -15,6 +15,7 @@ import com.mathmod.knowledge.KnowledgeEvents;
 import com.mathmod.knowledge.KnowledgeDefinitions;
 import com.mathmod.knowledge.KnowledgeDefinitionReloadListener;
 import com.mathmod.manuscript.ManuscriptDefinitionReloadListener;
+import com.mathmod.network.ManuscriptTitlesPayload;
 import com.mathmod.physics.PhysicalProfileReloadListener;
 import com.mathmod.environment.EnvironmentalFieldReloadListener;
 import com.mathmod.network.ModNetworking;
@@ -134,6 +135,7 @@ public final class MathMod {
         NeoForge.EVENT_BUS.addListener(KnowledgeEvents::onPlayerRespawn);
         NeoForge.EVENT_BUS.addListener(KnowledgeDefinitionReloadListener::register);
         NeoForge.EVENT_BUS.addListener(ManuscriptDefinitionReloadListener::register);
+        NeoForge.EVENT_BUS.addListener(ManuscriptTitlesPayload::onDatapackSync);
         NeoForge.EVENT_BUS.addListener(PhysicalProfileReloadListener::register);
         NeoForge.EVENT_BUS.addListener(EnvironmentalFieldReloadListener::register);
         NeoForge.EVENT_BUS.addListener(DimensionConstantsReloadListener::register);

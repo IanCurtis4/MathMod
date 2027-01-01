@@ -801,6 +801,7 @@
   "item.mathmod.field_manuscript.open_failed": "The field record could not be opened without the Field Manual.",
   "item.mathmod.field_manuscript.tooltip.provenance": "A convergent proof preserved by village cartographers.",
   "item.mathmod.field_manuscript.tooltip.read": "Use to read and record the discovery.",
+  "item.mathmod.field_manuscript.tooltip.read_only": "Use to read.",
   "item.mathmod.field_manuscript.tooltip.duplicate": "Reading never consumes the manuscript.",
   "epiphany.mathmod.harmonic_motion.title": "Harmonic Correspondence",
   "epiphany.mathmod.vital_correspondence.title": "Vital Correspondence",

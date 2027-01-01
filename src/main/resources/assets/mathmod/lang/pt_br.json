@@ -801,6 +801,7 @@
   "item.mathmod.field_manuscript.open_failed": "O registro não pôde ser aberto sem o Manual de campo.",
   "item.mathmod.field_manuscript.tooltip.provenance": "Uma prova convergente preservada por cartógrafos de vila.",
   "item.mathmod.field_manuscript.tooltip.read": "Use para ler e registrar a descoberta.",
+  "item.mathmod.field_manuscript.tooltip.read_only": "Use para ler.",
   "item.mathmod.field_manuscript.tooltip.duplicate": "A leitura nunca consome o manuscrito.",
   "epiphany.mathmod.harmonic_motion.title": "Correspondência harmônica",
   "epiphany.mathmod.vital_correspondence.title": "Correspondência vital",

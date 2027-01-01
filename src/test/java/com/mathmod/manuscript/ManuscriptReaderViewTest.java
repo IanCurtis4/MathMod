@@ -16,12 +16,14 @@ class ManuscriptReaderViewTest {
         TraditionDefinition tradition = new TraditionDefinition(1, id("tradition"), "test.tradition", "test.summary", id("compass"));
         ManuscriptDefinition manuscript = new ManuscriptDefinition(1, id("current"), tradition.id(), "test.title",
                 List.of("test.page.one"), id("paper"), ManuscriptRarity.UNCOMMON, Optional.of(id("lore/current")), Optional.of(id("theorem")));
-        ManuscriptReaderView view = ManuscriptReaderView.from(id("old"), new ManuscriptSnapshotBuilder()
+        ManuscriptSnapshot snapshot = new ManuscriptSnapshotBuilder()
                 .addTradition(tradition, source())
                 .addManuscript(manuscript, source())
                 .addAlias(new ManuscriptAliasDefinition(1, id("old"), id("current")), source())
-                .build().snapshot());
+                .build().snapshot();
+        ManuscriptReaderView view = ManuscriptReaderView.from(id("old"), snapshot);
 
+        assertEquals(java.util.Map.of(id("old"), "test.title", id("current"), "test.title"), snapshot.titles());
         assertTrue(view.available());
         assertEquals(id("old"), view.requestedId());
         assertEquals(id("current"), view.canonicalId().orElseThrow());

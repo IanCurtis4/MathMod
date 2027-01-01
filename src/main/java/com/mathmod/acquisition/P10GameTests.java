@@ -50,6 +50,27 @@ public final class P10GameTests {
         helper.succeed();
     }
 
+    /** Every manuscript that the mod ships says its own title, also on a client that only knows what the server told. */
+    @GameTest(template = "empty")
+    public static void everyManuscriptSaysItsTitle(GameTestHelper helper) {
+        var shipped = ManuscriptDefinitions.snapshot().manuscripts();
+        helper.assertTrue(shipped.size() == 15, "The mod ships fifteen manuscripts, found " + shipped.size());
+        for (var manuscript : shipped) {
+            ItemStack stack = new ItemStack(com.mathmod.registry.ModItems.FIELD_MANUSCRIPT.get());
+            stack.set(ModDataComponents.MANUSCRIPT_ID.get(), manuscript.id().toString());
+            var expected = net.minecraft.network.chat.Component.translatable("item.mathmod.field_manuscript.named", net.minecraft.network.chat.Component.translatable(manuscript.titleTranslationKey()));
+            helper.assertTrue(stack.getHoverName().equals(expected), manuscript.id() + " is called " + stack.getHoverName());
+            var lines = stack.getTooltipLines(net.minecraft.world.item.Item.TooltipContext.EMPTY, null, net.minecraft.world.item.TooltipFlag.NORMAL);
+            helper.assertTrue(lines.size() >= 4 - (com.mathmod.knowledge.KnowledgeDefinitions.discoveryForManuscript(manuscript.id()).isPresent() ? 0 : 1),
+                    manuscript.id() + " says too little: " + lines);
+        }
+        var buffer = io.netty.buffer.Unpooled.buffer();
+        var told = new com.mathmod.network.ManuscriptTitlesPayload(ManuscriptDefinitions.snapshot().titles());
+        com.mathmod.network.ManuscriptTitlesPayload.STREAM_CODEC.encode(buffer, told);
+        helper.assertTrue(com.mathmod.network.ManuscriptTitlesPayload.STREAM_CODEC.decode(buffer).equals(told), "The titles must arrive as they left");
+        helper.succeed();
+    }
+
     @GameTest(template = "empty")
     public static void disabledFeaturesPublishIndependentSafeConfiguration(GameTestHelper helper) {
         ManuscriptAcquisitionConfig before = ManuscriptDefinitions.acquisitionConfig();

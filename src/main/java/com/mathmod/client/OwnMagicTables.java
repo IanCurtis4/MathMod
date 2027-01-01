@@ -3,6 +3,7 @@ package com.mathmod.client;
 import com.mathmod.MathMod;
 import com.mathmod.cipher.CipherLimits;
 import com.mathmod.drawing.HandBonus;
+import com.mathmod.manuscript.ManuscriptTitles;
 import com.mathmod.tables.Balance;
 import com.mathmod.tables.MagicTables;
 import com.mathmod.tables.PropertyTable;
@@ -23,6 +24,7 @@ final class OwnMagicTables {
 
     @SubscribeEvent
     static void onLeave(ClientPlayerNetworkEvent.LoggingOut event) {
+        ManuscriptTitles.forget();
         if (ServerLifecycleHooks.getCurrentServer() == null) {
             MagicTables.reset();
             Balance.reset();

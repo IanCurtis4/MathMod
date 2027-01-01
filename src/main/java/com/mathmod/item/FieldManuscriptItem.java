@@ -1,6 +1,5 @@
 package com.mathmod.item;
 
-import com.mathmod.knowledge.DiscoveryDefinition;
 import com.mathmod.knowledge.KnowledgeDefinitions;
 import com.mathmod.knowledge.KnowledgeDiscovery;
 import com.mathmod.knowledge.KnowledgeDiscoveryService;
@@ -8,6 +7,7 @@ import com.mathmod.registry.ModDataComponents;
 import com.mathmod.manuscript.ManuscriptDefinitions;
 import com.mathmod.manuscript.ManuscriptReaderView;
 import com.mathmod.manuscript.ManuscriptReaderViewCodec;
+import com.mathmod.manuscript.ManuscriptTitles;
 import com.mathmod.screen.ManuscriptReaderMenu;
 import com.mathmod.util.NamespacedId;
 import net.minecraft.network.chat.Component;
@@ -31,10 +31,10 @@ public final class FieldManuscriptItem extends Item {
 
     @Override
     public Component getName(ItemStack stack) {
-        return definition(stack)
-                .map(definition -> Component.translatable(
+        return manuscriptId(stack).flatMap(ManuscriptTitles::of)
+                .map(title -> Component.translatable(
                         "item.mathmod.field_manuscript.named",
-                        Component.translatable(definition.titleTranslationKey())
+                        Component.translatable(title)
                 ))
                 .orElseGet(() -> Component.translatable("item.mathmod.field_manuscript.unknown"));
     }
@@ -82,16 +82,20 @@ public final class FieldManuscriptItem extends Item {
             List<Component> tooltipComponents,
             TooltipFlag tooltipFlag
     ) {
-        definition(stack).ifPresentOrElse(
-                definition -> {
+        manuscriptId(stack).flatMap(ManuscriptTitles::of).ifPresentOrElse(
+                title -> {
+                    // Only these three teach by being read, and come from the cartographers.
+                    boolean teaches = manuscriptId(stack).flatMap(KnowledgeDefinitions::discoveryForManuscript).isPresent();
                     tooltipComponents.add(ItemTooltipStyles.identity(
-                            Component.translatable(definition.titleTranslationKey())
+                            Component.translatable(title)
                     ));
-                    tooltipComponents.add(ItemTooltipStyles.detail(
-                            Component.translatable("item.mathmod.field_manuscript.tooltip.provenance")
-                    ));
+                    if (teaches) {
+                        tooltipComponents.add(ItemTooltipStyles.detail(
+                                Component.translatable("item.mathmod.field_manuscript.tooltip.provenance")
+                        ));
+                    }
                     tooltipComponents.add(ItemTooltipStyles.primaryAction(
-                            Component.translatable("item.mathmod.field_manuscript.tooltip.read")
+                            Component.translatable(teaches ? "item.mathmod.field_manuscript.tooltip.read" : "item.mathmod.field_manuscript.tooltip.read_only")
                     ));
                     tooltipComponents.add(ItemTooltipStyles.secondaryAction(
                             Component.translatable("item.mathmod.field_manuscript.tooltip.duplicate")
@@ -108,9 +112,5 @@ public final class FieldManuscriptItem extends Item {
                 ModDataComponents.MANUSCRIPT_ID.get(),
                 ""
         ));
-    }
-
-    private static Optional<DiscoveryDefinition> definition(ItemStack stack) {
-        return manuscriptId(stack).flatMap(KnowledgeDefinitions::discoveryForManuscript);
     }
 }

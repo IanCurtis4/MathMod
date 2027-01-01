@@ -604,6 +604,9 @@ public final class VisualCheckHarness {
         if (wanted("calls")) {
             calls(minecraft);
         }
+        if (wanted("manuscripts")) {
+            manuscriptNames(minecraft);
+        }
         if (wanted("ruins")) {
             ruins(minecraft);
         }
@@ -1024,6 +1027,27 @@ public final class VisualCheckHarness {
             });
         }
         manuscripts(minecraft, "ruins", List.of("four_witnesses", "divided_string", "well_at_noon", "slice_by_slice", "fallen_wall", "three_sides"));
+    }
+
+    /** The name and the lines of manuscripts in a pocket: two that teach by being read, two of villages and two of ruins. */
+    private static void manuscriptNames(Minecraft minecraft) {
+        List<String> shown = List.of("rotated_horizon", "bound_measure", "weighted_gathering", "three_sides", "fallen_wall", "nameless_star");
+        resize(minecraft, SIZES[0]);
+        server(minecraft, player -> {
+            player.getInventory().clearContent();
+            for (int slot = 0; slot < shown.size(); slot++) {
+                ItemStack stack = new ItemStack(ModItems.FIELD_MANUSCRIPT.get());
+                stack.set(ModDataComponents.MANUSCRIPT_ID.get(), MathMod.MOD_ID + ":" + shown.get(slot));
+                player.getInventory().setItem(slot, stack);
+            }
+        });
+        run(10, () -> minecraft.setScreen(new InventoryScreen(minecraft.player)));
+        for (int slot = 0; slot < shown.size(); slot++) {
+            int index = 36 + slot;
+            run(6, () -> hoverSlot(minecraft, index));
+            shot("manuscripts-name-" + slot);
+        }
+        close(minecraft);
     }
 
     /** Every page of these after the first one. */
