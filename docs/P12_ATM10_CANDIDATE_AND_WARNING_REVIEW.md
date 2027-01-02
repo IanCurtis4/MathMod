@@ -47,7 +47,7 @@ active MathMod SHA-256: 3ADA2D5D79640EC3304C58E4B95DC2CEAAA818B3F5F9570C4A8533E4
 The previous full-profile MathMod JAR was moved intact to:
 
 ```text
-C:\Users\João Pedro\curseforge\minecraft\Instances\All the Mods 10 - ATM10\mathmod-backups\mathmod-0.2.0-beta.1-pre-tm05f-94B30A1047E7.jar
+%USERPROFILE%\curseforge\minecraft\Instances\All the Mods 10 - ATM10\mathmod-backups\mathmod-0.2.0-beta.1-pre-tm05f-94B30A1047E7.jar
 ```
 
 Its SHA-256 is:
